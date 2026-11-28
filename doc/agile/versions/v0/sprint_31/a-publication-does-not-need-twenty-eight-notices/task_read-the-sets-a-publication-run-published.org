@@ -1,0 +1,88 @@
+:PROPERTIES:
+:ID: BEF2786A-4717-4B8B-9CE9-4B6F96058AD5
+:END:
+#+title: Task: Read the sets a publication run published
+#+description: A publication run moves every curve of a party inside one clock minute, and no screen can ask for the sets a run published: the list filters by party, text and state, and a person who wants to know what a run did has to read the as-of column row by row on a page that happens to be sorted. Accept a publish window in the list read, state the run at the top of the screen, and let the filter be cleared.
+#+type: task
+#+level: s1
+#+filetags: :a-publication-does-not-need-twenty-eight-notices:sprint_31:v0:
+#+owner: marco
+#+branch: feature/read-the-sets-a-publication-run-published
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-28
+#+updated: 2026-11-28
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:DDBE1DFA-76AA-4399-AF1C-022B08356BD4][A publication does not need twenty-eight notices]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A person can ask the published curve list for the sets a publication run published — the window between two instants — and reads the run stated at the top of the screen, with a way back to the whole list.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:DDBE1DFA-76AA-4399-AF1C-022B08356BD4][A publication does not need twenty-eight notices]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-11-28                               |
+
+* Acceptance
+
+- The list read accepts a publish window and returns only the sets published inside it
+- The screen states the run it is showing and the number of sets in it, and the window is cleared by one control
+- An address that names the window reopens the same run
+- A set published outside the window is not drawn, and a candidate is never drawn by a run
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

@@ -33,7 +33,7 @@
  * The volatility type is normal, which is what the derived quotes are, and the shift is
  * zero because a normal quote is not displaced.
  *
- * This script is idempotent - uses INSERT ON CONFLICT DO UPDATE.
+ * This script is idempotent - uses INSERT ON CONFLICT DO NOTHING.
  */
 
 \echo '--- Interest Rate Volatility Surface Blueprints ---'
@@ -44,22 +44,32 @@ insert into ores_refdata_ir_vol_surface_blueprints_tbl (
     source_series_id, output_expiries, output_terms, output_strike_levels,
     modified_by, performed_by, change_reason_code, change_commentary
 )
-values
-    ('b2540879-be66-4c54-abb4-431132ced848',
-     ores_utility_system_tenant_id_fn(), 0,
-     'b0c42819-d8da-4486-be9a-6051771394ce',
-     ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-     'USD-SWAPTION', 'USD',
-     'nvol', 0.0, 'normal_skew', 'linear_total_variance',
-     '6862f2bb-fa64-473a-a895-cb17b4104c86',
-     '1M,3M,6M,1Y,2Y,3Y,5Y,7Y,10Y',
-     '2Y,5Y,10Y,30Y',
-     '-2,-1,ATM,+1,+2',
-     current_user, current_user, 'system.initial_load',
-     'Initial population of interest rate volatility surface blueprints')
-on conflict (tenant_id, id)
-where valid_to = ores_utility_infinity_timestamp_fn()
-do nothing;
+select 'b2540879-be66-4c54-abb4-431132ced848',
+       ores_utility_system_tenant_id_fn(), 0,
+       out.id,
+       ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
+       'USD-SWAPTION', 'USD',
+       'nvol', 0.0, 'normal_skew', 'linear_total_variance',
+       src.id,
+       '1M,3M,6M,1Y,2Y,3Y,5Y,7Y,10Y',
+       '2Y,5Y,10Y,30Y',
+       '-2,-1,ATM,+1,+2',
+       current_user, current_user, 'system.initial_load',
+       'Initial population of interest rate volatility surface blueprints'
+from ores_marketdata_market_series_tbl src
+cross join ores_marketdata_market_series_tbl out
+where src.tenant_id = ores_utility_system_tenant_id_fn()
+  and src.valid_to = ores_utility_infinity_timestamp_fn()
+  and src.oresmd_uri = 'oresmd://ir/USD?type=series&instrument=swaption&quote=rate_nvol'
+  and out.tenant_id = ores_utility_system_tenant_id_fn()
+  and out.valid_to = ores_utility_infinity_timestamp_fn()
+  and out.oresmd_uri =
+      'oresmd://ir/USD?type=series&instrument=swaption&quote=rate_nvol&quote_tag=SURFACE-USD'
+  and not exists (
+      select 1 from ores_refdata_ir_vol_surface_blueprints_tbl b
+      where b.tenant_id = ores_utility_system_tenant_id_fn()
+        and b.valid_to = ores_utility_infinity_timestamp_fn()
+        and (b.id = 'b2540879-be66-4c54-abb4-431132ced848'::uuid or b.output_series_id = out.id));
 
 -- Summary.
 select 'refdata_ir_vol_surface_blueprints' as entity, count(*) as count

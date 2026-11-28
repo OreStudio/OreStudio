@@ -26,11 +26,11 @@ A person reading a report sees, per book, which trades were not valued and why, 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:8C516DC6-F0BC-43F6-8DF4-4CE64DFCB9BF][Value only the trades the market can answer]] |
-| Now          | The slice is written: the book on every readiness row, the per-book read, the errors screen's phase facet and the case that pins an excluded trade. The gate is next. |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | The local gate, then the numbers. |
+| Next         | Nothing. |
 | Last touched | 2026-11-25                               |
 
 * Acceptance
@@ -82,7 +82,9 @@ task and name that file in the Command column.
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
 | The trading suite, with the per-book answer | 2048 assertions in 323 test cases | =ores.trading.core.tests= | =a495150bbc= |
-| The readiness decision and the per-book read | 83 assertions in 12 test cases | =ores.reporting.core.tests "[market_readiness]"= | =ed9d1775e7= |
+| The readiness decision, the per-book read and the excluded-trade case | 90 assertions in 13 test cases | =ores.reporting.core.tests "[market_readiness]"= | =35a396c0d8= |
+| The web tree, with the errors screen's phase facet | 2730 tests in the client, 234 in the BFF | =npm test= in =projects/ores.web= | =35a396c0d8= |
+| The local gate, on the clean tree | 21 of 21 checks passed; 100% of 115 suites | =compass check= | =fd32a672bf= |
 
 * Notes
 

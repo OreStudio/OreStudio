@@ -8,7 +8,7 @@
 #+filetags: :a-notification-states-a-sentence-and-opens-its-screen:sprint_31:v0:
 #+owner: marco
 #+branch: feature/title-a-record-with-the-name-a-person-knows
-#+pr: 5274
+#+pr: 5273
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
@@ -41,9 +41,18 @@ A person who arrives from a notification reads the curve's name in the heading, 
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The page already resolves both names: it accepts the curve's code or the series
+URI the notification links, filters the read by either, and reads the source
+series once it has the row. The heading was the one place that kept the address
+instead of the record.
+
+- The record's name is the row's =curve=, which is the code a person types, and
+  the address is the fallback for the case where nothing resolved.
+- The empty-set heading takes the same name, because the row resolved even when
+  no published set was drawn.
+- The case where nothing resolved keeps the address it was opened at: a person
+  who followed a stale link should read what they asked for rather than a name
+  the page cannot vouch for.
 
 * Measurements
 
@@ -57,7 +66,7 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Record suite | 27 test cases passed, including the URI-addressed heading | =npx vitest run src/marketdata/publishedCurves.test.tsx= | uncommitted, 2026-11-28 18:47 |
 
 * Notes
 
@@ -76,6 +85,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5273][#5273]] | [web] Head a published curve record with the curve's own name |
 | [[https://github.com/OreStudio/OreStudio/pull/5274][#5274]] | [agile] Close the notification story and its remaining two tasks |
 
 * Review
@@ -85,3 +95,14 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+A notification that links =market-data/published-curves/<series URI>= now opens a
+record headed =USD-SOFR-ACME=, with its party beside it, rather than a heading of
+percent-decoded URI. A record opened by the curve's code reads the same heading,
+because both addresses resolve to the same row and the row states the name.
+
+The series URI is not lost: it is the series fact on the details tab, where a
+person reads the key and can follow it to the series' own history.
+
+The case where nothing resolves keeps the address the request named, which is what
+a person who followed a stale link needs to read.

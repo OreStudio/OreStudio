@@ -262,6 +262,56 @@ public:
                   .success = outcome.success, .message = outcome.message, .name = outcome.name});
     }
 
+    /// Serves vault.v1.ops.browse.
+    void browse(ores::nats::message msg) {
+        // A transport callback must never let an exception escape: it would
+        // take the subscription with it and leave the caller waiting.
+        auto original = msg;
+        try {
+            browse_impl(std::move(msg));
+        } catch (const std::exception& e) {
+            ORES_LOG_SEV(custody_handler_lg(), error)
+                << original.subject << " failed: " << e.what();
+            error_reply(nats_, original, ores::service::error_code::bad_request);
+        }
+    }
+
+    void browse_impl(ores::nats::message msg) {
+        [[maybe_unused]] const auto correlation_id = log_handler_entry(custody_handler_lg(), msg);
+        auto guarded = guard(msg, "vault::secrets:read");
+        if (!guarded) {
+            return;
+        }
+        auto request = decode<browse_secrets_request>(msg);
+        if (!request) {
+            error_reply(nats_, msg, ores::service::error_code::bad_request);
+            return;
+        }
+
+        service::custody_service custody(guarded->ctx, *keys_);
+        const auto outcome = custody.browse(request->path, request->offset, request->limit);
+
+        browse_secrets_response answer;
+        answer.success = outcome.success;
+        answer.message = outcome.message;
+        answer.path = request->path;
+        answer.total = outcome.total;
+        for (const auto& folder : outcome.folders) {
+            answer.folders.push_back(browse_folder{.path = folder.path, .secrets = folder.secrets});
+        }
+        for (const auto& row : outcome.secrets) {
+            answer.secrets.push_back(secret_summary{.id = row.id,
+                                                    .name = row.name,
+                                                    .owner = row.owner,
+                                                    .description = row.description,
+                                                    .key_version = row.key_version,
+                                                    .modified_by = row.modified_by,
+                                                    .written_at = row.written_at,
+                                                    .labels = row.labels});
+        }
+        reply(nats_, msg, answer);
+    }
+
     /// Serves vault.v1.ops.resolve.
     void resolve(ores::nats::message msg) {
         // A transport callback must never let an exception escape: it would

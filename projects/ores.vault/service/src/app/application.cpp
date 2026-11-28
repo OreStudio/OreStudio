@@ -72,6 +72,12 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
     // would ask for. It answers no request, so it opens no subscription.
     if (!cfg.provision.empty()) {
         auto ctx = make_context(cfg.database);
+
+        // No person asks for this: the deployment acts as itself, so the audit
+        // columns take the unit's own account. A context with no actor writes
+        // rows the store refuses, because a write with no author is no act.
+        ctx = ctx.with_tenant(ctx.tenant_id(), ctx.service_account());
+
         const auto system_ctx = ores::database::service::tenant_context::with_system_tenant(ctx);
         if (provision_from(system_ctx, cfg.provision, std::cout, std::cerr) != 0) {
             throw std::runtime_error("Provisioning did not write every entry");

@@ -177,8 +177,10 @@ context tenant_context::with_tenant(const context& ctx, const std::string& tenan
     // Resolve tenant code to tenant_id
     const auto tenant_id = resolve_tenant_id(ctx, tenant);
 
-    // Create the new context with the resolved tenant ID
-    auto result = ctx.with_tenant(tenant_id, "");
+    // Create the new context with the resolved tenant ID, and keep the actor: a
+    // write through this context is still the caller's act, and the store's
+    // audit columns refuse an empty one.
+    auto result = ctx.with_tenant(tenant_id, ctx.actor());
 
     // Verify the tenant context works
     verify_tenant_context(result, tenant_id);

@@ -9366,9 +9366,11 @@ export const en: SourceCatalogue = {
         secrets: {
             title: 'Secrets',
             lead: 'The values this installation keeps for its own use.',
+            leadFolder: 'What sits under {path}, and the folders below it.',
             add: 'Add',
             sealed: 'Every value is sealed. This list shows what the vault holds and never a value: a value leaves the vault only through an ask it records.',
             none: 'The installation holds no secret yet.',
+            folderNone: 'This folder holds no secret, and no folder below it.',
             name: 'Name',
             owner: 'Owner',
             description: 'Description',
@@ -9376,7 +9378,16 @@ export const en: SourceCatalogue = {
             keyVersion: 'Key',
             written: 'Written',
             root: 'Root',
-            showing: 'Secrets {first}-{last} of {total}',
+            folder: 'folder',
+            folderCount: {
+                one: '{count} secret',
+                other: '{count} secrets',
+            },
+            upOne: 'up to {path}',
+            showing: {
+                one: 'Secrets {first}-{last} of {total}',
+                other: 'Secrets {first}-{last} of {total}',
+            },
         },
         secret: {
             lead: 'One value the installation keeps, and the ask for it.',

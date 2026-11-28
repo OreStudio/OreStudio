@@ -39,7 +39,7 @@ import { SecretsPage } from './SecretsPage.js';
  * which is why the value appears in none of the markup these tests read.
  */
 
-const SECRETS: readonly VaultSecret[] = [
+const ROOT_SECRETS: readonly VaultSecret[] = [
     {
         id: '11111111-1111-4111-8111-111111111111',
         name: 'db.marketdata_service.password',
@@ -47,9 +47,12 @@ const SECRETS: readonly VaultSecret[] = [
         key_version: 2,
         description: 'The market data service connects with it',
         modified_by: 'vault provision',
-        recorded_at: '2026-11-28 09:00:00Z',
-        labels: { kind: 'database', service: 'marketdata_service' },
+        written_at: '2026-11-28 09:00:00Z',
+        labels: { kind: 'database' },
     },
+];
+
+const VENDOR_SECRETS: readonly VaultSecret[] = [
     {
         id: '55555555-5555-4555-8555-555555555555',
         name: 'vendor/bloomberg/production/api_key',
@@ -57,20 +60,37 @@ const SECRETS: readonly VaultSecret[] = [
         key_version: 1,
         description: 'The vendor key the market data service reads',
         modified_by: 'marco',
-        recorded_at: '2026-11-28 10:00:00Z',
+        written_at: '2026-11-28 10:00:00Z',
         labels: { environment: 'production', provider: 'bloomberg' },
     },
-    {
-        id: '22222222-2222-4222-8222-222222222222',
-        name: 'ores.marketdata.vendor.api_key',
-        owner: 'marketdata_service',
-        key_version: 1,
-        description: '',
-        modified_by: 'marco',
-        recorded_at: '2026-11-27 14:00:00Z',
-        labels: {},
-    },
 ];
+
+/** The root: two folders and one secret whose name is a single segment. */
+const ROOT_LEVEL = {
+    path: '',
+    folders: [
+        { path: 'server/', secrets: 16 },
+        { path: 'vendor/', secrets: 3 },
+    ],
+    secrets: ROOT_SECRETS,
+    total: ROOT_SECRETS.length,
+};
+
+/** A folder: one folder below it and no secret of its own. */
+const VENDOR_LEVEL = {
+    path: 'vendor/',
+    folders: [{ path: 'vendor/bloomberg/', secrets: 2 }],
+    secrets: [],
+    total: 0,
+};
+
+/** A folder with one secret at it and nothing below. */
+const PRODUCTION_LEVEL = {
+    path: 'vendor/bloomberg/production/',
+    folders: [],
+    secrets: VENDOR_SECRETS,
+    total: VENDOR_SECRETS.length,
+};
 
 const CONSUMERS: readonly VaultConsumer[] = [
     {
@@ -102,14 +122,22 @@ function render(
 ): string {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     client.setQueryData(['my-access'], { roles: [{ permissionCodes: codes }] });
-    client.setQueryData(['vault-secrets', 0], { secrets: SECRETS, total: SECRETS.length });
     client.setQueryData(['vault-consumers', 0], { consumers: CONSUMERS, total: CONSUMERS.length });
     client.setQueryData(['vault-secret', 'db.marketdata_service.password'], {
         name: 'db.marketdata_service.password',
         owner: 'marketdata_service',
         key_version: 2,
         written_at: '2026-11-28 09:00:00Z',
-        labels: { kind: 'database', service: 'marketdata_service' },
+        labels: { kind: 'database' },
+    });
+    client.setQueryData(['vault-secrets', '', 0], ROOT_LEVEL);
+    client.setQueryData(['vault-secrets', 'vendor/', 0], VENDOR_LEVEL);
+    client.setQueryData(['vault-secrets', 'vendor/bloomberg/production/', 0], PRODUCTION_LEVEL);
+    client.setQueryData(['vault-secrets', 'server/', 0], {
+        path: 'server/',
+        folders: [],
+        secrets: [],
+        total: 0,
     });
     return renderToStaticMarkup(
         <QueryClientProvider client={client}>
@@ -121,54 +149,56 @@ function render(
 }
 
 describe('the secrets list', () => {
-    it('names the screen, says what it holds and lists each secret', () => {
+    it('names the screen and lists the folders and secrets at the root', () => {
         const html = render(<SecretsPage />);
 
         expect(html).toContain('Secrets');
         expect(html).toContain('The values this installation keeps for its own use.');
+        // A folder is a row whose name ends in a slash, and the count beside it.
+        expect(html).toContain('server/');
+        expect(html).toContain('16 secrets');
+        expect(html).toContain('vendor/');
+        // A secret whose name is one segment sits at the root.
         expect(html).toContain('db.marketdata_service.password');
         expect(html).toContain('marketdata_service');
         expect(html).toContain('key 2');
-        expect(html).toContain('ores.marketdata.vendor.api_key');
     });
 
-    it('groups the rows under the folder their path names', () => {
+    it('links a folder to its own address', () => {
         const html = render(<SecretsPage />);
 
-        // A name is a path, so a family reads as a family.
-        expect(html).toContain('vendor/bloomberg/production');
-        expect(html).toContain('vendor/bloomberg/production/api_key');
-        // The names that predate paths sit under the root.
+        // The folder's row is the only way down, so its link is the level.
+        expect(html).toContain('/operations/secrets?path=vendor%2F');
+        expect(html).toContain('folder');
+    });
+
+    it('says what sits under a folder, and offers the level above it', () => {
+        const html = render(<SecretsPage />, '/operations/secrets?path=vendor%2F');
+
+        expect(html).toContain('What sits under vendor/, and the folders below it.');
+        // A folder's row is named relative to the level: the trail says where it is.
+        expect(html).toContain('bloomberg/');
+        expect(html).toContain('2 secrets');
+        // A row above the list steps back to the level above this one.
         expect(html).toContain('Root');
     });
 
-    it('draws one root group and one per folder, whatever order the store answers in', () => {
-        // The store answers in its own order, so a folder can arrive between two
-        // root rows. The list sorts the folders, so the root is drawn once.
-        const interleaved: readonly VaultSecret[] = [
-            SECRETS[0] as VaultSecret,
-            SECRETS[1] as VaultSecret,
-            SECRETS[2] as VaultSecret,
-        ];
-        const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-        client.setQueryData(['my-access'], { roles: [{ permissionCodes: EVERYTHING }] });
-        client.setQueryData(['vault-secrets', 0], {
-            secrets: interleaved,
-            total: interleaved.length,
-        });
-        const html = renderToStaticMarkup(
-            <QueryClientProvider client={client}>
-                <TranslationProvider>
-                    <MemoryRouter initialEntries={['/operations/secrets']}>
-                        <SecretsPage />
-                    </MemoryRouter>
-                </TranslationProvider>
-            </QueryClientProvider>,
+    it('draws the secrets at a folder, with the rest of the path as the name', () => {
+        const html = render(
+            <SecretsPage />,
+            '/operations/secrets?path=vendor%2Fbloomberg%2Fproduction%2F',
         );
 
-        expect(html.match(/>Root</g)).toHaveLength(1);
-        // The root comes first, and the folder follows it.
-        expect(html.indexOf('>Root<')).toBeLessThan(html.indexOf('vendor/bloomberg/production'));
+        expect(html).toContain('api_key');
+        expect(html).toContain('provider: bloomberg');
+        expect(html).toContain('environment: production');
+    });
+
+    it('says a folder is empty rather than that the installation is', () => {
+        const html = render(<SecretsPage />, '/operations/secrets?path=server%2F');
+
+        expect(html).toContain('This folder holds no secret, and no folder below it.');
+        expect(html).not.toContain('The installation holds no secret yet.');
     });
 
     it('says that it shows what the vault holds and never a value', () => {
@@ -181,18 +211,7 @@ describe('the secrets list', () => {
     it('says what each secret is, from the labels it carries', () => {
         const html = render(<SecretsPage />);
 
-        // A label is read as one word, beside the name it belongs to.
-        expect(html).toContain('provider: bloomberg');
-        expect(html).toContain('environment: production');
         expect(html).toContain('kind: database');
-    });
-
-    it('draws nothing for a secret that says nothing about itself', () => {
-        const html = render(<SecretsPage />);
-
-        // The row with no labels is still a row; it just carries no chips.
-        expect(html).toContain('ores.marketdata.vendor.api_key');
-        expect(html.match(/provider: bloomberg/g)).toHaveLength(1);
     });
 
     it('draws Add for a person who holds the write, and not for one who does not', () => {
@@ -208,7 +227,12 @@ describe('the secrets list', () => {
     it('draws a vault with no secret as a sentence and not as a failure', () => {
         const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
         client.setQueryData(['my-access'], { roles: [{ permissionCodes: EVERYTHING }] });
-        client.setQueryData(['vault-secrets', 0], { secrets: [], total: 0 });
+        client.setQueryData(['vault-secrets', '', 0], {
+            path: '',
+            folders: [],
+            secrets: [],
+            total: 0,
+        });
         const html = renderToStaticMarkup(
             <QueryClientProvider client={client}>
                 <TranslationProvider>
@@ -271,7 +295,6 @@ describe('a secret record', () => {
         const html = record();
 
         expect(html).toContain('kind: database');
-        expect(html).toContain('service: marketdata_service');
     });
 
     it('draws the labels control for a person who may restate them, and not otherwise', () => {

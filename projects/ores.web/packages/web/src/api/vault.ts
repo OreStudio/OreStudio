@@ -42,16 +42,35 @@ export interface VaultResult {
     readonly message: string;
 }
 
-/** One secret as the list carries it: what the vault holds, never a value. */
+/** One secret as a browse of its level carries it: what the vault holds, never a value. */
 export interface VaultSecret {
     readonly id: string;
     readonly name: string;
     readonly owner: string;
-    readonly key_version: number;
     readonly description: string;
+    readonly key_version: number;
     readonly modified_by: string;
-    readonly recorded_at: string;
+    readonly written_at: string;
     readonly labels: Labels;
+}
+
+/**
+ * One folder of the vault's namespace, and what sits below it.
+ *
+ * A folder is a name that the secrets under it share: the vault keeps no row for
+ * one, and the path always ends in a slash so a folder reads apart from a secret.
+ */
+export interface VaultFolder {
+    readonly path: string;
+    readonly secrets: number;
+}
+
+/** One level of the namespace: the folders below it and the secrets that sit at it. */
+export interface VaultLevel {
+    readonly path: string;
+    readonly folders: readonly VaultFolder[];
+    readonly secrets: readonly VaultSecret[];
+    readonly total: number;
 }
 
 /**
@@ -109,11 +128,16 @@ const secretSchema = z.looseObject({
     id: z.string(),
     name: z.string(),
     owner: z.string(),
-    key_version: z.int(),
     description: z.string(),
+    key_version: z.int(),
     modified_by: z.string(),
-    recorded_at: z.string(),
+    written_at: z.string(),
     labels: labelsSchema,
+});
+
+const folderSchema = z.looseObject({
+    path: z.string(),
+    secrets: z.int(),
 });
 
 const consumerSchema = z.looseObject({
@@ -133,23 +157,39 @@ function unlessOk(answer: { result: VaultResult }): void {
     }
 }
 
-/** The secrets this tenant keeps, without their values. */
-export async function listSecrets(
+/**
+ * One level of the vault's namespace.
+ *
+ * A secret's name is a path, so a screen shows one level at a time: the folders
+ * directly below the path and the secrets that sit at it. The path ends in a
+ * slash, and an empty path is the root.
+ */
+export async function browseSecrets(
+    path = '',
     offset = 0,
     limit = 100,
-): Promise<{ secrets: readonly VaultSecret[]; total: number }> {
-    const page = await request(`/api/v1/vault/secrets?offset=${offset}&limit=${limit}`, {
-        method: 'GET',
-    });
+): Promise<VaultLevel> {
+    const query = `path=${encodeURIComponent(path)}&offset=${offset}&limit=${limit}`;
+    const page = await request(`/api/v1/vault/secrets?${query}`, { method: 'GET' });
     const answer = z
         .object({
-            result: resultSchema,
+            success: z.boolean(),
+            message: z.string(),
+            path: z.string(),
+            folders: z.array(folderSchema),
             secrets: z.array(secretSchema),
-            total: z.number(),
+            total: z.int(),
         })
         .parse(page);
-    unlessOk(answer);
-    return { secrets: answer.secrets, total: answer.total };
+    if (!answer.success) {
+        throw new Error(answer.message);
+    }
+    return {
+        path: answer.path,
+        folders: answer.folders,
+        secrets: answer.secrets,
+        total: answer.total,
+    };
 }
 
 /**

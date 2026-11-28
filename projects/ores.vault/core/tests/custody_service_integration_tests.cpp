@@ -361,6 +361,58 @@ TEST_CASE("a_label_that_breaks_the_rule_is_refused", "[vault][custody][integrati
     CHECK(custody.describe(secret_name).labels.empty());
 }
 
+TEST_CASE("a_browse_answers_one_level_of_the_namespace", "[vault][custody][integration]") {
+    scoped_database_helper h;
+    const auto& ctx = h.context();
+    const auto keys = keys_with({1}, 1);
+    const auto subject = unique_subject();
+    register_consumer(ctx, subject);
+
+    const auto request = actor_context(ctx, "vault.test.account");
+    custody_service custody(request, keys);
+    const auto owner = request.actor();
+    for (const auto& name :
+         {"server/alpha/password", "server/beta/password", "vendor/bloomberg/production/api_key"}) {
+        REQUIRE(custody.write(subject, name, owner, seal_for_the_vault(keys, name, owner)).success);
+    }
+
+    // The root: two folders, and no secret whose name is one segment.
+    const auto root = custody.browse("", 0, 100);
+    REQUIRE(root.success);
+    CHECK(root.total == 0);
+    CHECK(root.secrets.empty());
+    REQUIRE(root.folders.size() == 2);
+    CHECK(root.folders[0].path == "server/");
+    CHECK(root.folders[0].secrets == 2);
+    CHECK(root.folders[1].path == "vendor/");
+    CHECK(root.folders[1].secrets == 1);
+
+    // One level down: the folders a level holds, and no secret of its own.
+    const auto server = custody.browse("server/", 0, 100);
+    REQUIRE(server.success);
+    REQUIRE(server.folders.size() == 2);
+    CHECK(server.folders[0].path == "server/alpha/");
+    CHECK(server.folders[1].path == "server/beta/");
+    CHECK(server.secrets.empty());
+
+    // The level a secret sits at answers it, with its labels and no value.
+    const auto alpha = custody.browse("server/alpha/", 0, 100);
+    REQUIRE(alpha.success);
+    CHECK(alpha.total == 1);
+    CHECK(alpha.folders.empty());
+    REQUIRE(alpha.secrets.size() == 1);
+    CHECK(alpha.secrets[0].name == "server/alpha/password");
+    CHECK(alpha.secrets[0].owner == owner);
+    CHECK_FALSE(alpha.secrets[0].written_at.empty());
+
+    // A folder that holds only folders still reports them, so a person can walk on.
+    const auto bloomberg = custody.browse("vendor/bloomberg/", 0, 100);
+    REQUIRE(bloomberg.success);
+    REQUIRE(bloomberg.folders.size() == 1);
+    CHECK(bloomberg.folders[0].path == "vendor/bloomberg/production/");
+    CHECK(bloomberg.folders[0].secrets == 1);
+}
+
 TEST_CASE("an_introduced_consumer_receives_its_own_secret", "[vault][custody][integration]") {
     using ores::vault::security::challenge_registry;
     using ores::vault::messaging::custody_context;

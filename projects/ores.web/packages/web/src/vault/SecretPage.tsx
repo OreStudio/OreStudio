@@ -25,8 +25,8 @@ import { describeSecret, removeSecret, revealSecret, type SecretReveal } from '.
 import { PERMISSION } from '../access/permissions.js';
 import { useHeld } from '../access/holds.js';
 import { useTranslation } from '../i18n/Provider.js';
-import { AreaTrail } from '../shell/AreaTrail.js';
-import { PATHS } from '../shell/paths.js';
+import { AreaTrail, type TrailStep } from '../shell/AreaTrail.js';
+import { PATHS, secretsPath } from '../shell/paths.js';
 import { Button, Detail, Dialog, Notice, PageHeader, Tag } from '../ui/Primitives.js';
 import { RefreshQueries } from '../ui/RefreshButton.js';
 import { formatDateTime } from '../ui/Time.js';
@@ -101,11 +101,23 @@ export function SecretPage(): ReactNode {
         }
     }
 
+    // The record's own address is its whole path, so the trail states every
+    // folder above it: a person steps back to the folder rather than losing
+    // where in the namespace the secret sits.
+    const folder = name.slice(0, name.lastIndexOf('/') + 1);
+    const folders = folder === '' ? [] : folder.replace(/\/$/, '').split('/');
+    const trailSteps: TrailStep[] = [
+        { label: t('vault.secrets.title'), to: PATHS.secrets },
+        ...folders.map((label, at) => ({
+            label,
+            to: secretsPath(`${folders.slice(0, at + 1).join('/')}/`),
+        })),
+    ];
     const trail = (
         <AreaTrail
             area="operations"
-            steps={[{ label: t('vault.secrets.title'), to: PATHS.secrets }]}
-            screen={name}
+            steps={trailSteps}
+            screen={name.slice(folder.length)}
         />
     );
     const actions = (

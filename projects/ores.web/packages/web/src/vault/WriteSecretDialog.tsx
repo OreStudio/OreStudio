@@ -40,6 +40,7 @@ import { toast } from '../ui/Toasts.js';
 export function WriteSecretDialog({
     name: fixedName,
     owner: fixedOwner,
+    folder = '',
     onClose,
     onWritten,
 }: {
@@ -47,12 +48,14 @@ export function WriteSecretDialog({
     readonly name?: string;
     /** The owner the secret has, for a change that keeps it. */
     readonly owner?: string;
+    /** The folder the person is in, which the name opens on. */
+    readonly folder?: string;
     readonly onClose: () => void;
     readonly onWritten: (name: string) => void;
 }): ReactNode {
     const { t } = useTranslation();
     const changing = fixedName !== undefined;
-    const [name, setName] = useState(fixedName ?? '');
+    const [name, setName] = useState(fixedName ?? folder);
     const [owner, setOwner] = useState(fixedOwner ?? '');
     const [value, setValue] = useState('');
     const [saving, setSaving] = useState(false);

@@ -9498,9 +9498,11 @@ const fr: SourceCatalogue = {
         secrets: {
             title: 'Secrets',
             lead: 'Les valeurs que cette installation conserve pour son propre usage.',
+            leadFolder: 'Ce qui se trouve sous {path}, et les dossiers en dessous.',
             add: 'Ajouter',
             sealed: "Chaque valeur est scellée. Cette liste montre ce que le coffre détient et jamais une valeur : une valeur ne quitte le coffre que par une demande qu'il enregistre.",
             none: "L'installation ne détient encore aucun secret.",
+            folderNone: 'Ce dossier ne détient aucun secret, et aucun dossier en dessous.',
             name: 'Nom',
             owner: 'Propriétaire',
             description: 'Description',
@@ -9508,7 +9510,16 @@ const fr: SourceCatalogue = {
             keyVersion: 'Clé',
             written: 'Écrit le',
             root: 'Racine',
-            showing: 'Secrets {first}-{last} sur {total}',
+            folder: 'dossier',
+            folderCount: {
+                one: '{count} secret',
+                other: '{count} secrets',
+            },
+            upOne: 'vers {path}',
+            showing: {
+                one: 'Secrets {first}-{last} sur {total}',
+                other: 'Secrets {first}-{last} sur {total}',
+            },
         },
         secret: {
             lead: 'Une valeur que l’installation conserve, et la demande pour l’obtenir.',

@@ -27,13 +27,42 @@
 #include <cstdint>
 #include <map>
 #include <string>
+#include <vector>
 
 namespace ores::vault::service {
 
 /**
+ * @brief One folder of the namespace, as a browse answers it.
+ */
+struct browsed_folder {
+    /// The folder's path from the root, ending in a slash.
+    std::string path;
+
+    /// How many secrets it holds beneath it, at any depth.
+    std::int32_t secrets = 0;
+};
+
+/**
+ * @brief One secret at a level, as a browse answers it: metadata and no value.
+ */
+struct browsed_secret {
+    std::string id;
+    std::string name;
+    std::string owner;
+    std::string description;
+    std::int32_t key_version = 0;
+    std::string modified_by;
+
+    /// The instant the version was written, as the store states it.
+    std::string written_at;
+
+    std::map<std::string, std::string> labels;
+};
+
+/**
  * @brief The answer of one custody act.
  *
- * One shape for all six operations, because the handler's job is only to turn
+ * One shape for all seven operations, because the handler's job is only to turn
  * one of these into the message the caller expects. A field a verb does not use
  * stays empty or zero.
  */
@@ -55,6 +84,15 @@ struct ORES_VAULT_CORE_EXPORT custody_result {
 
     /// What a describe answers: what the secret is, as the labels it carries.
     std::map<std::string, std::string> labels;
+
+    /// What a browse answers: the folders directly below the level it read.
+    std::vector<browsed_folder> folders;
+
+    /// What a browse answers: the secrets that sit directly at that level.
+    std::vector<browsed_secret> secrets;
+
+    /// What a browse answers: how many secrets sit at that level, for paging.
+    std::int32_t total = 0;
 
     /// What a resolve answers: the consumer the value was sealed to.
     std::string subject;
@@ -121,6 +159,20 @@ public:
      * @brief Answers the metadata of one secret, and never its value.
      */
     custody_result describe(const std::string& name) const;
+
+    /**
+     * @brief Answers one level of the namespace a secret's path names.
+     *
+     * A person walks a vault a folder at a time, so the read is one level and
+     * not a page from anywhere: the folders directly below @p path, and the
+     * secrets that sit directly at it. The store keeps no row for a folder, so a
+     * folder is a name the secrets under it share.
+     *
+     * @param path The level to answer, ending in a slash, or nothing for the root.
+     * @param offset How many secrets at the level to skip.
+     * @param limit How many to answer. A folder is never paged.
+     */
+    custody_result browse(const std::string& path, std::int32_t offset, std::int32_t limit) const;
 
     /**
      * @brief Replaces the labels of one secret, and touches no value.

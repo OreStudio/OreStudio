@@ -9424,9 +9424,11 @@ const pt: SourceCatalogue = {
         secrets: {
             title: 'Segredos',
             lead: 'Os valores que esta instalação guarda para seu próprio uso.',
+            leadFolder: 'O que está sob {path}, e as pastas abaixo dele.',
             add: 'Adicionar',
             sealed: 'Cada valor é selado. Esta lista mostra o que o cofre detém e nunca um valor: um valor só sai do cofre por um pedido que ele registra.',
             none: 'A instalação ainda não detém nenhum segredo.',
+            folderNone: 'Esta pasta não detém nenhum segredo, e nenhuma pasta abaixo dela.',
             name: 'Nome',
             owner: 'Proprietário',
             description: 'Descrição',
@@ -9434,7 +9436,16 @@ const pt: SourceCatalogue = {
             keyVersion: 'Chave',
             written: 'Escrito em',
             root: 'Raiz',
-            showing: 'Segredos {first}-{last} de {total}',
+            folder: 'pasta',
+            folderCount: {
+                one: '{count} segredo',
+                other: '{count} segredos',
+            },
+            upOne: 'até {path}',
+            showing: {
+                one: 'Segredos {first}-{last} de {total}',
+                other: 'Segredos {first}-{last} de {total}',
+            },
         },
         secret: {
             lead: 'Um valor que a instalação guarda, e o pedido para o obter.',

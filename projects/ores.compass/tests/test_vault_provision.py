@@ -38,8 +38,10 @@ VAULT = {
     "env_key": "VAULT_SERVICE",
     "email": "vault_service@system.ores",
 }
-def build(services, tmp_path):
-    return vault_provision.build_document(services, tmp_path, announce=lambda _: None)
+def build(services, tmp_path, environment="development"):
+    return vault_provision.build_document(services, tmp_path,
+                                          announce=lambda _: None,
+                                          environment=environment)
 
 
 def test_one_consumer_and_one_secret_per_resolving_service(tmp_path):
@@ -57,8 +59,8 @@ def test_one_consumer_and_one_secret_per_resolving_service(tmp_path):
     ]
     assert [r["psql_var"] for r in roles] == ["refdata_service", "dq_service"]
     assert [s["name"] for s in document["secrets"]] == [
-        "db.refdata_service.password",
-        "db.dq_service.password",
+        "server/refdata_service/password",
+        "server/dq_service/password",
     ]
     assert [s["owner"] for s in document["secrets"]] == [
         "refdata_service@system.ores",
@@ -95,19 +97,31 @@ def test_a_run_invents_a_new_password_every_time(tmp_path):
 def test_each_secret_says_what_it_is_for_a_person_to_read(tmp_path):
     document, _ = build([REFDATA], tmp_path)
 
-    # A name says where a secret lives, and a label says what it is: every
-    # provisioned value is a database password for one named service.
+    # A name says where a secret lives, and a label says what it is and never
+    # repeats the path: every provisioned value is a database password, and the
+    # path already names the service it belongs to.
+    assert document["secrets"][0]["name"] == "server/refdata_service/password"
     assert document["secrets"][0]["labels"] == {
         "kind": "database",
-        "service": "refdata_service",
+        "environment": "development",
     }
+
+
+def test_a_secret_is_named_by_a_path(tmp_path):
+    document, _ = build([REFDATA], tmp_path, environment="staging")
+
+    # Three segments, so a screen walks a folder at a time to reach it, and the
+    # environment is stated as a label rather than as a fourth segment.
+    name = document["secrets"][0]["name"]
+    assert name.split("/") == ["server", "refdata_service", "password"]
+    assert document["secrets"][0]["labels"]["environment"] == "staging"
 
 
 def test_the_two_that_cannot_ask_are_roles_but_not_secrets(tmp_path):
     document, roles = build([IAM, REFDATA, VAULT], tmp_path)
 
     assert [c["name"] for c in document["consumers"]] == ["refdata_service@system.ores"]
-    assert [s["name"] for s in document["secrets"]] == ["db.refdata_service.password"]
+    assert [s["name"] for s in document["secrets"]] == ["server/refdata_service/password"]
     # Their value is written where the unit reads it, by the caller, and never
     # becomes a vault entry they could not ask for.
     assert [r["psql_var"] for r in roles] == [

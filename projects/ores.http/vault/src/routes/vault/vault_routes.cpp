@@ -90,6 +90,21 @@ bool is_secret_path(std::string_view name) {
     return segment_length > 0;
 }
 
+/**
+ * @brief Whether a query states a folder to browse.
+ *
+ * A folder's path is every segment of a name and ends in a slash, and the root
+ * is the empty path: =vendor/bloomberg/= is a folder, =vendor/bloomberg= is a
+ * secret's name.
+ */
+bool is_folder_path(std::string_view path) {
+    if (path.empty())
+        return true;
+    if (path.back() != '/')
+        return false;
+    return is_secret_path(path.substr(0, path.size() - 1));
+}
+
 /// Reads one string member of a JSON body, refusing a body that lacks it.
 [[nodiscard]] std::string field(const boost::json::object& body, std::string_view name) {
     const auto found = body.find(name);
@@ -126,37 +141,6 @@ bool is_secret_path(std::string_view name) {
     return labels;
 }
 
-/**
- * @brief One secret as a screen reads it: its metadata, its labels, and no
- * value.
- *
- * The generated list answers the stored rows, and a row carries the JSON object
- * the labels column holds and the sealed value beside it. The public answer
- * states the labels as the object they are and states no ciphertext at all, so
- * the list cannot hand out a value that no permission asked for.
- */
-[[nodiscard]] boost::json::object secret_summary(const boost::json::object& row) {
-    const auto at = [&row](std::string_view name) -> const boost::json::value& {
-        static const boost::json::value missing;
-        const auto found = row.find(name);
-        return found == row.end() ? missing : found->value();
-    };
-
-    boost::json::object summary;
-    summary["id"] = at("id");
-    summary["name"] = at("name");
-    summary["owner"] = at("owner");
-    summary["description"] = at("description");
-    summary["key_version"] = at("key_version");
-    summary["modified_by"] = at("modified_by");
-    summary["recorded_at"] = at("recorded_at");
-
-    const auto& labels = at("labels");
-    summary["labels"] =
-        labels.is_string() ? boost::json::parse(labels.as_string()) : boost::json::object{};
-    return summary;
-}
-
 }
 
 std::shared_ptr<const vault_routes::gateway_keys> vault_routes::load_keys() {
@@ -188,8 +172,11 @@ void vault_routes::register_routes(std::shared_ptr<ores::http::net::router> rout
     registry->register_route(write_built);
 
     auto list_route = router->get("/api/v1/vault/secrets")
-                          .summary("List the secrets")
-                          .description("The secrets this tenant keeps, without their values.")
+                          .summary("Browse one level of the vault")
+                          .description("The folders directly below the path in ?path=, and the "
+                                       "secrets that sit at it, without their values. A secret's "
+                                       "name is a path, so a person walks this door a folder at a "
+                                       "time: no path is the root.")
                           .tags({"vault"})
                           .entity_catalogue("vault", "secrets", "list")
                           .no_body()
@@ -341,29 +328,24 @@ vault_routes::handle_list_secrets(const ores::http::domain::http_request& req,
     try {
         ores::http::forwarding::require_permission(
             req, session, "vault::secrets:read", "Listing the secrets");
-        ores::vault::messaging::list_secrets_request request;
-        request.offset = number_param(req, "offset", request.offset);
-        request.limit = number_param(req, "limit", request.limit);
 
-        const auto answer = ores::http::forwarding::forward(req, session, request);
-        ores::http::net::record_routes::require_ok(answer.result);
-
-        // The list states what the vault holds and never what it keeps: the
-        // rows are read as the store answers them and restated as the metadata
-        // a screen shows, so no ciphertext is on this door at all.
-        const auto rows =
-            boost::json::parse(ores::utility::codec::wire_traits<
-                               ores::vault::messaging::list_secrets_response>::write_json(answer));
-        boost::json::array summaries;
-        for (const auto& row : rows.at("secrets").as_array()) {
-            summaries.push_back(secret_summary(row.as_object()));
+        // A secret's name is a path, so the list is one level of a namespace and
+        // not a page from anywhere: the screen sends the folder it is showing.
+        const auto path = req.get_query_param("path");
+        if (!is_folder_path(path)) {
+            co_return ores::http::domain::http_response::bad_request(
+                "A folder is a path of lower case segments that ends in /, such as "
+                "vendor/bloomberg/, and the root is no path at all");
         }
 
-        boost::json::object body;
-        body["result"] = rows.at("result");
-        body["secrets"] = std::move(summaries);
-        body["total"] = rows.at("total");
-        co_return ores::http::domain::http_response::json(boost::json::serialize(body));
+        ores::vault::messaging::browse_secrets_request request;
+        request.path = path;
+        request.offset = static_cast<std::int32_t>(number_param(req, "offset", 0));
+        request.limit = static_cast<std::int32_t>(number_param(req, "limit", 100));
+
+        // The browse answers metadata only: a folder is a name the secrets under
+        // it share, and a row carries no ciphertext at all.
+        co_return ores::http::forwarding::respond(req, session, request);
     } catch (const ores::http::net::record_routes::refusal& r) {
         co_return ores::http::net::record_routes::answer(r);
     } catch (const std::exception& e) {

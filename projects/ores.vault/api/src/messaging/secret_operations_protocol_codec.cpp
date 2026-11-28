@@ -154,6 +154,88 @@ wire_traits<ores::vault::messaging::label_secret_response>::read_msgpack(
     return object::read_msgpack<ores::vault::messaging::label_secret_response>(data);
 }
 
+std::string wire_traits<ores::vault::messaging::secret_summary>::write_json(
+    const ores::vault::messaging::secret_summary& v) {
+    return object::write_json(v);
+}
+
+ores::vault::messaging::secret_summary
+wire_traits<ores::vault::messaging::secret_summary>::read_json(std::string_view text) {
+    return object::read_json<ores::vault::messaging::secret_summary>(text);
+}
+
+std::string wire_traits<ores::vault::messaging::secret_summary>::write_msgpack(
+    const ores::vault::messaging::secret_summary& v) {
+    return object::write_msgpack(v);
+}
+
+ores::vault::messaging::secret_summary
+wire_traits<ores::vault::messaging::secret_summary>::read_msgpack(std::span<const std::byte> data) {
+    return object::read_msgpack<ores::vault::messaging::secret_summary>(data);
+}
+
+std::string wire_traits<ores::vault::messaging::browse_folder>::write_json(
+    const ores::vault::messaging::browse_folder& v) {
+    return object::write_json(v);
+}
+
+ores::vault::messaging::browse_folder
+wire_traits<ores::vault::messaging::browse_folder>::read_json(std::string_view text) {
+    return object::read_json<ores::vault::messaging::browse_folder>(text);
+}
+
+std::string wire_traits<ores::vault::messaging::browse_folder>::write_msgpack(
+    const ores::vault::messaging::browse_folder& v) {
+    return object::write_msgpack(v);
+}
+
+ores::vault::messaging::browse_folder
+wire_traits<ores::vault::messaging::browse_folder>::read_msgpack(std::span<const std::byte> data) {
+    return object::read_msgpack<ores::vault::messaging::browse_folder>(data);
+}
+
+std::string wire_traits<ores::vault::messaging::browse_secrets_request>::write_json(
+    const ores::vault::messaging::browse_secrets_request& v) {
+    return object::write_json(v);
+}
+
+ores::vault::messaging::browse_secrets_request
+wire_traits<ores::vault::messaging::browse_secrets_request>::read_json(std::string_view text) {
+    return object::read_json<ores::vault::messaging::browse_secrets_request>(text);
+}
+
+std::string wire_traits<ores::vault::messaging::browse_secrets_request>::write_msgpack(
+    const ores::vault::messaging::browse_secrets_request& v) {
+    return object::write_msgpack(v);
+}
+
+ores::vault::messaging::browse_secrets_request
+wire_traits<ores::vault::messaging::browse_secrets_request>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::vault::messaging::browse_secrets_request>(data);
+}
+
+std::string wire_traits<ores::vault::messaging::browse_secrets_response>::write_json(
+    const ores::vault::messaging::browse_secrets_response& v) {
+    return object::write_json(v);
+}
+
+ores::vault::messaging::browse_secrets_response
+wire_traits<ores::vault::messaging::browse_secrets_response>::read_json(std::string_view text) {
+    return object::read_json<ores::vault::messaging::browse_secrets_response>(text);
+}
+
+std::string wire_traits<ores::vault::messaging::browse_secrets_response>::write_msgpack(
+    const ores::vault::messaging::browse_secrets_response& v) {
+    return object::write_msgpack(v);
+}
+
+ores::vault::messaging::browse_secrets_response
+wire_traits<ores::vault::messaging::browse_secrets_response>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::vault::messaging::browse_secrets_response>(data);
+}
+
 std::string wire_traits<ores::vault::messaging::resolve_secret_request>::write_json(
     const ores::vault::messaging::resolve_secret_request& v) {
     return object::write_json(v);

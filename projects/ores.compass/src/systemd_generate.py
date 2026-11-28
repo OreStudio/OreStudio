@@ -262,7 +262,7 @@ def _vault_credential_lines(def_row, checkout_root):
     credentials = (f"LoadCredential={CONSUMER_KEY_CREDENTIAL}:{private}\n"
                    f"LoadCredential={TRANSPORT_KEY_CREDENTIAL}:{transport}\n")
     environment = (f"Environment=ORES_VAULT_CONSUMER={email}\n"
-                   f"Environment=ORES_VAULT_PASSWORD_SECRET=db.{psql_var}.password\n")
+                   f"Environment=ORES_VAULT_PASSWORD_SECRET=server/{psql_var}/password\n")
     return credentials, environment
 
 

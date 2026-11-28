@@ -104,13 +104,18 @@ def invent_password() -> str:
     return secrets.token_urlsafe(24)
 
 
-def build_document(services, keys_dir: Path, announce) -> tuple[dict, list[dict]]:
+def build_document(services, keys_dir: Path, announce,
+                   environment: str = "development") -> tuple[dict, list[dict]]:
     """The document the vault writes, and the roles it belongs with.
 
     Each service gets a fresh password, so a run rotates them all. Rotation and
     provisioning are one act on purpose: two steps would leave the vault, the
     role and the IAM credential disagreeing if one of them failed, and the next
     run is what repairs any of them.
+
+    A secret is named by a path: server/<psql_var>/password, because a name says
+    where a secret lives and a screen walks that path a folder at a time. The
+    labels say what the secret is, and never repeat the path.
 
     The second list is what the caller needs to set the same values on the
     database roles, which is the half this module cannot do itself.
@@ -148,12 +153,12 @@ def build_document(services, keys_dir: Path, announce) -> tuple[dict, list[dict]
             "public_key": base64.b64encode(public.read_bytes()).decode("ascii"),
         })
         secrets.append({
-            "name": f"db.{psql_var}.password",
+            "name": f"server/{psql_var}/password",
             "owner": account,
             "value": password,
             "labels": {
                 "kind": "database",
-                "service": psql_var,
+                "environment": environment,
             },
         })
 
@@ -352,7 +357,8 @@ def run(argv, project_root: Path, env_file: Path | None = None) -> int:
         print(message)
 
     services = load_service_registry(project_root)
-    document, roles = build_document(services, keys_dir, announce)
+    document, roles = build_document(services, keys_dir, announce,
+                                     env.get("ORES_ENV_TYPE", "development"))
 
     if not document["consumers"]:
         print("error: nothing to provision — the registry names no database "

@@ -27,6 +27,7 @@
 #include "ores.vault.api/domain/secret_use.hpp"
 #include "ores.vault.api/messaging/custody_context.hpp"
 #include "ores.vault.core/repository/consumer_repository.hpp"
+#include "ores.vault.core/repository/secret_browse_repository.hpp"
 #include "ores.vault.core/repository/secret_repository.hpp"
 #include "ores.vault.core/repository/secret_use_repository.hpp"
 #include <boost/json.hpp>
@@ -339,6 +340,37 @@ custody_result custody_service::describe(const std::string& name) const {
     answer.written_at = row.recorded_at;
     answer.labels = labels_from_json(row.labels);
     return answer;
+}
+
+custody_result
+custody_service::browse(const std::string& path, std::int32_t offset, std::int32_t limit) const {
+    custody_result answer;
+
+    try {
+        repository::secret_browse_repository repo;
+        for (const auto& folder : repo.read_child_folders(ctx_, path)) {
+            answer.folders.push_back(
+                browsed_folder{.path = folder.path, .secrets = folder.secrets});
+        }
+
+        for (const auto& row : repo.read_secrets_at(ctx_, path, offset, limit)) {
+            answer.secrets.push_back(browsed_secret{.id = row.id,
+                                                    .name = row.name,
+                                                    .owner = row.owner,
+                                                    .description = row.description,
+                                                    .key_version = row.key_version,
+                                                    .modified_by = row.modified_by,
+                                                    .written_at = row.written_at,
+                                                    .labels = labels_from_json(row.labels)});
+        }
+        answer.total = repo.count_secrets_at(ctx_, path);
+        answer.success = true;
+        return answer;
+    } catch (const std::exception& e) {
+        ORES_LOG_SEV(lg(), error) << "Browse of " << path << " failed: " << e.what();
+        answer.message = e.what();
+        return answer;
+    }
 }
 
 custody_result custody_service::set_labels(const std::string& subject,

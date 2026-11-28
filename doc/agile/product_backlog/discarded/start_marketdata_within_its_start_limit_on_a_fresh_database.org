@@ -9,7 +9,9 @@
 #+created: 2026-11-16
 #+updated: 2026-11-16
 
-This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] filed to *discarded* — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+This page is a capture that was filed to *discarded* because The work it names was done by another environment: commit 3434be5413 moved the usage refresh off the listener's thread and commit 71ec5675ba stated each unit's start budget once, and the ticks smoke on a fresh database at 71173aba43 proved the fleet comes up inside the limits.
 
 * What
 

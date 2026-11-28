@@ -1,0 +1,75 @@
+:PROPERTIES:
+:ID: FAA805A9-7B76-4CEF-A6D9-2CE8C3BB9E34
+:END:
+#+title: The environment migration is configure, recreate, provision
+#+description: A checkout that takes a new environment format needs four steps in order: compass env configure to write the new format, compass db recreate to build the database it describes, compass vault provision to write the service passwords a recreate leaves unwritten, and compass services start. Skipping the first leaves a v38 file against a v39 main and the db check refuses; skipping the third leaves 16 services failing SASL authentication against roles that have no password, and the pooler refusing too because its user list is built from pg_shadow at start.
+#+type: capture
+#+level: cross
+#+filetags: :env:vault:provisioning:pooler:tech_debt:capture:
+#+created: 2026-11-28
+#+updated: 2026-11-28
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+Taking a checkout onto a new environment format is four steps in order, and each
+one repairs a different half of the deployment:
+
+| Step | What it writes |
+|------+----------------|
+| =compass env configure -y= | the environment file at the format version the tree now asks for |
+| =compass db recreate -y -k= | the database that file describes, with every role the fleet needs |
+| =compass vault provision= | the service passwords a recreate leaves unwritten, and the pooler's verifiers |
+| =compass services start= | the fleet, each unit resolving its own password from the vault |
+
+* Why
+
+Two environments lost a day to the same sequence, in the same order, on
+2026-11-28. The symptoms do not name the step that was missed:
+
+| Symptom | Cause | Fix |
+|---------+-------+-----|
+| the =db= check refuses to run | a version 38 environment file against a version 39 main | =compass env configure -y= |
+| sixteen services stuck on =SASL authentication failed= | a recreate creates every service role without a password, and provisioning writes them | =compass db recreate -y -k= then =compass vault provision= |
+| the pooler still refuses after provisioning | its user list is built from =pg_shadow= when it starts, so the rotation must reach it | provisioning restarts it; when it does not, =start_ci_pooler.sh print-config= and a pooler restart |
+| =ores.synthetic.service= core dumps and takes the target down | a start and shutdown race, not the data pipeline | =reset-failed=, and the start-budget work settled it |
+
+The failure mode to recognise is that each missed step looks like a fault in the
+layer below it: a schema problem, a credentials problem, a pooler problem, a
+service problem. None of them is; the step that was missed is always earlier.
+
+* A hand-edited environment file gives a false signal
+
+One environment, having fixed the first step by hand rather than regenerating,
+turned the pooler off and put the service passwords back in the file. Under
+those conditions =compass vault provision= fails with =the vault exited 3 and
+wrote nothing= and no consumer row, which reads as a defect in the vault. It is
+not: with the file regenerated at version 39 and the pooler left on, the same
+command writes sixteen consumers, sixteen secrets and restarts the pooler, which
+is what =compass smoke ticks --fresh= now does on every run.
+
+The rule that follows: regenerate the file, do not edit it. A file edited to work
+around one step breaks the step after it, and the error names the wrong layer.
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+- =projects/ores.compass/src/env_init.py= — writes the environment file at the
+  format version the tree asks for.
+- =projects/ores.compass/src/compass_db.py= — the recreate, which states that
+  =compass vault provision= follows it.
+- =projects/ores.compass/src/vault_provision.py= — invents each service password,
+  writes it to the role, the IAM credential, the vault and the pooler's verifier,
+  and restarts the pooler.
+- =compass/checks/env_format.org= — the format versions, and what each one moved.
+
+* See also
+
+- [[id:A382C9B8-6636-44CE-B80F-05D655E7A75A][Two blockers keep the service passwords in the environment file]] — what had
+  to land before version 39 could exist.
+- [[id:9D20C630-1504-4E5C-9110-C83D00DB03A1][Keep a secret encrypted, with its key outside the system]] — the story that
+  moved the passwords out of the file.

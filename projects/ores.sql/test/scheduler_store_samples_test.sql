@@ -41,15 +41,26 @@ select set_config('app.current_tenant_id', ores_utility_system_tenant_id_fn()::t
 
 delete from ores_scheduler_retained_store_samples_tbl;
 
+-- The count is the stores the sampler visits, not a number written here: a store
+-- added to the catalogue is a store the sampler must measure, and a literal would
+-- make that a silent omission until someone counted again by hand.
 select is(
     (select count(*) from ores_scheduler_sample_retained_stores_fn()),
-    6::bigint,
+    (select count(*)
+     from ores_scheduler_retained_stores_tbl
+     where valid_to = ores_utility_infinity_timestamp_fn()
+       and tenant_id = ores_utility_system_tenant_id_fn()
+       and target_kind in ('chunked_table', 'table')),
     'the sampler measures every store the database can see');
 
 select is(
     (select count(*) from ores_scheduler_retained_store_samples_tbl
      where size_bytes > 0),
-    6::bigint,
+    (select count(*)
+     from ores_scheduler_retained_stores_tbl
+     where valid_to = ores_utility_infinity_timestamp_fn()
+       and tenant_id = ores_utility_system_tenant_id_fn()
+       and target_kind in ('chunked_table', 'table')),
     'every sample states a size greater than zero');
 
 select is(

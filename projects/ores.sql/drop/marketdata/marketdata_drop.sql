@@ -99,3 +99,5 @@
 \ir ./marketdata_series_classification_rules_drop.sql
 \ir ./marketdata_series_identity_shape_entries_drop.sql
 \ir ./marketdata_series_identity_shapes_drop.sql
+
+\ir ./marketdata_claim_bootstrap_output_fn_drop.sql

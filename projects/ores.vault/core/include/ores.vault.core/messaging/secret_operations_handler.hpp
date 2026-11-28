@@ -250,8 +250,10 @@ public:
             return;
         }
 
+        // The guard above checked vault::secrets:resolve on the caller's own
+        // token, which is what lets the gateway ask on a person's behalf.
         service::custody_service custody(guarded->ctx, *keys_);
-        const auto outcome = custody.resolve(guarded->subject, request->name);
+        const auto outcome = custody.resolve(guarded->subject, request->name, true);
         reply(nats_,
               msg,
               resolve_secret_response{.success = outcome.success,

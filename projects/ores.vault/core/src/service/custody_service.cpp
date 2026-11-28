@@ -226,7 +226,9 @@ custody_result custody_service::describe(const std::string& name) const {
     return answer;
 }
 
-custody_result custody_service::resolve(const std::string& subject, const std::string& name) {
+custody_result custody_service::resolve(const std::string& subject,
+                                        const std::string& name,
+                                        bool may_resolve_any) {
     custody_result answer{.name = name};
 
     repository::secret_repository repo;
@@ -238,10 +240,14 @@ custody_result custody_service::resolve(const std::string& subject, const std::s
     }
 
     const auto& row = rows.front();
-    // The owner is the consumer's own name, the actor its token carries, so a
-    // person can name the service a secret is for without knowing which process
-    // of it answers today. The key still comes from the row the subject names.
-    if (row.owner != ctx_.actor()) {
+    // A consumer resolves the secret it owns: the owner is the consumer's own
+    // name, the actor its token carries, so a person can name the service a
+    // secret is for without knowing which process of it answers today. A caller
+    // whose handler checked vault::secrets:resolve may resolve any secret of its
+    // tenant, which is how the gateway asks for a person: the value is the
+    // tenant's and the permission is the person's. The key still comes from the
+    // row the subject names.
+    if (!may_resolve_any && row.owner != ctx_.actor()) {
         record_use(subject, name, std::string(refused_not_owner), row.key_version);
         answer.message = "This secret belongs to another consumer";
         return answer;

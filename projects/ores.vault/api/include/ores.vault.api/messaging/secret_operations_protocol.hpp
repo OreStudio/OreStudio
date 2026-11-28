@@ -110,8 +110,10 @@ struct describe_secret_response {
  *
  * The vault chooses the key from the subject in the verified token and never
  * from the request, so a caller cannot ask for a value sealed to somebody
- * else's key. Only the owner of the secret, named by the actor the verified
- * token carries, may resolve it.
+ * else's key. A caller may resolve a secret it owns, and a caller whose token
+ * carries =vault::secrets:resolve= may resolve any secret of its tenant: the
+ * gateway holds that permission and asks as itself for a person, so the ask is
+ * the person's and the audit records both acts.
  */
 struct resolve_secret_request {
     using response_type = struct resolve_secret_response;

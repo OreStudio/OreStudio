@@ -123,8 +123,14 @@ public:
      *
      * @param subject The verified subject of the caller's token, which is the
      * name of the consumer the answer is sealed to.
+     * @param name The secret to open.
+     * @param may_resolve_any Whether the caller holds the resolve permission,
+     * which its handler checks. A holder resolves any secret of its tenant; a
+     * caller that does not hold it resolves only the secret it owns.
      */
-    custody_result resolve(const std::string& subject, const std::string& name);
+    custody_result resolve(const std::string& subject,
+                           const std::string& name,
+                           bool may_resolve_any = false);
 
     /**
      * @brief Removes one secret, leaving its record behind.

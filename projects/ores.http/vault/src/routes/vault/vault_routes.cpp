@@ -60,6 +60,35 @@ constexpr std::string_view gateway_credential = "gateway.transport.key";
     }
 }
 
+/**
+ * @brief Whether a name is a path the vault and its screens can group.
+ *
+ * A secret is named by a path so that a family of them shares a prefix, as a
+ * key-value store does: =vendor/bloomberg/production/api_key=. Each segment is
+ * lower case letters, digits and the three separators a service name uses, so a
+ * name that predates paths — =db.marketdata_service.password= — is one segment
+ * and still valid.
+ */
+bool is_secret_path(std::string_view name) {
+    if (name.empty() || name.size() > 255 || name.front() == '/' || name.back() == '/')
+        return false;
+    auto segment_length = std::size_t{0};
+    for (const auto c : name) {
+        if (c == '/') {
+            if (segment_length == 0)
+                return false;
+            segment_length = 0;
+            continue;
+        }
+        const auto lower = c >= 'a' && c <= 'z';
+        const auto digit = c >= '0' && c <= '9';
+        if (!lower && !digit && c != '_' && c != '-' && c != '.')
+            return false;
+        ++segment_length;
+    }
+    return segment_length > 0;
+}
+
 /// Reads one string member of a JSON body, refusing a body that lacks it.
 [[nodiscard]] std::string field(const boost::json::object& body, std::string_view name) {
     const auto found = body.find(name);
@@ -189,6 +218,12 @@ vault_routes::handle_write(const ores::http::domain::http_request& req,
         const auto name = field(body, "name");
         const auto owner = field(body, "owner");
         const auto value = field(body, "value");
+
+        if (!is_secret_path(name)) {
+            co_return ores::http::domain::http_response::bad_request(
+                "A secret's name is a path of lower case segments separated by /, such as "
+                "vendor/bloomberg/production/api_key");
+        }
 
         // The vault publishes the key a caller seals to. A write cannot happen
         // without it, and it is not a secret, so a miss is a bad request and

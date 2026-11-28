@@ -197,6 +197,34 @@ TEST_CASE("a_consumer_that_does_not_own_a_secret_is_refused", "[vault][custody][
     CHECK(recorded("refused_unknown_secret"));
 }
 
+TEST_CASE("a_caller_that_holds_the_resolve_permission_opens_another_consumers_secret",
+          "[vault][custody][integration]") {
+    scoped_database_helper h;
+    const auto& ctx = h.context();
+    const auto keys = keys_with({1}, 1);
+    const auto subject = unique_subject();
+    const auto broker = unique_subject();
+    const auto broker_keys = register_consumer(ctx, broker);
+
+    const auto request = actor_context(ctx, "vault.test.account");
+    custody_service custody(request, keys);
+    const auto owner = request.actor();
+    REQUIRE(custody.write(subject, secret_name, owner, seal_for_the_vault(keys, secret_name, owner))
+                .success);
+
+    // The gateway asks as itself for a person: its handler checked the person's
+    // vault::secrets:resolve, so the service opens a secret the gateway does not
+    // own, and seals it to the key the gateway registered.
+    custody_service broker_view(actor_context(ctx, "gateway.service.account"), keys);
+    const auto resolved = broker_view.resolve(broker, secret_name, true);
+    INFO(resolved.message);
+    REQUIRE(resolved.success);
+    CHECK(resolved.key_version == 1);
+    const auto opened = sealed_box::open(
+        broker_keys.private_key, resolved.sealed_value, broker + "|" + secret_name + "|1");
+    CHECK(opened == plaintext);
+}
+
 TEST_CASE("a_rotation_re_wraps_a_value_and_leaves_it_readable", "[vault][custody][integration]") {
     auto lg(ores::logging::make_logger(test_suite));
 

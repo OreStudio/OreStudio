@@ -1,0 +1,60 @@
+:PROPERTIES:
+:ID: CA679517-6431-45DF-9614-07AE41A78B1D
+:END:
+#+title: Vault provision fails under the provisioner and not by hand
+#+description: compass vault provision prints 'the vault exited 3 and wrote nothing' while the same binary, same document and same credential directory run by hand writes every consumer and secret. The roles are written by apply_roles and the vault by the child, so the two halves of one act disagree and no service can authenticate.
+#+type: capture
+#+level: cross
+#+filetags: :vault:provision:tooling:bug:
+#+created: 2026-11-28
+#+updated: 2026-11-28
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-
+
+Evidence, measured on =jolly_knuth= on 2026-11-28, on main with #5248 merged:
+
+#+begin_src sh
+$ CREDENTIALS_DIRECTORY=$PWD/tmp/vault_creds ./compass.sh vault provision
+  roles   36 statement(s) applied
+  pooler  18 verifier(s) read
+  keys    18 verifier(s) and the two placed passwords
+  vault   16 consumers, 16 secrets
+  failed  the vault exited 3 and wrote nothing
+
+$ CREDENTIALS_DIRECTORY=$PWD/build/keys ORES_VAULT_SERVICE_DB_PORT=5432 \
+    ./build/output/.../publish/bin/ores.vault.service --provision tmp/prov_doc.json --log-level warn
+secret db.inbox_service.password at version 1     # every entry written, exit 0
+#+end_src
+
+So the verb writes when the tool runs it by hand with the checkout's key
+directory, and exits 3 with both streams empty when =vault_provision.py= runs
+it. Two candidate causes, in the order worth looking: the child is handed
+=CREDENTIALS_DIRECTORY=<checkout>/build/keys=, which holds =vault.kek.1=,
+=vault.kek.version= and =vault.transport.key= but no file named =db-password= —
+the name the unit loads the vault's own database password under — while a run
+by hand also carries =ORES_VAULT_SERVICE_DB_PASSWORD= from the environment; and
+the verb reports through its log rather than a stream, which the provisioner
+only follows when it can find =publish/log/ores.vault.service.log=, a name that
+the service writes as =ores.vault.service.0.log=.
+
+The consequence is the one that costs a session: =apply_roles= writes the
+database roles and the child writes the vault, so when the child fails the two
+halves of one act disagree, every service authenticates with a password the
+role no longer holds, and the fleet comes up 2 of 26.
+

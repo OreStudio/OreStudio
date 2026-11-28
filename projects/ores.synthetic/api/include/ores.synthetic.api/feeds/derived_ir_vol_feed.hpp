@@ -22,10 +22,10 @@
 #include "ores.synthetic.api/export.hpp"
 #include "ores.synthetic.api/feeds/derived_ir_vol.hpp"
 #include <chrono>
+#include <cstddef>
 #include <expected>
 #include <functional>
 #include <optional>
-#include <set>
 #include <span>
 #include <string>
 #include <vector>
@@ -59,14 +59,20 @@ struct derived_ir_observation final {
 
 /// Where the derived source keeps its quotes for good, injected as its readers are.
 struct derived_ir_store final {
-    /// The id of a currency's term series, creating it the first time.
-    std::function<std::expected<std::string, std::string>(const std::string& ccy,
-                                                          const std::string& term)>
-        ensure_series;
-    /// The days the series already holds up to a day.
-    std::function<std::expected<std::set<std::chrono::year_month_day>, std::string>(
-        const std::string& series_id, const std::string& ccy, const std::string& term)>
-        stored_days;
+    /// The id of a currency's series, creating it the first time. A currency's surface is one
+    /// series, because a term is a coordinate of a quote and not part of a series' identity.
+    std::function<std::expected<std::string, std::string>(const std::string& ccy)> ensure_series;
+    /**
+     * @brief How many points the series holds for one day.
+     *
+     * The run states one day and knows how many points it has for it, so the count is what says
+     * whether the day is already kept in full. A day a failed write left part done holds fewer
+     * points than the run has to write, and the next run completes it rather than reading it as
+     * whole.
+     */
+    std::function<std::expected<std::size_t, std::string>(
+        const std::string& series_id, const std::string& ccy, std::chrono::year_month_day day)>
+        points_held;
     /// Keeps the observations of one series, which are all of one day.
     std::function<std::expected<void, std::string>(
         const std::string& series_id, const std::vector<derived_ir_observation>& observations)>
@@ -78,8 +84,11 @@ struct derived_ir_store final {
  *
  * Its universe is the currencies the catalogue holds for it and the expiry ladder they are
  * quoted on. A refresh derives each currency's surface once, over every term the store holds a
- * history for, and keeps the day the histories reach unless the series already holds it: a
- * second run writes nothing, which is what makes the run idempotent.
+ * history for, and keeps the day the histories reach unless the series already holds it in full:
+ * a second run writes nothing, which is what makes the run idempotent.
+ *
+ * All the quotes of one currency's surface are the points of one series, so a currency is asked
+ * for its series once and its day is written once, however many terms and strikes it states.
  *
  * A currency the store holds no history for, and a term or pillar the derivation refuses, are
  * named in failures() and cost only themselves.
@@ -111,9 +120,9 @@ public:
     /**
      * @brief Derives every currency's surface and keeps the day it states, once.
      *
-     * Returns how many observations were written. A day a series already holds is not written
-     * again, so a second call over the same histories returns zero. Without a store the run
-     * derives and keeps nothing, and says so in failures().
+     * Returns how many observations were written. A day a series already holds in full is not
+     * written again, so a second call over the same histories returns zero. Without a store the
+     * run derives and keeps nothing, and says so in failures().
      */
     std::size_t persist();
 

@@ -19,7 +19,6 @@
 #include "ores.synthetic.api/feeds/derived_ir_vol_feed.hpp"
 #include <algorithm>
 #include <format>
-#include <map>
 #include <utility>
 
 namespace ores::synthetic::feed {
@@ -76,33 +75,33 @@ std::size_t derived_ir_vol_feed::persist() {
         if (run->quotes.empty())
             continue;
 
-        // The run states one day, so a series is asked for its day once and its observations
-        // are written in one message per term.
-        std::map<std::string, std::vector<derived_ir_observation>> by_term;
+        // A currency's surface is one series and the run states one day, so the series is asked
+        // for its day once and every term's points are written together.
+        const auto series = store_->ensure_series(ccy);
+        if (!series) {
+            failures_.push_back(std::format("{}: {}", ccy, series.error()));
+            continue;
+        }
+        const auto held = store_->points_held(*series, ccy, run->as_of);
+        if (!held) {
+            failures_.push_back(std::format("{}: {}", ccy, held.error()));
+            continue;
+        }
+        if (*held >= run->quotes.size())
+            continue;
+
+        std::vector<derived_ir_observation> observations;
+        observations.reserve(run->quotes.size());
         for (const auto& quote : run->quotes)
-            by_term[quote.id.term].push_back(
+            observations.push_back(
                 {.id = quote.id, .day = run->as_of, .volatility = quote.volatility});
 
-        for (const auto& [term, observations] : by_term) {
-            const auto series = store_->ensure_series(ccy, term);
-            if (!series) {
-                failures_.push_back(std::format("{} {}: {}", ccy, term, series.error()));
-                continue;
-            }
-            const auto stored = store_->stored_days(*series, ccy, term);
-            if (!stored) {
-                failures_.push_back(std::format("{} {}: {}", ccy, term, stored.error()));
-                continue;
-            }
-            if (stored->contains(run->as_of))
-                continue;
-            const auto kept = store_->write(*series, observations);
-            if (!kept) {
-                failures_.push_back(std::format("{} {}: {}", ccy, term, kept.error()));
-                continue;
-            }
-            written += observations.size();
+        const auto kept = store_->write(*series, observations);
+        if (!kept) {
+            failures_.push_back(std::format("{}: {}", ccy, kept.error()));
+            continue;
         }
+        written += observations.size();
     }
     return written;
 }

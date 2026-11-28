@@ -48,6 +48,14 @@ namespace ores::synthetic::feed {
  * ATM the class measured. The level at the money is the ATM, and a wing is that ATM moved by the
  * shape at a round distance. A strike named in money would need a forward, which this source has
  * no business stating: the calibration task reads these quotes and fits its own strikes.
+ *
+ * A currency's surface is one series, and the expiry, the term and the strike level are the
+ * coordinates of its points. The datum grammar states which fields identify a series and which
+ * name a point, and for a swaption only the currency and its optional quote tag identify one: a
+ * series URI that carried a term would be refused by the codec every reader of a series URI uses,
+ * and the store's own swaption series are one per currency for the same reason. A term is
+ * therefore a coordinate here, and the term a reader asks for selects points of the currency's
+ * series and never a series of its own.
  */
 
 /// The derived source's own notation: its scheme, and the field of every quote.
@@ -68,6 +76,13 @@ ORES_SYNTHETIC_API_EXPORT boost::uuids::uuid derived_ir_method_id();
  * Five is what a smile needs to be fitted on each side of the money, and the distances are whole
  * standard deviations so that two quotes never name the same level. The label is the level: the
  * money is =ATM=, and a wing is =+1= or =-1=.
+ *
+ * The distance is the strike axis of the datum, and the datum holds it in the field a swaption's
+ * strike level is stated in. That field is a number, and the source states a distance in it and
+ * not a money strike: the ATM this source measures is a volatility, so it has no forward to place
+ * a money strike against, and the calibration task fits its own strikes. A reader of these quotes
+ * therefore reads the level as a distance in units of the ATM, and the =dimension= tells the money
+ * from a wing: =ATM= states no level, and =Smile= states one.
  */
 inline constexpr std::array<std::string_view, 5> derived_ir_strike_levels{
     "-2", "-1", "ATM", "+1", "+2"};
@@ -97,14 +112,12 @@ ORES_SYNTHETIC_API_EXPORT std::string derived_ir_external_id(const derived_ir_qu
 ORES_SYNTHETIC_API_EXPORT std::optional<derived_ir_quote_id>
 parse_derived_ir_external_id(std::string_view external_id);
 
-/// The oresmd URI of a currency and term's swaption series, which holds every expiry and strike
-/// of that term.
-ORES_SYNTHETIC_API_EXPORT std::string derived_ir_series_uri(std::string_view ccy,
-                                                            std::string_view term);
+/// The oresmd URI of a currency's swaption series, which holds every expiry, term and strike
+/// level of that currency's surface.
+ORES_SYNTHETIC_API_EXPORT std::string derived_ir_series_uri(std::string_view ccy);
 
 /// The oresmd URI of one quote: the series' and the quote's own coordinates.
 ORES_SYNTHETIC_API_EXPORT std::string derived_ir_quote_uri(const derived_ir_quote_id& id);
-
 /// A tenor's length in years, from the label a quote and a ladder name it: =10Y= is ten, =3M= a
 /// quarter and =1W= a week. Nothing for a label that is no tenor.
 ORES_SYNTHETIC_API_EXPORT std::optional<double> derived_ir_tenor_years(std::string_view label);

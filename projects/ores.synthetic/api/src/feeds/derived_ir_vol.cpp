@@ -120,16 +120,21 @@ std::optional<derived_ir_quote_id> parse_derived_ir_external_id(std::string_view
                                .strike = std::string(fields[3])};
 }
 
-std::string derived_ir_series_uri(std::string_view ccy, std::string_view term) {
+std::string derived_ir_series_uri(std::string_view ccy) {
     return "oresmd://ir/" + std::string(ccy) +
-           "?type=series&instrument=swaption&quote=" + std::string(derived_ir_field) +
-           "&term=" + std::string(term);
+           "?type=series&instrument=swaption&quote=" + std::string(derived_ir_field);
 }
 
 std::string derived_ir_quote_uri(const derived_ir_quote_id& id) {
-    return "oresmd://ir/" + id.ccy +
-           "?type=quote&instrument=swaption&quote=" + std::string(derived_ir_field) +
-           "&expiry=" + id.expiry + "&term=" + id.term + "&strike_level=" + id.strike;
+    auto out = "oresmd://ir/" + id.ccy +
+               "?type=quote&instrument=swaption&quote=" + std::string(derived_ir_field) +
+               "&expiry=" + id.expiry + "&term=" + id.term;
+    // A swaption's datum says whether the quote is at the money or on the smile, and states a
+    // level only on the smile. The level is the standardised distance, and the money states none.
+    const auto distance = derived_ir_strike_distance(id.strike);
+    if (!distance || *distance == 0.0)
+        return out + "&dimension=ATM";
+    return out + "&dimension=Smile&strike_level=" + std::format("{}", *distance);
 }
 
 std::expected<derived_ir_derivation, std::string> derive_ir_quotes(const derived_ir_input& input) {
@@ -149,6 +154,16 @@ std::expected<derived_ir_derivation, std::string> derive_ir_quotes(const derived
         return std::unexpected(
             std::format("the currency {} names no expiry that is a tenor", input.ccy));
 
+    // The surface is stated at one day, so the day is the newest the histories reach. A term that
+    // stops short of it is refused rather than quoted at a day it never observed: the quotes of a
+    // surface are read against one another, and a pillar measured three weeks earlier than its
+    // neighbours is not the same market.
+    std::chrono::year_month_day as_of{};
+    for (const auto& history : input.histories)
+        if (derived_ir_tenor_years(history.term) && !history.levels.empty() &&
+            history.levels.back().date > as_of)
+            as_of = history.levels.back().date;
+
     // The terms are the rows: a term with no history, or one whose label is not a tenor, is
     // refused by name and left out of the run rather than guessed at.
     std::vector<std::span<const qm::dated_level>> series;
@@ -156,9 +171,7 @@ std::expected<derived_ir_derivation, std::string> derive_ir_quotes(const derived
     std::vector<std::string> labels;
     derived_ir_derivation out{.method_id = derived_ir_method_id(),
                               .method_version = ir_vol_derivation().version,
-                              .as_of = input.histories.front().levels.empty() ?
-                                           std::chrono::year_month_day{} :
-                                           input.histories.front().levels.back().date,
+                              .as_of = as_of,
                               .quotes = {},
                               .refusals = {}};
     for (const auto& history : input.histories) {
@@ -173,8 +186,15 @@ std::expected<derived_ir_derivation, std::string> derive_ir_quotes(const derived
                 std::format("{}: the term {} holds no history", input.ccy, history.term));
             continue;
         }
-        if (history.levels.back().date > out.as_of)
-            out.as_of = history.levels.back().date;
+        if (history.levels.back().date != as_of) {
+            out.refusals.push_back(
+                std::format("{}: the term {} reaches {}, and the surface is stated at {}",
+                            input.ccy,
+                            history.term,
+                            history.levels.back().date,
+                            as_of));
+            continue;
+        }
         series.emplace_back(history.levels);
         terms.push_back(*length);
         labels.push_back(history.term);

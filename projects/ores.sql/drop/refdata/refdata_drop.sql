@@ -423,6 +423,10 @@
 \ir ./refdata_producer_kinds_drop.sql
 \ir ./refdata_source_kinds_drop.sql
 
+-- Interest rate volatility surface recipe: the blueprint alone.
+\ir ./refdata_ir_vol_surface_blueprints_notify_trigger_drop.sql
+\ir ./refdata_ir_vol_surface_blueprints_drop.sql
+
 -- FX volatility surface recipe: sources, then pillars, then the blueprint they FK to.
 \ir ./refdata_fx_vol_surface_pillar_sources_notify_trigger_drop.sql
 \ir ./refdata_fx_vol_surface_pillar_sources_drop.sql

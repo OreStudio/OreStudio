@@ -47,6 +47,7 @@
 -- that exists under its own id is left alone: the seed's own id is the one the emitter
 -- mints only when it writes first. The insert trigger raises rather than a constraint
 -- failing, so the guard is a select and not an ON CONFLICT clause.
+-- compass:except(single_writer/second_writer) expires=2027-05-18 approver=marco reason=the populate script writes the system tenant's series and the DQ publish writes a tenant's own: the two write different tenants' rows
 insert into ores_marketdata_market_series_tbl (
     id, tenant_id, version, party_id, series_subclass, oresmd_uri,
     provider_code, derivation_kind, derivation_config_id, derivation_config_version,
@@ -96,6 +97,7 @@ where not exists (
 -- rather than the series row. The rows are found by their URI and not by the ids above,
 -- because a database the derived source has already written into holds the quotes series
 -- under its own id: the seed states the same series and must find it.
+-- compass:except(single_writer/second_writer) expires=2027-05-18 approver=marco reason=the populate script writes the system tenant's series and the DQ publish writes a tenant's own: the two write different tenants' rows
 insert into ores_marketdata_market_series_asset_classes_tbl (
     market_series_id, tenant_id, asset_class_code, version,
     modified_by, performed_by, change_reason_code, change_commentary

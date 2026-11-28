@@ -26,11 +26,11 @@ A caller reads that the service's build is older than the gateway's, not that th
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:B00F87A3-BEA5-4654-A4DD-7AB1C3A5E8F6][A notification states a sentence, and opens the screen it is about]] |
-| Now          | Implemented; the forwarding suite passes. |
+| Now          | DONE in PR #5272. |
 | Waiting on   | Nothing.                               |
-| Next         | Raise the PR.                          |
+| Next         | Nothing. |
 | Last touched | 2026-11-28                               |
 
 * Acceptance

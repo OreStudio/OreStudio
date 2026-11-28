@@ -39,11 +39,11 @@ the series URI a person never types.
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | STARTED                              |
+| State         | DONE                                 |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | Three tasks split; the sentence is being written. |
+| Now           | DONE: the sentence, the heading and the skew, in PRs #5270, #5272 and #5273. |
 | Waiting on    | Nothing.                               |
-| Next          | State a notification in one sentence.  |
+| Next          | Nothing. The volume is captured as its own story. |
 | Last touched  | 2026-11-28                               |
 
 * Acceptance
@@ -58,8 +58,8 @@ the series URI a person never types.
 |------+-------+-------+-----+-------------|
 | [[id:0BC4D2C7-6896-422B-B129-BA56D88E1A0A][Analyse how a notification reads, and where it leads]] | DONE | 2026-11-28 | 2026-11-28 | Before a sentence is written or a route is mended, state what a notification is for: what it must say, what it links to, what the bell does when a person clicks it, and why a click raises a request the gateway cannot answer. The analysis covers the notification's shape in the database, the body the curve publisher writes, the bell's click path, and the failing POST. |
 | [[id:44E513E1-C3CC-4409-9809-2603CDB210CE][State a notification in one sentence]] | DONE | 2026-11-28 | 2026-11-28 | A market data notification is a paragraph: the series URI, the party, the as-of, the publisher, the instant and the replaced as-of, all in one template. Rewrite each market data kind as one sentence a person reads at a glance, name the curve as a person types it rather than as a URI, and let the record the click opens carry the rest. |
-| [[id:45748BFD-DCD7-4ABB-97BA-93986FEAF6E1][Title a record with the name a person knows]] | BACKLOG | | | A notification links the published curve's record by its series URI, and the record page titles itself with the address it was opened at, so a person lands on a heading of percent-decoded URI. Title the page with the curve a person types and the party it belongs to, keep the series URI where it belongs, on the series fact, and let the address keep accepting either name. |
-| [[id:487FA66A-2699-4275-A674-DC269E7816B6][Name the skew when a reply will not decode]] | STARTED | 2026-11-28 | | A reply that does not decode is answered as the same bad gateway and the same sentence as a service that did not answer at all, so a person reads 'The service could not answer this request' about a reply that arrived and an operator has to find the log to learn that one unit of the fleet is older than the gateway. Give the decode failure its own refusal, naming the service and the fact that its build predates the gateway's. |
+| [[id:45748BFD-DCD7-4ABB-97BA-93986FEAF6E1][Title a record with the name a person knows]] | DONE | | 2026-11-28 | A notification links the published curve's record by its series URI, and the record page titles itself with the address it was opened at, so a person lands on a heading of percent-decoded URI. Title the page with the curve a person types and the party it belongs to, keep the series URI where it belongs, on the series fact, and let the address keep accepting either name. |
+| [[id:487FA66A-2699-4275-A674-DC269E7816B6][Name the skew when a reply will not decode]] | DONE | 2026-11-28 | 2026-11-28 | A reply that does not decode is answered as the same bad gateway and the same sentence as a service that did not answer at all, so a person reads 'The service could not answer this request' about a reply that arrived and an operator has to find the log to learn that one unit of the fleet is older than the gateway. Give the decode failure its own refusal, naming the service and the fact that its build predates the gateway's. |
 
 * Decisions
 
@@ -76,6 +76,20 @@ the series URI a person never types.
   reader and the curves are republished every fifteen minutes, so one curve held
   twenty-eight unread notices; a sentence and a door do not touch that. Captured
   as [[id:DDBE1DFA-76AA-4399-AF1C-022B08356BD4][A publication does not need twenty-eight notices]].
+
+* Evidence
+
+- A curve notice now states one sentence and names the curve as a person types
+  it: =The JPY-LIBOR-1M curve of system_party was republished at 28 Nov 2026,
+  18:30.=
+- A record opened at the series URI a notification links is headed with the
+  curve's own code.
+- A reply the gateway cannot read answers =upstream-outdated= with a sentence
+  that names the service and says its build is probably older than the
+  gateway's, instead of =internal= with "The service could not answer this
+  request."
+- The market data service suite passed 359 test cases, the forwarding suite 9,
+  the published curves suite 27, and the full web suite 2799 tests in 227 files.
 
 * Out of scope
 

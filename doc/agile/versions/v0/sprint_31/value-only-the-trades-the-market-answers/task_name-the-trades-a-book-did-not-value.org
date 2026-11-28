@@ -28,9 +28,9 @@ A person reading a report sees, per book, which trades were not valued and why, 
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:8C516DC6-F0BC-43F6-8DF4-4CE64DFCB9BF][Value only the trades the market can answer]] |
-| Now          | The trading read answers per book, the readiness row states the book, and a run's losses read back per book. The phase facet and the excluded-trade case are next. |
+| Now          | The slice is written: the book on every readiness row, the per-book read, the errors screen's phase facet and the case that pins an excluded trade. The gate is next. |
 | Waiting on   | Nothing.                               |
-| Next         | The phase filter and the errors screen's phase facet, then the case that an excluded trade is never an engine error. |
+| Next         | The local gate, then the numbers. |
 | Last touched | 2026-11-25                               |
 
 * Acceptance
@@ -110,3 +110,29 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+A person reading a run sees, per book, how many of its trades the run booked,
+valued and left out, and each trade it left out with every address that
+stopped it and the market's own cause. The errors of the run are read one
+phase at a time.
+
+- Trading answers the trades of each book rather than one flat set, so the run
+  knows the book of every trade it decides about. The readiness row stores that
+  book, and the book joins the row's natural key.
+- The decision takes each trade with its book, and the row it writes is the
+  run's own record of where the trade belonged: a book's losses are a grouping
+  of rows and not a join re-derived from a portfolio that may have moved.
+- The per-book read joins the three readiness tables once and answers the
+  counts and the lost trades with their causes. It is a hand-written service and
+  handler, as the marketdata coverage read is, because it reads three tables and
+  a repository method would make one entity's repository know about two others.
+- The errors screen offers a phase beside its severity and log facets, so a
+  reader opens one phase of a run's errors. The phase is not a filter of the
+  store read: the screen already holds the run's rows.
+- A trade the run excluded is never one it submits, which is what keeps an
+  engine error from ever naming it. The case is pinned in the readiness tests,
+  and it is the property the story decided and the export already relied on.
+
+The plan's third bullet said the read would be a custom method on the readiness
+entity's model. The generator emits nothing for a model's custom-method blocks,
+so the read is hand-written instead, with the messages still in the model.

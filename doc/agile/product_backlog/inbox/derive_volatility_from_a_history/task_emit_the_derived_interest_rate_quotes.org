@@ -130,12 +130,12 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| The derived interest rate source's suite | 14 cases, 193 assertions | =./build/output/linux-clang-release-ninja/publish/bin/ores.synthetic.api.tests "[derived_ir_vol],[derived_ir_vol_feed]"= | =9b917327ac= |
-| The synthetic api suite | 1,145 cases, 10,486 assertions | =./build/output/linux-clang-release-ninja/publish/bin/ores.synthetic.api.tests= | =9b917327ac= |
-| The first run over a ten year history | 180 quotes in 18.4 s on a loaded fleet, over 82 series and 10,440 points, 39 cells left out | =compass services restart synthetic=, then the service log | =9b917327ac= |
-| The store after that run | one series, 180 observations, stamped =IR_VOL_DERIVATION= v1 with =2869a43f-2202-5b12-9e30-cfd8d5df3500= | =compass sql -- -c "select s.oresmd_uri, s.derivation_kind, s.derivation_config_version, count(o.id) from ... where s.provider_code='orestudio'"= | =9b917327ac= |
-| A second run over the same histories | nothing written; the day was already held for 1 currency | the service log after a second restart | =9b917327ac= |
-| The local gate | 9/9 | =compass check --exclude-heavy= | =9b917327ac= |
+| The derived interest rate source's suite | 14 cases, 193 assertions | =./build/output/linux-clang-release-ninja/publish/bin/ores.synthetic.api.tests "[derived_ir_vol],[derived_ir_vol_feed]"= | =0ffb7eebd9= |
+| The synthetic api suite | 1,145 cases, 10,486 assertions | =./build/output/linux-clang-release-ninja/publish/bin/ores.synthetic.api.tests= | =0ffb7eebd9= |
+| The first run over a ten year history | 180 quotes in 18.4 s on a loaded fleet, over 82 series and 10,440 points, 39 cells left out | =compass services restart synthetic=, then the service log | =0ffb7eebd9= |
+| The store after that run | one series, 180 observations, stamped =IR_VOL_DERIVATION= v1 with =2869a43f-2202-5b12-9e30-cfd8d5df3500= | =compass sql -- -c "select s.oresmd_uri, s.derivation_kind, s.derivation_config_version, count(o.id) from ... where s.provider_code='orestudio'"= | =0ffb7eebd9= |
+| A second run over the same histories | nothing written; the day was already held for 1 currency | the service log after a second restart | =0ffb7eebd9= |
+| The local gate | 9/9 | =compass check --exclude-heavy= | =0ffb7eebd9= |
 
 * Notes
 

@@ -73,6 +73,7 @@
 #include "ores.marketdata.core/messaging/provider_history_provider_registrar.hpp"
 #include "ores.marketdata.core/messaging/provider_registrar.hpp"
 #include "ores.marketdata.core/messaging/provider_terms_handler.hpp"
+#include "ores.marketdata.core/messaging/publication_registrar.hpp"
 #include "ores.marketdata.core/messaging/publish_from_dq_handler.hpp"
 #include "ores.marketdata.core/messaging/published_set_read_handler.hpp"
 #include "ores.marketdata.core/messaging/rate_card_component_history_provider_registrar.hpp"
@@ -163,6 +164,7 @@ registrar::register_handlers(ores::nats::service::client& nats,
     fold(register_series_identity_shape_handlers(nats, ctx, verifier));
     fold(register_series_identity_shape_entry_handlers(nats, ctx, verifier));
     fold(register_market_series_asset_class_handlers(nats, ctx, verifier));
+    fold(register_publication_handlers(nats, ctx, verifier));
     fold(register_curve_publish_handlers(nats, ctx, verifier));
     fold(register_fx_forward_publish_handlers(nats, ctx, verifier));
     fold(register_fx_forward_publish_point_handlers(nats, ctx, verifier));

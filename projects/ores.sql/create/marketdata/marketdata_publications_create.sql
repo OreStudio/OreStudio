@@ -92,9 +92,6 @@ on "ores_marketdata_publications_tbl" (published_at);
 create index if not exists publications_party_idx
 on "ores_marketdata_publications_tbl" (party_id);
 
-create index if not exists publications_tenant_idx
-on "ores_marketdata_publications_tbl" (tenant_id);
-
 create or replace function ores_marketdata_publications_insert_fn()
 returns trigger as $$
 declare

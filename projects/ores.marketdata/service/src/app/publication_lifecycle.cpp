@@ -263,8 +263,7 @@ publication_answer answer_publication(const ores::database::context& ctx,
 
     if (!request_id.empty())
         return answer_of(
-            apply_publication(
-                ctx, kind, request_id, attempted, {}, publication_id, origin_code),
+            apply_publication(ctx, kind, request_id, attempted, {}, publication_id, origin_code),
             request_id);
 
     const auto raised = raise_publication(ctx,
@@ -281,14 +280,10 @@ publication_answer answer_publication(const ores::database::context& ctx,
         out.message = "Raised. The publish waits on the decision.";
         return out;
     }
-    return answer_of(apply_publication(ctx,
-                                       kind,
-                                       raised.request_id,
-                                       raised.raised.front(),
-                                       {},
-                                       publication_id,
-                                       origin_code),
-                     raised.request_id);
+    return answer_of(
+        apply_publication(
+            ctx, kind, raised.request_id, raised.raised.front(), {}, publication_id, origin_code),
+        raised.request_id);
 }
 
 }

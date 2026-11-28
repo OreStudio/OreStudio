@@ -149,7 +149,6 @@ act as it was written.
 |--------------+--------------+--------+--------------+-------------|
 | published_at | published_at | false  | false        |             |
 | party        | party_id     | false  | false        |             |
-| tenant       | tenant_id    | false  | false        |             |
 
 ** Checks
 

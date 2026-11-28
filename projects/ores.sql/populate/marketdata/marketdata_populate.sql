@@ -39,6 +39,7 @@
 \ir ./marketdata_official_catalogue_populate.sql
 \ir ./marketdata_overnight_rates_catalogue_populate.sql
 \ir ./marketdata_derived_catalogue_populate.sql
+\ir ./marketdata_ir_vol_surface_series_populate.sql
 \ir ./marketdata_orestudio_provider_populate.sql
 \ir ./marketdata_fixing_publishers_catalogue_populate.sql
 

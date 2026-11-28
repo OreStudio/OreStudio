@@ -3887,6 +3887,16 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         filter: ['version', 'from_version', 'to_version'],
         rows: ['versions'],
     },
+    'refdata.v1.ir_vol_surface_blueprints.list': {
+        asOf: true,
+        filter: ['currency_code', 'id_one_of', 'currency_code_one_of', 'search'],
+        rows: ['blueprints'],
+    },
+    'refdata.v1.ir_vol_surface_blueprints_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
+    },
     'refdata.v1.ledger_feed_types.list': {
         asOf: true,
         filter: ['code_one_of'],

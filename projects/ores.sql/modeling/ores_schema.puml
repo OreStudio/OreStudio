@@ -241,6 +241,7 @@ entity "refdata" as refdata {
   ores_refdata_intraday_power_load_conventions_tbl
   ores_refdata_ir_curve_bootstrap_configs_tbl
   ores_refdata_ir_curve_bootstrap_pillars_tbl
+  ores_refdata_ir_vol_surface_blueprints_tbl
   ores_refdata_ledger_feed_types_tbl
   ores_refdata_leg_types_tbl
   ores_refdata_legal_entities_tbl
@@ -307,7 +308,7 @@ entity "refdata" as refdata {
 }
 note bottom of refdata
 Reference Data
-224 tables — ores_schema.refdata.puml
+225 tables — ores_schema.refdata.puml
 end note
 
 entity "dq_staging" as dq_staging {

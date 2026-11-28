@@ -359,6 +359,8 @@ set(files
     "ir_curve_bootstrap_config_protocol_codec_roundtrip_tests.cpp"
     "ir_curve_bootstrap_pillar_codec_roundtrip_tests.cpp"
     "ir_curve_bootstrap_pillar_protocol_codec_roundtrip_tests.cpp"
+    "ir_vol_surface_blueprint_codec_roundtrip_tests.cpp"
+    "ir_vol_surface_blueprint_protocol_codec_roundtrip_tests.cpp"
     "ledger_feed_type_codec_roundtrip_tests.cpp"
     "ledger_feed_type_protocol_codec_roundtrip_tests.cpp"
     "leg_type_codec_roundtrip_tests.cpp"

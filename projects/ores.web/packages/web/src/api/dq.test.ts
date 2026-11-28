@@ -20,7 +20,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { BundleRosterMember } from '@ores/wire-protocol/generated/dq/protocol/bundle_roster_protocol';
-import { readBundleRoster, reasonOf } from './dq.js';
+import { readBundleRoster, readDatasetProfile, reasonOf } from './dq.js';
 
 /**
  * The DQ read, and the readiness the coverage screen draws from it.
@@ -128,5 +128,100 @@ describe('why a bundle member is not ready', () => {
 
     it('is ready when the dataset, its type, its subject and its rows are there', () => {
         expect(reasonOf(member)).toBeNull();
+    });
+});
+
+/**
+ * The profile read, driven the way the page drives it: through the parser.
+ *
+ * The page's own suite seeds the answer it draws, so it never sees the boundary.
+ * This one does, which is what caught the read dropping the groups the server
+ * sent: a schema that names fewer keys than the server writes returns the object
+ * without them, and the page then reads through a group that is not there.
+ */
+describe('the dataset profile read', () => {
+    const answer = {
+        success: true,
+        error_message: '',
+        record: {
+            code: 'refdata.conventions',
+            name: 'Conventions',
+            description: 'The curated index and instrument convention set.',
+            business_context: 'The conventions trade builders resolve an index by.',
+            domain_name: 'Reference Data',
+            subject_area_name: 'Trading',
+            catalog_name: 'ORE Analytics',
+        },
+        classification: {
+            origin_code: 'Primary',
+            nature_code: 'Actual',
+            treatment_code: 'Raw',
+        },
+        provenance: {
+            source_system: 'ORESTUDIO',
+            license: 'Internal Use Only',
+            coding_scheme: 'NONE',
+            upstream_dataset_code: '',
+            lineage_depth: 0,
+            as_of_date: '2026-11-28 00:00:00.000Z',
+            ingestion_timestamp: '2026-11-28 21:06:45.838Z',
+        },
+        audit: {
+            version: 1,
+            modified_by: 'system',
+            recorded_at: '2026-11-28 21:06:45.838Z',
+            change_reason_code: 'system.new_record',
+            change_commentary: 'System seed data',
+        },
+        methodology: {
+            id: 'ea8dcc3c-f5f1-4d04-a07e-06df008d0b5d',
+            name: 'Convention Curation Methodology',
+            version: 1,
+            description: 'How the convention set is curated.',
+            logic_reference: 'https://github.com/OreStudio/OreStudio',
+            implementation_details: '1. SOURCE OF TRUTH\n   conventions.tsv is the dataset.',
+        },
+    };
+
+    it('keeps every group the server answers', async () => {
+        vi.stubGlobal('fetch', async () => new Response(JSON.stringify(answer), { status: 200 }));
+
+        const profile = await readDatasetProfile('refdata.conventions');
+
+        expect(profile.record.code).toBe('refdata.conventions');
+        expect(profile.classification.nature_code).toBe('Actual');
+        expect(profile.provenance.source_system).toBe('ORESTUDIO');
+        expect(profile.audit.change_reason_code).toBe('system.new_record');
+        expect(profile.methodology.name).toBe('Convention Curation Methodology');
+    });
+
+    it('refuses an answer that dropped a group, rather than answering through it', async () => {
+        const { audit: _dropped, ...withoutAudit } = answer;
+        vi.stubGlobal(
+            'fetch',
+            async () =>
+                new Response(JSON.stringify({ ...withoutAudit, success: false }), { status: 200 }),
+        );
+
+        await expect(readDatasetProfile('refdata.conventions')).rejects.toThrow(/audit/);
+    });
+
+    it('reports what the server said when the read fails', async () => {
+        vi.stubGlobal(
+            'fetch',
+            async () =>
+                new Response(
+                    JSON.stringify({
+                        ...answer,
+                        success: false,
+                        error_message: 'No dataset called no.such.dataset is readable here',
+                    }),
+                    { status: 200 },
+                ),
+        );
+
+        await expect(readDatasetProfile('no.such.dataset')).rejects.toThrow(
+            'No dataset called no.such.dataset is readable here',
+        );
     });
 });

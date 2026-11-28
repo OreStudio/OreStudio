@@ -246,23 +246,65 @@ async function readContents(
  * The three classifications stay codes here: the screen paints them from the
  * label catalogue, which is where the deployment states what a code is called
  * and which badge it wears.
+ *
+ * The whole answer is stated and not only the envelope. A schema that named
+ * fewer keys would not fail on a group the server stopped sending: it would
+ * return the object with that group dropped, and the page would read through it
+ * and take the screen down. Stated in full, a server that disagrees with this
+ * client is a refusal the page can show.
  */
+const datasetProfileSchema = z.object({
+    success: z.boolean(),
+    error_message: z.string(),
+    record: z.object({
+        code: z.string(),
+        name: z.string(),
+        description: z.string(),
+        business_context: z.string(),
+        domain_name: z.string(),
+        subject_area_name: z.string(),
+        catalog_name: z.string(),
+    }),
+    classification: z.object({
+        origin_code: z.string(),
+        nature_code: z.string(),
+        treatment_code: z.string(),
+    }),
+    provenance: z.object({
+        source_system: z.string(),
+        license: z.string(),
+        coding_scheme: z.string(),
+        upstream_dataset_code: z.string(),
+        lineage_depth: z.number(),
+        as_of_date: z.string(),
+        ingestion_timestamp: z.string(),
+    }),
+    audit: z.object({
+        version: z.number(),
+        modified_by: z.string(),
+        recorded_at: z.string(),
+        change_reason_code: z.string(),
+        change_commentary: z.string(),
+    }),
+    methodology: z.object({
+        id: z.string(),
+        name: z.string(),
+        version: z.number(),
+        description: z.string(),
+        logic_reference: z.string(),
+        implementation_details: z.string(),
+    }),
+});
+
 export async function readDatasetProfile(datasetCode: string): Promise<DatasetProfileResponse> {
-    const answer = z
-        .object({
-            success: z.boolean(),
-            error_message: z.string(),
-            record: z.looseObject({ code: z.string() }),
-            methodology: z.looseObject({ id: z.string(), version: z.number() }),
-        })
-        .parse(
-            await request(
-                `${CPP}/api/v1/dq/dataset_profile?dataset_code=${encodeURIComponent(datasetCode)}`,
-                { method: 'GET' },
-            ),
-        );
+    const answer = datasetProfileSchema.parse(
+        await request(
+            `${CPP}/api/v1/dq/dataset_profile?dataset_code=${encodeURIComponent(datasetCode)}`,
+            { method: 'GET' },
+        ),
+    );
     if (!answer.success) {
         throw new Error(answer.error_message);
     }
-    return answer as unknown as DatasetProfileResponse;
+    return answer;
 }

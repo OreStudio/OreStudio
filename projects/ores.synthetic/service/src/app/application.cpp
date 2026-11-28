@@ -186,8 +186,7 @@ public:
     }
 
     ~adapter_fleet() override {
-        if (derived_ir_)
-            derived_ir_->stop();
+        derived_ir_->stop();
         worker_.request_stop();
         if (worker_.joinable())
             worker_.join();

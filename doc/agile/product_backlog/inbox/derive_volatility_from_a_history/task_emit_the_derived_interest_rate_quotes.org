@@ -40,7 +40,7 @@ meter counts them.
 - The adapter reads each currency's term histories, calls the batch derivation once over all of them, and writes one quote per pillar and per strike of the ladder, so the strike axis is emitted and the cube has a producer.
 - Every series it writes states the method and the version that computed it, so a stored value says what computed it without reading the code: the series carries =IR_VOL_DERIVATION=, the method id and its version, the value's coordinate URI names the expiry, the term and the strike level, and its day is the day the histories reached. The run that produced it states the window, the level and the ATM of every quote it kept, so the derivation answers how a value was made as well as what it is.
 - The quotes are internal: a non-system party cannot read one, and no meter counts one. The refusal and the read are both stated in the task, not left to the entitlement layer to imply.
-- A currency or term with no history is refused by name, with the series it lacks, and the rest of the run continues.
+- A currency with no history is refused by name, and the rest of the run continues. A term the store holds no series for is absent from the surface rather than refused, because nothing states which terms a currency ought to quote; a term or pillar the derivation cannot measure is refused by name with the returns it needs.
 - The run is idempotent: a second run over the same histories writes the same series and the same observations, and a day already written is not written again.
 
 * Plan
@@ -80,9 +80,8 @@ excluded from metering by the same rule that excludes the other system-party pub
 recorded here rather than widened: if the entitlement layer grows an internal standing before this
 task closes, the adapter states it and this paragraph changes.
 
-The plan is not finished. The first part is what work starts on; the second and third follow in
-this order, because the adapter cannot be written before the derivation it calls and the series it
-writes are named.
+The plan is complete: the four parts are in, in the order the plan states, and the section below
+records what writing the last of them changed in the first three.
 
 * What the wiring decided
 
@@ -140,16 +139,20 @@ task and name that file in the Command column.
 
 * Notes
 
+Recorded 2026-11-28, when the work started.
+
 - The emitter is the interest rate counterpart of =derived_fx_vol_adapter= and its feed, and it is built on the descriptor of the pattern task and the batch of the pass task, so it names no asset class.
 - The producer is =orestudio=, the producer of the platform's own arithmetic, and it replaces the mechanism-named =derived= for this class. The catalogue row for =derived= is FX-named and is renamed when that class moves.
 - Internal standing is the story's decision: stored, versioned, visible to the system tenant and the debugger, never entitled to a non-system party, never metered. If the entitlement layer cannot express it yet, the task states what it does instead and records the gap rather than widening a read.
-* Notes
+
+Recorded 2026-11-28, when the adapter was wired.
 
 - *The environment holds no swap rate history of its own.* The store's swap quote series are
   one day per pillar until a generator publishes them, and the simulated IR curve feed had
   published none, so the demonstration seeded a ten year daily history into the system tenant's USD
-  SOFR swap ladder series: =python3 evidence/ir_swap_history.py --sql=, piped to =compass sql -- -f=.
-  The generator is committed and the generated file is not, because it is one command away. The
+  SOFR swap ladder series: =python3 evidence/ir_swap_history.py --sql > tmp/ir_swap_history_seed.sql=,
+  then =compass sql -- -f tmp/ir_swap_history_seed.sql=. The generator is committed and the
+  generated file is not, because it is one command away. The
   source's dependence on a live generator is the same one the FX source has on fixings, and the
   history the platform would publish for itself is a follow-up.
 - *The kind has to exist in the store before a series can say it.* The derivation kinds are a
@@ -171,6 +174,27 @@ task and name that file in the Command column.
   while the simulator is publishing; the first run pays it and a run over a store whose day is
   already kept still pays the read, because what the day holds is a question the store answers
   after the histories are read.
+
+Recorded 2026-11-28, when the branch was reviewed.
+
+- *Two standards the branch does not meet, both accepted.* The task type's soft limits are about
+  ten files and four hundred lines, and the branch is eighteen files and some two thousand: the
+  four parts are one emitter, and a task that stopped short of the adapter would leave a source
+  that cannot write. The same holds for the parent story's decision to split the class work into
+  tasks: the split is by part, not by size, and this is the part that walks the whole path. The
+  second is the commit messages: three titles ran over seventy-two characters and ten bodies were
+  not wrapped at seventy-two when the branch was first pushed; the messages are rewritten and the
+  branch re-pushed, which is why the commit hashes a measurement names are not the ones in the
+  PR's first draft.
+- *A term the store holds no series for is not a refusal, and the header used to say it was.* The
+  reader is handed a currency and reads the terms the store lists, so a term with no series never
+  reaches the derivation; the refusal that exists is for a term whose history cannot measure a
+  pillar. The header now says which of the two the source does, and the acceptance above says it
+  too.
+- *Duplication with the FX adapter is left in place.* `system_party`, the id-of-text helper and the
+  decade walk are near copies of the FX source's. Extracting them belongs in a change that moves
+  both sources onto one helper, so that the FX source's behaviour is exercised by the same tests;
+  doing it inside this task would edit a source this task does not own and cannot verify.
 
 * Test Scenarios
 Manual QA scenarios (scaffolded via =compass add test_scenario=)

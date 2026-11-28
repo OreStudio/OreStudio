@@ -43,8 +43,10 @@ namespace ores::synthetic::feed {
 
 /// What the derived source reads, injected so the feed holds no connection.
 struct derived_ir_readers final {
-    /// Every term history of a currency, as the store holds them. A term the store has none
-    /// for is left out, and the derivation names it.
+    /// Every term history of a currency, as the store holds them. Only the terms the store holds
+    /// a series for are read, so a term with no series is absent from the surface rather than
+    /// refused: nothing states which terms a currency ought to quote, and the refusal names what
+    /// the caller asked for and the store did not have.
     std::function<std::expected<std::vector<derived_ir_history>, std::string>(
         const std::string& ccy)>
         terms;
@@ -70,8 +72,8 @@ struct derived_ir_store final {
      * points than the run has to write, and the next run completes it rather than reading it as
      * whole.
      */
-    std::function<std::expected<std::size_t, std::string>(
-        const std::string& series_id, const std::string& ccy, std::chrono::year_month_day day)>
+    std::function<std::expected<std::size_t, std::string>(const std::string& ccy,
+                                                          std::chrono::year_month_day day)>
         points_held;
     /// Keeps the observations of one series, which are all of one day.
     std::function<std::expected<void, std::string>(
@@ -91,7 +93,9 @@ struct derived_ir_store final {
  * for its series once and its day is written once, however many terms and strikes it states.
  *
  * A currency the store holds no history for, and a term or pillar the derivation refuses, are
- * named in failures() and cost only themselves.
+ * named in failures() and cost only themselves. A term the store holds no series for is not part
+ * of the surface at all: nothing states which terms a currency ought to quote, so the source reads
+ * the terms the store has and refuses only the cells it cannot measure.
  */
 class ORES_SYNTHETIC_API_EXPORT derived_ir_vol_feed final {
 public:

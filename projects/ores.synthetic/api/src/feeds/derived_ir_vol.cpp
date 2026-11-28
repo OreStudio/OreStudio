@@ -216,13 +216,13 @@ std::expected<derived_ir_derivation, std::string> derive_ir_quotes(const derived
         for (std::size_t cell = 0; cell < ladder.size(); ++cell) {
             const std::size_t at = first + cell;
             if (measured->states[at] != qm::vol_cell_state::quoted) {
-                const auto stated =
-                    measured->reason_of[at] >= 0 ?
-                        measured
-                            ->reasons[measured->reason_offset_of(row) + measured->reason_of[at]] :
-                        std::string("no reason was stated");
+                const auto stated = measured->reason_at(row, cell);
                 out.refusals.push_back(
-                    std::format("{} {} {}: {}", input.ccy, labels[row], ladder[cell], stated));
+                    std::format("{} {} {}: {}",
+                                input.ccy,
+                                labels[row],
+                                ladder[cell],
+                                stated.empty() ? "no reason was stated" : stated));
                 continue;
             }
             const double atm = projection->atms[at];

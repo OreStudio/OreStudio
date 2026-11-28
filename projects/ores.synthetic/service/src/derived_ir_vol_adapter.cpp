@@ -64,10 +64,10 @@ constexpr int chunk_days = 120;
 /// a reader may ask for, and more than a ladder's points fit in one reply.
 constexpr int block_days = 3'660;
 
-/// The calendar days the reads walk back: a day of returns a year, for the longest expiry the
-/// ladder states. A window asks for 252 returns a year, and a publisher fixes only on its own
-/// business days, so the calendar must be longer than the window it feeds.
-constexpr int horizon_days = 365 * 31;
+/// The reach of the reads: three decades, the longest expiry the ladder states. A window asks for
+/// 252 returns a year and a publisher fixes only on its own business days, so the calendar must be
+/// longer than the window it feeds, and three blocks of ten years cover thirty years of returns.
+constexpr int horizon_days = block_days * 3;
 
 /**
  * The mean reversion the projection runs at, in inverse years.
@@ -240,9 +240,9 @@ derived_ir_vol_adapter::read_series(const quote_series& series) {
     }
 
     const auto took = std::chrono::duration<double>(clock::now() - started).count();
-    ++series_read_;
-    points_read_ += points.size();
-    seconds_read_ += took;
+    read_.series += 1;
+    read_.points += points.size();
+    read_.seconds += took;
     ORES_LOG_SEV(lg(), debug) << "Read " << points.size() << " point(s) of '" << series.uri
                               << "' in " << windows << " window(s) in " << took << "s";
     return points;
@@ -339,13 +339,11 @@ feed::derived_ir_store derived_ir_vol_adapter::make_store() {
                 return std::unexpected(written.error());
             return boost::uuids::to_string(written->id);
         },
-        .points_held = [this](const std::string& series_id,
-                              const std::string& ccy,
+        .points_held = [this](const std::string& ccy,
                               year_month_day day) -> std::expected<std::size_t, std::string> {
             const auto party = system_party();
             if (!party)
                 return std::unexpected(party.error());
-            (void)series_id;
             ores::marketdata::client::market_data_client client(svc_nats_);
             const auto window =
                 client.get_observation_window({.item = feed::derived_ir_series_uri(ccy),
@@ -407,37 +405,28 @@ void derived_ir_vol_adapter::refresh() {
         next_refresh_ = clock::now() + timing_.retry_interval;
         return;
     }
-    series_read_ = 0;
-    points_read_ = 0;
-    seconds_read_ = 0.0;
+    read_ = {};
     const auto started = clock::now();
     last_written_ = feed_.persist();
     const auto took = std::chrono::duration<double>(clock::now() - started).count();
     for (const auto& failure : feed_.failures())
         ORES_LOG_SEV(lg(), debug) << "The derived interest rate source left out " << failure;
-    // A run states its outcome every time, and not only when it writes: a source that keeps
-    // nothing because no history reaches a window is the ordinary state of a fresh store, and a
-    // person reading the log has to be able to tell it from a source that is failing.
-    if (last_written_ > 0)
-        ORES_LOG_SEV(lg(), info) << "Kept " << last_written_
-                                 << " derived interest rate quote(s) of '" << source_name_
-                                 << "' in " << took << "s, over " << feed_.days_already_held()
-                                 << " day(s) already held, leaving out " << feed_.failures().size()
-                                 << ": read " << series_read_ << " series, " << points_read_
-                                 << " point(s) in " << seconds_read_ << "s";
-    else if (feed_.days_already_held() > 0)
-        ORES_LOG_SEV(lg(), info) << "The derived interest rate source '" << source_name_
-                                 << "' kept nothing in " << took << "s: the day it states was "
-                                 << "already held for " << feed_.days_already_held()
-                                 << " currenc(ies)";
-    else if (feed_.failures().empty())
-        ORES_LOG_SEV(lg(), info) << "The derived interest rate source '" << source_name_
-                                 << "' had nothing to state in " << took << "s";
-    else
-        ORES_LOG_SEV(lg(), info) << "The derived interest rate source '" << source_name_
-                                 << "' kept nothing in " << took << "s, leaving out "
-                                 << feed_.failures().size()
-                                 << ", the first: " << feed_.failures().front();
+
+    // One line states every run, whatever it did: what it kept, how many days it found already
+    // held, what it left out, and what the read cost. A source that keeps nothing has two ordinary
+    // readings -- the day is already kept, or the histories state no cell -- and a person reading
+    // the log must be able to tell them apart from a source that is failing.
+    std::string outcome = last_written_ > 0 ? std::format("Kept {} quote(s)", last_written_) :
+                                              std::string("Kept nothing");
+    outcome += std::format(" in {}s, over {} day(s) already held", took, feed_.days_already_held());
+    if (!feed_.failures().empty())
+        outcome += std::format(
+            ", leaving out {} (the first: {})", feed_.failures().size(), feed_.failures().front());
+    outcome += std::format(
+        "; read {} series, {} point(s) in {}s", read_.series, read_.points, read_.seconds);
+    ORES_LOG_SEV(lg(), info) << "The derived interest rate source '" << source_name_ << "' "
+                             << outcome;
+
     // A refresh that kept nothing may be a market with no new day, or a store that could not be
     // written. The first is the ordinary case, so the next attempt is a refresh away either way
     // and the line above says which it was.

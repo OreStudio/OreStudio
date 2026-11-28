@@ -73,9 +73,9 @@ ORES_SYNTHETIC_API_EXPORT boost::uuids::uuid derived_ir_method_id();
 /**
  * @brief The strikes a ladder quotes, as standardised distances from the money.
  *
- * Five is what a smile needs to be fitted on each side of the money, and the distances are whole
- * standard deviations so that two quotes never name the same level. The label is the level: the
- * money is =ATM=, and a wing is =+1= or =-1=.
+ * Two wings on each side of the money and the money itself: enough for a smile to be fitted, with
+ * the distances whole standard deviations so that two quotes never name the same level. The label
+ * is the level: the money is =ATM=, and a wing is =+1= or =-1=.
  *
  * The distance is the strike axis of the datum, and the datum holds it in the field a swaption's
  * strike level is stated in. That field is a number, and the source states a distance in it and
@@ -90,8 +90,8 @@ inline constexpr std::array<std::string_view, 5> derived_ir_strike_levels{
 /// The standardised distance @p level states, or nothing for a level outside the ladder.
 ORES_SYNTHETIC_API_EXPORT std::optional<double> derived_ir_strike_distance(std::string_view level);
 
-/// A currency's ladder of expiries: the labels its quotes name, shortest first where the label
-/// states a length, and the others in label order.
+/// The ladder a currency's quotes name, ordered by the length each label states: shortest first,
+/// and a label that is no tenor is left out rather than ordered by its text.
 ORES_SYNTHETIC_API_EXPORT std::vector<std::string>
 derived_ir_expiry_ladder(std::span<const std::string> labels);
 

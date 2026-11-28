@@ -134,9 +134,12 @@ private:
     std::atomic<bool> stop_{false};
     std::size_t last_written_ = 0;
     /// What the last refresh read, so its cost is in the log and not inferred from a clock.
-    std::size_t series_read_ = 0;
-    std::size_t points_read_ = 0;
-    double seconds_read_ = 0.0;
+    struct read_measurement final {
+        std::size_t series = 0;
+        std::size_t points = 0;
+        double seconds = 0.0;
+    };
+    read_measurement read_;
     std::chrono::steady_clock::time_point next_refresh_{};
     std::thread thread_;
 };

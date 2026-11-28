@@ -17,11 +17,21 @@
  *
  */
 #include "ores.synthetic.api/feeds/derived_ir_vol_feed.hpp"
+#include "ores.logging/logger.hpp"
 #include <algorithm>
 #include <format>
 #include <utility>
 
 namespace ores::synthetic::feed {
+
+namespace {
+
+auto& derived_ir_lg() {
+    static auto instance = ores::logging::make_logger("ores.synthetic.api.derived_ir_vol_feed");
+    return instance;
+}
+
+}
 
 derived_ir_vol_feed::derived_ir_vol_feed(
     std::string source_name,
@@ -83,7 +93,7 @@ std::size_t derived_ir_vol_feed::persist() {
             failures_.push_back(std::format("{}: {}", ccy, series.error()));
             continue;
         }
-        const auto held = store_->points_held(*series, ccy, run->as_of);
+        const auto held = store_->points_held(ccy, run->as_of);
         if (!held) {
             failures_.push_back(std::format("{}: {}", ccy, held.error()));
             continue;
@@ -92,6 +102,15 @@ std::size_t derived_ir_vol_feed::persist() {
             ++days_held_;
             continue;
         }
+
+        // What every kept quote was read from and carried by: the returns of its window, the level
+        // they measured, and the ATM the model carried to the pillar. The series states the method
+        // and the version; these say what this run made of them, and the day says when.
+        for (const auto& quote : run->quotes)
+            ORES_LOG_SEV(derived_ir_lg(), ores::logging::debug)
+                << ccy << ' ' << quote.id.expiry << ' ' << quote.id.term << ' ' << quote.id.strike
+                << " on " << run->as_of << ": " << quote.window << " return(s), level "
+                << quote.level << ", ATM " << quote.atm << ", volatility " << quote.volatility;
 
         std::vector<derived_ir_observation> observations;
         observations.reserve(run->quotes.size());

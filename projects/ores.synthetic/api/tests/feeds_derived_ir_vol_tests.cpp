@@ -69,7 +69,7 @@ derived_ir_quote_id quote_at(const derived_ir_derivation& run,
 
 }
 
-TEST_CASE("a derived interest rate quote names its currency, expiry, term and strike",
+TEST_CASE("a_derived_interest_rate_quote_names_its_currency_expiry_term_and_strike",
           "[derived_ir_vol]") {
     const derived_ir_quote_id id{.ccy = "USD", .expiry = "1Y", .term = "5Y", .strike = "ATM"};
     CHECK(derived_ir_external_id(id) == "USD/1Y/5Y/ATM");
@@ -84,7 +84,7 @@ TEST_CASE("a derived interest rate quote names its currency, expiry, term and st
     CHECK(parse_derived_ir_external_id("GBP/10Y/30Y/-2") == wing);
 }
 
-TEST_CASE("a vendor id outside the derived source's notation is refused", "[derived_ir_vol]") {
+TEST_CASE("a_vendor_id_outside_the_notation_is_refused", "[derived_ir_vol]") {
     // A strike the ladder does not quote, a label that is no tenor, and a field too few or too
     // many: each is refused by name rather than guessed at.
     CHECK_FALSE(parse_derived_ir_external_id("USD/1Y/5Y/50"));
@@ -97,7 +97,7 @@ TEST_CASE("a vendor id outside the derived source's notation is refused", "[deri
     CHECK_FALSE(parse_derived_ir_external_id("/1Y/5Y/ATM"));
 }
 
-TEST_CASE("the strike axis is a distance from the money, stated by the label", "[derived_ir_vol]") {
+TEST_CASE("the_strike_axis_is_a_distance_from_the_money", "[derived_ir_vol]") {
     CHECK(*derived_ir_strike_distance("ATM") == 0.0);
     CHECK(*derived_ir_strike_distance("+1") == 1.0);
     CHECK(*derived_ir_strike_distance("-1") == -1.0);
@@ -107,7 +107,7 @@ TEST_CASE("the strike axis is a distance from the money, stated by the label", "
     CHECK_FALSE(derived_ir_strike_distance(""));
 }
 
-TEST_CASE("an expiry ladder is ordered by length, and a label that is no tenor is left out",
+TEST_CASE("an_expiry_ladder_is_ordered_by_length_and_drops_a_label_that_is_no_tenor",
           "[derived_ir_vol]") {
     const std::vector<std::string> labels{"10Y", "1Y", "3M", "BAD", "12M", ""};
     const auto ladder = derived_ir_expiry_ladder(labels);
@@ -119,8 +119,7 @@ TEST_CASE("an expiry ladder is ordered by length, and a label that is no tenor i
     CHECK(ladder[3] == "10Y");
 }
 
-TEST_CASE("a derived interest rate series states the method the kind table declares",
-          "[derived_ir_vol]") {
+TEST_CASE("a_derived_series_states_the_method_the_kind_table_declares", "[derived_ir_vol]") {
     // The declaration is the class's, and the source keeps no copy of it: the code, the version
     // and the identifier are read through.
     CHECK(ir_vol_derivation().code == "IR_VOL_DERIVATION");
@@ -135,7 +134,7 @@ TEST_CASE("a derived interest rate series states the method the kind table decla
           "2869a43f-2202-5b12-9e30-cfd8d5df3500");
 }
 
-TEST_CASE("a currency's series, and one quote in it, are the URIs the store reads",
+TEST_CASE("a_currency_series_and_one_quote_in_it_are_the_uris_the_store_reads",
           "[derived_ir_vol]") {
     // The datum grammar decides which fields identify a series and which name a point of one.
     // For a swaption only the currency identifies a series, so a currency's surface is one
@@ -185,8 +184,7 @@ TEST_CASE("a currency's series, and one quote in it, are the URIs the store read
     REQUIRE(wing->get<field::strike_level>() != nullptr);
 }
 
-TEST_CASE("a currency's terms give a surface over the ladder at the newest day",
-          "[derived_ir_vol]") {
+TEST_CASE("a_currency_terms_give_a_surface_over_the_ladder_at_the_newest_day", "[derived_ir_vol]") {
     const auto two_year = ir_wandering_rate(400, 1);
     const auto five_year = ir_wandering_rate(400, 2);
     const std::vector<std::string> expiries{"1Y", "3M"};
@@ -223,7 +221,7 @@ TEST_CASE("a currency's terms give a surface over the ladder at the newest day",
     }
 }
 
-TEST_CASE("a term the run cannot derive is refused by name and the rest of the run stands",
+TEST_CASE("a_term_the_run_cannot_derive_is_refused_by_name_and_the_rest_stands",
           "[derived_ir_vol]") {
     const auto good = ir_wandering_rate(400, 3);
     const std::vector<std::string> expiries{"3M"};
@@ -248,7 +246,7 @@ TEST_CASE("a term the run cannot derive is refused by name and the rest of the r
     CHECK(run->refusals[1] == "GBP: the term SWAP is not a tenor");
 }
 
-TEST_CASE("an expiry the sample does not cover is refused, and the shorter ones are quoted",
+TEST_CASE("an_expiry_the_sample_does_not_cover_is_refused_and_the_shorter_ones_are_quoted",
           "[derived_ir_vol]") {
     const auto short_history = ir_wandering_rate(100, 4);
     const std::vector<std::string> expiries{"1Y", "3M"};
@@ -267,7 +265,7 @@ TEST_CASE("an expiry the sample does not cover is refused, and the shorter ones 
     CHECK(run->refusals.front().starts_with("USD 2Y 1Y: the pillar of 1 years needs 252"));
 }
 
-TEST_CASE("a run with nothing to derive says what it lacks", "[derived_ir_vol]") {
+TEST_CASE("a_run_with_nothing_to_derive_says_what_it_lacks", "[derived_ir_vol]") {
     const std::vector<std::string> expiries{"3M"};
     const std::vector<derived_ir_history> histories{{.term = "2Y", .levels = {}}};
     const auto empty_histories =
@@ -284,8 +282,7 @@ TEST_CASE("a run with nothing to derive says what it lacks", "[derived_ir_vol]")
     CHECK(nothing->refusals.front() == "USD: the term 2Y holds no history");
 }
 
-TEST_CASE("a term that stops short of the surface's day is refused, not quoted at that day",
-          "[derived_ir_vol]") {
+TEST_CASE("a_term_that_stops_short_of_the_surface_day_is_refused", "[derived_ir_vol]") {
     // The two terms are read from histories of different lengths, as a store whose one vendor
     // published a term late holds them. A surface is one day's prices, so the short term is
     // named and the long one stands alone.
@@ -332,10 +329,8 @@ struct ir_fake_store final {
                         return std::expected<std::string, std::string>(ccy);
                     },
                 .points_held =
-                    [this](const std::string& series_id,
-                           const std::string&,
-                           std::chrono::year_month_day day) {
-                        return std::expected<std::size_t, std::string>(held[series_id][day].size());
+                    [this](const std::string& ccy, std::chrono::year_month_day day) {
+                        return std::expected<std::size_t, std::string>(held[ccy][day].size());
                     },
                 .write =
                     [this](const std::string& series_id,
@@ -360,7 +355,7 @@ struct ir_fake_store final {
 
 }
 
-TEST_CASE("the source keeps a currency's surface once, and a second run writes nothing",
+TEST_CASE("the_source_keeps_a_currency_surface_once_and_a_second_run_writes_nothing",
           "[derived_ir_vol][derived_ir_vol_feed]") {
     const auto two_year = ir_wandering_rate(400, 7);
     const auto five_year = ir_wandering_rate(400, 8);
@@ -403,7 +398,7 @@ TEST_CASE("the source keeps a currency's surface once, and a second run writes n
     CHECK(feed.days_already_held() == 1);
 }
 
-TEST_CASE("a day a failed write left part done is finished by the next run",
+TEST_CASE("a_day_a_failed_write_left_part_done_is_finished_by_the_next_run",
           "[derived_ir_vol][derived_ir_vol_feed]") {
     ir_fake_store store;
     // Six of the ten observations reach the store before the connection drops.
@@ -443,7 +438,7 @@ TEST_CASE("a day a failed write left part done is finished by the next run",
     CHECK(feed.days_already_held() == 1);
 }
 
-TEST_CASE("a source with no store or no universe keeps nothing and says why",
+TEST_CASE("a_source_with_no_store_or_no_universe_keeps_nothing_and_says_why",
           "[derived_ir_vol_feed]") {
     derived_ir_vol_feed feed(
         "derived_ir_vol",

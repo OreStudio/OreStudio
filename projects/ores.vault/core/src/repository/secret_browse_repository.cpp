@@ -83,9 +83,11 @@ std::vector<browsed_secret> secret_browse_repository::read_secrets_at(const cont
                                                                       std::int32_t limit) {
     ORES_LOG_SEV(lg(), debug) << "Reading the secrets at " << path;
 
-    // The instant is stated as text because this statement answers text: the
-    // message carries the store's own ISO 8601 instant rather than a second
-    // rendering of it.
+    // The instant is stated as text because this statement answers text, and in
+    // the wire's own shape: a date, a space, a time, six fractional digits and
+    // Z, which is what the codec writes and the screens parse. A second
+    // rendering of the instant (an ISO 8601 T, or milliseconds) is a string the
+    // browser refuses.
     const std::string sql = R"(
         select id::text,
                name,
@@ -94,7 +96,7 @@ std::vector<browsed_secret> secret_browse_repository::read_secrets_at(const cont
                key_version::text,
                modified_by,
                to_char(valid_from at time zone 'UTC',
-                       'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+                       'YYYY-MM-DD HH24:MI:SS.US"Z"'),
                labels::text
         from ores_vault_secrets_tbl
         where)" + std::string(at_or_below) +

@@ -8,7 +8,7 @@
 #+filetags: :keep_a_secret_encrypted_with_its_key_outside_the_system:sprint_31:v0:
 #+owner: marco
 #+branch: feature/place-the-vault-under-operations
-#+pr: 5256
+#+pr: 5262
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
@@ -152,6 +152,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5262][#5262]] | [web] Put the vault behind a card of Operations |
 | [[https://github.com/OreStudio/OreStudio/pull/5256][#5256]] | [agile] Remember to prove a new door against the running gateway |
 | [[https://github.com/OreStudio/OreStudio/pull/5255][#5255]] | [agile] Mark the vault story done in the sprint |
 | [[https://github.com/OreStudio/OreStudio/pull/5253][#5253]] | [web] Serve the vault in the browser |

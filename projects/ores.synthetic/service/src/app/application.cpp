@@ -19,6 +19,7 @@
  */
 #include "ores.synthetic.service/app/application.hpp"
 #include "../derived_fx_vol_adapter.hpp"
+#include "../derived_ir_vol_adapter.hpp"
 #include "../feed_kind_registry.hpp"
 #include "../feed_node_journal.hpp"
 #include "../fixing_inputs.hpp"
@@ -174,9 +175,19 @@ public:
         , build_(build)
         , faults_(std::move(faults))
         , journal_(std::move(journal))
-        , worker_([this](ores::platform::concurrency::stop_token stop) { run(stop); }) {}
+        , worker_([this](ores::platform::concurrency::stop_token stop) { run(stop); }) {
+        // The derived interest rate source reads the rate histories the store already holds, so
+        // it needs no catalogue row and no feed of its own, and it starts with the service
+        // rather than with the catalogue the simulator waits for. Its loop tries again until
+        // marketdata answers.
+        derived_ir_ = std::make_unique<ores::synthetic::service::derived_ir_vol_adapter>(
+            svc_nats_, db_ctx_, "derived-ir-vol", "orestudio");
+        derived_ir_->start();
+    }
 
     ~adapter_fleet() override {
+        if (derived_ir_)
+            derived_ir_->stop();
         worker_.request_stop();
         if (worker_.joinable())
             worker_.join();
@@ -522,6 +533,9 @@ private:
     ores::database::context db_ctx_;
     generator_fleet& generators_;
     std::vector<std::unique_ptr<ores::synthetic::service::derived_fx_vol_adapter>> derived_;
+    /// The derived interest rate source, which serves no feed of the catalogue and states its
+    /// quotes in its own series.
+    std::unique_ptr<ores::synthetic::service::derived_ir_vol_adapter> derived_ir_;
     const feed_kind_registry& registry_;
     const ores::synthetic::feed::feed_build_context& build_;
     std::shared_ptr<ores::synthetic::feed::fault_state> faults_;

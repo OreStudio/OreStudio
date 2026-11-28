@@ -1,0 +1,79 @@
+:PROPERTIES:
+:ID: EC23F350-53DB-4997-916A-3DBBEF973EC0
+:END:
+#+title: Size a tenant's own data on its home
+#+description: The system administrator's home states the installation's size, growth and largest tables. A tenant administrator's home states nothing about its own data, and the reason is not the screen: a table holds every tenant's rows at once, so no table's size is a tenant's size, and no measurement attributes bytes to one tenant. Before a card can be built, the installation needs a way to attribute bytes that it can defend.
+#+type: capture
+#+level: cross
+#+filetags: :housekeeping:tenant:dashboard:design:
+#+created: 2026-11-28
+#+updated: 2026-11-28
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+Give a tenant administrator, on its own home, a card in the shape of the system
+administrator's: what its data costs, how fast it grows, and which of its tables
+hold most of it.
+
+The card is the easy half. The hard half is that no figure exists to put on it.
+
+* Why
+
+*Why a table's size is not a tenant's size.* 851 of the installation's 848
+relations carry a =tenant_id= column, and most of them hold every tenant's rows at
+once. A relation's =pg_total_relation_size= is therefore the installation's figure
+for that relation, and subtracting one tenant from it needs a per-tenant
+measurement nobody takes. The relation list the tables screen reads is the
+installation's, and it is refused to a tenant for that reason.
+
+*The five ways to attribute, and what each costs.*
+
+| Way | What it gives | What it costs |
+|-----+---------------+----------------|
+| Prorate by row count | an estimate: the relation's size times the tenant's share of its rows | a =count(*)= grouped by tenant over every relation: a full scan of the database per firing. Not affordable |
+| Sum the relations the tenant owns alone | a floor, exact | nothing, and it is a floor and not a total |
+| Partition tenant-scoped tables by tenant | every figure exact and cheap | an architectural change to the schema, and the only way to get exactness |
+| Count bytes as the services write | exact-ish, cheap to read, expensive to build | a change to every write path, and blind to what was written before it |
+| Sample relations and scale up | an estimate with a stated error | a stated number of sampled relations a firing, so the cost is chosen rather than discovered |
+
+*What a first version could state, in that order of preference.*
+
+1. The floor first: the relations that hold only this tenant's rows are measured
+   exactly and summed, and the screen says "measured".
+2. The rest by sampling: a stated number of the largest tenant-scoped relations per
+   firing, =count(*)= for one tenant each, scaled by the share they hold of the
+   sampled set. The screen says "estimated", with the sample size.
+3. The card states what a tenant can act on and nothing more: its size, its growth
+   over the window, the tables holding most of it, and the one it grew most. No
+   disk figures - the disk is the installation's - and no relation the tenant holds
+   no rows in.
+
+Exactness is the third way's, and it belongs to whoever decides a tenant must see
+exact bytes: the schema partitions by tenant, or the numbers stay estimates.
+
+*What the card must not do.* Say a number it cannot defend. A tenant that reads
+"4.2 GiB" and later learns it was a prorated guess has been told a figure the
+installation never measured, and every figure after it is worth less.
+
+* References
+
+- The card the shape comes from: =CapacityPanel= in
+  =projects/ores.web/packages/web/src/pages/SystemHome.tsx=.
+- The relation read a tenant is refused:
+  =read_largest_relations= in
+  =projects/ores.scheduler/core/src/repository/store_bounds_repository.cpp=, and the
+  system-tenant gate in =store_bounds_handler=.
+- The measurement that exists for the installation and not for a tenant:
+  =ores_scheduler_relation_sizes_tbl= and
+  =ores_scheduler_capacity_samples_tbl=.
+- The tenant's read that never arrives: [[id:8F3C5759-4A02-4ED4-82F7-60C41061DDB6][A tenant's session is not authenticated
+  to the scheduler]] — the refusal this card would first meet.
+
+* See also
+
+- [[id:166B2434-D3DF-4DED-B59E-1AF449EE3D03][Track each tenant's database size over time]] — the series this card
+  would read, planned and not built.
+- [[id:B4E290E5-C579-4A04-9166-6BE8F9C81E9A][Attribute the database's size to a party, and draw it as a pie]] — the
+  same attribution question, one level down.

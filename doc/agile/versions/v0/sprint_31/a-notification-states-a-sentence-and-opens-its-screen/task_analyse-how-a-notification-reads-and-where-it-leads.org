@@ -86,6 +86,25 @@ via its "Verifies task" field.
 
 * Result
 
+The analysis answers the two questions the report asked and leaves the third to a
+live reproduction.
+
+- *Why the messages are uninformative*: the face of the message is one translation
+  template with six placeholders, so the record and the sentence are the same
+  string.
+- *Why the click does not arrive*: the notification's link route names a record
+  page the client never registers. The route builder the client owns
+  (=publishedCurvePath=) builds the same shape, so the missing piece is the route
+  itself rather than the notification's words.
+- *Why the request fails*: still to reproduce. The gateway answers "the service
+  could not answer this request" for =POST /api/curves/published=, the market data
+  list read, and the next step is to call it as a signed-in administrator and read
+  the scheduler's and gateway's logs for the refusal's cause.
+
+*The work that follows*, as three tasks and not one: a message that states a
+sentence and keeps the record behind it; the record route the notification points
+at; and the list read's refusal, which is a defect whichever route opened it.
+
 Analysis started. The three mechanisms are located: the body is one template with
 six placeholders, the click is a route plus an optional id from a four-route
 whitelist, and the failing request is the market data list read, registered as a

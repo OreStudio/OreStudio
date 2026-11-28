@@ -8,7 +8,7 @@
 #+filetags: :clear_the_market_data_snags:sprint_31:v0:
 #+owner: marco
 #+branch: feature/stamp-a-blueprints-output-series-at-creation
-#+pr:
+#+pr: 5277
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
@@ -78,7 +78,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5277][#5277]] | [marketdata] Claim a blueprint's output series when it is written |
 
 * Review
 

@@ -25,6 +25,7 @@
 #include "ores.vault.core/security/challenge_registry.hpp"
 #include "ores.vault.core/security/credential_source.hpp"
 #include <cstdint>
+#include <map>
 #include <string>
 
 namespace ores::vault::service {
@@ -32,7 +33,7 @@ namespace ores::vault::service {
 /**
  * @brief The answer of one custody act.
  *
- * One shape for all five operations, because the handler's job is only to turn
+ * One shape for all six operations, because the handler's job is only to turn
  * one of these into the message the caller expects. A field a verb does not use
  * stays empty or zero.
  */
@@ -51,6 +52,9 @@ struct ORES_VAULT_CORE_EXPORT custody_result {
 
     /// What a describe answers beside the name.
     std::string owner;
+
+    /// What a describe answers: what the secret is, as the labels it carries.
+    std::map<std::string, std::string> labels;
 
     /// What a resolve answers: the consumer the value was sealed to.
     std::string subject;
@@ -119,6 +123,22 @@ public:
     custody_result describe(const std::string& name) const;
 
     /**
+     * @brief Replaces the labels of one secret, and touches no value.
+     *
+     * The act a person takes when a key they already hold needs saying what it
+     * is: the value stays sealed and unread. The whole set is replaced, so a
+     * label left out of the set leaves the row, and an empty set clears every
+     * label. The secret must exist, because a label describes a value.
+     *
+     * @param subject The verified subject that asked, for the record.
+     * @param name The secret to label.
+     * @param labels The whole set.
+     */
+    custody_result set_labels(const std::string& subject,
+                              const std::string& name,
+                              const std::map<std::string, std::string>& labels);
+
+    /**
      * @brief Opens one secret and seals it to the caller's registered key.
      *
      * @param subject The verified subject of the caller's token, which is the
@@ -162,11 +182,14 @@ public:
      * @param name The secret's name.
      * @param owner The consumer permitted to resolve it.
      * @param value The plaintext.
+     * @param labels What the secret is, as the deployment states it. An empty set
+     * leaves the secret unlabelled.
      */
     custody_result provision_secret(const std::string& subject,
                                     const std::string& name,
                                     const std::string& owner,
-                                    const std::string& value);
+                                    const std::string& value,
+                                    const std::map<std::string, std::string>& labels = {});
 
     /**
      * @brief Registers a consumer's key for a consumer the deployment names.

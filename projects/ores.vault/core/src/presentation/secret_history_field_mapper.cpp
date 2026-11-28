@@ -43,6 +43,7 @@ std::vector<ores::diff::domain::field_value> render_secret_fields(const domain::
     fields.push_back({.name = "Sealed Value", .value = v.sealed_value});
     fields.push_back({.name = "Key Version", .value = std::to_string(v.key_version)});
     fields.push_back({.name = "Description", .value = v.description});
+    fields.push_back({.name = "Labels", .value = v.labels});
     using ores::history::domain::provenance_fields;
     fields.push_back({.name = provenance_fields::modified_by, .value = v.modified_by});
     fields.push_back({.name = provenance_fields::performed_by, .value = v.performed_by});

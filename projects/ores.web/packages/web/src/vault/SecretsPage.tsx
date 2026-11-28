@@ -31,6 +31,7 @@ import { Button, LinkButton, Notice, PageHeader, Tag } from '../ui/Primitives.js
 import { RefreshQueries } from '../ui/RefreshButton.js';
 import { formatDateTime } from '../ui/Time.js';
 import { PATHS, secretPath } from '../shell/paths.js';
+import { LabelChips } from './Labels.js';
 import { WriteSecretDialog } from './WriteSecretDialog.js';
 
 /** One folder of the path namespace, with the secrets directly under it. */
@@ -147,6 +148,9 @@ export function SecretsPage(): ReactNode {
                                 <th className="px-4 py-2 font-medium">
                                     {t('vault.secrets.description')}
                                 </th>
+                                <th className="px-4 py-2 font-medium">
+                                    {t('vault.secrets.labels')}
+                                </th>
                                 <th className="px-4 py-2 text-right font-medium">
                                     {t('vault.secrets.keyVersion')}
                                 </th>
@@ -160,7 +164,7 @@ export function SecretsPage(): ReactNode {
                                 <Fragment key={group.path}>
                                     <tr className="border-b border-line-subtle bg-surface-hover/40">
                                         <td
-                                            colSpan={5}
+                                            colSpan={6}
                                             className="px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink-dim"
                                         >
                                             {group.path === ''
@@ -196,6 +200,9 @@ export function SecretsPage(): ReactNode {
                                             </td>
                                             <td className="px-4 py-2 text-xs text-ink-dim">
                                                 {row.description}
+                                            </td>
+                                            <td className="px-4 py-2">
+                                                <LabelChips labels={row.labels} />
                                             </td>
                                             <td className="px-4 py-2 text-right">
                                                 <Tag tone="muted">{`key ${row.key_version}`}</Tag>

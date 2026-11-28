@@ -261,6 +261,106 @@ TEST_CASE("a_rotation_re_wraps_a_value_and_leaves_it_readable", "[vault][custody
                            subject + "|" + secret_name + "|2") == plaintext);
 }
 
+TEST_CASE("a_secret_answers_the_labels_it_carries", "[vault][custody][integration]") {
+    auto lg(ores::logging::make_logger(test_suite));
+
+    scoped_database_helper h;
+    const auto& ctx = h.context();
+    const auto keys = keys_with({1}, 1);
+    const auto subject = unique_subject();
+    register_consumer(ctx, subject);
+
+    const auto request = actor_context(ctx, "vault.test.account");
+    custody_service custody(request, keys);
+    const auto owner = request.actor();
+    REQUIRE(custody.write(subject, secret_name, owner, seal_for_the_vault(keys, secret_name, owner))
+                .success);
+
+    // A secret is born with no labels: what it is comes after what it holds.
+    const auto unlabelled = custody.describe(secret_name);
+    REQUIRE(unlabelled.success);
+    CHECK(unlabelled.labels.empty());
+
+    const auto labelled = custody.set_labels(
+        subject, secret_name, {{"environment", "production"}, {"provider", "bloomberg"}});
+    ORES_LOG_SEV(lg, info) << "Label answered: " << labelled.message;
+    REQUIRE(labelled.success);
+
+    const auto described = custody.describe(secret_name);
+    REQUIRE(described.success);
+    CHECK(described.labels.size() == 2);
+    CHECK(described.labels.at("environment") == "production");
+    CHECK(described.labels.at("provider") == "bloomberg");
+
+    // The whole set is replaced, so a label the caller left out leaves the row.
+    REQUIRE(custody.set_labels(subject, secret_name, {{"provider", "bloomberg"}}).success);
+    const auto replaced = custody.describe(secret_name);
+    CHECK(replaced.labels.size() == 1);
+    CHECK(replaced.labels.count("environment") == 0);
+
+    // A value written over the row keeps the labels, and the value it opens to
+    // is the one the write stored.
+    REQUIRE(custody.write(subject, secret_name, owner, seal_for_the_vault(keys, secret_name, owner))
+                .success);
+    CHECK(custody.describe(secret_name).labels == replaced.labels);
+    CHECK(custody.resolve(subject, secret_name).success);
+
+    // An empty set clears every label.
+    REQUIRE(custody.set_labels(subject, secret_name, {}).success);
+    CHECK(custody.describe(secret_name).labels.empty());
+
+    secret_use_repository uses;
+    bool recorded = false;
+    for (const auto& row : uses.read_latest(ctx))
+        if (row.outcome == "labeled")
+            recorded = true;
+    CHECK(recorded);
+}
+
+TEST_CASE("labelling_a_secret_that_is_not_there_is_refused", "[vault][custody][integration]") {
+    scoped_database_helper h;
+    const auto& ctx = h.context();
+    const auto keys = keys_with({1}, 1);
+
+    custody_service custody(actor_context(ctx, "vault.test.account"), keys);
+    const auto refused = custody.set_labels(
+        unique_subject(), "a.secret.that.is.not.there", {{"environment", "production"}});
+    CHECK_FALSE(refused.success);
+    CHECK(refused.message == "No such secret in this tenant");
+}
+
+TEST_CASE("a_label_that_breaks_the_rule_is_refused", "[vault][custody][integration]") {
+    scoped_database_helper h;
+    const auto& ctx = h.context();
+    const auto keys = keys_with({1}, 1);
+    const auto subject = unique_subject();
+    register_consumer(ctx, subject);
+
+    const auto request = actor_context(ctx, "vault.test.account");
+    custody_service custody(request, keys);
+    const auto owner = request.actor();
+    REQUIRE(custody.write(subject, secret_name, owner, seal_for_the_vault(keys, secret_name, owner))
+                .success);
+
+    // A key is a word: lower case, and nothing but the separators a name uses.
+    const auto shouting = custody.set_labels(subject, secret_name, {{"Environment", "production"}});
+    CHECK_FALSE(shouting.success);
+    CHECK(shouting.message.find("A label's key") != std::string::npos);
+
+    // A value says something.
+    const auto silent = custody.set_labels(subject, secret_name, {{"environment", ""}});
+    CHECK_FALSE(silent.success);
+    CHECK(silent.message.find("as its value") != std::string::npos);
+
+    // A value is a sentence, not a document.
+    const auto essay =
+        custody.set_labels(subject, secret_name, {{"environment", std::string(300, 'x')}});
+    CHECK_FALSE(essay.success);
+
+    // Nothing was stored by a refused act.
+    CHECK(custody.describe(secret_name).labels.empty());
+}
+
 TEST_CASE("an_introduced_consumer_receives_its_own_secret", "[vault][custody][integration]") {
     using ores::vault::security::challenge_registry;
     using ores::vault::messaging::custody_context;

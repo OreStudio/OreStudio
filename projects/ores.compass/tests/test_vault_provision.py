@@ -92,6 +92,17 @@ def test_a_run_invents_a_new_password_every_time(tmp_path):
     assert first["secrets"][0]["value"] != second["secrets"][0]["value"]
 
 
+def test_each_secret_says_what_it_is_for_a_person_to_read(tmp_path):
+    document, _ = build([REFDATA], tmp_path)
+
+    # A name says where a secret lives, and a label says what it is: every
+    # provisioned value is a database password for one named service.
+    assert document["secrets"][0]["labels"] == {
+        "kind": "database",
+        "service": "refdata_service",
+    }
+
+
 def test_the_two_that_cannot_ask_are_roles_but_not_secrets(tmp_path):
     document, roles = build([IAM, REFDATA, VAULT], tmp_path)
 

@@ -81,6 +81,10 @@ registrar::register_handlers(ores::nats::service::client& nats,
         custody_queue_group,
         [handler](ores::nats::message msg) { handler->describe(std::move(msg)); }));
     subs.push_back(nats.queue_subscribe(
+        label_secret_request::nats_subject,
+        custody_queue_group,
+        [handler](ores::nats::message msg) { handler->label(std::move(msg)); }));
+    subs.push_back(nats.queue_subscribe(
         resolve_secret_request::nats_subject,
         custody_queue_group,
         [handler](ores::nats::message msg) { handler->resolve(std::move(msg)); }));

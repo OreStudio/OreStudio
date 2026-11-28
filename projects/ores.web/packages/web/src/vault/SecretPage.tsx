@@ -31,6 +31,8 @@ import { Button, Detail, Dialog, Notice, PageHeader, Tag } from '../ui/Primitive
 import { RefreshQueries } from '../ui/RefreshButton.js';
 import { formatDateTime } from '../ui/Time.js';
 import { toast } from '../ui/Toasts.js';
+import { LabelChips } from './Labels.js';
+import { LabelsDialog } from './LabelsDialog.js';
 import { WriteSecretDialog } from './WriteSecretDialog.js';
 
 /**
@@ -42,9 +44,11 @@ import { WriteSecretDialog } from './WriteSecretDialog.js';
  * permission let it happen. The screen says so, because a value on a screen is
  * a copy that outlives the ask.
  *
- * Change writes a new version and keeps the owner; Delete removes the value and
- * leaves the use record that describes the delete. Neither is drawn for somebody
- * who does not hold the permission each needs.
+ * The labels are the other half of the record: what the secret is, which a
+ * person may restate without being able to read the value. Change writes a new
+ * version and keeps the owner; Delete removes the value and leaves the use record
+ * that describes the delete. None of the three is drawn for somebody who does not
+ * hold the permission it needs.
  */
 export function SecretPage(): ReactNode {
     const { t, language } = useTranslation();
@@ -56,6 +60,7 @@ export function SecretPage(): ReactNode {
     const [asking, setAsking] = useState(false);
     const [askError, setAskError] = useState<string>();
     const [writing, setWriting] = useState(false);
+    const [labelling, setLabelling] = useState(false);
     const [deleting, setDeleting] = useState(false);
     const [removing, setRemoving] = useState(false);
     const [deleteError, setDeleteError] = useState<string>();
@@ -108,6 +113,11 @@ export function SecretPage(): ReactNode {
             {mayWrite && (
                 <Button size="sm" onClick={() => setWriting(true)}>
                     {t('vault.secret.change')}
+                </Button>
+            )}
+            {mayWrite && (
+                <Button size="sm" icon="edit" onClick={() => setLabelling(true)}>
+                    {t('vault.secret.labels')}
                 </Button>
             )}
             {mayDelete && (
@@ -208,7 +218,30 @@ export function SecretPage(): ReactNode {
                         }
                     />
                 </dl>
+                <div className="space-y-2 border-t border-line-soft px-4 py-4">
+                    <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-dim">
+                        {t('vault.secret.labelsTitle')}
+                    </h3>
+                    {facts === undefined || Object.keys(facts.labels).length === 0 ? (
+                        <p className="text-xs text-ink-faint">{t('vault.secret.noLabels')}</p>
+                    ) : (
+                        <LabelChips labels={facts.labels} />
+                    )}
+                </div>
             </section>
+
+            {labelling && facts !== undefined && (
+                <LabelsDialog
+                    name={name}
+                    labels={facts.labels}
+                    onClose={() => setLabelling(false)}
+                    onLabeled={() => {
+                        setLabelling(false);
+                        void queries.invalidateQueries({ queryKey: ['vault-secret', name] });
+                        void queries.invalidateQueries({ queryKey: ['vault-secrets'] });
+                    }}
+                />
+            )}
 
             {writing && facts !== undefined && (
                 <WriteSecretDialog

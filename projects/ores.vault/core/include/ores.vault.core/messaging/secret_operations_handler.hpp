@@ -57,7 +57,7 @@ using ores::service::messaging::reply;
 using namespace ores::logging;
 
 /**
- * @brief Answers the five custody operations and the public key a caller seals
+ * @brief Answers the six custody operations and the public key a caller seals
  * to.
  *
  * Every one of them reads the caller's verified context first: the tenant comes
@@ -221,7 +221,45 @@ public:
                                        .name = outcome.name,
                                        .owner = outcome.owner,
                                        .key_version = outcome.key_version,
-                                       .written_at = outcome.written_at});
+                                       .written_at = outcome.written_at,
+                                       .labels = outcome.labels});
+    }
+
+    /// Serves vault.v1.ops.label.
+    void label(ores::nats::message msg) {
+        // A transport callback must never let an exception escape: it would
+        // take the subscription with it and leave the caller waiting.
+        auto original = msg;
+        try {
+            label_impl(std::move(msg));
+        } catch (const std::exception& e) {
+            ORES_LOG_SEV(custody_handler_lg(), error)
+                << original.subject << " failed: " << e.what();
+            error_reply(nats_, original, ores::service::error_code::bad_request);
+        }
+    }
+
+    void label_impl(ores::nats::message msg) {
+        [[maybe_unused]] const auto correlation_id = log_handler_entry(custody_handler_lg(), msg);
+        // Saying what a secret is changes the secret, so the write permission is
+        // the one that covers it: a caller that may not store a value may not
+        // restate what it means either.
+        auto guarded = guard(msg, "vault::secrets:write");
+        if (!guarded) {
+            return;
+        }
+        auto request = decode<label_secret_request>(msg);
+        if (!request) {
+            error_reply(nats_, msg, ores::service::error_code::bad_request);
+            return;
+        }
+
+        service::custody_service custody(guarded->ctx, *keys_);
+        const auto outcome = custody.set_labels(guarded->subject, request->name, request->labels);
+        reply(nats_,
+              msg,
+              label_secret_response{
+                  .success = outcome.success, .message = outcome.message, .name = outcome.name});
     }
 
     /// Serves vault.v1.ops.resolve.

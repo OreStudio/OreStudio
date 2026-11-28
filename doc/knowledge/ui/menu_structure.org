@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :web:ux:standards:navigation:
 #+created: 2026-10-10
-#+updated: 2026-11-26
+#+updated: 2026-11-28
 
 * Summary
 
@@ -211,10 +211,17 @@ secret's own record is the step below it, and the consumers are a screen the
 list's own button opens. Their trail is Home, Operations, Secrets, because that
 is where the card lives.
 
+A secret is named by a path and says what it is in labels, so the list reads as
+folders of keys and each row carries its labels as tags. The record shows the
+same labels under the fields it states, and a person who holds
+=vault::secrets:write= restates them there: labelling a secret reads no value,
+so the account that keeps a family of keys in order need not be the account
+that may open them.
+
 It holds three screens today: Secrets, the list; a secret's own record, with its
-owner, its protecting key, when it was written and the ask for its value; and
-Consumers. Two of the four the journey designs are still missing. The record's
-version stream has no operation
+owner, its protecting key, when it was written, what it is and the ask for its
+value; and Consumers. Two of the four the journey designs are still missing. The
+record's version stream has no operation
 ([[id:BD0CFC52-82B1-4F07-AD12-5D732BE52E55][The versions of a secret have no
 door]]), and the uses screen has neither an operation nor a rule
 ([[id:AB30FE64-5790-4942-A1CB-30CB7AE17530][The vault's uses have no screen and
@@ -222,8 +229,8 @@ no operation]]).
 
 The card asks for =vault::secrets:read=, which the platform super administrator
 holds and no tenant role does, so it is that account's screen and nobody else's.
-The screens themselves ask for the same read, and Add and Change are not drawn at
-all for a person without =vault::secrets:write=, Delete without
+The screens themselves ask for the same read, and Add, Change and Labels are not
+drawn at all for a person without =vault::secrets:write=, Delete without
 =vault::secrets:delete=, and Reveal without =vault::secrets:resolve=: an action
 somebody may not take is not drawn, and never drawn disabled.
 

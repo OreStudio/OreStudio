@@ -102,13 +102,15 @@ package "vault" #F3E8FD {
     about an instant, and the bi-temporal pair has no meaning on it. The audit columns
     go too, because the row has no author and no version of its own: the subject
     column is the actor.
-    Three acts append a row: a resolve, a rotation and a delete. A refusal appends one
-    as well, with outcome naming what was refused, because a caller that asks for a
-    secret it does not own is the row an operator most wants to read.
+    Four acts append a row: a write, a resolve, a rotation and a delete, and a fifth,
+    a label, because changing what a secret says it is is a change to the secret. A
+    refusal appends one as well, with outcome naming what was refused, because a
+    caller that asks for a secret it does not own is the row an operator most wants to
+    read.
     The name is the secret's name at the time of the act and not a reference to the
     secret row: the record has to outlive the row it describes, and a delete leaves a
     use behind. The key_version is the version the row was opened under, and it is
-    zero for an act that opened nothing, such as a refusal or a delete.
+    zero for an act that opened nothing, such as a refusal, a delete or a label.
     end note
 
     entity ores_vault_secrets_tbl <<temporal>> #C6F0D8 {
@@ -121,6 +123,7 @@ package "vault" #F3E8FD {
         * sealed_value : text
         * key_version : integer
           description : text
+        * labels : jsonb
         * modified_by : text
         * performed_by : text
         * acting_agent : text
@@ -142,6 +145,11 @@ package "vault" #F3E8FD {
     The plaintext is never a column and never a wire field. A consumer asks for the
     value by name, and the answer leaves sealed to that consumer's own key, so the
     value exists in the clear only inside the process that must use it.
+    A secret also carries labels: key and value pairs of text that say what it is,
+    such as =provider=bloomberg= or =environment=production=. A label is not a
+    secret and is sealed with nothing, because it is what a person groups and filters
+    on. The name says where a secret lives and the labels say what it is, so a family
+    of keys shares a path and a set of labels, and neither is derived from the other.
     The sealed value itself is on the generated wire surfaces, because the sealed box
     hands over one opaque string and the codec carries it as one. That is the
     baseline and not the contract: describe answers the metadata alone, and only

@@ -45,6 +45,12 @@ namespace ores::vault::domain {
  * value by name, and the answer leaves sealed to that consumer's own key, so the
  * value exists in the clear only inside the process that must use it.
  *
+ * A secret also carries labels: key and value pairs of text that say what it is,
+ * such as =provider=bloomberg= or =environment=production=. A label is not a
+ * secret and is sealed with nothing, because it is what a person groups and filters
+ * on. The name says where a secret lives and the labels say what it is, so a family
+ * of keys shares a path and a set of labels, and neither is derived from the other.
+ *
  * The sealed value itself is on the generated wire surfaces, because the sealed box
  * hands over one opaque string and the codec carries it as one. That is the
  * baseline and not the contract: describe answers the metadata alone, and only
@@ -109,6 +115,18 @@ struct secret final {
      * Nothing reads it but a person, and it never repeats the value.
      */
     std::string description;
+
+    /**
+     * @brief What the secret is, as an object of key and value pairs of text, such as {"provider":
+     * "bloomberg", "environment": "production"}. A name says where a secret lives and a label says
+     * what it is, so a family of keys shares a path and a set of labels. The column is jsonb and
+     * C++ holds the serialised form as a string, so every layer carries the object without a
+     * generated type per label.
+     *
+     * The labels are never sealed with the value and never travel on a resolve: they are the
+     * metadata a list and a screen read, and the reason a value can be found without being opened.
+     */
+    std::string labels;
 
     /**
      * @brief Username of the person who last modified this secret.

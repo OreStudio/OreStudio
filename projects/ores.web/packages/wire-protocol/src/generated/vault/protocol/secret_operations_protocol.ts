@@ -46,7 +46,8 @@ export interface WriteSecretResponse {
  * @brief Answers the metadata of one secret, and never its value.
  *
  * The read a screen and an operator use: it says that a value exists, who may
- * resolve it and under which key version, and it answers no ciphertext.
+ * resolve it, under which key version and what the labels say it is, and it
+ * answers no ciphertext.
  */
 export interface DescribeSecretRequest {
     name: string;
@@ -59,6 +60,26 @@ export interface DescribeSecretResponse {
     owner: string;
     key_version: number;
     written_at: string;
+    labels: Record<string, string>;
+}
+
+/**
+ * @brief Replaces the labels of one secret, and touches no value.
+ *
+ * The act a person takes when a key they already hold needs saying what it is:
+ * the value stays sealed and unread, and the whole set is replaced so that a
+ * label removed from the set is removed from the row. An empty set clears every
+ * label.
+ */
+export interface LabelSecretRequest {
+    name: string;
+    labels: Record<string, string>;
+}
+
+export interface LabelSecretResponse {
+    success: boolean;
+    message: string;
+    name: string;
 }
 
 /**
@@ -192,6 +213,7 @@ export interface RegisterConsumerResponse {
 export const subjects = {
     write_secret_request: 'vault.v1.ops.write',
     describe_secret_request: 'vault.v1.ops.describe',
+    label_secret_request: 'vault.v1.ops.label',
     resolve_secret_request: 'vault.v1.ops.resolve',
     remove_secret_request: 'vault.v1.ops.delete',
     rotate_secrets_request: 'vault.v1.ops.rotate',
@@ -208,6 +230,7 @@ export const subjects = {
 export const requiresSession = {
     write_secret_request: true,
     describe_secret_request: true,
+    label_secret_request: true,
     resolve_secret_request: true,
     remove_secret_request: true,
     rotate_secrets_request: true,

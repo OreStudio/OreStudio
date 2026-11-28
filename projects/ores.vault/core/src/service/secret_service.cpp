@@ -143,6 +143,7 @@ domain::secret secret_to_domain(const messaging::secret_write& write) {
     v.sealed_value = write.sealed_value;
     v.key_version = write.key_version;
     v.description = write.description;
+    v.labels = write.labels;
     return v;
 }
 

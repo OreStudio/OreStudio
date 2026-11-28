@@ -28,6 +28,7 @@
 #include "ores.vault.api/messaging/secret_operations_protocol.hpp"
 #include "ores.vault.api/messaging/secret_protocol.hpp"
 #include <boost/json.hpp>
+#include <map>
 #include <string>
 #include <utility>
 #include <vector>
@@ -98,6 +99,64 @@ bool is_secret_path(std::string_view name) {
     return std::string(found->value().as_string());
 }
 
+/**
+ * @brief The labels a body states, refusing a body shaped like none.
+ *
+ * The values are not checked here: the vault is the boundary every label
+ * crosses, and it states what a label may be in its own words. This reads the
+ * shape, because a body that is not an object of strings cannot be forwarded at
+ * all.
+ */
+[[nodiscard]] std::map<std::string, std::string> labels_of(const boost::json::object& body) {
+    const auto found = body.find("labels");
+    if (found == body.end()) {
+        return {};
+    }
+    if (!found->value().is_object()) {
+        throw std::runtime_error("The body's labels are not an object of strings");
+    }
+
+    std::map<std::string, std::string> labels;
+    for (const auto& [key, value] : found->value().as_object()) {
+        if (!value.is_string()) {
+            throw std::runtime_error("The label " + std::string(key) + " is not a string");
+        }
+        labels.emplace(std::string(key), std::string(value.as_string()));
+    }
+    return labels;
+}
+
+/**
+ * @brief One secret as a screen reads it: its metadata, its labels, and no
+ * value.
+ *
+ * The generated list answers the stored rows, and a row carries the JSON object
+ * the labels column holds and the sealed value beside it. The public answer
+ * states the labels as the object they are and states no ciphertext at all, so
+ * the list cannot hand out a value that no permission asked for.
+ */
+[[nodiscard]] boost::json::object secret_summary(const boost::json::object& row) {
+    const auto at = [&row](std::string_view name) -> const boost::json::value& {
+        static const boost::json::value missing;
+        const auto found = row.find(name);
+        return found == row.end() ? missing : found->value();
+    };
+
+    boost::json::object summary;
+    summary["id"] = at("id");
+    summary["name"] = at("name");
+    summary["owner"] = at("owner");
+    summary["description"] = at("description");
+    summary["key_version"] = at("key_version");
+    summary["modified_by"] = at("modified_by");
+    summary["recorded_at"] = at("recorded_at");
+
+    const auto& labels = at("labels");
+    summary["labels"] =
+        labels.is_string() ? boost::json::parse(labels.as_string()) : boost::json::object{};
+    return summary;
+}
+
 }
 
 std::shared_ptr<const vault_routes::gateway_keys> vault_routes::load_keys() {
@@ -160,9 +219,9 @@ void vault_routes::register_routes(std::shared_ptr<ores::http::net::router> rout
     auto describe_route = router->get("/api/v1/vault/secrets/{name}")
                               .summary("Read one secret's metadata")
                               .description("The record a screen shows: the consumer that owns the "
-                                           "secret, the key version that protects it and when it "
-                                           "was last written. Never its value, which is a separate "
-                                           "ask.")
+                                           "secret, the key version that protects it, the labels "
+                                           "that say what it is and when it was last written. "
+                                           "Never its value, which is a separate ask.")
                               .tags({"vault"})
                               .entity_catalogue("vault", "secrets", "describe")
                               .no_body()
@@ -173,6 +232,22 @@ void vault_routes::register_routes(std::shared_ptr<ores::http::net::router> rout
     const auto describe_built = describe_route.build();
     router->add_route(describe_built);
     registry->register_route(describe_built);
+
+    auto labels_route = router->put("/api/v1/vault/secrets/{name}/labels")
+                            .summary("Replace one secret's labels")
+                            .description("Says what a secret is, without reading or changing its "
+                                         "value. The whole set is replaced, so an empty set clears "
+                                         "every label.")
+                            .tags({"vault"})
+                            .entity_catalogue("vault", "secrets", "label")
+                            .json_body()
+                            .auth_required()
+                            .handler([&session](const ores::http::domain::http_request& req) {
+                                return handle_labels(req, session);
+                            });
+    const auto labels_built = labels_route.build();
+    router->add_route(labels_built);
+    registry->register_route(labels_built);
 
     auto remove_route = router->delete_("/api/v1/vault/secrets/{name}")
                             .summary("Delete one secret")
@@ -269,7 +344,26 @@ vault_routes::handle_list_secrets(const ores::http::domain::http_request& req,
         ores::vault::messaging::list_secrets_request request;
         request.offset = number_param(req, "offset", request.offset);
         request.limit = number_param(req, "limit", request.limit);
-        co_return ores::http::forwarding::respond(req, session, request);
+
+        const auto answer = ores::http::forwarding::forward(req, session, request);
+        ores::http::net::record_routes::require_ok(answer.result);
+
+        // The list states what the vault holds and never what it keeps: the
+        // rows are read as the store answers them and restated as the metadata
+        // a screen shows, so no ciphertext is on this door at all.
+        const auto rows =
+            boost::json::parse(ores::utility::codec::wire_traits<
+                               ores::vault::messaging::list_secrets_response>::write_json(answer));
+        boost::json::array summaries;
+        for (const auto& row : rows.at("secrets").as_array()) {
+            summaries.push_back(secret_summary(row.as_object()));
+        }
+
+        boost::json::object body;
+        body["result"] = rows.at("result");
+        body["secrets"] = std::move(summaries);
+        body["total"] = rows.at("total");
+        co_return ores::http::domain::http_response::json(boost::json::serialize(body));
     } catch (const ores::http::net::record_routes::refusal& r) {
         co_return ores::http::net::record_routes::answer(r);
     } catch (const std::exception& e) {
@@ -313,6 +407,34 @@ vault_routes::handle_describe(const ores::http::domain::http_request& req,
         co_return ores::http::net::record_routes::answer(r);
     } catch (const std::exception& e) {
         ORES_LOG_SEV(lg(), warn) << "Describe refused: " << e.what();
+        co_return ores::http::domain::http_response::bad_request(e.what());
+    }
+}
+
+boost::asio::awaitable<ores::http::domain::http_response>
+vault_routes::handle_labels(const ores::http::domain::http_request& req,
+                            ores::nats::service::nats_client& session) {
+    try {
+        const auto name = req.get_path_param("name");
+        if (name.empty()) {
+            co_return ores::http::domain::http_response::bad_request("The path names no secret");
+        }
+
+        ores::http::forwarding::require_permission(
+            req, session, "vault::secrets:write", "Labelling a secret");
+
+        const auto body = boost::json::parse(req.body).as_object();
+        ores::vault::messaging::label_secret_request request;
+        request.name = name;
+        request.labels = labels_of(body);
+
+        // The person's own token travels with the request, so the vault checks
+        // the permission they hold and records them as the actor.
+        co_return ores::http::forwarding::respond(req, session, request);
+    } catch (const ores::http::net::record_routes::refusal& r) {
+        co_return ores::http::net::record_routes::answer(r);
+    } catch (const std::exception& e) {
+        ORES_LOG_SEV(lg(), warn) << "Label refused: " << e.what();
         co_return ores::http::domain::http_response::bad_request(e.what());
     }
 }

@@ -48,6 +48,7 @@ const SECRETS: readonly VaultSecret[] = [
         description: 'The market data service connects with it',
         modified_by: 'vault provision',
         recorded_at: '2026-11-28 09:00:00Z',
+        labels: { kind: 'database', service: 'marketdata_service' },
     },
     {
         id: '55555555-5555-4555-8555-555555555555',
@@ -57,6 +58,7 @@ const SECRETS: readonly VaultSecret[] = [
         description: 'The vendor key the market data service reads',
         modified_by: 'marco',
         recorded_at: '2026-11-28 10:00:00Z',
+        labels: { environment: 'production', provider: 'bloomberg' },
     },
     {
         id: '22222222-2222-4222-8222-222222222222',
@@ -66,6 +68,7 @@ const SECRETS: readonly VaultSecret[] = [
         description: '',
         modified_by: 'marco',
         recorded_at: '2026-11-27 14:00:00Z',
+        labels: {},
     },
 ];
 
@@ -106,6 +109,7 @@ function render(
         owner: 'marketdata_service',
         key_version: 2,
         written_at: '2026-11-28 09:00:00Z',
+        labels: { kind: 'database', service: 'marketdata_service' },
     });
     return renderToStaticMarkup(
         <QueryClientProvider client={client}>
@@ -143,6 +147,23 @@ describe('the secrets list', () => {
 
         expect(html).toContain('Every value is sealed.');
         expect(html).toContain('a value leaves the vault only through an ask it records');
+    });
+
+    it('says what each secret is, from the labels it carries', () => {
+        const html = render(<SecretsPage />);
+
+        // A label is read as one word, beside the name it belongs to.
+        expect(html).toContain('provider: bloomberg');
+        expect(html).toContain('environment: production');
+        expect(html).toContain('kind: database');
+    });
+
+    it('draws nothing for a secret that says nothing about itself', () => {
+        const html = render(<SecretsPage />);
+
+        // The row with no labels is still a row; it just carries no chips.
+        expect(html).toContain('ores.marketdata.vendor.api_key');
+        expect(html.match(/provider: bloomberg/g)).toHaveLength(1);
     });
 
     it('draws Add for a person who holds the write, and not for one who does not', () => {
@@ -215,6 +236,23 @@ describe('a secret record', () => {
         expect(reader).not.toContain('>Delete<');
         expect(writer).toContain('Change');
         expect(writer).not.toContain('vault::secrets:delete');
+    });
+
+    it('states what the secret is, from the labels it carries', () => {
+        const html = record();
+
+        expect(html).toContain('kind: database');
+        expect(html).toContain('service: marketdata_service');
+    });
+
+    it('draws the labels control for a person who may restate them, and not otherwise', () => {
+        const reader = record(['vault::secrets:read']);
+        const writer = record(['vault::secrets:read', 'vault::secrets:write']);
+
+        // Both read the labels; only the writer is offered the control that replaces them.
+        expect(reader).toContain('>Labels</h3>');
+        expect(reader).not.toContain('Labels</button>');
+        expect(writer).toContain('Labels</button>');
     });
 });
 

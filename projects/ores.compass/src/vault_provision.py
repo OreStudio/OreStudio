@@ -151,6 +151,10 @@ def build_document(services, keys_dir: Path, announce) -> tuple[dict, list[dict]
             "name": f"db.{psql_var}.password",
             "owner": account,
             "value": password,
+            "labels": {
+                "kind": "database",
+                "service": psql_var,
+            },
         })
 
     return {"consumers": consumers, "secrets": secrets}, roles
@@ -359,7 +363,8 @@ def run(argv, project_root: Path, env_file: Path | None = None) -> int:
         shown = {
             "consumers": document["consumers"],
             "secrets": [{"name": s["name"], "owner": s["owner"],
-                         "value": f"<{len(s['value'])} characters>"}
+                         "value": f"<{len(s['value'])} characters>",
+                         "labels": s["labels"]}
                         for s in document["secrets"]],
             "roles": [{"user": r["user"], "value": f"<{len(r['value'])} characters>"}
                       for r in roles],

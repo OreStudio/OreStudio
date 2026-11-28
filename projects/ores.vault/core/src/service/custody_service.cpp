@@ -29,11 +29,14 @@
 #include "ores.vault.core/repository/consumer_repository.hpp"
 #include "ores.vault.core/repository/secret_repository.hpp"
 #include "ores.vault.core/repository/secret_use_repository.hpp"
+#include <boost/json.hpp>
 #include <boost/uuid/random_generator.hpp>
 #include <boost/uuid/uuid.hpp>
 #include <boost/uuid/uuid_io.hpp>
 #include <chrono>
 #include <exception>
+#include <map>
+#include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -58,11 +61,108 @@ constexpr std::string_view written = "written";
 constexpr std::string_view resolved = "resolved";
 constexpr std::string_view removed = "deleted";
 constexpr std::string_view rotated = "rotated";
+constexpr std::string_view labeled = "labeled";
 constexpr std::string_view refused_unknown_secret = "refused_unknown_secret";
 constexpr std::string_view refused_not_owner = "refused_not_owner";
 constexpr std::string_view refused_no_consumer_key = "refused_no_consumer_key";
 constexpr std::string_view refused_no_challenge = "refused_no_challenge";
 constexpr std::string_view refused_bad_answer = "refused_bad_answer";
+
+/// The most labels one secret carries, so that a row's metadata stays metadata.
+constexpr std::size_t max_labels = 32;
+
+/// The longest key a label has, which is a word and not a sentence.
+constexpr std::size_t max_label_key = 64;
+
+/// The longest value a label has, which says what the secret is and never what
+/// it holds.
+constexpr std::size_t max_label_value = 256;
+
+/**
+ * @brief Whether a label key is a word the vault groups on.
+ *
+ * The same alphabet as one segment of a name, because a label is what a person
+ * types beside a path and reads in the same column: lower case letters, digits
+ * and the three separators a service name uses.
+ */
+bool is_label_key(std::string_view key) {
+    if (key.empty() || key.size() > max_label_key)
+        return false;
+    for (const auto c : key) {
+        const auto lower = c >= 'a' && c <= 'z';
+        const auto digit = c >= '0' && c <= '9';
+        if (!lower && !digit && c != '_' && c != '-' && c != '.')
+            return false;
+    }
+    return true;
+}
+
+/// Whether a label value is text a person can read, and nothing else.
+bool is_label_value(std::string_view value) {
+    if (value.empty() || value.size() > max_label_value)
+        return false;
+    for (const auto c : value) {
+        const auto byte = static_cast<unsigned char>(c);
+        if (byte < 0x20 || byte == 0x7f)
+            return false;
+    }
+    return true;
+}
+
+/**
+ * @brief The sentence a set of labels is refused with, or nothing when it holds.
+ *
+ * The vault is the boundary a label crosses, whichever caller sends it, so the
+ * rule lives here and the gateway forwards the sentence rather than repeating
+ * the rule.
+ */
+std::string labels_problem(const std::map<std::string, std::string>& labels) {
+    if (labels.size() > max_labels) {
+        return "A secret carries at most " + std::to_string(max_labels) + " labels";
+    }
+    for (const auto& [key, value] : labels) {
+        if (!is_label_key(key)) {
+            return "A label's key is 1 to " + std::to_string(max_label_key) +
+                   " lower case letters, digits or _ . -, and nothing else";
+        }
+        if (!is_label_value(value)) {
+            return "The label " + key + " needs 1 to " + std::to_string(max_label_value) +
+                   " characters of text as its value";
+        }
+    }
+    return {};
+}
+
+/// The labels as the row stores them: one JSON object, its keys in order.
+std::string labels_to_json(const std::map<std::string, std::string>& labels) {
+    boost::json::object object;
+    for (const auto& [key, value] : labels) {
+        object[key] = value;
+    }
+    return boost::json::serialize(object);
+}
+
+/**
+ * @brief The labels a row stores, read back as pairs.
+ *
+ * A stored object the vault cannot read is a row that no longer matches the
+ * column's own check, so it is refused rather than read as no labels: a secret
+ * that silently loses its labels is worse than a read that says it cannot.
+ */
+std::map<std::string, std::string> labels_from_json(std::string_view text) {
+    std::map<std::string, std::string> labels;
+    if (text.empty())
+        return labels;
+
+    const auto parsed = boost::json::parse(text);
+    if (!parsed.is_object()) {
+        throw std::runtime_error("A secret's stored labels are not an object");
+    }
+    for (const auto& [key, value] : parsed.as_object()) {
+        labels.emplace(std::string(key), std::string(value.as_string()));
+    }
+    return labels;
+}
 
 }
 
@@ -107,11 +207,14 @@ custody_result custody_service::write(const std::string& subject,
         const auto existing = repo.read_latest_by_name(ctx_, name);
         domain::secret row;
         if (!existing.empty()) {
+            // The labels a secret already carries outlive a new value: saying
+            // what a key is and storing a new version of it are separate acts.
             row = existing.front();
         } else {
             boost::uuids::random_generator generate;
             row.id = generate();
             row.name = name;
+            row.labels = labels_to_json({});
         }
         row.tenant_id = ctx_.tenant_id();
         row.owner = owner;
@@ -199,13 +302,24 @@ custody_result custody_service::provision_consumer(const std::string& name,
 custody_result custody_service::provision_secret(const std::string& subject,
                                                  const std::string& name,
                                                  const std::string& owner,
-                                                 const std::string& value) {
+                                                 const std::string& value,
+                                                 const std::map<std::string, std::string>& labels) {
     // The value is sealed to the vault and then opened by the write below, so
     // provisioning runs the same path the bus does instead of a parallel one
     // that would drift from it.
     const auto sealed = sealed_box::seal(
         keys_.transport_public_key, value, messaging::custody_context::write(name, owner));
-    return write(subject, name, owner, sealed);
+    const auto answer = write(subject, name, owner, sealed);
+    if (!answer.success || labels.empty()) {
+        return answer;
+    }
+
+    // A deployment states what it stores, so the labels go on in the same act.
+    // A set that the vault refuses is the whole provisioning of this secret
+    // failing, because a run that stored it unlabelled would not have done what
+    // the document asked.
+    const auto labeling = set_labels(subject, name, labels);
+    return labeling.success ? answer : labeling;
 }
 
 custody_result custody_service::describe(const std::string& name) const {
@@ -223,7 +337,53 @@ custody_result custody_service::describe(const std::string& name) const {
     answer.owner = row.owner;
     answer.key_version = row.key_version;
     answer.written_at = row.recorded_at;
+    answer.labels = labels_from_json(row.labels);
     return answer;
+}
+
+custody_result custody_service::set_labels(const std::string& subject,
+                                           const std::string& name,
+                                           const std::map<std::string, std::string>& labels) {
+    custody_result answer{.name = name};
+
+    if (const auto problem = labels_problem(labels); !problem.empty()) {
+        answer.message = problem;
+        return answer;
+    }
+
+    repository::secret_repository repo;
+    const auto rows = repo.read_latest_by_name(ctx_, name);
+    if (rows.empty()) {
+        record_use(subject, name, std::string(refused_unknown_secret), 0);
+        answer.message = "No such secret in this tenant";
+        return answer;
+    }
+
+    try {
+        // The row is written back as it stands with one member changed, so the
+        // value stays sealed under the version that sealed it and no plaintext
+        // is opened to label it.
+        auto row = rows.front();
+        row.labels = labels_to_json(labels);
+        row.modified_by = ctx_.actor();
+        row.performed_by = ctx_.actor();
+        repo.write(ctx_, row);
+
+        // The act opened nothing, so the record states no key version: the
+        // version is what a value was opened under, and labelling reads none.
+        record_use(subject, name, std::string(labeled), 0);
+
+        ORES_LOG_SEV(lg(), info) << "Labelled secret " << name << " with " << labels.size()
+                                 << " labels";
+        answer.success = true;
+        answer.key_version = row.key_version;
+        answer.labels = labels;
+        return answer;
+    } catch (const std::exception& e) {
+        ORES_LOG_SEV(lg(), error) << "Labelling of " << name << " failed: " << e.what();
+        answer.message = e.what();
+        return answer;
+    }
 }
 
 custody_result custody_service::resolve(const std::string& subject,

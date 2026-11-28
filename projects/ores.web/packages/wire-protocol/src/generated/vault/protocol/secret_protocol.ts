@@ -39,6 +39,7 @@ export interface SecretWrite {
     sealed_value: string;
     key_version: number;
     description: string;
+    labels: string;
 }
 
 export interface SecretChange {

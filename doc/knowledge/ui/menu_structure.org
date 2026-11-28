@@ -211,12 +211,16 @@ secret's own record is the step below it, and the consumers are a screen the
 list's own button opens. Their trail is Home, Operations, Secrets, because that
 is where the card lives.
 
-A secret is named by a path and says what it is in labels, so the list reads as
-folders of keys and each row carries its labels as tags. The record shows the
-same labels under the fields it states, and a person who holds
-=vault::secrets:write= restates them there: labelling a secret reads no value,
-so the account that keeps a family of keys in order need not be the account
-that may open them.
+A secret is named by a path, so the list is a namespace a person walks rather
+than one page: a folder is a row whose name ends in a slash and whose link is its
+own level, the trail above the list states every level and steps back to each, and
+Add lands at the folder the person is in. It is the shape HashiCorp Vault's
+secrets engine gives a key-value store, and the reason a family of keys is a place
+rather than a prefix in a name. Each row also says what its secret is in labels,
+and the record shows the same labels under the fields it states: a person who
+holds =vault::secrets:write= restates them there, because labelling a secret reads
+no value, so the account that keeps a family of keys in order need not be the
+account that may open them.
 
 It holds three screens today: Secrets, the list; a secret's own record, with its
 owner, its protecting key, when it was written, what it is and the ask for its

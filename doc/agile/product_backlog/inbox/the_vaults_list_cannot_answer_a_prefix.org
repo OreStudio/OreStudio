@@ -1,8 +1,8 @@
 :PROPERTIES:
 :ID: BE5C243A-E9BD-4F3E-913B-C936D0674386
 :END:
-#+title: The vault's list cannot answer a prefix
-#+description: The list reads offset and limit, and its filter searches the name and the owner as text, so it cannot answer what lives under one folder. A person with a thousand keys under vendor/bloomberg reads a page and finds the rest by eye. The path the screens group by is the prefix the service could answer with starts-with on the name.
+#+title: The vault's list cannot answer a prefix (resolved)
+#+description: Resolved: the vault answers a browse of one level, the list door takes the folder in ?path=, and the screen walks the namespace folder by folder. The list read offset and limit, and its filter searched the name and the owner as text, so it could not answer what lived under one folder; a person with a thousand keys under vendor/bloomberg read a page and found the rest by eye.
 #+type: capture
 #+level: cross
 #+filetags: 
@@ -13,16 +13,46 @@ This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbo
 
 * What
 
-(One paragraph: the idea.)
+The list read a page from anywhere in the vault and filtered the name and the
+owner as text. A path says where a secret lives, and nothing could ask what lived
+at one place: the screen grouped whatever a page happened to carry.
 
 * Why
 
-(Motivation, problem being solved, related context.)
+A vault is a namespace, and a person reads it a folder at a time. A page from
+anywhere, grouped by eye, is a list that cannot be walked: the folder a person
+wanted and the folder beside it arrived together, and a folder with a thousand
+keys was a thousand rows deep in a stream.
+
+* Resolution
+
+The vault answers =browse=, its seventh operation: one level, the folders directly
+below a path with how many secrets each holds, and the secrets that sit at the
+path. It is an aggregate and a starts-with match over the name column, which the
+generated read states for no entity, so it is the vault's one hand-written
+repository statement, and it is parameterised so a name's punctuation is never a
+pattern.
+
+The list door takes the folder in =?path=, refuses a path that is not a folder,
+and answers metadata only. The screen walks the namespace: the rest of the name
+per row, folder rows named relative to the level, a breadcrumb that links back to
+every level, a row above the list that steps up one, and Add opening at the folder
+the person is in. The shape follows HashiCorp Vault's secrets engine, and the
+prototype was updated to it before the screen was built.
+
+The work is [[id:CB4D7C9D-0112-40E4-8FCD-C3251B26C5AD][Walk the vault by path, and
+name the server accounts by one]], and the rule is stated in
+[[id:F9F1A2BA-94C2-4DAA-8689-F0871AA56801][Secret Custody in the Vault]].
 
 * References
 
--
+- [[id:CB4D7C9D-0112-40E4-8FCD-C3251B26C5AD][Task: Walk the vault by path, and name
+  the server accounts by one]]
+- [[id:2E7B5F1C-9A84-4C36-8D02-6F1B3A5E7C90][Keep the installation's secrets,
+  prototype]]
 
 * See also
 
--
+- [[id:6AD21B29-0077-4FE7-8BFC-40506D98FCA3][The vault's secrets carry no metadata
+  (resolved)]] — the other half of finding a family of keys: the path says where a
+  key lives and the labels say what it is.

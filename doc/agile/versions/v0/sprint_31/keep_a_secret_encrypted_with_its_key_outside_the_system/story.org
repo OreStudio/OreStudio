@@ -67,6 +67,7 @@ Then the store is modelled, served, wired into the provider registry and proven 
 | [[id:AA49BDE2-07D6-497D-863B-DB5B2B285C17][Log the database recreation under tmp]] | DONE | 2026-11-28 | 2026-11-28 | compass db recreate prints every statement the schema and populate scripts run, which floods the terminal. The stream belongs in a log under the checkout's tmp directory, the command should state where it is, and a failure should print the end of it so the reason is on screen. |
 | [[id:D13C5E6B-9F4C-424E-8AEB-C1E27067D1B5][Reveal a secret for a resolve-holder, and name one by a path]] | DONE | | 2026-11-28 | A person could not reveal any secret the installation keeps, because the vault allowed only the owner to resolve. The screens also had no structure: a secret's name was flat, so a family of API keys could not share a prefix. |
 | [[id:78EF27A5-3146-4D44-8835-862C52900668][Let a secret carry its own labels]] | DONE | | 2026-11-28 | A secret carried a name, an owner, a description and a value, and nothing that says what it is: a family of API keys could only be told apart by reading its names. The shape the owner chose pairs the path with custom metadata, as a key-value store has it, so the labels are the second half of that decision. |
+| [[id:CB4D7C9D-0112-40E4-8FCD-C3251B26C5AD][Walk the vault by path, and name the server accounts by one]] | DONE | | 2026-11-28 | The vault's list answered a page from anywhere in the namespace, so a person could not see what sits under one folder and the provisioned secrets carried flat dotted names. A path names a secret and a screen has to walk it a folder at a time. |
 
 * Decisions
 
@@ -186,6 +187,20 @@ Then the store is modelled, served, wired into the provider registry and proven 
   [[id:78EF27A5-3146-4D44-8835-862C52900668][Let a secret carry its own labels]]
   and [[id:F9F1A2BA-94C2-4DAA-8689-F0871AA56801][Secret Custody in the Vault]].
 
+- *The list is a namespace a person walks, and the server accounts are named by
+  a path* (2026-11-28, the owner's requirement, after the prototype). A path says
+  where a secret lives, so the list answers one level at a time: the folders
+  directly below a path, with how many secrets each holds, and the secrets that
+  sit at it. The shape follows HashiCorp Vault's secrets engine, which the
+  prototype was updated to before the screen was built, and the folder is the
+  address so a person steps back along the trail. The deployment's own secrets
+  take the same shape, =server/<psql_var>/password=, because a dotted name is a
+  path nobody can walk. See
+  [[id:CB4D7C9D-0112-40E4-8FCD-C3251B26C5AD][Walk the vault by path, and name the
+  server accounts by one]] and
+  [[id:BE5C243A-E9BD-4F3E-913B-C936D0674386][The vault's list cannot answer a
+  prefix (resolved)]].
+
 * Result
 
 The vault holds the deployment's secrets and every surface a person uses to
@@ -198,9 +213,9 @@ reach them exists.
   challenge it answers with a key only it holds, so the environment file states
   no service password and a rebuild provisions the vault in place of one.
 - *Served to a person.* The shell has its =secrets= menu and the web has three
-  screens: the list, one secret's record with its masked value, and the
-  consumers. The gateway serves seven vault doors, each on the permission the
-  vault itself enforces.
+  screens: the list, which walks the namespace a folder at a time, one secret's
+  record with its masked value, and the consumers. The gateway serves seven vault
+  doors, each on the permission the vault itself enforces.
 - *Named and described.* A secret is named by a path, which the list groups by,
   and described by labels, which the list and the record show. A reveal is the
   one act that answers a value, and a person who holds
@@ -212,10 +227,9 @@ reach them exists.
 
 Two gaps are captured rather than carried: a secret's versions have no door
 ([[id:BD0CFC52-82B1-4F07-AD12-5D732BE52E55][The versions of a secret have no
-door]]) and the list cannot answer a prefix
-([[id:BE5C243A-E9BD-4F3E-913B-C936D0674386][The vault's list cannot answer a
-prefix]]). The uses screen has no operation and no rule, which is its own
-capture. The captures that the last three tasks closed — a person could not
+door]]), and the list cannot filter by label, so a person walks to a folder and
+reads the labels there but cannot yet ask for every key labelled one value. The
+uses screen has no operation and no rule, which is its own capture. The captures that the last three tasks closed — a person could not
 reveal a secret a service owns, the list carried each value's ciphertext, and a
 secret said nothing about itself — stay in the inbox marked resolved, because a
 capture states what was found and its resolution states what was done.

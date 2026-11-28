@@ -8,7 +8,7 @@
 #+filetags: :housekeeping_bound_every_store_the_system_keeps:sprint_31:v0:
 #+owner: marco
 #+branch: feature/give-a-tenant-its-own-size-on-its-home
-#+pr: 5265
+#+pr: 5266
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
@@ -26,11 +26,12 @@ A tenant administrator opens the home and reads what its own data costs, whether
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | ABANDONED                              |
 | Parent story | [[id:8D2AD473-21AE-4999-A6D0-BBF31BEE4E6F][Housekeeping: bound every store the system keeps]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Now          | Moved to a capture; the analysis is not yet an implementation. |
+| Moved to     | [[id:EC23F350-53DB-4997-916A-3DBBEF973EC0][Size a tenant's own data on its home]] |
+| Waiting on   | A decision: estimate, or partition by tenant. |
+| Next         | None; the capture owns the analysis.   |
 | Last touched | 2026-11-28                               |
 
 * Acceptance
@@ -78,6 +79,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5266][#5266]] | [agile] Capture how to size a tenant's own data |
 | [[https://github.com/OreStudio/OreStudio/pull/5265][#5265]] | [agile] Plan a tenant's own size on its home |
 
 * Review
@@ -87,6 +89,12 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Abandoned as a task. Building the card needs a measurement that does not exist,
+and the choice between an estimate and a partitioned schema is a decision rather
+than a piece of work: the task became [[id:EC23F350-53DB-4997-916A-3DBBEF973EC0][a
+capture]] that states the five ways to attribute bytes to a tenant, what each
+costs, and what a first version could defend.
 
 Not started. The task states the five ways to attribute bytes to a tenant, what
 each costs, and the plan that takes the two affordable ones first: the relations a

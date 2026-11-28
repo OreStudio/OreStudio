@@ -6613,6 +6613,10 @@ export const en: SourceCatalogue = {
                 candidates: 'Show candidates',
                 ended: 'Show ended sets',
             },
+            run: {
+                stated: 'These are the sets one publication run published, between {from} and {to}, whatever state they are in now. A run moves every curve of a party inside one clock minute, and the next run supersedes it.',
+                everySet: 'Show every set',
+            },
             tabs: 'Record tabs',
             tab: {
                 details: 'Details',

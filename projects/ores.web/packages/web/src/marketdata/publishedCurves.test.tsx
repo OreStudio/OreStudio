@@ -344,6 +344,49 @@ describe('the published curves list', () => {
     });
 });
 
+describe('the publication run', () => {
+    const FROM = '2026-10-27 12:00:00Z';
+    const TO = '2026-10-27 12:01:00Z';
+
+    /** The list as the run's own window reads it: its own slice of the cache. */
+    function seedRun(client: QueryClient, sets: readonly PublishedCurveSet[], total: number): void {
+        client.setQueryData(
+            pageKey({ key: 'published-curves', scope: `run:${FROM}/${TO}` }, FIRST_PAGE),
+            { rows: sets, total },
+        );
+        client.setQueryData(['my-parties'], {
+            parties: [{ partyId: '3f1e2d4c-0000-4000-8000-000000000010', name: 'Acme' }],
+        });
+    }
+
+    it('states the run it shows and offers the way back to every set', () => {
+        const html = render(
+            <PublishedCurvesPage />,
+            `/market-data/published-curves?publishedFrom=${encodeURIComponent(FROM)}&publishedTo=${encodeURIComponent(TO)}`,
+            (client) => seedRun(client, [set()], 1),
+        );
+
+        expect(html).toContain('These are the sets one publication run published');
+        expect(html).toContain('whatever state they are in now');
+        expect(html).toContain('Show every set');
+        // The state filters have nothing to narrow in a run: the next run
+        // supersedes every set of this one, so the run is drawn as it was.
+        expect(html).not.toContain('Show candidates');
+        expect(html).not.toContain('Show ended sets');
+        expect(html).toContain('href="/market-data/published-curves"');
+        expect(html).toContain(CURVE);
+    });
+
+    it('states no run when the address names no window', () => {
+        const html = render(<PublishedCurvesPage />, '/market-data/published-curves', (client) =>
+            seedList(client, [set()], 1),
+        );
+
+        expect(html).not.toContain('These are the sets one publication run published');
+        expect(html).not.toContain('Show every set');
+    });
+});
+
 describe('the published curve record', () => {
     it('heads the record with the curve a person types, whichever name opened it', () => {
         const byCode = render(

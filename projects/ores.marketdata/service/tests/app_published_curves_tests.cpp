@@ -322,6 +322,51 @@ TEST_CASE("the_list_filters_by_party_and_by_the_requests_a_screen_holds", publis
     CHECK(rows.sets.front().request_id == request_id);
 }
 
+TEST_CASE("the_list_answers_the_sets_a_publication_run_published", published_curve_tags) {
+    curve_fixture f;
+    const auto maker = seed_person(f.h);
+    const auto decider = seed_person(f.h);
+
+    const auto published = publish_curve_set(f, maker, decider);
+    const auto listed = list_of(f, decider.ctx);
+    REQUIRE(listed.total == 1);
+    REQUIRE(listed.sets.front().published_at.has_value());
+    const auto published_at = *listed.sets.front().published_at;
+    const auto minute = std::chrono::floor<std::chrono::minutes>(published_at);
+
+    // The window a run published in: half-open, so the minute that holds the set
+    // holds it and the next minute does not.
+    auto within = scoped(f);
+    within.published_from = minute;
+    within.published_to = minute + std::chrono::minutes(1);
+    const auto run = list_published_curves(decider.ctx, within);
+    CHECK(run.success);
+    CHECK(run.total == 1);
+
+    auto before = within;
+    before.published_from = minute - std::chrono::minutes(1);
+    before.published_to = minute;
+    CHECK(list_published_curves(decider.ctx, before).total == 0);
+
+    auto after = within;
+    after.published_from = minute + std::chrono::minutes(1);
+    after.published_to = minute + std::chrono::minutes(2);
+    CHECK(list_published_curves(decider.ctx, after).total == 0);
+
+    // Half a window is still a window, and no window is the whole list.
+    auto from_only = scoped(f);
+    from_only.published_from = minute;
+    CHECK(list_published_curves(decider.ctx, from_only).total == 1);
+    auto to_only = scoped(f);
+    to_only.published_to = minute;
+    CHECK(list_published_curves(decider.ctx, to_only).total == 0);
+
+    // A candidate has no published instant, so a run never draws one.
+    auto with_candidates = within;
+    with_candidates.include_candidates = true;
+    CHECK(list_published_curves(decider.ctx, with_candidates).total == 1);
+}
+
 TEST_CASE("a_withdrawal_refuses_a_set_that_is_not_in_use_and_a_reason_cut_short",
           published_curve_tags) {
     curve_fixture f;

@@ -6650,6 +6650,10 @@ const pt: SourceCatalogue = {
                 candidates: 'Mostrar candidatos',
                 ended: 'Mostrar conjuntos terminados',
             },
+            run: {
+                stated: 'Estes são os conjuntos publicados por uma mesma passagem, entre {from} e {to}, seja qual for o seu estado atual. Uma passagem desloca todas as curvas de uma contraparte num minuto, e a passagem seguinte substitui-a.',
+                everySet: 'Mostrar todos os conjuntos',
+            },
             tabs: 'Separadores do registo',
             tab: {
                 details: 'Detalhes',

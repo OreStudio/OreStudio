@@ -20,7 +20,7 @@
  */
 
 import type { ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { api, type PublishedCurveSet } from '../api/client.js';
 import { useTranslation } from '../i18n/Provider.js';
 import type { Translate } from '../inbox/kinds.js';
@@ -35,9 +35,9 @@ import {
 import { ScreenFrame } from '../shell/ScreenFrame.js';
 import { useAreaRoot } from '../shell/AreaTrail.js';
 import { Crumbs } from '../refdata/shared.js';
-import { publishedCurvePath } from '../shell/paths.js';
+import { PATHS, publishedCurvePath } from '../shell/paths.js';
 import { Notice, Tag } from '../ui/Primitives.js';
-import { RelativeTime } from '../ui/Time.js';
+import { RelativeTime, formatDateTime } from '../ui/Time.js';
 import { stateOf, type SetState } from './publishedCurves.js';
 import { PersonCell } from '../access/PersonRef.js';
 
@@ -99,16 +99,26 @@ function filtersOf(t: Translate): readonly ListFilter[] {
 function sourceOf(
     partyFilter: ListFilter | undefined,
     t: Translate,
+    run: Run,
 ): ListSource<PublishedCurveSet> {
     return {
         key: 'published-curves',
+        // One window is a different slice of the same list, so it never shares
+        // a cached page with another.
+        ...(run.stated ? { scope: `run:${run.from}/${run.to}` } : {}),
         read: async (page) => {
             const partyId = partyIdOf(page.filters) ?? '';
             const answer = await api.publishedCurves({
                 ...(partyId === '' ? {} : { partyId }),
                 search: page.search,
-                includeCandidates: page.filters[CANDIDATES_FILTER] === '1',
-                includeEnded: page.filters[ENDED_FILTER] === '1',
+                // A run is read whatever state its sets are in now: the next run
+                // supersedes every set of the one before, so a run drawn only from
+                // the sets in use would be empty within fifteen minutes. A
+                // candidate has no publish instant and so is never in a run.
+                includeCandidates: run.stated ? false : page.filters[CANDIDATES_FILTER] === '1',
+                includeEnded: run.stated || page.filters[ENDED_FILTER] === '1',
+                ...(run.from === '' ? {} : { publishedFrom: run.from }),
+                ...(run.to === '' ? {} : { publishedTo: run.to }),
                 offset: page.offset,
                 limit: page.limit,
             });
@@ -116,7 +126,12 @@ function sourceOf(
         },
         search: true,
         sortable: [],
-        filters: [...(partyFilter === undefined ? [] : [partyFilter]), ...filtersOf(t)],
+        // The state filters narrow a list; a run states its own states and has
+        // nothing for them to narrow.
+        filters: [
+            ...(partyFilter === undefined ? [] : [partyFilter]),
+            ...(run.stated ? [] : filtersOf(t)),
+        ],
         mayAdd: false,
     };
 }
@@ -192,12 +207,42 @@ function columnsOf(t: Translate): readonly ListColumn<PublishedCurveSet>[] {
 }
 
 /** The line that says what the list is and why it has no buttons. */
-function notesOf(t: Translate): readonly ListNote[] {
-    return [{ tone: 'info', text: t('marketdata.published.readOnly') }];
+function notesOf(t: Translate, run: Run): readonly ListNote[] {
+    const notes: ListNote[] = [];
+    if (run.stated) {
+        notes.push({
+            tone: 'info',
+            text: t('marketdata.published.run.stated', {
+                from: formatDateTime(run.from, run.language),
+                to: formatDateTime(run.to, run.language),
+            }),
+        });
+    }
+    notes.push({ tone: 'info', text: t('marketdata.published.readOnly') });
+    return notes;
+}
+
+/**
+ * The publication run the address names, as two instants.
+ *
+ * A run moves every curve of a party inside one clock minute, so the list a
+ * person reaches from a run's notification is the sets published inside that
+ * minute. The window is half-open, so two runs stated by their own minutes
+ * never share a set. An address that names no window is the whole list.
+ */
+interface Run {
+    readonly from: string;
+    readonly to: string;
+    readonly stated: boolean;
+    readonly language: string;
 }
 
 export function PublishedCurvesPage(): ReactNode {
-    const { t } = useTranslation();
+    const { t, language } = useTranslation();
+    const [address] = useSearchParams();
+    const from = address.get('publishedFrom') ?? '';
+    const to = address.get('publishedTo') ?? '';
+    const run: Run = { from, to, stated: from !== '' && to !== '', language };
     const scope = usePartyScope({
         label: t('marketdata.published.columns.party'),
         all: t('marketdata.published.allParties'),
@@ -224,12 +269,19 @@ export function PublishedCurvesPage(): ReactNode {
 
     return (
         <RecordList
-            source={sourceOf(scope.filter, t)}
+            source={sourceOf(scope.filter, t, run)}
             title={t('marketdata.published.title')}
             lead={t('marketdata.published.lead')}
             crumbs={trail}
             columns={columnsOf(t)}
-            notes={notesOf(t)}
+            notes={notesOf(t, run)}
+            actions={
+                run.stated ? (
+                    <Link className="text-accent hover:underline" to={PATHS.publishedCurves}>
+                        {t('marketdata.published.run.everySet')}
+                    </Link>
+                ) : undefined
+            }
             pathOf={(row) => publishedCurvePath(row.curve, row.party)}
         />
     );

@@ -180,6 +180,66 @@ export interface GetReportTradeMarketReadinessVersionResponse {
     version: ReportTradeMarketReadiness | null;
 }
 
+export interface ReportUnvaluedAddress {
+    /** @brief The address the market did not answer. */
+    oresmd_uri: string;
+    /**
+     * @brief Why the market does not answer it: no series, no point at the
+     * as-of, or a series the run could not read.
+     */
+    gap_cause: string;
+}
+
+export interface ReportUnvaluedTrade {
+    /** @brief The trade the run did not value. */
+    trade_id: string;
+    /**
+     * @brief The addresses that stopped it, in ascending address order.
+     *
+     * A trade is left out for every address it named and the market did not
+     * answer, so a reader sees the whole of the reason and not the first of it.
+     */
+    addresses: ReportUnvaluedAddress[];
+}
+
+export interface ReportBookTradeReadiness {
+    /** @brief The book these counts are of. */
+    book_id: string;
+    /** @brief How many trades the run's scope held in this book. */
+    booked: number;
+    /** @brief How many the market answered in full, which are the ones the run valued. */
+    valued: number;
+    /** @brief How many the run left out, which is @c booked less @c valued. */
+    not_valued: number;
+    /**
+     * @brief The trades the run left out of this book, in ascending trade order,
+     * and no entry when it left none out.
+     */
+    unvalued: ReportUnvaluedTrade[];
+}
+
+/**
+ * @brief Asks what one run lost, per book.
+ *
+ * The caller names the run and no party: the session scopes the answer through
+ * the row-level security on the rows, exactly as the run's own reads do.
+ */
+export interface GetReportBookReadinessRequest {
+    /** @brief The run to state. */
+    report_instance_id: string;
+}
+
+export interface GetReportBookReadinessResponse {
+    result: Result;
+    /**
+     * @brief One entry per book the run's scope held, in ascending book order.
+     *
+     * A run whose scope held no trade has no entry, which is what a reader draws
+     * as nothing to value rather than as every book having valued nothing.
+     */
+    books: ReportBookTradeReadiness[];
+}
+
 export const subjects = {
     list_report_trade_market_readinesses_request:
         'reporting.v1.report_trade_market_readinesses.list',
@@ -197,6 +257,7 @@ export const subjects = {
         'reporting.v1.report_trade_market_readinesses_versions.list',
     get_report_trade_market_readiness_version_request:
         'reporting.v1.report_trade_market_readinesses_versions.get',
+    get_report_book_readiness_request: 'reporting.v1.ops.get_report_book_readiness',
 } as const;
 /**
  * Whether a message needs an established session first. An operation that
@@ -213,6 +274,7 @@ export const requiresSession = {
     delete_many_report_trade_market_readinesses_request: true,
     list_report_trade_market_readiness_versions_request: true,
     get_report_trade_market_readiness_version_request: true,
+    get_report_book_readiness_request: true,
 } as const;
 
 /**

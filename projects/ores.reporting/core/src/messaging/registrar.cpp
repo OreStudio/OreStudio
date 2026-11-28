@@ -29,10 +29,12 @@
 #include "ores.reporting.api/messaging/report_error_event_protocol.hpp"
 #include "ores.reporting.api/messaging/report_instance_protocol.hpp"
 #include "ores.reporting.api/messaging/report_operations_protocol.hpp"
+#include "ores.reporting.api/messaging/report_trade_market_readiness_protocol.hpp"
 #include "ores.reporting.api/messaging/report_type_protocol.hpp"
 #include "ores.reporting.api/messaging/run_document_protocol.hpp"
 #include "ores.reporting.core/messaging/analytic_type_history_provider_registrar.hpp"
 #include "ores.reporting.core/messaging/analytic_type_registrar.hpp"
+#include "ores.reporting.core/messaging/book_readiness_handler.hpp"
 #include "ores.reporting.core/messaging/concurrency_policy_handler.hpp"
 #include "ores.reporting.core/messaging/concurrency_policy_history_provider_registrar.hpp"
 #include "ores.reporting.core/messaging/configuration_analytic_history_provider_registrar.hpp"
@@ -677,6 +679,17 @@ registrar::register_handlers(ores::nats::service::client& nats,
         get_concurrency_policy_version_request::nats_subject,
         group,
         [cph](ores::nats::message msg) { cph->get_concurrency_policy_version(std::move(msg)); }));
+
+    // ----------------------------------------------------------------
+    // The readiness rows read as one answer per book. The question is about
+    // three tables at once, so it is a handler of its own and not a method of
+    // the readiness entity's repository.
+    // ----------------------------------------------------------------
+    auto brh = std::make_shared<book_readiness_handler>(nats, ctx, verifier);
+    subs.push_back(nats.queue_subscribe(
+        get_report_book_readiness_request::nats_subject, group, [brh](ores::nats::message msg) {
+            brh->get_book_readiness(std::move(msg));
+        }));
 
     // ----------------------------------------------------------------
     // Report execution workflow step handlers. One durable consumer

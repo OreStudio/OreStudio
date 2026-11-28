@@ -1,0 +1,131 @@
+:PROPERTIES:
+:ID: B00F87A3-BEA5-4654-A4DD-7AB1C3A5E8F6
+:END:
+#+title: Story: A notification states a sentence, and opens the screen it is about
+#+description: The inbox's curve notifications carry the whole publication note: the series key, the note's text, the instant the set went live, the service that published it, the set it replaces and the instant that set was published, over six lines of dense prose. Clicking one raises 'The service could not answer this request' for POST /api/curves/published when the application is served by ores.http.
+#+type: story
+#+level: s2
+#+filetags: :sprint_31:v0:
+#+created: 2026-11-28
+#+updated: 2026-11-28
+#+environment: solid_dirac
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+Two things about the inbox's notifications, both visible the moment one arrives.
+
+1. *The body carries the whole record.* A curve notification reads, over six lines:
+   "The curve =oresmd://ir/JPY?type=series&instrument=discount&quote=rate&curve=LIBOR-3M=
+   of =system_party= is live from 2026-11-28 17:00:23.000000Z, published by
+   =ores_solid_dirac_scheduler_service= as of 2026-11-28 17:00:00.060669Z. It
+   replaces the set as of 2026-11-28 16:45:00.067012Z, or nothing when it is the
+   first." It should be one sentence — *The LIBOR-3M JPY curve republished at 17:00* —
+   with the key, the instants and the publisher behind it.
+2. *Clicking one fails.* The click raises *A request did not finish: the service
+   could not answer this request* naming =POST /api/curves/published=, when the
+   application is served by =ores.http=.
+
+The analysis found the second symptom to be two things, and neither of them was
+the route. The read answers once the market data service is current: the protocol
+gained a member and the running service predated it, so the gateway refused a
+reply it could not decode. What remains is that the gateway states such a refusal
+as the service not answering, and that the screen the click opens is headed with
+the series URI a person never types.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | STARTED                              |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | Three tasks split; the sentence is being written. |
+| Waiting on    | Nothing.                               |
+| Next          | State a notification in one sentence.  |
+| Last touched  | 2026-11-28                               |
+
+* Acceptance
+
+- A market data notification reads as one sentence, and names the curve as a person types it
+- A person who arrives from a notification reads the curve's name in the heading of the screen
+- A unit of the fleet that is older than the gateway is named as such, not as a service that did not answer
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:0BC4D2C7-6896-422B-B129-BA56D88E1A0A][Analyse how a notification reads, and where it leads]] | DONE | 2026-11-28 | 2026-11-28 | Before a sentence is written or a route is mended, state what a notification is for: what it must say, what it links to, what the bell does when a person clicks it, and why a click raises a request the gateway cannot answer. The analysis covers the notification's shape in the database, the body the curve publisher writes, the bell's click path, and the failing POST. |
+| [[id:44E513E1-C3CC-4409-9809-2603CDB210CE][State a notification in one sentence]] | STARTED | 2026-11-28 | | A market data notification is a paragraph: the series URI, the party, the as-of, the publisher, the instant and the replaced as-of, all in one template. Rewrite each market data kind as one sentence a person reads at a glance, name the curve as a person types it rather than as a URI, and let the record the click opens carry the rest. |
+| [[id:45748BFD-DCD7-4ABB-97BA-93986FEAF6E1][Title a record with the name a person knows]] | BACKLOG | | | A notification links the published curve's record by its series URI, and the record page titles itself with the address it was opened at, so a person lands on a heading of percent-decoded URI. Title the page with the curve a person types and the party it belongs to, keep the series URI where it belongs, on the series fact, and let the address keep accepting either name. |
+| [[id:487FA66A-2699-4275-A674-DC269E7816B6][Name the skew when a reply will not decode]] | BACKLOG | | | A reply that does not decode is answered as the same bad gateway and the same sentence as a service that did not answer at all, so a person reads 'The service could not answer this request' about a reply that arrived and an operator has to find the log to learn that one unit of the fleet is older than the gateway. Give the decode failure its own refusal, naming the service and the fact that its build predates the gateway's. |
+
+* Decisions
+
+- *The record is the screen, not a second line of the message.* The published
+  curve's record already states the as-of, the publisher, the instant the set
+  moved, the points and the derivation, and the replaced sets are its history
+  tab. So the message keeps the parts a person decides on and loses the rest;
+  nothing is added to the bell to hold what the message dropped.
+- *A curve is named as a person types it.* The notice's =curve= argument becomes
+  the curve id the series URI carries (=JPY-LIBOR-3M=), and the URI stays in the
+  arguments as =series= and in the address the notification links. A person reads
+  names, an address reads keys.
+- *The volume is its own story.* Every curve publish raises one notice per
+  reader and the curves are republished every fifteen minutes, so one curve held
+  twenty-eight unread notices; a sentence and a door do not touch that. Captured
+  as [[id:DDBE1DFA-76AA-4399-AF1C-022B08356BD4][A publication does not need twenty-eight notices]].
+
+* Out of scope
+
+- Coalescing or digesting repeat notifications: the mechanism belongs to the
+  notification kind, not to the market data templates, and is captured above.
+- Rebuilding the fleet when a protocol changes: the environment's own debt, and
+  the skew this story names is what the gateway should say about it.
+
+* Promoted from capture
+
+Captured 2026-11-28 in the product backlog; promoted preserving the UUID.
+
+** What
+
+Two things about the inbox's notifications, both visible the moment one arrives.
+
+1. *The body carries the whole record.* A curve notification reads, over six lines:
+   "The curve =oresmd://ir/JPY?type=series&instrument=discount&quote=rate&curve=LIBOR-3M=
+   of =system_party= is live from 2026-11-28 17:00:23.000000Z, published by
+   =ores_solid_dirac_scheduler_service= as of 2026-11-28 17:00:00.060669Z. It
+   replaces the set as of 2026-11-28 16:45:00.067012Z, or nothing when it is the
+   first." It should be one sentence — *The LIBOR-3M JPY curve republished at 17:00* —
+   with the key, the instants and the publisher behind it.
+2. *Clicking one fails.* The click raises *A request did not finish: the service
+   could not answer this request* naming =POST /api/curves/published=, when the
+   application is served by =ores.http=.
+
+** Why
+
+A notification is a summons, not a record: its job is to make a person decide
+whether to open the screen, and six lines of qualified timestamps make that
+decision slower than opening the screen. The detail belongs on the screen the
+notification opens, which is where the person already is.
+
+The second is worse than verbose: a notification that cannot be opened is a
+notification a person learns to ignore. The same body is served through the BFF
+today, so the failure is a route or a verb that the gateway answers differently —
+=POST= to a read path is the shape to look at first, because a read-only curve
+listing has no business being asked with a write.
+
+** References
+
+- The bell and its click: =projects/ores.web/packages/web/src/inbox/NotificationBell.tsx=,
+  which navigates to =notification.linkRoute=.
+- The route the failure names: =projects/ores.http/marketdata/src/routes/marketdata/curve_routes.cpp=,
+  which registers =POST /api/curves/published=.
+- The notification's source: the curve publisher's notice, raised through
+  =ores_inbox_raise_notification_fn=.
+
+** See also
+
+- [[id:C42C8275-2A07-4D31-BD24-46200D090566][Capture the sizing work the screens need]] — the same class of defect: a
+  screen that states a raw record where it owes a sentence.

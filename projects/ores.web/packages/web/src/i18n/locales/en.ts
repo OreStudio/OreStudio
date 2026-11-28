@@ -560,12 +560,20 @@ export const en: SourceCatalogue = {
     'notification.scheduler.sweep_skipped':
         'A sweep left {count} policies unapplied, so the stores they bound are still growing. The housekeeping screen states which.',
 
+    /*
+     * A market data notice states what moved, whose it is and when. The record
+     * behind it states the rest, and the click opens that record: the key, the
+     * publisher, the as-of and the set this one replaced are read there, so the
+     * message says none of them again.
+     */
     'notification.marketdata.curve_published':
-        'The curve {curve} of {party} is live from {published_at}, published by {publisher} as of {as_of}. It replaces the set as of {previous_as_of}, or nothing when it is the first.',
+        'The {curve} curve of {party} was republished at {published_at}.',
     'notification.marketdata.surface_published':
-        'The volatility surface {surface} of {party} is live from {published_at}, published by {publisher} as of {as_of}. It replaces the surface as of {previous_as_of}, or nothing when it is the first.',
+        'The {surface} surface of {party} was republished at {published_at}.',
     'notification.marketdata.curve_withdrawn':
-        'The curve {curve} of {party} was withdrawn on {withdrawn_at} by {withdrawn_by}: {reason}. Its last published set was as of {as_of}.',
+        'The {curve} curve of {party} was withdrawn at {withdrawn_at}.',
+    'notification.marketdata.fx_forward_published':
+        'The {pair} forward set of {party} was republished at {published_at}.',
 
     'notification.scenario.to_run': 'A test scenario is ready for you: "{scenario}". {reason}',
 

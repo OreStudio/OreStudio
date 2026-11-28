@@ -22,7 +22,9 @@
 #include "ores.inbox.api/messaging/notification_operations_protocol.hpp"
 #include "ores.inbox.core/service/notification_center.hpp"
 #include "ores.logging/logger.hpp"
+#include "ores.marketdata.api/datum/oresmd_uri_codec.hpp"
 #include "ores.marketdata.core/repository/market_series_repository.hpp"
+#include "ores.marketdata.service/app/instrument_naming.hpp"
 #include "ores.platform/time/datetime.hpp"
 #include "ores.refdata.core/repository/party_repository.hpp"
 #include <boost/uuid/uuid_io.hpp>
@@ -96,6 +98,22 @@ std::string curve_notice_name_of(const ores::database::context& ctx,
 
 std::string record_link(const std::string& curve_name) {
     return "market-data/published-curves/" + escape_path(curve_name);
+}
+
+/**
+ * @brief The name a person reads for the series @p uri names.
+ *
+ * A curve is the curve id the URI carries and a surface is its surface id, so a
+ * notice states =JPY-LIBOR-3M= and the address states the URI a screen resolves.
+ * A URI the grammar does not admit keeps its own text, because a notice that
+ * named no subject at all would be worse than one that named a key.
+ */
+std::string series_display_name_of(const std::string& uri, datum::field identity) {
+    const auto datum = datum::oresmd_uri_codec::read(uri);
+    if (!datum)
+        return uri;
+    const auto name = field_text(*datum, identity);
+    return name.empty() ? uri : name;
 }
 
 /**
@@ -217,38 +235,40 @@ std::string instant_of(const std::optional<std::chrono::system_clock::time_point
 void announce_publish(const ores::database::context& ctx,
                       const domain::curve_publish& published,
                       std::optional<std::chrono::system_clock::time_point> previous_as_of) {
-    const auto curve = curve_notice_name_of(ctx, published);
-    const auto curve_link = record_link(curve);
-    raise_notice(ctx,
-                 curve_published_kind_code,
-                 published.party_id,
-                 {{.name = "curve", .value = curve},
-                  {.name = "party", .value = party_name_of(ctx, published.party_id)},
-                  {.name = "as_of", .value = instant_of(published.as_of)},
-                  {.name = "published_at", .value = instant_of(published.published_at)},
-                  {.name = "publisher", .value = published.published_by},
-                  {.name = "request", .value = boost::uuids::to_string(published.request_id)},
-                  {.name = "previous_as_of", .value = instant_of(previous_as_of)}},
-                 curve_link);
+    const auto series = curve_notice_name_of(ctx, published);
+    raise_notice(
+        ctx,
+        curve_published_kind_code,
+        published.party_id,
+        {{.name = "curve", .value = series_display_name_of(series, datum::field::curve_id)},
+         {.name = "series", .value = series},
+         {.name = "party", .value = party_name_of(ctx, published.party_id)},
+         {.name = "as_of", .value = instant_of(published.as_of)},
+         {.name = "published_at", .value = instant_of(published.published_at)},
+         {.name = "publisher", .value = published.published_by},
+         {.name = "request", .value = boost::uuids::to_string(published.request_id)},
+         {.name = "previous_as_of", .value = instant_of(previous_as_of)}},
+        record_link(series));
 }
 
 void announce_withdrawal(const ores::database::context& ctx,
                          const domain::curve_publish& withdrawn,
                          std::optional<std::chrono::system_clock::time_point> previous_as_of) {
-    const auto curve = curve_notice_name_of(ctx, withdrawn);
-    const auto curve_link = record_link(curve);
-    raise_notice(ctx,
-                 curve_withdrawn_kind_code,
-                 withdrawn.party_id,
-                 {{.name = "curve", .value = curve},
-                  {.name = "party", .value = party_name_of(ctx, withdrawn.party_id)},
-                  {.name = "as_of", .value = instant_of(previous_as_of)},
-                  {.name = "published_by", .value = withdrawn.published_by},
-                  {.name = "request", .value = boost::uuids::to_string(withdrawn.request_id)},
-                  {.name = "withdrawn_at", .value = instant_of(withdrawn.withdrawn_at)},
-                  {.name = "withdrawn_by", .value = withdrawn.withdrawn_by},
-                  {.name = "reason", .value = withdrawn.withdrawn_reason_code}},
-                 curve_link);
+    const auto series = curve_notice_name_of(ctx, withdrawn);
+    raise_notice(
+        ctx,
+        curve_withdrawn_kind_code,
+        withdrawn.party_id,
+        {{.name = "curve", .value = series_display_name_of(series, datum::field::curve_id)},
+         {.name = "series", .value = series},
+         {.name = "party", .value = party_name_of(ctx, withdrawn.party_id)},
+         {.name = "as_of", .value = instant_of(previous_as_of)},
+         {.name = "published_by", .value = withdrawn.published_by},
+         {.name = "request", .value = boost::uuids::to_string(withdrawn.request_id)},
+         {.name = "withdrawn_at", .value = instant_of(withdrawn.withdrawn_at)},
+         {.name = "withdrawn_by", .value = withdrawn.withdrawn_by},
+         {.name = "reason", .value = withdrawn.withdrawn_reason_code}},
+        record_link(series));
 }
 
 void announce_surface_publish(const ores::database::context& ctx,
@@ -256,20 +276,22 @@ void announce_surface_publish(const ores::database::context& ctx,
                               std::optional<std::chrono::system_clock::time_point> previous_as_of) {
     repository::market_series_repository repo;
     const auto series = repo.read_latest(ctx, boost::uuids::to_string(published.output_series_id));
-    const auto surface = series.empty() ?
-                             "series " + boost::uuids::to_string(published.output_series_id) :
-                             series.front().oresmd_uri;
-    raise_notice(ctx,
-                 surface_published_kind_code,
-                 published.party_id,
-                 {{.name = "surface", .value = surface},
-                  {.name = "party", .value = party_name_of(ctx, published.party_id)},
-                  {.name = "as_of", .value = instant_of(published.as_of)},
-                  {.name = "published_at", .value = instant_of(published.published_at)},
-                  {.name = "publisher", .value = published.published_by},
-                  {.name = "request", .value = boost::uuids::to_string(published.request_id)},
-                  {.name = "previous_as_of", .value = instant_of(previous_as_of)}},
-                 "market-data/published-surfaces/" + escape_path(surface));
+    const auto uri = series.empty() ?
+                         "series " + boost::uuids::to_string(published.output_series_id) :
+                         series.front().oresmd_uri;
+    raise_notice(
+        ctx,
+        surface_published_kind_code,
+        published.party_id,
+        {{.name = "surface", .value = series_display_name_of(uri, datum::field::surface_id)},
+         {.name = "series", .value = uri},
+         {.name = "party", .value = party_name_of(ctx, published.party_id)},
+         {.name = "as_of", .value = instant_of(published.as_of)},
+         {.name = "published_at", .value = instant_of(published.published_at)},
+         {.name = "publisher", .value = published.published_by},
+         {.name = "request", .value = boost::uuids::to_string(published.request_id)},
+         {.name = "previous_as_of", .value = instant_of(previous_as_of)}},
+        "market-data/published-surfaces/" + escape_path(uri));
 }
 
 void announce_forward_publish(const ores::database::context& ctx,

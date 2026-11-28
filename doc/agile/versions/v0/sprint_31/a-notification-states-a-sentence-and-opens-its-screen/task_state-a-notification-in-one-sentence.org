@@ -1,0 +1,142 @@
+:PROPERTIES:
+:ID: 44E513E1-C3CC-4409-9809-2603CDB210CE
+:END:
+#+title: Task: State a notification in one sentence
+#+description: A market data notification is a paragraph: the series URI, the party, the as-of, the publisher, the instant and the replaced as-of, all in one template. Rewrite each market data kind as one sentence a person reads at a glance, name the curve as a person types it rather than as a URI, and let the record the click opens carry the rest.
+#+type: task
+#+level: s1
+#+filetags: :a-notification-states-a-sentence-and-opens-its-screen:sprint_31:v0:
+#+owner: marco
+#+branch: feature/give-notifications-a-sentence-and-a-door
+#+pr: 5270
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-28
+#+updated: 2026-11-28
+#+environment: solid_dirac
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:B00F87A3-BEA5-4654-A4DD-7AB1C3A5E8F6][A notification states a sentence, and opens the screen it is about]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A person reads one sentence and knows which curve moved, whose it is and when; the series key, the publisher, the as-of and the replaced set are read on the record the notification opens.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | STARTED                              |
+| Parent story | [[id:B00F87A3-BEA5-4654-A4DD-7AB1C3A5E8F6][A notification states a sentence, and opens the screen it is about]] |
+| Now          | Implemented; the read and the bundle are proved. |
+| Waiting on   | Nothing.                               |
+| Next         | Raise the PR.                          |
+| Last touched | 2026-11-28                               |
+
+* Acceptance
+
+- Each market data notification kind is one sentence with no more than three placeholders
+- A curve is named as a person types it (JPY-LIBOR-3M), not as its series URI, and the URI remains in the address the notification links
+- Every detail the sentence drops is read on the published curve's record page, and no detail is lost from the system
+- The bell draws an instant argument in the reader's own language and zone
+
+* Plan
+
+Four changes, each in the layer that owns the fact:
+
+1. *The producer names the curve.* =announce_publish= and
+   =announce_withdrawal= pass the curve id the series URI carries as =curve=,
+   read back through =oresmd_uri_codec= and stated by the app's own
+   =field_text=, and keep the URI as =series=. A URI the grammar does not admit
+   keeps its own text, because a notice that named no subject would be worse
+   than one that named a key. The surface notice does the same with =surface_id=.
+2. *The templates state one sentence.* The three market data kinds that had a
+   template were cut to the parts a person decides on, in all three languages,
+   and =marketdata.fx_forward_published= gained the template it never had: its
+   kind named a message key no catalogue carried, so its notice drew the key.
+3. *The bell places the moment.* A template cannot format, and the notice
+   carries the wire's own text, so =valuesOf= draws the arguments that name a
+   moment (as-of, published, withdrawn, deadline) through =formatDateTime=,
+   which places them in the reader's zone and language. Anything that does not
+   parse is drawn as it arrived rather than as an error.
+4. *Nothing is subtracted from the notice itself.* The as-of, the publisher, the
+   request and the replaced as-of stay as arguments: they are the notice's
+   record, and the face is the template's business, not the row's.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Placeholders in a curve published notice | 6 at the parent, 3 after (=curve=, =party=, =published_at=) | =grep -n "notification.marketdata.curve_published" src/i18n/locales/en.ts= | 44b5e3f661, then the working tree |
+| Curve argument written by the first publish after the change | =JPY-LIBOR-1M=, and =series= holds =oresmd://ir/JPY?...&curve_id=JPY-LIBOR-1M= | =select a.name, a.value from ores_inbox_notification_arguments_tbl a ... order by n.raised_at desc= | uncommitted, 2026-11-28 18:30 |
+| Market data service test cases | 359 passed, 3164 assertions | =compass test run -- -R '^ores\.marketdata\.service\.tests$'= | uncommitted, 2026-11-28 18:28 |
+| Web inbox and catalogue tests | 32 passed in 3 files | =npx vitest run src/inbox/screens.test.tsx src/inbox/routes.test.tsx src/i18n/catalogue.test.ts= | uncommitted, 2026-11-28 18:24 |
+| Sentence in the bundle the shell serves | present once in =assets/index-C9wK02R3.js=, fetched from port 21001 | =curl -s http://localhost:21001/assets/index-C9wK02R3.js=, then search for the sentence | uncommitted, 2026-11-28 18:31 |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5270][#5270]] | [marketdata,web] State a market data notice in one sentence |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+A market data notice now reads one sentence, in the language the reader chose
+and with the moment placed in their own zone:
+
+#+begin_example
+The JPY-LIBOR-1M curve of system_party was republished at 28 Nov 2026, 18:30.
+#+end_example
+
+*The curve is the name a person types.* The publisher reads the series URI back
+through =oresmd_uri_codec= and states the curve id it carries, so the sentence no
+longer opens with =oresmd://ir/JPY?type=series&...=. The URI is still the notice's
+=series= argument and still the address the notification links, because that is
+what a screen resolves and a person never types.
+
+*The record kept its facts.* The as-of, the publisher, the request and the
+replaced as-of are on the published curve's record, which is where the click
+lands, and they are still arguments of the notice. Nothing the sentence dropped
+left the system; the face simply stopped repeating what the record states.
+
+*The key is drawn once, placed by the reader.* A template cannot format, so the
+bell now formats the arguments that name a moment through =formatDateTime=: the
+wire's =2026-11-28 18:30:08.000000Z= is read as a day and a clock in the reader's
+zone. A value that does not parse is drawn as it arrived.
+
+*One kind was never stated at all.* =marketdata.fx_forward_published= named the
+message key =notification.marketdata.fx_forward_published= and no catalogue held
+it, in any of the three languages, so its notice drew the raw key. It now has the
+sentence its siblings have, and the catalogue's own test holds the three
+languages to one key set.
+
+The four templates lost the =publisher=, =as_of= and =previous_as_of=
+placeholders; the arguments remain, so a later digest or the mail copy can state
+what the bell no longer repeats.

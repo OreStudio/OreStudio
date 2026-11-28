@@ -26,7 +26,7 @@ import type { InboxNotificationView } from '@ores/wire-protocol/browser';
 import { useTranslation } from '../i18n/Provider.js';
 import { api } from '../api/client.js';
 import { Icon } from '../ui/Icon.js';
-import { RelativeTime } from '../ui/Time.js';
+import { RelativeTime, formatDateTime } from '../ui/Time.js';
 
 /** How many notifications the bell lists at once. */
 const LISTED = 20;
@@ -70,7 +70,7 @@ export function notificationRoute(notification: InboxNotificationView): string {
  * is where the work is.
  */
 export function NotificationBell(): ReactNode {
-    const { t } = useTranslation();
+    const { t, language } = useTranslation();
     const navigate = useNavigate();
     const queries = useQueryClient();
     const [open, setOpen] = useState(false);
@@ -196,7 +196,10 @@ export function NotificationBell(): ReactNode {
                                         />
                                         <span className="min-w-0 flex-1">
                                             <span className="line-clamp-3 block text-ink">
-                                                {t(notification.messageKey, valuesOf(notification))}
+                                                {t(
+                                                    notification.messageKey,
+                                                    valuesOf(notification, language),
+                                                )}
                                             </span>
                                             <span className="block text-xs text-ink-faint">
                                                 <RelativeTime at={notification.raisedAt} />
@@ -218,9 +221,32 @@ export function NotificationBell(): ReactNode {
     );
 }
 
+/**
+ * The arguments that name a moment, and so are drawn as a reader places them.
+ *
+ * The notice carries the wire's own text, which is a UTC instant to six decimal
+ * places: a person reads a day and a clock in their own zone instead.
+ */
+const INSTANTS = new Set(['as_of', 'published_at', 'previous_as_of', 'withdrawn_at', 'deadline']);
+
+/** The moment @p value names, as the reader places it, or the text when it names none. */
+function instantOf(value: string, language: string): string {
+    if (value === '') {
+        return value;
+    }
+    try {
+        return formatDateTime(value, language);
+    } catch {
+        return value;
+    }
+}
+
 /** The values a notification's message names, as the screen renders them. */
-function valuesOf(notification: InboxNotificationView): Record<string, string> {
+function valuesOf(notification: InboxNotificationView, language: string): Record<string, string> {
     return Object.fromEntries(
-        notification.arguments.map((argument) => [argument.name, argument.value]),
+        notification.arguments.map((argument) => [
+            argument.name,
+            INSTANTS.has(argument.name) ? instantOf(argument.value, language) : argument.value,
+        ]),
     );
 }

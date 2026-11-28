@@ -559,11 +559,13 @@ const fr: SourceCatalogue = {
         'Un passage a laissé {count} politiques non appliquées, donc les magasins qu’elles bornent grandissent encore. L’écran d’entretien des données indique lesquelles.',
 
     'notification.marketdata.curve_published':
-        "La courbe {curve} de {party} est en vigueur depuis {published_at}, publiée par {publisher} à la date d'arrêté {as_of}. Elle remplace l'ensemble arrêté au {previous_as_of}, ou rien lorsqu'il s'agit du premier.",
+        'La courbe {curve} de {party} a été republiée le {published_at}.',
     'notification.marketdata.surface_published':
-        "La surface de volatilité {surface} de {party} est en vigueur depuis {published_at}, publiée par {publisher} à la date d'arrêté {as_of}. Elle remplace la surface arrêtée au {previous_as_of}, ou rien lorsqu'il s'agit de la première.",
+        'La surface {surface} de {party} a été republiée le {published_at}.',
     'notification.marketdata.curve_withdrawn':
-        'La courbe {curve} de {party} a été retirée le {withdrawn_at} par {withdrawn_by} : {reason}. Son dernier ensemble publié était arrêté au {as_of}.',
+        'La courbe {curve} de {party} a été retirée le {withdrawn_at}.',
+    'notification.marketdata.fx_forward_published':
+        'L’ensemble de forwards {pair} de {party} a été republié le {published_at}.',
 
     'notification.scenario.to_run': 'Un scénario de test vous attend : « {scenario} ». {reason}',
 

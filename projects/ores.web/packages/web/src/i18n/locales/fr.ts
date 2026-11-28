@@ -1453,9 +1453,10 @@ const fr: SourceCatalogue = {
                     days: '{days} jours',
                     notMeasurable: 'Non déterminé',
                     lasts: 'L’espace libre dure',
-                    measuredOn: 'Mesuré sur',
                     note: 'La mesure signale un problème : {note}',
                     largest: 'Les plus grandes tables',
+                    partition: 'Partition',
+                    measuredOn: 'Mesuré sur {host}, {path}',
                     allTables: 'Toutes les tables, par taille',
                 },
                 queue: {
@@ -2086,6 +2087,13 @@ const fr: SourceCatalogue = {
                 label: 'Parts',
                 caption:
                     'Les {count} plus grandes relations, et tout le reste d’une base de {size}.',
+            },
+            plot: {
+                title: 'Les {count} plus grandes dans le temps',
+                lead: 'Une ligne par relation, un point par jour, sur la fenêtre couverte par la lecture.',
+                caption: 'Les {count} plus grandes relations, un point par jour.',
+                gapNote:
+                    'Un vide est un jour sans mesure, jamais une table devenue vide. L’échantillonneur passe une fois par jour.',
             },
             list: {
                 title: 'Plus grandes relations',

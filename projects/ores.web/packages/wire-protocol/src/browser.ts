@@ -248,6 +248,7 @@ export {
     capacityViewSchema,
     largestRelationSchema,
     largestRelationsViewSchema,
+    relationSizePointSchema,
     STORE_RANGES,
 } from './housekeeping.js';
 export type {
@@ -259,6 +260,7 @@ export type {
     CapacityView,
     LargestRelation,
     LargestRelationsView,
+    RelationSizePoint,
     StoreRange,
     StoreSample,
     StoreSamplesView,

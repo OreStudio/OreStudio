@@ -116,6 +116,10 @@ TEST_CASE("ores::scheduler::messaging::list_largest_relations_request",
         ores::scheduler::messaging::list_largest_relations_request>();
 }
 
+TEST_CASE("ores::scheduler::messaging::relation_size_point", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::scheduler::messaging::relation_size_point>();
+}
+
 TEST_CASE("ores::scheduler::messaging::largest_relation", "[codec][roundtrip][protocol]") {
     ores::testing::check_wire_roundtrip<ores::scheduler::messaging::largest_relation>();
 }

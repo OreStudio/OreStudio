@@ -445,6 +445,13 @@ export interface ListLargestRelationsRequest {
      */
     range: string;
     /**
+     * @brief How many of the largest relations also answer with their series.
+     *
+     * A screen draws the head as lines and the rest as rows, so the points travel for
+     * the relations a person is looking at and not for all hundreds.
+     */
+    series: number;
+    /**
      * @brief How many of the largest relations to answer.
      *
      * A screen draws a table and a pie, so it needs the head of the list and not all
@@ -452,6 +459,14 @@ export interface ListLargestRelationsRequest {
      * so a screen can say what it left out.
      */
     limit: number;
+}
+
+/**
+ * @brief One measurement of one relation's size.
+ */
+export interface RelationSizePoint {
+    sampled_at: string;
+    size_bytes: number;
 }
 
 /**
@@ -463,6 +478,14 @@ export interface LargestRelation {
      * @brief The relation's size with its indexes and its toast, in bytes.
      */
     size_bytes: number;
+    /**
+     * @brief The relation's measurements over the window, oldest first.
+     *
+     * Empty when the read did not ask for this relation's series, and also when the
+     * relation has never been measured: the screen draws a gap either way, and states
+     * which.
+     */
+    points: RelationSizePoint[];
     /**
      * @brief How much the relation changed over the window, in bytes.
      *

@@ -40,7 +40,25 @@ const GiB = 1024 * 1024 * 1024;
 const MiB = 1024 * 1024;
 
 function relation(name: string, size: number, storeCode: string | null = null): LargestRelation {
-    return { relation_name: name, size_bytes: size, store_code: storeCode, growth_bytes: null };
+    return {
+        relation_name: name,
+        size_bytes: size,
+        store_code: storeCode,
+        growth_bytes: null,
+        points: [],
+    };
+}
+
+/** A relation the read answered with its series: one point a day for three days. */
+function plotted(name: string, size: number, storeCode: string | null = null): LargestRelation {
+    const days = ['2026-11-26', '2026-11-27', '2026-11-28'];
+    return {
+        ...relation(name, size, storeCode),
+        points: days.map((day, index) => ({
+            sampled_at: `${day} 03:10:00.000000Z`,
+            size_bytes: size - (2 - index) * 1024 * 1024,
+        })),
+    };
 }
 
 const ROWS: readonly LargestRelation[] = [
@@ -54,7 +72,12 @@ const ROWS: readonly LargestRelation[] = [
     relation('ores_refdata_counterparties_tbl', 28 * MiB),
 ];
 
-function view(rows: readonly LargestRelation[] = ROWS): LargestRelationsView {
+/** The same list, with the head carrying its series. */
+const PLOTTED: readonly LargestRelation[] = ROWS.map((row, index) =>
+    index < 5 ? plotted(row.relation_name, row.size_bytes, row.store_code) : row,
+);
+
+function view(rows: readonly LargestRelation[] = PLOTTED): LargestRelationsView {
     return {
         success: true,
         message: '',
@@ -146,6 +169,20 @@ describe('the tables screen', () => {
 
     it('states when the read ran, because the figures are of that instant', () => {
         expect(html).toContain('Measured');
+    });
+
+    it('plots the largest few as lines over the window the read covered', () => {
+        expect(html).toContain('The largest 5 over time');
+        expect(html).toContain('<svg');
+        expect(html).toContain('The 5 largest relations, one point a day.');
+        /* The legend names the lines by the part of the name a reader needs. */
+        expect(html).toContain('refdata_calendar_dates');
+        expect(html).toContain('marketdata_delivery_counts');
+    });
+
+    it('draws no plot when the read answered no series', () => {
+        const bare = withProviders('/operations/housekeeping/tables', view(ROWS));
+        expect(bare).not.toContain('over time');
     });
 
     it('states how much each table moved over the window, and says when it cannot', () => {

@@ -4280,8 +4280,9 @@ export const api = {
     async housekeepingTables(
         limit: number,
         range: StoreRange = '7d',
+        series = 5,
     ): Promise<LargestRelationsView> {
-        const query = new URLSearchParams({ limit: String(limit), range });
+        const query = new URLSearchParams({ limit: String(limit), range, series: String(series) });
         return largestRelationsViewSchema.parse(
             await request(`/api/operations/housekeeping/tables?${query.toString()}`, {
                 method: 'GET',

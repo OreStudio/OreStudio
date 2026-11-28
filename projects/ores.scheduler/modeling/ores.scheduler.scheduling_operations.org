@@ -1081,6 +1081,21 @@ next unit of the scheduler clean-up.
  */
 #+end_src
 
+*** series
+:PROPERTIES:
+:cpp_type: std::uint32_t
+:default:  5
+:end:
+
+#+begin_src cpp :name comment
+/**
+ * @brief How many of the largest relations also answer with their series.
+ *
+ * A screen draws the head as lines and the rest as rows, so the points travel for
+ * the relations a person is looking at and not for all hundreds.
+ */
+#+end_src
+
 *** limit
 :PROPERTIES:
 :cpp_type: std::uint32_t
@@ -1096,6 +1111,27 @@ next unit of the scheduler clean-up.
  * so a screen can say what it left out.
  */
 #+end_src
+
+** relation_size_point
+:PROPERTIES:
+:end:
+
+#+begin_src cpp :name comment
+/**
+ * @brief One measurement of one relation's size.
+ */
+#+end_src
+
+*** sampled_at
+:PROPERTIES:
+:cpp_type: std::string
+:end:
+
+*** size_bytes
+:PROPERTIES:
+:cpp_type: std::int64_t
+:default:  0
+:end:
 
 ** largest_relation
 :PROPERTIES:
@@ -1121,6 +1157,21 @@ next unit of the scheduler clean-up.
 #+begin_src cpp :name comment
 /**
  * @brief The relation's size with its indexes and its toast, in bytes.
+ */
+#+end_src
+
+*** points
+:PROPERTIES:
+:cpp_type: std::vector<relation_size_point>
+:end:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The relation's measurements over the window, oldest first.
+ *
+ * Empty when the read did not ask for this relation's series, and also when the
+ * relation has never been measured: the screen draws a gap either way, and states
+ * which.
  */
 #+end_src
 

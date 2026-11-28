@@ -990,7 +990,7 @@ against the answer the BFF gives.
 |  |  | get | =/api/operations/housekeeping/stores= | ores.http | projects/ores.http/scheduler/src/routes/scheduler/housekeeping_routes.cpp:185 |  |
 |  |  | put | =/api/operations/housekeeping/stores/:code/policy= | bff | projects/ores.web/packages/bff/src/housekeeping.ts:158 |  |
 |  |  | get | =/api/operations/housekeeping/stores/:code/samples= | bff | projects/ores.web/packages/bff/src/housekeeping.ts:135 |  |
-|  |  | put | =/api/operations/housekeeping/stores/{code}/policy= | ores.http | projects/ores.http/scheduler/src/routes/scheduler/housekeeping_routes.cpp:250 |  |
+|  |  | put | =/api/operations/housekeeping/stores/{code}/policy= | ores.http | projects/ores.http/scheduler/src/routes/scheduler/housekeeping_routes.cpp:255 |  |
 |  |  | get | =/api/operations/housekeeping/stores/{code}/samples= | ores.http | projects/ores.http/scheduler/src/routes/scheduler/housekeeping_routes.cpp:198 |  |
 |  |  | get | =/api/operations/housekeeping/tables= | ores.http | projects/ores.http/scheduler/src/routes/scheduler/housekeeping_routes.cpp:229 |  |
 | resource | operations | get | =/api/operations/logs= | bff | projects/ores.web/packages/bff/src/operations.ts:640 | One page of telemetry entries a filter selects, with the count of everything it matches. |

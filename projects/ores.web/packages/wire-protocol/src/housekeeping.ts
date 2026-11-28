@@ -320,11 +320,20 @@ export type CapacityView = z.infer<typeof capacityViewSchema>;
  * measures it, nothing bounds it, and the housekeeping list does not carry it.
  * That is the fact this read exists to state.
  */
+/** One measurement of one relation's size, for the plot the tables screen draws. */
+export const relationSizePointSchema = z.object({
+    sampled_at: wireTimestampSchema,
+    size_bytes: z.int().nonnegative().default(0),
+});
+
+export type RelationSizePoint = z.infer<typeof relationSizePointSchema>;
+
 export const largestRelationSchema = z.object({
     relation_name: text,
     size_bytes: z.int().nonnegative().default(0),
     store_code: z.string().nullable().default(null),
     growth_bytes: z.int().nullable().default(null),
+    points: z.array(relationSizePointSchema).default([]),
 });
 
 export type LargestRelation = z.infer<typeof largestRelationSchema>;

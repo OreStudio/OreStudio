@@ -214,9 +214,13 @@ TEST_CASE("a_publish_sends_one_notice_that_names_the_subject_and_the_act", "[cur
     // it was sent rather than mapping it.
     CHECK(found->message_key == "notification.marketdata.curve_published");
 
-    // The subject and the act, never the values.
+    // The subject and the act, never the values. The curve is the name a person
+    // types rather than the series URI, and the series is carried beside it so a
+    // reader can still reach the key the notice moved.
     REQUIRE(argument_of(*found, "curve") != nullptr);
-    CHECK(argument_of(*found, "curve")->find("oresmd://ir/USD") != std::string::npos);
+    CHECK(*argument_of(*found, "curve") == "USD-SOFR-FIXTURE");
+    REQUIRE(argument_of(*found, "series") != nullptr);
+    CHECK(argument_of(*found, "series")->find("oresmd://ir/USD") != std::string::npos);
     REQUIRE(argument_of(*found, "party") != nullptr);
     ores::refdata::repository::party_repository parties;
     const auto party = parties.read_latest(*f.party, boost::uuids::to_string(f.party_id));

@@ -185,6 +185,16 @@ describe('walking every screen', () => {
         expect(trailAt('/where-i-work')).toBe(trail(en('membership.where.title')));
     });
 
+    it('gives the capacity screen the trail through the housekeeping store', () => {
+        expect(trailAt(PATHS.housekeepingCapacity)).toBe(
+            trail(
+                en('shell.menu.operations'),
+                en('operations.screens.housekeeping'),
+                en('operations.capacity.title'),
+            ),
+        );
+    });
+
     it('gives the consumers list the trail through the secrets list', () => {
         expect(trailAt(PATHS.secretsConsumers)).toBe(
             trail(
@@ -280,6 +290,8 @@ describe('the routes of the application', () => {
         // Opened from the housekeeping page's own link, and walked by the tables
         // list's test.
         PATHS.housekeepingTables,
+        // Opened from the housekeeping page's own link to the disk over time.
+        PATHS.housekeepingCapacity,
         // Opened from the secrets list's own button, so no card leads to it.
         PATHS.secretsConsumers,
     ]);

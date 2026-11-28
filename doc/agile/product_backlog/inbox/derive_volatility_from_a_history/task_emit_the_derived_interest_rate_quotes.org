@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :derive_volatility_from_a_history:inbox:product_backlog:
 #+owner: marco
-#+branch:
+#+branch: feature/emit-the-derived-interest-rate-quotes
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -28,11 +28,11 @@ meter counts them.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] |
-| Now          | Not yet started.                       |
+| Now          | Planned; the notation is the first part. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Implement the source notation, then the derivation, then the adapter. |
 | Last touched | 2026-11-28                               |
 
 * Acceptance
@@ -45,9 +45,40 @@ meter counts them.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The emitter is the interest rates counterpart of =derived_fx_vol_adapter= and its feed, and it is
+built on the two things the arc already has: the kind table (which states the coordinates, the
+transform and the method) and =measure_batch= with =project_ir_vols= (which compute the cells). It
+is in three parts, each one a commit that stands on its own.
+
+1. *The source's notation*, in =ores.synthetic.api/feeds/derived_ir_vol=: a quote is a currency, an
+   expiry, a term and a strike level, named the way the =swaption= datum names it. The method and
+   its version come from =ir_vol_derivation()=, never from a copy. The strike axis is a ladder of
+   standardised distances from the money, because the smile the class states is linear in the
+   standardised strike; the level at the money is the ATM, and the wings are that ATM moved by the
+   slope at a round distance. This is the part the calibration task reads, so its naming is fixed
+   before anything is written.
+2. *The derivation over a currency's terms*, also in the feed: the adapter hands it every term
+   history of one currency, the expiry ladder and the model, and it returns the ATM and the wings
+   per cell, the windows and levels they were read from, and a refusal per cell or per term — the
+   batch of the pass task, projected by the class, shaped for storage.
+3. *The adapter*, in =ores.synthetic.service=: it reads each currency's term histories through the
+   marketdata client, ensures one series per currency and term under the producer =orestudio=,
+   stamps each series with =IR_VOL_DERIVATION= and its version, writes one observation per quote
+   and per day, and refuses a currency or term with no history by naming the series it lacks while
+   the rest of the run continues. A day already stored is read first and not written again, which
+   is what makes a second run write nothing.
+
+Internal standing, which the acceptance asks to be stated rather than implied. The store's
+entitlement layer today expresses visibility to the system tenant and to a party; it has no
+standing for "stored and visible to the system, entitled to nobody, metered by nobody". The adapter
+therefore writes under the *system party*, which no non-system party is a member of, and it is
+excluded from metering by the same rule that excludes the other system-party publishers. The gap is
+recorded here rather than widened: if the entitlement layer grows an internal standing before this
+task closes, the adapter states it and this paragraph changes.
+
+The plan is not finished. The first part is what work starts on; the second and third follow in
+this order, because the adapter cannot be written before the derivation it calls and the series it
+writes are named.
 
 * Measurements
 

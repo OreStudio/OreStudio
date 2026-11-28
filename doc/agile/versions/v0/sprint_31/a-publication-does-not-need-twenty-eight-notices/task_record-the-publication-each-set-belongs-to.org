@@ -8,7 +8,7 @@
 #+filetags: :a-publication-does-not-need-twenty-eight-notices:sprint_31:v0:
 #+owner: marco
 #+branch: feature/record-the-publication-each-set-belongs-to
-#+pr: 5280
+#+pr: 5281
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
@@ -26,11 +26,11 @@ One act of publishing is one row, and every set it moved names it: a firing of t
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:DDBE1DFA-76AA-4399-AF1C-022B08356BD4][A publication does not need twenty-eight notices]] |
-| Now          | Implemented and proved against a live firing. |
+| Now          | DONE in PR #5280; a live firing writes one act for every set it moves. |
 | Waiting on   | Nothing.                               |
-| Next         | Raise the PR.                          |
+| Next         | Nothing. |
 | Last touched | 2026-11-28                               |
 
 * Acceptance
@@ -92,6 +92,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5281][#5281]] | [agile] Close the publication task |
 | [[https://github.com/OreStudio/OreStudio/pull/5280][#5280]] | [marketdata] Record the act of publishing each set belongs to |
 
 * Review

@@ -1,0 +1,17 @@
+:PROPERTIES:
+:ID: 39949A96-28C5-4842-9F15-51CFD89EF8E5
+:END:
+#+title: A deployment step acts as its own account, and a context keeps its actor
+#+description: A context derived for another tenant must keep the actor it came from, and a step that no person asks for must state the unit's own account, because the store refuses an empty author.
+#+type: memory
+#+memory_subtype: project
+#+level: cross
+#+filetags: :memory:project:
+#+created: 2026-11-28
+#+updated: 2026-11-28
+
+A tenant context keeps the actor of the context it was derived from, and a deployment step that no person asks for states the unit's own account as its actor. An empty actor is not a neutral context: the store refuses every row it writes.
+
+*Why:* Vault provisioning wrote consumers and secrets with an empty modified_by. It had only ever run on a database no person had signed in to, where the store allowed an empty author, so the defect appeared the first time provisioning ran after the platform administrator existed: every row was refused with 'modified_by cannot be null or empty'. Two causes: tenant_context::with_tenant blanked the actor it was derived from, and the provisioning path built its context with no actor at all.
+
+*How to apply:* When a context is derived for another tenant, pass ctx.actor() through rather than an empty string. When a service performs an act that no person asked for, such as provisioning or a scheduled job, state the unit's service account as the actor before writing: ctx.with_tenant(ctx.tenant_id(), ctx.service_account()). A write whose author is empty is a write the store will refuse, and a test on a fresh database will not show it.

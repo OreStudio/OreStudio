@@ -71,7 +71,8 @@ A person browses the vault the way HashiCorp Vault draws a KV store: one level a
 |------+-------+---------+--------|
 | The browse read against the database | 27 assertions, all pass | =ores.vault.core.tests "a_browse_answers_one_level_of_the_namespace"= | 524ab831eb |
 | Vault API cases, the generated browse protocol included | the protocol's own roundtrip grows by the new messages | =ores.vault.api.tests= | 524ab831eb |
-| Web cases | 17 in the vault's file, all pass | =npx vitest run src/vault/screens.test.tsx= | 524ab831eb |
+| Web cases | 2803 in the package, all pass; 17 of them in the vault's file | =npm test --workspace @ores/web= | 524ab831eb |
+| Local check gate | 15 of 16: every check passes except the web check, which the gate stopped at its own 900 s cap while other worktrees built; its three steps pass when run by hand | =./compass.sh check --exclude-heavy= | 08f2be729e |
 | Provisioner cases | 8, all pass | =python3 -m pytest tests/test_vault_provision.py= | 524ab831eb |
 | The live vault, browsed over HTTP | root: =server/= 16, =vendor/= 3; =server/=: 16 folders; =server/marketdata_service/=: one row | =GET /api/v1/vault/secrets?path=…= | live, 21:36 |
 | The fleet after re-provisioning | 26 of 26 running | =compass services status= | live, 21:36 |

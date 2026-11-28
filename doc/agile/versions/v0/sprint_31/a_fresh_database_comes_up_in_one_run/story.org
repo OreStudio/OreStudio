@@ -24,11 +24,11 @@ next class is added on.
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | BACKLOG                              |
+| State         | DONE                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | Not yet started.                       |
+| Now           | Nothing. |
 | Waiting on    | Nothing.                               |
-| Next          | Take the demand intervals first: it is the one that fails on every fresh database. |
+| Next          | Nothing. |
 | Last touched  | 2026-11-28                               |
 
 * Acceptance
@@ -46,8 +46,8 @@ next class is added on.
 
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
-| [[id:73B9828E-5243-4A7A-AF3C-D3DD5F676B69][Write the demand intervals in one statement]] | BACKLOG | | | On a fresh database the first usage sync opens about 2,700 demand intervals one row at a time before the service says ready, which overruns the 90-second systemd start limit; systemd kills it and cancels the official adapter unit. Two captures record the same defect from two environments. |
-| [[id:6E2E386B-CF8D-4F33-A2B2-20983E0F9160][Answer the start_market_feeds step inside its wait]] | BACKLOG | | | The start_market_feeds provisioning step fails with NATS request timed out on an Acme provision, although the feeds start: the caller's wait is shorter than the work the step hands to the feeds. |
+| [[id:73B9828E-5243-4A7A-AF3C-D3DD5F676B69][Write the demand intervals in one statement]] | DONE | | 2026-11-28 | On a fresh database the first usage sync opens about 2,700 demand intervals one row at a time before the service says ready, which overruns the 90-second systemd start limit; systemd kills it and cancels the official adapter unit. Two captures record the same defect from two environments. |
+| [[id:6E2E386B-CF8D-4F33-A2B2-20983E0F9160][Answer the start_market_feeds step inside its wait]] | DONE | | 2026-11-28 | The start_market_feeds provisioning step fails with NATS request timed out on an Acme provision, although the feeds start: the caller's wait is shorter than the work the step hands to the feeds. |
 
 * Decisions
 
@@ -56,3 +56,26 @@ next class is added on.
 - The vault provisioner that writes no consumer after a recreate, which is a task
   on the story that keeps the secrets.
 - The compute wrappers' start ordering, which the fleet story owns.
+
+* Result
+
+Closed without writing code: main settled both defects between the captures being
+filed and this story being raised, and the proof is a smoke rather than a diff.
+
+The sequence a recreated database takes is now four steps — =compass env
+configure=, =compass db recreate=, =compass vault provision=, =compass services
+start= — and on 2026-11-28 at =71173aba43= that sequence reached 26 of 26 units
+active inside the start limits and provisioned Acme from nothing: 26,003 ticks
+over 38 subscriptions and 66 routes, every adapter accepting and none rejecting.
+The market data service was not killed by its start limit, the official adapter
+ran, and =start_market_feeds= finished inside its wait.
+
+Two commits did the work: =3434be5413= moved the supervisor's usage refresh off
+the listener's thread, and =71ec5675ba= stated each unit's start budget once.
+Both tasks cite them and the smoke's numbers, and each closed DONE with the
+capture filed to =discarded=.
+
+The other half of the same repair is the vault's: a recreate creates every
+service role without a password, =compass vault provision= writes them, and the
+pooler is rebuilt on the rotation. That order is what the four steps name, and
+it is captured in its own page.

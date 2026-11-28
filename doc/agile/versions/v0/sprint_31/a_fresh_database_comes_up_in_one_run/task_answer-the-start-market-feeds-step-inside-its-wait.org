@@ -13,7 +13,7 @@
 #+blocked_since:
 #+created: 2026-11-28
 #+updated: 2026-11-28
-#+environment:
+#+environment: clever_dijkstra
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:258CEA2C-106D-48EB-B0EC-9B6AC8613111][A fresh database comes up in one run]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,11 +26,11 @@ A provisioning run finishes start_market_feeds inside the wait its caller gives 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:258CEA2C-106D-48EB-B0EC-9B6AC8613111][A fresh database comes up in one run]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-11-28                               |
 
 * Acceptance
@@ -84,6 +84,19 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Closed as settled by main, before this story started. The provisioning run that
+=compass smoke ticks --fresh= performs on 2026-11-28 at =71173aba43= finished
+=start_market_feeds= and every step after it, then provisioned Acme from nothing:
+26,003 ticks over 38 subscriptions and 66 routes, every adapter accepting and
+none rejecting. The step no longer outlives its caller's wait.
+
+The recreated database also provisions its secrets first, which is what the
+vault's own story delivered: =compass db recreate= states that provisioning
+follows, and =compass vault provision= wrote 16 consumers, 16 secrets and
+restarted the pooler on the new passwords.
+
+The capture is filed to =discarded= rather than kept.
 
 * Promoted from capture
 

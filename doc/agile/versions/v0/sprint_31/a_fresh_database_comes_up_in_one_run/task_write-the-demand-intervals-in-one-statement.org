@@ -8,12 +8,12 @@
 #+filetags: :a_fresh_database_comes_up_in_one_run:sprint_31:v0:
 #+owner: marco
 #+branch:
-#+pr:
+#+pr: 5269
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
 #+updated: 2026-11-28
-#+environment:
+#+environment: clever_dijkstra
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:258CEA2C-106D-48EB-B0EC-9B6AC8613111][A fresh database comes up in one run]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,11 +26,11 @@ The first usage sync writes its demand intervals in one statement, so the market
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:258CEA2C-106D-48EB-B0EC-9B6AC8613111][A fresh database comes up in one run]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-11-28                               |
 
 * Acceptance
@@ -75,7 +75,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5269][#5269]] | [agile] Close the fresh-database story as settled by main |
 
 * Review
 
@@ -84,6 +84,23 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Closed as settled by main, before this story started. Commit =3434be5413=
+("[marketdata] Refresh demand on the supervisor's thread, not the listener's")
+moved the supervisor's usage refresh to its own monitor thread and states the
+cost it removes: on a fresh tenant the refresh wrote 2,707 and then 8,568 demand
+intervals, three and four minutes each, on the listener's thread. Commit
+=71ec5675ba= ("[compass] State a unit's start budget once") then stated each
+unit's start budget once, in the generator, with which unit types carry it.
+
+Proven on 2026-11-28 at =71173aba43=: =compass smoke ticks --fresh= ran stop,
+recreate, =vault provision=, start, and provisioned Acme from nothing. The fleet
+reached 26 of 26 active inside the start limits and the tenant received 26,003
+ticks over 38 subscriptions and 66 routes, with every adapter accepting and none
+rejecting. No unit was killed by its start limit, and the official adapter ran.
+
+The capture is filed to =discarded= rather than kept: the work it names was done
+by another environment, and the smoke is the evidence.
 
 * Promoted from capture
 

@@ -8,7 +8,7 @@
 #+filetags: :value-only-the-trades-the-market-answers:sprint_31:v0:
 #+owner: marco
 #+branch: feature/setup-report-state-the-population-per-book
-#+pr:
+#+pr: 5279
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
@@ -192,7 +192,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5279][#5279]] | [synthetic] State each book's population in the setup report |
 
 * Review
 

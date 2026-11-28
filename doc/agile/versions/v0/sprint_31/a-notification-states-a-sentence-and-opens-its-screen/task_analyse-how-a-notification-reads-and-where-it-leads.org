@@ -86,6 +86,17 @@ via its "Verifies task" field.
 
 * Result
 
+*The defect is a stale service, not a gateway bug.* Reproduced: =POST
+/api/curves/published= answered 502 =internal= and the gateway log named the cause —
+=Failed to decode the reply on marketdata.v1.ops.list_published_curves: Missing
+member: derivation=. The protocol gained =derivation= with the curve-derivation
+work; the running marketdata service predated it and did not send it, so the
+gateway refused a reply that was, from its own point of view, malformed. Rebuilding
+and restarting =ores.marketdata.service= answers 200 with the sets. ores.http
+behaved correctly; what the environment lacked was the rebuild and restart every
+protocol change owes its fleet.
+
+
 The analysis answers the two questions the report asked and leaves the third to a
 live reproduction.
 

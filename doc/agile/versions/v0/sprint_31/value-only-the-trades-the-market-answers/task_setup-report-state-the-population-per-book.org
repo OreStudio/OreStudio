@@ -28,9 +28,9 @@ The setup report shows only warnings and errors: SetupReport.tsx filters each st
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:8C516DC6-F0BC-43F6-8DF4-4CE64DFCB9BF][Value only the trades the market can answer]] |
-| Now          | Implemented: the step states the books, the progress read carries the answer, and the report draws it. |
-| Waiting on   | Nothing.                               |
-| Next         | The gate, then the record and the pull request. |
+| Now          | Implemented and green on every check the code needs; the four fleet checks wait on a healthy fleet. |
+| Waiting on   | The environment's service fleet: 8 services fail IAM service authentication after the database recreate, and the systemd user bus is unreachable from the agent's shell, so the fleet cannot be repaired from here. See the Notes for the repair. |
+| Next         | Restart the fleet, then run =ticks-smoke=, =step-consumers=, =subject-coverage= and =answer-shapes=, then raise the pull request. |
 | Last touched | 2026-11-28                               |
 
 * Acceptance
@@ -119,7 +119,9 @@ and the progress answer does not carry the answer at all.
 6. Gates: the synthetic and iam suites, the workflow suite for the progress read,
    the web typecheck/format/tests, and the wide-types check on the touched types.
    *Done*: the suites pass on a fresh database, the web typechecks and its
-   tests pass, and the full =compass check= gate ran on the commit.
+   tests pass, and the full =compass check= gate ran on the commit — 14 of its
+   18 checks green. The four that failed are the ones that need a running
+   fleet, and the fleet went down while the gate was running; see the Notes.
 
 * Measurements
 
@@ -132,6 +134,48 @@ and the progress answer does not carry the answer at all.
 | Members of =workflow_step_summary= | 16 before, 17 after: =result_json= added | =sed= over the struct and count the member lines | =be2dc05c56= |
 | New C++ test cases | 3, in =provisioning_step_result_tests.cpp= | =compass test run -- -R ores.synthetic.service.tests -V= | =d972930cf8= |
 | New web test cases | 7 in =SetupReport.test.tsx=: 5 for the parse, 2 for the drawn section | =npm test --workspace @ores/web -- SetupReport= | =d972930cf8= |
+
+* Notes
+
+** The fleet, and what the env configure did to it
+
+The gate's =db= check recreates the database, and before it ran this session ran
+=compass env configure --preset linux-clang-release-ninja -y --skip-packages= to
+clear a stale =.env=. That configure pruned 18 of the 21 =*_DB_PASSWORD= entries
+the file held, so the recreate wrote role passwords the services did not know,
+and the pooler's user list shrank to three accounts. The 18 lines were restored
+from the =.env.old= the configure itself wrote, the roles were aligned with
+=ALTER ROLE=, and the database and the pooler now authenticate.
+
+What is left is IAM service authentication: the database was recreated under the
+services, so the system tenant's service accounts no longer hold the passwords
+the services present, and eight services fail with =Service authentication
+failed ... Invalid credentials=. The services' failed state also has to be
+cleared, and =systemctl --user= answers =Failed to connect to user scope bus via
+local detail= from the agent's shell, so neither a =reset-failed= nor a clean
+start can be issued from here.
+
+The repair, from a terminal that has the session bus:
+
+#+begin_src sh
+compass services stop
+compass db recreate -y -k
+compass services start
+#+end_src
+
+If =start= still reports invalid service credentials, the system tenant's
+service accounts need re-provisioning, which =compass db reset-system= does.
+
+** What was verified regardless
+
+=build=, =db=, the whole =ctest= suite, =web= (typecheck, format and 2750+
+tests), =format=, =codegen-tests=, =compass-ng= (lint, unity collisions, cmake
+sources, component drift, drift sweep), =no-committed-credentials=, =audience=
+and =boost-deps= all pass on the commit. The four checks that could not run —
+=ticks-smoke=, =step-consumers=, =subject-coverage= and =answer-shapes= — need
+the fleet; =subject-coverage='s 40-odd failures name every workflow subject as
+unserved because the workflow service is one of the eight that will not start,
+not because a subject lost its responder.
 
 * Test Scenarios
 

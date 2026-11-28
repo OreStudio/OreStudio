@@ -8,7 +8,7 @@
 #+filetags: :a-notification-states-a-sentence-and-opens-its-screen:sprint_31:v0:
 #+owner: marco
 #+branch: feature/title-a-record-with-the-name-a-person-knows
-#+pr:
+#+pr: 5273
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
@@ -85,7 +85,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5273][#5273]] | [web] Head a published curve record with the curve's own name |
 
 * Review
 

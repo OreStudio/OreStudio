@@ -27,7 +27,7 @@ Then the store is modelled, served, wired into the provider registry and proven 
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | DONE                              |
+| State         | STARTED                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
 | Now           | Nothing.                               |
 | Waiting on    | Nothing.                               |
@@ -64,6 +64,7 @@ Then the store is modelled, served, wired into the provider registry and proven 
 | [[id:60A42D7D-B6CE-40B0-ABE8-D02A6851663D][Expose the vault in the shell]] | DONE | 2026-11-28 | 2026-11-28 | The vault's shell component exists, builds and is tested, and the shell never registers its menus, so a person cannot reach the vault from the command line. |
 | [[id:050BEC49-2581-4D6E-A404-75186205EF09][Serve the vault in the web]] | DONE | 2026-11-28 | 2026-11-28 | The vault has two HTTP doors and no screen: a person cannot list, write, rotate or read a secret from ores.web, and the gateway does not expose the list doors a screen needs. |
 | [[id:286579D9-05BE-4D83-897C-1E77A9BA39DE][Provision the deployment's secrets after a recreate]] | DONE | | 2026-11-28 | A recreate leaves every service role without a password, and the fresh smoke path and the operator's next step did not say so: the fleet came up against roles it could not authenticate as. |
+| [[id:AA49BDE2-07D6-497D-863B-DB5B2B285C17][Log the database recreation under tmp]] | STARTED | 2026-11-28 | | compass db recreate prints every statement the schema and populate scripts run, which floods the terminal. The stream belongs in a log under the checkout's tmp directory, the command should state where it is, and a failure should print the end of it so the reason is on screen. |
 
 * Decisions
 

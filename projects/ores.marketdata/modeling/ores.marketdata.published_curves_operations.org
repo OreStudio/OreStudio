@@ -378,6 +378,24 @@ Whether the withdrawn and superseded sets are drawn.
 The requests whose subjects are wanted, so a screen that holds a page of
 requests reads their subjects in one call. Empty asks for every set.
 
+*** published_from
+:PROPERTIES:
+:cpp_type: std::optional<std::chrono::system_clock::time_point>
+:END:
+
+The instant the wanted sets were published at or after, or null for every
+instant. A publication run moves every curve of a party inside one clock
+minute, so a run is read as the window between two instants.
+
+*** published_to
+:PROPERTIES:
+:cpp_type: std::optional<std::chrono::system_clock::time_point>
+:END:
+
+The instant the wanted sets were published before, or null for every instant.
+The window is half-open, so two runs stated by their own minutes never share a
+set.
+
 *** offset
 :PROPERTIES:
 :cpp_type: std::uint32_t

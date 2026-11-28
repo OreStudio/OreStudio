@@ -100,6 +100,8 @@ export interface ListPublishedCurvesRequest {
     include_candidates: boolean;
     include_ended: boolean;
     request_id_one_of: string[];
+    published_from: string | null;
+    published_to: string | null;
     offset: number;
     limit: number;
 }

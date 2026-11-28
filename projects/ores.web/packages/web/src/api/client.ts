@@ -3689,6 +3689,9 @@ export const api = {
         readonly includeCandidates?: boolean;
         readonly includeEnded?: boolean;
         readonly requestIds?: readonly string[];
+        /** The window a publication run published in: half-open, and absent for every instant. */
+        readonly publishedFrom?: string;
+        readonly publishedTo?: string;
         readonly offset?: number;
         readonly limit?: number;
     }): Promise<{ readonly sets: readonly PublishedCurveSet[]; readonly total: number }> {
@@ -3707,6 +3710,8 @@ export const api = {
                         include_candidates: query.includeCandidates ?? false,
                         include_ended: query.includeEnded ?? false,
                         request_id_one_of: query.requestIds ?? [],
+                        published_from: query.publishedFrom ?? null,
+                        published_to: query.publishedTo ?? null,
                         offset: query.offset ?? 0,
                         limit: query.limit ?? 50,
                     }),

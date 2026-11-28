@@ -6695,6 +6695,10 @@ const fr: SourceCatalogue = {
                 candidates: 'Afficher les candidats',
                 ended: 'Afficher les jeux terminés',
             },
+            run: {
+                stated: 'Voici les jeux publiés par une même passe, entre {from} et {to}, quel que soit leur état actuel. Une passe déplace toutes les courbes d’une contrepartie en une minute, et la passe suivante la remplace.',
+                everySet: 'Afficher tous les jeux',
+            },
             tabs: 'Onglets de la fiche',
             tab: {
                 details: 'Détails',

@@ -28,11 +28,11 @@ meter counts them.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] |
-| Now          | The notation, the derivation, the run and the adapter are in, and the source writes its quotes in a running environment. |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Raise the pull request and review it. |
+| Next         | Nothing. |
 | Last touched | 2026-11-28                               |
 
 * Acceptance
@@ -236,7 +236,8 @@ under the producer =orestudio=, stamped =IR_VOL_DERIVATION= version 1 with the m
 =2869a43f-2202-5b12-9e30-cfd8d5df3500=, and one point per expiry, term and strike level of the
 ladder. A second run wrote nothing and said why. The run was repeated after the branch was rebased
 onto a main that moved the schema, on a database recreated and provisioned from scratch, and it
-kept the same 180 quotes in 5.4 s.
+kept the same 180 quotes; the last one took 18.4 s on a fleet that was publishing, which is what
+the cost reads as while the simulator runs.
 
 Nine expiries of the twelve quoted: the fifteen, twenty and thirty year pillars need 3,780, 5,040
 and 7,560 returns and the history holds 2,609, so each is refused by name and the rest of the

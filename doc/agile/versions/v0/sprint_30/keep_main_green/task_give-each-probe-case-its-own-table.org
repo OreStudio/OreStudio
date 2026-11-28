@@ -1,0 +1,98 @@
+:PROPERTIES:
+:ID: FE3C0245-B489-4B5D-8224-CB9482BE5C40
+:END:
+#+title: Task: Give each probe case its own table
+#+description: Task for: Keep main green
+#+type: task
+#+level: s1
+#+filetags: :keep_main_green:sprint_30:v0:
+#+owner: marco
+#+branch: hotfix/give-each-probe-case-its-own-table
+#+pr: 5259
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-28
+#+updated: 2026-11-28
+#+environment: eager_maxwell
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:4FCC628C-551E-4F7C-B1D7-69546174A9CD][Keep main green]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Make the database suite independent of the order its cases run in, and of the session a transaction pooler hands it.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:4FCC628C-551E-4F7C-B1D7-69546174A9CD][Keep main green]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-11-28                               |
+
+* Acceptance
+
+- Every case that uses the probe table drops it before it creates it.
+- The CI sequence — the full suite, then the pooler run — passes repeatedly.
+
+* Plan
+
+Replay the two runs Continuous Linux makes — the whole suite on 5432, then the
+subset tagged `~[direct]` through the transaction pooler — until the failure
+reproduces, then read the probe's own DDL.
+
+#+begin_src sh
+ores.database.tests                                    # on 5432
+ORES_TEST_DB_PORT=<pooler> ores.database.tests '~[direct]'
+#+end_src
+* Measurements
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| The CI sequence on the pooler port, before | 2 of 76 cases failed | direct run then =ores.database.tests '~[direct]'= on the pooler port | 25bfdbd9aa |
+| The same sequence, after | 3 rounds, 0 failures | as above | this branch |
+| The suite on the pooler port alone, before | passed | one run only, no direct run first | 25bfdbd9aa |
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5259][#5259]] | [database] Give every probe case an empty table of its own |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+Continuous Linux failed the pooled run of the database suite while the direct
+run of the same suite passed, and the counts it reported were an extra row here
+and there: three where two were inserted, four where the table should be empty.
+
+The reason is the probe's table. It is created as =create temp table if not
+exists=, so it belongs to the session that made it and survives for as long as
+that session does. A transaction pooler hands the next case the session the
+previous one used, so the table is still there with the previous case's rows,
+and Catch2 randomises the order, so the collision appears only when a counting
+case follows an inserting one. Direct connections never showed it: every case
+opened its own session.
+
+Dropping the table before creating it gives each case its own. Replaying the CI
+sequence three times now passes.

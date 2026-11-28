@@ -67,9 +67,10 @@ ores::utility::decimal::decimal dec(std::string_view text) {
     return *ores::utility::decimal::decimal::from_string(text);
 }
 
+const statement<std::tuple<>> drop_probe{"pq_drop_probe", "drop table if exists pq_probe"};
 const statement<std::tuple<>> create_probe{
     "pq_create_probe",
-    "create temp table if not exists pq_probe (tenant uuid not null, label text not null)"};
+    "create temp table pq_probe (tenant uuid not null, label text not null)"};
 const statement<std::tuple<>> protect_probe{
     "pq_protect_probe", "alter table pq_probe enable row level security, force row level security"};
 const statement<std::tuple<>> probe_policy{
@@ -84,6 +85,20 @@ const statement<std::tuple<std::optional<std::string>>> current_party{
     "pq_current_party", "select nullif(current_setting('app.current_party_id', true), '')"};
 const statement<std::tuple<std::string>> current_tenant{
     "pq_current_tenant", "select current_setting('app.current_tenant_id', true)"};
+
+/*
+ * Gives the case an empty probe table of its own.
+ *
+ * The table is temporary, so it lives as long as the session that made it, and
+ * a transaction pooler hands a case the session the previous one used: a case
+ * that only created the table when it was missing counted the rows the earlier
+ * one left behind. Dropping first makes the read independent of what ran before
+ * it, and of the order Catch2 chose.
+ */
+void fresh_probe(transaction& tx) {
+    tx.execute(drop_probe);
+    tx.execute(create_probe);
+}
 
 }
 
@@ -302,7 +317,7 @@ TEST_CASE("one connection carries no tenant or party from one transaction to the
     second.tenant = random_tenant();
 
     transact(p, first, [&](transaction& tx) {
-        tx.execute(create_probe);
+        fresh_probe(tx);
         tx.execute(protect_probe);
         tx.execute(probe_policy);
         tx.execute(insert_probe, first.tenant, std::string("first"));
@@ -324,7 +339,7 @@ TEST_CASE("a unit of work commits on return, rolls back on a throw and always gi
     ores::testing::scoped_database_helper h;
     pool p(options_of(h), 1);
     const auto ctx = context_of(h);
-    transact(p, ctx, [&](transaction& tx) { tx.execute(create_probe); });
+    transact(p, ctx, [&](transaction& tx) { fresh_probe(tx); });
 
     CHECK_THROWS_AS(transact(p,
                              ctx,
@@ -378,7 +393,7 @@ TEST_CASE("a batch goes out in one pipeline and a bulk load through copy", "[pq]
     ores::testing::scoped_database_helper h;
     pool p(options_of(h), 1);
     const auto ctx = context_of(h);
-    transact(p, ctx, [&](transaction& tx) { tx.execute(create_probe); });
+    transact(p, ctx, [&](transaction& tx) { fresh_probe(tx); });
 
     const auto touched = transact(p, ctx, [&](transaction& tx) {
         transaction::batch b;
@@ -580,7 +595,7 @@ TEST_CASE("a statement built at run time binds every value it is given", "[pq]")
     pool p(options_of(h), 1);
     const auto ctx = context_of(h);
     transact(p, ctx, [&](transaction& tx) {
-        tx.execute(create_probe);
+        fresh_probe(tx);
         transaction::batch b;
         for (const auto* label : {"red", "green", "blue", "o'brien"})
             b.add(insert_probe, ctx.tenant, std::string(label));
@@ -684,7 +699,7 @@ TEST_CASE("a list read's conditions bind their values and order by the key", "[p
     pool p(options_of(h), 1);
     const auto ctx = context_of(h);
     transact(p, ctx, [&](transaction& tx) {
-        tx.execute(create_probe);
+        fresh_probe(tx);
         transaction::batch b;
         for (const auto* label : {"alpha", "beta", "gamma", "o'brien"})
             b.add(insert_probe, ctx.tenant, std::string(label));

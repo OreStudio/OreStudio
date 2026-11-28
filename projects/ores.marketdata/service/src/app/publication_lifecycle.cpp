@@ -21,7 +21,9 @@
 #include "ores.database/domain/context.hpp"
 #include "ores.database/repository/unit_of_work.hpp"
 #include "ores.inbox.core/service/approval_lifecycle.hpp"
+#include "ores.marketdata.core/repository/publication_repository.hpp"
 #include "ores.service/messaging/handler_helpers.hpp"
+#include <boost/uuid/random_generator.hpp>
 #include <boost/uuid/uuid_io.hpp>
 #include <algorithm>
 #include <chrono>
@@ -151,7 +153,9 @@ publication_result apply_publication(const ores::database::context& ctx,
                                      derived_kind kind,
                                      const std::string& request_id,
                                      const publication_subject& attempted,
-                                     const std::string& publisher) {
+                                     const std::string& publisher,
+                                     const boost::uuids::uuid& publication_id,
+                                     std::string_view origin_code) {
     const auto& kind_act = publication_kind_of(kind);
 
     auto verdict = kind_act.verdict_on_publish(ctx, request_id, attempted);
@@ -175,6 +179,7 @@ publication_result apply_publication(const ores::database::context& ctx,
     facts.published_at = std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now());
     facts.published_by =
         publisher.empty() ? ores::service::messaging::delegated_actor(ctx) : publisher;
+    facts.publication_id = publication_id;
     {
         // The set this one replaces ends in the same act, and both writes are one
         // transaction: a series promises one live set, so an apply that ended the
@@ -183,6 +188,24 @@ publication_result apply_publication(const ores::database::context& ctx,
         // leave two.
         ores::database::repository::unit_of_work uow(ctx);
         const auto& tx = uow.ctx();
+        // The act is written in the transaction that publishes its first set, so a
+        // publication that moved nothing is never recorded, and a sweep that
+        // publishes reuses the act its first set began.
+        if (facts.publication_id.is_nil()) {
+            domain::publication act;
+            act.id = boost::uuids::random_generator{}();
+            act.party_id = facts.subject.party_id;
+            act.published_by = facts.published_by;
+            act.published_at = facts.published_at;
+            act.as_of = facts.subject.as_of;
+            act.origin_code = std::string(origin_code);
+            act.modified_by = facts.published_by;
+            act.performed_by = tx.service_account();
+            act.change_reason_code = "system.publication";
+            act.change_commentary = "The sets this publication moved.";
+            ores::marketdata::repository::publication_repository{}.write(tx, act);
+            facts.publication_id = act.id;
+        }
         facts = kind_act.publish(tx, facts);
         // The notice is a row written in the transaction that publishes the set,
         // so a publish that rolled back never told its readers of a move that did
@@ -193,6 +216,7 @@ publication_result apply_publication(const ores::database::context& ctx,
     }
 
     out.status = publication_status::published;
+    out.publication_id = facts.publication_id;
     out.facts = std::move(facts);
     return out;
 }
@@ -205,6 +229,8 @@ publication_answer answer_of(const publication_result& applied, const std::strin
     out.state_code = applied.state_code;
     out.message = applied.message;
     out.published_by = applied.facts.published_by;
+    if (!applied.publication_id.is_nil())
+        out.publication_id = boost::uuids::to_string(applied.publication_id);
     switch (applied.status) {
         case publication_status::published:
             out.outcome = publication_outcome::published;
@@ -229,12 +255,16 @@ publication_answer answer_publication(const ores::database::context& ctx,
                                       std::chrono::system_clock::time_point as_of,
                                       const std::string& request_id,
                                       const std::string& reason,
-                                      const boost::uuids::uuid& party_id) {
+                                      const boost::uuids::uuid& party_id,
+                                      const boost::uuids::uuid& publication_id,
+                                      std::string_view origin_code) {
     const auto attempted =
         publication_kind_of(kind).resolve_subject(ctx, party_id, subject_key, as_of);
 
     if (!request_id.empty())
-        return answer_of(apply_publication(ctx, kind, request_id, attempted), request_id);
+        return answer_of(
+            apply_publication(ctx, kind, request_id, attempted, {}, publication_id, origin_code),
+            request_id);
 
     const auto raised = raise_publication(ctx,
                                           kind,
@@ -250,8 +280,10 @@ publication_answer answer_publication(const ores::database::context& ctx,
         out.message = "Raised. The publish waits on the decision.";
         return out;
     }
-    return answer_of(apply_publication(ctx, kind, raised.request_id, raised.raised.front()),
-                     raised.request_id);
+    return answer_of(
+        apply_publication(
+            ctx, kind, raised.request_id, raised.raised.front(), {}, publication_id, origin_code),
+        raised.request_id);
 }
 
 }

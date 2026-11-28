@@ -61,6 +61,7 @@ struct curve_publish_entity {
     boost::uuids::uuid party_id;
     boost::uuids::uuid output_series_id;
     db_timestamp as_of;
+    std::optional<boost::uuids::uuid> publication_id;
     std::string published_by = "";
     std::optional<db_timestamp> published_at;
     std::string withdrawn_by = "";
@@ -91,6 +92,7 @@ struct curve_publish_entity {
                query_builder::bind("party_id", &e::party_id) |
                query_builder::bind("output_series_id", &e::output_series_id) |
                query_builder::bind("as_of", &e::as_of) |
+               query_builder::bind("publication_id", &e::publication_id) |
                query_builder::bind("published_by", &e::published_by) |
                query_builder::bind("published_at", &e::published_at) |
                query_builder::bind("withdrawn_by", &e::withdrawn_by) |

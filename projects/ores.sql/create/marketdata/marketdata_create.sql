@@ -48,6 +48,9 @@
 \ir ./marketdata_tick_coords_create.sql
 \ir ./marketdata_observation_lineages_create.sql
 \ir ./marketdata_observation_lineages_notify_trigger_create.sql
+-- The act of publishing, which every publish row below belongs to.
+\ir ./marketdata_publications_create.sql
+\ir ./marketdata_publications_notify_trigger_create.sql
 -- The subject of an approved curve publish: a request's detail row, keyed by
 -- its request id (the inbox table is created after marketdata, so the check
 -- runs at write time).

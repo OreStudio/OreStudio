@@ -62,6 +62,7 @@ namespace ores::marketdata::domain {
         utility::codec::field{"convention_version", &fx_forward_publish::convention_version},
         utility::codec::field{"calendar_codes", &fx_forward_publish::calendar_codes},
         utility::codec::field{"method_code", &fx_forward_publish::method_code},
+        utility::codec::field{"publication_id", &fx_forward_publish::publication_id},
         utility::codec::field{"published_by", &fx_forward_publish::published_by},
         utility::codec::field{"published_at", &fx_forward_publish::published_at},
         utility::codec::field{"superseded_at", &fx_forward_publish::superseded_at},

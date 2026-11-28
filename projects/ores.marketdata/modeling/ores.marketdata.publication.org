@@ -1,0 +1,189 @@
+:PROPERTIES:
+:ores.cpp.wire-codec.enabled: true
+:ID: 5C3D8E21-9A47-4F0B-8E62-1D7B4A9C3F58
+:END:
+#+title: ores.marketdata.publication
+#+description: Codegen entity model for the marketdata publications table: one row per act of publishing, stating the party, the account that ran it, the instant it published at and the market instant its sets were built at.
+#+type: ores.codegen.entity
+#+component: marketdata
+#+filetags: :model:entity:marketdata:
+#+brief: One act of publishing, and the sets that belong to it.
+#+entity_singular: publication
+#+entity_plural: publications
+#+entity_title: Publication
+#+created: 2026-11-28
+#+updated: 2026-11-28
+
+One act of publishing, as the act and not as the items it moved.
+
+A scheduled republication moves every curve a party has inside one clock minute,
+and it does so through one call that holds the party, the account, one as-of and
+the list of curves it publishes. None of that was recorded: each set stamped its
+own =published_at= when its own apply committed, so the sets of one act could be
+told apart only by reading the clock, and two acts in one minute could not be
+told apart at all.
+
+This row states the act once. Every publish row of every kind names the
+publication it belongs to, so the items of one act are a join rather than an
+inference, a notice about the act is one notice, and the screen that lists what an
+act published is a read of the sets that name it.
+
+It is a record and not a lifecycle: a row is written when the act first moves a
+set and nothing edits it afterwards. The publisher and the instant are stamped on
+the row rather than on each set, and a set keeps its own copy of both so that a
+reader of a set alone still reads when and by whom it was published.
+
+* Flags
+:PROPERTIES:
+:schema:        public
+:product:       ores
+:component:     marketdata
+:profile:       readonly-timeseries
+:subcomponent:  api
+:client_read_only: true
+:END:
+
+* Columns
+
+** id
+:PROPERTIES:
+:type:      uuid
+:cpp_type:  boost::uuids::uuid
+:primary_key: true
+:END:
+
+Surrogate UUID identifying this act of publishing.
+
+#+begin_src cpp :name generator
+ctx.generate_uuid()
+#+end_src
+
+** party_id
+:PROPERTIES:
+:type:     uuid
+:cpp_type: boost::uuids::uuid
+:nullable: false
+:filterable: true
+:END:
+
+The party whose sets the act moved.
+
+A sweep publishes the curves of one party at a time because the publish names the
+configuration and the party it belongs to, so the party is a fact of the act and
+not of each set.
+
+#+begin_src cpp :name generator
+ctx.generate_uuid()
+#+end_src
+
+** published_by
+:PROPERTIES:
+:type:          text
+:cpp_type:      std::string
+:nullable:      false
+:default_value: ""
+:END:
+
+The username of the account that ran the act.
+
+The account is the publisher and not the decider: a person's publish names the
+person who applied it, and a scheduled sweep names the account the scheduler acts
+as.
+
+** published_at
+:PROPERTIES:
+:type:     timestamp with time zone
+:cpp_type: std::chrono::system_clock::time_point
+:nullable: false
+:filterable: true
+:sortable: true
+:END:
+
+The instant the act published, to the second.
+
+It is stamped once for the act, by the first apply that moves a set, so every set
+of one act carries the same instant in its own row.
+
+** as_of
+:PROPERTIES:
+:type:     timestamp with time zone
+:cpp_type: std::chrono::system_clock::time_point
+:nullable: false
+:sortable: true
+:END:
+
+The market instant the act built its sets at.
+
+A sweep reads the market once and builds every curve at that one as-of, so the
+as-of belongs to the act and not to the item.
+
+** origin_code
+:PROPERTIES:
+:type:          text
+:cpp_type:      std::string
+:nullable:      false
+:default_value: ""
+:END:
+
+What caused the act: =scheduled= for a firing of the sweep, =manual= for a person
+publishing a set through an approved request.
+
+A reader that wants to know why a set moved reads the cause here rather than
+inferring it from the hour.
+
+* SQL
+
+** Flags
+:PROPERTIES:
+:tablename:            ores_marketdata_publications_tbl
+:rls_tenant_isolation: true
+:END:
+
+The act is recorded once and never edited, so its history holds one version: the
+bitemporal pair every entity carries is there, and a reader who walks it finds the
+act as it was written.
+
+** Indexes
+
+| name         | columns      | unique | current_only | where_extra |
+|--------------+--------------+--------+--------------+-------------|
+| published_at | published_at | false  | false        |             |
+| party        | party_id     | false  | false        |             |
+
+** Checks
+
+| expression                                  |
+|---------------------------------------------|
+| "party_id" <> ores_utility_nil_uuid_fn()    |
+| "published_by" <> ''                        |
+| "origin_code" <> ''                         |
+
+* C++
+
+** Flags
+:PROPERTIES:
+:subcomponent: api
+:END:
+
+** Repository
+:PROPERTIES:
+:entity_singular_short: publication
+:entity_plural_short:   publications
+:entity_singular_words: publication
+:entity_plural_words:   publications
+:END:
+
+** Conventions
+:PROPERTIES:
+:iterator_var: v
+:END:
+
+** Table display
+
+| column       | header       |
+|--------------+--------------|
+| party_id     | Party        |
+| published_by | Published by |
+| published_at | Published at |
+| as_of        | As of        |
+| origin_code  | Origin       |

@@ -62,6 +62,7 @@ namespace ores::marketdata::domain {
         utility::codec::field{"pillars_beyond_tolerance",
                               &fx_vol_surface_publish::pillars_beyond_tolerance},
         utility::codec::field{"violation_count", &fx_vol_surface_publish::violation_count},
+        utility::codec::field{"publication_id", &fx_vol_surface_publish::publication_id},
         utility::codec::field{"published_by", &fx_vol_surface_publish::published_by},
         utility::codec::field{"published_at", &fx_vol_surface_publish::published_at},
         utility::codec::field{"superseded_at", &fx_vol_surface_publish::superseded_at},

@@ -59,10 +59,12 @@ struct curve_publishes_filter {
     std::optional<boost::uuids::uuid> request_id;
     std::optional<boost::uuids::uuid> bootstrap_config_id;
     std::optional<boost::uuids::uuid> party_id;
+    std::optional<boost::uuids::uuid> publication_id;
     std::optional<std::vector<boost::uuids::uuid>> id_one_of;
     std::optional<std::vector<boost::uuids::uuid>> request_id_one_of;
     std::optional<std::vector<boost::uuids::uuid>> bootstrap_config_id_one_of;
     std::optional<std::vector<boost::uuids::uuid>> party_id_one_of;
+    std::optional<std::vector<boost::uuids::uuid>> publication_id_one_of;
 
     friend bool operator==(const curve_publishes_filter&, const curve_publishes_filter&) = default;
 };
@@ -311,11 +313,14 @@ inline constexpr std::string_view deleted = "marketdata.v1.events.curve_publishe
         utility::codec::field{"request_id", &curve_publishes_filter::request_id},
         utility::codec::field{"bootstrap_config_id", &curve_publishes_filter::bootstrap_config_id},
         utility::codec::field{"party_id", &curve_publishes_filter::party_id},
+        utility::codec::field{"publication_id", &curve_publishes_filter::publication_id},
         utility::codec::field{"id_one_of", &curve_publishes_filter::id_one_of},
         utility::codec::field{"request_id_one_of", &curve_publishes_filter::request_id_one_of},
         utility::codec::field{"bootstrap_config_id_one_of",
                               &curve_publishes_filter::bootstrap_config_id_one_of},
         utility::codec::field{"party_id_one_of", &curve_publishes_filter::party_id_one_of},
+        utility::codec::field{"publication_id_one_of",
+                              &curve_publishes_filter::publication_id_one_of},
     };
 }
 

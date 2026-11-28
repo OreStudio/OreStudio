@@ -54,6 +54,8 @@ render_fx_forward_publish_fields(const domain::fx_forward_publish& v) {
     fields.push_back({.name = "Convention Version", .value = std::to_string(v.convention_version)});
     fields.push_back({.name = "Calendar Codes", .value = v.calendar_codes});
     fields.push_back({.name = "Method Code", .value = v.method_code});
+    fields.push_back(
+        {.name = "Publication ID", .value = boost::uuids::to_string(v.publication_id)});
     fields.push_back({.name = "Published By", .value = v.published_by});
     fields.push_back({.name = "Published At",
                       .value = v.published_at ?

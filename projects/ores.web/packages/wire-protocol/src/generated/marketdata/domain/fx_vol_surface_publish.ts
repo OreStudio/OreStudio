@@ -45,6 +45,7 @@ export interface FxVolSurfacePublish {
     max_abs_error: number;
     pillars_beyond_tolerance: number;
     violation_count: number;
+    publication_id: string;
     published_by: string;
     published_at: string | null;
     superseded_at: string | null;

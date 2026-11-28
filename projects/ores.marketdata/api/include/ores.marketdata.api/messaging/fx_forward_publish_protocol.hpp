@@ -60,10 +60,12 @@ struct fx_forward_publishes_filter {
     std::optional<boost::uuids::uuid> request_id;
     std::optional<boost::uuids::uuid> party_id;
     std::optional<std::string> pair_code;
+    std::optional<boost::uuids::uuid> publication_id;
     std::optional<std::vector<boost::uuids::uuid>> id_one_of;
     std::optional<std::vector<boost::uuids::uuid>> request_id_one_of;
     std::optional<std::vector<boost::uuids::uuid>> party_id_one_of;
     std::optional<std::vector<std::string>> pair_code_one_of;
+    std::optional<std::vector<boost::uuids::uuid>> publication_id_one_of;
 
     friend bool operator==(const fx_forward_publishes_filter&,
                            const fx_forward_publishes_filter&) = default;
@@ -316,10 +318,13 @@ inline constexpr std::string_view deleted = "marketdata.v1.events.fx_forward_pub
         utility::codec::field{"request_id", &fx_forward_publishes_filter::request_id},
         utility::codec::field{"party_id", &fx_forward_publishes_filter::party_id},
         utility::codec::field{"pair_code", &fx_forward_publishes_filter::pair_code},
+        utility::codec::field{"publication_id", &fx_forward_publishes_filter::publication_id},
         utility::codec::field{"id_one_of", &fx_forward_publishes_filter::id_one_of},
         utility::codec::field{"request_id_one_of", &fx_forward_publishes_filter::request_id_one_of},
         utility::codec::field{"party_id_one_of", &fx_forward_publishes_filter::party_id_one_of},
         utility::codec::field{"pair_code_one_of", &fx_forward_publishes_filter::pair_code_one_of},
+        utility::codec::field{"publication_id_one_of",
+                              &fx_forward_publishes_filter::publication_id_one_of},
     };
 }
 

@@ -66,6 +66,7 @@ struct fx_forward_publish_entity {
     int convention_version = 0;
     std::string calendar_codes;
     std::string method_code;
+    std::optional<boost::uuids::uuid> publication_id;
     std::string published_by = "";
     std::optional<db_timestamp> published_at;
     std::optional<db_timestamp> superseded_at;
@@ -98,6 +99,7 @@ struct fx_forward_publish_entity {
                query_builder::bind("convention_version", &e::convention_version) |
                query_builder::bind("calendar_codes", &e::calendar_codes) |
                query_builder::bind("method_code", &e::method_code) |
+               query_builder::bind("publication_id", &e::publication_id) |
                query_builder::bind("published_by", &e::published_by) |
                query_builder::bind("published_at", &e::published_at) |
                query_builder::bind("superseded_at", &e::superseded_at) |

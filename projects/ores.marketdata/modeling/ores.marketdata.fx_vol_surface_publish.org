@@ -199,6 +199,22 @@ How many arbitrage conditions the calibrated surface breaks, as the raise read i
 0
 #+end_src
 
+** publication_id
+:PROPERTIES:
+:type:       uuid
+:cpp_type:   boost::uuids::uuid
+:nullable:   true
+:filterable: true
+:END:
+
+The publication this set belongs to: one act of publishing, which may have moved
+many sets.
+
+It is null on a set published before the publication was modelled, and every
+writer states it otherwise. The set keeps its own =published_at= and
+=published_by= beside it, so a reader of one set alone still reads when and by
+whom it was published.
+
 ** published_by
 :PROPERTIES:
 :type:     text
@@ -367,6 +383,13 @@ nothing.
 :reuse_existing: true
 :nullable:       false
 :error_message:  Invalid party_id: %. No active party found with this id.
+:END:
+
+** publication_id
+:PROPERTIES:
+:table:         ores_marketdata_publications_tbl
+:nullable:      true
+:error_message: Invalid publication_id: %. No active publication found.
 :END:
 
 * C++

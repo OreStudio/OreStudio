@@ -141,6 +141,16 @@ struct fx_forward_publish final {
     std::string method_code;
 
     /**
+     * @brief The publication this set belongs to: one act of publishing, which may have moved many
+     * sets.
+     *
+     * It is null on a set published before the publication was modelled, and every writer states it
+     * otherwise. The set keeps its own published_at and published_by beside it, so a reader of one
+     * set alone still reads when and by whom it was published.
+     */
+    boost::uuids::uuid publication_id;
+
+    /**
      * @brief The username of the account that applied the request, or empty while it waits.
      */
     std::string published_by = "";

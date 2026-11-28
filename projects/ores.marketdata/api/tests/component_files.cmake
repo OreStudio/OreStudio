@@ -95,6 +95,8 @@ set(files
     "provider_protocol_codec_roundtrip_tests.cpp"
     "provider_terms_list_operations_protocol_codec_roundtrip_tests.cpp"
     "provider_terms_operations_protocol_codec_roundtrip_tests.cpp"
+    "publication_codec_roundtrip_tests.cpp"
+    "publication_protocol_codec_roundtrip_tests.cpp"
     "publish_operation_protocol_codec_roundtrip_tests.cpp"
     "published_curves_operations_protocol_codec_roundtrip_tests.cpp"
     "rate_card_component_codec_roundtrip_tests.cpp"

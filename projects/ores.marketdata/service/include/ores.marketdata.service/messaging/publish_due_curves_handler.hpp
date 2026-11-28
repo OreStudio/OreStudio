@@ -38,6 +38,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstddef>
+#include <map>
 #include <optional>
 #include <string>
 #include <unordered_map>
@@ -181,6 +182,9 @@ public:
         std::size_t deferred = 0;
         std::size_t failed = 0;
         std::size_t raised = 0;
+        // One act of publishing per party the firing moves, begun by the first
+        // set it publishes and joined by every set that follows.
+        std::map<boost::uuids::uuid, boost::uuids::uuid> acts;
 
         const auto record = [&](curve_republish_outcome outcome) {
             if (outcome.status == publish_status_published)
@@ -230,7 +234,9 @@ public:
                     publish.reason = std::string(reason);
 
                     publish_curve_response answer;
-                    approval_gated_curve_publish_handler::answer(req_ctx, publish, answer);
+                    const auto& config = configs_by_id.at(config_id);
+                    approval_gated_curve_publish_handler::answer(
+                        req_ctx, publish, answer, acts[config->party_id], "scheduled");
                     // The publish path answers in the same words the sweep reports, so
                     // a curve's fate is never restated in a second vocabulary.
                     outcome.status =

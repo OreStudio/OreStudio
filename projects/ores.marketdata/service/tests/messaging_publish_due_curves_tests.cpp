@@ -23,6 +23,8 @@
 #include "ores.inbox.core/repository/approval_kind_repository.hpp"
 #include "ores.inbox.core/service/approval_lifecycle.hpp"
 #include "ores.marketdata.api/messaging/operations_protocol.hpp"
+#include "ores.marketdata.core/repository/curve_publish_repository.hpp"
+#include "ores.marketdata.core/repository/publication_repository.hpp"
 #include "ores.marketdata.service/messaging/publish_due_curves_handler.hpp"
 #include "ores.utility/uuid/tenant_id.hpp"
 #include <algorithm>
@@ -101,6 +103,46 @@ TEST_CASE("one_firing_builds_the_funding_curve_and_the_projection_that_reads_it"
     CHECK(resp.curves[0].status == "published");
     CHECK(resp.curves[1].bootstrap_config_id == boost::uuids::to_string(projection_id));
     CHECK(resp.curves[1].status == "published");
+}
+
+TEST_CASE("one_firing_publishes_every_set_it_moves_under_one_act", curve_republish_tags) {
+    curve_fixture f;
+    zero_approval_kind zeroed(f.h);
+    const auto maker = seed_person(f.h);
+    const auto projection_id = f.seed_projection_curve();
+
+    const auto ctx =
+        f.h.context().with_party(f.h.tenant_id(), f.party_id, {f.party_id}, maker.account.username);
+    const auto resp = publish_due_curves_handler::publish_all(ctx);
+    REQUIRE(resp.success);
+    REQUIRE(resp.curves.size() == 2);
+
+    // The sets the firing moved: the two curves of the fixture, and no other
+    // case's rows, because a test run shares one tenant.
+    const auto sets = ores::marketdata::repository::curve_publish_repository{}.read_latest(ctx);
+    const auto live = [&] {
+        std::vector<ores::marketdata::domain::curve_publish> out;
+        for (const auto& set : sets)
+            if (set.published_at && set.withdrawn_at == std::nullopt &&
+                (set.bootstrap_config_id == f.config_id ||
+                 set.bootstrap_config_id == projection_id))
+                out.push_back(set);
+        return out;
+    }();
+    REQUIRE(live.size() == 2);
+    // One act, one row, and both sets name it.
+    CHECK_FALSE(live[0].publication_id.is_nil());
+    CHECK(live[0].publication_id == live[1].publication_id);
+
+    const auto act = ores::marketdata::repository::publication_repository{}.read_latest(
+        ctx, boost::uuids::to_string(live[0].publication_id));
+    REQUIRE_FALSE(act.empty());
+    CHECK(act.front().party_id == f.party_id);
+    CHECK(act.front().origin_code == "scheduled");
+    CHECK(act.front().published_by == maker.account.username);
+    // The act states one instant and one as-of for every set it moved.
+    CHECK(act.front().published_at == live[0].published_at);
+    CHECK(act.front().as_of == live[0].as_of);
 }
 
 TEST_CASE("a_projection_reads_its_funding_curve_from_that_curves_reference_date",

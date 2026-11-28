@@ -1,0 +1,97 @@
+:PROPERTIES:
+:ID: 0BC4D2C7-6896-422B-B129-BA56D88E1A0A
+:END:
+#+title: Task: Analyse how a notification reads, and where it leads
+#+description: Before a sentence is written or a route is mended, state what a notification is for: what it must say, what it links to, what the bell does when a person clicks it, and why a click raises a request the gateway cannot answer. The analysis covers the notification's shape in the database, the body the curve publisher writes, the bell's click path, and the failing POST.
+#+type: task
+#+level: s1
+#+filetags: :a-notification-states-a-sentence-and-opens-its-screen:sprint_31:v0:
+#+owner: marco
+#+branch: feature/give-notifications-a-sentence-and-a-door
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-28
+#+updated: 2026-11-28
+#+environment: solid_dirac
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:B00F87A3-BEA5-4654-A4DD-7AB1C3A5E8F6][A notification states a sentence, and opens the screen it is about]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A person reads one sentence, knows which screen answers it, and arrives there; and the reason the click fails is a named route rather than a symptom.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | STARTED                              |
+| Parent story | [[id:B00F87A3-BEA5-4654-A4DD-7AB1C3A5E8F6][A notification states a sentence, and opens the screen it is about]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-11-28                               |
+
+* Acceptance
+
+- The analysis names the fields a notification carries, which of them belong on the face of the message and which behind it
+- The analysis traces a click from the bell to the request it makes, and names the route and the verb that fail
+- The work that follows is broken into tasks with their acceptance
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+Analysis started. The three mechanisms are located: the body is one template with
+six placeholders, the click is a route plus an optional id from a four-route
+whitelist, and the failing request is the market data list read, registered as a
+=POST= because its filters travel in a body.
+
+Still to establish: which route the notification states and whether the failure is
+the verb or the forwarding, what the bell does with a route that is not a screen,
+and the shape a message takes when it states a sentence and keeps the record
+behind it.

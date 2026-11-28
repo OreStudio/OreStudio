@@ -13,7 +13,7 @@
 #+blocked_since:
 #+created: 2026-11-28
 #+updated: 2026-11-28
-#+environment:
+#+environment: solid_dirac
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:B00F87A3-BEA5-4654-A4DD-7AB1C3A5E8F6][A notification states a sentence, and opens the screen it is about]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,11 +26,11 @@ A person who arrives from a notification reads the curve's name in the heading, 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:B00F87A3-BEA5-4654-A4DD-7AB1C3A5E8F6][A notification states a sentence, and opens the screen it is about]] |
-| Now          | Not yet started.                       |
+| Now          | Implemented; the record suite passes.  |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Raise the PR.                          |
 | Last touched | 2026-11-28                               |
 
 * Acceptance
@@ -41,9 +41,18 @@ A person who arrives from a notification reads the curve's name in the heading, 
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The page already resolves both names: it accepts the curve's code or the series
+URI the notification links, filters the read by either, and reads the source
+series once it has the row. The heading was the one place that kept the address
+instead of the record.
+
+- The record's name is the row's =curve=, which is the code a person types, and
+  the address is the fallback for the case where nothing resolved.
+- The empty-set heading takes the same name, because the row resolved even when
+  no published set was drawn.
+- The case where nothing resolved keeps the address it was opened at: a person
+  who followed a stale link should read what they asked for rather than a name
+  the page cannot vouch for.
 
 * Measurements
 
@@ -57,7 +66,7 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Record suite | 27 test cases passed, including the URI-addressed heading | =npx vitest run src/marketdata/publishedCurves.test.tsx= | uncommitted, 2026-11-28 18:47 |
 
 * Notes
 
@@ -85,3 +94,14 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+A notification that links =market-data/published-curves/<series URI>= now opens a
+record headed =USD-SOFR-ACME=, with its party beside it, rather than a heading of
+percent-decoded URI. A record opened by the curve's code reads the same heading,
+because both addresses resolve to the same row and the row states the name.
+
+The series URI is not lost: it is the series fact on the details tab, where a
+person reads the key and can follow it to the series' own history.
+
+The case where nothing resolves keeps the address the request named, which is what
+a person who followed a stale link needs to read.

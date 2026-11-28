@@ -26,11 +26,11 @@ A person who arrives from a notification reads the curve's name in the heading, 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:B00F87A3-BEA5-4654-A4DD-7AB1C3A5E8F6][A notification states a sentence, and opens the screen it is about]] |
-| Now          | Implemented; the record suite passes.  |
+| Now          | DONE in PR #5273. |
 | Waiting on   | Nothing.                               |
-| Next         | Raise the PR.                          |
+| Next         | Nothing. |
 | Last touched | 2026-11-28                               |
 
 * Acceptance
@@ -86,6 +86,7 @@ via its "Verifies task" field.
 | PR | Title |
 |----+-------|
 | [[https://github.com/OreStudio/OreStudio/pull/5273][#5273]] | [web] Head a published curve record with the curve's own name |
+| [[https://github.com/OreStudio/OreStudio/pull/5274][#5274]] | [agile] Close the notification story and its remaining two tasks |
 
 * Review
 

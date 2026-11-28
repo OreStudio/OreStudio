@@ -19,7 +19,7 @@
  */
 
 import { useQuery } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { listSecrets, type VaultSecret } from '../api/vault.js';
 import { PERMISSION } from '../access/permissions.js';
@@ -32,6 +32,38 @@ import { RefreshQueries } from '../ui/RefreshButton.js';
 import { formatDateTime } from '../ui/Time.js';
 import { PATHS, secretPath } from '../shell/paths.js';
 import { WriteSecretDialog } from './WriteSecretDialog.js';
+
+/** One folder of the path namespace, with the secrets directly under it. */
+interface SecretGroup {
+    /** The path the group names, and '' for the secrets with no folder. */
+    readonly path: string;
+    readonly rows: readonly VaultSecret[];
+}
+
+/**
+ * The rows grouped by the folder their path names.
+ *
+ * A secret's name is a path, so a family of them shares a prefix and reads as a
+ * family: =vendor/bloomberg/production/api_key= sits under
+ * =vendor/bloomberg/production=. A name that predates paths has no folder and is
+ * grouped under the root.
+ */
+function groupsOf(rows: readonly VaultSecret[]): readonly SecretGroup[] {
+    const order: string[] = [];
+    const byPath = new Map<string, VaultSecret[]>();
+    for (const row of rows) {
+        const cut = row.name.lastIndexOf('/');
+        const path = cut === -1 ? '' : row.name.slice(0, cut);
+        const held = byPath.get(path);
+        if (held === undefined) {
+            byPath.set(path, [row]);
+            order.push(path);
+        } else {
+            held.push(row);
+        }
+    }
+    return order.map((path) => ({ path, rows: byPath.get(path) ?? [] }));
+}
 
 /**
  * The values this installation keeps.
@@ -124,40 +156,56 @@ export function SecretsPage(): ReactNode {
                             </tr>
                         </thead>
                         <tbody>
-                            {rows.map((row: VaultSecret) => (
-                                <tr
-                                    key={row.id}
-                                    tabIndex={0}
-                                    onClick={() => navigate(secretPath(row.name))}
-                                    onKeyDown={(event) => {
-                                        if (event.key === 'Enter' || event.key === ' ') {
-                                            navigate(secretPath(row.name));
-                                        }
-                                    }}
-                                    className="cursor-pointer border-b border-line-subtle last:border-b-0 hover:bg-surface-hover"
-                                >
-                                    <td className="px-4 py-2">
-                                        <Link
-                                            to={secretPath(row.name)}
-                                            className="font-mono text-xs underline decoration-line-strong underline-offset-2 hover:decoration-accent"
-                                            onClick={(event) => event.stopPropagation()}
+                            {groupsOf(rows).map((group) => (
+                                <Fragment key={group.path}>
+                                    <tr className="border-b border-line-subtle bg-surface-hover/40">
+                                        <td
+                                            colSpan={5}
+                                            className="px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink-dim"
                                         >
-                                            {row.name}
-                                        </Link>
-                                    </td>
-                                    <td className="px-4 py-2">
-                                        <span className="font-mono text-xs">{row.owner}</span>
-                                    </td>
-                                    <td className="px-4 py-2 text-xs text-ink-dim">
-                                        {row.description}
-                                    </td>
-                                    <td className="px-4 py-2 text-right">
-                                        <Tag tone="muted">{`key ${row.key_version}`}</Tag>
-                                    </td>
-                                    <td className="px-4 py-2 text-xs text-ink-dim">
-                                        {formatDateTime(row.recorded_at, language)}
-                                    </td>
-                                </tr>
+                                            {group.path === ''
+                                                ? t('vault.secrets.root')
+                                                : group.path}
+                                        </td>
+                                    </tr>
+                                    {group.rows.map((row: VaultSecret) => (
+                                        <tr
+                                            key={row.id}
+                                            tabIndex={0}
+                                            onClick={() => navigate(secretPath(row.name))}
+                                            onKeyDown={(event) => {
+                                                if (event.key === 'Enter' || event.key === ' ') {
+                                                    navigate(secretPath(row.name));
+                                                }
+                                            }}
+                                            className="cursor-pointer border-b border-line-subtle last:border-b-0 hover:bg-surface-hover"
+                                        >
+                                            <td className="px-4 py-2">
+                                                <Link
+                                                    to={secretPath(row.name)}
+                                                    className="font-mono text-xs underline decoration-line-strong underline-offset-2 hover:decoration-accent"
+                                                    onClick={(event) => event.stopPropagation()}
+                                                >
+                                                    {row.name}
+                                                </Link>
+                                            </td>
+                                            <td className="px-4 py-2">
+                                                <span className="font-mono text-xs">
+                                                    {row.owner}
+                                                </span>
+                                            </td>
+                                            <td className="px-4 py-2 text-xs text-ink-dim">
+                                                {row.description}
+                                            </td>
+                                            <td className="px-4 py-2 text-right">
+                                                <Tag tone="muted">{`key ${row.key_version}`}</Tag>
+                                            </td>
+                                            <td className="px-4 py-2 text-xs text-ink-dim">
+                                                {formatDateTime(row.recorded_at, language)}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </Fragment>
                             ))}
                         </tbody>
                     </table>

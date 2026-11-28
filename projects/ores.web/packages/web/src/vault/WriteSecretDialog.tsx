@@ -20,7 +20,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
-import { listConsumers, writeSecret } from '../api/vault.js';
+import { isSecretPath, listConsumers, writeSecret } from '../api/vault.js';
 import { useTranslation } from '../i18n/Provider.js';
 import { Button, Dialog, Field, Input, Notice, Select } from '../ui/Primitives.js';
 import { toast } from '../ui/Toasts.js';
@@ -68,6 +68,10 @@ export function WriteSecretDialog({
         setError(undefined);
         if (name.trim() === '') {
             setError(t('vault.write.nameRequired'));
+            return;
+        }
+        if (!isSecretPath(name.trim())) {
+            setError(t('vault.write.nameInvalid'));
             return;
         }
         if (chosen === '') {
@@ -122,7 +126,7 @@ export function WriteSecretDialog({
                         value={name}
                         readOnly={changing}
                         onChange={(event) => setName(event.target.value)}
-                        placeholder="db.marketdata_service.password"
+                        placeholder="vendor/bloomberg/production/api_key"
                         autoComplete="off"
                     />
                 </Field>

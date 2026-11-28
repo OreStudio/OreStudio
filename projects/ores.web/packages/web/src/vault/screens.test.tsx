@@ -50,6 +50,15 @@ const SECRETS: readonly VaultSecret[] = [
         recorded_at: '2026-11-28 09:00:00Z',
     },
     {
+        id: '55555555-5555-4555-8555-555555555555',
+        name: 'vendor/bloomberg/production/api_key',
+        owner: 'marketdata_service',
+        key_version: 1,
+        description: 'The vendor key the market data service reads',
+        modified_by: 'marco',
+        recorded_at: '2026-11-28 10:00:00Z',
+    },
+    {
         id: '22222222-2222-4222-8222-222222222222',
         name: 'ores.marketdata.vendor.api_key',
         owner: 'marketdata_service',
@@ -117,6 +126,16 @@ describe('the secrets list', () => {
         expect(html).toContain('marketdata_service');
         expect(html).toContain('key 2');
         expect(html).toContain('ores.marketdata.vendor.api_key');
+    });
+
+    it('groups the rows under the folder their path names', () => {
+        const html = render(<SecretsPage />);
+
+        // A name is a path, so a family reads as a family.
+        expect(html).toContain('vendor/bloomberg/production');
+        expect(html).toContain('vendor/bloomberg/production/api_key');
+        // The names that predate paths sit under the root.
+        expect(html).toContain('Root');
     });
 
     it('says that it shows what the vault holds and never a value', () => {

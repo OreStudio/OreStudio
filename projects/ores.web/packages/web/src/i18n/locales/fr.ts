@@ -9506,6 +9506,7 @@ const fr: SourceCatalogue = {
             description: 'Description',
             keyVersion: 'Clé',
             written: 'Écrit le',
+            root: 'Racine',
             showing: 'Secrets {first}-{last} sur {total}',
         },
         secret: {
@@ -9538,7 +9539,8 @@ const fr: SourceCatalogue = {
             addTitle: 'Ajouter un secret',
             changeTitle: 'Modifier le secret',
             name: 'Nom',
-            nameHint: 'Le nom qu’un service demande, par exemple db.marketdata_service.password.',
+            nameHint:
+                'Le chemin qu’un service demande, par exemple vendor/bloomberg/production/api_key.',
             owner: 'Propriétaire',
             ownerHint:
                 'Le consommateur auquel le coffre scelle la valeur. Seul ce consommateur peut la redemander.',
@@ -9550,6 +9552,8 @@ const fr: SourceCatalogue = {
             save: 'Enregistrer',
             written: '{name} enregistré.',
             nameRequired: 'Un secret exige un nom.',
+            nameInvalid:
+                'Un nom est un chemin de segments en minuscules séparés par /, par exemple vendor/bloomberg.',
             ownerRequired: 'Un secret exige un propriétaire.',
             valueRequired: 'Un secret exige une valeur.',
             sealed: 'Le coffre conserve la valeur scellée sous sa propre clé. Ni la liste ni la fiche ne la détiennent.',

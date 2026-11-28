@@ -128,9 +128,8 @@ public:
      * which its handler checks. A holder resolves any secret of its tenant; a
      * caller that does not hold it resolves only the secret it owns.
      */
-    custody_result resolve(const std::string& subject,
-                           const std::string& name,
-                           bool may_resolve_any = false);
+    custody_result
+    resolve(const std::string& subject, const std::string& name, bool may_resolve_any = false);
 
     /**
      * @brief Removes one secret, leaving its record behind.

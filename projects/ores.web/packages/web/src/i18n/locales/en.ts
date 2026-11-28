@@ -9374,6 +9374,7 @@ export const en: SourceCatalogue = {
             description: 'Description',
             keyVersion: 'Key',
             written: 'Written',
+            root: 'Root',
             showing: 'Secrets {first}-{last} of {total}',
         },
         secret: {
@@ -9406,7 +9407,7 @@ export const en: SourceCatalogue = {
             addTitle: 'Add a secret',
             changeTitle: 'Change the secret',
             name: 'Name',
-            nameHint: 'The name a service asks for, such as db.marketdata_service.password.',
+            nameHint: 'The path a service asks for, such as vendor/bloomberg/production/api_key.',
             owner: 'Owner',
             ownerHint:
                 'The consumer the vault seals the value to. Only that consumer may ask for it back.',
@@ -9417,6 +9418,8 @@ export const en: SourceCatalogue = {
             save: 'Save',
             written: 'Stored {name}.',
             nameRequired: 'A secret needs a name.',
+            nameInvalid:
+                'A name is a path of lower case segments separated by /, such as vendor/bloomberg.',
             ownerRequired: 'A secret needs an owner.',
             valueRequired: 'A secret needs a value.',
             sealed: 'The vault stores the value sealed to its own key. Neither the list nor the record holds it.',

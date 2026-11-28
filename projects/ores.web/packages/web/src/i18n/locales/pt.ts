@@ -9432,6 +9432,7 @@ const pt: SourceCatalogue = {
             description: 'Descrição',
             keyVersion: 'Chave',
             written: 'Escrito em',
+            root: 'Raiz',
             showing: 'Segredos {first}-{last} de {total}',
         },
         secret: {
@@ -9464,7 +9465,7 @@ const pt: SourceCatalogue = {
             addTitle: 'Adicionar um segredo',
             changeTitle: 'Alterar o segredo',
             name: 'Nome',
-            nameHint: 'O nome que um serviço pede, como db.marketdata_service.password.',
+            nameHint: 'O caminho que um serviço pede, como vendor/bloomberg/production/api_key.',
             owner: 'Proprietário',
             ownerHint:
                 'O consumidor a quem o cofre sela o valor. Só esse consumidor o pode pedir de volta.',
@@ -9475,6 +9476,8 @@ const pt: SourceCatalogue = {
             save: 'Guardar',
             written: '{name} guardado.',
             nameRequired: 'Um segredo exige um nome.',
+            nameInvalid:
+                'Um nome é um caminho de segmentos em minúsculas separados por /, como vendor/bloomberg.',
             ownerRequired: 'Um segredo exige um proprietário.',
             valueRequired: 'Um segredo exige um valor.',
             sealed: 'O cofre guarda o valor selado com a sua própria chave. Nem a lista nem o registo o detêm.',

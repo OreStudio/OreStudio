@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: BE5C243A-E9BD-4F3E-913B-C936D0674386
+:END:
+#+title: The vault's list cannot answer a prefix
+#+description: The list reads offset and limit, and its filter searches the name and the owner as text, so it cannot answer what lives under one folder. A person with a thousand keys under vendor/bloomberg reads a page and finds the rest by eye. The path the screens group by is the prefix the service could answer with starts-with on the name.
+#+type: capture
+#+level: cross
+#+filetags: 
+#+created: 2026-11-28
+#+updated: 2026-11-28
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

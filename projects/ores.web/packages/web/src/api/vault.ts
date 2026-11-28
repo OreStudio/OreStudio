@@ -243,6 +243,22 @@ export async function listConsumers(
     return { consumers: answer.consumers, total: answer.total };
 }
 
+/**
+ * Whether a name is a path the vault can group.
+ *
+ * A secret is named by a path so that a family of them shares a prefix, as a
+ * key-value store does: =vendor/bloomberg/production/api_key=. Each segment is
+ * lower case letters, digits and the separators a service name uses, so a name
+ * that predates paths is one segment and still valid. The gateway refuses a name
+ * that breaks the rule, and the dialog asks before it sends one.
+ */
+export function isSecretPath(name: string): boolean {
+    if (name === '' || name.length > 255 || name.startsWith('/') || name.endsWith('/')) {
+        return false;
+    }
+    return name.split('/').every((segment) => segment !== '' && /^[a-z0-9_.-]+$/.test(segment));
+}
+
 /** The part of a consumer's key that tells two of them apart, for a table cell. */
 export function keyFingerprint(publicKey: string): string {
     return publicKey.length <= 12 ? publicKey : `${publicKey.slice(0, 12)}…`;

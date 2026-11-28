@@ -36,16 +36,27 @@
 
 begin;
 
-select plan(6);
+select plan(7);
 
 select set_config('app.current_tenant_id', ores_utility_system_tenant_id_fn()::text, true);
 
 delete from ores_scheduler_capacity_samples_tbl;
 
+-- The server's answer moves while other sessions write, so the run cannot
+-- compare two reads taken at different moments: it captures the one the
+-- function answered with, then asserts that the row kept it and that it is the
+-- server's size rather than a constant.
+select ores_scheduler_record_capacity_fn(current_database(), 'test-host', '/', 5000000, 9000000) as recorded \gset
+
 select is(
-    ores_scheduler_record_capacity_fn(current_database(), 'test-host', '/', 5000000, 9000000),
-    pg_database_size(current_database()),
-    'the database size is the server''s own answer');
+    (select database_bytes from ores_scheduler_capacity_samples_tbl
+     where database_name = current_database()),
+    :'recorded'::bigint,
+    'the row keeps the size the function answered');
+
+select ok(
+    abs(:'recorded'::bigint - pg_database_size(current_database())) <= 67108864,
+    'the size the function answered is the server''s own answer, not a constant');
 
 select is(
     (select count(*) from ores_scheduler_capacity_samples_tbl),

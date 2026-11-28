@@ -564,6 +564,13 @@ struct list_largest_relations_request {
      */
     std::string range = "7d";
     /**
+     * @brief How many of the largest relations also answer with their series.
+     *
+     * A screen draws the head as lines and the rest as rows, so the points travel for
+     * the relations a person is looking at and not for all hundreds.
+     */
+    std::uint32_t series = 5;
+    /**
      * @brief How many of the largest relations to answer.
      *
      * A screen draws a table and a pie, so it needs the head of the list and not all
@@ -577,6 +584,16 @@ struct list_largest_relations_request {
 };
 
 /**
+ * @brief One measurement of one relation's size.
+ */
+struct relation_size_point {
+    std::string sampled_at;
+    std::int64_t size_bytes = 0;
+
+    friend bool operator==(const relation_size_point&, const relation_size_point&) = default;
+};
+
+/**
  * @brief One relation, its size, and the store the catalogue calls it.
  */
 struct largest_relation {
@@ -585,6 +602,14 @@ struct largest_relation {
      * @brief The relation's size with its indexes and its toast, in bytes.
      */
     std::int64_t size_bytes = 0;
+    /**
+     * @brief The relation's measurements over the window, oldest first.
+     *
+     * Empty when the read did not ask for this relation's series, and also when the
+     * relation has never been measured: the screen draws a gap either way, and states
+     * which.
+     */
+    std::vector<relation_size_point> points;
     /**
      * @brief How much the relation changed over the window, in bytes.
      *
@@ -966,7 +991,23 @@ struct list_largest_relations_response {
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<list_largest_relations_request>) {
     return ::ores::utility::codec::field_list{
         ::ores::utility::codec::field{"range", &list_largest_relations_request::range},
+        ::ores::utility::codec::field{"series", &list_largest_relations_request::series},
         ::ores::utility::codec::field{"limit", &list_largest_relations_request::limit},
+    };
+}
+
+/**
+ * @brief The members of relation_size_point, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<relation_size_point>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"sampled_at", &relation_size_point::sampled_at},
+        ::ores::utility::codec::field{"size_bytes", &relation_size_point::size_bytes},
     };
 }
 
@@ -982,6 +1023,7 @@ struct list_largest_relations_response {
     return ::ores::utility::codec::field_list{
         ::ores::utility::codec::field{"relation_name", &largest_relation::relation_name},
         ::ores::utility::codec::field{"size_bytes", &largest_relation::size_bytes},
+        ::ores::utility::codec::field{"points", &largest_relation::points},
         ::ores::utility::codec::field{"growth_bytes", &largest_relation::growth_bytes},
         ::ores::utility::codec::field{"store_code", &largest_relation::store_code},
     };
@@ -1229,6 +1271,16 @@ struct ORES_SCHEDULER_API_EXPORT
     static std::string
     write_msgpack(const ores::scheduler::messaging::list_largest_relations_request& v);
     static ores::scheduler::messaging::list_largest_relations_request
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_SCHEDULER_API_EXPORT wire_traits<ores::scheduler::messaging::relation_size_point> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::scheduler::messaging::relation_size_point& v);
+    static ores::scheduler::messaging::relation_size_point read_json(std::string_view text);
+    static std::string write_msgpack(const ores::scheduler::messaging::relation_size_point& v);
+    static ores::scheduler::messaging::relation_size_point
     read_msgpack(std::span<const std::byte> data);
 };
 template <>

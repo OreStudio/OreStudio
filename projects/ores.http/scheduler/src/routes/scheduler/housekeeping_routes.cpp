@@ -241,6 +241,11 @@ void housekeeping_routes::register_routes(
                          "7d",
                          false,
                          "The window the growth is read over: 24h, 7d or 30d")
+            .query_param("series",
+                         "integer",
+                         "5",
+                         false,
+                         "How many of the largest relations also answer with their series")
             .handler([&session](const http_request& req) { return handle_tables(req, session); });
     const auto tables_route = tables.build();
     router->add_route(tables_route);
@@ -331,6 +336,9 @@ boost::asio::awaitable<http_response> housekeeping_routes::handle_tables(const h
         const auto range = req.get_query_param("range");
         if (!range.empty())
             msg.range = range;
+        const auto series = req.get_query_param("series");
+        if (!series.empty())
+            msg.series = static_cast<std::uint32_t>(std::stoul(series));
 
         const auto reply = forwarding::forward(req, session, msg);
         if (!reply.success) {

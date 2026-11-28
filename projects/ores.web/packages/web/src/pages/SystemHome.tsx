@@ -589,11 +589,22 @@ function CapacityPanel({ data: reads, translator }: PanelProps): ReactNode {
                             tone={days !== null && days < 30 ? 'bad' : 'neutral'}
                         />
                         <Metric
-                            value={`${latest.host_name} ${latest.measured_path}`}
-                            label={t('home.system.panels.capacity.measuredOn')}
+                            value={
+                                latest.disk_total_bytes === null
+                                    ? t('home.system.panels.capacity.unknown')
+                                    : formatSize(latest.disk_total_bytes)
+                            }
+                            label={t('home.system.panels.capacity.partition')}
+                            tone={latest.disk_total_bytes === null ? 'warn' : 'neutral'}
                         />
                     </div>
                     {points.length > 1 && <Sparkline points={points} />}
+                    <p className="text-xs text-ink-faint">
+                        {t('home.system.panels.capacity.measuredOn', {
+                            host: latest.host_name,
+                            path: latest.measured_path,
+                        })}
+                    </p>
                     {largest !== undefined && largest.length > 0 && (
                         <div className="space-y-1 border-t border-line-subtle pt-3 text-sm">
                             <p className="text-xs uppercase tracking-wide text-ink-faint">

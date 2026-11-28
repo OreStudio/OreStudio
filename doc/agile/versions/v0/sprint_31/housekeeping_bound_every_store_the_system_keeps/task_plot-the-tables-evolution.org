@@ -26,11 +26,11 @@ The disk reads as three numbers that add up - the database, the free space and t
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:8D2AD473-21AE-4999-A6D0-BBF31BEE4E6F][Housekeeping: bound every store the system keeps]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-11-28                               |
 
 * Acceptance
@@ -58,7 +58,9 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Web suites | 559 tests across =operations=, =pages= and =ui=, all pass | =npx vitest run src/operations src/pages src/ui= | this branch |
+| Scheduler and gateway suites | pass, including the codec roundtrip for the point type | =./compass.sh test run -- -R 'scheduler|http.scheduler'= | this branch |
+| The read's series | the head's points in one query, keyed by the relation names the head holds | the read's SQL | this branch |
 
 * Notes
 
@@ -86,3 +88,13 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The capacity panel states the database, the free space and the partition, so the
+three figures a disk has are read together. The tables screen draws the largest
+few as lines over the window it read, one point a day, with gaps stated rather
+than rounded to zero, and a legend that names each line shortly enough to read.
+
+The N is shared: the pie, the table and the plot state the same head.
+
+What is still missing is history: the series holds a day of measurements so far,
+so the plot draws a short line and says so. It fills as the sampler runs.

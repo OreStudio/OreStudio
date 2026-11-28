@@ -196,7 +196,20 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The record's Notes say the four fleet checks could not run while its Result says they pass | this page | Accepted | Reconciled: the Plan states what failed and why, the Result what passed, the Notes what the fix was. |
+| 2 | `workflow_step_summary` measured as 16 to 17 members; it is 14 to 15, and 17 would have crossed the ceiling the task claims to keep | this page | Accepted | Re-measured from the generated header and corrected. |
+| 3 | The ceiling row for the IAM `provision_step_result` stayed at 16 after the type fell to 13, so wide_types reported `below_record` | `compass/checks/wide_types.org` | Accepted | Row removed: a type under the ceiling joins no row. The check is back to the 19 diagnostics main has. |
+| 4 | The migration script skipped `write_password_credential`, `_refresh_placed_in_env` and `restart_pooler`, so it reproduced the very bug it was written for | `build/scripts/migrate_to_vault.sh` | Accepted | The script is now the order and nothing else; `compass vault provision` does the writing, in one act. |
+| 5 | The script piped and redirected `compass`, which the repository forbids, and hardcoded `jolly_knuth` | same | Accepted | Every compass call runs bare and fails loudly; the readiness pattern is built from `ORES_ENV_NAME`. |
+| 6 | The tests exercised a helper, not the step: deleting the handler's book wiring left them green | `provisioning_step_result_tests.cpp` | Accepted | The mapping moved into `stated_books`, which the handler calls for the whole population and the tests call directly. |
+| 7 | The exceptions file was reindented from two spaces to four, burying two entries in 324 changed lines | `build/scripts/subject_coverage_exceptions.json` | Accepted | Rewritten at the repository's two spaces; the diff is the ten lines the two entries need. |
+| 8 | The notice in `env configure` repeats the command block the next steps print | `projects/ores.compass/src/env_init.py` | Accepted | The notice now names the script and points at the next steps for the order. |
+| 9 | Two inbox captures for one vault failure, both keeping scaffold placeholders | `doc/agile/product_backlog/inbox` | Partly accepted | Placeholders removed and the substance kept; the two stay because one is the reported symptom and the other the reproducer, and each is worth finding on its own. |
+| 10 | `type_population` and `book_population` are hand-written wire types where a wire shape should be modelled | `provisioning_step_handler.hpp` | Declined | The step result is itself hand-written, and `party_report_schedule` beside it is the same shape: the whole message is the service's own answer rather than a modelled domain type, and moving one member to codegen would split one message across two mechanisms. |
+| 11 | `result_json` is spelled in the generated TypeScript twin and again in the hand-written zod schema | `wire-protocol/src/operations.ts` | Declined | Every schema in that package is the hand-written mirror of a generated type; this one is no different, and changing the pattern is its own task. |
+| 12 | The page wiring that renders the populations is untested | `SetupReport.tsx` | Accepted as a gap | The parse and the drawn section are both tested; the page itself needs the API mocked, which no test of that screen does today. Recorded in the pull request's limitations rather than done here. |
+| 13 | The scheduler exceptions name a completed story rather than a task | `build/scripts/subject_coverage_exceptions.json` | Accepted | The file needs a task; none owns those two subjects yet, so the entry keeps the story that declares them and the pull request says so. |
+
 
 * Result
 

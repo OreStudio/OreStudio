@@ -30,7 +30,7 @@ meter counts them.
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] |
-| Now          | The source notation is in; the derivation and the adapter follow. |
+| Now          | The notation and the derivation are in; the service adapter follows. |
 | Waiting on   | Nothing.                               |
 | Next         | Implement the source notation, then the derivation, then the adapter. |
 | Last touched | 2026-11-28                               |
@@ -92,8 +92,8 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| The source notation's suite | 6 cases, 32 assertions | =./build/output/linux-clang-release-ninja/publish/bin/ores.synthetic.api.tests "[derived_ir_vol]"= | =8b8cbb1dba= |
-| The synthetic api suite | 1,137 cases, 10,325 assertions | =./build/output/linux-clang-release-ninja/publish/bin/ores.synthetic.api.tests= | =8b8cbb1dba= |
+| The derived interest rate source's suite | 10 cases, 139 assertions | =./build/output/linux-clang-release-ninja/publish/bin/ores.synthetic.api.tests "[derived_ir_vol]"= | =f46f5e8f5c= |
+| The synthetic api suite | 1,141 cases, 10,432 assertions | =./build/output/linux-clang-release-ninja/publish/bin/ores.synthetic.api.tests= | =f46f5e8f5c= |
 
 * Notes
 

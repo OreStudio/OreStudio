@@ -25,6 +25,7 @@
 #include "ores.synthetic.api/export.hpp"
 #include <boost/uuid/uuid.hpp>
 #include <array>
+#include <chrono>
 #include <cstdint>
 #include <expected>
 #include <optional>
@@ -103,6 +104,68 @@ ORES_SYNTHETIC_API_EXPORT std::string derived_ir_series_uri(std::string_view ccy
 
 /// The oresmd URI of one quote: the series' and the quote's own coordinates.
 ORES_SYNTHETIC_API_EXPORT std::string derived_ir_quote_uri(const derived_ir_quote_id& id);
+
+/// A tenor's length in years, from the label a quote and a ladder name it: =10Y= is ten, =3M= a
+/// quarter and =1W= a week. Nothing for a label that is no tenor.
+ORES_SYNTHETIC_API_EXPORT std::optional<double> derived_ir_tenor_years(std::string_view label);
+
+/// One term's history, as the caller read it: the term's label and its dated levels.
+struct derived_ir_history final {
+    std::string term;
+    std::span<const ores::analytics::quant::math::dated_level> levels;
+};
+
+/// A currency's ladder and the histories its terms carry.
+struct derived_ir_input final {
+    std::string ccy;
+    /// One history per term. A term the caller holds no history for is left out, and the run
+    /// says so rather than guessing at it.
+    std::span<const derived_ir_history> histories;
+    /// The expiry ladder, as the labels a quote names.
+    std::span<const std::string> expiries;
+    /// The short-rate model the measured levels are carried to a swaption by.
+    ores::analytics::quant::math::short_rate_projection model;
+    /// The measurement's own choices: the prior, the multiplier and the periods in a year.
+    ores::analytics::quant::math::measurement_settings settings;
+};
+
+/// One quote the run derived: where it is named, and the volatility at it.
+struct derived_ir_quote final {
+    derived_ir_quote_id id;
+    /// The normal volatility at the quote's strike level, in the series' own unit a year.
+    double volatility;
+    /// The returns the term's level was read over, and the level itself.
+    int window;
+    double level;
+    /// The ATM the quote was derived from.
+    double atm;
+};
+
+/// What one run of the derivation produced.
+struct derived_ir_derivation final {
+    /// The method and its version, from the kind table: what every series written says made it.
+    boost::uuids::uuid method_id;
+    int method_version;
+    /// The day the quotes are stated at: the newest day the histories reach.
+    std::chrono::year_month_day as_of;
+    std::vector<derived_ir_quote> quotes;
+    /// Every term and cell the run refused, in the words the derivation refused them with.
+    std::vector<std::string> refusals;
+};
+
+/**
+ * @brief The quotes a currency's term histories imply, at the newest day they reach.
+ *
+ * The measurement is the batch's: one walk of each term's returns, the level of every expiry's
+ * window, and the shape of the term's sample. The projection is the class's: the model carries the
+ * level to the swaption and the smile states a volatility at each strike level of the ladder.
+ *
+ * A term or a cell the history cannot support is refused in the words the derivation used, and
+ * the rest of the run stands: the quote set of a currency is a surface, and one short pillar does
+ * not cost the others.
+ */
+ORES_SYNTHETIC_API_EXPORT std::expected<derived_ir_derivation, std::string>
+derive_ir_quotes(const derived_ir_input& input);
 
 }
 

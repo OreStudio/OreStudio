@@ -18,12 +18,51 @@
  */
 #include "ores.synthetic.api/feeds/derived_ir_vol.hpp"
 #include <boost/uuid/uuid_io.hpp>
+#include <algorithm>
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
+#include <chrono>
+#include <cstdint>
+#include <random>
 #include <string>
 #include <vector>
 
 using namespace ores::synthetic::feed;
+
+namespace {
+
+using std::chrono::January;
+using std::chrono::sys_days;
+
+/// A rate that wanders from four percent, one observation a day, on a seed of its own.
+std::vector<ores::analytics::quant::math::dated_level> ir_wandering_rate(int count,
+                                                                         std::uint32_t seed) {
+    std::mt19937 generator(seed);
+    std::normal_distribution<double> step(0.0, 0.0002);
+    std::vector<ores::analytics::quant::math::dated_level> out;
+    out.reserve(static_cast<std::size_t>(count));
+    double rate = 0.04;
+    for (int i = 0; i < count; ++i) {
+        rate = std::clamp(rate + step(generator), 0.005, 0.12);
+        out.push_back({.date = std::chrono::year_month_day{sys_days{std::chrono::year{2026} /
+                                                                    January / (i + 1)}},
+                       .level = rate});
+    }
+    return out;
+}
+
+derived_ir_quote_id quote_at(const derived_ir_derivation& run,
+                             const std::string& term,
+                             const std::string& expiry,
+                             const std::string& strike) {
+    const auto found = std::ranges::find_if(run.quotes, [&](const derived_ir_quote& q) {
+        return q.id.term == term && q.id.expiry == expiry && q.id.strike == strike;
+    });
+    REQUIRE(found != run.quotes.end());
+    return found->id;
+}
+
+}
 
 TEST_CASE("a derived interest rate quote names its currency, expiry, term and strike",
           "[derived_ir_vol]") {
@@ -98,4 +137,103 @@ TEST_CASE("a currency and term's series, and one quote in it, are the URIs the s
     CHECK(derived_ir_quote_uri({.ccy = "USD", .expiry = "1Y", .term = "5Y", .strike = "ATM"}) ==
           "oresmd://ir/USD?type=quote&instrument=swaption&quote=rate_nvol&expiry=1Y&term=5Y"
           "&strike_level=ATM");
+}
+
+TEST_CASE("a currency's terms give a surface over the ladder at the newest day",
+          "[derived_ir_vol]") {
+    const auto two_year = ir_wandering_rate(400, 1);
+    const auto five_year = ir_wandering_rate(400, 2);
+    const std::vector<std::string> expiries{"1Y", "3M"};
+    const std::vector<derived_ir_history> histories{{.term = "2Y", .levels = two_year},
+                                                    {.term = "5Y", .levels = five_year}};
+
+    const auto run = derive_ir_quotes(
+        {.ccy = "USD",
+         .histories = histories,
+         .expiries = expiries,
+         .model = {.model = ores::analytics::quant::math::short_rate_model::hull_white,
+                   .mean_reversion = 0.05},
+         .settings = {}});
+    REQUIRE(run);
+    CHECK(run->refusals.empty());
+    // Two terms, two expiries and five strikes each: the surface the ladder states.
+    CHECK(run->quotes.size() == 20);
+    // The newest day the histories reach.
+    CHECK(run->as_of == two_year.back().date);
+    CHECK(run->method_version == 1);
+    CHECK(run->method_id == derived_ir_method_id());
+
+    // Every bank of the ladder is quoted, and the money is the ATM the derivation measured.
+    CHECK(quote_at(*run, "2Y", "1Y", "ATM") ==
+          derived_ir_quote_id{.ccy = "USD", .expiry = "1Y", .term = "2Y", .strike = "ATM"});
+    for (const auto& quote : run->quotes) {
+        INFO(derived_ir_external_id(quote.id));
+        CHECK(quote.window > 0);
+        CHECK(quote.level > 0.0);
+        CHECK(quote.atm > 0.0);
+        CHECK(quote.volatility > 0.0);
+        if (quote.id.strike == "ATM")
+            CHECK(quote.volatility == Catch::Approx(quote.atm).epsilon(1e-15));
+    }
+}
+
+TEST_CASE("a term the run cannot derive is refused by name and the rest of the run stands",
+          "[derived_ir_vol]") {
+    const auto good = ir_wandering_rate(400, 3);
+    const std::vector<std::string> expiries{"3M"};
+    const std::vector<derived_ir_history> histories{
+        {.term = "2Y", .levels = good},
+        {.term = "5Y", .levels = {}},
+        {.term = "SWAP", .levels = good},
+    };
+
+    const auto run = derive_ir_quotes(
+        {.ccy = "GBP",
+         .histories = histories,
+         .expiries = expiries,
+         .model = {.model = ores::analytics::quant::math::short_rate_model::hull_white,
+                   .mean_reversion = 0.05},
+         .settings = {}});
+    REQUIRE(run);
+    // Only the term with a history is quoted, and each refusal names what it lacked.
+    CHECK(run->quotes.size() == 5);
+    REQUIRE(run->refusals.size() == 2);
+    CHECK(run->refusals[0] == "GBP: the term 5Y holds no history");
+    CHECK(run->refusals[1] == "GBP: the term SWAP is not a tenor");
+}
+
+TEST_CASE("an expiry the sample does not cover is refused, and the shorter ones are quoted",
+          "[derived_ir_vol]") {
+    const auto short_history = ir_wandering_rate(100, 4);
+    const std::vector<std::string> expiries{"1Y", "3M"};
+    const std::vector<derived_ir_history> histories{{.term = "2Y", .levels = short_history}};
+
+    const auto run = derive_ir_quotes(
+        {.ccy = "USD",
+         .histories = histories,
+         .expiries = expiries,
+         .model = {.model = ores::analytics::quant::math::short_rate_model::hull_white,
+                   .mean_reversion = 0.05},
+         .settings = {}});
+    REQUIRE(run);
+    CHECK(run->quotes.size() == 5);
+    REQUIRE(run->refusals.size() == 1);
+    CHECK(run->refusals.front().starts_with("USD 2Y 1Y: the pillar of 1 years needs 252"));
+}
+
+TEST_CASE("a run with nothing to derive says what it lacks", "[derived_ir_vol]") {
+    const std::vector<std::string> expiries{"3M"};
+    const std::vector<derived_ir_history> histories{{.term = "2Y", .levels = {}}};
+    const auto empty_histories =
+        derive_ir_quotes({.ccy = "USD", .histories = {}, .expiries = expiries, .settings = {}});
+    REQUIRE_FALSE(empty_histories);
+    CHECK(empty_histories.error() == "the currency USD holds no term history");
+
+    // A currency whose only term holds no history is a run that says so and derives nothing.
+    const auto nothing = derive_ir_quotes(
+        {.ccy = "USD", .histories = histories, .expiries = expiries, .settings = {}});
+    REQUIRE(nothing);
+    CHECK(nothing->quotes.empty());
+    CHECK(nothing->refusals.size() == 1);
+    CHECK(nothing->refusals.front() == "USD: the term 2Y holds no history");
 }

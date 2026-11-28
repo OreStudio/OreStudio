@@ -19,17 +19,15 @@
 #include "ores.synthetic.api/feeds/derived_ir_vol.hpp"
 #include <algorithm>
 #include <charconv>
+#include <cmath>
+#include <format>
 #include <tuple>
 
 namespace ores::synthetic::feed {
 
-namespace {
-
 namespace qm = ores::analytics::quant::math;
 
-/// A tenor's length in years, from the label the quote names: =10Y= is ten, =3M= a quarter and
-/// =1W= a week. Nothing for a label that is no tenor.
-std::optional<double> tenor_years(std::string_view tenor) {
+std::optional<double> derived_ir_tenor_years(std::string_view tenor) {
     if (tenor.size() < 2)
         return std::nullopt;
     double count = 0.0;
@@ -50,8 +48,6 @@ std::optional<double> tenor_years(std::string_view tenor) {
         default:
             return std::nullopt;
     }
-}
-
 }
 
 const qm::vol_derivation_kind& ir_vol_derivation() {
@@ -84,7 +80,7 @@ std::vector<std::string> derived_ir_expiry_ladder(std::span<const std::string> l
     std::vector<std::pair<double, std::string>> ladder;
     ladder.reserve(labels.size());
     for (const auto& label : labels)
-        if (const auto years = tenor_years(label))
+        if (const auto years = derived_ir_tenor_years(label))
             ladder.emplace_back(*years, label);
     // Two labels of one length, such as 12M and 1Y, are ordered by label, so the ladder does not
     // depend on the order of the labels it was read from.
@@ -115,7 +111,7 @@ std::optional<derived_ir_quote_id> parse_derived_ir_external_id(std::string_view
         if (fields[i].empty())
             return std::nullopt;
     }
-    if (!tenor_years(fields[1]) || !tenor_years(fields[2]) ||
+    if (!derived_ir_tenor_years(fields[1]) || !derived_ir_tenor_years(fields[2]) ||
         !derived_ir_strike_distance(fields[3]))
         return std::nullopt;
     return derived_ir_quote_id{.ccy = std::string(fields[0]),
@@ -134,6 +130,103 @@ std::string derived_ir_quote_uri(const derived_ir_quote_id& id) {
     return "oresmd://ir/" + id.ccy +
            "?type=quote&instrument=swaption&quote=" + std::string(derived_ir_field) +
            "&expiry=" + id.expiry + "&term=" + id.term + "&strike_level=" + id.strike;
+}
+
+std::expected<derived_ir_derivation, std::string> derive_ir_quotes(const derived_ir_input& input) {
+    if (input.expiries.empty())
+        return std::unexpected("the ladder is empty: a surface needs at least one expiry");
+    if (input.histories.empty())
+        return std::unexpected(std::format("the currency {} holds no term history", input.ccy));
+
+    // The ladder the batch measures: every expiry it can state, and the lengths they name.
+    std::vector<double> years;
+    std::vector<std::string> ladder;
+    for (const auto& label : derived_ir_expiry_ladder(input.expiries)) {
+        years.push_back(*derived_ir_tenor_years(label));
+        ladder.push_back(label);
+    }
+    if (ladder.empty())
+        return std::unexpected(
+            std::format("the currency {} names no expiry that is a tenor", input.ccy));
+
+    // The terms are the rows: a term with no history, or one whose label is not a tenor, is
+    // refused by name and left out of the run rather than guessed at.
+    std::vector<std::span<const qm::dated_level>> series;
+    std::vector<double> terms;
+    std::vector<std::string> labels;
+    derived_ir_derivation out{.method_id = derived_ir_method_id(),
+                              .method_version = ir_vol_derivation().version,
+                              .as_of = input.histories.front().levels.empty() ?
+                                           std::chrono::year_month_day{} :
+                                           input.histories.front().levels.back().date,
+                              .quotes = {},
+                              .refusals = {}};
+    for (const auto& history : input.histories) {
+        const auto length = derived_ir_tenor_years(history.term);
+        if (!length) {
+            out.refusals.push_back(
+                std::format("{}: the term {} is not a tenor", input.ccy, history.term));
+            continue;
+        }
+        if (history.levels.empty()) {
+            out.refusals.push_back(
+                std::format("{}: the term {} holds no history", input.ccy, history.term));
+            continue;
+        }
+        if (history.levels.back().date > out.as_of)
+            out.as_of = history.levels.back().date;
+        series.emplace_back(history.levels);
+        terms.push_back(*length);
+        labels.push_back(history.term);
+    }
+    if (series.empty())
+        return out;
+
+    const auto measured =
+        qm::measure_batch(series, years, qm::volatility_transform::difference, input.settings);
+    if (!measured)
+        return std::unexpected(measured.error());
+
+    const auto projection = qm::project_ir_vols(*measured, terms, input.model);
+    if (!projection)
+        return std::unexpected(projection.error());
+
+    for (std::size_t row = 0; row < series.size(); ++row) {
+        const std::size_t first = measured->offset_of(row);
+        for (std::size_t cell = 0; cell < ladder.size(); ++cell) {
+            const std::size_t at = first + cell;
+            if (measured->states[at] != qm::vol_cell_state::quoted) {
+                const auto stated =
+                    measured->reason_of[at] >= 0 ?
+                        measured
+                            ->reasons[measured->reason_offset_of(row) + measured->reason_of[at]] :
+                        std::string("no reason was stated");
+                out.refusals.push_back(
+                    std::format("{} {} {}: {}", input.ccy, labels[row], ladder[cell], stated));
+                continue;
+            }
+            const double atm = projection->atms[at];
+            const double slope = projection->smile_skewnesses[at];
+            const double root = atm * std::sqrt(years[cell]);
+            for (const auto& level : derived_ir_strike_levels) {
+                const double distance = *derived_ir_strike_distance(level);
+                // The smile is linear in the standardised strike, and the source states its
+                // strikes there rather than in money: a strike of the ladder is the money moved
+                // by the distance, over the ATM's own scale.
+                const double volatility = qm::smile_at(
+                    {.alpha = atm, .skewness = slope}, 0.0, distance * root, years[cell]);
+                out.quotes.push_back({.id = {.ccy = input.ccy,
+                                             .expiry = ladder[cell],
+                                             .term = labels[row],
+                                             .strike = std::string(level)},
+                                      .volatility = volatility,
+                                      .window = measured->window_returns[at],
+                                      .level = measured->levels[at],
+                                      .atm = atm});
+            }
+        }
+    }
+    return out;
 }
 
 }

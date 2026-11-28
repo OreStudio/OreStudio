@@ -72,6 +72,10 @@ refuse_refused(const ores::nats::service::request_refused_error& e);
 
 /**
  * @brief Refuse a reply that does not decode as the response it answers.
+ *
+ * A reply that arrived in a shape this build cannot read is a unit of the fleet
+ * older than the gateway, not a service that stayed silent, so the refusal names
+ * the service and says so. The decoder's own words go to the log.
  */
 [[noreturn]] ORES_HTTP_NATS_EXPORT void refuse_undecodable(std::string_view subject,
                                                            const std::string& detail);

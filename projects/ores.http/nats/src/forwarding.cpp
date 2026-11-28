@@ -86,6 +86,22 @@ std::vector<std::string> caller_permissions(const ores::http::domain::http_reque
     return granted;
 }
 
+/**
+ * @brief The sentence a reply that does not decode is refused with.
+ *
+ * The service is named from the subject it answers on, because the next step is
+ * to have that one service rebuilt. The decoder's own words stay in the log:
+ * they name a member of a protocol, which is the operator's business and not the
+ * browser's.
+ */
+std::string stale_service_sentence(std::string_view subject) {
+    const auto dot = subject.find('.');
+    const auto service = std::string(subject.substr(0, dot));
+    return "The " + service +
+           " service answered in a shape this gateway does not read, so its build is "
+           "probably older than the gateway's.";
+}
+
 }
 
 rr::refusal refusal_for(std::string_view code) {
@@ -104,7 +120,7 @@ void refuse_refused(const ores::nats::service::request_refused_error& e) {
 
 void refuse_undecodable(std::string_view subject, const std::string& detail) {
     ORES_LOG_SEV(lg(), error) << "Failed to decode the reply on " << subject << ": " << detail;
-    rr::refuse(http_status::bad_gateway, "internal", std::string(rr::unanswered));
+    rr::refuse(http_status::bad_gateway, "upstream-outdated", stale_service_sentence(subject));
 }
 
 void refuse_lapsed(const ores::nats::service::session_expired_error& e) {

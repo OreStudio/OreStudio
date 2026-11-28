@@ -8,12 +8,12 @@
 #+filetags: :a-notification-states-a-sentence-and-opens-its-screen:sprint_31:v0:
 #+owner: marco
 #+branch: feature/name-the-skew-when-a-reply-will-not-decode
-#+pr:
+#+pr: 5272
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
 #+updated: 2026-11-28
-#+environment:
+#+environment: solid_dirac
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:B00F87A3-BEA5-4654-A4DD-7AB1C3A5E8F6][A notification states a sentence, and opens the screen it is about]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,11 +26,11 @@ A caller reads that the service's build is older than the gateway's, not that th
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:B00F87A3-BEA5-4654-A4DD-7AB1C3A5E8F6][A notification states a sentence, and opens the screen it is about]] |
-| Now          | Not yet started.                       |
+| Now          | Implemented; the forwarding suite passes. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Raise the PR.                          |
 | Last touched | 2026-11-28                               |
 
 * Acceptance
@@ -41,9 +41,18 @@ A caller reads that the service's build is older than the gateway's, not that th
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The decode failure keeps its status: a gateway that received a reply it could
+not read is a bad gateway, and the person's request was refused rather than
+retried. What changes is the code and the sentence.
+
+- =refuse_undecodable= refuses with =upstream-outdated= and a sentence that names
+  the service, taken from the subject's first segment, and says its build is
+  probably older than the gateway's.
+- The decoder's own words stay in the log, where the operator reads them. The
+  browser is not told which protocol member was missing, because a person cannot
+  act on a member and the log can.
+- A service that never answered keeps =internal= and the sentence it had, so the
+  two failures are told apart by both code and words.
 
 * Measurements
 
@@ -57,7 +66,8 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Refusals the forwarding suite states | 9 test cases, 43 assertions, all passed | =compass test run -- -R '^ores\.http\.nats\.tests$'= | uncommitted, 2026-11-28 18:45 |
+| Live read through the rebuilt gateway | =HTTP 200=, 28 sets for =JPY-LIBOR-3M= | =curl -s -b "$J" ... /api/curves/published= | uncommitted, 2026-11-28 18:46 |
 
 * Notes
 
@@ -76,7 +86,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5272][#5272]] | [http] Name a reply that will not decode as an older service |
 
 * Review
 
@@ -85,3 +95,32 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+A reply the gateway cannot read is now refused as what it is:
+
+#+begin_example
+{"code":"upstream-outdated","message":"The marketdata service answered in a shape
+this gateway does not read, so its build is probably older than the gateway's."}
+#+end_example
+
+The status stays =502=: the gateway received an invalid reply from upstream, and
+the code now says which of the two upstream failures happened. A service that
+never answered still answers =internal= with =The service could not answer this
+request=, so a reader can tell *that service needs rebuilding* from *that service
+is not there* without opening the journal.
+
+The sentence names the service because the subject names it: =marketdata= from
+=marketdata.v1.ops.list_published_curves=, =scheduler= from
+=scheduler.v1.ops.list_policies=. That is the unit an operator rebuilds.
+
+The decoder's words are still the log's alone. The case that produced this task
+logged =Failed to decode the reply on marketdata.v1.ops.list_published_curves:
+Missing member: derivation=, which is exactly what an operator needs and exactly
+what a browser should not read.
+
+*What the change does not do.* A service refusal the gateway cannot name still
+answers =upstream-unavailable= with the old sentence. That is the mirror of this
+failure — a service that knows a refusal code the gateway does not is *newer*
+than the gateway — and it is the same class of skew told the other way round. It
+is left alone because its sentence would need the direction of the skew, which
+the refusal code alone does not state.

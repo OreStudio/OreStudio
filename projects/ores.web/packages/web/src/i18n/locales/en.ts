@@ -90,7 +90,6 @@ export const en: SourceCatalogue = {
             operations: 'Operations',
             reporting: 'Reporting',
             dataquality: 'Data quality',
-            secrets: 'Secrets',
             development: 'Development',
             api: 'API',
             parties: 'Parties',

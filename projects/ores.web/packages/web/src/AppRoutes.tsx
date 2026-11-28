@@ -22,7 +22,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router';
 import { CardScreen } from './shell/CardScreen.js';
-import { MOVED, PATHS, VAULT, takeCutPath } from './shell/paths.js';
+import { MOVED, PATHS, takeCutPath } from './shell/paths.js';
 import { useQuery } from '@tanstack/react-query';
 import { api } from './api/client.js';
 import { useTranslation } from './i18n/Provider.js';
@@ -1563,7 +1563,7 @@ export function AppRoutes({
                 )}
             />
             <Route
-                path={VAULT.consumers}
+                path={PATHS.secretsConsumers}
                 element={signedIn(
                     gate.version,
                     session,
@@ -1577,7 +1577,7 @@ export function AppRoutes({
                 )}
             />
             <Route
-                path={VAULT.list}
+                path={PATHS.secrets}
                 element={signedIn(
                     gate.version,
                     session,
@@ -1591,7 +1591,7 @@ export function AppRoutes({
                 )}
             />
             <Route
-                path={`${VAULT.list}/:name`}
+                path={`${PATHS.secrets}/:name`}
                 element={signedIn(
                     gate.version,
                     session,

@@ -151,15 +151,21 @@ Then the store is modelled, served, wired into the provider registry and proven 
   reads its verifiers from the server for the same reason: a copy taken before a
   rotation names a password the server has replaced.
 
-- *The vault's screens take an area of their own, and the reveal is a kind's own
-  action* (2026-11-28, the owner's sign-off on the journey). A secret is a
-  tenant's data rather than the installation's runtime, so *Secrets* is an area
-  and not a folder inside Operations. The value is masked until a person asks, the
-  ask needs =vault::secrets:read= and is recorded twice, and the record screen
-  standard has no shape for it yet: the journey marks the reveal and the consumer's
-  public key as a kind's own action, and the standard gains the shape when a second
-  kind needs one. The uses screen is a capture rather than an assumption, because
-  neither a rule nor an operation answers it. See
+- *The vault's screens are a card of Operations, drawn for the platform super
+  administrator, and the reveal is a kind's own action* (2026-11-28: the owner's
+  sign-off on the journey, revised by the owner on the screens). A secret is a
+  tenant's data rather than the installation's runtime, so the journey first made
+  *Secrets* an area of its own. The screens showed that an area with no page of
+  cards is a menu entry and nothing else, and the owner asked for a card: *Secrets*
+  is one card of Operations, and the read it asks for
+  (=vault::secrets:read=) is held by the platform super administrator and no
+  tenant role, so the card is drawn for that account and no other. The value is
+  masked until a person asks, the ask needs =vault::secrets:resolve= and is
+  recorded twice, and the record screen standard has no shape for it yet: the
+  journey marks the reveal and the consumer's public key as a kind's own action,
+  and the standard gains the shape when a second kind needs one. The uses screen
+  is a capture rather than an assumption, because neither a rule nor an operation
+  answers it. See
   [[id:B14B2A74-CA0D-4A83-9C0A-46CAB79F6E8B][Keep the installation's secrets]] and
   [[id:2E7B5F1C-9A84-4C36-8D02-6F1B3A5E7C90][the prototype's design note]].
 

@@ -200,16 +200,16 @@ for a person who holds the read of the deployment (see [[*The deployment read][T
 
 *** Secrets
 
-Secrets is its own area. It holds the values the installation keeps for its own
-use and the consumers that may receive them, and its one heavy act is a read: a
-value is masked until a person asks for it, the ask needs
-=vault::secrets:resolve=, and it is recorded twice. That is a question about the
-tenant's data, not about the process, which is why the area is not a folder
-inside Operations.
+Secrets is one card of Operations, and it is drawn for the platform super
+administrator alone. It holds the values the installation keeps for its own use
+and the consumers that may receive them, and its one heavy act is a read: a value
+is masked until a person asks for it, the ask needs =vault::secrets:resolve=, and
+it is recorded twice.
 
-The area has no page of cards. Like Requests, its list is where the menu arrives:
-the trail of the list is Home and Secrets, a secret's own record is the step below
-it, and the consumers are a screen the list's own button opens.
+The card leads to the list, which is the screen and not a page of cards. A
+secret's own record is the step below it, and the consumers are a screen the
+list's own button opens. Their trail is Home, Operations, Secrets, because that
+is where the card lives.
 
 It holds three screens today: Secrets, the list; a secret's own record, with its
 owner, its protecting key, when it was written and the ask for its value; and
@@ -220,8 +220,10 @@ door]]), and the uses screen has neither an operation nor a rule
 ([[id:AB30FE64-5790-4942-A1CB-30CB7AE17530][The vault's uses have no screen and
 no operation]]).
 
-Each screen is drawn for a person who holds =vault::secrets:read=. Add and Change
-are not drawn at all for a person without =vault::secrets:write=, Delete without
+The card asks for =vault::secrets:read=, which the platform super administrator
+holds and no tenant role does, so it is that account's screen and nobody else's.
+The screens themselves ask for the same read, and Add and Change are not drawn at
+all for a person without =vault::secrets:write=, Delete without
 =vault::secrets:delete=, and Reveal without =vault::secrets:resolve=: an action
 somebody may not take is not drawn, and never drawn disabled.
 

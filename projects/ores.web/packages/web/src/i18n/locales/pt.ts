@@ -89,7 +89,6 @@ const pt: SourceCatalogue = {
             operations: 'Operações',
             reporting: 'Relatórios',
             dataquality: 'Qualidade dos dados',
-            secrets: 'Segredos',
             development: 'Desenvolvimento',
             api: 'API',
             parties: 'Partes',

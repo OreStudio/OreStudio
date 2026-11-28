@@ -30,7 +30,7 @@ import { DEFAULT_PAGE_SIZE, Pager } from '../ui/Pager.js';
 import { Button, LinkButton, Notice, PageHeader, Tag } from '../ui/Primitives.js';
 import { RefreshQueries } from '../ui/RefreshButton.js';
 import { formatDateTime } from '../ui/Time.js';
-import { VAULT, secretPath } from '../shell/paths.js';
+import { PATHS, secretPath } from '../shell/paths.js';
 import { WriteSecretDialog } from './WriteSecretDialog.js';
 
 /**
@@ -55,12 +55,10 @@ export function SecretsPage(): ReactNode {
         queryFn: () => listSecrets(offset, DEFAULT_PAGE_SIZE),
     });
 
-    // The list is the area's own page, so its trail is Home and the area: the
-    // title states the screen, and a step that repeats the area says nothing.
-    const trail = <AreaTrail area="vault" />;
+    const trail = <AreaTrail area="operations" screen={t('vault.secrets.title')} />;
     const actions = (
         <div className="flex items-center gap-2">
-            <LinkButton to={VAULT.consumers} size="sm">
+            <LinkButton to={PATHS.secretsConsumers} size="sm">
                 {t('vault.consumers.title')}
             </LinkButton>
             {holds(PERMISSION.vaultSecretsWrite) && (

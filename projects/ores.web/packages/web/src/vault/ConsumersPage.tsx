@@ -23,6 +23,7 @@ import { useState, type ReactNode } from 'react';
 import { keyFingerprint, listConsumers, type VaultConsumer } from '../api/vault.js';
 import { useTranslation } from '../i18n/Provider.js';
 import { AreaTrail } from '../shell/AreaTrail.js';
+import { PATHS } from '../shell/paths.js';
 import { DEFAULT_PAGE_SIZE, Pager } from '../ui/Pager.js';
 import { Notice, PageHeader, Tag } from '../ui/Primitives.js';
 import { RefreshQueries } from '../ui/RefreshButton.js';
@@ -46,7 +47,13 @@ export function ConsumersPage(): ReactNode {
         queryFn: () => listConsumers(offset, DEFAULT_PAGE_SIZE),
     });
 
-    const trail = <AreaTrail area="vault" screen={t('vault.consumers.title')} />;
+    const trail = (
+        <AreaTrail
+            area="operations"
+            steps={[{ label: t('vault.secrets.title'), to: PATHS.secrets }]}
+            screen={t('vault.consumers.title')}
+        />
+    );
 
     if (consumers.isError) {
         return (

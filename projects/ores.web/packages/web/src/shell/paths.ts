@@ -93,23 +93,13 @@ export const PATHS = {
     dataQuality: '/data-quality',
     dataQualityCoverage: '/data-quality/coverage',
     dataQualityDatasets: '/data-quality/datasets',
-} as const;
-
-/**
- * The addresses of the vault's screens.
- *
- * The vault has no page of cards: like the requests queue, its list is where
- * the menu arrives, so its screens are not members of {@link PATHS}, which
- * names the screens of an area's page. The list is the area's own address.
- */
-export const VAULT = {
-    list: '/secrets',
-    consumers: '/secrets/consumers',
+    secrets: '/operations/secrets',
+    secretsConsumers: '/operations/secrets/consumers',
 } as const;
 
 /** The address of one secret's record page, under the list. */
 export function secretPath(name: string): string {
-    return `${VAULT.list}/${encodeURIComponent(name)}`;
+    return `${PATHS.secrets}/${encodeURIComponent(name)}`;
 }
 
 /** The address of one dataset's page, under the coverage area. */

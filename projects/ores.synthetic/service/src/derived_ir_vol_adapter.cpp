@@ -56,23 +56,18 @@ namespace {
 constexpr std::array<std::string_view, 12> expiry_labels{
     "1M", "3M", "6M", "1Y", "2Y", "3Y", "5Y", "7Y", "10Y", "15Y", "20Y", "30Y"};
 
-/// The calendar days one read of a series covers. A curve holds one point per pillar and a day,
-/// and 120 days of a ladder stay under the ceiling of one reply.
+/// The calendar days one window of a dense history covers. A curve holds one point per pillar and
+/// a day, and 120 days of a ladder stay under the ceiling of one reply.
 constexpr int chunk_days = 120;
+
+/// The calendar days one window of a sparse history covers: a decade, which is the longest window
+/// a reader may ask for, and more than a ladder's points fit in one reply.
+constexpr int block_days = 3'660;
 
 /// The calendar days the reads walk back: a day of returns a year, for the longest expiry the
 /// ladder states. A window asks for 252 returns a year, and a publisher fixes only on its own
 /// business days, so the calendar must be longer than the window it feeds.
 constexpr int horizon_days = 365 * 31;
-
-/**
- * @brief How many empty chunks in a row end the walk back through a series.
- *
- * A series whose vendor stopped publishing leaves a stretch with no points before the walk
- * reaches the horizon, and reading a year of empty windows for every series is time spent to
- * learn nothing.
- */
-constexpr int empty_chunks_to_stop = 3;
 
 /**
  * The mean reversion the projection runs at, in inverse years.
@@ -112,13 +107,7 @@ derived_ir_vol_adapter::derived_ir_vol_adapter(ores::nats::service::nats_client&
             make_readers(),
             {.model = qm::short_rate_model::hull_white, .mean_reversion = mean_reversion},
             {},
-            make_store()) {
-    std::vector<std::string> ladder;
-    ladder.reserve(expiry_labels.size());
-    for (const auto label : expiry_labels)
-        ladder.emplace_back(label);
-    feed_.set_universe({}, ladder);
-}
+            make_store()) {}
 
 derived_ir_vol_adapter::~derived_ir_vol_adapter() {
     stop();
@@ -194,50 +183,68 @@ bool derived_ir_vol_adapter::load_universe() {
 std::expected<std::vector<derived_ir_vol_adapter::read_point>, std::string>
 derived_ir_vol_adapter::read_series(const quote_series& series) {
     ores::marketdata::client::market_data_client client(svc_nats_);
-
-    // The walk starts at the newest point the series holds and not at today: a vendor that last
-    // published a year ago is still a history, and reading the calendar back from today would
-    // spend a year of windows to find nothing.
-    const auto newest = client.list_observations_page(series.series_id, 0, 1);
-    if (!newest)
-        return std::unexpected(newest.error());
-    if (newest->empty())
-        return std::vector<read_point>{};
-    auto cursor =
-        year_month_day{std::chrono::floor<std::chrono::days>(newest->front().observation_datetime)};
-
+    const auto started = clock::now();
     std::vector<read_point> points;
-    int empty_chunks = 0;
-    for (int back = 0; back < horizon_days; back += chunk_days) {
-        const auto end = year_month_day{std::chrono::sys_days{cursor} - std::chrono::days{back}};
-        const auto window = client.get_observation_window({.item = series.uri,
-                                                           .provider_code = series.provider_code,
-                                                           .party_id = series.party_id,
-                                                           .to = end,
-                                                           .days = chunk_days});
-        if (!window)
-            return std::unexpected(window.error());
-        std::size_t kept = 0;
-        for (std::size_t i = 0; i < window->coordinates.size(); ++i) {
-            const auto named = datum::oresmd_uri_codec::read(window->coordinates[i]);
+    std::size_t windows = 0;
+
+    const auto take = [&](const mm::get_observation_window_response& window) {
+        for (std::size_t i = 0; i < window.coordinates.size(); ++i) {
+            const auto named = datum::oresmd_uri_codec::read(window.coordinates[i]);
             if (!named)
                 continue;
             const auto* term = named->get<datum::field::term>();
             if (term == nullptr || term->text().empty())
                 continue;
-            const auto level = ores::platform::numeric::parse_double(window->values[i]);
+            const auto level = ores::platform::numeric::parse_double(window.values[i]);
             if (!level)
                 continue;
             points.push_back({.day = year_month_day{std::chrono::floor<std::chrono::days>(
-                                  window->observed_at[i])},
+                                  window.observed_at[i])},
                               .term = term->text(),
                               .level = *level});
-            ++kept;
         }
-        empty_chunks = kept == 0 ? empty_chunks + 1 : 0;
-        if (empty_chunks >= empty_chunks_to_stop)
-            break;
+    };
+    const auto read =
+        [&](year_month_day to,
+            int days) -> std::expected<mm::get_observation_window_response, std::string> {
+        ++windows;
+        return client.get_observation_window({.item = series.uri,
+                                              .provider_code = series.provider_code,
+                                              .party_id = series.party_id,
+                                              .to = to,
+                                              .days = days});
+    };
+
+    // The history is read a decade at a time, from today back to the horizon the longest expiry
+    // needs. A decade of one ladder's points fits in one reply; a decade of a dense history does
+    // not, and a reader that pages it in days answers that instead. A decade with no points is a
+    // decade the series does not reach, and the walk moves to the one before it.
+    const auto today =
+        year_month_day{std::chrono::floor<std::chrono::days>(std::chrono::system_clock::now())};
+    for (int back = 0; back < horizon_days; back += block_days) {
+        const auto to = year_month_day{std::chrono::sys_days{today} - std::chrono::days{back}};
+        const auto whole = read(to, block_days);
+        if (whole) {
+            take(*whole);
+            continue;
+        }
+        ORES_LOG_SEV(lg(), debug) << "The decade to " << to << " of '" << series.uri
+                                  << "' is read a window at a time: " << whole.error();
+        for (int day = 0; day < block_days; day += chunk_days) {
+            const auto end = year_month_day{std::chrono::sys_days{to} - std::chrono::days{day}};
+            const auto chunk = read(end, chunk_days);
+            if (!chunk)
+                return std::unexpected(chunk.error());
+            take(*chunk);
+        }
     }
+
+    const auto took = std::chrono::duration<double>(clock::now() - started).count();
+    ++series_read_;
+    points_read_ += points.size();
+    seconds_read_ += took;
+    ORES_LOG_SEV(lg(), debug) << "Read " << points.size() << " point(s) of '" << series.uri
+                              << "' in " << windows << " window(s) in " << took << "s";
     return points;
 }
 
@@ -400,15 +407,40 @@ void derived_ir_vol_adapter::refresh() {
         next_refresh_ = clock::now() + timing_.retry_interval;
         return;
     }
+    series_read_ = 0;
+    points_read_ = 0;
+    seconds_read_ = 0.0;
+    const auto started = clock::now();
     last_written_ = feed_.persist();
+    const auto took = std::chrono::duration<double>(clock::now() - started).count();
     for (const auto& failure : feed_.failures())
         ORES_LOG_SEV(lg(), debug) << "The derived interest rate source left out " << failure;
+    // A run states its outcome every time, and not only when it writes: a source that keeps
+    // nothing because no history reaches a window is the ordinary state of a fresh store, and a
+    // person reading the log has to be able to tell it from a source that is failing.
     if (last_written_ > 0)
         ORES_LOG_SEV(lg(), info) << "Kept " << last_written_
-                                 << " derived interest rate quote(s) of '" << source_name_ << "'";
+                                 << " derived interest rate quote(s) of '" << source_name_
+                                 << "' in " << took << "s, over " << feed_.days_already_held()
+                                 << " day(s) already held, leaving out " << feed_.failures().size()
+                                 << ": read " << series_read_ << " series, " << points_read_
+                                 << " point(s) in " << seconds_read_ << "s";
+    else if (feed_.days_already_held() > 0)
+        ORES_LOG_SEV(lg(), info) << "The derived interest rate source '" << source_name_
+                                 << "' kept nothing in " << took << "s: the day it states was "
+                                 << "already held for " << feed_.days_already_held()
+                                 << " currenc(ies)";
+    else if (feed_.failures().empty())
+        ORES_LOG_SEV(lg(), info) << "The derived interest rate source '" << source_name_
+                                 << "' had nothing to state in " << took << "s";
+    else
+        ORES_LOG_SEV(lg(), info) << "The derived interest rate source '" << source_name_
+                                 << "' kept nothing in " << took << "s, leaving out "
+                                 << feed_.failures().size()
+                                 << ", the first: " << feed_.failures().front();
     // A refresh that kept nothing may be a market with no new day, or a store that could not be
     // written. The first is the ordinary case, so the next attempt is a refresh away either way
-    // and the failures above say which it was.
+    // and the line above says which it was.
     next_refresh_ = clock::now() + timing_.refresh_interval;
 }
 

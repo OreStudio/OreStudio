@@ -47,6 +47,7 @@ void derived_ir_vol_feed::set_universe(std::vector<std::string> currencies,
 
 std::size_t derived_ir_vol_feed::persist() {
     failures_.clear();
+    days_held_ = 0;
     if (!store_) {
         failures_.push_back(
             std::format("{}: the source holds no store, so it keeps nothing", source_name_));
@@ -87,8 +88,10 @@ std::size_t derived_ir_vol_feed::persist() {
             failures_.push_back(std::format("{}: {}", ccy, held.error()));
             continue;
         }
-        if (*held >= run->quotes.size())
+        if (*held >= run->quotes.size()) {
+            ++days_held_;
             continue;
+        }
 
         std::vector<derived_ir_observation> observations;
         observations.reserve(run->quotes.size());

@@ -133,6 +133,10 @@ private:
     std::optional<std::string> system_party_;
     std::atomic<bool> stop_{false};
     std::size_t last_written_ = 0;
+    /// What the last refresh read, so its cost is in the log and not inferred from a clock.
+    std::size_t series_read_ = 0;
+    std::size_t points_read_ = 0;
+    double seconds_read_ = 0.0;
     std::chrono::steady_clock::time_point next_refresh_{};
     std::thread thread_;
 };

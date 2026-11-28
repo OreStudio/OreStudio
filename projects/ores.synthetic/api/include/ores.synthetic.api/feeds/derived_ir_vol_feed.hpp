@@ -126,6 +126,17 @@ public:
      */
     std::size_t persist();
 
+    /**
+     * @brief How many currencies the last run found the day already stated for.
+     *
+     * A run that writes nothing has two ordinary readings, and they are not the same: the day was
+     * already kept, which is the idempotency the source is built for, or the histories stated no
+     * cell, which failures() explains. Counting the first is what tells them apart.
+     */
+    [[nodiscard]] std::size_t days_already_held() const {
+        return days_held_;
+    }
+
     /// Why each currency or term left out of the last run was left out.
     [[nodiscard]] const std::vector<std::string>& failures() const {
         return failures_;
@@ -141,6 +152,7 @@ private:
     std::vector<std::string> currencies_;
     std::vector<std::string> expiries_;
     std::vector<std::string> failures_;
+    std::size_t days_held_ = 0;
 };
 
 }

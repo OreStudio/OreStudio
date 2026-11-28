@@ -395,10 +395,12 @@ TEST_CASE("the source keeps a currency's surface once, and a second run writes n
     // refused before a series is asked for, so the store is asked once.
     CHECK(store.series_asked == 1);
 
-    // The day is kept, so a second run over the same histories writes nothing.
+    // The day is kept, so a second run over the same histories writes nothing and says the day
+    // it states was already held, which is not the same answer as a run that had nothing to say.
     CHECK(feed.persist() == 0);
     CHECK(store.written.size() == 10);
     CHECK(feed.failures().size() == 1);
+    CHECK(feed.days_already_held() == 1);
 }
 
 TEST_CASE("a day a failed write left part done is finished by the next run",
@@ -438,6 +440,7 @@ TEST_CASE("a day a failed write left part done is finished by the next run",
     // Now the day holds the ten points the run states, and a third run writes nothing.
     CHECK(feed.persist() == 0);
     CHECK(store.written.size() == 16);
+    CHECK(feed.days_already_held() == 1);
 }
 
 TEST_CASE("a source with no store or no universe keeps nothing and says why",

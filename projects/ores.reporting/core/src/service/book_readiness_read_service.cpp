@@ -41,7 +41,8 @@ book_readiness_read_service::book_readiness_read_service(const ores::database::c
 
 std::vector<messaging::report_book_trade_readiness>
 book_readiness_read_service::read(const std::string& report_instance_id) {
-    ORES_LOG_SEV(lg(), ores::logging::debug) << "Reading the book readiness of run " << report_instance_id;
+    ORES_LOG_SEV(lg(), ores::logging::debug)
+        << "Reading the book readiness of run " << report_instance_id;
 
     const auto tenant_id = ctx_.tenant_id().to_string();
     std::vector<messaging::report_book_trade_readiness> books;
@@ -106,8 +107,8 @@ book_readiness_read_service::read(const std::string& report_instance_id) {
     for (const auto& row : lost) {
         if (row.size() < 4 || !row[0] || !row[1] || !row[2] || !row[3])
             continue;
-        const auto book = std::ranges::find(
-            books, *row[0], &messaging::report_book_trade_readiness::book_id);
+        const auto book =
+            std::ranges::find(books, *row[0], &messaging::report_book_trade_readiness::book_id);
         if (book == books.end())
             continue;
         if (book->unvalued.empty() || book->unvalued.back().trade_id != *row[1])

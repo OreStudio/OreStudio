@@ -48,20 +48,20 @@ namespace {
 using namespace ores::logging;
 using namespace ores::reporting::service;
 
-address_readiness an_answer_for(const std::string& uri) {
+address_readiness an_answer_read_for(const std::string& uri) {
     return address_readiness{.oresmd_uri = uri, .series_id = "series-" + uri, .gap_cause = ""};
 }
 
-address_readiness an_absent_series_for(const std::string& uri) {
+address_readiness an_absent_series_read_for(const std::string& uri) {
     return address_readiness{
         .oresmd_uri = uri, .series_id = std::nullopt, .gap_cause = "no_series"};
 }
 
-trade_requirement a_trade_needing(const std::string& trade_id, std::vector<std::string> uris) {
+trade_requirement a_trade_needing_read(const std::string& trade_id, std::vector<std::string> uris) {
     return trade_requirement{.trade_id = trade_id, .oresmd_uris = std::move(uris)};
 }
 
-booked_trade a_trade_in_book(const std::string& trade_id, const std::string& book_id) {
+booked_trade a_trade_in_book_read(const std::string& trade_id, const std::string& book_id) {
     return booked_trade{.book_id = book_id, .trade_id = trade_id};
 }
 
@@ -77,13 +77,13 @@ TEST_CASE("a_run_states_what_each_book_booked_valued_and_lost_with_the_cause",
     // Two books: the first loses a trade to an address the market does not hold,
     // the second values both of its trades.
     const auto readiness = decide_market_readiness(
-        {a_trade_in_book("trade-1", "book-a"),
-         a_trade_in_book("trade-2", "book-a"),
-         a_trade_in_book("trade-3", "book-b")},
-        {a_trade_needing("trade-1", {"EUR-ESTR-6M"}),
-         a_trade_needing("trade-2", {"USD-SOFR-3M"}),
-         a_trade_needing("trade-3", {"EUR-ESTR-6M"})},
-        {an_answer_for("EUR-ESTR-6M"), an_absent_series_for("USD-SOFR-3M")});
+        {a_trade_in_book_read("trade-1", "book-a"),
+         a_trade_in_book_read("trade-2", "book-a"),
+         a_trade_in_book_read("trade-3", "book-b")},
+        {a_trade_needing_read("trade-1", {"EUR-ESTR-6M"}),
+         a_trade_needing_read("trade-2", {"USD-SOFR-3M"}),
+         a_trade_needing_read("trade-3", {"EUR-ESTR-6M"})},
+        {an_answer_read_for("EUR-ESTR-6M"), an_absent_series_read_for("USD-SOFR-3M")});
     REQUIRE(readiness.excluded == 1);
 
     const auto instance_id = boost::uuids::random_generator()();

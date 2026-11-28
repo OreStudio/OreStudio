@@ -54,8 +54,8 @@ void book_readiness_handler::get_book_readiness(ores::nats::message msg) {
 
     // A run's readiness is the party's own record, so the read is gated by the
     // code the generated readiness reads are gated by.
-    if (!ores::service::messaging::has_permission(ctx,
-                                                  "reporting::report_trade_market_readinesses:read")) {
+    if (!ores::service::messaging::has_permission(
+            ctx, "reporting::report_trade_market_readinesses:read")) {
         error_reply(nats_, msg, ores::service::error_code::forbidden);
         return;
     }

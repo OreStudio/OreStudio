@@ -143,10 +143,9 @@ TEST_CASE("a_run_retried_keeps_one_readiness_record_and_not_two", "[market_readi
     auto gen = ores::testing::make_generation_context(h);
     const auto ctx = ores::reporting::tests::write_party_and_scope_context(h, gen);
 
-    const auto readiness =
-        decide_market_readiness({a_trade_in_book("trade-1", "book-a")},
-                                {a_trade_needing("trade-1", {"EUR-ESTR-6M"})},
-                                {an_answer_for("EUR-ESTR-6M")});
+    const auto readiness = decide_market_readiness({a_trade_in_book("trade-1", "book-a")},
+                                                   {a_trade_needing("trade-1", {"EUR-ESTR-6M"})},
+                                                   {an_answer_for("EUR-ESTR-6M")});
     const auto instance_id = boost::uuids::random_generator()();
     const readiness_subject subject{.party_id = *ctx.party_id(),
                                     .report_instance_id = instance_id,

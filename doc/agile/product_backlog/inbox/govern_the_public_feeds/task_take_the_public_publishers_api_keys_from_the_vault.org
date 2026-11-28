@@ -1,0 +1,88 @@
+:PROPERTIES:
+:ID: 47C0F018-EF59-4F19-9697-AC232EB128E9
+:END:
+#+title: Task: Take the public publishers' API keys from the vault
+#+description: A public publisher that needs a key is named by a credential_ref, and the only ref the official adapter can resolve is env:NAME, so a key that ORE must recover from a third party lives in the environment file. The session model already writes its example ref as vault:credentials/..., and nothing implements that form.
+#+type: task
+#+level: s1
+#+filetags: :govern_the_public_feeds:inbox:product_backlog:
+#+owner: marco
+#+branch: feature/log-the-database-recreation
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-28
+#+updated: 2026-11-28
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:7AB2C9A4-BFFF-4206-90A5-CA275EF8B1C2][Govern the public feeds]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A public publisher's credential_ref can name a secret in the vault, the official adapter resolves it as the marketdata service's own consumer, and the keys the public publishers need are provisioned by the deployment rather than kept in an environment file.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:7AB2C9A4-BFFF-4206-90A5-CA275EF8B1C2][Govern the public feeds]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-11-28                               |
+
+* Acceptance
+
+- resolve_secret accepts a vault:<secret name> ref and answers the value the vault seals to the marketdata service, naming the ref and never a value when it fails.
+- The refs the providers and sessions state point at vault secrets for the publishers that need a key, and a deployment run stores them.
+- A test proves the env form and the vault form, and that a missing key refuses with a sentence that names the ref.
+- The recipe states how a person places a publisher's key, and the env form remains for a publisher whose key no vault holds.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

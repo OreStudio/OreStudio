@@ -28,9 +28,9 @@ A person reading a report sees, per book, which trades were not valued and why, 
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:8C516DC6-F0BC-43F6-8DF4-4CE64DFCB9BF][Value only the trades the market can answer]] |
-| Now          | Reading the readiness rows and the trading read that answers a book's trades. |
+| Now          | The trading read answers per book, the readiness row states the book, and a run's losses read back per book. The phase facet and the excluded-trade case are next. |
 | Waiting on   | Nothing.                               |
-| Next         | The per-book answer on the trading read, then the book on the readiness row. |
+| Next         | The phase filter and the errors screen's phase facet, then the case that an excluded trade is never an engine error. |
 | Last touched | 2026-11-25                               |
 
 * Acceptance
@@ -68,6 +68,9 @@ A person reading a report sees, per book, which trades were not valued and why, 
 
 * Measurements
 
+Written as the work lands; the gate runs once the phase facet and the
+excluded-trade case are in, and the rows are filled then.
+
 Every number this task claims about a tree, with the command that produced it
 and the commit it was measured at. A number without both is not a measurement,
 because a clean-up record describes a tree and trunk moves under a branch: a
@@ -78,7 +81,8 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| The trading suite, with the per-book answer | 2048 assertions in 323 test cases | =ores.trading.core.tests= | =a495150bbc= |
+| The readiness decision and the per-book read | 83 assertions in 12 test cases | =ores.reporting.core.tests "[market_readiness]"= | =ed9d1775e7= |
 
 * Notes
 

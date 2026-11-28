@@ -57,6 +57,7 @@ export const PATHS = {
     marketDataFeeds: '/operations/market-data-feeds',
     housekeeping: '/operations/housekeeping',
     housekeepingTables: '/operations/housekeeping/tables',
+    housekeepingCapacity: '/operations/housekeeping/capacity',
     authorisationQueue: '/operations/authorisation-queue',
     synthetic: '/market-data/synthetic',
     publishedCurves: '/market-data/published-curves',
@@ -92,7 +93,14 @@ export const PATHS = {
     dataQuality: '/data-quality',
     dataQualityCoverage: '/data-quality/coverage',
     dataQualityDatasets: '/data-quality/datasets',
+    secrets: '/operations/secrets',
+    secretsConsumers: '/operations/secrets/consumers',
 } as const;
+
+/** The address of one secret's record page, under the list. */
+export function secretPath(name: string): string {
+    return `${PATHS.secrets}/${encodeURIComponent(name)}`;
+}
 
 /** The address of one dataset's page, under the coverage area. */
 export function datasetPath(code: string): string {

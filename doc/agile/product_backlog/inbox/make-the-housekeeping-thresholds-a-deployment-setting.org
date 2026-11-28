@@ -1,0 +1,48 @@
+:PROPERTIES:
+:ID: 2D6154C0-0937-440B-8C9E-AB511FC04878
+:END:
+#+title: Make the housekeeping thresholds a deployment's setting, not a constant
+#+description: The capacity card raises its status at a tenth of change either way, and the free-space share warns at twenty per cent and alarms at ten. Those three numbers are constants in the web package, so a deployment whose disk is large or whose data is quiet cannot tune them, and a change that is news on one installation is noise on another.
+#+type: capture
+#+level: cross
+#+filetags: :housekeeping:dashboard:settings:
+#+created: 2026-11-28
+#+updated: 2026-11-28
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+Three numbers decide when the home raises housekeeping, and all three are constants
+in the web package:
+
+| Number | Value | Where |
++--------+-------+-------|
+| A change worth raising | 10 per cent of the figure, either way for the database and downwards for the free space | =CHANGE_ALERT_SHARE= in =operations/capacity.ts= |
+| Free space is filling | 20 per cent of the partition | =FREE_SPACE_WARN_SHARE= |
+| Free space is nearly full | 10 per cent | =FREE_SPACE_ALARM_SHARE= |
+
+Make them the deployment's, with these values as the defaults.
+
+* Why
+
+The threshold is a judgement about a particular installation. A 4 TB disk loses a
+tenth of its space to a week of ordinary trading and the news is noise; a 40 GB
+disk that loses a tenth is a fortnight from full and the news is late. The same
+holds the other way: an installation whose data is quiet never reaches a tenth,
+and one that ingests a feed reaches it every night.
+
+The settings layer's own pattern is what a deployment states this through — the
+question is only which layer owns them, because a threshold is a policy about the
+installation rather than about a tenant.
+
+* References
+
+- The constants and their reasoning: =projects/ores.web/packages/web/src/operations/capacity.ts=.
+- The card that raises them: =CapacityPanel= in =projects/ores.web/packages/web/src/pages/SystemHome.tsx=.
+- The task that introduced them: [[id:C119BA06-C4B9-4EED-8C5F-571970F722B5][Show the disk over time, and alert on its rate]].
+
+* See also
+
+- [[id:A32E91B2-1BC6-4D93-8DB6-086A1C711CA7][Read the fastest-growing tables, not only the largest]] — the other number
+  the card raises that a deployment may want to tune.

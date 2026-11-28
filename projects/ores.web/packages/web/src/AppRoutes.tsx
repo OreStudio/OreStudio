@@ -69,6 +69,7 @@ import { GridPage } from './operations/GridPage.js';
 import { LogsPage } from './operations/LogsPage.js';
 import { HousekeepingPage } from './operations/HousekeepingPage.js';
 import { HousekeepingTablesPage } from './operations/HousekeepingTablesPage.js';
+import { HousekeepingCapacityPage } from './operations/HousekeepingCapacityPage.js';
 import { HousekeepingStorePage } from './operations/HousekeepingStorePage.js';
 import {
     AuthorisationQueuePage,
@@ -113,6 +114,9 @@ import { RefdataPage } from './refdata/RefdataPage.js';
 import { DqArea } from './dq/DqArea.js';
 import { CoveragePage } from './dq/CoveragePage.js';
 import { DatasetPage } from './dq/DatasetPage.js';
+import { SecretsPage } from './vault/SecretsPage.js';
+import { SecretPage } from './vault/SecretPage.js';
+import { ConsumersPage } from './vault/ConsumersPage.js';
 import { CurrenciesPage, CurrencyImportPage, CurrencyPage } from './refdata/currencies.js';
 import { BookTradePage } from './trading/BookTradePage.js';
 import { BlotterPage } from './trading/BlotterPage.js';
@@ -855,6 +859,18 @@ export function AppRoutes({
                 )}
             />
             <Route
+                path={PATHS.housekeepingCapacity}
+                element={signedIn(
+                    gate.version,
+                    session,
+                    shell,
+                    () => (
+                        <HousekeepingCapacityPage />
+                    ),
+                    'workspace',
+                )}
+            />
+            <Route
                 path={PATHS.housekeepingTables}
                 element={signedIn(
                     gate.version,
@@ -1542,6 +1558,48 @@ export function AppRoutes({
                     shell,
                     () => (
                         <DatasetPage />
+                    ),
+                    'workspace',
+                )}
+            />
+            <Route
+                path={PATHS.secretsConsumers}
+                element={signedIn(
+                    gate.version,
+                    session,
+                    shell,
+                    () => (
+                        <Requires needs={NEEDS.vaultSecrets} screen={t('vault.consumers.title')}>
+                            <ConsumersPage />
+                        </Requires>
+                    ),
+                    'workspace',
+                )}
+            />
+            <Route
+                path={PATHS.secrets}
+                element={signedIn(
+                    gate.version,
+                    session,
+                    shell,
+                    () => (
+                        <Requires needs={NEEDS.vaultSecrets} screen={t('vault.secrets.title')}>
+                            <SecretsPage />
+                        </Requires>
+                    ),
+                    'workspace',
+                )}
+            />
+            <Route
+                path={`${PATHS.secrets}/:name`}
+                element={signedIn(
+                    gate.version,
+                    session,
+                    shell,
+                    () => (
+                        <Requires needs={NEEDS.vaultSecrets} screen={t('vault.secrets.title')}>
+                            <SecretPage />
+                        </Requires>
                     ),
                     'workspace',
                 )}

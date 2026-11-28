@@ -1452,9 +1452,16 @@ const fr: SourceCatalogue = {
                     days: '{days} jours',
                     notMeasurable: 'Non déterminé',
                     lasts: 'L’espace libre dure',
-                    measuredOn: 'Mesuré sur',
                     note: 'La mesure signale un problème : {note}',
                     largest: 'Les plus grandes tables',
+                    partition: 'Partition',
+                    measuredOn: 'Mesuré sur {host}, {path}',
+                    change: '{share}% aujourd’hui',
+                    windowChange: '{share}% sur la fenêtre',
+                    growing: 'Croissance la plus forte : {table}, +{size}',
+                    overTime: 'Dans le temps',
+                    freeFalling: 'L’espace libre a chuté de {share}% en un jour',
+                    databaseMoved: 'La base a bougé de {share}% en un jour',
                     allTables: 'Toutes les tables, par taille',
                 },
                 queue: {
@@ -2066,6 +2073,36 @@ const fr: SourceCatalogue = {
                     'Un préfixe d’objets et un répertoire sur un hôte de calcul sont mesurés par le composant qui les écrit, et aucun ne rapporte encore de taille. Ces magasins apparaissent comme non mesurés.',
             },
         },
+        capacity: {
+            title: 'Capacité',
+            description:
+                'La taille de la base et l’espace libre de la partition qui la porte, sur une fenêtre, et la vitesse à laquelle chacun a bougé.',
+            rangeLabel: 'Fenêtre',
+            unknown: 'Non mesuré',
+            noSample: 'Rien n’a encore mesuré la capacité de l’installation.',
+            onePoint: 'Une seule mesure dans cette fenêtre. Une seconde trace une ligne.',
+            change: '{share}% sur la fenêtre',
+            days: '{days} jours',
+            notMeasurable: 'Non déterminé',
+            figures: {
+                database: 'Base de données',
+                free: 'Espace libre',
+                partition: 'Partition',
+                lasts: 'L’espace libre dure',
+            },
+            database: {
+                title: 'La base dans le temps',
+                lead: 'Sa propre taille, mesurée toutes les quinze minutes.',
+                caption: 'La taille de la base sur la fenêtre couverte par la lecture.',
+            },
+            free: {
+                title: 'L’espace libre dans le temps',
+                lead: 'Ce que la partition peut encore prendre, mesuré avec la taille.',
+                caption: 'L’espace libre sur la fenêtre couverte par la lecture.',
+            },
+            footnote:
+                'Mesuré sur {host}, à {path}. Chaque graphique indique sa propre échelle, car les deux chiffres sont d’ordres de grandeur différents.',
+        },
         tables: {
             title: 'Tables par taille',
             description:
@@ -2085,6 +2122,13 @@ const fr: SourceCatalogue = {
                 label: 'Parts',
                 caption:
                     'Les {count} plus grandes relations, et tout le reste d’une base de {size}.',
+            },
+            plot: {
+                title: 'Les {count} plus grandes dans le temps',
+                lead: 'Une ligne par relation, un point par jour, sur la fenêtre couverte par la lecture.',
+                caption: 'Les {count} plus grandes relations, un point par jour.',
+                gapNote:
+                    'Un vide est un jour sans mesure, jamais une table devenue vide. L’échantillonneur passe une fois par jour.',
             },
             list: {
                 title: 'Plus grandes relations',
@@ -9364,6 +9408,10 @@ const fr: SourceCatalogue = {
         cutKindsRead: 'voir les types de coupure qu’un rapport peut choisir',
         cutKindsWrite: 'modifier les types de coupure',
         cutKindsDelete: 'supprimer les types de coupure',
+        vaultSecretsRead: 'voir les secrets que l’installation conserve, et jamais leurs valeurs',
+        vaultSecretsWrite: 'ajouter un secret et changer sa valeur',
+        vaultSecretsResolve: 'demander au coffre la valeur d’un secret',
+        vaultSecretsDelete: 'supprimer un secret',
     },
 
     unavailable: {
@@ -9394,6 +9442,81 @@ const fr: SourceCatalogue = {
         advanced: 'Avancé',
         simpleHelp: 'Répondez à quelques questions simples. Le serveur règle le modèle.',
         advancedHelp: 'Réglez les paramètres propres au modèle.',
+    },
+    vault: {
+        secrets: {
+            title: 'Secrets',
+            lead: 'Les valeurs que cette installation conserve pour son propre usage.',
+            add: 'Ajouter',
+            sealed: "Chaque valeur est scellée. Cette liste montre ce que le coffre détient et jamais une valeur : une valeur ne quitte le coffre que par une demande qu'il enregistre.",
+            none: "L'installation ne détient encore aucun secret.",
+            name: 'Nom',
+            owner: 'Propriétaire',
+            description: 'Description',
+            keyVersion: 'Clé',
+            written: 'Écrit le',
+            showing: 'Secrets {first}-{last} sur {total}',
+        },
+        secret: {
+            lead: 'Une valeur que l’installation conserve, et la demande pour l’obtenir.',
+            about: 'Clé {key}, propriétaire {owner}, écrit le {written}.',
+            valueTitle: 'Valeur',
+            valueLead:
+                'Masquée jusqu’à ce que quelqu’un la demande. La demande exige la permission de résolution et elle est enregistrée.',
+            asking: 'Demande en cours...',
+            reveal: 'Révéler',
+            hide: 'Masquer',
+            revealed: 'révélée',
+            revealRecorded:
+                'Cette révélation a été enregistrée : le coffre a enregistré la résolution de la passerelle, et la passerelle vous a enregistré. Masquez la valeur lorsque vous avez terminé.',
+            noReveal:
+                'Vous ne détenez pas vault::secrets:resolve, donc la valeur ne peut pas être demandée ici.',
+            recordTitle: 'Fiche',
+            owner: 'Propriétaire',
+            keyVersion: 'Version de clé',
+            written: 'Écrit le',
+            change: 'Modifier',
+            delete: 'Supprimer',
+            deleted: 'Le secret {name} a été supprimé.',
+            deleteTitle: 'Supprimer le secret',
+            deleteLead:
+                'La valeur de {name} est détruite, et la trace d’utilisation de la suppression reste. Cette action est irréversible.',
+            deleteConfirm: 'Supprimer',
+        },
+        write: {
+            addTitle: 'Ajouter un secret',
+            changeTitle: 'Modifier le secret',
+            name: 'Nom',
+            nameHint: 'Le nom qu’un service demande, par exemple db.marketdata_service.password.',
+            owner: 'Propriétaire',
+            ownerHint:
+                'Le consommateur auquel le coffre scelle la valeur. Seul ce consommateur peut la redemander.',
+            noOwner:
+                'Le coffre n’a aucun consommateur activé, donc aucune valeur ne peut être scellée.',
+            value: 'Valeur',
+            valueHint:
+                'La valeur passe par la session et elle est scellée pour le coffre avant d’être transmise.',
+            save: 'Enregistrer',
+            written: '{name} enregistré.',
+            nameRequired: 'Un secret exige un nom.',
+            ownerRequired: 'Un secret exige un propriétaire.',
+            valueRequired: 'Un secret exige une valeur.',
+            sealed: 'Le coffre conserve la valeur scellée sous sa propre clé. Ni la liste ni la fiche ne la détiennent.',
+        },
+        consumers: {
+            title: 'Consommateurs',
+            lead: 'Les services auxquels le coffre peut sceller une valeur, et s’il le fera.',
+            none: 'Le coffre ne connaît encore aucun consommateur.',
+            name: 'Consommateur',
+            key: 'Clé',
+            description: 'Description',
+            state: 'État',
+            enabled: 'activé',
+            disabled: 'désactivé',
+            showing: 'Consommateurs {first}-{last} sur {total}',
+            noRegister:
+                'Le coffre enregistre un consommateur lorsque la charge de travail le demande, avec la clé qu’elle détient. Aucun écran n’en enregistre un pour autrui.',
+        },
     },
     common: {
         yes: 'Oui',

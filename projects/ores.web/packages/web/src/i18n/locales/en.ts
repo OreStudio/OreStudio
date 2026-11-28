@@ -1433,9 +1433,16 @@ export const en: SourceCatalogue = {
                     days: '{days} days',
                     notMeasurable: 'Not stated',
                     lasts: 'Free space lasts',
-                    measuredOn: 'Measured on',
+                    partition: 'Partition',
+                    measuredOn: 'Measured on {host}, {path}',
                     note: 'The measurement states a problem: {note}',
                     largest: 'Largest tables',
+                    change: '{share}% today',
+                    windowChange: '{share}% over the window',
+                    growing: 'Fastest growth: {table}, +{size}',
+                    overTime: 'Over time',
+                    freeFalling: 'The free space fell {share}% in a day',
+                    databaseMoved: 'The database moved {share}% in a day',
                     allTables: 'All tables, by size',
                 },
                 queue: {
@@ -2044,6 +2051,36 @@ export const en: SourceCatalogue = {
                     'An object prefix and a folder on a compute host are measured by the component that writes them, and neither reports a size yet. Those stores read as not measured.',
             },
         },
+        capacity: {
+            title: 'Capacity',
+            description:
+                "The database's size and the free space of the partition it sits on, over a window, and how fast each moved.",
+            rangeLabel: 'Window',
+            unknown: 'Not measured',
+            noSample: "Nothing has measured the installation's capacity yet.",
+            onePoint: 'One measurement in this window. A second one draws a line.',
+            change: '{share}% over the window',
+            days: '{days} days',
+            notMeasurable: 'Not stated',
+            figures: {
+                database: 'Database',
+                free: 'Free space',
+                partition: 'Partition',
+                lasts: 'Free space lasts',
+            },
+            database: {
+                title: 'The database over time',
+                lead: 'Its own size, measured every fifteen minutes.',
+                caption: "The database's size over the window the read covered.",
+            },
+            free: {
+                title: 'The free space over time',
+                lead: 'What the partition may still take, measured with the size.',
+                caption: 'The free space over the window the read covered.',
+            },
+            footnote:
+                'Measured on {host}, at {path}. Each chart states its own scale, because the two figures are orders of magnitude apart.',
+        },
         tables: {
             title: 'Tables by size',
             description:
@@ -2062,6 +2099,13 @@ export const en: SourceCatalogue = {
                 lead: 'Each slice is a relation the read measured; the last is everything the database holds that the head does not name.',
                 label: 'Slices',
                 caption: 'The {count} largest relations, and everything else in a {size} database.',
+            },
+            plot: {
+                title: 'The largest {count} over time',
+                lead: 'One line per relation, one point a day, drawn over the window the read covered.',
+                caption: 'The {count} largest relations, one point a day.',
+                gapNote:
+                    'A gap is a day with no measurement, and never a table that became empty. The sampler runs once a day.',
             },
             list: {
                 title: 'Largest relations',
@@ -9226,6 +9270,10 @@ export const en: SourceCatalogue = {
         cutKindsRead: 'see the kinds of cut a report may select',
         cutKindsWrite: 'change the kinds of cut',
         cutKindsDelete: 'remove kinds of cut',
+        vaultSecretsRead: 'see the secrets the installation keeps, and never their values',
+        vaultSecretsWrite: 'add a secret and change its value',
+        vaultSecretsResolve: 'ask the vault for a secret’s value',
+        vaultSecretsDelete: 'remove a secret',
     },
 
     unavailable: {
@@ -9256,6 +9304,80 @@ export const en: SourceCatalogue = {
         advanced: 'Advanced',
         simpleHelp: 'Answer a few plain questions. The server sets the model for you.',
         advancedHelp: "Set the model's own parameters.",
+    },
+    vault: {
+        secrets: {
+            title: 'Secrets',
+            lead: 'The values this installation keeps for its own use.',
+            add: 'Add',
+            sealed: 'Every value is sealed. This list shows what the vault holds and never a value: a value leaves the vault only through an ask it records.',
+            none: 'The installation holds no secret yet.',
+            name: 'Name',
+            owner: 'Owner',
+            description: 'Description',
+            keyVersion: 'Key',
+            written: 'Written',
+            showing: 'Secrets {first}-{last} of {total}',
+        },
+        secret: {
+            lead: 'One value the installation keeps, and the ask for it.',
+            about: 'Key {key}, owned by {owner}, written {written}.',
+            valueTitle: 'Value',
+            valueLead:
+                'Masked until somebody asks for it. The ask needs the resolve permission and is recorded.',
+            asking: 'Asking...',
+            reveal: 'Reveal',
+            hide: 'Hide',
+            revealed: 'revealed',
+            revealRecorded:
+                "This reveal was recorded: the vault recorded the gateway's resolve, and the gateway recorded you. Hide the value when you have finished with it.",
+            noReveal:
+                'You do not hold vault::secrets:resolve, so the value cannot be asked for here.',
+            recordTitle: 'Record',
+            owner: 'Owner',
+            keyVersion: 'Key version',
+            written: 'Written',
+            change: 'Change',
+            delete: 'Delete',
+            deleted: 'The secret {name} was deleted.',
+            deleteTitle: 'Delete the secret',
+            deleteLead:
+                'The value of {name} is destroyed, and the use record of the delete stays. This cannot be undone.',
+            deleteConfirm: 'Delete',
+        },
+        write: {
+            addTitle: 'Add a secret',
+            changeTitle: 'Change the secret',
+            name: 'Name',
+            nameHint: 'The name a service asks for, such as db.marketdata_service.password.',
+            owner: 'Owner',
+            ownerHint:
+                'The consumer the vault seals the value to. Only that consumer may ask for it back.',
+            noOwner: 'The vault has no enabled consumer, so there is no owner to seal a value to.',
+            value: 'Value',
+            valueHint:
+                'The value travels over the session and is sealed to the vault before it is forwarded.',
+            save: 'Save',
+            written: 'Stored {name}.',
+            nameRequired: 'A secret needs a name.',
+            ownerRequired: 'A secret needs an owner.',
+            valueRequired: 'A secret needs a value.',
+            sealed: 'The vault stores the value sealed to its own key. Neither the list nor the record holds it.',
+        },
+        consumers: {
+            title: 'Consumers',
+            lead: 'The services the vault may seal a value to, and whether it will.',
+            none: 'The vault knows no consumer yet.',
+            name: 'Consumer',
+            key: 'Key',
+            description: 'Description',
+            state: 'State',
+            enabled: 'enabled',
+            disabled: 'disabled',
+            showing: 'Consumers {first}-{last} of {total}',
+            noRegister:
+                'The vault registers a consumer when the workload asks, with the key it holds. No screen registers one for somebody else.',
+        },
     },
     common: {
         yes: 'Yes',

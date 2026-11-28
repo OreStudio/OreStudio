@@ -118,9 +118,11 @@ public:
      *
      * @param limit How many of the largest relations to answer.
      * @param range =24h=, =7d= or =30d=; anything else answers the week.
+     * @param series How many of the head also answer with their series, which is
+     * what a screen draws as lines.
      */
-    [[nodiscard]] largest_relation_page read_largest_relations(std::uint32_t limit,
-                                                               const std::string& range);
+    [[nodiscard]] largest_relation_page
+    read_largest_relations(std::uint32_t limit, const std::string& range, std::uint32_t series);
 
     /**
      * @brief The installation's size and free space over a range, oldest first.

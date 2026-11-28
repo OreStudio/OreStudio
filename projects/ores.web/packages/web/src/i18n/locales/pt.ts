@@ -1444,9 +1444,16 @@ const pt: SourceCatalogue = {
                     days: '{days} dias',
                     notMeasurable: 'Não determinado',
                     lasts: 'O espaço livre dura',
-                    measuredOn: 'Medido em',
                     note: 'A medição indica um problema: {note}',
                     largest: 'As maiores tabelas',
+                    partition: 'Partição',
+                    measuredOn: 'Medido em {host}, {path}',
+                    change: '{share}% hoje',
+                    windowChange: '{share}% na janela',
+                    growing: 'Maior crescimento: {table}, +{size}',
+                    overTime: 'Ao longo do tempo',
+                    freeFalling: 'O espaço livre caiu {share}% num dia',
+                    databaseMoved: 'A base moveu-se {share}% num dia',
                     allTables: 'Todas as tabelas, por tamanho',
                 },
                 queue: {
@@ -2057,6 +2064,36 @@ const pt: SourceCatalogue = {
                     'Um prefixo de objetos e uma pasta num anfitrião de cálculo são medidos pelo componente que os escreve, e nenhum reporta ainda um tamanho. Esses armazéns aparecem como não medidos.',
             },
         },
+        capacity: {
+            title: 'Capacidade',
+            description:
+                'O tamanho da base e o espaço livre da partição que a suporta, ao longo de uma janela, e a velocidade com que cada um se moveu.',
+            rangeLabel: 'Janela',
+            unknown: 'Não medido',
+            noSample: 'Nada mediu ainda a capacidade da instalação.',
+            onePoint: 'Uma só medição nesta janela. Uma segunda desenha uma linha.',
+            change: '{share}% na janela',
+            days: '{days} dias',
+            notMeasurable: 'Não determinado',
+            figures: {
+                database: 'Base de dados',
+                free: 'Espaço livre',
+                partition: 'Partição',
+                lasts: 'O espaço livre dura',
+            },
+            database: {
+                title: 'A base ao longo do tempo',
+                lead: 'O seu próprio tamanho, medido a cada quinze minutos.',
+                caption: 'O tamanho da base na janela que a leitura cobriu.',
+            },
+            free: {
+                title: 'O espaço livre ao longo do tempo',
+                lead: 'O que a partição ainda pode receber, medido com o tamanho.',
+                caption: 'O espaço livre na janela que a leitura cobriu.',
+            },
+            footnote:
+                'Medido em {host}, em {path}. Cada gráfico indica a sua própria escala, porque as duas grandezas têm ordens diferentes.',
+        },
         tables: {
             title: 'Tabelas por tamanho',
             description:
@@ -2075,6 +2112,13 @@ const pt: SourceCatalogue = {
                 lead: 'Cada fatia é uma relação que a leitura mediu; a última é tudo o que a base contém e que a cabeça não nomeia.',
                 label: 'Fatias',
                 caption: 'As {count} maiores relações, e todo o resto de uma base de {size}.',
+            },
+            plot: {
+                title: 'As {count} maiores ao longo do tempo',
+                lead: 'Uma linha por relação, um ponto por dia, na janela que a leitura cobriu.',
+                caption: 'As {count} maiores relações, um ponto por dia.',
+                gapNote:
+                    'Um intervalo é um dia sem medição, nunca uma tabela que ficou vazia. O amostrador corre uma vez por dia.',
             },
             list: {
                 title: 'Maiores relações',
@@ -9290,6 +9334,10 @@ const pt: SourceCatalogue = {
         cutKindsRead: 'ver os tipos de corte que um relatório pode escolher',
         cutKindsWrite: 'alterar os tipos de corte',
         cutKindsDelete: 'remover tipos de corte',
+        vaultSecretsRead: 'ver os segredos que a instalação guarda, e nunca os seus valores',
+        vaultSecretsWrite: 'adicionar um segredo e alterar o seu valor',
+        vaultSecretsResolve: 'pedir ao cofre o valor de um segredo',
+        vaultSecretsDelete: 'eliminar um segredo',
     },
 
     unavailable: {
@@ -9320,6 +9368,80 @@ const pt: SourceCatalogue = {
         advanced: 'Avançado',
         simpleHelp: 'Responda a algumas perguntas simples. O servidor ajusta o modelo.',
         advancedHelp: 'Ajuste os parâmetros do próprio modelo.',
+    },
+    vault: {
+        secrets: {
+            title: 'Segredos',
+            lead: 'Os valores que esta instalação guarda para seu próprio uso.',
+            add: 'Adicionar',
+            sealed: 'Cada valor é selado. Esta lista mostra o que o cofre detém e nunca um valor: um valor só sai do cofre por um pedido que ele registra.',
+            none: 'A instalação ainda não detém nenhum segredo.',
+            name: 'Nome',
+            owner: 'Proprietário',
+            description: 'Descrição',
+            keyVersion: 'Chave',
+            written: 'Escrito em',
+            showing: 'Segredos {first}-{last} de {total}',
+        },
+        secret: {
+            lead: 'Um valor que a instalação guarda, e o pedido para o obter.',
+            about: 'Chave {key}, proprietário {owner}, escrito em {written}.',
+            valueTitle: 'Valor',
+            valueLead:
+                'Mascarado até que alguém o peça. O pedido exige a permissão de resolução e é registrado.',
+            asking: 'A pedir...',
+            reveal: 'Revelar',
+            hide: 'Ocultar',
+            revealed: 'revelado',
+            revealRecorded:
+                'Esta revelação foi registrada: o cofre registrou a resolução do gateway, e o gateway registrou você. Oculte o valor quando terminar.',
+            noReveal:
+                'Você não detém vault::secrets:resolve, portanto o valor não pode ser pedido aqui.',
+            recordTitle: 'Registo',
+            owner: 'Proprietário',
+            keyVersion: 'Versão da chave',
+            written: 'Escrito em',
+            change: 'Alterar',
+            delete: 'Eliminar',
+            deleted: 'O segredo {name} foi eliminado.',
+            deleteTitle: 'Eliminar o segredo',
+            deleteLead:
+                'O valor de {name} é destruído, e o registo de utilização da eliminação permanece. Isto não pode ser desfeito.',
+            deleteConfirm: 'Eliminar',
+        },
+        write: {
+            addTitle: 'Adicionar um segredo',
+            changeTitle: 'Alterar o segredo',
+            name: 'Nome',
+            nameHint: 'O nome que um serviço pede, como db.marketdata_service.password.',
+            owner: 'Proprietário',
+            ownerHint:
+                'O consumidor a quem o cofre sela o valor. Só esse consumidor o pode pedir de volta.',
+            noOwner: 'O cofre não tem consumidor ativo, portanto não há proprietário a quem selar.',
+            value: 'Valor',
+            valueHint:
+                'O valor viaja pela sessão e é selado para o cofre antes de ser encaminhado.',
+            save: 'Guardar',
+            written: '{name} guardado.',
+            nameRequired: 'Um segredo exige um nome.',
+            ownerRequired: 'Um segredo exige um proprietário.',
+            valueRequired: 'Um segredo exige um valor.',
+            sealed: 'O cofre guarda o valor selado com a sua própria chave. Nem a lista nem o registo o detêm.',
+        },
+        consumers: {
+            title: 'Consumidores',
+            lead: 'Os serviços a quem o cofre pode selar um valor, e se o fará.',
+            none: 'O cofre ainda não conhece nenhum consumidor.',
+            name: 'Consumidor',
+            key: 'Chave',
+            description: 'Descrição',
+            state: 'Estado',
+            enabled: 'ativo',
+            disabled: 'inativo',
+            showing: 'Consumidores {first}-{last} de {total}',
+            noRegister:
+                'O cofre registra um consumidor quando a carga de trabalho o pede, com a chave que detém. Nenhum ecrã registra um por outra pessoa.',
+        },
     },
     common: {
         yes: 'Sim',

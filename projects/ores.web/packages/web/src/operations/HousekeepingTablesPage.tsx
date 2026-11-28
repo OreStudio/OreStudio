@@ -54,10 +54,14 @@ import {
     TOP_SLICES,
     growthOf,
     pieSlices,
+    plotAxis,
+    plotSamples,
+    plotSeries,
     relationShare,
     type TableRowCount,
     type TopSliceCount,
 } from './tables.js';
+import { SeriesChart } from '../ui/SeriesChart.js';
 
 /** The rows the read asks for: enough for the longest table the screen shows. */
 const READ_LIMIT = 200;
@@ -128,6 +132,10 @@ export function HousekeepingTablesPage(): ReactNode {
     const rows = view.rows;
     const slices = pieSlices(rows, view.database_bytes, top, t('operations.tables.rest'));
     const named = rows.filter((row) => row.store_code !== null).length;
+    const axis =
+        view.from_at === null || view.to_at === null ? null : plotAxis(view.from_at, view.to_at);
+    const lines = axis === null ? [] : plotSeries(rows, axis, top);
+    const samples = axis === null ? [] : plotSamples(lines, axis.count);
 
     return (
         <ScreenFrame
@@ -188,6 +196,28 @@ export function HousekeepingTablesPage(): ReactNode {
                     })}
                 />
             </section>
+
+            {axis !== null && lines.length > 0 && (
+                <section className="card space-y-3 p-4">
+                    <header className="space-y-1">
+                        <h2 className="text-sm font-medium">
+                            {t('operations.tables.plot.title', { count: String(top) })}
+                        </h2>
+                        <p className="text-xs text-ink-faint">{t('operations.tables.plot.lead')}</p>
+                    </header>
+                    <SeriesChart
+                        kind="lines"
+                        axis={axis}
+                        samples={samples}
+                        series={lines}
+                        format={formatSize}
+                        caption={t('operations.tables.plot.caption', {
+                            count: String(lines.length),
+                        })}
+                    />
+                    <p className="text-xs text-ink-faint">{t('operations.tables.plot.gapNote')}</p>
+                </section>
+            )}
 
             <section className="card space-y-3 p-4">
                 <header className="flex flex-wrap items-baseline justify-between gap-3">

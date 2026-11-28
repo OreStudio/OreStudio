@@ -8,7 +8,7 @@
 #+filetags: :derive_volatility_from_a_history:inbox:product_backlog:
 #+owner: marco
 #+branch: feature/emit-the-derived-interest-rate-quotes
-#+pr:
+#+pr: 5275
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
@@ -185,7 +185,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5275][#5275]] | [synthetic] Emit the derived interest rate quotes |
 
 * Review
 

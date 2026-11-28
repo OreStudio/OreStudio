@@ -555,7 +555,6 @@ when its type sheds fields; remove it when the type is at or under fifteen.
 | projects/ores.dq/core/include/ores.dq.core/repository/badge_definition_entity.hpp | badge_definition_entity | 16 |
 | projects/ores.dq/core/include/ores.dq.core/repository/change_reason_entity.hpp | change_reason_entity | 16 |
 | projects/ores.http/refdata/include/ores.http/routes/refdata/convention_terms.hpp | term_view | 16 |
-| projects/ores.iam/core/include/ores.iam.core/messaging/tenant_provisioning_handler.hpp | provision_step_result | 16 |
 | projects/ores.iam/core/include/ores.iam.core/repository/tenant_entity.hpp | tenant_entity | 16 |
 | projects/ores.inbox/core/include/ores.inbox.core/repository/approval_decision_entity.hpp | approval_decision_entity | 16 |
 | projects/ores.inbox/core/include/ores.inbox.core/repository/approval_policy_entity.hpp | approval_policy_entity | 16 |

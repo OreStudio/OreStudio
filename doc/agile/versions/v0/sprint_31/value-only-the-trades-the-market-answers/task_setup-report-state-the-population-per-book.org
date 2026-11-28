@@ -79,8 +79,8 @@ and the progress answer does not carry the answer at all.
    =trades_written= and =trades_already_present= and gains =books=, a
    =book_population= per book: the book's id and name, its three counts, and its
    =type_outcome= list. The three totals go because the books already state them
-   and two statements of one fact drift; the step also drops from 16 members to
-   14, so a type that sits at the ceiling moves away from it instead of crossing
+   and two statements of one fact drift; the step also drops from six members to
+   four, so a type that sits at the ceiling moves away from it instead of crossing
    it. The nested shape follows =party_report_schedule=, the step result's own
    precedent for "one row per thing the step acted on".
 2. The answer travels. =workflow_step_summary= gains =result_json=, and the
@@ -118,10 +118,11 @@ and the progress answer does not carry the answer at all.
    nothing.
 6. Gates: the synthetic and iam suites, the workflow suite for the progress read,
    the web typecheck/format/tests, and the wide-types check on the touched types.
-   *Done*: the suites pass on a fresh database, the web typechecks and its
-   tests pass, and the full =compass check= gate ran on the commit — 14 of its
-   18 checks green. The four that failed are the ones that need a running
-   fleet, and the fleet went down while the gate was running; see the Notes.
+   *Done in three rounds.* The suites and the web passed first, and the full
+   gate then failed on the four checks that need a running fleet, because the
+   fleet could not start: the vault provisioner wrote nothing, so no role had a
+   password. Fixing that — three defects in =vault_provision.py=, recorded in the
+   Notes — is what let the gate run whole.
 
 * Measurements
 
@@ -130,8 +131,8 @@ and the progress answer does not carry the answer at all.
 | Per-book outcomes the planner already computes | 1 =book_outcomes= field on =trade_population_plan= | =grep -c book_outcomes= on the plan header | =be2dc05c56= |
 | Step answers the progress read drops | 1 field, =result_json=, stored in =workflow_step.response_json= | =grep= over =workflow_protocol.hpp= and =workflow_step_protocol.hpp= | =be2dc05c56= |
 | Members of the synthetic step result | 6 before, 4 after: the three totals out, the =books= vector in | =sed= over the struct and count the member lines | =be2dc05c56= |
-| Members of the IAM step result | 16 before, 13 after: three totals deleted, none added | =sed= over the struct and count the member lines | =be2dc05c56= |
-| Members of =workflow_step_summary= | 16 before, 17 after: =result_json= added | =sed= over the struct and count the member lines | =be2dc05c56= |
+| Members of the IAM step result | 16 before, 13 after: three totals deleted, none added; its ceiling row came off | =sed= over the struct and count the member lines | =be2dc05c56= |
+| Members of =workflow_step_summary= | 14 before, 15 after: =result_json= added | =sed= over the struct and count the member lines | =be2dc05c56= |
 | New C++ test cases | 3, in =provisioning_step_result_tests.cpp= | =compass test run -- -R ores.synthetic.service.tests -V= | =d972930cf8= |
 | New web test cases | 7 in =SetupReport.test.tsx=: 5 for the parse, 2 for the drawn section | =npm test --workspace @ores/web -- SetupReport= | =d972930cf8= |
 
@@ -168,14 +169,11 @@ service accounts need re-provisioning, which =compass db reset-system= does.
 
 ** What was verified regardless
 
-=build=, =db=, the whole =ctest= suite, =web= (typecheck, format and 2750+
-tests), =format=, =codegen-tests=, =compass-ng= (lint, unity collisions, cmake
-sources, component drift, drift sweep), =no-committed-credentials=, =audience=
-and =boost-deps= all pass on the commit. The four checks that could not run —
-=ticks-smoke=, =step-consumers=, =subject-coverage= and =answer-shapes= — need
-the fleet; =subject-coverage='s 40-odd failures name every workflow subject as
-unserved because the workflow service is one of the eight that will not start,
-not because a subject lost its responder.
+Every check the change classifies into passes on the commit, including the four
+that need a running fleet: =ticks-smoke=, =step-consumers=, =answer-shapes= and
+=subject-coverage=. They passed only after the provisioner was fixed, and the
+first round's failures named every workflow subject as unserved because the
+workflow service was one of the eight that could not start.
 
 * Test Scenarios
 

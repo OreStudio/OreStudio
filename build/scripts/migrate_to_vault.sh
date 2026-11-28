@@ -25,16 +25,18 @@
 #
 # The new world: .env carries none. `compass db recreate` creates each service
 # role with no password, `compass vault provision` invents one per service and
-# writes it to three places at once — the database role, the IAM credential that
-# signs the service in, and the vault — and each service reads it from the vault
-# at start.
+# writes it to three places at once -- the database role, the IAM credential
+# that signs the service in, and the vault -- and each service reads it from the
+# vault at start.
 #
-# Why this script exists: the two halves of that act are one command's, and when
-# the vault half fails the roles and the vault disagree, which reads as a
-# service or a pooler fault. This script runs both halves and verifies them.
+# This script is the order, and nothing else. The writing is the provisioner's,
+# because the three places must move in one act: a script that wrote them
+# itself would be a second statement of the rule, and the first time the two
+# disagreed the roles would hold one password and the vault another.
 #
-# Idempotent: safe to run again, and the only loss is the tenant's data, because
-# it recreates the database.
+# Re-running it recreates the database, so it loses the tenant's data. That is
+# the price of the roles being recreated without passwords, and it is said here
+# rather than discovered later.
 #
 set -euo pipefail
 
@@ -56,50 +58,24 @@ vault_bin="${root}/build/output/${preset}/publish/bin/ores.vault.service"
 echo "=== Migrating this environment to the vault ==="
 legacy=$(grep -cE '^ORES_[A-Z0-9_]+_DB_PASSWORD=' .env || true)
 if [ "${legacy}" -gt 0 ]; then
-    echo "  found  ${legacy} database password(s) in .env"
-    echo "  these are the old world's. The vault owns them from here, and this"
-    echo "  script invents a new value per service rather than carrying them over:"
-    echo "  a value written before a recreate is a value the role may not hold."
+    echo "  found  ${legacy} database password(s) in .env: the old world's. The vault"
+    echo "         owns them from here, and the provisioner invents a new value per"
+    echo "         service rather than carrying them over, because a value written"
+    echo "         before a recreate is a value the role may not hold."
 fi
 [ -x "${vault_bin}" ] || die "no vault binary at ${vault_bin}: run ./compass.sh build"
 [ -f "${keys}/vault.kek.version" ] || die "no vault key material in ${keys}"
 
-echo "--- 1/6 stopping the fleet"
-compass services stop >/dev/null 2>&1 || true
-
-echo "--- 2/6 recreating the database (this drops the tenant's data)"
-compass db recreate -y -k 2>&1 | tail -3
-
-# A recreate keeps the password the deployment placed for iam and the vault, so
-# the two files are the truth and the environment file must say the same: those
-# two units start before provisioning can run and read it from there.
-python3 - "${root}" <<'PY_ALIGN'
-import re, sys
-from pathlib import Path
-
-root = Path(sys.argv[1])
-env_file = root / ".env"
-text = env_file.read_text()
-for key, name in (("ORES_IAM_SERVICE_DB_PASSWORD", "iam_service"),
-                  ("ORES_VAULT_SERVICE_DB_PASSWORD", "vault_service")):
-    placed = root / "build/keys" / f"{name}.db-password"
-    if not placed.is_file():
-        sys.exit(f"  failed  {placed} is missing: a recreate keeps this password, so "
-                 f"the environment cannot start iam or the vault")
-    value = placed.read_text(encoding="utf-8").strip()
-    text = re.sub(rf"^{key}=.*$", f"{key}={value}", text, count=1, flags=re.M)
-env_file.write_text(text)
-print("  env     iam and vault passwords aligned with the files their units load")
-PY_ALIGN
-
-echo "--- 3/6 starting iam and vault, which carry placed passwords"
-compass services start ores.iam.service >/dev/null 2>&1 || true
-compass services start ores.vault.service >/dev/null 2>&1 || true
+# The status line names each unit and its state; the pattern is built from the
+# environment's own label, so this works in any worktree.
 wait_for_service() {
+    local label="${ORES_ENV_NAME:-}"
     local deadline=$((SECONDS + 300))
+    local status
     while [ $SECONDS -lt $deadline ]; do
-        if compass services status 2>/dev/null \
-            | grep -qE "^ +running +ores\.$1\.service-jolly_knuth"; then
+        status="$(compass services status)"
+        if printf '%s\n' "${status}" \
+            | grep -qE "^ +running +ores\.$1\.service-${label}( |$)"; then
             echo "  ready  $1"
             return 0
         fi
@@ -108,44 +84,33 @@ wait_for_service() {
     echo "  failed $1 did not become ready in 300s: compass services logs $1" >&2
     return 1
 }
+
+echo "--- 1/5 stopping the fleet"
+compass services stop || true
+
+echo "--- 2/5 recreating the database; this drops the tenant's data"
+compass db recreate -y -k || die "the recreate failed: read the line above"
+
+# The vault cannot answer its own request and IAM has to exist before the vault
+# does, so those two start before anything can be provisioned.
+echo "--- 3/5 starting iam and vault, which carry placed passwords"
+compass services start ores.iam.service || true
+compass services start ores.vault.service || true
 wait_for_service iam || die "iam must run before provisioning: it is the vault's tenant"
 wait_for_service vault || die "the vault must run: it is the process that seals the values"
 
-echo "--- 4/6 provisioning the secrets into the roles, IAM and the vault"
-# The tool's own two halves in one process, so a failure in the second cannot
-# leave the first behind: apply_roles writes the role and the IAM credential,
-# and the vault binary writes the vault, from the one document.
-python3 - "${root}" "${preset}" <<'PY'
-import json, subprocess, sys
-from pathlib import Path
+# The writing is the provisioner's and not this script's: the role, the IAM
+# credential, the vault, the two placed passwords and the pooler's user list all
+# move in its one act. A script that wrote them itself would be a second
+# statement of that rule, and the first disagreement between the two leaves the
+# roles holding one password and the vault another.
+echo "--- 4/5 provisioning the secrets into the roles, IAM and the vault"
+compass vault provision || die "provisioning failed: read the reason above, then run it again"
 
-root, preset = Path(sys.argv[1]), sys.argv[2]
-sys.path.insert(0, str(root / "projects/ores.compass/src"))
-import vault_provision as vp
-from compass_db import load_env
-
-env = load_env(root, None)
-keys = root / vp.KEYS_DIRECTORY
-document, roles = vp.build_document(vp.load_service_registry(root), keys, print)
-
-vp.apply_roles(env, roles)
-print(f"  roles   {len(roles)} password(s) written to the database and IAM")
-
-binary = root / "build/output" / preset / "publish/bin/ores.vault.service"
-child = vp._child_environment(env, keys)
-run = subprocess.run([str(binary), "--provision", "-", "--log-level", "warn"],
-                     input=json.dumps(document), text=True, capture_output=True, env=child)
-if run.returncode != 0:
-    sys.stderr.write(run.stderr)
-    sys.exit(f"  failed  the vault exited {run.returncode}: see its log under "
-             f"build/output/{preset}/publish/log/")
-
-print(f"  vault   {len(document['consumers'])} consumer(s), "
-      f"{len(document['secrets'])} secret(s)")
-PY
-
-echo "--- 5/6 verifying that the three places agree"
-python3 - "${root}" <<'PY'
+# A fleet started on roles the provisioner did not write is a fleet of password
+# failures, so the vault is asked what it holds before the fleet is.
+python3 - "${root}" <<'CHECK_VAULT'
+import subprocess
 import sys
 from pathlib import Path
 
@@ -154,26 +119,25 @@ sys.path.insert(0, str(root / "projects/ores.compass/src"))
 from compass_db import load_env
 
 env = load_env(root, None)
-admin = env.get("PGPASSWORD", "")
-host, port = env.get("PGHOST", "localhost"), env.get("PGPORT") or "5432"
-database = env.get("ORES_DATABASE_NAME", "")
-check = ("select (select count(*) from ores_vault_consumers_tbl) || ' ' || "
-         "(select count(*) from ores_vault_secrets_tbl)")
-out = __import__("subprocess").run(
-    ["psql", "-h", host, "-p", port, "-U", "postgres", "-d", database, "-t", "-A", "-c", check],
-    capture_output=True, text=True, env={**env, "PGPASSWORD": admin})
-consumers, secrets = (out.stdout.split() + ["0", "0"])[:2]
-print(f"  vault   {consumers} consumer(s), {secrets} secret(s) written")
-if out.returncode != 0 or consumers == "0" or secrets == "0":
-    sys.stderr.write(out.stderr)
-    sys.exit("  failed  the vault holds nothing: nothing can authenticate, so do not start the fleet")
-PY
+command = ("select (select count(*) from ores_vault_consumers_tbl) || ' ' || "
+           "(select count(*) from ores_vault_secrets_tbl)")
+done = subprocess.run(
+    ["psql", "-h", env.get("PGHOST", "localhost"), "-p", env.get("PGPORT") or "5432",
+     "-U", "postgres", "-d", env.get("ORES_DATABASE_NAME", ""), "-t", "-A", "-c", command],
+    capture_output=True, text=True, env={**env, "PGPASSWORD": env.get("PGPASSWORD", "")})
+consumers, secrets = (done.stdout.split() + ["0", "0"])[:2]
+print(f"  vault   {consumers} consumer(s), {secrets} secret(s)")
+if done.returncode != 0 or consumers == "0" or secrets == "0":
+    sys.stderr.write(done.stderr)
+    sys.exit("  failed  the vault holds nothing: nothing can authenticate, "
+             "so the fleet was not started")
+CHECK_VAULT
 
-echo "--- 6/6 starting the fleet"
-compass services start 2>&1 | tail -4 || true
+echo "--- 5/5 starting the fleet"
+compass services start || true
 
 echo
-echo "=== Done. The services take their database password from the vault as they start."
+echo "=== Done. Each service reads its database password from the vault as it starts."
 echo "    Next: compass smoke ticks    # provisions a tenant, without recreating"
 echo
 echo "    If a service reports 'password authentication failed', it started before"

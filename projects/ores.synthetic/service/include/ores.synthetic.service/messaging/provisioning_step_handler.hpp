@@ -55,6 +55,7 @@
 #include <chrono>
 #include <cstdint>
 #include <exception>
+#include <functional>
 #include <map>
 #include <optional>
 #include <ranges>
@@ -166,25 +167,33 @@ static_assert(::ores::utility::codec::names_every_member<provision_step_result>(
               "provision_step_result gained a member its wire_fields does not name.");
 
 /**
- * @brief The book a report draws, from the population the planner stated.
+ * @brief The books a report draws, from the population the planner stated.
  *
- * The name is the one the caller resolved, because the planner names books by
- * id. The planner's own outcomes are copied rather than summarised, so a type
- * that booked nothing keeps the reason it was not booked.
+ * The handler calls this and states its answer, so the mapping a test exercises
+ * is the mapping the step runs: a book or a reason this drops is a book the
+ * report never draws. The name each book is drawn by is the caller's, because
+ * the planner names books by id and only the frozen reference data knows what a
+ * person calls them.
  */
-[[nodiscard]] inline provision_step_result::book_population
-stated_book(const ores::synthetic::domain::book_population_outcome& book, std::string book_name) {
-    provision_step_result::book_population stated;
-    stated.book_id = boost::uuids::to_string(book.book_id);
-    stated.book = std::move(book_name);
-    stated.planned = book.planned;
-    stated.written = book.written;
-    stated.already_present = book.already_present;
-    stated.types.reserve(book.type_outcomes.size());
-    for (const auto& outcome : book.type_outcomes)
-        stated.types.push_back({.trade_type_code = outcome.trade_type_code,
-                                .planned = outcome.planned,
-                                .reason = outcome.reason});
+[[nodiscard]] inline std::vector<provision_step_result::book_population>
+stated_books(const std::vector<ores::synthetic::domain::book_population_outcome>& books,
+             const std::function<std::string(const boost::uuids::uuid&)>& name_of) {
+    std::vector<provision_step_result::book_population> stated;
+    stated.reserve(books.size());
+    for (const auto& book : books) {
+        provision_step_result::book_population entry;
+        entry.book_id = boost::uuids::to_string(book.book_id);
+        entry.book = name_of(book.book_id);
+        entry.planned = book.planned;
+        entry.written = book.written;
+        entry.already_present = book.already_present;
+        entry.types.reserve(book.type_outcomes.size());
+        for (const auto& outcome : book.type_outcomes)
+            entry.types.push_back({.trade_type_code = outcome.trade_type_code,
+                                   .planned = outcome.planned,
+                                   .reason = outcome.reason});
+        stated.push_back(std::move(entry));
+    }
     return stated;
 }
 
@@ -477,9 +486,15 @@ private:
                     if (!left_out.empty())
                         line += ", left out " + left_out;
                     wf.record(line);
-
-                    result.books.push_back(stated_book(book, book_name));
                 }
+
+                // One statement of the mapping for the whole population, so the
+                // books the step reports and the books a test reads are the same.
+                const auto stated = stated_books(population.books, [&](const auto& id) {
+                    const auto found = names.find(id);
+                    return found == names.end() ? boost::uuids::to_string(id) : found->second;
+                });
+                result.books.insert(result.books.end(), stated.begin(), stated.end());
             } catch (const std::exception& e) {
                 ORES_LOG_SEV(lg(), ores::logging::warn)
                     << "generate_trades: " << entry.name << " for party " << entry.party

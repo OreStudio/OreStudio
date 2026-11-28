@@ -25,12 +25,13 @@
 #include <boost/uuid/uuid.hpp>
 #include <boost/uuid/uuid_io.hpp>
 #include <catch2/catch_test_macros.hpp>
+#include <functional>
 #include <string>
 
 using ores::synthetic::domain::book_population_outcome;
 using ores::synthetic::domain::trade_type_outcome;
 using ores::synthetic::messaging::provision_step_result;
-using ores::synthetic::messaging::stated_book;
+using ores::synthetic::messaging::stated_books;
 
 namespace {
 
@@ -60,10 +61,11 @@ trade_type_outcome a_planned_type(std::string code, std::uint32_t planned, std::
 
 }
 
-TEST_CASE("a_stated_book_carries_the_counts_and_the_name_the_reader_resolved", "[provisioning]") {
+TEST_CASE("a_stated_book_carries_the_counts_and_the_name_the_reader_resolved", "[messaging]") {
     const auto book = a_planned_book(8, 6, 2, {});
 
-    const auto stated = stated_book(book, "IR_EUR_01");
+    const auto stated =
+        stated_books({book}, [](const auto&) { return std::string("IR_EUR_01"); }).front();
 
     CHECK(stated.book_id == boost::uuids::to_string(a_book_id));
     CHECK(stated.book == "IR_EUR_01");
@@ -72,7 +74,7 @@ TEST_CASE("a_stated_book_carries_the_counts_and_the_name_the_reader_resolved", "
     CHECK(stated.already_present == 2);
 }
 
-TEST_CASE("a_stated_book_keeps_why_a_type_was_not_booked", "[provisioning]") {
+TEST_CASE("a_stated_book_keeps_why_a_type_was_not_booked", "[messaging]") {
     const auto book = a_planned_book(8,
                                      6,
                                      0,
@@ -80,7 +82,8 @@ TEST_CASE("a_stated_book_keeps_why_a_type_was_not_booked", "[provisioning]") {
                                       a_planned_type("Swaption", 0, "the book permits no swaption"),
                                       a_planned_type("CapFloor", 0, "")});
 
-    const auto stated = stated_book(book, "IR_EUR_01");
+    const auto stated =
+        stated_books({book}, [](const auto&) { return std::string("IR_EUR_01"); }).front();
 
     REQUIRE(stated.types.size() == 3);
     CHECK(stated.types[0].trade_type_code == "Swap");
@@ -94,18 +97,18 @@ TEST_CASE("a_stated_book_keeps_why_a_type_was_not_booked", "[provisioning]") {
     CHECK(stated.types[2].reason.empty());
 }
 
-TEST_CASE("a_step_result_states_each_book_through_the_wire", "[provisioning]") {
+TEST_CASE("a_step_result_states_each_book_through_the_wire", "[messaging]") {
     provision_step_result result;
     result.kind = "generate_trades";
     result.configs.push_back("a-config");
     result.parties.push_back("a-party");
-    result.books.push_back(
-        stated_book(a_planned_book(8,
-                                   6,
-                                   2,
-                                   {a_planned_type("Swap", 6, ""),
-                                    a_planned_type("Swaption", 0, "the book permits no swaption")}),
-                    "IR_EUR_01"));
+    result.books = stated_books(
+        {a_planned_book(8,
+                        6,
+                        2,
+                        {a_planned_type("Swap", 6, ""),
+                         a_planned_type("Swaption", 0, "the book permits no swaption")})},
+        [](const auto&) { return std::string("IR_EUR_01"); });
 
     const auto text = ores::utility::codec::json::write(result);
     const auto read = ores::utility::codec::json::try_read<provision_step_result>(text);

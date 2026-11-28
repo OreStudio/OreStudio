@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :keep_a_secret_encrypted_with_its_key_outside_the_system:sprint_31:v0:
 #+owner: marco
-#+branch: feature/serve-the-vault-screens
+#+branch: feature/place-the-vault-under-operations
 #+pr: 5256
 #+blocked_on:
 #+blocked_since:
@@ -116,10 +116,14 @@ touches one process rather than the bus. The trade is that the plaintext crosses
 the gateway over the session's connection, which is the same connection every
 other write uses.
 
-*The vault has no page of cards.* Its list is where the menu arrives, as the
-requests queue is. So the list's trail is Home and Secrets, a record is the step
-below it, and its addresses are a constant beside the paths rather than members
-of them: a member states the screens of an area's page.
+*The vault is one card of Operations, and the list is not a page of cards.* The
+journey first made *Secrets* an area of its own, and the screens showed what that
+amounts to: a menu entry with no page behind it. The owner asked for a card, so
+*Secrets* is a card of Operations and its screens sit at
+=/operations/secrets=; the trail is Home, Operations, Secrets, and a record is the
+step below it. The card asks for =vault::secrets:read=, which the platform super
+administrator holds through the everything grant and no tenant role holds, so the
+card is drawn for that account alone.
 
 *A permission a person lacks is not drawn.* Add, Change, Delete and Reveal are
 absent for a person without the permission each needs, and never drawn disabled.
@@ -162,8 +166,9 @@ via its "Verifies task" field.
 
 * Result
 
-The vault is served in the web. Three screens stand on six gateway doors, and
-the permission a person holds decides what each one offers.
+The vault is served in the web. Three screens stand on six gateway doors, behind
+one card of Operations, and the permission a person holds decides what each one
+offers.
 
 - *Secrets* lists what the installation holds: the name, the consumer that owns
   it, the key version that protects it and when it was written. It carries no
@@ -193,6 +198,14 @@ the screens parse; the write stored =web.task.probe= and answered its key
 version; the record answered the owner and =written_at= in the wire's own form;
 the delete removed it and the record then answered that no such secret exists.
 The probe was the only row written and it is gone.
+
+*Revised after the merge, by the owner.* The screens were first a menu entry of
+their own area, which left no card to find and nothing a tenant person could see.
+They are now one card of Operations, drawn for the platform super administrator,
+whose everything grant is the only one that holds =vault::secrets:read=. The
+screens moved to =/operations/secrets=, the menu entry and its folder card are
+gone, and the menu structure page and the story's decision record both state the
+change.
 
 *Not proven, and not true yet.* A person cannot reveal a secret a service owns.
 The reveal door resolves as the gateway, and the vault refuses because the

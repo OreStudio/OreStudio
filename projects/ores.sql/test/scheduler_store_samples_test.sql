@@ -43,13 +43,13 @@ delete from ores_scheduler_retained_store_samples_tbl;
 
 select is(
     (select count(*) from ores_scheduler_sample_retained_stores_fn()),
-    6::bigint,
-    'the sampler measures every store the database can see');
+    7::bigint,
+    'the sampler measures every database store the database can see');
 
 select is(
     (select count(*) from ores_scheduler_retained_store_samples_tbl
      where size_bytes > 0),
-    6::bigint,
+    7::bigint,
     'every sample states a size greater than zero');
 
 select is(

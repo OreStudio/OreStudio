@@ -40,24 +40,21 @@ Make the database suite independent of the order its cases run in, and of the se
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Replay the two runs Continuous Linux makes — the whole suite on 5432, then the
+subset tagged `~[direct]` through the transaction pooler — until the failure
+reproduces, then read the probe's own DDL.
 
+#+begin_src sh
+ores.database.tests                                    # on 5432
+ORES_TEST_DB_PORT=<pooler> ores.database.tests '~[direct]'
+#+end_src
 * Measurements
-
-Every number this task claims about a tree, with the command that produced it
-and the commit it was measured at. A number without both is not a measurement,
-because a clean-up record describes a tree and trunk moves under a branch: a
-consumer count, a gate's component count and a suite's size all change with no
-code changing, and the reader of a bare number cannot tell which tree it came
-from. Where the raw output matters, put it in an =evidence/= file beside the
-task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
-
+| The CI sequence on the pooler port, before | 2 of 76 cases failed | direct run then =ores.database.tests '~[direct]'= on the pooler port | 25bfdbd9aa |
+| The same sequence, after | 3 rounds, 0 failures | as above | this branch |
+| The suite on the pooler port alone, before | passed | one run only, no direct run first | 25bfdbd9aa |
 * Notes
 
 * Test Scenarios
@@ -84,3 +81,18 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Continuous Linux failed the pooled run of the database suite while the direct
+run of the same suite passed, and the counts it reported were an extra row here
+and there: three where two were inserted, four where the table should be empty.
+
+The reason is the probe's table. It is created as =create temp table if not
+exists=, so it belongs to the session that made it and survives for as long as
+that session does. A transaction pooler hands the next case the session the
+previous one used, so the table is still there with the previous case's rows,
+and Catch2 randomises the order, so the collision appears only when a counting
+case follows an inserting one. Direct connections never showed it: every case
+opened its own session.
+
+Dropping the table before creating it gives each case its own. Replaying the CI
+sequence three times now passes.

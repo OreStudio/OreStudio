@@ -71,17 +71,89 @@ namespace ores::synthetic::messaging {
 /**
  * @brief The result a generate_trades step reports, so the run's record says
  * what it acted on.
+ *
+ * The books and not their totals: a total is the sum of the books, and a step
+ * that states both lets the two disagree. A reader that wants the run's totals
+ * adds its books.
  */
 struct provision_step_result {
+    /**
+     * @brief What one product type the book was offered did.
+     *
+     * A type that planned no trade keeps the reason the planner gave, so a
+     * report names the gap rather than a count that is short.
+     */
+    struct type_population {
+        std::string trade_type_code;
+        std::uint32_t planned = 0;
+        /// Why the type plans no trade; empty when it plans some.
+        std::string reason;
+    };
+
+    /**
+     * @brief What one book of the run's scope received.
+     *
+     * A book that booked nothing keeps its entry, so a report names it instead
+     * of leaving it out.
+     */
+    struct book_population {
+        std::string book_id;
+        /// The book's own name, so a screen draws it without a second read.
+        std::string book;
+        std::uint32_t planned = 0;
+        std::uint32_t written = 0;
+        std::uint32_t already_present = 0;
+        /// One entry for each type the book was offered, in the config's order.
+        std::vector<type_population> types;
+    };
+
     std::string kind;
     /// The trade generation configs the step recorded.
     std::vector<std::string> configs;
     /// The parties the configs book for.
     std::vector<std::string> parties;
-    std::uint32_t trades_planned = 0;
-    std::uint32_t trades_written = 0;
-    std::uint32_t trades_already_present = 0;
+    /// One entry for each book the step wrote, in the order it wrote them.
+    std::vector<book_population> books;
 };
+
+/**
+ * @brief The members of type_population, in the order it declares them.
+ */
+[[nodiscard]] constexpr auto
+wire_fields(std::type_identity<provision_step_result::type_population>) {
+    using ::ores::utility::codec::field;
+    using type = provision_step_result::type_population;
+    return ::ores::utility::codec::field_list{
+        field{"trade_type_code", &type::trade_type_code},
+        field{"planned", &type::planned},
+        field{"reason", &type::reason}};
+}
+
+static_assert(::ores::utility::codec::names_every_member<
+                  provision_step_result::type_population>(),
+              "provision_step_result::type_population gained a member its wire_fields does not "
+              "name.");
+
+/**
+ * @brief The members of book_population, in the order it declares them.
+ */
+[[nodiscard]] constexpr auto
+wire_fields(std::type_identity<provision_step_result::book_population>) {
+    using ::ores::utility::codec::field;
+    using book = provision_step_result::book_population;
+    return ::ores::utility::codec::field_list{
+        field{"book_id", &book::book_id},
+        field{"book", &book::book},
+        field{"planned", &book::planned},
+        field{"written", &book::written},
+        field{"already_present", &book::already_present},
+        field{"types", &book::types}};
+}
+
+static_assert(::ores::utility::codec::names_every_member<
+                  provision_step_result::book_population>(),
+              "provision_step_result::book_population gained a member its wire_fields does not "
+              "name.");
 
 /**
  * @brief The members of provision_step_result, in the order it declares them.
@@ -92,13 +164,34 @@ struct provision_step_result {
         field{"kind", &provision_step_result::kind},
         field{"configs", &provision_step_result::configs},
         field{"parties", &provision_step_result::parties},
-        field{"trades_planned", &provision_step_result::trades_planned},
-        field{"trades_written", &provision_step_result::trades_written},
-        field{"trades_already_present", &provision_step_result::trades_already_present}};
+        field{"books", &provision_step_result::books}};
 }
 
 static_assert(::ores::utility::codec::names_every_member<provision_step_result>(),
               "provision_step_result gained a member its wire_fields does not name.");
+
+/**
+ * @brief The book a report draws, from the population the planner stated.
+ *
+ * The name is the one the caller resolved, because the planner names books by
+ * id. The planner's own outcomes are copied rather than summarised, so a type
+ * that booked nothing keeps the reason it was not booked.
+ */
+[[nodiscard]] inline provision_step_result::book_population
+stated_book(const ores::synthetic::domain::book_population_outcome& book, std::string book_name) {
+    provision_step_result::book_population stated;
+    stated.book_id = boost::uuids::to_string(book.book_id);
+    stated.book = std::move(book_name);
+    stated.planned = book.planned;
+    stated.written = book.written;
+    stated.already_present = book.already_present;
+    stated.types.reserve(book.type_outcomes.size());
+    for (const auto& outcome : book.type_outcomes)
+        stated.types.push_back({.trade_type_code = outcome.trade_type_code,
+                                .planned = outcome.planned,
+                                .reason = outcome.reason});
+    return stated;
+}
 
 /**
  * @brief Answers the provisioning steps whose work ores.synthetic owns.
@@ -335,9 +428,6 @@ private:
 
                 result.configs.push_back(boost::uuids::to_string(config_id));
                 result.parties.push_back(boost::uuids::to_string(party->id));
-                result.trades_planned += population.planned;
-                result.trades_written += population.written;
-                result.trades_already_present += population.already_present;
 
                 ORES_LOG_SEV(lg(), ores::logging::info)
                     << "generate_trades: " << entry.name << " for party " << entry.party
@@ -381,11 +471,11 @@ private:
                     }
 
                     const auto name = names.find(book.book_id);
+                    const std::string book_name =
+                        name == names.end() ? boost::uuids::to_string(book.book_id) : name->second;
                     std::string line =
-                        entry.name + " for " + entry.party + ", book " +
-                        (name == names.end() ? boost::uuids::to_string(book.book_id) :
-                                               name->second) +
-                        ": " + std::to_string(book.written) + " written, " +
+                        entry.name + " for " + entry.party + ", book " + book_name + ": " +
+                        std::to_string(book.written) + " written, " +
                         std::to_string(book.already_present) + " present, of " +
                         std::to_string(book.planned);
                     if (!booked.empty())
@@ -393,6 +483,8 @@ private:
                     if (!left_out.empty())
                         line += ", left out " + left_out;
                     wf.record(line);
+
+                    result.books.push_back(stated_book(book, book_name));
                 }
             } catch (const std::exception& e) {
                 ORES_LOG_SEV(lg(), ores::logging::warn)
@@ -415,8 +507,8 @@ private:
         }
 
         ORES_LOG_SEV(lg(), ores::logging::info)
-            << "generate_trades: every entry is written (" << result.trades_written << " written, "
-            << result.trades_already_present << " already present); completing the step";
+            << "generate_trades: every entry is written (" << result.books.size()
+            << " book(s) stated); completing the step";
         wf.complete(ores::utility::codec::json::write(result));
     }
 

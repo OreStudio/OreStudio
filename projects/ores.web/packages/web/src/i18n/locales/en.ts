@@ -3519,6 +3519,12 @@ export const en: SourceCatalogue = {
                 run: 'The whole run',
                 rerun: 'Run again',
                 rerunning: 'Running {step} again. The run below shows its progress.',
+                populationTitle: 'What the provision produced',
+                populationLead:
+                    'Each book the run wrote, with the trades it planned, wrote and found already present, and the product types it did not book, with the reason.',
+                populationBook:
+                    '{book}: {written} written, {present} already present, of {planned} planned.',
+                populationLeftOut: '{type}: {reason}',
             },
         },
 

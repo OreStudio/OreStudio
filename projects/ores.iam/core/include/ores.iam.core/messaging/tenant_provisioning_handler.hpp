@@ -823,12 +823,9 @@ public:
         /// The instance id of the run this step started, when the kind hands
         /// the tenant to another run. Empty for every other kind.
         std::string child_instance_id;
-        /// The trade generation configs a step recorded, and what the
-        /// population it wrote came to.
+        /// The trade generation configs a step recorded. What the population
+        /// came to is stated by the step that wrote it, in its own answer.
         std::vector<std::string> configs;
-        std::uint32_t trades_planned = 0;
-        std::uint32_t trades_written = 0;
-        std::uint32_t trades_already_present = 0;
         /// What a schedule_reports step did for each party it named.
         std::vector<party_report_schedule> report_schedules;
         /// The curves a publish_system_curves step published, by config name,
@@ -2597,9 +2594,6 @@ wire_fields(std::type_identity<tenant_provisioning_handler::provision_step_resul
         field{"tenant_id", &result::tenant_id},
         field{"child_instance_id", &result::child_instance_id},
         field{"configs", &result::configs},
-        field{"trades_planned", &result::trades_planned},
-        field{"trades_written", &result::trades_written},
-        field{"trades_already_present", &result::trades_already_present},
         field{"report_schedules", &result::report_schedules},
         field{"curves", &result::curves},
         field{"curves_not_published", &result::curves_not_published}};

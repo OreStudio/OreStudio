@@ -310,6 +310,7 @@ void workflow_query_handler::get_steps(ores::nats::message msg) {
         ws.started_at = fmt_opt_tp(s.started_at);
         ws.completed_at = fmt_opt_tp(s.completed_at);
         ws.error = s.error;
+        ws.result_json = s.response_json;
         /*
          * A running step's progress lives on its claim, which belongs to the
          * installation, so it is read through the service's own context. The

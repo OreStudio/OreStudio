@@ -307,6 +307,15 @@ export interface WorkflowStepSummary {
     started_at: string | null;
     completed_at: string | null;
     error: string;
+    /**
+     * @brief The answer the step's own service gave, as the engine stored it.
+     *
+     * What a domain service wrote into step_completed_event.result_json, held as
+     * that service serialised it. The summary carries it and does not read it: the
+     * answer's shape belongs to the step's kind, and a reader that understands a
+     * kind draws it. Empty when the step stated no answer.
+     */
+    result_json: string;
     log: StepLogEntry[];
     /**
      * @brief The progress a running step last reported: what it is doing, and how

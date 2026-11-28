@@ -59,6 +59,7 @@ domain::fx_forward_publish fx_forward_publish_mapper::map(const fx_forward_publi
     r.convention_version = v.convention_version;
     r.calendar_codes = v.calendar_codes;
     r.method_code = v.method_code;
+    r.publication_id = v.publication_id.has_value() ? *v.publication_id : boost::uuids::uuid{};
     r.published_by = v.published_by;
     r.published_at = v.published_at;
     r.superseded_at = v.superseded_at;
@@ -92,6 +93,8 @@ fx_forward_publish_entity fx_forward_publish_mapper::map(const domain::fx_forwar
     r.convention_version = v.convention_version;
     r.calendar_codes = v.calendar_codes;
     r.method_code = v.method_code;
+    r.publication_id =
+        v.publication_id == boost::uuids::uuid{} ? std::nullopt : std::optional(v.publication_id);
     r.published_by = v.published_by;
     r.published_at = v.published_at;
     r.superseded_at = v.superseded_at;

@@ -45,6 +45,7 @@ export interface FxForwardPublish {
     convention_version: number;
     calendar_codes: string;
     method_code: string;
+    publication_id: string;
     published_by: string;
     published_at: string | null;
     superseded_at: string | null;

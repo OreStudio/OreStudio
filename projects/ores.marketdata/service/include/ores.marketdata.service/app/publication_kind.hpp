@@ -64,6 +64,8 @@ struct publication_subject {
 struct publication_facts {
     publication_subject subject;
     boost::uuids::uuid publish_id{};
+    /// The act of publishing this set belongs to.
+    boost::uuids::uuid publication_id{};
     boost::uuids::uuid request_id{};
     std::uint32_t version{};
     std::chrono::system_clock::time_point published_at{};

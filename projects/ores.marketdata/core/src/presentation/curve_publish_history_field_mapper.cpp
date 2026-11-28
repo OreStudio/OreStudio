@@ -47,6 +47,8 @@ render_curve_publish_fields(const domain::curve_publish& v) {
         {.name = "Output Series ID", .value = boost::uuids::to_string(v.output_series_id)});
     fields.push_back(
         {.name = "As Of", .value = ores::platform::time::datetime::to_iso8601_utc(v.as_of)});
+    fields.push_back(
+        {.name = "Publication ID", .value = boost::uuids::to_string(v.publication_id)});
     fields.push_back({.name = "Published By", .value = v.published_by});
     fields.push_back({.name = "Published At",
                       .value = v.published_at ?

@@ -60,6 +60,7 @@ fx_vol_surface_publish_mapper::map(const fx_vol_surface_publish_entity& v) {
     r.max_abs_error = v.max_abs_error;
     r.pillars_beyond_tolerance = v.pillars_beyond_tolerance;
     r.violation_count = v.violation_count;
+    r.publication_id = v.publication_id.has_value() ? *v.publication_id : boost::uuids::uuid{};
     r.published_by = v.published_by;
     r.published_at = v.published_at;
     r.superseded_at = v.superseded_at;
@@ -94,6 +95,8 @@ fx_vol_surface_publish_mapper::map(const domain::fx_vol_surface_publish& v) {
     r.max_abs_error = v.max_abs_error;
     r.pillars_beyond_tolerance = v.pillars_beyond_tolerance;
     r.violation_count = v.violation_count;
+    r.publication_id =
+        v.publication_id == boost::uuids::uuid{} ? std::nullopt : std::optional(v.publication_id);
     r.published_by = v.published_by;
     r.published_at = v.published_at;
     r.superseded_at = v.superseded_at;

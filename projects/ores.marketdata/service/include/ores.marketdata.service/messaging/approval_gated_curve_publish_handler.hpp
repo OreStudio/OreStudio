@@ -34,6 +34,7 @@
 #include "ores.service/service/request_context.hpp"
 #include <boost/lexical_cast.hpp>
 #include <boost/uuid/uuid.hpp>
+#include <boost/uuid/string_generator.hpp>
 #include <boost/uuid/uuid_io.hpp>
 #include <exception>
 #include <optional>
@@ -150,6 +151,25 @@ public:
     static void answer(const ores::database::context& req_ctx,
                        const publish_curve_request& req,
                        publish_curve_response& resp) {
+        boost::uuids::uuid act;
+        answer(req_ctx, req, resp, act, "manual");
+    }
+
+    /**
+     * @brief Answers a publish under one act of publishing.
+     *
+     * A sweep passes the act its first set began, so every set the firing moves
+     * belongs to one publication. The act is filled in when the publish begins
+     * one, so the caller reads back the act its set joined.
+     *
+     * @param act The act to publish under, or nil to begin one. Set on return.
+     * @param origin_code What began the act: =scheduled= or =manual=.
+     */
+    static void answer(const ores::database::context& req_ctx,
+                       const publish_curve_request& req,
+                       publish_curve_response& resp,
+                       boost::uuids::uuid& act,
+                       std::string_view origin_code) {
         using namespace ores::marketdata::service::app;
 
         const auto answered = answer_publication(req_ctx,
@@ -157,7 +177,12 @@ public:
                                                  req.bootstrap_config_id,
                                                  req.as_of,
                                                  req.approval_request_id,
-                                                 req.reason);
+                                                 req.reason,
+                                                 {},
+                                                 act,
+                                                 origin_code);
+        if (!answered.publication_id.empty())
+            act = boost::uuids::string_generator{}(answered.publication_id);
         resp.approval_request_id = answered.request_id;
         resp.state_code = answered.state_code;
         switch (answered.outcome) {

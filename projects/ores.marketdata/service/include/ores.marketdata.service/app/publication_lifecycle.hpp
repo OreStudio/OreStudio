@@ -73,6 +73,8 @@ struct publication_result {
     std::string state_code;
     std::string message;
     publication_facts facts;
+    /// The act the set was published under, which a sweep reuses for its next set.
+    boost::uuids::uuid publication_id{};
 };
 
 /**
@@ -116,6 +118,8 @@ struct publication_answer {
     std::string message;
     std::string request_id;
     std::string state_code;
+    /// The act the set was published under, empty when nothing was published.
+    std::string publication_id;
     std::optional<std::chrono::system_clock::time_point> published_at;
     std::string published_by;
 };
@@ -130,6 +134,8 @@ struct publication_answer {
  *
  * @param request_id The approved request to apply, or empty to raise for one.
  * @param party_id The party the raise acts for; empty takes the session's.
+ * @param publication_id The act to publish under, or nil to begin one.
+ * @param origin_code What began the act: =scheduled= or =manual=.
  */
 ORES_MARKETDATA_SERVICE_EXPORT publication_answer
 answer_publication(const ores::database::context& ctx,
@@ -138,7 +144,9 @@ answer_publication(const ores::database::context& ctx,
                    std::chrono::system_clock::time_point as_of,
                    const std::string& request_id,
                    const std::string& reason,
-                   const boost::uuids::uuid& party_id = {});
+                   const boost::uuids::uuid& party_id = {},
+                   const boost::uuids::uuid& publication_id = {},
+                   std::string_view origin_code = "manual");
 
 /**
  * @brief The subject a caller names, read through the kind the declaration names.
@@ -189,13 +197,18 @@ raise_publication(const ores::database::context& ctx,
  *
  * @param publisher The account that applied the act. Empty takes the session's
  * acting user, or the service account when the session names none.
+ * @param publication_id The act to publish under, or nil to begin one. A sweep
+ * passes the act its first set began, so every set it moves belongs to one act.
+ * @param origin_code What began the act: =scheduled= or =manual=.
  */
 ORES_MARKETDATA_SERVICE_EXPORT publication_result
 apply_publication(const ores::database::context& ctx,
                   derived_kind kind,
                   const std::string& request_id,
                   const publication_subject& attempted,
-                  const std::string& publisher = {});
+                  const std::string& publisher = {},
+                  const boost::uuids::uuid& publication_id = {},
+                  std::string_view origin_code = "manual");
 
 }
 

@@ -103,6 +103,9 @@ std::optional<query_builder::condition> fx_vol_surface_publish_filter_condition(
     if (filter->party_id)
         r.push_back(
             query_builder::equals("party_id", query_builder::filter_value(*filter->party_id)));
+    if (filter->publication_id)
+        r.push_back(query_builder::equals("publication_id",
+                                          query_builder::filter_value(*filter->publication_id)));
     if (filter->id_one_of) {
         std::vector<query_builder::value> values;
         for (const auto& v : *filter->id_one_of)
@@ -126,6 +129,12 @@ std::optional<query_builder::condition> fx_vol_surface_publish_filter_condition(
         for (const auto& v : *filter->party_id_one_of)
             values.push_back(query_builder::filter_value(v));
         r.push_back(query_builder::one_of("party_id", std::move(values)));
+    }
+    if (filter->publication_id_one_of) {
+        std::vector<query_builder::value> values;
+        for (const auto& v : *filter->publication_id_one_of)
+            values.push_back(query_builder::filter_value(v));
+        r.push_back(query_builder::one_of("publication_id", std::move(values)));
     }
     return query_builder::all_of(std::move(r));
 }

@@ -55,6 +55,7 @@ namespace ores::marketdata::domain {
         utility::codec::field{"party_id", &curve_publish::party_id},
         utility::codec::field{"output_series_id", &curve_publish::output_series_id},
         utility::codec::field{"as_of", &curve_publish::as_of},
+        utility::codec::field{"publication_id", &curve_publish::publication_id},
         utility::codec::field{"published_by", &curve_publish::published_by},
         utility::codec::field{"published_at", &curve_publish::published_at},
         utility::codec::field{"withdrawn_by", &curve_publish::withdrawn_by},

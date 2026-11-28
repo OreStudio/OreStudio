@@ -39,6 +39,7 @@ export interface CurvePublish {
     party_id: string;
     output_series_id: string;
     as_of: string;
+    publication_id: string;
     published_by: string;
     published_at: string | null;
     withdrawn_by: string;

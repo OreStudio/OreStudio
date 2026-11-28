@@ -27,15 +27,22 @@ run once, and the person should be able to see what the run published — every 
 moved — from the line that names it. A line that cannot be opened hides the very
 thing it reports.
 
+*A run has no name in the model.* The one NATS call a firing makes —
+=marketdata.v1.ops.publish_due_curves= — holds the party, the account, one as-of and
+the list of curves it publishes, and persists none of it: each set is stamped with
+its own =published_at= by its own apply, and no publish row, request or job instance
+names the act they belong to. That is why a run can only be guessed at from the
+clock, and it is what this story fixes first.
+
 * Status
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
 | State         | STARTED                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | The mechanism is chosen: the read groups a run into one line. The door is being built first. |
+| Now           | The run view is on main; the publication the bell groups by is being modelled. |
 | Waiting on    | Nothing.                               |
-| Next          | Read the sets a publication run published. |
+| Next          | Record the publication each set belongs to. |
 | Last touched  | 2026-11-28                               |
 
 * Acceptance
@@ -51,13 +58,23 @@ thing it reports.
 |------+-------+-------+-----+-------------|
 | [[id:BEF2786A-4717-4B8B-9CE9-4B6F96058AD5][Read the sets a publication run published]] | STARTED | 2026-11-28 | | A publication run moves every curve of a party inside one clock minute, and no screen can ask for the sets a run published: the list filters by party, text and state, and a person who wants to know what a run did has to read the as-of column row by row on a page that happens to be sorted. Accept a publish window in the list read, state the run at the top of the screen, and let the filter be cleared. |
 | [[id:AAEA12C0-FDD9-479A-8579-307966754260][State a publication run once in the bell]] | BACKLOG | | | The bell draws five lines that differ only in the middle word, so a click is invisible: the notice that replaces the clicked one states the same instant in the same words. Give a notification kind a run window, have the read group a run into one line that states how many notices it stands for, count the badge in lines, and let the line open the run and be read whole. |
+| [[id:EC14B577-8E7D-4315-AB57-D016DB4FE371][Record the publication each set belongs to]] | STARTED | 2026-11-28 | | A publication exists only as a coincidence of the clock: the sweep publishes every due curve through apply_publication, which stamps each row with its own instant and actor, and nothing states that the thirty-eight sets of one firing are one act. Model the publication — a timepoint, a party and the account that ran it — give each publish row a publication_id, and have the sweep attach every set it moves to one publication. |
 
 * Decisions
 
-- *The run is one clock minute.* Measured: every set of a run published between
-  0 and 32 seconds after the quarter hour, never across two minutes. A bucket
-  aligned to the clock is therefore the run's identity, and the same bucket is
-  what the door filters by.
+- *A run is a publication, and a publication is a row.* The sweep has the party,
+  the account, the as-of and the list, so it states them once instead of leaving
+  them to be inferred: a =marketdata.publication= holds them, and every publish
+  row names the publication it belongs to. The clock is a symptom of the missing
+  row, not its identity.
+- *The set keeps its own act.* A publish row keeps =published_at= and
+  =published_by= beside =publication_id=, so the state a reader sees, the list's
+  state column and the record page do not change. The duplication is the price of
+  not rewriting the published state in the same breath, and a later clean-up
+  removes it once nothing reads it.
+- *A person's publish is a publication of one.* One act, one row, whether a sweep
+  moved thirty-eight sets or a person moved one. The bell then has one thing to
+  state and one door to open, whichever it was.
 - *The grouping is a property of the notification kind*, because only the kind
   knows that its notices are many reports of one event. A kind that fires singly
   states no window and is drawn notice by notice.

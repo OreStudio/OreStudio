@@ -476,6 +476,7 @@ public:
 
         record.published_at = set.published_at;
         record.published_by = set.published_by;
+        record.publication_id = set.publication_id;
         record.modified_by = set.published_by;
         record.performed_by = tx.service_account();
         record.change_reason_code = "system.surface_published";

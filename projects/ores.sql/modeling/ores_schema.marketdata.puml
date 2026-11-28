@@ -32,7 +32,7 @@ skinparam ranksep 20
 
 note as GroupNote
 Group: marketdata
-Tables: 38
+Tables: 39
 Index and the other groups: ores_schema.puml
 Table naming: <component>_<entity>_tbl
 end note
@@ -157,6 +157,7 @@ package "marketdata" #E3F2FD {
         * party_id : uuid <<FK>>
         * output_series_id : uuid <<FK>>
         * as_of : timestamptz
+          publication_id : uuid <<FK>>
         * published_by : text
           published_at : timestamptz
         * withdrawn_by : text
@@ -423,6 +424,7 @@ package "marketdata" #E3F2FD {
         * convention_version : integer
         * calendar_codes : text
         * method_code : text
+          publication_id : uuid <<FK>>
         * published_by : text
           published_at : timestamptz
           superseded_at : timestamptz
@@ -537,6 +539,7 @@ package "marketdata" #E3F2FD {
         * max_abs_error : double
         * pillars_beyond_tolerance : integer
         * violation_count : integer
+          publication_id : uuid <<FK>>
         * published_by : text
           published_at : timestamptz
           superseded_at : timestamptz
@@ -1083,6 +1086,47 @@ package "marketdata" #E3F2FD {
     only the system tenant writes them.
     end note
 
+    entity ores_marketdata_publications_tbl <<temporal>> #C6F0D8 {
+        * tenant_id : uuid <<PK, FK>>
+        * id : uuid <<PK>>
+        --
+        * version : integer
+        * party_id : uuid <<FK>>
+        * published_by : text
+        * published_at : timestamptz
+        * as_of : timestamptz
+        * origin_code : text <<FK>>
+        * modified_by : text
+        * performed_by : text
+        * acting_agent : text
+        * change_reason_code : text <<FK>>
+        * change_commentary : text
+        * valid_from : timestamptz
+        * valid_to : timestamptz
+    }
+
+    note right of ores_marketdata_publications_tbl
+    AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+    Template: sql_schema_domain_entity_create.mustache
+    To modify, update the template and regenerate.
+    Publication Table
+    One act of publishing, as the act and not as the items it moved.
+    A scheduled republication moves every curve a party has inside one clock minute,
+    and it does so through one call that holds the party, the account, one as-of and
+    the list of curves it publishes. None of that was recorded: each set stamped its
+    own published_at when its own apply committed, so the sets of one act could be
+    told apart only by reading the clock, and two acts in one minute could not be
+    told apart at all.
+    This row states the act once. Every publish row of every kind names the
+    publication it belongs to, so the items of one act are a join rather than an
+    inference, a notice about the act is one notice, and the screen that lists what an
+    act published is a read of the sets that name it.
+    It is a record and not a lifecycle: a row is written when the act first moves a
+    set and nothing edits it afterwards. The publisher and the instant are stamped on
+    the row rather than on each set, and a set keeps its own copy of both so that a
+    reader of a set alone still reads when and by whom it was published.
+    end note
+
     entity ores_marketdata_rate_card_components_tbl <<temporal>> #C6F0D8 {
         * tenant_id : uuid <<PK, FK>>
         * id : uuid <<PK>>
@@ -1552,6 +1596,9 @@ package "marketdata" #E3F2FD {
 ' ==================== Relationships ====================
 '
 ores_marketdata_market_series_tbl ||--o{ ores_marketdata_curve_publishes_tbl : "has"
+ores_marketdata_publications_tbl ||--o{ ores_marketdata_curve_publishes_tbl : "has"
+ores_marketdata_publications_tbl ||--o{ ores_marketdata_fx_forward_publishes_tbl : "has"
+ores_marketdata_publications_tbl ||--o{ ores_marketdata_fx_vol_surface_publishes_tbl : "has"
 ores_marketdata_market_series_tbl ||--o{ ores_marketdata_market_series_asset_classes_tbl : "has"
 ores_marketdata_series_identity_shapes_tbl ||--o{ ores_marketdata_series_identity_shape_entries_tbl : "has"
 

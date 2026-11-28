@@ -17,13 +17,17 @@
  *
  */
 #include "ores.synthetic.api/feeds/derived_ir_vol.hpp"
+#include "ores.synthetic.api/feeds/derived_ir_vol_feed.hpp"
 #include <boost/uuid/uuid_io.hpp>
 #include <algorithm>
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <chrono>
 #include <cstdint>
+#include <expected>
+#include <map>
 #include <random>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -236,4 +240,93 @@ TEST_CASE("a run with nothing to derive says what it lacks", "[derived_ir_vol]")
     CHECK(nothing->quotes.empty());
     CHECK(nothing->refusals.size() == 1);
     CHECK(nothing->refusals.front() == "USD: the term 2Y holds no history");
+}
+
+namespace {
+
+/// A store that keeps what it is given, so a second run can be asked what it wrote.
+struct ir_fake_store final {
+    std::map<std::string, std::set<std::chrono::year_month_day>> held;
+    std::vector<derived_ir_observation> written;
+    std::size_t series_asked = 0;
+
+    derived_ir_store as_store() {
+        return {.ensure_series =
+                    [this](const std::string& ccy, const std::string& term) {
+                        ++series_asked;
+                        return std::expected<std::string, std::string>(ccy + "/" + term);
+                    },
+                .stored_days =
+                    [this](const std::string& series_id, const std::string&, const std::string&) {
+                        return std::expected<std::set<std::chrono::year_month_day>, std::string>(
+                            held[series_id]);
+                    },
+                .write =
+                    [this](const std::string& series_id,
+                           const std::vector<derived_ir_observation>& observations) {
+                        if (observations.empty())
+                            return std::expected<void, std::string>{};
+                        held[series_id].insert(observations.front().day);
+                        written.insert(written.end(), observations.begin(), observations.end());
+                        return std::expected<void, std::string>{};
+                    }};
+    }
+};
+
+}
+
+TEST_CASE("the source keeps a currency's surface once, and a second run writes nothing",
+          "[derived_ir_vol][derived_ir_vol_feed]") {
+    const auto two_year = ir_wandering_rate(400, 7);
+    const auto five_year = ir_wandering_rate(400, 8);
+    ir_fake_store store;
+    std::vector<std::vector<ores::analytics::quant::math::dated_level>> held{two_year, five_year};
+
+    derived_ir_vol_feed feed(
+        "derived_ir_vol",
+        "orestudio",
+        {.terms =
+             [&](const std::string& ccy) {
+                 if (ccy != "USD")
+                     return std::expected<std::vector<derived_ir_history>, std::string>(
+                         std::unexpected("no history"));
+                 return std::expected<std::vector<derived_ir_history>, std::string>(
+                     std::vector<derived_ir_history>{{.term = "2Y", .levels = held[0]},
+                                                     {.term = "5Y", .levels = held[1]}});
+             }},
+        {.model = ores::analytics::quant::math::short_rate_model::hull_white,
+         .mean_reversion = 0.05},
+        {},
+        store.as_store());
+    feed.set_universe({"USD", "GBP"}, {"3M"});
+
+    // Two terms, one expiry and five strikes each: ten observations, and GBP is refused by name
+    // because the store holds no history for it.
+    CHECK(feed.persist() == 10);
+    REQUIRE(feed.failures().size() == 1);
+    CHECK(feed.failures().front() == "GBP: no history");
+    CHECK(store.written.size() == 10);
+
+    // The day is kept, so a second run over the same histories writes nothing.
+    CHECK(feed.persist() == 0);
+    CHECK(store.written.size() == 10);
+    CHECK(feed.failures().size() == 1);
+}
+
+TEST_CASE("a source with no store or no universe keeps nothing and says why",
+          "[derived_ir_vol_feed]") {
+    derived_ir_vol_feed feed(
+        "derived_ir_vol",
+        "orestudio",
+        {.terms =
+             [](const std::string&) {
+                 return std::expected<std::vector<derived_ir_history>, std::string>(
+                     std::vector<derived_ir_history>{});
+             }},
+        {});
+    feed.set_universe({"USD"}, {"3M"});
+    CHECK(feed.persist() == 0);
+    REQUIRE(feed.failures().size() == 1);
+    CHECK(feed.failures().front() ==
+          "derived_ir_vol: the source holds no store, so it keeps nothing");
 }

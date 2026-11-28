@@ -30,7 +30,7 @@ meter counts them.
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] |
-| Now          | The notation and the derivation are in; the service adapter follows. |
+| Now          | The notation, the derivation and the run are in; the adapter wiring follows. |
 | Waiting on   | Nothing.                               |
 | Next         | Implement the source notation, then the derivation, then the adapter. |
 | Last touched | 2026-11-28                               |
@@ -61,12 +61,16 @@ is in three parts, each one a commit that stands on its own.
    history of one currency, the expiry ladder and the model, and it returns the ATM and the wings
    per cell, the windows and levels they were read from, and a refusal per cell or per term — the
    batch of the pass task, projected by the class, shaped for storage.
-3. *The adapter*, in =ores.synthetic.service=: it reads each currency's term histories through the
-   marketdata client, ensures one series per currency and term under the producer =orestudio=,
-   stamps each series with =IR_VOL_DERIVATION= and its version, writes one observation per quote
-   and per day, and refuses a currency or term with no history by naming the series it lacks while
-   the rest of the run continues. A day already stored is read first and not written again, which
-   is what makes a second run write nothing.
+3. *The source's run*, in =ores.synthetic.api/feeds/derived_ir_vol_feed=: the loop that holds no
+   connection, reads a currency's terms and keeps its quotes through injected callbacks, as the FX
+   source already does. It derives each currency once, asks each series which days it holds, and
+   writes only the day the histories reach, so a second run writes nothing. A currency with no
+   history, and a term or pillar the derivation refuses, are named and cost only themselves.
+4. *The adapter*, in =ores.synthetic.service=: the wiring around that run. It reads each
+   currency's term histories through the marketdata client, ensures the series under the producer
+   =orestudio=, stamps each with =IR_VOL_DERIVATION= and its version, and hands the feed the store
+   it keeps them through. This is the part that needs the running service, and it is why the run
+   above is a class with callbacks rather than a function.
 
 Internal standing, which the acceptance asks to be stated rather than implied. The store's
 entitlement layer today expresses visibility to the system tenant and to a party; it has no
@@ -92,8 +96,8 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| The derived interest rate source's suite | 10 cases, 139 assertions | =./build/output/linux-clang-release-ninja/publish/bin/ores.synthetic.api.tests "[derived_ir_vol]"= | =f46f5e8f5c= |
-| The synthetic api suite | 1,141 cases, 10,432 assertions | =./build/output/linux-clang-release-ninja/publish/bin/ores.synthetic.api.tests= | =f46f5e8f5c= |
+| The derived interest rate source's suite | 12 cases, 149 assertions | =./build/output/linux-clang-release-ninja/publish/bin/ores.synthetic.api.tests "[derived_ir_vol],[derived_ir_vol_feed]"= | =61ffedc0b6= |
+| The synthetic api suite | 1,143 cases, 10,442 assertions | =./build/output/linux-clang-release-ninja/publish/bin/ores.synthetic.api.tests= | =61ffedc0b6= |
 
 * Notes
 

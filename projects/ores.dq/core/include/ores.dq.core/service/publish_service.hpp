@@ -28,6 +28,7 @@
 #include "ores.dq.api/domain/publication_result.hpp"
 #include "ores.dq.api/messaging/bundle_roster_protocol.hpp"
 #include "ores.dq.api/messaging/dataset_contents_protocol.hpp"
+#include "ores.dq.api/messaging/dataset_profile_protocol.hpp"
 #include "ores.dq.api/messaging/dataset_publications_protocol.hpp"
 #include "ores.dq.core/export.hpp"
 #include "ores.dq.core/repository/artefact_type_repository.hpp"
@@ -225,6 +226,25 @@ public:
                                                                const std::string& table_name,
                                                                int limit,
                                                                int offset);
+
+    /**
+     * @brief Reads one dataset's own row and the methodology its values are
+     * derived under.
+     *
+     * The roster answers what a publish does with a dataset and nothing about
+     * the dataset itself, so a page that drew only the roster could not state
+     * what the dataset is, where it came from, or how its values were produced.
+     * Both records are in the store and the dataset names its methodology by id,
+     * so they are read together: a page asks once for what it draws.
+     *
+     * A dataset the store does not hold, or holds where the caller cannot read
+     * it, is reported as such rather than answered with a row of blanks.
+     *
+     * @param dataset_code The dataset whose profile to read.
+     * @return The row, the code of the dataset it is derived from, and the
+     *         methodology, whose id is empty when the dataset names none.
+     */
+    messaging::dataset_profile_response read_dataset_profile(const std::string& dataset_code);
 
     /**
      * @brief Reads the bundle that carries a dataset.

@@ -64,6 +64,7 @@
 #include "ores.dq.core/messaging/dataset_contents_handler.hpp"
 #include "ores.dq.core/messaging/dataset_handler.hpp"
 #include "ores.dq.core/messaging/dataset_history_provider_registrar.hpp"
+#include "ores.dq.core/messaging/dataset_profile_handler.hpp"
 #include "ores.dq.core/messaging/dataset_registrar.hpp"
 #include "ores.dq.core/messaging/fsm_state_history_provider_registrar.hpp"
 #include "ores.dq.core/messaging/fsm_state_registrar.hpp"
@@ -322,6 +323,18 @@ registrar::register_handlers(ores::nats::service::client& nats,
     subs.push_back(nats.queue_subscribe(
         dataset_contents_request::nats_subject, queue_group, [contents](ores::nats::message msg) {
             contents->dataset_contents(std::move(msg));
+        }));
+
+    // =========================================================================
+    // The dataset profile verb reads the dataset's own row and the methodology it
+    // names, which the roster does not carry and no generated route joins.
+    // =========================================================================
+
+    auto profile = std::make_shared<dataset_profile_handler>(nats, ctx, verifier);
+
+    subs.push_back(nats.queue_subscribe(
+        dataset_profile_request::nats_subject, queue_group, [profile](ores::nats::message msg) {
+            profile->dataset_profile(std::move(msg));
         }));
 
     // =========================================================================

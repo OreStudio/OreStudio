@@ -48,9 +48,14 @@ interface SecretGroup {
  * family: =vendor/bloomberg/production/api_key= sits under
  * =vendor/bloomberg/production=. A name that predates paths has no folder and is
  * grouped under the root.
+ *
+ * The store answers in its order and not the path's, so the folders are sorted
+ * here: the root first, then each folder by its path, and each folder's rows by
+ * name. Without that, a folder whose row arrives early sits above the root's own
+ * rows and the root is drawn again below it, which reads as two folders where
+ * there is one.
  */
 function groupsOf(rows: readonly VaultSecret[]): readonly SecretGroup[] {
-    const order: string[] = [];
     const byPath = new Map<string, VaultSecret[]>();
     for (const row of rows) {
         const cut = row.name.lastIndexOf('/');
@@ -58,12 +63,14 @@ function groupsOf(rows: readonly VaultSecret[]): readonly SecretGroup[] {
         const held = byPath.get(path);
         if (held === undefined) {
             byPath.set(path, [row]);
-            order.push(path);
         } else {
             held.push(row);
         }
     }
-    return order.map((path) => ({ path, rows: byPath.get(path) ?? [] }));
+    const byName = (a: VaultSecret, b: VaultSecret): number => a.name.localeCompare(b.name);
+    return [...byPath.keys()]
+        .sort((a, b) => (a === '' ? -1 : b === '' ? 1 : a.localeCompare(b)))
+        .map((path) => ({ path, rows: [...(byPath.get(path) ?? [])].sort(byName) }));
 }
 
 /**

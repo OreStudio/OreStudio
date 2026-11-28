@@ -142,6 +142,35 @@ describe('the secrets list', () => {
         expect(html).toContain('Root');
     });
 
+    it('draws one root group and one per folder, whatever order the store answers in', () => {
+        // The store answers in its own order, so a folder can arrive between two
+        // root rows. The list sorts the folders, so the root is drawn once.
+        const interleaved: readonly VaultSecret[] = [
+            SECRETS[0] as VaultSecret,
+            SECRETS[1] as VaultSecret,
+            SECRETS[2] as VaultSecret,
+        ];
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+        client.setQueryData(['my-access'], { roles: [{ permissionCodes: EVERYTHING }] });
+        client.setQueryData(['vault-secrets', 0], {
+            secrets: interleaved,
+            total: interleaved.length,
+        });
+        const html = renderToStaticMarkup(
+            <QueryClientProvider client={client}>
+                <TranslationProvider>
+                    <MemoryRouter initialEntries={['/operations/secrets']}>
+                        <SecretsPage />
+                    </MemoryRouter>
+                </TranslationProvider>
+            </QueryClientProvider>,
+        );
+
+        expect(html.match(/>Root</g)).toHaveLength(1);
+        // The root comes first, and the folder follows it.
+        expect(html.indexOf('>Root<')).toBeLessThan(html.indexOf('vendor/bloomberg/production'));
+    });
+
     it('says that it shows what the vault holds and never a value', () => {
         const html = render(<SecretsPage />);
 

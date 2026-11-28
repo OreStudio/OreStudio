@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :every_market_data_item_has_one_owner:sprint_31:v0:
 #+owner: marco
-#+branch: docs/raise-the-market-data-snags-stories
+#+branch:
 #+pr:
 #+blocked_on:
 #+blocked_since:

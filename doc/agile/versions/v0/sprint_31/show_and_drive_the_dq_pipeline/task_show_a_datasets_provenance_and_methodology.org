@@ -37,9 +37,9 @@ publish-facing facts and nothing else.
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] |
-| Now          | Signed off on 2026-11-28; the joined read and the two tabs are next. |
+| Now          | Built on the branch: the joined read, the Details cards and the Provenance tab, with their tests. |
 | Waiting on   | Nothing.                               |
-| Next         | Read the dataset row with its methodology, and draw it. |
+| Next         | Raise the PR, and record it here.      |
 | Last touched | 2026-11-28                               |
 
 * Acceptance

@@ -21,7 +21,15 @@
 
 import { describe, expect, it } from 'vitest';
 import type { CapacitySample } from '@ores/wire-protocol/browser';
-import { daysOfSpaceLeft, freeSpacePoints, latestOf, verdictOf } from './capacity.js';
+import {
+    CHANGE_ALERT_SHARE,
+    changeIsNews,
+    changeOf,
+    daysOfSpaceLeft,
+    freeSpacePoints,
+    latestOf,
+    verdictOf,
+} from './capacity.js';
 
 /**
  * The capacity panel's arithmetic: the verdict on the free space, and the time it
@@ -117,5 +125,43 @@ describe('the time the free space lasts', () => {
         ];
         expect(daysOfSpaceLeft(series)).toBeCloseTo(49, 5);
         expect(freeSpacePoints(series)).toEqual([500 * GiB, 490 * GiB]);
+    });
+});
+
+describe('how the figures moved over the window', () => {
+    const series = (first: Partial<CapacitySample>, last: Partial<CapacitySample>) => [
+        sample({ sampled_at: '2026-11-27 00:00:00.000000Z', ...first }),
+        sample({ sampled_at: '2026-11-28 00:00:00.000000Z', ...last }),
+    ];
+
+    it('states a growth of a tenth as a tenth', () => {
+        const change = changeOf(series({ database_bytes: 1000 }, { database_bytes: 1100 }));
+        expect(change.database).toBeCloseTo(0.1, 9);
+    });
+
+    it('states a shrink as a negative share', () => {
+        const change = changeOf(
+            series({ disk_free_bytes: 100 * GiB }, { disk_free_bytes: 80 * GiB }),
+        );
+        expect(change.free).toBeCloseTo(-0.2, 9);
+    });
+
+    it('states nothing for a window of one measurement, or an unreadable side', () => {
+        expect(changeOf([sample()])).toEqual({ database: null, free: null });
+        const change = changeOf(series({ disk_free_bytes: null }, { disk_free_bytes: 90 * GiB }));
+        expect(change.free).toBeNull();
+        expect(change.database).not.toBeNull();
+    });
+
+    it('calls a tenth news, either way for the database and downwards for the free space', () => {
+        expect(CHANGE_ALERT_SHARE).toBe(0.1);
+        expect(changeIsNews(0.1, 'both')).toBe(true);
+        expect(changeIsNews(-0.1, 'both')).toBe(true);
+        expect(changeIsNews(0.09, 'both')).toBe(false);
+        expect(changeIsNews(0.2, 'down')).toBe(false);
+        expect(changeIsNews(-0.2, 'down')).toBe(true);
+        /* An unknown change is not news, and not a zero either. */
+        expect(changeIsNews(null, 'both')).toBe(false);
+        expect(changeIsNews(null, 'down')).toBe(false);
     });
 });

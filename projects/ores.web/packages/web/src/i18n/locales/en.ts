@@ -1437,6 +1437,12 @@ export const en: SourceCatalogue = {
                     measuredOn: 'Measured on {host}, {path}',
                     note: 'The measurement states a problem: {note}',
                     largest: 'Largest tables',
+                    change: '{share}% today',
+                    windowChange: '{share}% over the window',
+                    growing: 'Fastest growth: {table}, +{size}',
+                    overTime: 'Over time',
+                    freeFalling: 'The free space fell {share}% in a day',
+                    databaseMoved: 'The database moved {share}% in a day',
                     allTables: 'All tables, by size',
                 },
                 queue: {
@@ -2044,6 +2050,36 @@ export const en: SourceCatalogue = {
                 remoteBody:
                     'An object prefix and a folder on a compute host are measured by the component that writes them, and neither reports a size yet. Those stores read as not measured.',
             },
+        },
+        capacity: {
+            title: 'Capacity',
+            description:
+                "The database's size and the free space of the partition it sits on, over a window, and how fast each moved.",
+            rangeLabel: 'Window',
+            unknown: 'Not measured',
+            noSample: "Nothing has measured the installation's capacity yet.",
+            onePoint: 'One measurement in this window. A second one draws a line.',
+            change: '{share}% over the window',
+            days: '{days} days',
+            notMeasurable: 'Not stated',
+            figures: {
+                database: 'Database',
+                free: 'Free space',
+                partition: 'Partition',
+                lasts: 'Free space lasts',
+            },
+            database: {
+                title: 'The database over time',
+                lead: 'Its own size, measured every fifteen minutes.',
+                caption: "The database's size over the window the read covered.",
+            },
+            free: {
+                title: 'The free space over time',
+                lead: 'What the partition may still take, measured with the size.',
+                caption: 'The free space over the window the read covered.',
+            },
+            footnote:
+                'Measured on {host}, at {path}. Each chart states its own scale, because the two figures are orders of magnitude apart.',
         },
         tables: {
             title: 'Tables by size',

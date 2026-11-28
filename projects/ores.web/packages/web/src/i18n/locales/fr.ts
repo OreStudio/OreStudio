@@ -1456,6 +1456,12 @@ const fr: SourceCatalogue = {
                     largest: 'Les plus grandes tables',
                     partition: 'Partition',
                     measuredOn: 'Mesuré sur {host}, {path}',
+                    change: '{share}% aujourd’hui',
+                    windowChange: '{share}% sur la fenêtre',
+                    growing: 'Croissance la plus forte : {table}, +{size}',
+                    overTime: 'Dans le temps',
+                    freeFalling: 'L’espace libre a chuté de {share}% en un jour',
+                    databaseMoved: 'La base a bougé de {share}% en un jour',
                     allTables: 'Toutes les tables, par taille',
                 },
                 queue: {
@@ -2066,6 +2072,36 @@ const fr: SourceCatalogue = {
                 remoteBody:
                     'Un préfixe d’objets et un répertoire sur un hôte de calcul sont mesurés par le composant qui les écrit, et aucun ne rapporte encore de taille. Ces magasins apparaissent comme non mesurés.',
             },
+        },
+        capacity: {
+            title: 'Capacité',
+            description:
+                'La taille de la base et l’espace libre de la partition qui la porte, sur une fenêtre, et la vitesse à laquelle chacun a bougé.',
+            rangeLabel: 'Fenêtre',
+            unknown: 'Non mesuré',
+            noSample: 'Rien n’a encore mesuré la capacité de l’installation.',
+            onePoint: 'Une seule mesure dans cette fenêtre. Une seconde trace une ligne.',
+            change: '{share}% sur la fenêtre',
+            days: '{days} jours',
+            notMeasurable: 'Non déterminé',
+            figures: {
+                database: 'Base de données',
+                free: 'Espace libre',
+                partition: 'Partition',
+                lasts: 'L’espace libre dure',
+            },
+            database: {
+                title: 'La base dans le temps',
+                lead: 'Sa propre taille, mesurée toutes les quinze minutes.',
+                caption: 'La taille de la base sur la fenêtre couverte par la lecture.',
+            },
+            free: {
+                title: 'L’espace libre dans le temps',
+                lead: 'Ce que la partition peut encore prendre, mesuré avec la taille.',
+                caption: 'L’espace libre sur la fenêtre couverte par la lecture.',
+            },
+            footnote:
+                'Mesuré sur {host}, à {path}. Chaque graphique indique sa propre échelle, car les deux chiffres sont d’ordres de grandeur différents.',
         },
         tables: {
             title: 'Tables par taille',

@@ -1448,6 +1448,12 @@ const pt: SourceCatalogue = {
                     largest: 'As maiores tabelas',
                     partition: 'Partição',
                     measuredOn: 'Medido em {host}, {path}',
+                    change: '{share}% hoje',
+                    windowChange: '{share}% na janela',
+                    growing: 'Maior crescimento: {table}, +{size}',
+                    overTime: 'Ao longo do tempo',
+                    freeFalling: 'O espaço livre caiu {share}% num dia',
+                    databaseMoved: 'A base moveu-se {share}% num dia',
                     allTables: 'Todas as tabelas, por tamanho',
                 },
                 queue: {
@@ -2057,6 +2063,36 @@ const pt: SourceCatalogue = {
                 remoteBody:
                     'Um prefixo de objetos e uma pasta num anfitrião de cálculo são medidos pelo componente que os escreve, e nenhum reporta ainda um tamanho. Esses armazéns aparecem como não medidos.',
             },
+        },
+        capacity: {
+            title: 'Capacidade',
+            description:
+                'O tamanho da base e o espaço livre da partição que a suporta, ao longo de uma janela, e a velocidade com que cada um se moveu.',
+            rangeLabel: 'Janela',
+            unknown: 'Não medido',
+            noSample: 'Nada mediu ainda a capacidade da instalação.',
+            onePoint: 'Uma só medição nesta janela. Uma segunda desenha uma linha.',
+            change: '{share}% na janela',
+            days: '{days} dias',
+            notMeasurable: 'Não determinado',
+            figures: {
+                database: 'Base de dados',
+                free: 'Espaço livre',
+                partition: 'Partição',
+                lasts: 'O espaço livre dura',
+            },
+            database: {
+                title: 'A base ao longo do tempo',
+                lead: 'O seu próprio tamanho, medido a cada quinze minutos.',
+                caption: 'O tamanho da base na janela que a leitura cobriu.',
+            },
+            free: {
+                title: 'O espaço livre ao longo do tempo',
+                lead: 'O que a partição ainda pode receber, medido com o tamanho.',
+                caption: 'O espaço livre na janela que a leitura cobriu.',
+            },
+            footnote:
+                'Medido em {host}, em {path}. Cada gráfico indica a sua própria escala, porque as duas grandezas têm ordens diferentes.',
         },
         tables: {
             title: 'Tabelas por tamanho',

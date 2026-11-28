@@ -8,7 +8,7 @@
 #+filetags: :housekeeping_bound_every_store_the_system_keeps:sprint_31:v0:
 #+owner: marco
 #+branch: feature/show-the-disk-over-time
-#+pr:
+#+pr: 5261
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
@@ -78,7 +78,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5261][#5261]] | [web] Show the disk over time, and raise its rate on the home |
 
 * Review
 

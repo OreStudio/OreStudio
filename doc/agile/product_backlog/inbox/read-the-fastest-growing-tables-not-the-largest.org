@@ -1,0 +1,44 @@
+:PROPERTIES:
+:ID: A32E91B2-1BC6-4D93-8DB6-086A1C711CA7
+:END:
+#+title: Read the fastest-growing tables, not only the largest
+#+description: The dashboard's fastest-growth line is drawn from the five largest relations the tables read returns. A table that is small and doubling every night never reaches that head, so the one number that says what to act on next is blind to exactly the tables a person has not noticed yet.
+#+type: capture
+#+level: cross
+#+filetags: :housekeeping:dashboard:tables:
+#+created: 2026-11-28
+#+updated: 2026-11-28
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+Order the fastest-growth line on the home by growth, not by size.
+
+The dashboard asks =GET /api/operations/housekeeping/tables?limit=5= and then picks
+the largest growth among those five rows. The read orders by the relation's size,
+so the line can only ever name one of the five largest tables.
+
+* Why
+
+The table that most needs a policy is the one nobody has noticed: small, and
+doubling. A table that holds 40 MB and grows 20 MB a day is invisible against the
+calendar dates' 283 MB, and it is the one that will be the problem next month. The
+one number on the home that exists to say "look here next" is blind to it.
+
+The read already holds every relation and its growth, so the fix is an ordering
+rather than a new measurement: a read ordered by growth descending, with the size
+beside it, answers the question the card actually asks. The tables screen keeps
+its size ordering, because there the question is what fills the disk today.
+
+* References
+
+- The card's choice: =growing= in =projects/ores.web/packages/web/src/pages/SystemHome.tsx=.
+- The read: =read_largest_relations= in
+  =projects/ores.scheduler/core/src/repository/store_bounds_repository.cpp=, whose
+  =order by r.size_bytes desc= is the constraint.
+- The task that introduced the line: [[id:C119BA06-C4B9-4EED-8C5F-571970F722B5][Show the disk over time, and alert on its rate]].
+
+* See also
+
+- [[id:2D6154C0-0937-440B-8C9E-AB511FC04878][Make the housekeeping thresholds a deployment's setting, not a constant]].

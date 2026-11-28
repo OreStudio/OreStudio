@@ -416,16 +416,17 @@ void derived_ir_vol_adapter::refresh() {
     // held, what it left out, and what the read cost. A source that keeps nothing has two ordinary
     // readings -- the day is already kept, or the histories state no cell -- and a person reading
     // the log must be able to tell them apart from a source that is failing.
-    std::string outcome = last_written_ > 0 ? std::format("Kept {} quote(s)", last_written_) :
-                                              std::string("Kept nothing");
-    outcome += std::format(" in {}s, over {} day(s) already held", took, feed_.days_already_held());
+    std::string outcome = last_written_ > 0 ? std::format("kept {} quote(s)", last_written_) :
+                                              std::string("kept nothing");
+    outcome +=
+        std::format(" in {:.1f}s, over {} day(s) already held", took, feed_.days_already_held());
     if (!feed_.failures().empty())
         outcome += std::format(
             ", leaving out {} (the first: {})", feed_.failures().size(), feed_.failures().front());
     outcome += std::format(
-        "; read {} series, {} point(s) in {}s", read_.series, read_.points, read_.seconds);
-    ORES_LOG_SEV(lg(), info) << "The derived interest rate source '" << source_name_ << "' "
-                             << outcome;
+        "; read {} series, {} point(s) in {:.1f}s", read_.series, read_.points, read_.seconds);
+    ORES_LOG_SEV(lg(), info) << "The derived interest rate source '" << source_name_
+                             << "': " << outcome;
 
     // A refresh that kept nothing may be a market with no new day, or a store that could not be
     // written. The first is the ordinary case, so the next attempt is a refresh away either way

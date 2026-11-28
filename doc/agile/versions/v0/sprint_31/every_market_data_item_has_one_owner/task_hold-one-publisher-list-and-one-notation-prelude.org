@@ -1,0 +1,111 @@
+:PROPERTIES:
+:ID: 420CBCF4-99EF-4844-B8E4-A1AC91A9EC68
+:END:
+#+title: Task: Hold one publisher list and one notation prelude
+#+description: Three notations copy the same read-write-compare block and the same scheme and field prelude, and the publisher codes are typed twice in C++ and six times in the SQL seed.
+#+type: task
+#+level: s1
+#+filetags: :every_market_data_item_has_one_owner:sprint_31:v0:
+#+owner: marco
+#+branch: docs/raise-the-market-data-snags-stories
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-28
+#+updated: 2026-11-28
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:6CABD506-B7F5-4717-9D89-627E90A84D57][Every market data item has one owner]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A notation is written once: one prelude, one comparison, and one list of publishers that both the C++ registry and the SQL seed read.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:6CABD506-B7F5-4717-9D89-627E90A84D57][Every market data item has one owner]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-11-28                               |
+
+* Acceptance
+
+- The three notations share one prelude and one comparison, and no block is copied between them.
+- The publisher codes are stated once, in the place the C++ registry and the SQL seed both read.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+* Promoted from capture
+
+Captured 2026-11-27 in the product backlog; promoted preserving the UUID.
+[[id:E3BDD9C9-FD55-43E0-8CEB-A8BEFA98F28F][The fixing notations repeat the canonicalisation and the publisher lists]]
+
+** What the capture recorded
+
+Three vendor notations carry the same two blocks: the read-write-compare
+canonicalisation of a fixing address, and the scheme and field prelude that every
+read opens with. Beside them, the publisher codes are typed twice in
+=provider_notation.cpp= — once as a static instance and once in the candidate
+list — and six times in the fixing publishers' SQL seed.
+
+** Why
+
+Adding a publisher is eight edits, and the compiler refuses the tests when a
+unity build merges two notations that share a helper name. Both costs come from
+the same shape, and both disappear when the canonicalisation and the prelude live
+in =notation_support.hpp= and the instances are one table of ={code, notation}=.
+
+** References
+
+- =projects/ores.marketdata/core/src/vendor/notation_support.hpp=
+- =projects/ores.marketdata/core/src/vendor/provider_notation.cpp=

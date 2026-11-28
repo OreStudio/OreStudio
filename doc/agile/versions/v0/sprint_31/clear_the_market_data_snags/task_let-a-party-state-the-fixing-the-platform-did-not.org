@@ -1,0 +1,115 @@
+:PROPERTIES:
+:ID: C822BF43-8561-44B1-A877-61F39644C19C
+:END:
+#+title: Task: Let a party state the fixing the platform did not
+#+description: A derived term index publishes nothing while its currency's overnight curve feed is stopped, and a party has no screen to state the fixing the platform never stated, with the explanation the record needs.
+#+type: task
+#+level: s1
+#+filetags: :clear_the_market_data_snags:sprint_31:v0:
+#+owner: marco
+#+branch: docs/raise-the-market-data-snags-stories
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-28
+#+updated: 2026-11-28
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A party can state a fixing the platform did not, with the reason and the day, as a manual point whose lineage says who stated it, so a trade that floats on it can still be valued.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-11-28                               |
+
+* Acceptance
+
+- A party's fixing is stored as a manual point with the party, the reason and the day, and is read beside the computed and observed ones.
+- A fixing stated by hand is shown as such wherever a fixing is listed, and no reader mistakes it for one the run computed.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+* Promoted from capture
+
+Captured 2026-11-25 in the product backlog; promoted preserving the UUID.
+[[id:1EFE48A4-0B79-4D89-A8CC-7C3E7A9466E7][The party fixings manager enters a fixing the platform never…]]
+
+** What the capture recorded
+
+A party's fixings manager enters a fixing for one of the party's trades on a day
+the platform never stated, with the reason for it. The screen lists the days of
+each index the party's trades float on, marks the ones no series holds, and takes
+the value, the reason code and the explanation. The entry joins the controls the
+fixing process already states — authorise, override, unauthorise, undo — so an
+entry a second person has not authorised does not fix a trade.
+
+** Why
+
+A derived term index publishes nothing while the currency's overnight curve feed
+is stopped, and it makes up no day when the curve returns: repeating the last
+value would claim something about a day nobody observed, and backfilling would
+rewrite a history the provider has no right to rewrite. The hole is permanent in
+the system's own series, and only the party can close it: its trades fix on what
+its operations decide, with an explanation, under the party's own approvals.
+Without this screen the hole reaches the risk run as a missing index and the
+run stops.
+
+** References
+
+- [[id:1993E4E7-A59B-4473-8635-C9F6DF974EB5][Task: Derive a term index from its overnight curve]], which records the starvation decision this screen serves.

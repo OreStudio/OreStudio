@@ -1,0 +1,66 @@
+:PROPERTIES:
+:ID: 518BB8DF-2102-427F-B0E4-C44D432C8667
+:END:
+#+title: Story: Clear the market data snags the derivation arc left
+#+description: One task per snag the derivation arc left in the inbox: the derivation a stamping script states instead of the creation path, the fixings list that states a publisher by code, the curve raise that cannot name its candidate, the gateway coverage that reads an empty table, a series field called identity, the oresmd URIs nothing validates, the cutting codes that mint no fixing, a BOC fixing rounded into nonsense, and the manual fixing a party cannot state. The market data path carries no known defect in the backlog when it closes.
+#+type: story
+#+level: s2
+#+filetags: :marketdata:fixings:curves:tech_debt:sprint_31:v0:
+#+created: 2026-11-28
+#+updated: 2026-11-28
+#+environment: clever_dijkstra
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+The market data path carries no known defect that the product backlog still
+holds. Every snag the derivation arc left behind is a task here, with the
+evidence that named it, and each one either ships a fix with a test or records
+why the system's behaviour is right.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | BACKLOG                              |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | Not yet started.                       |
+| Waiting on    | Nothing.                               |
+| Next          | Take the stamping task first: it is the acceptance line the derivation story met only for seeded curves. |
+| Last touched  | 2026-11-28                               |
+
+* Acceptance
+
+- Every capture this story lists is a task under the UUID its capture had,
+  carrying the evidence the capture gathered.
+- Each task closes DONE with the fix and the test that holds it, or ABANDONED
+  with the reason the behaviour is right.
+- The product backlog inbox holds none of these captures when the story closes.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:870D2D83-C5F9-403F-B582-34E353FD8225][Stamp a blueprint's output series at creation]] | BACKLOG | | | The population script stamps every seeded curve's output series, so an installed curve says how it was made before anything republishes. A blueprint created in the application is created with a series that reads OBSERVED, and only the republish service stamps it, on its first republish; the store therefore holds two statements about one curve. |
+| [[id:01F0EEE9-C779-4199-93BA-D3EDD6271A8E][State a fixing's publisher by name and benchmark on the list]] | BACKLOG | | | The fixings list shows the provider code (wmr, iba, mnb) rather than the administrator's name and the benchmark it states, so a reader of seventeen publishers cannot tell which benchmark a row belongs to. The series page already prints the name. |
+| [[id:5041D73E-B440-40B2-9F45-99AF6BC6B87E][Name the candidate a curve's raise refuses]] | BACKLOG | | | The raise page refuses a subject of another party, a missing candidate, a failed blocking check, a second open request and a candidate older than the live set. The surface answers all five and the forward answers those its raise can judge, because its refusals do not name the candidate they are about. |
+| [[id:1DE86F96-EB18-4ADC-BC33-FCB928F6EC72][Answer the gateway coverage from the fixings]] | BACKLOG | | | GET /api/marketdata/public-rates/coverage answers no series on ores.http where the BFF answers 142: the gateway reads the durable fixings table, which a dev deployment has not filled, and the BFF reads the public rates own series. |
+| [[id:78DC1E0F-58C7-4451-86D8-AE2A0F7C9B51][Rename the series identity field so it says a series]] | BACKLOG | | | Seven requests of the marketdata operations model name a series by a request field called identity. The word does not say a series, or that it is a set of typed fields and not a key. A reader asked what it is. |
+| [[id:B0A8F76E-38A6-44CF-A6B3-256C88E33F46][Validate every column that holds an oresmd URI]] | BACKLOG | | | One validator was written for one column. The same URI vocabulary appears in other fields that nothing validates, so the same defect can exist unnoticed elsewhere. |
+| [[id:CE8813E1-74B7-4D38-88C1-1113AFCC78C3][Give every WM/R cut code its fixing item]] | BACKLOG | | | The reference data holds seven cut codes but only three name a fixing item, so the catalogue states four cuts that no item, no instrument and no fixing reaches. |
+| [[id:FD65F6D8-AE9A-437A-B93C-2B43CEBC3A30][Store the BOC fixing at its published precision]] | BACKLOG | | | The CAD/IDR fixing from BOC holds 27 distinct values across 2,470 days because the rate is stated as CAD per IDR with six decimals and inverted to IDR per CAD, then rounded to whole units. |
+| [[id:C822BF43-8561-44B1-A877-61F39644C19C][Let a party state the fixing the platform did not]] | BACKLOG | | | A derived term index publishes nothing while its currency's overnight curve feed is stopped, and a party has no screen to state the fixing the platform never stated, with the explanation the record needs. |
+
+* Decisions
+
+* Out of scope
+
+- [[id:70A64EB5-221D-4977-B7F9-65D12C4E0A72][Derive a cross pair's FX fixing through USD]] — new capability rather than a
+  snag, so it stays in the inbox for the asset-class work.
+- [[id:7CD0F14C-CDFD-4F40-B92B-3E80E01F3050][The derived source cannot warm a tenant in time]] and
+  [[id:2659F47C-2C7D-48B4-9FA0-46BBE1214485][Resend the derived FX vol quotes to a party that subscribes late]] are
+  behaviour of the derived surfaces, and belong to bright_faraday's story.
+- The vault provisioner that writes no consumer after a recreate, which the
+  story that keeps the secrets owns.

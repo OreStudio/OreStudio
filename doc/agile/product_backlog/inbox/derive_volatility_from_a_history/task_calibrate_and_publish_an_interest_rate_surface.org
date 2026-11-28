@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :derive_volatility_from_a_history:inbox:product_backlog:
 #+owner: marco
-#+branch:
+#+branch: feature/calibrate-and-publish-an-interest-rate-surface
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -28,7 +28,7 @@ step of the lifecycle branching on the asset class.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
@@ -50,9 +50,65 @@ step of the lifecycle branching on the asset class.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The survey [[id:F1E7B79A-A96D-47C0-AFFD-330ABF7B9513][What each asset class needs from a derivation]] and the
+FX path survey [[id:259D09B0-F37F-4ADC-9C71-148634FB2773][What the surface path assumes about FX]] say where this
+work goes: eight of the sixteen parts of the surface path take a swaption quote unchanged, the
+blueprint, the calibration and the checks are FX shapes that need their own tables, and the kind
+mechanism is closed in code and costs an enumerator, a switch case and an implementation.
+
+The quotes it calibrates exist. The emitter writes one series per currency,
+=oresmd://ir/USD?type=series&instrument=swaption&quote=rate_nvol=, and one point per expiry, term
+and strike level of the ladder, stamped with the method and the version that computed them. The
+imported vendor swaptions land in a series of the same shape. So a currency's quotes are one
+series, and a surface reads that series and selects the points its grid names.
+
+*The model, stated first because everything else depends on it.* The derivation states a normal
+volatility at five strike levels, two wings on each side of the money, and its smile is linear in
+the standardised distance of the strike from the money. A cell's smile is therefore two numbers --
+the level at the money and the slope -- and the fit is a least squares of a line through five
+points, closed form and exact, with no iteration and nothing to converge in the optimisation
+sense. What is left for the surface is the grid: the level and the slope of every expiry by term,
+interpolated across expiries by the blueprint's own rule. The checks are the ones a normal surface
+needs: total normal variance must not fall as the expiry grows, for every term and strike level
+(calendar arbitrage), and the smile must stay positive past its widest quoted wing.
+
+The work is four parts, each a commit that stands on its own.
+
+1. *The blueprint*, in =ores.refdata=: =ores_refdata_ir_vol_surface_blueprints_tbl= states a
+   currency, the volatility type and the shift, the smile model, the expiry interpolation rule,
+   the source series the quotes are read from, and the grid -- expiries, terms and strike levels.
+   The grid is text columns of labels, as the FX blueprint's expiries and strikes are, because the
+   grid is data a party edits and not a shape the schema should freeze. A seeded USD blueprint
+   points at the emitter's series, so a fresh database has one surface to calibrate.
+2. *The calibration*, in =ores.marketdata=: =ores_marketdata_ir_vol_surface_calibrations_tbl=
+   records one fit: the blueprint and its version, the as-of, the output series, the model, the
+   fitted cells, the per-cell error, the pillars beyond tolerance, the violations and the cells no
+   contributor quoted. It is a second table and not a widening of the FX record, because the FX
+   record's columns are SSVI's three parameters and an FX forward publish, and a grid of cells is
+   not three scalars. The service reads the blueprint's series, selects each cell's five quotes,
+   fits, checks and records.
+3. *The kind and the lifecycle*, in =ores.marketdata.service=: a =derived_kind::ir_vol_surface=
+   enumerator, a fifth =kind_declarations= row naming the subject table and the two approval kind
+   codes, an =ir_vol_surface_publication_kind= implementation, and the publish record
+   =ores_marketdata_ir_vol_surface_publishes_tbl=, copied from the FX record because its keys point
+   into its own subject. The publish raises the approval its kind declares, writes the surface's
+   observations to the output series and ends the set it replaces; the withdrawal takes the set out
+   of use. No act of the lifecycle branches on the asset class after these three places.
+4. *The proof*, on the environment: calibrate the USD surface from the emitter's quotes, publish it
+   through the lifecycle the curves and the FX surfaces use, read it back, withdraw it, and show
+   that a second calibration at the same as-of keeps the earlier fit in history.
+
+Out of scope, and named so the plan is not read as promising them: the export of the surface to an
+ORE =SwaptionVolatilities= block and a pricing run, which is the story's export task, and the
+simulated cube and its vendors' views, which are the cube task's. Both are dispatch on the kind
+this task adds, and neither changes a step of the lifecycle.
+
+*What this plan expects to be wrong.* The kind mechanism is closed in code: the enumerator, the
+declaration row, the switch in =publication_kind_of= and the implementation are four edits plus the
+protocol of a calibrate operation. The plan counts the protocol as part of part 2 because a fit with
+no way to ask for one is not a feature, and codegen is where that cost lands. The second expectation
+is the data: the emitter's series holds nine of the twelve expiries and four terms on the seeded
+history, so the surface's grid starts where the quotes are and the plan does not pretend otherwise.
 
 * Measurements
 

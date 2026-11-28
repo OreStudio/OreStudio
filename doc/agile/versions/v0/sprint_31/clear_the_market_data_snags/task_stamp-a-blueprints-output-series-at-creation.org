@@ -7,13 +7,13 @@
 #+level: s1
 #+filetags: :clear_the_market_data_snags:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/stamp-a-blueprints-output-series-at-creation
 #+pr:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
 #+updated: 2026-11-28
-#+environment:
+#+environment: clever_dijkstra
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,7 +26,7 @@ A blueprint's output series states its derivation from the moment the blueprint 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
@@ -56,7 +56,10 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Curves in the database that state the bootstrap | 187 | =select count(*) from ores_refdata_ir_curve_bootstrap_configs_tbl c join ores_marketdata_market_series_tbl s on s.id=c.output_series_id and s.derivation_kind='IR_CURVE_BOOTSTRAP' where c.valid_to=ores_utility_infinity_timestamp_fn();= | 1ce080a5d5 |
+| Curves whose series still reads observed | 0 | =select count(*) from ores_refdata_ir_curve_bootstrap_configs_tbl c join ores_marketdata_market_series_tbl s on s.id=c.output_series_id where c.valid_to=ores_utility_infinity_timestamp_fn() and s.derivation_kind<>'IR_CURVE_BOOTSTRAP';= | 1ce080a5d5 |
+| Rules the claim's suite asserts | 4, all passing | =projects/ores.sql/test/marketdata_blueprint_claim_output_test.sql= | 1ce080a5d5 |
+| Checks the gate ran on this branch | 20, all passing | =./compass.sh check= | 1ce080a5d5 |
 
 * Notes
 
@@ -84,6 +87,33 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+A blueprint's output series states the bootstrap that made it from the moment the
+blueprint exists, whichever writer created it.
+
+The rule is one function, =ores_marketdata_claim_bootstrap_output_fn=, and it is
+the crossing that makes the rule possible: the series is marketdata's table and
+the writer of a blueprint is refdata's, so no service holds a write privilege on
+both. A function declared =security definer= is the one place the crossing
+happens, and every writer reaches it — the seed calls it once per blueprint, and
+the refdata service calls it after a set of blueprints lands, through the model's
+after-batch-write paste block rather than a hand edit to the generated service.
+
+It claims a series that still states =OBSERVED= and no other. A series that
+already states a derivation was claimed by something that knew better than the
+default, and the function answers null rather than overwriting it. The store's
+change record names the blueprint and the act, so the claim is auditable like any
+other write.
+
+What it does not do: the marketdata provisioning step's party copies already
+state the bootstrap in the plan they are built from, so they are untouched, and a
+curve whose blueprint names no series is left for the republish service, which
+keeps its own stamp.
+
+The suite proves four rules: a series that states observed is claimed and the
+function answers it; the series then states the kind, the config and the config's
+live version; a second claim answers nothing; a series that states another
+derivation is left as it is.
 
 * Promoted from capture
 

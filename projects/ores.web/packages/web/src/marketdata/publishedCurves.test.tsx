@@ -345,6 +345,36 @@ describe('the published curves list', () => {
 });
 
 describe('the published curve record', () => {
+    it('heads the record with the curve a person types, whichever name opened it', () => {
+        const byCode = render(
+            <PublishedCurvePage />,
+            `/market-data/published-curves/${CURVE}?party=${PARTY}`,
+            (client) => seedRecord(client, [set()]),
+        );
+        expect(byCode).toContain(CURVE);
+
+        // A notification links the series URI, and the heading still reads the
+        // curve's own name rather than the address.
+        const uri = set().series_uri;
+        const byUri = render(
+            <PublishedCurvePage />,
+            `/market-data/published-curves/${encodeURIComponent(uri)}?party=${PARTY}`,
+            (client) => {
+                client.setQueryData(['published-curves', 'record', uri, PARTY], {
+                    sets: [set()],
+                    total: 1,
+                });
+                client.setQueryData(['published-curve-sets', SERIES, 5], {
+                    sets: [set()],
+                    publishedCount: 1,
+                });
+            },
+        );
+        expect(byUri).toContain(`>${CURVE}<`);
+        expect(byUri).not.toContain(`>${uri}<`);
+        expect(byUri).toContain(PARTY);
+    });
+
     it('states the subject and the act on the details tab', () => {
         const html = render(
             <PublishedCurvePage />,

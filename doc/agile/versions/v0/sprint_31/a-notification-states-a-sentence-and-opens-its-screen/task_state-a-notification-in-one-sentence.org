@@ -26,11 +26,11 @@ A person reads one sentence and knows which curve moved, whose it is and when; t
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:B00F87A3-BEA5-4654-A4DD-7AB1C3A5E8F6][A notification states a sentence, and opens the screen it is about]] |
-| Now          | Implemented; the read and the bundle are proved. |
+| Now          | DONE in PR #5270, with the read and the served bundle proved. |
 | Waiting on   | Nothing.                               |
-| Next         | Raise the PR.                          |
+| Next         | Nothing. |
 | Last touched | 2026-11-28                               |
 
 * Acceptance

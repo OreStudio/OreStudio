@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: DDBE1DFA-76AA-4399-AF1C-022B08356BD4
+:END:
+#+title: The bell carries the whole market data publication run. Ever…
+#+description: The bell carries the whole market data publication run. Every curve publish raises one notification per reader, and the curves are republished on a 15 minute scheduler, so one curve accumulates 28 unread notices in about seven hours (measured 2026-11-28 on the system tenant: 26 curves, 27-28 rows each, marketdata.curve_published). The bell lists 20 and draws 5, so a person sees only curve republications and nothing else, and the unread badge counts a number nobody can act on. Fixing the wording and making the click arrive does not touch this: the notices are informative and reachable and still drown the screen. The mechanism is a property of the notification kind, not of the market data templates: a kind must be able to state that a notice of the same subject replaces an unread one, or that the bell reads one row per subject and counts the rest. That is an inbox design change (a coalescing field on the kind, or a grouped read), with the receivership and the mail copy to think about, so it is its own story rather than a fourth task under a story about a sentence and a door.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-11-28
+#+updated: 2026-11-28
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

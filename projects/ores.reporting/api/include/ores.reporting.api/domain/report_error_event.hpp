@@ -154,8 +154,8 @@ struct report_error_event final {
      * it: the engine states what an error is about, and the platform states where it was when the
      * error happened. The column is phase_code rather than phase because it holds a code drawn from
      * a stated vocabulary, as scope_code does. It is not a filter of the generated read: a screen
-     * reads a run's errors and groups them, and a read of one phase would be a second way to ask a
-     * question the rows already answer.
+     * reads a run's errors and groups them, and a reader who opens one phase narrows the rows it
+     * already holds rather than asking the store again.
      *
      * A synthetic row states preprocess, which is the phase the Report scope it also states belongs
      * to.

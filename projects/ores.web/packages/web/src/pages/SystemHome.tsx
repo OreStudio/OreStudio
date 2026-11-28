@@ -36,7 +36,14 @@ import { BUS_QUERY_KEY, sampleTime } from '../operations/BusPage.js';
 import { GRID_QUERY_KEY } from '../operations/GridPage.js';
 import { useHousekeepingStores } from '../operations/HousekeepingPage.js';
 import { formatSize, summarise } from '../operations/housekeeping.js';
-import { daysOfSpaceLeft, freeSpacePoints, latestOf, verdictOf } from '../operations/capacity.js';
+import {
+    changeIsNews,
+    changeOf,
+    daysOfSpaceLeft,
+    freeSpacePoints,
+    latestOf,
+    verdictOf,
+} from '../operations/capacity.js';
 import {
     DEFAULT_HEALTH_RANGE,
     InstallationFigures,
@@ -230,6 +237,28 @@ function capacityStatus(data: DashboardData, tr: Translator): PanelStatus {
     }
     if (view.samples.length === 0) {
         return { tone: 'quiet', text: t('home.system.panels.capacity.noSample') };
+    }
+    /*
+     * The rate reaches the person before the level does: a disk with room to spare
+     * that lost a tenth of its space today is the news, and a disk that is nearly
+     * full has already been reported.
+     */
+    const change = changeOf(view.samples);
+    if (changeIsNews(change.free, 'down')) {
+        return {
+            tone: 'attention',
+            text: t('home.system.panels.capacity.freeFalling', {
+                share: ((change.free ?? 0) * 100).toFixed(1),
+            }),
+        };
+    }
+    if (changeIsNews(change.database, 'both')) {
+        return {
+            tone: 'attention',
+            text: t('home.system.panels.capacity.databaseMoved', {
+                share: ((change.database ?? 0) * 100).toFixed(1),
+            }),
+        };
     }
     switch (verdictOf(view.samples)) {
         case 'ok':
@@ -544,7 +573,17 @@ function CapacityPanel({ data: reads, translator }: PanelProps): ReactNode {
     const latest = view === undefined ? null : latestOf(view.samples);
     const days = view === undefined ? null : daysOfSpaceLeft(view.samples);
     const points = view === undefined ? [] : freeSpacePoints(view.samples);
+    const change = changeOf(view?.samples ?? []);
     const largest = reads.tables.data?.rows;
+    const growing = largest?.reduce<(typeof largest)[number] | undefined>(
+        (best, row) =>
+            row.growth_bytes !== null &&
+            row.growth_bytes > 0 &&
+            (best === undefined || (best.growth_bytes ?? 0) < row.growth_bytes)
+                ? row
+                : best,
+        undefined,
+    );
     const sampled = latest === null ? undefined : sampleTime(latest.sampled_at);
 
     return (
@@ -567,6 +606,16 @@ function CapacityPanel({ data: reads, translator }: PanelProps): ReactNode {
                         <Metric
                             value={formatSize(latest.database_bytes)}
                             label={t('home.system.panels.capacity.database')}
+                            {...(change.database === null
+                                ? {}
+                                : {
+                                      note: t('home.system.panels.capacity.change', {
+                                          share: (change.database * 100).toFixed(1),
+                                      }),
+                                      tone: changeIsNews(change.database, 'both')
+                                          ? 'warn'
+                                          : 'neutral',
+                                  })}
                         />
                         <Metric
                             value={
@@ -575,7 +624,20 @@ function CapacityPanel({ data: reads, translator }: PanelProps): ReactNode {
                                     : formatSize(latest.disk_free_bytes)
                             }
                             label={t('home.system.panels.capacity.free')}
-                            tone={latest.disk_free_bytes === null ? 'warn' : 'neutral'}
+                            tone={
+                                latest.disk_free_bytes === null
+                                    ? 'warn'
+                                    : changeIsNews(change.free, 'down')
+                                      ? 'bad'
+                                      : 'neutral'
+                            }
+                            {...(change.free === null
+                                ? {}
+                                : {
+                                      note: t('home.system.panels.capacity.change', {
+                                          share: (change.free * 100).toFixed(1),
+                                      }),
+                                  })}
                         />
                         <Metric
                             value={
@@ -631,9 +693,22 @@ function CapacityPanel({ data: reads, translator }: PanelProps): ReactNode {
                                     </li>
                                 ))}
                             </ul>
-                            <LinkButton to="/operations/housekeeping/tables" size="sm">
-                                {t('home.system.panels.capacity.allTables')}
-                            </LinkButton>
+                            {growing !== undefined && (
+                                <p className="text-xs text-warn">
+                                    {t('home.system.panels.capacity.growing', {
+                                        table: growing.relation_name,
+                                        size: formatSize(growing.growth_bytes ?? 0),
+                                    })}
+                                </p>
+                            )}
+                            <div className="flex flex-wrap items-center gap-2">
+                                <LinkButton to="/operations/housekeeping/tables" size="sm">
+                                    {t('home.system.panels.capacity.allTables')}
+                                </LinkButton>
+                                <LinkButton to="/operations/housekeeping/capacity" size="sm">
+                                    {t('home.system.panels.capacity.overTime')}
+                                </LinkButton>
+                            </div>
                         </div>
                     )}
                     {latest.note !== '' && (

@@ -1,0 +1,102 @@
+:PROPERTIES:
+:ID: C119BA06-C4B9-4EED-8C5F-571970F722B5
+:END:
+#+title: Task: Show the disk over time, and alert on its rate
+#+description: The capacity panel states three figures at one instant and never draws them, so a person sees a disk that is nearly full but not one that is filling. A system administrator needs the evolution first and the level second: the database's size and the free space as lines over a window, and a dashboard card that raises the rate of change - a database that grew or shrank by a tenth in a day, or a free space that fell by a tenth, is the news, not the absolute figure.
+#+type: task
+#+level: s1
+#+filetags: :housekeeping_bound_every_store_the_system_keeps:sprint_31:v0:
+#+owner: marco
+#+branch: feature/show-the-disk-over-time
+#+pr: 5261
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-28
+#+updated: 2026-11-28
+#+environment: solid_dirac
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:8D2AD473-21AE-4999-A6D0-BBF31BEE4E6F][Housekeeping: bound every store the system keeps]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The disk reads as two lines and one number that matters: how fast, not only how much. A rate that crosses the stated threshold reaches the person on the home before they open a screen.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:8D2AD473-21AE-4999-A6D0-BBF31BEE4E6F][Housekeeping: bound every store the system keeps]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-11-28                               |
+
+* Acceptance
+
+- A screen draws the database's size and the free space as lines over the window the read covered, each with its own scale
+- The dashboard card states, beside the level, the change over the window for both, and raises its status when either crosses the threshold
+- The card states which table grew most over the window, with the store that names it
+- The threshold is stated where the code states it, and a change that cannot be read is not treated as zero
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Live capacity, 24 h | 24 points; the database moved +161.2% over the day and the free space -1.37% | =curl '/api/operations/housekeeping/capacity?range=24h'= against =localhost:21001= | this branch |
+| Web suites | 563 tests across =operations=, =pages= and =ui=, all pass, four of them new for the rates | =npx vitest run src/operations src/pages src/ui= | this branch |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5261][#5261]] | [web] Show the disk over time, and raise its rate on the home |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+The disk has a screen of its own: two lines over a chosen window, one for the
+database and one for the free space, each with its own scale, and the figures
+beside them with their change over the window.
+
+The dashboard's capacity card now leads with the rate: a free space that fell by a
+tenth in the window, or a database that grew or shrank by a tenth, replaces "room
+to spare" with the sentence that says so. Beneath the figures it states the table
+that grew most and links to both screens.
+
+The first day on this environment is the demonstration: the database grew by 161%
+between the first and the last measurement, which the card now calls out instead
+of leaving it to whoever opened the screen.

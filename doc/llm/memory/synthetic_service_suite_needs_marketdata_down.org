@@ -1,0 +1,17 @@
+:PROPERTIES:
+:ID: 02489382-9A03-4437-B8DF-F99039464FAA
+:END:
+#+title: The synthetic service suite passes only while marketdata does not answer
+#+description: One simulator adapter test asserts that nothing answered an announce, so a running marketdata service fails it
+#+type: memory
+#+memory_subtype: project
+#+level: cross
+#+filetags: :testing:synthetic:marketdata:environment:memory:project:
+#+created: 2026-11-28
+#+updated: 2026-11-28
+
+ores.synthetic.service.tests fails one case while the marketdata service is up: the case 'the adapter announces again until the service answers' checks that the adapter is still unannounced 300 ms after it starts, and the service accepts an announce from an adapter that serves nothing, so the check sees an answered announce.
+
+*Why:* The test isolates the supervisor by assuming nothing else answers the announce subject. With the fleet up the announce subject is answered, and the assertion reads as a regression when it is not.
+
+*How to apply:* Read a failure of that case as an environment fact and not a code change: run the suite with nats and iam up and marketdata down, where it passes 114 cases and 836 assertions. A fix would install the fake handler before asserting, and would lose the retry check the case exists for.

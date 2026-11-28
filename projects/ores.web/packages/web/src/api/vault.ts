@@ -164,11 +164,7 @@ function unlessOk(answer: { result: VaultResult }): void {
  * directly below the path and the secrets that sit at it. The path ends in a
  * slash, and an empty path is the root.
  */
-export async function browseSecrets(
-    path = '',
-    offset = 0,
-    limit = 100,
-): Promise<VaultLevel> {
+export async function browseSecrets(path = '', offset = 0, limit = 100): Promise<VaultLevel> {
     const query = `path=${encodeURIComponent(path)}&offset=${offset}&limit=${limit}`;
     const page = await request(`/api/v1/vault/secrets?${query}`, { method: 'GET' });
     const answer = z

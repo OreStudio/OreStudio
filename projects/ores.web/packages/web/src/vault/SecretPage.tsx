@@ -114,11 +114,7 @@ export function SecretPage(): ReactNode {
         })),
     ];
     const trail = (
-        <AreaTrail
-            area="operations"
-            steps={trailSteps}
-            screen={name.slice(folder.length)}
-        />
+        <AreaTrail area="operations" steps={trailSteps} screen={name.slice(folder.length)} />
     );
     const actions = (
         <div className="flex items-center gap-2">

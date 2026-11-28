@@ -1,0 +1,85 @@
+:PROPERTIES:
+:ID: 29C687DC-5050-4C9E-9D16-36B755BAAC84
+:END:
+#+title: Task: State each book's population in the setup report
+#+description: The setup report shows only warnings and errors: SetupReport.tsx filters each step's log to warn and error and draws nothing else, so a step that ended clean states nothing about what it did. The generate_trades provisioning step already returns a structured result (kind, configs, parties, trades_planned, trades_written, trades_already_present), and the trade population planner already states, per book, the types it booked and the reason it booked none of each other (its approval matrix, the party's market data, or the builder). So the wish is to carry the per-book population on that step's result and draw it in the setup report: one row per book with its booked count, and each type it did not book with the reason. That makes the report answer 'what did the provision produce' and not only 'what went wrong'.
+#+type: task
+#+level: s1
+#+filetags: :value-only-the-trades-the-market-answers:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-28
+#+updated: 2026-11-28
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:8C516DC6-F0BC-43F6-8DF4-4CE64DFCB9BF][Value only the trades the market can answer]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The setup report shows only warnings and errors: SetupReport.tsx filters each step's log to warn and error and draws nothing else, so a step that ended clean states nothing about what it did. The generate_trades provisioning step already returns a structured result (kind, configs, parties, trades_planned, trades_written, trades_already_present), and the trade population planner already states, per book, the types it booked and the reason it booked none of each other (its approval matrix, the party's market data, or the builder). So the wish is to carry the per-book population on that step's result and draw it in the setup report: one row per book with its booked count, and each type it did not book with the reason. That makes the report answer 'what did the provision produce' and not only 'what went wrong'.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:8C516DC6-F0BC-43F6-8DF4-4CE64DFCB9BF][Value only the trades the market can answer]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-11-28                               |
+
+* Acceptance
+
+-
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

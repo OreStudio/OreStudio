@@ -53,6 +53,7 @@ struct report_trade_market_readiness_write {
     boost::uuids::uuid id;
     boost::uuids::uuid party_id;
     boost::uuids::uuid report_instance_id;
+    std::string book_id;
     std::string trade_id;
     bool complete{};
     int gap_count{};
@@ -88,9 +89,11 @@ struct report_trade_market_readiness_lookup {
 
 struct report_trade_market_readinesses_filter {
     std::optional<boost::uuids::uuid> report_instance_id;
+    std::optional<std::string> book_id;
     std::optional<std::string> trade_id;
     std::optional<std::vector<boost::uuids::uuid>> id_one_of;
     std::optional<std::vector<boost::uuids::uuid>> report_instance_id_one_of;
+    std::optional<std::vector<std::string>> book_id_one_of;
     std::optional<std::vector<std::string>> trade_id_one_of;
 
     friend bool operator==(const report_trade_market_readinesses_filter&,
@@ -409,6 +412,7 @@ inline constexpr std::string_view deleted =
         utility::codec::field{"party_id", &report_trade_market_readiness_write::party_id},
         utility::codec::field{"report_instance_id",
                               &report_trade_market_readiness_write::report_instance_id},
+        utility::codec::field{"book_id", &report_trade_market_readiness_write::book_id},
         utility::codec::field{"trade_id", &report_trade_market_readiness_write::trade_id},
         utility::codec::field{"complete", &report_trade_market_readiness_write::complete},
         utility::codec::field{"gap_count", &report_trade_market_readiness_write::gap_count},
@@ -475,10 +479,13 @@ wire_fields(std::type_identity<report_trade_market_readinesses_filter>) {
     return ::ores::utility::codec::field_list{
         utility::codec::field{"report_instance_id",
                               &report_trade_market_readinesses_filter::report_instance_id},
+        utility::codec::field{"book_id", &report_trade_market_readinesses_filter::book_id},
         utility::codec::field{"trade_id", &report_trade_market_readinesses_filter::trade_id},
         utility::codec::field{"id_one_of", &report_trade_market_readinesses_filter::id_one_of},
         utility::codec::field{"report_instance_id_one_of",
                               &report_trade_market_readinesses_filter::report_instance_id_one_of},
+        utility::codec::field{"book_id_one_of",
+                              &report_trade_market_readinesses_filter::book_id_one_of},
         utility::codec::field{"trade_id_one_of",
                               &report_trade_market_readinesses_filter::trade_id_one_of},
     };

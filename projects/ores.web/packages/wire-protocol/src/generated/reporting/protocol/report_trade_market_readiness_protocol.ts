@@ -36,6 +36,7 @@ export interface ReportTradeMarketReadinessWrite {
     id: string;
     party_id: string;
     report_instance_id: string;
+    book_id: string;
     trade_id: string;
     complete: boolean;
     gap_count: number;
@@ -58,9 +59,11 @@ export interface ReportTradeMarketReadinessLookup {
 
 export interface ReportTradeMarketReadinessesFilter {
     report_instance_id: string | null;
+    book_id: string | null;
     trade_id: string | null;
     id_one_of: string[] | null;
     report_instance_id_one_of: string[] | null;
+    book_id_one_of: string[] | null;
     trade_id_one_of: string[] | null;
 }
 

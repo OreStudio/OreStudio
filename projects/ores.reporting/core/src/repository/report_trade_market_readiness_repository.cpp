@@ -95,6 +95,9 @@ std::optional<query_builder::condition> report_trade_market_readiness_filter_con
     if (filter->report_instance_id)
         r.push_back(query_builder::equals(
             "report_instance_id", query_builder::filter_value(*filter->report_instance_id)));
+    if (filter->book_id)
+        r.push_back(
+            query_builder::equals("book_id", query_builder::filter_value(*filter->book_id)));
     if (filter->trade_id)
         r.push_back(
             query_builder::equals("trade_id", query_builder::filter_value(*filter->trade_id)));
@@ -109,6 +112,12 @@ std::optional<query_builder::condition> report_trade_market_readiness_filter_con
         for (const auto& v : *filter->report_instance_id_one_of)
             values.push_back(query_builder::filter_value(v));
         r.push_back(query_builder::one_of("report_instance_id", std::move(values)));
+    }
+    if (filter->book_id_one_of) {
+        std::vector<query_builder::value> values;
+        for (const auto& v : *filter->book_id_one_of)
+            values.push_back(query_builder::filter_value(v));
+        r.push_back(query_builder::one_of("book_id", std::move(values)));
     }
     if (filter->trade_id_one_of) {
         std::vector<query_builder::value> values;

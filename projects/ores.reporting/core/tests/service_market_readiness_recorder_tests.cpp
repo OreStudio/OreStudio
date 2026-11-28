@@ -53,6 +53,10 @@ trade_requirement a_trade_needing(const std::string& trade_id, std::vector<std::
     return trade_requirement{.trade_id = trade_id, .oresmd_uris = std::move(uris)};
 }
 
+booked_trade a_trade_in_book(const std::string& trade_id, const std::string& book_id) {
+    return booked_trade{.book_id = book_id, .trade_id = trade_id};
+}
+
 }
 
 TEST_CASE("a_run_records_its_readiness_at_the_three_grains_and_the_trade_gaps",
@@ -62,7 +66,7 @@ TEST_CASE("a_run_records_its_readiness_at_the_three_grains_and_the_trade_gaps",
     const auto ctx = ores::reporting::tests::write_party_and_scope_context(h, gen);
 
     const auto readiness = decide_market_readiness(
-        {"trade-1", "trade-2"},
+        {a_trade_in_book("trade-1", "book-a"), a_trade_in_book("trade-2", "book-b")},
         {a_trade_needing("trade-1", {"EUR-ESTR-6M"}), a_trade_needing("trade-2", {"USD-SOFR-3M"})},
         {an_answer_for("EUR-ESTR-6M"), an_absent_series_for("USD-SOFR-3M")});
     REQUIRE(readiness.complete == 1);
@@ -99,6 +103,17 @@ TEST_CASE("a_run_records_its_readiness_at_the_three_grains_and_the_trade_gaps",
     CHECK(complete_of("trade-1"));
     CHECK_FALSE(complete_of("trade-2"));
 
+    // The book each trade was decided in is the run's own record of it, so a
+    // reader groups a run's losses by book without re-deriving the mapping.
+    const auto book_of = [&](const std::string& trade_id) {
+        for (const auto& row : trade_rows)
+            if (row.trade_id == trade_id)
+                return row.book_id;
+        return std::string("no such trade");
+    };
+    CHECK(book_of("trade-1") == "book-a");
+    CHECK(book_of("trade-2") == "book-b");
+
     // The address grain states the cause once, and the gap grain names the trade that lost it.
     const ores::reporting::messaging::report_address_market_readinesses_filter address_filter{
         .report_instance_id = instance_id};
@@ -128,8 +143,10 @@ TEST_CASE("a_run_retried_keeps_one_readiness_record_and_not_two", "[market_readi
     auto gen = ores::testing::make_generation_context(h);
     const auto ctx = ores::reporting::tests::write_party_and_scope_context(h, gen);
 
-    const auto readiness = decide_market_readiness(
-        {"trade-1"}, {a_trade_needing("trade-1", {"EUR-ESTR-6M"})}, {an_answer_for("EUR-ESTR-6M")});
+    const auto readiness =
+        decide_market_readiness({a_trade_in_book("trade-1", "book-a")},
+                                {a_trade_needing("trade-1", {"EUR-ESTR-6M"})},
+                                {an_answer_for("EUR-ESTR-6M")});
     const auto instance_id = boost::uuids::random_generator()();
     const readiness_subject subject{.party_id = *ctx.party_id(),
                                     .report_instance_id = instance_id,

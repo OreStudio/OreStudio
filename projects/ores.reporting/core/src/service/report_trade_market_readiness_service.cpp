@@ -148,6 +148,7 @@ domain::report_trade_market_readiness report_trade_market_readiness_to_domain(
     v.id = write.id;
     v.party_id = write.party_id;
     v.report_instance_id = write.report_instance_id;
+    v.book_id = write.book_id;
     v.trade_id = write.trade_id;
     v.complete = write.complete;
     v.gap_count = write.gap_count;
@@ -178,6 +179,13 @@ report_trade_market_readiness_service::list_report_trade_market_readinesses(
         response.result =
             refuse(outcome_code::filter_too_large,
                    {.field = "report_instance_id_one_of", .limit = std::to_string(max_batch_size)});
+        return response;
+    }
+    if (request.filter && request.filter->book_id_one_of &&
+        request.filter->book_id_one_of->size() > max_batch_size) {
+        response.result =
+            refuse(outcome_code::filter_too_large,
+                   {.field = "book_id_one_of", .limit = std::to_string(max_batch_size)});
         return response;
     }
     if (request.filter && request.filter->trade_id_one_of &&

@@ -76,6 +76,24 @@ The party that owns the run.
 
 The run this row states the readiness of.
 
+** book_id
+:PROPERTIES:
+:type:         text
+:cpp_type:     std::string
+:natural_key:  true
+:filterable:   true
+:END:
+
+The book the trade was booked in when the run decided about it. It is text for
+the same reason =trade_id= is: it is the identifier the trading side answered
+with, stored as it was answered rather than re-derived at read time. It is part
+of the row's natural key because a trade belongs to one book, so the key states
+the same fact the row does.
+
+The book is what a reader asks about a trade the run left out: a book states
+what it lost, which is what makes a half valued book visible rather than
+silently short.
+
 ** trade_id
 :PROPERTIES:
 :type:         text

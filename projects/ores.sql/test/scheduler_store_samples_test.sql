@@ -41,15 +41,25 @@ select set_config('app.current_tenant_id', ores_utility_system_tenant_id_fn()::t
 
 delete from ores_scheduler_retained_store_samples_tbl;
 
+-- The count comes from the catalogue, so adding a store does not fail a test
+-- that was never about the number.
 select is(
     (select count(*) from ores_scheduler_sample_retained_stores_fn()),
-    7::bigint,
+    (select count(*)::bigint
+     from ores_scheduler_retained_stores_tbl s
+     where s.valid_to = ores_utility_infinity_timestamp_fn()
+       and s.target_kind in ('chunked_table', 'table')
+       and to_regclass(s.target) is not null),
     'the sampler measures every database store the database can see');
 
 select is(
     (select count(*) from ores_scheduler_retained_store_samples_tbl
      where size_bytes > 0),
-    7::bigint,
+    (select count(*)::bigint
+     from ores_scheduler_retained_stores_tbl s
+     where s.valid_to = ores_utility_infinity_timestamp_fn()
+       and s.target_kind in ('chunked_table', 'table')
+       and to_regclass(s.target) is not null),
     'every sample states a size greater than zero');
 
 select is(

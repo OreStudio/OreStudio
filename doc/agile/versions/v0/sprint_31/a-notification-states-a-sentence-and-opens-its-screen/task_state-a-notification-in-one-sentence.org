@@ -8,7 +8,7 @@
 #+filetags: :a-notification-states-a-sentence-and-opens-its-screen:sprint_31:v0:
 #+owner: marco
 #+branch: feature/give-notifications-a-sentence-and-a-door
-#+pr: 5270
+#+pr: 5271
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
@@ -98,6 +98,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5271][#5271]] | [agile] Close the sentence task on PR #5270 |
 | [[https://github.com/OreStudio/OreStudio/pull/5270][#5270]] | [marketdata,web] State a market data notice in one sentence |
 
 * Review

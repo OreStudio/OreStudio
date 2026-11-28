@@ -26,11 +26,11 @@ The setup report shows only warnings and errors: SetupReport.tsx filters each st
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:8C516DC6-F0BC-43F6-8DF4-4CE64DFCB9BF][Value only the trades the market can answer]] |
-| Now          | Implemented and green on every check the code needs; the four fleet checks wait on a healthy fleet. |
-| Waiting on   | The environment's service fleet: 8 services fail IAM service authentication after the database recreate, and the systemd user bus is unreachable from the agent's shell, so the fleet cannot be repaired from here. See the Notes for the repair. |
-| Next         | Restart the fleet, then run =ticks-smoke=, =step-consumers=, =subject-coverage= and =answer-shapes=, then raise the pull request. |
+| Now          | Nothing. |
+| Waiting on   | Nothing. |
+| Next         | Nothing. |
 | Last touched | 2026-11-28                               |
 
 * Acceptance
@@ -201,3 +201,38 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Done, and proved on a provisioned tenant.
+
+The generation step states the books: =provision_step_result= lost its three
+totals and gained a =book_population= per book, with the book's name, its
+planned, written and already-present counts, and a =type_population= for every
+product type it was offered — keeping the planner's own reason where it booked
+none. The totals went because the books already state them and two statements of
+one fact drift; the step result also dropped from six members to four.
+
+The answer travels: =workflow_step_summary= gained =result_json=, copied from
+the =workflow_step.response_json= the engine already stored, so every step's own
+answer reaches the screen instead of being dropped one hop from the browser. The
+workflow model, the C++ protocol and the TypeScript twin were regenerated
+together.
+
+The report draws it: =stepPopulations()= parses a step's answer and, when it
+names books, the page draws one line per book and, under each, the types it was
+not given and why. A step whose answer names no books draws nothing, so the
+renderer keys on the answer rather than on the step's name — the open question
+this task was captured with.
+
+Measured on a tenant provisioned after the change: the =generate_trades= step's
+stored answer carries 16 books, the first =Group Intercompany Loans=, with their
+counts and per-type reasons.
+
+=compass check= passes every check the change classifies into, including the
+four that need a running fleet: =ticks-smoke= (1553s), =step-consumers=,
+=answer-shapes= and =subject-coverage=.
+
+Two defects this task found and did not cause, both recorded: the vault
+provisioner could not write its own vault, which is fixed on this branch because
+nothing could be provisioned without it, and the scheduler declares two subjects
+no registrar serves, which is recorded as an exception against the task that
+declares them.

@@ -8,7 +8,7 @@
 #+filetags: :a-notification-states-a-sentence-and-opens-its-screen:sprint_31:v0:
 #+owner: marco
 #+branch: feature/title-a-record-with-the-name-a-person-knows
-#+pr:
+#+pr: 5274
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
@@ -76,7 +76,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5274][#5274]] | [agile] Close the notification story and its remaining two tasks |
 
 * Review
 

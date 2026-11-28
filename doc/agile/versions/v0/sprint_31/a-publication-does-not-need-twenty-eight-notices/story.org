@@ -1,0 +1,123 @@
+:PROPERTIES:
+:ID: DDBE1DFA-76AA-4399-AF1C-022B08356BD4
+:END:
+#+title: Story: A publication does not need twenty-eight notices
+#+description: Every curve publish raises one notification per reader, and the curves are republished every fifteen minutes, so one curve held twenty-eight unread notices and the bell showed nothing else. The mechanism is a property of the notification kind: either a notice of the same subject replaces an unread one, or the bell reads one row per subject and counts the rest.
+#+type: story
+#+level: s2
+#+filetags: :sprint_31:v0:
+#+created: 2026-11-28
+#+updated: 2026-11-28
+#+environment:
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+The bell carries the whole market data publication run. One curve held twenty-eight
+unread notices in about seven hours, and the bell lists twenty and draws five, so a
+person sees curve republications and nothing else, and the unread badge counts a
+number nobody can act on.
+
+A run is one event: a scheduled republication moves every curve of a party inside one
+clock minute. Measured on 2026-11-28, 38 sets published between 20:00:00 and
+20:00:32, on the quarter hour, again at 19:45 and 19:30. So the bell should state the
+run once, and the person should be able to see what the run published — every set it
+moved — from the line that names it. A line that cannot be opened hides the very
+thing it reports.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | STARTED                              |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | The mechanism is chosen: the read groups a run into one line. The door is being built first. |
+| Waiting on    | Nothing.                               |
+| Next          | Read the sets a publication run published. |
+| Last touched  | 2026-11-28                               |
+
+* Acceptance
+
+- The bell draws one line per publication run, and the line states how many notices it stands for
+- A line opens the run it stands for: the published sets of that minute, each named
+- Marking a line read reads the whole run, and the unread count counts lines
+- A kind that does not fire in bulk — a withdrawal, an approval — is drawn one line per notice
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:BEF2786A-4717-4B8B-9CE9-4B6F96058AD5][Read the sets a publication run published]] | BACKLOG | | | A publication run moves every curve of a party inside one clock minute, and no screen can ask for the sets a run published: the list filters by party, text and state, and a person who wants to know what a run did has to read the as-of column row by row on a page that happens to be sorted. Accept a publish window in the list read, state the run at the top of the screen, and let the filter be cleared. |
+| [[id:AAEA12C0-FDD9-479A-8579-307966754260][State a publication run once in the bell]] | BACKLOG | | | The bell draws five lines that differ only in the middle word, so a click is invisible: the notice that replaces the clicked one states the same instant in the same words. Give a notification kind a run window, have the read group a run into one line that states how many notices it stands for, count the badge in lines, and let the line open the run and be read whole. |
+
+* Decisions
+
+- *The run is one clock minute.* Measured: every set of a run published between
+  0 and 32 seconds after the quarter hour, never across two minutes. A bucket
+  aligned to the clock is therefore the run's identity, and the same bucket is
+  what the door filters by.
+- *The grouping is a property of the notification kind*, because only the kind
+  knows that its notices are many reports of one event. A kind that fires singly
+  states no window and is drawn notice by notice.
+- *The door is the published curve list*, filtered by the publish window: the
+  run's contents are already that screen's rows, and a second screen holding the
+  same rows would be a second place to keep true.
+- *The count counts lines, not rows*, so the badge and the list never disagree
+  about how much is waiting.
+- *The door comes first.* A group that opens nothing would be a smaller version
+  of the defect this story answers.
+* Out of scope
+
+-
+
+* Promoted from capture
+
+Captured 2026-11-28 in the product backlog; promoted preserving the UUID.
+
+** What
+
+The bell carries the whole market data publication run. One curve held twenty-eight
+unread notices in about seven hours, and the bell lists twenty and draws five, so a
+person sees curve republications and nothing else, and the unread badge counts a
+number nobody can act on.
+
+** Why
+
+Measured 2026-11-28 on the system tenant: 26 curves, 27 to 28 rows of
+=marketdata.curve_published= each, from a fifteen minute publication cadence. The
+same figure holds for any tenant that prices from the curves.
+
+Stating the notices better does not answer this. The sentence and the door are a
+separate story, and once that story lands the notices are informative and reachable
+and still drown the screen. The mechanism is a property of the notification kind
+rather than of the market data templates, because a kind owns what it means to be
+told twice about the same subject:
+
+- a notice of a subject the reader has not read replaces the unread one, so the
+  bell states the latest publication and how many it stands for; or
+- the bell reads one row per subject with the rest counted, and the recipient rows
+  keep the full record.
+
+The second leaves the count honest and the queue read unchanged. The first loses
+the intermediate notices, which may be what a person wants, since each one was a
+publish they did not read. That is the decision this capture asks for.
+
+Two parts of the model need the decision before the mechanism: the mail copy, where
+a coalesced notice changes what is mailed, and the receivership, since a coalesced
+notice is raised for the readers of the latest publish and not of each one.
+
+** References
+
+- =projects/ores.sql/populate/marketdata/marketdata_notification_kinds_populate.sql= —
+  the kinds, which carry no field for coalescing today.
+- =projects/ores.web/packages/web/src/inbox/NotificationBell.tsx= — the bell, which
+  lists twenty and draws five.
+- =projects/ores.marketdata/service/src/app/curve_notices.cpp= — the raiser, one
+  notice per publish per reader.
+
+** See also
+
+- [[id:B00F87A3-BEA5-4654-A4DD-7AB1C3A5E8F6][A notification states a sentence, and opens the screen it is about]] — the
+  same complaint's other two halves: how a notice reads, and where it leads.

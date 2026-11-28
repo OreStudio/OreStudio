@@ -30,9 +30,9 @@ step of the lifecycle branching on the asset class.
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] |
-| Now          | Not yet started.                       |
+| Now          | The blueprint is in: one model writes the table, the domain type, the repository, the protocol, the shell commands and the seeds, and a fresh database has one USD surface to calibrate. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | The calibration, its record and its checks. |
 | Last touched | 2026-11-28                               |
 
 * Acceptance
@@ -110,6 +110,36 @@ no way to ask for one is not a feature, and codegen is where that cost lands. Th
 is the data: the emitter's series holds nine of the twelve expiries and four terms on the seeded
 history, so the surface's grid starts where the quotes are and the plan does not pretend otherwise.
 
+* What part one did
+
+The blueprint is an entity model, so one file states the table, its checks and indexes, the domain
+type, the repository, the protocol and its codec, the shell commands and the TypeScript records;
+codegen wrote sixty-three files from it. Four call sites the generator leaves to a person are wired
+by hand, as its post-generation checklist says: the message handlers and the history provider in
+the component's registrar, and the event mapping in the service's event registrar.
+
+Four things the author decides and the model cannot:
+
+1. *A blueprint reads one series.* A currency's swaption quotes are one series -- the derived
+   source keeps them under =oresmd://ir/USD?type=series&instrument=swaption&quote=rate_nvol= with a
+   point per expiry, term and strike level, and a vendor's imported swaptions have the same shape
+   -- so the blueprint names that series instead of a pillar table naming many.
+2. *The surface is the same kind of quote on another grid.* An interest rate surface is published
+   as =swaption= quotes on the calibrated grid, so both series carry =swaption= and the surface is
+   the one with the surface's own tag. Nothing invented an instrument type whose only job would be
+   a name; what separates the two is the series, its producer and its derivation kind.
+3. *The grid is three lists.* Expiries, terms and strike levels are comma-separated labels on the
+   row, as the FX blueprint's expiries and strikes are: the grid is a property of the recipe, read
+   whole by the calibration and never addressed one point at a time.
+4. *The seeds find their series by URI.* The derivation mints the quotes series under an id of its
+   own, so a seed that named a literal id would write a second row the store refuses, or a junction
+   naming a row nobody wrote. Both seeds guard their inserts with a select, because a duplicate is a
+   raised domain error and not a constraint failure, and running them twice writes nothing twice.
+
+The wide-type check warns that the blueprint holds twenty fields. They are one recipe: a currency
+and what its quotes are, the model and the interpolation, two series, three grid lists, and the
+platform's own audit and temporal columns, which every entity of this shape carries.
+
 * Measurements
 
 Every number this task claims about a tree, with the command that produced it
@@ -122,7 +152,10 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| The refdata api suite | 7,163 cases, 26,134 assertions, 31 of them the blueprint's | =./build/output/linux-clang-release-ninja/publish/bin/ores.refdata.api.tests= | =98878cdbbf= |
+| The blueprint's own cases | 31 cases, 112 assertions | =.../ores.refdata.api.tests "*ir_vol_surface*"= | =98878cdbbf= |
+| The seeds, run twice in one transaction | two series, one blueprint, nothing written twice | =compass sql -u ddl -- -c "begin" -f <create> -f <series seed> -f <blueprint seed> -f <series seed> -f <blueprint seed> ... -c "rollback"= | =98878cdbbf= |
+| The local gate | 14/14 | =compass check --exclude-heavy= | =98878cdbbf= |
 
 * Notes
 

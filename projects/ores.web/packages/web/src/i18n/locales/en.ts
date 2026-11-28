@@ -1434,7 +1434,8 @@ export const en: SourceCatalogue = {
                     days: '{days} days',
                     notMeasurable: 'Not stated',
                     lasts: 'Free space lasts',
-                    measuredOn: 'Measured on',
+                    partition: 'Partition',
+                    measuredOn: 'Measured on {host}, {path}',
                     note: 'The measurement states a problem: {note}',
                     largest: 'Largest tables',
                     allTables: 'All tables, by size',
@@ -2063,6 +2064,13 @@ export const en: SourceCatalogue = {
                 lead: 'Each slice is a relation the read measured; the last is everything the database holds that the head does not name.',
                 label: 'Slices',
                 caption: 'The {count} largest relations, and everything else in a {size} database.',
+            },
+            plot: {
+                title: 'The largest {count} over time',
+                lead: 'One line per relation, one point a day, drawn over the window the read covered.',
+                caption: 'The {count} largest relations, one point a day.',
+                gapNote:
+                    'A gap is a day with no measurement, and never a table that became empty. The sampler runs once a day.',
             },
             list: {
                 title: 'Largest relations',

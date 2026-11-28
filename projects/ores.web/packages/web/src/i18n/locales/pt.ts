@@ -1445,9 +1445,10 @@ const pt: SourceCatalogue = {
                     days: '{days} dias',
                     notMeasurable: 'Não determinado',
                     lasts: 'O espaço livre dura',
-                    measuredOn: 'Medido em',
                     note: 'A medição indica um problema: {note}',
                     largest: 'As maiores tabelas',
+                    partition: 'Partição',
+                    measuredOn: 'Medido em {host}, {path}',
                     allTables: 'Todas as tabelas, por tamanho',
                 },
                 queue: {
@@ -2076,6 +2077,13 @@ const pt: SourceCatalogue = {
                 lead: 'Cada fatia é uma relação que a leitura mediu; a última é tudo o que a base contém e que a cabeça não nomeia.',
                 label: 'Fatias',
                 caption: 'As {count} maiores relações, e todo o resto de uma base de {size}.',
+            },
+            plot: {
+                title: 'As {count} maiores ao longo do tempo',
+                lead: 'Uma linha por relação, um ponto por dia, na janela que a leitura cobriu.',
+                caption: 'As {count} maiores relações, um ponto por dia.',
+                gapNote:
+                    'Um intervalo é um dia sem medição, nunca uma tabela que ficou vazia. O amostrador corre uma vez por dia.',
             },
             list: {
                 title: 'Maiores relações',

@@ -21,6 +21,7 @@
 #include "ores.database/query_builder/execute.hpp"
 #include "ores.logging/logger.hpp"
 #include "ores.platform/time/datetime.hpp"
+#include <algorithm>
 #include <charconv>
 #include <chrono>
 #include <stdexcept>
@@ -149,7 +150,8 @@ store_sample_series store_bounds_repository::read_samples(const std::string& sto
 }
 
 largest_relation_page store_bounds_repository::read_largest_relations(std::uint32_t limit,
-                                                                      const std::string& range) {
+                                                                      const std::string& range,
+                                                                      std::uint32_t series) {
     const auto to = std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now());
     const auto from = to - std::chrono::hours(range_hours(range));
 
@@ -202,6 +204,54 @@ largest_relation_page store_bounds_repository::read_largest_relations(std::uint3
         if (row.size() > 5 && row[5] && !row[5]->empty())
             relation.growth_bytes = relation.size_bytes - to_int64(row[5]);
         page.rows.push_back(std::move(relation));
+    }
+
+    /*
+     * The head's series, in one more query: a screen draws the largest few as
+     * lines, and reading each relation's history on its own would be one query per
+     * line.
+     */
+    if (series > 0 && !page.rows.empty()) {
+        const auto count = std::min<std::size_t>(series, page.rows.size());
+        std::string names;
+        std::vector<std::optional<std::string>> parameters;
+        parameters.reserve(count + 2);
+        parameters.emplace_back(ores::platform::time::datetime::to_iso8601_utc(from));
+        parameters.emplace_back(ores::platform::time::datetime::to_iso8601_utc(to));
+        for (std::size_t i = 0; i < count; ++i) {
+            if (i > 0)
+                names += ", ";
+            names += "$" + std::to_string(parameters.size() + 1);
+            parameters.emplace_back(page.rows[i].relation_name);
+        }
+
+        const std::string series_sql =
+            "select relation_name,"
+            " to_char(sampled_at at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS.US') || 'Z',"
+            " size_bytes::text"
+            " from ores_scheduler_relation_sizes_tbl"
+            " where sampled_at >= $1::timestamptz"
+            "   and sampled_at <= $2::timestamptz"
+            "   and relation_name in (" +
+            names +
+            ")"
+            " order by relation_name, sampled_at";
+
+        const auto points = ores::database::query_builder::execute_parameterized_multi_column_query(
+            ctx_, series_sql, parameters, lg(), "Reading the series of the largest relations");
+
+        for (const auto& row : points) {
+            const auto name = column(row, 0, "relation_name");
+            messaging::relation_size_point point;
+            point.sampled_at = column(row, 1, "sampled_at");
+            point.size_bytes = to_int64(row.size() > 2 ? row[2] : std::nullopt);
+            for (auto& relation : page.rows) {
+                if (relation.relation_name == name) {
+                    relation.points.push_back(std::move(point));
+                    break;
+                }
+            }
+        }
     }
     return page;
 }

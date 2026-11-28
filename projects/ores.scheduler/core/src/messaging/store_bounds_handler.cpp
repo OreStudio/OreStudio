@@ -161,7 +161,7 @@ void store_bounds_handler::tables(ores::nats::message msg) {
     list_largest_relations_response resp;
     try {
         repository::store_bounds_repository repo(ctx);
-        auto page = repo.read_largest_relations(request->limit, request->range);
+        auto page = repo.read_largest_relations(request->limit, request->range, request->series);
         resp.rows = std::move(page.rows);
         resp.database_bytes = page.database_bytes;
         resp.relation_count = page.relation_count;

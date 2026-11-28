@@ -1,0 +1,58 @@
+:PROPERTIES:
+:ID: 258CEA2C-106D-48EB-B0EC-9B6AC8613111
+:END:
+#+title: Story: A fresh database comes up in one run
+#+description: A freshly recreated database reaches a running fleet inside the start limits: the first usage sync writes its demand intervals in one statement rather than one row per round trip, and every provisioning step answers inside the wait its caller gives it. Raised before the next asset class, because each class is validated by provisioning a tenant from nothing.
+#+type: story
+#+level: s2
+#+filetags: :services:provisioning:startup:sprint_31:v0:
+#+created: 2026-11-28
+#+updated: 2026-11-28
+#+environment: clever_dijkstra
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+A freshly recreated database reaches a running fleet inside the start limits,
+and a tenant provision finishes without a step timing out. Provisioning a tenant
+from nothing is how every asset class is validated, so this is the footing the
+next class is added on.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | BACKLOG                              |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | Not yet started.                       |
+| Waiting on    | Nothing.                               |
+| Next          | Take the demand intervals first: it is the one that fails on every fresh database. |
+| Last touched  | 2026-11-28                               |
+
+* Acceptance
+
+- A fresh database starts the market data service inside its 90-second limit, on
+  every run, and the official adapter is not cancelled.
+- The first usage sync writes its demand intervals in one statement, and a test
+  asserts the count it wrote rather than the time it took.
+- An Acme provisioning run finishes =start_market_feeds= inside the wait its
+  caller gives it.
+- The step's wait and the work it starts are stated in one place, so a longer run
+  moves the number that governs it.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:73B9828E-5243-4A7A-AF3C-D3DD5F676B69][Write the demand intervals in one statement]] | BACKLOG | | | On a fresh database the first usage sync opens about 2,700 demand intervals one row at a time before the service says ready, which overruns the 90-second systemd start limit; systemd kills it and cancels the official adapter unit. Two captures record the same defect from two environments. |
+| [[id:6E2E386B-CF8D-4F33-A2B2-20983E0F9160][Answer the start_market_feeds step inside its wait]] | BACKLOG | | | The start_market_feeds provisioning step fails with NATS request timed out on an Acme provision, although the feeds start: the caller's wait is shorter than the work the step hands to the feeds. |
+
+* Decisions
+
+* Out of scope
+
+- The vault provisioner that writes no consumer after a recreate, which is a task
+  on the story that keeps the secrets.
+- The compute wrappers' start ordering, which the fleet story owns.

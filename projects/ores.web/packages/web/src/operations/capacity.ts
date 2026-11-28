@@ -33,6 +33,67 @@ import type { CapacitySample } from '@ores/wire-protocol/browser';
 export const FREE_SPACE_WARN_SHARE = 0.2;
 export const FREE_SPACE_ALARM_SHARE = 0.1;
 
+/**
+ * The change over a window that is worth a person's attention: a tenth of the
+ * figure either way.
+ *
+ * A tenth is the threshold because it is the size of a step a person would act
+ * on: a database that grew by a tenth in a day doubled in ten, and a free space
+ * that fell by a tenth in a day is a fortnight from full. A smaller change is a
+ * number to read and not news.
+ */
+export const CHANGE_ALERT_SHARE = 0.1;
+
+/** How the two figures moved over the window: a share of the figure at its start. */
+export interface CapacityChange {
+    /** The change in the database's size, from the first to the last measurement. */
+    readonly database: number | null;
+    /** The change in the free space, from the first to the last measurement. */
+    readonly free: number | null;
+}
+
+/**
+ * How the database and the free space changed over the window.
+ *
+ * Each side is answered on its own, so a window that holds an unreadable free
+ * space still states the database's movement. A null is "not known" and never a
+ * zero: a figure that did not move and one nothing measured are different news.
+ */
+export function changeOf(samples: readonly CapacitySample[]): CapacityChange {
+    const first = samples[0];
+    const last = samples[samples.length - 1];
+    if (samples.length < 2 || first === undefined || last === undefined) {
+        return { database: null, free: null };
+    }
+    const share = (from: number, to: number): number | null =>
+        from <= 0 ? null : (to - from) / from;
+    return {
+        database: share(first.database_bytes, last.database_bytes),
+        free:
+            first.disk_free_bytes === null || last.disk_free_bytes === null
+                ? null
+                : share(first.disk_free_bytes, last.disk_free_bytes),
+    };
+}
+
+/**
+ * Whether a change is worth the card's attention, in either direction.
+ *
+ * The database is watched both ways because a sudden shrink is as much news as a
+ * sudden growth: a policy that dropped too much, or a restore, is something a
+ * person wants to know about. The free space is watched only downwards, because
+ * space coming back is the system doing its job.
+ */
+export function changeIsNews(change: number | null, direction: 'both' | 'down'): boolean {
+    if (change === null) {
+        return false;
+    }
+    if (direction === 'both') {
+        return Math.abs(change) >= CHANGE_ALERT_SHARE;
+    }
+    return change <= -CHANGE_ALERT_SHARE;
+}
+
 /** How the disk reads: room to spare, filling, or nearly full. */
 export type CapacityVerdict = 'ok' | 'warn' | 'alarm' | 'unknown';
 

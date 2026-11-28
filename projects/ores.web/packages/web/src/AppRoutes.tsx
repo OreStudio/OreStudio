@@ -69,6 +69,7 @@ import { GridPage } from './operations/GridPage.js';
 import { LogsPage } from './operations/LogsPage.js';
 import { HousekeepingPage } from './operations/HousekeepingPage.js';
 import { HousekeepingTablesPage } from './operations/HousekeepingTablesPage.js';
+import { HousekeepingCapacityPage } from './operations/HousekeepingCapacityPage.js';
 import { HousekeepingStorePage } from './operations/HousekeepingStorePage.js';
 import {
     AuthorisationQueuePage,
@@ -853,6 +854,18 @@ export function AppRoutes({
                     shell,
                     () => (
                         <HousekeepingPage />
+                    ),
+                    'workspace',
+                )}
+            />
+            <Route
+                path={PATHS.housekeepingCapacity}
+                element={signedIn(
+                    gate.version,
+                    session,
+                    shell,
+                    () => (
+                        <HousekeepingCapacityPage />
                     ),
                     'workspace',
                 )}

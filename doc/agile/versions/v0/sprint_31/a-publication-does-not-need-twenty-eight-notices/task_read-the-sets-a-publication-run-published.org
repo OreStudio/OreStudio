@@ -8,7 +8,7 @@
 #+filetags: :a-publication-does-not-need-twenty-eight-notices:sprint_31:v0:
 #+owner: marco
 #+branch: feature/read-the-sets-a-publication-run-published
-#+pr: 5276
+#+pr: 5278
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
@@ -93,6 +93,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5278][#5278]] | [marketdata,web] Read the sets a publication run published |
 | [[https://github.com/OreStudio/OreStudio/pull/5276][#5276]] | [agile] Split the publication run into a door and a line |
 
 * Review

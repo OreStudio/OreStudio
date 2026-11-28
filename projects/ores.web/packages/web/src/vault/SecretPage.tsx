@@ -26,7 +26,7 @@ import { PERMISSION } from '../access/permissions.js';
 import { useHeld } from '../access/holds.js';
 import { useTranslation } from '../i18n/Provider.js';
 import { AreaTrail } from '../shell/AreaTrail.js';
-import { VAULT } from '../shell/paths.js';
+import { PATHS } from '../shell/paths.js';
 import { Button, Detail, Dialog, Notice, PageHeader, Tag } from '../ui/Primitives.js';
 import { RefreshQueries } from '../ui/RefreshButton.js';
 import { formatDateTime } from '../ui/Time.js';
@@ -88,7 +88,7 @@ export function SecretPage(): ReactNode {
         try {
             await removeSecret(name);
             toast(t('vault.secret.deleted', { name }));
-            navigate(VAULT.list);
+            navigate(PATHS.secrets);
         } catch (failure) {
             setDeleteError(failure instanceof Error ? failure.message : String(failure));
         } finally {
@@ -96,9 +96,13 @@ export function SecretPage(): ReactNode {
         }
     }
 
-    // The list is the area's page, so the record's trail is the area and then
-    // the secret, and its name is the link back to the list.
-    const trail = <AreaTrail area="vault" screen={name} />;
+    const trail = (
+        <AreaTrail
+            area="operations"
+            steps={[{ label: t('vault.secrets.title'), to: PATHS.secrets }]}
+            screen={name}
+        />
+    );
     const actions = (
         <div className="flex items-center gap-2">
             {mayWrite && (

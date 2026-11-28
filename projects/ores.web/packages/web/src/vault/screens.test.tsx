@@ -85,7 +85,7 @@ const EVERYTHING = ['*'];
 
 function render(
     children: ReactNode,
-    path = '/secrets',
+    path = '/operations/secrets',
     codes: readonly string[] = EVERYTHING,
 ): string {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -127,8 +127,8 @@ describe('the secrets list', () => {
     });
 
     it('draws Add for a person who holds the write, and not for one who does not', () => {
-        const writer = render(<SecretsPage />, '/secrets', EVERYTHING);
-        const reader = render(<SecretsPage />, '/secrets', ['vault::secrets:read']);
+        const writer = render(<SecretsPage />, '/operations/secrets', EVERYTHING);
+        const reader = render(<SecretsPage />, '/operations/secrets', ['vault::secrets:read']);
 
         expect(writer).toContain('Add');
         // Not drawn disabled: an action somebody cannot take is not drawn at all.
@@ -143,7 +143,7 @@ describe('the secrets list', () => {
         const html = renderToStaticMarkup(
             <QueryClientProvider client={client}>
                 <TranslationProvider>
-                    <MemoryRouter initialEntries={['/secrets']}>
+                    <MemoryRouter initialEntries={['/operations/secrets']}>
                         <SecretsPage />
                     </MemoryRouter>
                 </TranslationProvider>
@@ -158,9 +158,9 @@ describe('a secret record', () => {
     const record = (codes: readonly string[] = EVERYTHING): string =>
         render(
             <Routes>
-                <Route path="/secrets/:name" element={<SecretPage />} />
+                <Route path="/operations/secrets/:name" element={<SecretPage />} />
             </Routes>,
-            '/secrets/db.marketdata_service.password',
+            '/operations/secrets/db.marketdata_service.password',
             codes,
         );
 

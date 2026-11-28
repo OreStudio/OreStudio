@@ -58,6 +58,16 @@ export interface CardDef extends Pick<MenuItem, 'permission'> {
 }
 
 export const CARDS = {
+    secrets: {
+        titleKey: 'vault.secrets.title',
+        bodyKey: 'vault.secrets.lead',
+        to: PATHS.secrets,
+        icon: 'locked',
+        screenTitleKey: 'vault.secrets.title',
+        // The vault's own read, which only the platform super administrator
+        // holds today, so the card is drawn for that account alone.
+        permission: 'vault::secrets:read',
+    },
     coverage: {
         titleKey: 'dq.coverage.title',
         bodyKey: 'dq.coverage.lead',
@@ -566,6 +576,7 @@ export const AREA_CARDS = {
         'agentGrants',
         'versions',
         'marketDataFeeds',
+        'secrets',
     ],
     reporting: [
         'reports',
@@ -642,7 +653,6 @@ export const FOLDERS: readonly FolderDef[] = [
     { to: PATHS.operations, bodyKey: 'operations.hub.description', icon: 'server' },
     { to: PATHS.reporting, bodyKey: 'reporting.area.lead', icon: 'chart' },
     { to: PATHS.dataQuality, bodyKey: 'dq.area.lead', icon: 'database' },
-    { to: '/secrets', bodyKey: 'vault.secrets.lead', icon: 'locked' },
     { to: '/development', bodyKey: 'development.lead', icon: 'apps' },
     { to: '/swagger', bodyKey: 'shell.api.lead', icon: 'server', external: true },
     { to: '/tenants', bodyKey: 'home.system.tenantsLead', icon: 'party' },

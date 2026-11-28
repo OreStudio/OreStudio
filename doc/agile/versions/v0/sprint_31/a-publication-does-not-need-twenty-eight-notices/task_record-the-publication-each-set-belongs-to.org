@@ -26,11 +26,11 @@ One act of publishing is one row, and every set it moved names it: a firing of t
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:DDBE1DFA-76AA-4399-AF1C-022B08356BD4][A publication does not need twenty-eight notices]] |
-| Now          | Implemented and proved against a live firing. |
+| Now          | DONE in PR #5280; a live firing writes one act for every set it moves. |
 | Waiting on   | Nothing.                               |
-| Next         | Raise the PR.                          |
+| Next         | Nothing. |
 | Last touched | 2026-11-28                               |
 
 * Acceptance

@@ -7119,7 +7119,7 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
     'trading.v1.ops.list_book_trade_ids': {
         asOf: false,
         filter: [],
-        rows: ['trade_ids'],
+        rows: ['books'],
     },
     'trading.v1.ops.list_products': {
         asOf: false,

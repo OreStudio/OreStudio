@@ -86,13 +86,16 @@ public:
                  const std::vector<std::string>& trade_ids) const;
 
     /**
-     * @brief The trades booked in a set of books, as identifiers only.
+     * @brief The trades each book holds, as identifiers only.
      *
      * A run asks this before it exports anything, because it decides which
-     * trades its market can answer and exports only those. The ids are in
-     * ascending order, so two reads of one set read alike.
+     * trades its market can answer and exports only those. The set is stated per
+     * book because the run places every trade it decides about in that book, and
+     * the ids inside a book are in ascending order, so two reads of one book
+     * read alike.
      */
-    std::vector<std::string> trade_ids_of_books(const std::vector<std::string>& book_ids) const;
+    std::vector<messaging::book_trade_ids>
+    book_trade_ids_of_books(const std::vector<std::string>& book_ids) const;
 
 private:
     /**

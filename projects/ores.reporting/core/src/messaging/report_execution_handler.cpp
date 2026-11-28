@@ -372,13 +372,19 @@ void report_execution_handler::resolve_market_readiness(ores::nats::delivery del
             fail(refusal("list_book_trade_ids", ids_resp));
             return;
         }
-        if (ids_resp->trade_ids.empty()) {
+        // The answer is per book, because the run places every trade it decides
+        // about in the book that holds it. What it asks the market is the whole
+        // set, asked once.
+        std::vector<std::string> trade_ids;
+        for (const auto& book : ids_resp->books)
+            trade_ids.insert(trade_ids.end(), book.trade_ids.begin(), book.trade_ids.end());
+        if (trade_ids.empty()) {
             fail("The run's scope holds no trade: the books in scope hold none.");
             return;
         }
 
         ores::trading::messaging::resolve_market_data_requirements_request res_req;
-        res_req.trade_ids = ids_resp->trade_ids;
+        res_req.trade_ids = trade_ids;
         res_req.as_of = as_of_date;
         const auto res_resp = call(res_req);
         if (!res_resp || !res_resp->success) {
@@ -414,7 +420,7 @@ void report_execution_handler::resolve_market_readiness(ores::nats::delivery del
                                                          .gap_cause = one.gap_cause});
 
         const auto readiness =
-            service::decide_market_readiness(ids_resp->trade_ids, requirements, answers);
+            service::decide_market_readiness(trade_ids, requirements, answers);
 
         service::market_readiness_recorder recorder(tenant_ctx);
         const auto not_recorded = recorder.record(

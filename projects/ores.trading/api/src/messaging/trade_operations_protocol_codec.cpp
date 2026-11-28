@@ -460,6 +460,27 @@ wire_traits<ores::trading::messaging::list_book_trade_ids_request>::read_msgpack
     return object::read_msgpack<ores::trading::messaging::list_book_trade_ids_request>(data);
 }
 
+std::string wire_traits<ores::trading::messaging::book_trade_ids>::write_json(
+    const ores::trading::messaging::book_trade_ids& v) {
+    return object::write_json(v);
+}
+
+ores::trading::messaging::book_trade_ids
+wire_traits<ores::trading::messaging::book_trade_ids>::read_json(std::string_view text) {
+    return object::read_json<ores::trading::messaging::book_trade_ids>(text);
+}
+
+std::string wire_traits<ores::trading::messaging::book_trade_ids>::write_msgpack(
+    const ores::trading::messaging::book_trade_ids& v) {
+    return object::write_msgpack(v);
+}
+
+ores::trading::messaging::book_trade_ids
+wire_traits<ores::trading::messaging::book_trade_ids>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::trading::messaging::book_trade_ids>(data);
+}
+
 std::string wire_traits<ores::trading::messaging::list_book_trade_ids_response>::write_json(
     const ores::trading::messaging::list_book_trade_ids_response& v) {
     return object::write_json(v);

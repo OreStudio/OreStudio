@@ -34,8 +34,8 @@ using ores::synthetic::messaging::stated_book;
 
 namespace {
 
-const boost::uuids::uuid a_book_id = boost::lexical_cast<boost::uuids::uuid>(
-    "6f1d9e54-8a1b-4c37-9a1e-2d7f5c8b0a41");
+const boost::uuids::uuid a_book_id =
+    boost::lexical_cast<boost::uuids::uuid>("6f1d9e54-8a1b-4c37-9a1e-2d7f5c8b0a41");
 
 book_population_outcome a_planned_book(std::uint32_t planned,
                                        std::uint32_t written,
@@ -73,13 +73,12 @@ TEST_CASE("a_stated_book_carries_the_counts_and_the_name_the_reader_resolved", "
 }
 
 TEST_CASE("a_stated_book_keeps_why_a_type_was_not_booked", "[provisioning]") {
-    const auto book = a_planned_book(
-        8,
-        6,
-        0,
-        {a_planned_type("Swap", 6, ""),
-         a_planned_type("Swaption", 0, "the book permits no swaption"),
-         a_planned_type("CapFloor", 0, "")});
+    const auto book = a_planned_book(8,
+                                     6,
+                                     0,
+                                     {a_planned_type("Swap", 6, ""),
+                                      a_planned_type("Swaption", 0, "the book permits no swaption"),
+                                      a_planned_type("CapFloor", 0, "")});
 
     const auto stated = stated_book(book, "IR_EUR_01");
 
@@ -100,10 +99,13 @@ TEST_CASE("a_step_result_states_each_book_through_the_wire", "[provisioning]") {
     result.kind = "generate_trades";
     result.configs.push_back("a-config");
     result.parties.push_back("a-party");
-    result.books.push_back(stated_book(
-        a_planned_book(8, 6, 2, {a_planned_type("Swap", 6, ""),
-                                 a_planned_type("Swaption", 0, "the book permits no swaption")}),
-        "IR_EUR_01"));
+    result.books.push_back(
+        stated_book(a_planned_book(8,
+                                   6,
+                                   2,
+                                   {a_planned_type("Swap", 6, ""),
+                                    a_planned_type("Swaption", 0, "the book permits no swaption")}),
+                    "IR_EUR_01"));
 
     const auto text = ores::utility::codec::json::write(result);
     const auto read = ores::utility::codec::json::try_read<provision_step_result>(text);

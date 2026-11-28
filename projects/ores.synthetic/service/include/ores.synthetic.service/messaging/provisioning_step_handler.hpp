@@ -123,14 +123,12 @@ struct provision_step_result {
 wire_fields(std::type_identity<provision_step_result::type_population>) {
     using ::ores::utility::codec::field;
     using type = provision_step_result::type_population;
-    return ::ores::utility::codec::field_list{
-        field{"trade_type_code", &type::trade_type_code},
-        field{"planned", &type::planned},
-        field{"reason", &type::reason}};
+    return ::ores::utility::codec::field_list{field{"trade_type_code", &type::trade_type_code},
+                                              field{"planned", &type::planned},
+                                              field{"reason", &type::reason}};
 }
 
-static_assert(::ores::utility::codec::names_every_member<
-                  provision_step_result::type_population>(),
+static_assert(::ores::utility::codec::names_every_member<provision_step_result::type_population>(),
               "provision_step_result::type_population gained a member its wire_fields does not "
               "name.");
 
@@ -141,17 +139,15 @@ static_assert(::ores::utility::codec::names_every_member<
 wire_fields(std::type_identity<provision_step_result::book_population>) {
     using ::ores::utility::codec::field;
     using book = provision_step_result::book_population;
-    return ::ores::utility::codec::field_list{
-        field{"book_id", &book::book_id},
-        field{"book", &book::book},
-        field{"planned", &book::planned},
-        field{"written", &book::written},
-        field{"already_present", &book::already_present},
-        field{"types", &book::types}};
+    return ::ores::utility::codec::field_list{field{"book_id", &book::book_id},
+                                              field{"book", &book::book},
+                                              field{"planned", &book::planned},
+                                              field{"written", &book::written},
+                                              field{"already_present", &book::already_present},
+                                              field{"types", &book::types}};
 }
 
-static_assert(::ores::utility::codec::names_every_member<
-                  provision_step_result::book_population>(),
+static_assert(::ores::utility::codec::names_every_member<provision_step_result::book_population>(),
               "provision_step_result::book_population gained a member its wire_fields does not "
               "name.");
 
@@ -160,11 +156,10 @@ static_assert(::ores::utility::codec::names_every_member<
  */
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<provision_step_result>) {
     using ::ores::utility::codec::field;
-    return ::ores::utility::codec::field_list{
-        field{"kind", &provision_step_result::kind},
-        field{"configs", &provision_step_result::configs},
-        field{"parties", &provision_step_result::parties},
-        field{"books", &provision_step_result::books}};
+    return ::ores::utility::codec::field_list{field{"kind", &provision_step_result::kind},
+                                              field{"configs", &provision_step_result::configs},
+                                              field{"parties", &provision_step_result::parties},
+                                              field{"books", &provision_step_result::books}};
 }
 
 static_assert(::ores::utility::codec::names_every_member<provision_step_result>(),
@@ -473,11 +468,10 @@ private:
                     const auto name = names.find(book.book_id);
                     const std::string book_name =
                         name == names.end() ? boost::uuids::to_string(book.book_id) : name->second;
-                    std::string line =
-                        entry.name + " for " + entry.party + ", book " + book_name + ": " +
-                        std::to_string(book.written) + " written, " +
-                        std::to_string(book.already_present) + " present, of " +
-                        std::to_string(book.planned);
+                    std::string line = entry.name + " for " + entry.party + ", book " + book_name +
+                                       ": " + std::to_string(book.written) + " written, " +
+                                       std::to_string(book.already_present) + " present, of " +
+                                       std::to_string(book.planned);
                     if (!booked.empty())
                         line += ", booked " + booked;
                     if (!left_out.empty())

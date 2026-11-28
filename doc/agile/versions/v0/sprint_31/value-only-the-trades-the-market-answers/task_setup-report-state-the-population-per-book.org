@@ -28,9 +28,9 @@ The setup report shows only warnings and errors: SetupReport.tsx filters each st
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:8C516DC6-F0BC-43F6-8DF4-4CE64DFCB9BF][Value only the trades the market can answer]] |
-| Now          | Planning: the planner already states the books, and the progress read drops the step's answer. |
+| Now          | Implemented: the step states the books, the progress read carries the answer, and the report draws it. |
 | Waiting on   | Nothing.                               |
-| Next         | The step's books, then =result_json= on the progress read, then the report. |
+| Next         | The gate, then the record and the pull request. |
 | Last touched | 2026-11-28                               |
 
 * Acceptance
@@ -101,6 +101,11 @@ and the progress answer does not carry the answer at all.
 1. Add =book_population= to =provision_step_result= in
    =tenant_provisioning_handler.hpp= with its =wire_fields= and the static assert,
    replacing the three totals; keep the synthetic service's twin in step.
+   *Done differently, and the plan was wrong about which type to change.* The
+   step that writes the population is the *synthetic* service's, so its
+   =provision_step_result= gained the books. The IAM handler's copy of the
+   three totals was never set by anything, so it was deleted rather than
+   ported: the IAM step result drops from 16 members to 13.
 2. Fill it where the generation step runs, from =plan.book_outcomes=, naming each
    book from the read the step already made.
 3. Add =result_json= to =workflow_step_summary=, its =wire_fields=, the progress
@@ -113,6 +118,8 @@ and the progress answer does not carry the answer at all.
    nothing.
 6. Gates: the synthetic and iam suites, the workflow suite for the progress read,
    the web typecheck/format/tests, and the wide-types check on the touched types.
+   *Done*: the suites pass on a fresh database, the web typechecks and its
+   tests pass, and the full =compass check= gate ran on the commit.
 
 * Measurements
 
@@ -120,7 +127,11 @@ and the progress answer does not carry the answer at all.
 |------+-------+---------+--------|
 | Per-book outcomes the planner already computes | 1 =book_outcomes= field on =trade_population_plan= | =grep -c book_outcomes= on the plan header | =be2dc05c56= |
 | Step answers the progress read drops | 1 field, =result_json=, stored in =workflow_step.response_json= | =grep= over =workflow_protocol.hpp= and =workflow_step_protocol.hpp= | =be2dc05c56= |
-| Members of =provision_step_result= before and after | 16 before, 14 after: the three totals out, the =books= vector in | =sed= over the struct and count the member lines | =be2dc05c56= |
+| Members of the synthetic step result | 6 before, 4 after: the three totals out, the =books= vector in | =sed= over the struct and count the member lines | =be2dc05c56= |
+| Members of the IAM step result | 16 before, 13 after: three totals deleted, none added | =sed= over the struct and count the member lines | =be2dc05c56= |
+| Members of =workflow_step_summary= | 16 before, 17 after: =result_json= added | =sed= over the struct and count the member lines | =be2dc05c56= |
+| New C++ test cases | 3, in =provisioning_step_result_tests.cpp= | =compass test run -- -R ores.synthetic.service.tests -V= | =d972930cf8= |
+| New web test cases | 7 in =SetupReport.test.tsx=: 5 for the parse, 2 for the drawn section | =npm test --workspace @ores/web -- SetupReport= | =d972930cf8= |
 
 * Test Scenarios
 

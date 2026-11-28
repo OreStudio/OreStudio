@@ -24,7 +24,7 @@
  * Populates the valid market_series.derivation_kind values: the OBSERVED
  * sentinel (a directly published tick, the default case) plus a named
  * value per derivation mechanism (IR_CURVE_BOOTSTRAP, CRM_DERIVATION,
- * FX_VOL_DERIVATION).
+ * FX_VOL_DERIVATION, IR_VOL_DERIVATION).
  *
  * This script is idempotent - uses INSERT ON CONFLICT.
  */
@@ -53,7 +53,10 @@ values
      5, current_user, current_user, 'system.initial_load', 'Initial population of derivation kinds'),
     (ores_utility_system_tenant_id_fn(), 'IR_TERM_FIXING', 0, 'IR Term Fixing',
      'Series produced by stating a term rate from its currency''s overnight curve: the compounded overnight forward over the term, or the overnight rate plus the spread the index states.',
-     6, current_user, current_user, 'system.initial_load', 'Initial population of derivation kinds')
+     6, current_user, current_user, 'system.initial_load', 'Initial population of derivation kinds'),
+    (ores_utility_system_tenant_id_fn(), 'IR_VOL_DERIVATION', 0, 'IR Volatility Derivation',
+     'Series produced by deriving swaption normal volatility quotes from the history of a currency''s swap rates.',
+     7, current_user, current_user, 'system.initial_load', 'Initial population of derivation kinds')
 on conflict (tenant_id, code)
 where valid_to = ores_utility_infinity_timestamp_fn()
 do nothing;

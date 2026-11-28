@@ -23,14 +23,16 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import type { BundleRosterBundle } from '@ores/wire-protocol/generated/dq/protocol/bundle_roster_protocol';
+import type { DatasetProfileResponse } from '@ores/wire-protocol/generated/dq/protocol/dataset_profile_protocol';
 import { TranslationProvider } from '../i18n/Provider.js';
 import { DEFAULT_PAGE_SIZE } from '../ui/Pager.js';
 import { DatasetPage } from './DatasetPage.js';
 
 /**
  * The dataset page, called the way a person reaches it: a saved address names
- * the dataset, the server answers the bundle that carries it, and the page draws
- * the record page the standard shapes: the details, then the publications.
+ * the dataset, the server answers the dataset's own row and the bundle that
+ * carries it, and the page draws the record page the standard shapes: the
+ * details, then the provenance, the publications and the contents.
  */
 
 function member(code: string, extra: Record<string, unknown> = {}) {
@@ -50,7 +52,64 @@ function member(code: string, extra: Record<string, unknown> = {}) {
     };
 }
 
-const TABLE = 'dq_currencies_artefact_tbl';
+/**
+ * The dataset's own row, as the profile verb answers it.
+ *
+ * The descriptions, the methodology and its steps are the seeded ones, so a
+ * test asserts what the store holds and not a fixture chosen to match the
+ * screen.
+ */
+function profile(extra: Record<string, unknown> = {}): DatasetProfileResponse {
+    return {
+        success: true,
+        error_message: '',
+        record: {
+            code: 'iso.currencies',
+            name: 'ISO 4217 Currency Codes',
+            description:
+                'ISO 4217 currency codes, their minor units and the currencies the deployment trades.',
+            business_context: 'Every amount, curve and trade names a currency from this set.',
+            domain_name: 'Reference Data',
+            subject_area_name: 'Currencies',
+            catalog_name: 'ISO 4217',
+        },
+        classification: {
+            origin_code: 'Primary',
+            nature_code: 'Actual',
+            treatment_code: 'Cleaned',
+        },
+        provenance: {
+            source_system: 'ISO',
+            license: 'Internal Use Only',
+            coding_scheme: 'ISO 4217',
+            upstream_dataset_code: '',
+            lineage_depth: 0,
+            as_of_date: '2026-10-19 00:00:00.000Z',
+            ingestion_timestamp: '2026-10-19 09:12:00.000Z',
+        },
+        audit: {
+            version: 2,
+            modified_by: 'system',
+            recorded_at: '2026-10-19 09:12:00.000Z',
+            change_reason_code: 'system.new_record',
+            change_commentary: 'Seeded from the ISO list.',
+        },
+        methodology: {
+            id: 'a9b384aa-aa6f-4067-9947-d1ab0e4d798a',
+            name: 'ISO List Ingestion',
+            version: 1,
+            description: 'How the ISO 4217 list is read and its minor units stated.',
+            logic_reference:
+                'https://github.com/OreStudio/OreStudio/tree/main/projects/ores.seeder/datasets/currencies',
+            implementation_details:
+                'ISO List Ingestion\n=========================\n\n1. THE LIST\n' +
+                '   The published list is read as published.\n' +
+                '2. WITHDRAWALS\n' +
+                '   A currency the list withdraws is kept while a trade names it.',
+        },
+        ...extra,
+    } as DatasetProfileResponse;
+}
 
 const WORLD: readonly BundleRosterBundle[] = [
     {
@@ -63,6 +122,44 @@ const WORLD: readonly BundleRosterBundle[] = [
     },
 ];
 
+/** The label catalogue, with the three classifications mapped as the store maps them. */
+const CATALOGUE = {
+    labels: [
+        {
+            code: 'origin_primary',
+            label: 'From a primary source',
+            description: '',
+            backgroundColour: '#3b82f6',
+            textColour: '#ffffff',
+            severity: 'info',
+        },
+        {
+            code: 'nature_actual',
+            label: 'Held as stated',
+            description: '',
+            backgroundColour: '#22c55e',
+            textColour: '#ffffff',
+            severity: 'success',
+        },
+        {
+            code: 'treatment_cleaned',
+            label: 'Tidied up',
+            description: '',
+            backgroundColour: '#0ea5e9',
+            textColour: '#ffffff',
+            severity: 'info',
+        },
+    ],
+    domains: {},
+    mapped: {
+        dq_origin: { Primary: 'origin_primary' },
+        dq_nature: { Actual: 'nature_actual' },
+        dq_treatment: { Cleaned: 'treatment_cleaned' },
+    },
+};
+
+const TABLE = 'dq_currencies_artefact_tbl';
+
 function render(
     roster: readonly BundleRosterBundle[],
     path: string,
@@ -70,8 +167,11 @@ function render(
     runs: readonly unknown[] = [],
     tables: readonly unknown[] = [],
     page: unknown = null,
+    facts: DatasetProfileResponse = profile(),
 ): string {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(['dq-profile', code], facts);
+    client.setQueryData(['labels'], CATALOGUE);
     client.setQueryData(['dq-roster', 'dataset', code], roster);
     client.setQueryData(['dq-publications', code], runs);
     if (tables.length > 0) {
@@ -102,6 +202,39 @@ describe('the dataset page', () => {
         expect(html).toContain('Home');
         expect(html).toContain('Data quality');
         expect(html).toContain('Reference data coverage');
+        expect(html).toContain('world');
+    });
+
+    it("states the dataset's own description, context and commentary", () => {
+        const html = render(WORLD, '/data-quality/datasets/iso.currencies');
+
+        expect(html).toContain('Description');
+        expect(html).toContain(
+            'ISO 4217 currency codes, their minor units and the currencies the deployment trades.',
+        );
+        expect(html).toContain('Business context');
+        expect(html).toContain('Every amount, curve and trade names a currency from this set.');
+        expect(html).toContain('Commentary');
+        expect(html).toContain('Seeded from the ISO list.');
+    });
+
+    it('paints the three classifications from the label catalogue', () => {
+        const html = render(WORLD, '/data-quality/datasets/iso.currencies');
+
+        // The catalogue's words, not the codes the row states: a screen never
+        // picks the vocabulary a classification is read in.
+        expect(html).toContain('From a primary source');
+        expect(html).toContain('Held as stated');
+        expect(html).toContain('Tidied up');
+    });
+
+    it('ends with the last-changed line every record page has', () => {
+        const html = render(WORLD, '/data-quality/datasets/iso.currencies');
+
+        expect(html).toContain('Last changed');
+        expect(html).toContain('version 2');
+        expect(html).toContain('system.new_record');
+        expect(html).toContain('Seeded from the ISO list.');
     });
 
     it('states where the rows are staged, what a publish dispatches to and both counts', () => {
@@ -119,6 +252,44 @@ describe('the dataset page', () => {
         expect(html).toContain('Not served yet');
         expect(html).toContain('Last published');
         expect(html).toContain('Nothing has published this dataset yet.');
+    });
+
+    it('draws the provenance tab, with the methodology and the steps it states', () => {
+        const html = render(WORLD, '/data-quality/datasets/iso.currencies?tab=provenance');
+
+        expect(html).toContain('ISO List Ingestion');
+        expect(html).toContain('version 1');
+        expect(html).toContain('How the ISO 4217 list is read and its minor units stated.');
+        expect(html).toContain('1. THE LIST');
+        expect(html).toContain('The published list is read as published.');
+        expect(html).toContain('2. WITHDRAWALS');
+        expect(html).toContain('A currency the list withdraws is kept while a trade names it.');
+        // The methodology is read as the record it is, so its id is stated.
+        expect(html).toContain('a9b384aa-aa6f-4067-9947-d1ab0e4d798a');
+        expect(html).toContain('Lineage depth');
+    });
+
+    it('states that no methodology is assigned', () => {
+        const html = render(
+            WORLD,
+            '/data-quality/datasets/iso.currencies?tab=provenance',
+            'iso.currencies',
+            [],
+            [],
+            null,
+            profile({
+                methodology: {
+                    id: '',
+                    name: '',
+                    version: 0,
+                    description: '',
+                    logic_reference: '',
+                    implementation_details: '',
+                },
+            }),
+        );
+
+        expect(html).toContain('No methodology is assigned.');
     });
 
     it('draws the publications tab, which says nothing has published yet', () => {
@@ -219,9 +390,13 @@ describe('the dataset page', () => {
         expect(html).toContain('Next');
     });
 
-    it('says so when no bundle carries the dataset', () => {
-        const html = render([], '/data-quality/datasets/no.such.dataset', 'no.such.dataset');
+    it('draws the dataset when no bundle carries it, and says no publish acts on it', () => {
+        const html = render([], '/data-quality/datasets/iso.currencies');
 
-        expect(html).toContain('No bundle carries no.such.dataset.');
+        // The dataset's own row does not depend on a bundle, so the page draws it
+        // and states the gap where the publish facts would be.
+        expect(html).toContain('ISO 4217 Currency Codes');
+        expect(html).toContain('Reference Data');
+        expect(html).toContain('No bundle carries this dataset, so nothing states what a publish');
     });
 });

@@ -25,6 +25,7 @@ import type {
     BundleRosterResponse,
 } from '@ores/wire-protocol/generated/dq/protocol/bundle_roster_protocol';
 import type { DatasetPublication } from '@ores/wire-protocol/generated/dq/protocol/dataset_publications_protocol';
+import type { DatasetProfileResponse } from '@ores/wire-protocol/generated/dq/protocol/dataset_profile_protocol';
 import type { DatasetTable } from '@ores/wire-protocol/generated/dq/protocol/dataset_contents_protocol';
 import { baseFor } from './servers.js';
 import { request } from './transport.js';
@@ -231,4 +232,37 @@ async function readContents(
         })
         .parse(JSON.parse(answer.rows)) as DatasetRowsPage;
     return { tables, page };
+}
+
+/**
+ * One dataset's own row and the methodology its values are derived under.
+ *
+ * The roster answers what a publish does with a dataset and nothing about the
+ * dataset itself, so this is the read a dataset's page draws its Details and
+ * Provenance tabs from. The methodology is carried with the row rather than
+ * fetched beside it, because the dataset names it by id and the two records
+ * answer one question.
+ *
+ * The three classifications stay codes here: the screen paints them from the
+ * label catalogue, which is where the deployment states what a code is called
+ * and which badge it wears.
+ */
+export async function readDatasetProfile(datasetCode: string): Promise<DatasetProfileResponse> {
+    const answer = z
+        .object({
+            success: z.boolean(),
+            error_message: z.string(),
+            record: z.looseObject({ code: z.string() }),
+            methodology: z.looseObject({ id: z.string(), version: z.number() }),
+        })
+        .parse(
+            await request(
+                `${CPP}/api/v1/dq/dataset_profile?dataset_code=${encodeURIComponent(datasetCode)}`,
+                { method: 'GET' },
+            ),
+        );
+    if (!answer.success) {
+        throw new Error(answer.error_message);
+    }
+    return answer as unknown as DatasetProfileResponse;
 }

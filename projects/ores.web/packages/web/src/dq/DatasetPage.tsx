@@ -20,45 +20,57 @@
 
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { useParams, useSearchParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import type {
     BundleRosterBundle,
     BundleRosterMember,
 } from '@ores/wire-protocol/generated/dq/protocol/bundle_roster_protocol';
 import {
     readBundleRoster,
+    readDatasetProfile,
     readDatasetPublications,
     readDatasetRows,
     readDatasetTables,
     reasonOf,
     type DatasetRowsPage,
 } from '../api/dq.js';
+import type { DatasetProfileResponse } from '@ores/wire-protocol/generated/dq/protocol/dataset_profile_protocol';
 import type { DatasetTable } from '@ores/wire-protocol/generated/dq/protocol/dataset_contents_protocol';
 import { OWNER_KEY, REASON_KEY } from './readiness.js';
 import { useTranslation } from '../i18n/Provider.js';
 import { useAreaRoot } from '../shell/AreaTrail.js';
-import { PATHS } from '../shell/paths.js';
+import { PATHS, datasetPath } from '../shell/paths.js';
 import { Notice, Tag } from '../ui/Primitives.js';
 import type { DatasetPublication } from '@ores/wire-protocol/generated/dq/protocol/dataset_publications_protocol';
 import { DEFAULT_PAGE_SIZE, LOAD_ALL_LIMIT, Pager, pageBounds } from '../ui/Pager.js';
 import { useTabs } from '../ui/Tabs.js';
 import { RelativeTime } from '../ui/Time.js';
-import { RecordHeader } from '../refdata/records.js';
+import { LastChanged, RecordHeader } from '../refdata/records.js';
+import { CodedValue, useLabelCatalogue } from '../refdata/shared.js';
 
 /**
  * One dataset, on the page the Record screen standard shapes.
  *
  * A dataset is a record, so its page has the breadcrumb, the display field as
- * the title and the key as the lead. The details state where its rows are staged,
- * what a publish dispatches to, both counts and the reason it cannot publish;
- * the publications state what each run wrote and what it said.
+ * the title and the key as the lead. The Details tab states what the dataset is
+ * and how it is classified, from its own row; Provenance states where that row
+ * came from and the methodology its values are derived under; Publications
+ * states what each run wrote and said; Contents states the tables it stages into.
  *
- * The page names the dataset and the server resolves the bundle that carries it,
- * so a saved address works without the list having been read first.
+ * The page reads two things: the dataset's own profile, which answers what the
+ * dataset is, and the roster, which answers what a publish would do with it. The
+ * roster also carries the bundle the dataset belongs to, so the page names the
+ * dataset and the server resolves the bundle, and a saved address works without
+ * the list having been read first.
  */
 export function DatasetPage(): ReactNode {
     const { t } = useTranslation();
     const { code = '' } = useParams<{ code: string }>();
+    const profile = useQuery({
+        queryKey: ['dq-profile', code],
+        queryFn: () => readDatasetProfile(code),
+        enabled: code !== '',
+    });
     const roster = useQuery({
         queryKey: ['dq-roster', 'dataset', code],
         queryFn: () => readBundleRoster('', code),
@@ -71,7 +83,7 @@ export function DatasetPage(): ReactNode {
     });
     const { tab, bar } = useTabs({
         label: code,
-        tabs: ['details', 'publications', 'contents'],
+        tabs: ['details', 'provenance', 'publications', 'contents'],
         titleOf: (one) => t(`dq.dataset.tabs.${one}`),
     });
 
@@ -83,15 +95,15 @@ export function DatasetPage(): ReactNode {
     ];
 
     const bare = <RecordHeader crumbs={crumbs} title={code} recordKey={code} version={null} />;
-    if (roster.isError) {
+    if (profile.isError) {
         return (
             <div className="space-y-4">
                 {bare}
-                <Notice tone="error">{roster.error.message}</Notice>
+                <Notice tone="error">{profile.error.message}</Notice>
             </div>
         );
     }
-    if (roster.data === undefined) {
+    if (profile.data === undefined) {
         return (
             <div className="space-y-4">
                 {bare}
@@ -99,28 +111,30 @@ export function DatasetPage(): ReactNode {
             </div>
         );
     }
-    if (found === undefined) {
-        return (
-            <div className="space-y-4">
-                {bare}
-                <Notice tone="info">{t('dq.dataset.notCarried', { code })}</Notice>
-            </div>
-        );
-    }
 
-    const { bundle, member } = found;
+    const one = profile.data;
     return (
         <div className="space-y-4">
             <RecordHeader
                 crumbs={crumbs}
-                title={member.dataset_name === '' ? code : member.dataset_name}
+                title={one.record.name === '' ? code : one.record.name}
                 recordKey={code}
                 version={null}
-                detail={t('dq.dataset.level', { level: bundle.level })}
+                detail={
+                    found === undefined
+                        ? labelOfDataset(one, t('dq.dataset.noPlace'))
+                        : found.bundle.level
+                }
             />
             {bar}
             {tab === 'details' ? (
-                <Details bundle={bundle} member={member} runs={runs.data ?? []} />
+                <Details
+                    profile={one}
+                    carriage={carriageOf(roster, found)}
+                    runs={runs.data ?? []}
+                />
+            ) : tab === 'provenance' ? (
+                <Provenance profile={one} />
             ) : tab === 'publications' ? (
                 <Publications
                     runs={runs.data}
@@ -128,10 +142,37 @@ export function DatasetPage(): ReactNode {
                     message={runs.error?.message}
                 />
             ) : (
-                <Contents code={code} artefactType={member.artefact_type} />
+                <Contents code={code} artefactType={found?.member.artefact_type ?? ''} />
             )}
         </div>
     );
+}
+
+/**
+ * What the roster says about the bundle that carries a dataset.
+ *
+ * The four states are kept apart because a publish card that said "no bundle
+ * carries this dataset" while the roster was still loading would state a fact
+ * nobody has read yet.
+ */
+type Carriage =
+    | { readonly kind: 'loading' }
+    | { readonly kind: 'failed'; readonly message: string }
+    | { readonly kind: 'none' }
+    | { readonly kind: 'carried'; readonly member: BundleRosterMember };
+
+/** The carriage of one dataset, from the roster's own state. */
+function carriageOf(
+    roster: { readonly isError: boolean; readonly error: Error | null; readonly data?: unknown },
+    found: { readonly member: BundleRosterMember } | undefined,
+): Carriage {
+    if (roster.isError) {
+        return { kind: 'failed', message: roster.error?.message ?? '' };
+    }
+    if (roster.data === undefined) {
+        return { kind: 'loading' };
+    }
+    return found === undefined ? { kind: 'none' } : { kind: 'carried', member: found.member };
 }
 
 /** The bundle that carries a dataset, and the dataset's row within it. */
@@ -148,91 +189,487 @@ function memberOf(
     return undefined;
 }
 
-/** The fields of the dataset, in the grid the standard lays a record out in. */
+/** What the lead line names when no bundle carries the dataset: where it sits. */
+function labelOfDataset(one: DatasetProfileResponse, none: string): string {
+    return (
+        [one.record.domain_name, one.record.subject_area_name]
+            .filter((part) => part !== '')
+            .join(' · ') || none
+    );
+}
+
+/**
+ * What the dataset is, in the cards the Qt dialog drew for it.
+ *
+ * The cards answer different questions — what it is, how it is classified, where
+ * it came from, what a publish does with it — and a single grid of seventeen
+ * values answered none of them. The facts a publish acts on come from the roster,
+ * which is the only read that knows them; the rest comes from the dataset's own
+ * row.
+ */
 function Details({
-    bundle,
-    member,
+    profile,
+    carriage,
     runs,
 }: {
-    readonly bundle: BundleRosterBundle;
-    readonly member: BundleRosterMember;
+    readonly profile: DatasetProfileResponse;
+    readonly carriage: Carriage;
     readonly runs: readonly DatasetPublication[];
 }): ReactNode {
     const { t } = useTranslation();
-    const reason = reasonOf(member);
+    const catalogue = useLabelCatalogue();
+    const member = carriage.kind === 'carried' ? carriage.member : undefined;
+    const reason = member === undefined ? null : reasonOf(member);
     const last = runs[0];
-    const fields: readonly (readonly [string, ReactNode, string])[] = [
-        [t('dq.dataset.name'), member.dataset_name, ''],
-        [
-            t('dq.dataset.code'),
-            <span className="font-mono text-xs">{member.dataset_code}</span>,
-            '',
-        ],
-        [
-            t('dq.dataset.bundle'),
-            `${bundle.name} · ${bundle.code}`,
-            t('dq.dataset.level', { level: bundle.level }),
-        ],
-        [
-            t('dq.dataset.artefactType'),
-            <span className="font-mono text-xs">{member.artefact_type || '—'}</span>,
-            '',
-        ],
-        [
-            t('dq.dataset.artefactTable'),
-            <span className="font-mono text-xs">{member.artefact_table || '—'}</span>,
-            t('dq.dataset.artefactTableHint'),
-        ],
-        [
-            t('dq.dataset.targetSubject'),
-            <span className="font-mono text-xs">{member.target_subject || '—'}</span>,
-            t('dq.dataset.targetSubjectHint'),
-        ],
-        [t('dq.dataset.staged'), member.staged_count.toLocaleString(), t('dq.dataset.stagedHint')],
-        [t('dq.dataset.published'), '—', t('dq.dataset.notServed')],
-        [
-            t('dq.dataset.optional'),
-            member.optional ? t('common.yes') : t('common.no'),
-            t('dq.dataset.optionalHint'),
-        ],
-        [
-            t('dq.dataset.lastPublished'),
-            last === undefined ? (
-                '—'
+    return (
+        <div className="space-y-4">
+            <div className="grid gap-4 lg:grid-cols-3">
+                <div className="space-y-4 lg:col-span-2">
+                    <Card title={t('dq.dataset.description')}>
+                        <Prose text={profile.record.description} />
+                    </Card>
+                    <Card title={t('dq.dataset.businessContext')}>
+                        <Prose text={profile.record.business_context} />
+                    </Card>
+                    <Card title={t('dq.dataset.commentary')}>
+                        {profile.audit.change_reason_code === '' ? (
+                            <Dash />
+                        ) : (
+                            <p>
+                                <span className="font-mono text-xs">
+                                    {profile.audit.change_reason_code}
+                                </span>{' '}
+                                {profile.audit.change_commentary}
+                            </p>
+                        )}
+                    </Card>
+                    <Card title={t('dq.dataset.lifecycle')}>
+                        <Values
+                            fields={[
+                                [
+                                    t('dq.dataset.asOfDate'),
+                                    timeOrDash(profile.provenance.as_of_date),
+                                    t('dq.dataset.asOfDateHint'),
+                                ],
+                                [
+                                    t('dq.dataset.ingestion'),
+                                    timeOrDash(profile.provenance.ingestion_timestamp),
+                                    t('dq.dataset.ingestionHint'),
+                                ],
+                            ]}
+                        />
+                    </Card>
+                    <Card title={t('dq.dataset.publishTitle')}>
+                        {carriage.kind === 'loading' ? (
+                            <p className="text-sm text-ink-muted">{t('common.loading')}</p>
+                        ) : carriage.kind === 'failed' ? (
+                            <Notice tone="error">{carriage.message}</Notice>
+                        ) : member === undefined ? (
+                            <p className="text-sm text-ink-muted">{t('dq.dataset.publishNone')}</p>
+                        ) : (
+                            <Values
+                                fields={[
+                                    [
+                                        t('dq.dataset.artefactType'),
+                                        <Mono>{member.artefact_type}</Mono>,
+                                    ],
+                                    [
+                                        t('dq.dataset.artefactTable'),
+                                        <Mono>{member.artefact_table}</Mono>,
+                                        t('dq.dataset.artefactTableHint'),
+                                    ],
+                                    [
+                                        t('dq.dataset.targetSubject'),
+                                        <Mono>{member.target_subject}</Mono>,
+                                        t('dq.dataset.targetSubjectHint'),
+                                    ],
+                                    [
+                                        t('dq.dataset.staged'),
+                                        member.staged_count.toLocaleString(),
+                                        t('dq.dataset.stagedHint'),
+                                    ],
+                                    [t('dq.dataset.published'), '—', t('dq.dataset.notServed')],
+                                    [
+                                        t('dq.dataset.optional'),
+                                        member.optional ? t('common.yes') : t('common.no'),
+                                        t('dq.dataset.optionalHint'),
+                                    ],
+                                    [
+                                        t('dq.dataset.lastPublished'),
+                                        last === undefined ? (
+                                            '—'
+                                        ) : (
+                                            <span>
+                                                <RelativeTime at={last.published_at} /> ·{' '}
+                                                {last.published_by}
+                                            </span>
+                                        ),
+                                        last === undefined
+                                            ? t('dq.dataset.lastPublishedGap')
+                                            : outcomeLabel(t, last.outcome),
+                                    ],
+                                    [
+                                        t('dq.dataset.readiness'),
+                                        reason === null ? (
+                                            <Tag>{t('dq.dataset.ready')}</Tag>
+                                        ) : (
+                                            <Tag tone="down">{t(REASON_KEY[reason])}</Tag>
+                                        ),
+                                        reason === null
+                                            ? t('dq.dataset.readyHint')
+                                            : t(OWNER_KEY[reason]),
+                                    ],
+                                ]}
+                            />
+                        )}
+                    </Card>
+                </div>
+                <aside className="space-y-4">
+                    <Card title={t('dq.dataset.classification')}>
+                        <Values
+                            fields={[
+                                [t('dq.dataset.domain'), textOrDash(profile.record.domain_name)],
+                                [
+                                    t('dq.dataset.subjectArea'),
+                                    textOrDash(profile.record.subject_area_name),
+                                ],
+                                [t('dq.dataset.catalog'), textOrDash(profile.record.catalog_name)],
+                                [
+                                    t('dq.dataset.origin'),
+                                    <CodedValue
+                                        domain="dq_origin"
+                                        code={profile.classification.origin_code}
+                                        catalogue={catalogue}
+                                    />,
+                                    t('dq.dataset.originHint'),
+                                ],
+                                [
+                                    t('dq.dataset.nature'),
+                                    <CodedValue
+                                        domain="dq_nature"
+                                        code={profile.classification.nature_code}
+                                        catalogue={catalogue}
+                                    />,
+                                    t('dq.dataset.natureHint'),
+                                ],
+                                [
+                                    t('dq.dataset.treatment'),
+                                    <CodedValue
+                                        domain="dq_treatment"
+                                        code={profile.classification.treatment_code}
+                                        catalogue={catalogue}
+                                    />,
+                                    t('dq.dataset.treatmentHint'),
+                                ],
+                            ]}
+                        />
+                    </Card>
+                    <SourceCard profile={profile} />
+                    <MethodologyCard methodology={profile.methodology} />
+                    <AuditCard profile={profile} />
+                </aside>
+            </div>
+            <LastChanged row={{ ...profile.audit }} />
+        </div>
+    );
+}
+
+/**
+ * Where the row came from and how its values are derived.
+ *
+ * The Details tab answers what the dataset is; this answers how it came to be,
+ * which is the split the Qt client drew and the reason the methodology is read
+ * here and not summarised there. A methodology is a record of its own, so its
+ * steps are read as it states them and never counted here.
+ */
+function Provenance({ profile }: { readonly profile: DatasetProfileResponse }): ReactNode {
+    const { t } = useTranslation();
+    const methodology = profile.methodology;
+    const assigned = methodology.id !== '';
+    return (
+        <div className="space-y-4">
+            <div className="grid gap-4 lg:grid-cols-3">
+                <div className="space-y-4 lg:col-span-2">
+                    <Card
+                        title={t('dq.dataset.methodologyTitle')}
+                        subtitle={
+                            assigned
+                                ? `${methodology.name} · ${t('dq.dataset.methodologyVersion', {
+                                      version: String(methodology.version),
+                                  })}`
+                                : undefined
+                        }
+                    >
+                        {assigned ? (
+                            <MethodologySteps methodology={methodology} />
+                        ) : (
+                            <p className="text-sm text-ink-muted">
+                                {t('dq.dataset.methodologyNone')}
+                            </p>
+                        )}
+                    </Card>
+                </div>
+                <aside className="space-y-4">
+                    <SourceCard profile={profile} />
+                    <Card title={t('dq.dataset.lineageMetrics')}>
+                        <Values
+                            fields={[
+                                [
+                                    t('dq.dataset.upstreamDerivation'),
+                                    profile.provenance.upstream_dataset_code === '' ? (
+                                        <Dash />
+                                    ) : (
+                                        <Link
+                                            to={datasetPath(
+                                                profile.provenance.upstream_dataset_code,
+                                            )}
+                                            className="font-mono text-xs underline"
+                                        >
+                                            {profile.provenance.upstream_dataset_code}
+                                        </Link>
+                                    ),
+                                    t('dq.dataset.upstreamDerivationHint'),
+                                ],
+                                [
+                                    t('dq.dataset.lineageDepth'),
+                                    String(profile.provenance.lineage_depth),
+                                    t('dq.dataset.lineageDepthHint'),
+                                ],
+                            ]}
+                        />
+                    </Card>
+                    {assigned ? (
+                        <Card title={t('dq.dataset.methodologyInfo')}>
+                            <Values
+                                fields={[
+                                    [t('dq.dataset.name'), methodology.name],
+                                    [t('dq.dataset.version'), String(methodology.version)],
+                                    [t('dq.dataset.id'), <Mono>{methodology.id}</Mono>],
+                                    [
+                                        t('dq.dataset.logicReference'),
+                                        methodology.logic_reference === '' ? (
+                                            <Dash />
+                                        ) : (
+                                            <LogicReference href={methodology.logic_reference} />
+                                        ),
+                                    ],
+                                ]}
+                            />
+                        </Card>
+                    ) : null}
+                    <AuditCard profile={profile} />
+                </aside>
+            </div>
+            <p className="text-xs text-ink-muted">{t('dq.dataset.methodologyHint')}</p>
+        </div>
+    );
+}
+
+/** The source the rows were read from, and what the deployment may do with them. */
+function SourceCard({ profile }: { readonly profile: DatasetProfileResponse }): ReactNode {
+    const { t } = useTranslation();
+    return (
+        <Card title={t('dq.dataset.sourceAndGovernance')}>
+            <Values
+                fields={[
+                    [t('dq.dataset.sourceSystem'), <Mono>{profile.provenance.source_system}</Mono>],
+                    [t('dq.dataset.license'), textOrDash(profile.provenance.license)],
+                    [t('dq.dataset.codingScheme'), <Mono>{profile.provenance.coding_scheme}</Mono>],
+                ]}
+            />
+        </Card>
+    );
+}
+
+/** The methodology's name, version and where its logic is written down. */
+function MethodologyCard({
+    methodology,
+}: {
+    readonly methodology: DatasetProfileResponse['methodology'];
+}): ReactNode {
+    const { t } = useTranslation();
+    return (
+        <Card title={t('dq.dataset.methodologyTitle')}>
+            {methodology.id === '' ? (
+                <p className="text-sm text-ink-muted">{t('dq.dataset.methodologyNone')}</p>
             ) : (
-                <span>
-                    <RelativeTime at={last.published_at} /> · {last.published_by}
-                </span>
-            ),
-            last === undefined ? t('dq.dataset.lastPublishedGap') : outcomeLabel(t, last.outcome),
-        ],
-        [
-            t('dq.dataset.readiness'),
-            reason === null ? (
-                <Tag>{t('dq.dataset.ready')}</Tag>
-            ) : (
-                <Tag tone="down">{t(REASON_KEY[reason])}</Tag>
-            ),
-            reason === null ? t('dq.dataset.readyHint') : t(OWNER_KEY[reason]),
-        ],
-    ];
+                <Values
+                    fields={[
+                        [t('dq.dataset.name'), methodology.name],
+                        [t('dq.dataset.version'), String(methodology.version)],
+                        [
+                            t('dq.dataset.logicReference'),
+                            methodology.logic_reference === '' ? (
+                                <Dash />
+                            ) : (
+                                <LogicReference href={methodology.logic_reference} />
+                            ),
+                            t('dq.dataset.logicReferenceHint'),
+                        ],
+                    ]}
+                />
+            )}
+        </Card>
+    );
+}
+
+/** The version the row carries and who recorded it, when, and why. */
+function AuditCard({ profile }: { readonly profile: DatasetProfileResponse }): ReactNode {
+    const { t } = useTranslation();
+    return (
+        <Card title={t('dq.dataset.audit')}>
+            <Values
+                fields={[
+                    [t('dq.dataset.version'), String(profile.audit.version)],
+                    [t('dq.dataset.modifiedBy'), <Mono>{profile.audit.modified_by}</Mono>],
+                    [t('dq.dataset.recordedAt'), timeOrDash(profile.audit.recorded_at)],
+                ]}
+            />
+        </Card>
+    );
+}
+
+/**
+ * The methodology as the record it is: what it does, then the steps it states.
+ *
+ * The steps are one text and not a list, because a step is a heading followed by
+ * the prose under it, so the text is read as written and a line that states a
+ * number is drawn as the heading of the lines under it.
+ */
+function MethodologySteps({
+    methodology,
+}: {
+    readonly methodology: DatasetProfileResponse['methodology'];
+}): ReactNode {
+    return (
+        <div className="space-y-2">
+            {methodology.description === '' ? null : (
+                <p className="text-sm">{methodology.description}</p>
+            )}
+            {stepsOf(methodology.implementation_details).map((step, i) =>
+                step.heading ? (
+                    <h4
+                        key={`step-${i}`}
+                        className="pt-2 text-xs font-semibold tracking-wide text-ink-muted uppercase"
+                    >
+                        {step.text}
+                    </h4>
+                ) : (
+                    <p key={`step-${i}`} className="text-sm">
+                        {step.text}
+                    </p>
+                ),
+            )}
+        </div>
+    );
+}
+
+/** One step of a methodology's implementation, or the heading over the steps. */
+interface Step {
+    readonly heading: boolean;
+    readonly text: string;
+}
+
+/** The implementation details as the lines they are, blank lines dropped. */
+function stepsOf(text: string): readonly Step[] {
+    return text
+        .split('\n')
+        .map((line) => line.trim())
+        .filter((line) => line !== '')
+        .map((line) => ({ heading: /^\d+\./.test(line), text: line }));
+}
+
+/** Where a methodology's logic is written down, opened in a new tab. */
+function LogicReference({ href }: { readonly href: string }): ReactNode {
+    return (
+        <a
+            href={href}
+            target="_blank"
+            rel="noreferrer"
+            className="font-mono text-xs break-all underline"
+        >
+            {href}
+        </a>
+    );
+}
+
+/** One card of a record page: a heading and the values under it. */
+function Card({
+    title,
+    subtitle,
+    children,
+}: {
+    readonly title: string;
+    readonly subtitle?: string | undefined;
+    readonly children: ReactNode;
+}): ReactNode {
     return (
         <section className="rounded-md border border-line bg-surface-raised">
-            <dl className="grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-4">
-                {fields.map(([label, value, hint]) => (
-                    <div key={label}>
-                        <dt className="text-xs text-ink-faint">{label}</dt>
-                        <dd className="mt-0.5 text-sm">
-                            {value}
-                            {hint === '' ? null : (
-                                <span className="mt-1 block text-xs text-ink-faint">{hint}</span>
-                            )}
-                        </dd>
-                    </div>
-                ))}
-            </dl>
+            <div className="p-4">
+                <h2 className="text-sm font-medium">
+                    {title}
+                    {subtitle === undefined ? null : (
+                        <span className="ml-2 text-xs font-normal text-ink-muted">{subtitle}</span>
+                    )}
+                </h2>
+                <div className="mt-2">{children}</div>
+            </div>
         </section>
     );
+}
+
+/** A label and its value, one row each, inside a card. */
+function Values({
+    fields,
+}: {
+    readonly fields: readonly (readonly [string, ReactNode, string?])[];
+}): ReactNode {
+    return (
+        <dl className="space-y-2">
+            {fields.map(([label, value, hint]) => (
+                <div key={label}>
+                    <dt className="text-xs text-ink-faint">{label}</dt>
+                    <dd className="mt-0.5 text-sm">
+                        {value}
+                        {hint === undefined || hint === '' ? null : (
+                            <span className="mt-0.5 block text-xs text-ink-faint">{hint}</span>
+                        )}
+                    </dd>
+                </div>
+            ))}
+        </dl>
+    );
+}
+
+/** A paragraph of a dataset's prose, or the dash that says it states none. */
+function Prose({ text }: { readonly text: string }): ReactNode {
+    if (text === '') {
+        return <Dash />;
+    }
+    return <p className="text-sm">{text}</p>;
+}
+
+/** A value the store does not hold. */
+function Dash(): ReactNode {
+    return <span className="text-ink-faint">—</span>;
+}
+
+/** A code as it is stated, in the monospaced face codes are read in. */
+function Mono({ children }: { readonly children: string }): ReactNode {
+    if (children === '') {
+        return <Dash />;
+    }
+    return <span className="font-mono text-xs">{children}</span>;
+}
+
+/** Some text, or the dash that says the store states none. */
+function textOrDash(text: string): ReactNode {
+    return text === '' ? <Dash /> : text;
+}
+
+/** A wire timestamp drawn as how long ago it was, or the dash that says none. */
+function timeOrDash(at: string): ReactNode {
+    return at === '' ? <Dash /> : <RelativeTime at={at} />;
 }
 
 /**

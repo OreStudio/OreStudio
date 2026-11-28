@@ -8,7 +8,7 @@
 #+filetags: :housekeeping_bound_every_store_the_system_keeps:sprint_31:v0:
 #+owner: marco
 #+branch: feature/plot-the-tables-evolution
-#+pr:
+#+pr: 5258
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
@@ -79,7 +79,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5258][#5258]] | [web,scheduler] Plot the tables' evolution, and state the partition |
 
 * Review
 

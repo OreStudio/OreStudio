@@ -7,13 +7,13 @@
 #+level: s1
 #+filetags: :value-only-the-trades-the-market-answers:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/setup-report-state-the-population-per-book
 #+pr:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
 #+updated: 2026-11-28
-#+environment:
+#+environment: jolly_knuth
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:8C516DC6-F0BC-43F6-8DF4-4CE64DFCB9BF][Value only the trades the market can answer]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,38 +26,101 @@ The setup report shows only warnings and errors: SetupReport.tsx filters each st
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:8C516DC6-F0BC-43F6-8DF4-4CE64DFCB9BF][Value only the trades the market can answer]] |
-| Now          | Not yet started.                       |
+| Now          | Planning: the planner already states the books, and the progress read drops the step's answer. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | The step's books, then =result_json= on the progress read, then the report. |
 | Last touched | 2026-11-28                               |
 
 * Acceptance
 
--
+- A completed generation step states, for every book of the run's scope, the
+  trades it planned, wrote and found already present, and for each product type
+  the book did not book, the reason the planner gave. A book that booked nothing
+  keeps its entry, so the report names it.
+- The step states the books and not the totals: a total is the sum of the books,
+  and a step that states both lets them disagree. A reader that wants a total
+  adds the books.
+- The run's progress read carries each step's own answer, so a report can draw
+  it. No step's answer is dropped on the way from the engine to a screen.
+- The setup report draws one row per book with its counts and, under it, each
+  type it did not book with the reason. A step whose answer names no books draws
+  nothing new, and the warnings and errors are drawn exactly as they are today.
+- The planner's reason and a run's market-readiness exclusion stay apart: this
+  step states why the *generator* booked no trade of a type — the book's
+  approval, the party's market data, or the builder — and a report's exclusions
+  stay the report's own record, named by the run.
+- The write round-trip tests, the C++ suites and the web typecheck and tests
+  pass, and no wide type grows.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+** What the tree already has, and the one link that is missing
+
+The planner computes exactly what the report needs.
+=trade_population_plan= carries =book_outcomes=, one =book_population_outcome=
+per book of the scope, and each of those carries =planned=, =written=,
+=already_present= and a =trade_type_outcome= per type with its =reason=. The
+domain already argues the rule that makes the report honest: "a type with no
+candidate the party expects plans no trade, and its reason says why, so a report
+names the gap rather than a count that is short".
+
+The step's answer is already on the wire as =result_json=: the domain service
+publishes =step_completed_event.result_json=, the engine stores it in
+=workflow_step.response_json=, and the progress read
+(=get_workflow_steps_response.steps[].=) drops it. So the missing link is not
+storage and not the planner: it is that the step's answer says only three totals,
+and the progress answer does not carry the answer at all.
+
+** What the task changes, and why in this shape
+
+1. The step states the books. =provision_step_result= loses =trades_planned=,
+   =trades_written= and =trades_already_present= and gains =books=, a
+   =book_population= per book: the book's id and name, its three counts, and its
+   =type_outcome= list. The three totals go because the books already state them
+   and two statements of one fact drift; the step also drops from 16 members to
+   14, so a type that sits at the ceiling moves away from it instead of crossing
+   it. The nested shape follows =party_report_schedule=, the step result's own
+   precedent for "one row per thing the step acted on".
+2. The answer travels. =workflow_step_summary= gains =result_json=, and the
+   progress read copies it from the row it already stores. That is the generic
+   part: every step's answer becomes visible, not only this one, and the report
+   decides what to draw.
+3. The report reads the answer and not the step's name. =SetupReport.tsx= parses
+   =result_json= for a step and, when the object carries =books=, draws one table
+   row per book with its counts and, under each, the types it did not book with
+   their reasons. A step whose answer carries no books draws nothing, so the
+   renderer generalises without special-casing a kind.
+4. Book names are resolved where the books are read. The handler already reads
+   the scope's books to plan them, so the step names each book rather than
+   leaving a screen to look a uuid up.
+
+** Steps
+
+1. Add =book_population= to =provision_step_result= in
+   =tenant_provisioning_handler.hpp= with its =wire_fields= and the static assert,
+   replacing the three totals; keep the synthetic service's twin in step.
+2. Fill it where the generation step runs, from =plan.book_outcomes=, naming each
+   book from the read the step already made.
+3. Add =result_json= to =workflow_step_summary=, its =wire_fields=, the progress
+   read that builds it, and the web's =workflowStepSummarySchema=.
+4. Draw it in =SetupReport.tsx=: parse the answer, render the per-book table, and
+   keep =warnedSteps= untouched.
+5. Tests: a C++ test that the step's answer carries the planner's per-book
+   outcomes and their reasons; a wire round-trip for the nested shape; a web test
+   that a step answer with books renders the table and one without renders
+   nothing.
+6. Gates: the synthetic and iam suites, the workflow suite for the progress read,
+   the web typecheck/format/tests, and the wide-types check on the touched types.
 
 * Measurements
 
-Every number this task claims about a tree, with the command that produced it
-and the commit it was measured at. A number without both is not a measurement,
-because a clean-up record describes a tree and trunk moves under a branch: a
-consumer count, a gate's component count and a suite's size all change with no
-code changing, and the reader of a bare number cannot tell which tree it came
-from. Where the raw output matters, put it in an =evidence/= file beside the
-task and name that file in the Command column.
-
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
-
-* Notes
+| Per-book outcomes the planner already computes | 1 =book_outcomes= field on =trade_population_plan= | =grep -c book_outcomes= on the plan header | =be2dc05c56= |
+| Step answers the progress read drops | 1 field, =result_json=, stored in =workflow_step.response_json= | =grep= over =workflow_protocol.hpp= and =workflow_step_protocol.hpp= | =be2dc05c56= |
+| Members of =provision_step_result= before and after | 16 before, 14 after: the three totals out, the =books= vector in | =sed= over the struct and count the member lines | =be2dc05c56= |
 
 * Test Scenarios
 

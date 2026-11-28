@@ -7,12 +7,12 @@
 #+level: s1
 #+filetags: :dq:sql:web:coverage:sprint_31:v0:show_and_drive_the_dq_pipeline:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/see-the-rows-a-dataset-has-staged
+#+pr: 5221
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-26
-#+updated: 2026-11-26
+#+updated: 2026-11-28
 #+environment: swift_curie
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -20,45 +20,85 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-A dataset's page gains a Contents view: the rows its artefact table holds, paged,
-so a person reads the data a publish would write instead of trusting a count of
-it. The Qt Data Librarian never offered this: it read a dataset's own row and its
-metadata, and left the staged rows to psql.
+A dataset's page gains a Contents view: the tables its artefact type names, each
+with its own columns and its own staged count, and the rows of whichever table a
+person opens. It answers the question the coverage screen raises but cannot
+settle. A member says "512,186 rows staged", and a person who has never seen one
+of those rows cannot tell a correct catalogue from a plausible one.
 
-The view answers the question the coverage screen raises but cannot settle. A
-member says "512,186 rows staged", and a person who has never seen one of those
-rows cannot tell a correct catalogue from a plausible one.
+The view is a list of tables rather than one grid, because a dataset does not sit
+in one table: its artefact type names a table or a family of them — =conventions=
+names thirty-four — and every family carries its own columns. The Qt Data
+Librarian never offered either: it read a dataset's own row and its metadata, and
+left the staged rows to psql.
 
 * Status
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-26                               |
+| Next         | Nothing. |
+| Last touched | 2026-11-28                             |
 
 * Acceptance
 
-- A read over the bus answers the rows of one dataset's artefact table, paged,
-  with the dataset named rather than the table: the caller does not know, and must
-  not need to know, that a dataset's rows live in =ores_<artefact type>_artefact_tbl=.
-- The read states the columns it answers as well as the rows, because every
-  artefact family has its own columns and the screen cannot know them.
-- The dataset's page draws them as a table with that heading, paged, so a family
-  of half a million rows reads like one of twelve.
+- A read over the bus answers the tables one dataset stages into, in its
+  artefact type's own order, each with its own columns and the rows it holds for
+  the dataset. The caller names the dataset, never the tables.
+- The same read answers one page of one table's rows when a table is named, with
+  the columns the rows carry, because every artefact family carries different
+  ones and the screen cannot know them in advance.
+- The table is checked against the dataset's own artefact type, so one generic
+  read serves every family and a caller cannot read another family's rows.
+- The rows state neither =dataset_id= nor =tenant_id=: the request already states
+  both, and a screen that drew them would report the row's bookkeeping, not its
+  content.
+- The dataset's page draws the Contents tab as a list of tables, each with its
+  columns and staged count, and opening one table draws its rows under the
+  columns' own names.
+- The rows page like every list in the application: the standard =Pager=, its six
+  page sizes, its first–previous–next–last strip and its bounds sentence, with the
+  page held in the address as =from= and =size=. The read's own cap is the Load
+  all limit, not a number the screen invents.
 - The view is a read. Changing a row is
   [[id:88F9E5B4-20FF-4EEC-B8A0-97B35970E120][its own task]].
-- A test reads the rows of a seeded dataset and asserts a known row and its
-  column names.
+- A test reads the contents of a seeded dataset and asserts a table, its columns
+  and a known row.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The shape of the answer was the hard part and the prototype settled it before any
+code: a list of the family's tables, then the rows of the one opened. The
+prototype and its sign off are in
+[[file:doc/prototypes/dq/reference-data-coverage.org][the coverage prototype note]].
+
+1. The store reads. Two functions beside the DQ roster, because that file already
+   owns the discovery functions and their grants:
+   - =ores_dq_dataset_tables_fn(p_dataset_code)= answers the family's tables with
+     =information_schema='s columns, minus the two every family shares, and one
+     count per table against the dataset's own id. A family's sum cannot say
+     which table is empty, which is the reason the count is per table.
+   - =ores_dq_dataset_rows_fn(p_dataset_code, p_table_name, p_limit, p_offset)=
+     answers ={columns, rows, total}= as JSON. It resolves the dataset's artefact
+     type and refuses any table the family does not name, so the read is one
+     generic function rather than thirty-four of them. The rows drop
+     =dataset_id= and =tenant_id=.
+2. The operation. =dq.v1.ops.dataset_contents= is declared in a model so both
+   languages get the request and the response from one statement: tables as
+   messages, rows as JSON.
+3. The service and the handler. =publish_service::read_dataset_contents= wraps
+   both functions and turns the store's ={error}= answer into a failed response;
+   =dataset_contents_handler= owns the =dq::datasets:read= gate.
+4. The route. =GET /api/v1/dq/dataset_contents= forwards the named dataset, the
+   optional table and the page.
+5. The screen. A Contents tab between Publications and Dependencies, holding the
+   open table in the address so a link reopens the rows and Back returns to the
+   list, and paging through the shared =Pager= the record lists already use.
+6. Tests: a pgTAP suite for the two functions and their refusals, a handler suite
+   through the bus, and the dataset page's tests for both the list and the rows.
 
 * Measurements
 
@@ -72,7 +112,12 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Tables a dataset stages into | 34 for =refdata.conventions= | =select count(*) from ores_dq_dataset_tables_fn('refdata.conventions')= | 60e8f51364 |
+| Rows in the first of them | 1,040 | =select staged_count from ores_dq_dataset_tables_fn('refdata.conventions') limit 1= | 60e8f51364 |
+| pgTAP assertions | 8 | =pg_prove -d <db> test/dq_dataset_contents_test.sql= | 60e8f51364 |
+| Handler assertions | 166 in 4 cases | =ores.dq.core.tests "[contents]"= | 60e8f51364 |
+| Page sizes the pager offers | 6, from 15 to 500 | =PAGE_SIZES= in =ui/Pager.tsx= | d7af5a2352 |
+| Rows a page may answer | 1,000 at most | =least(coalesce(p_limit, 50), 1000)= in =ores_dq_dataset_rows_fn= | d7af5a2352 |
 
 * Notes
 
@@ -99,6 +144,12 @@ The write half is
 the bus]], which reads one row by key to correct it. This task reads many to look
 at them. They share the read path and land in whichever order suits the sprint.
 
+The first cut capped the rows at fifty and stated how many of how many it showed.
+Review refused that: a list pages like every other list in the application, through
+the same control and the same address parameters, and a cap of its own is a second
+paging scheme to learn. The read's cap is the Load all limit so the pager can offer
+every size it states.
+
 Asked for on 2026-11-26, after the coverage screens were reviewed. The Data
 Librarian drew a lineage graph of a dataset and never its rows, which is the gap
 this closes.
@@ -118,12 +169,47 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5221][#5221]] | [dq,web] See the rows a dataset has staged |
 
 * Review
 
+The round of 2026-11-28 reviewed the PR delta against the
+[[id:0FB2EA84-EBB8-45C8-A8C8-F5815431C2D2][Code review checklist]] and the
+task's own acceptance, as two independent passes.
+
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The rows page has no order: =order by 1= is =dataset_id=, constant for a page, so LIMIT and OFFSET may repeat a row on one page and skip it on the next | dq_bundle_publication_create.sql | Fixed | Orders by =ctid=, the only key an artefact table states; a pgTAP case pins the page's first row to the table's first row |
+| 2 | Both readers were =security definer= with no tenant predicate and no grant: a code is unique per tenant, so a caller could read another tenant's staged rows | dq_bundle_publication_create.sql | Fixed | Invoker rights, the caller's own dataset row wins over the shared one, and the reads are scoped to the caller's tenant or the system tenant |
+| 3 | No test asserts a known row, as the acceptance requires | dq_dataset_contents_test.sql | Fixed | Asserts the first row of the page and the table's own column list |
+| 4 | A store refusal was detected by a JSON string prefix and pasted into the error message | publish_service.cpp | Fixed | The store raises; the service checks the named table against the list it just read, and states the refusal itself |
+| 5 | The page-size default was stated four times, with two values (50 and 15) | model, SQL, route, api | Fixed | All state 15, the list standard's default |
+| 6 | =version= was served as a content column, though it is bookkeeping like =dataset_id= and =tenant_id= | dq_bundle_publication_create.sql | Fixed | Dropped from the columns and the rows |
+| 7 | The rows offer no caller-stated sort, which RS-LIST-12 asks of every list | DatasetPage.tsx | Deferred | The columns differ per family, so a sort control must be built from the family's own column list and validated in the store, as the table name already is. Risk: a person can read 1,040 rows but not order them by name. Recorded here rather than silently dropped |
+| 8 | =DatasetPage.tsx= rebuilds =useListState= rather than sharing it | DatasetPage.tsx | Deferred | The hook lives in =refdata/RecordList.tsx=; moving it to =ui/= so both lists use it is a change of its own, and importing refdata from dq would couple the areas. Risk: the two drift on the address parameters |
+| 9 | The journey claimed the unbuilt Details, Provenance and Dependencies tabs as built; a Lineage/Dependencies reference and two =#+updated= dates were stale | journey, prototype note | Fixed | The journey now says which tabs exist and which are designed |
+| 10 | The task still said the gate and PR were next | this task | Fixed | Names the PR and the review round |
 
 * Result
+
+A dataset's page gains a Contents tab: the tables its artefact type names, each with
+its own columns and its own staged count, and one table opened to read its rows. The
+read is one operation, =dq.v1.ops.dataset_contents=, which answers the family first
+because a dataset names one artefact type and the type names a table or a family of
+them, and answers a page of rows with the columns they carry because every family
+carries different ones. The table is checked against the dataset's own family, so one
+read serves thirty-four of them and a caller cannot read another family's rows.
+
+The rows page through the shared =Pager=, not a cap of their own, and the read's own
+limit is the Load all limit. A row carries neither =dataset_id=, =tenant_id= nor
+=version=: the request states the first two and nobody reads the third.
+
+Two critical findings from the review were fixed before the merge: the page had no
+order (=order by 1= is =dataset_id=, constant after the filter, so LIMIT and OFFSET
+could repeat or skip a row), and the readers ran as the owner with no tenant
+predicate, so a dataset code stated in more than one tenant could return another
+tenant's rows. The page now orders by =ctid= and reads invoker-rights, scoped to the
+caller's tenant or the system tenant.
+
+Proven with 10 pgTAP assertions, 166 handler assertions in 4 cases, 8 dataset-page
+tests, a live read of 34 tables and 1,040 rows over the route, and a 21-of-21 gate.

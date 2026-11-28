@@ -35,12 +35,12 @@
      * clicking it moves to the next level. A secret's name is its whole path,
      * and what the list shows at a level is the rest of it. */
     var SECRETS = [
-        { name: 'server/marketdata_service/password', owner: 'marketdata_service', version: 3, read: '2 hours ago' },
-        { name: 'server/inbox_service/password', owner: 'inbox_service', version: 1, read: 'yesterday' },
-        { name: 'server/vault_service/password', owner: 'vault_service', version: 4, read: '4 days ago' },
-        { name: 'vendor/bloomberg/production/api_key', owner: 'marketdata_service', version: 2, read: 'never' },
-        { name: 'vendor/bloomberg/test/api_key', owner: 'marketdata_service', version: 1, read: 'never' },
-        { name: 'vendor/lseg/production/api_key', owner: 'marketdata_service', version: 1, read: 'never' }
+        { name: 'services/marketdata_service_password', owner: 'marketdata_service', version: 3, read: '2 hours ago' },
+        { name: 'services/inbox_service_password', owner: 'inbox_service', version: 1, read: 'yesterday' },
+        { name: 'services/vault_service_password', owner: 'vault_service', version: 4, read: '4 days ago' },
+        { name: 'vendors/bloomberg_production_key', owner: 'marketdata_service', version: 2, read: 'never' },
+        { name: 'vendors/bloomberg_test_key', owner: 'marketdata_service', version: 1, read: 'never' },
+        { name: 'vendors/lseg_production_key', owner: 'marketdata_service', version: 1, read: 'never' }
     ];
 
     var VERSIONS = [
@@ -56,9 +56,9 @@
     ];
 
     var USES = [
-        { when: '2 hours ago', secret: 'server/marketdata_service/password', consumer: 'marketdata_service', actor: 'marketdata_service@system.ores', key: 2 },
-        { when: 'yesterday', secret: 'server/inbox_service/password', consumer: 'inbox_service', actor: 'inbox_service@system.ores', key: 2 },
-        { when: 'yesterday', secret: 'vendor/bloomberg/production/api_key', consumer: 'marketdata_service', actor: 'marco@acme.example', key: 1 }
+        { when: '2 hours ago', secret: 'services/marketdata_service_password', consumer: 'marketdata_service', actor: 'marketdata_service@system.ores', key: 2 },
+        { when: 'yesterday', secret: 'services/inbox_service_password', consumer: 'inbox_service', actor: 'inbox_service@system.ores', key: 2 },
+        { when: 'yesterday', secret: 'vendors/bloomberg_production_key', consumer: 'marketdata_service', actor: 'marco@acme.example', key: 1 }
     ];
 
     var FAKE_VALUE = 'f3a9-tyJ_03fl7eLhAn8_fv3fHvRFzhm';

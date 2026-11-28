@@ -194,8 +194,9 @@ Then the store is modelled, served, wired into the provider registry and proven 
   sit at it. The shape follows HashiCorp Vault's secrets engine, which the
   prototype was updated to before the screen was built, and the folder is the
   address so a person steps back along the trail. The deployment's own secrets
-  take the same shape, =server/<psql_var>/password=, because a dotted name is a
-  path nobody can walk. See
+  take the same shape but stay shallow: =services/<psql_var>_password=, one
+  folder and the key under it, because a namespace three levels deep turns a
+  list into a walk. See
   [[id:CB4D7C9D-0112-40E4-8FCD-C3251B26C5AD][Walk the vault by path, and name the
   server accounts by one]] and
   [[id:BE5C243A-E9BD-4F3E-913B-C936D0674386][The vault's list cannot answer a

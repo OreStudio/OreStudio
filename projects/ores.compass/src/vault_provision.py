@@ -113,9 +113,10 @@ def build_document(services, keys_dir: Path, announce,
     role and the IAM credential disagreeing if one of them failed, and the next
     run is what repairs any of them.
 
-    A secret is named by a path: server/<psql_var>/password, because a name says
-    where a secret lives and a screen walks that path a folder at a time. The
-    labels say what the secret is, and never repeat the path.
+    A secret is named by a short path: services/<psql_var>_password, one folder
+    and the key under it, because a screen walks a folder at a time and a
+    namespace three levels deep turns a list into a walk. The labels say what the
+    secret is, and never repeat the path.
 
     The second list is what the caller needs to set the same values on the
     database roles, which is the half this module cannot do itself.
@@ -153,7 +154,7 @@ def build_document(services, keys_dir: Path, announce,
             "public_key": base64.b64encode(public.read_bytes()).decode("ascii"),
         })
         secrets.append({
-            "name": f"server/{psql_var}/password",
+            "name": f"services/{psql_var}_password",
             "owner": account,
             "value": password,
             "labels": {

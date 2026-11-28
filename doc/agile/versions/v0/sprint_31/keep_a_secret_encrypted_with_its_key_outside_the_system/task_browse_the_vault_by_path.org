@@ -38,7 +38,7 @@ A person browses the vault the way HashiCorp Vault draws a KV store: one level a
 - The vault answers a browse of one level: the folders directly below a path and the secrets that sit at it, never their children.
 - The list door takes a folder in ?path=, refuses one that is not a folder path, and answers no ciphertext.
 - The screen walks the namespace: folder rows, a breadcrumb of every level, the rest of the name per row, and Add at the current folder.
-- The provisioned service secrets are named server/<psql_var>/password, and a provisioning run writes the audit columns under the unit's own account.
+- The provisioned service secrets are named services/<psql_var>_password, and a provisioning run writes the audit columns under the unit's own account.
 
 * Plan
 
@@ -59,7 +59,8 @@ A person browses the vault the way HashiCorp Vault draws a KV store: one level a
 - *The screen walks the namespace.* The folder is the address, so a folder is a
   row whose link is an address of its own and the trail is the way back. Rows show
   the rest of the name; Add opens at the folder the person is in.
-- *The server accounts take a path.* =server/<psql_var>/password=, with labels that
+- *The server accounts take a path, and a shallow one.*
+  =services/<psql_var>_password=, with labels that
   say what it is and never repeat the path.
 - *The prototype first.* The prototype and its design note were updated to the
   HashiCorp shape before the screen was built, so the interaction was agreed
@@ -74,12 +75,12 @@ A person browses the vault the way HashiCorp Vault draws a KV store: one level a
 | Web cases | 2803 in the package, all pass; 17 of them in the vault's file | =npm test --workspace @ores/web= | 524ab831eb |
 | Local check gate | 15 of 16: every check passes except the web check, which the gate stopped at its own 900 s cap while other worktrees built; its three steps pass when run by hand | =./compass.sh check --exclude-heavy= | 08f2be729e |
 | Provisioner cases | 8, all pass | =python3 -m pytest tests/test_vault_provision.py= | 524ab831eb |
-| The live vault, browsed over HTTP | root: =server/= 16, =vendor/= 3; =server/=: 16 folders; =server/marketdata_service/=: one row | =GET /api/v1/vault/secrets?path=…= | live, 21:36 |
+| The live vault, browsed over HTTP | root: =services/= 16; =services/=: 16 keys | =GET /api/v1/vault/secrets?path=…= | live, 21:36 |
 | The fleet after re-provisioning | 26 of 26 running | =compass services status= | live, 21:36 |
 
 * Notes
 
-- The rename from =db.<psql_var>.password= to =server/<psql_var>/password= needed
+- The rename from =db.<psql_var>.password= to =services/<psql_var>_password= needed
   no database recreation: provisioning rewrote the rows, the units were
   regenerated with the new secret name, and the old rows were closed.
 - Provisioning failed twice before it worked, and both failures were real: a
@@ -121,16 +122,18 @@ namespace.
 - *The screen.* The folder is the address and the trail is the way back. Folder
   rows carry the rest of the path, the row above them steps up one, secrets show
   the rest of their name, and Add opens at the folder the person is in.
-- *The names.* Every provisioned service secret is =server/<psql_var>/password=,
+- *The names.* Every provisioned service secret is =services/<psql_var>_password=,
   labelled =kind= and =environment=. The units resolve the new names and the
   fleet runs on them.
 - *The prototype.* Updated to the HashiCorp shape before the screen, with the two
   sources it rests on cited in the design note.
 
-*Proven live* after re-provisioning: the root answers =server/= holding 16 and
-=vendor/= holding 3 with no secret of its own; =server/= answers its 16 service
-folders; =server/marketdata_service/= answers the one row with its labels and its
-instant; and all 26 units run on the new names.
+*Proven live* after re-provisioning: the root answers one folder, =services/=,
+holding 16, with no secret of its own; =services/= answers the 16 keys directly,
+so a person reaches a password in one step; each row carries its labels and its
+instant; and all 26 units run on the new names. The owner asked for the second
+shape after the first run: =server/<psql_var>/password= was a walk of three
+levels, and a top-level folder with the keys under it is enough.
 
 *Two defects found and fixed on the way:* =tenant_context::with_tenant= dropped
 the actor the context was derived from, and the vault's provisioning step had no

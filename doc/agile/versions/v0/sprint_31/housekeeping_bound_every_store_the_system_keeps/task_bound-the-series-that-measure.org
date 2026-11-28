@@ -1,0 +1,99 @@
+:PROPERTIES:
+:ID: 2000EA37-E919-4CBA-B222-C292F4A9F351
+:END:
+#+title: Task: Bound the series that measure
+#+description: Three hypertables record sizes, and only the newest of them had a policy. The store samples grew every hour since the story began with nothing dropping their chunks, and the capacity samples grew every fifteen minutes, both of them unbounded while the screens they feed told a person what to bound. A series that measures the data must not be the thing nothing measures.
+#+type: task
+#+level: s1
+#+filetags: :housekeeping_bound_every_store_the_system_keeps:sprint_31:v0:
+#+owner: marco
+#+branch: feature/bound-the-series-that-measure
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-28
+#+updated: 2026-11-28
+#+environment: solid_dirac
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:8D2AD473-21AE-4999-A6D0-BBF31BEE4E6F][Housekeeping: bound every store the system keeps]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Every series the installation keeps to watch its own growth is itself a catalogue store with a period, so a person reading the housekeeping screen sees the measurement bounded beside the stores it measures.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:8D2AD473-21AE-4999-A6D0-BBF31BEE4E6F][Housekeeping: bound every store the system keeps]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-11-28                               |
+
+* Acceptance
+
+- The store samples and the capacity samples are catalogue stores with a chunk drop and a stated period
+- The bounds view reports all three series as bounded by the sweep
+- The store sampler's pgTAP suite derives its expected count from the catalogue, so adding a store does not fail a test that was never about the number
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| The three series, bounded | all three report =policy= / =sweep= / =bounded_now = true= | =select code, mechanism, bounded_now from ores_scheduler_store_bounds_vw where code like 'scheduler.%'= | this branch |
+| The store sampler's suite | 6 assertions pass, with the count taken from the catalogue | =compass sql -- -f projects/ores.sql/test/scheduler_store_samples_test.sql= | this branch |
+| The sweep's suite | passes | =compass sql -- -f projects/ores.sql/test/scheduler_retention_sweep_test.sql= | this branch |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+Every series the installation keeps to watch its own growth is now a catalogue
+store with a period: the relation sizes at 90 days, the store samples at 180, the
+capacity samples at 90. The bounds view reports all three bounded by the sweep, so
+the housekeeping screen states them beside the stores they measure.
+
+What this leaves: the other hypertables the capture lists — the telemetry tables,
+the IAM session and token tables, the compute samples, the scheduler's own job
+instances — are still outside the catalogue, and the task to bound the telemetry
+tables is already in the backlog.

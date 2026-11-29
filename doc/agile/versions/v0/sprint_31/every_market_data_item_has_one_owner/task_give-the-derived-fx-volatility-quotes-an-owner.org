@@ -28,9 +28,9 @@ The derived FX volatility quotes either name the party that owns them, or the st
 |--------------+----------------------------------------|
 | State        | DONE                                 |
 | Parent story | [[id:6CABD506-B7F5-4717-9D89-627E90A84D57][Every market data item has one owner]] |
-| Now          | Closed.                                |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Nothing: the story's other four tasks carry on from this answer. |
+| Next         | Nothing. |
 | Last touched | 2026-11-29                               |
 
 * Acceptance

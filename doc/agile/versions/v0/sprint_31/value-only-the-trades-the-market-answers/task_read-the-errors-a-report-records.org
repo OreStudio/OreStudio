@@ -35,9 +35,9 @@ told apart from a defect. It changes no behaviour of its own.
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:8C516DC6-F0BC-43F6-8DF4-4CE64DFCB9BF][Value only the trades the market can answer]] |
-| Now          | Provisioning a clean tenant to run the reports against. |
+| Now          | The investigation, the journey and the prototype are signed off; the screens are the next task. |
 | Waiting on   | Nothing.                               |
-| Next         | Provision Acme, run the reports, and read what they record. |
+| Next         | Build the screen on the readiness read that this record's decisions ask for. |
 | Last touched | 2026-11-29                               |
 
 * Acceptance
@@ -74,7 +74,9 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| New ratchet diagnostics on the rebased branch | 0 | =compass-ng check --ratchet origin/main= | 86dc2ea85a |
+| Reports that ran on the provisioned tenant | every scheduled report ran; the readiness step excluded 57 trades | =compass sql= against the four readiness tables | 86dc2ea85a |
+| Gap rows before the wrong turn was undone | 27, in two causes: 16 bond fixings with no series and 11 points missing from =GBP1D= and =HKD1D= | =compass sql= against =report_address_market_readiness= | 86dc2ea85a |
 
 * Notes
 
@@ -102,3 +104,31 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The reports' errors were read, and what they complain about is not the warnings
+the setup keeps. The 1,479 error rows are the engine failing to find curve objects
+its own configuration names, because the party holds no surface blueprint; the
+market data gaps are 27 rows in two causes, and nothing else. The IBOR fixings
+were present and correct: they live once in the system tenant and the coverage read
+falls back to them, which the record proves was used.
+
+Two findings shaped the rest of the work. An empty =gap_cause= means *answered*,
+not unknown, and reading it the other way cost a day; the vocabulary now names
+that case. And the addresses that stopped a trade are not all the same kind of
+thing — a bond fixing, a published rate and a curve pillar are bought in three
+different places — so a cause alone cannot tell a person what to do.
+
+The investigation states the loop the system lacks: declare, check, explain,
+remedy and decide, with the remedy as data rather than prose. The journey
+[[id:B0D00900-1FA3-487A-8A94-5D69577BB310][Find out why trades cannot be valued]]
+turns it into the steps a person takes, and the prototype under
+=doc/prototypes/market_data/find-out-why-trades-cannot-be-valued/= draws it in the
+house shell with the query string as its state. The owner signed it off on
+2026-11-29: the spine is the cause, the remedy is a code with its place, the books
+column keeps counts, the screen belongs to the market data area and is called
+market data readiness, and every address links to its series page whether or not
+the series exists.
+
+What this does not do: it builds no screen and fixes no gap. The readiness read it
+called for is the next task, and the gaps stand until a publisher or a generation
+config settles them. The captures the investigation filed stay in the backlog.

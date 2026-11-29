@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 17500AAB-43CF-4A85-97F0-0D5263BEE60C
+:END:
+#+title: The external sign-in hands IAM an issuer and a subject the g…
+#+description: The external sign-in hands IAM an issuer and a subject the gateway has already checked, on iam.v1.ops.login, which answers without a session. Any process that can publish on the bus can therefore name any linked provider account and receive a session for it, without a browser and without an ID token. The gateway is the only external door and every service holds its own NATS credential, so the bus is the trust boundary ORE already relies on; the difference is that this operation mints a person's session from an assertion rather than from a proof IAM can check itself. Decide whether IAM should also validate the ID token (it would need the provider's keys and an HTTP client), whether the gateway should sign the assertion with a key IAM trusts, or whether the operation stays and the trust boundary is stated where a service author will read it.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

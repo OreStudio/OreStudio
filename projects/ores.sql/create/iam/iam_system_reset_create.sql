@@ -51,7 +51,7 @@
 create or replace function ores_iam_reset_system_fn() returns void as $$
 declare
     v_system_tenant_id uuid;
-    v_tenant           record;
+    v_tenant_id        uuid;
     v_tenant_ids       uuid[];
     v_affected_count   integer;
     v_total_tenants    integer := 0;
@@ -72,16 +72,24 @@ begin
     -- =========================================================================
     raise notice 'Purging all non-system tenants...';
 
-    for v_tenant in
+    -- The ids are collected before the first purge, and not read from a cursor over
+    -- the tenants table: that cursor stays open for the length of its loop, and a
+    -- purge alters the soft-delete rule of the same table, which Postgres refuses
+    -- while a query on it is open in this session. The purge names the tenant it
+    -- removes, so nothing is lost by holding ids rather than rows.
+    select coalesce(array_agg(id order by code), '{}')
+    into v_tenant_ids
+    from (
         select distinct id, code
         from ores_iam_tenants_tbl
         where id != v_system_tenant_id
-        order by code
+    ) t;
+
+    v_total_tenants := cardinality(v_tenant_ids);
+
+    foreach v_tenant_id in array v_tenant_ids
     loop
-        raise notice '  Purging tenant: % (id: %)', v_tenant.code, v_tenant.id;
-        perform ores_iam_purge_tenant_fn(v_tenant.id);
-        v_tenant_ids := array_append(v_tenant_ids, v_tenant.id);
-        v_total_tenants := v_total_tenants + 1;
+        perform ores_iam_purge_tenant_fn(v_tenant_id);
     end loop;
 
     if v_total_tenants > 0 then

@@ -1,0 +1,50 @@
+:PROPERTIES:
+:ID: 1DA4EB05-BFE0-4BB6-98B8-D9274DE193C1
+:END:
+#+title: Blame: the schema gate refuses two new scheduler tables
+#+description: Blame: TENANT_002 on ores_scheduler_capacity_samples_tbl and ores_scheduler_relation_sizes_tbl, on main.
+
+Owner: commits ad2ed8f7cd '[scheduler,web] Measure the installation's size against the space it sits on' (PR #5243) and b0ca4d9372 '[web,scheduler] Manage the dynamics of the data, not only its size' (PR #5251), Task-ID 4217BE44 (Show the database's size against the host's free space) and Task-ID CA6DD3E5 (Manage the dynamics of the data), Environment solid_dirac. Both tasks are on main; the gate has been red since the first of them merged.
+
+Technical: both tables carry a tenant column and leave it out of the primary key, which is TENANT_002 — a table's key names the tenant, so no row can be addressed as another tenant's. =scheduler_relation_sizes_create.sql:38= keys =("id", "sampled_at")= and =scheduler_capacity_samples_create.sql:41= the same, with ="tenant_id" uuid not null= in both. The first red is Continuous Linux 2872 at 18:18 on 28 November, which failed on this job and nothing else:
+
+  WARNING [TENANT_002] create/scheduler/scheduler_capacity_samples_create.sql:41
+    Table 'ores_scheduler_capacity_samples_tbl' missing 'tenant_id' in primary key
+  WARNING [TENANT_002] create/scheduler/scheduler_relation_sizes_create.sql:38
+    Table 'ores_scheduler_relation_sizes_tbl' missing 'tenant_id' in primary key
+
+  === Validation Summary ===
+  Tables parsed: 849
+  Warnings: 2
+  ##[error]Process completed with exit code 1.
+
+  pip install --quiet pystache && ./projects/ores.sql/utility/validate_schemas.sh
+
+Disposition: hand back to solid_dirac. The change is schema, which is never fixed inline from another branch, and both tables belong to the same task. The owner decides whether the key becomes =(tenant_id, id, sampled_at)= or the tenant arrives through a foreign key to the store the series belongs to; either rekeys rows and needs a recreate, so it is theirs to schedule.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+The schema gate refuses two scheduler tables that main already holds, so =validate-sql-schema= fails on every Continuous Linux run.
+
+* Why
+
+The job runs in five minutes and needs no compiler, so it is the cheapest red in the pipeline and it hides nothing else — but while it is red every continuous run reports a failure that no pull request can clear, and a recreate of any environment carries the same two keys forward. The tables were added to answer "how large is the installation, and how is it moving"; the question is worth answering on a key that names the tenant.
+
+* References
+
+- =projects/ores.sql/create/scheduler/scheduler_relation_sizes_create.sql:38= and =scheduler_capacity_samples_create.sql:41=.
+- PR #5243 (commit ad2ed8f7cd) and PR #5251 (commit b0ca4d9372).
+- Continuous Linux 2872, run 46180506754.
+- =compass/checks/env_format.org= is not the rule here; TENANT_002 is written in =compass/checks= and run by =projects/ores.sql/utility/validate_schemas.sh=.
+
+* See also
+
+- [[id:4A37D224-EB5F-41FD-8483-826B4D01A297][compass-code-investigate-trunk-break]] — the report shape and the disposition rule.
+- [[id:477E9949-CFA4-44D8-A021-D7463BEC4C0D][How do I blame a break on main?]] — the commands that produced this.

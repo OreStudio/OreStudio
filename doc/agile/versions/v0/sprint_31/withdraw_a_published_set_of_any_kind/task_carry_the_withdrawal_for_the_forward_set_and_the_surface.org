@@ -7,13 +7,13 @@
 #+level: s1
 #+filetags: :withdraw_a_published_set_of_any_kind:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/carry-the-withdrawal-for-the-forward-set-and-the-surface
 #+pr:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-24
 #+updated: 2026-11-24
-#+environment: bright_faraday
+#+environment: solid_dirac
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:A3C64267-3320-4CD1-944E-EB2CB79E43A1][Withdraw a published set of any kind]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,7 +26,7 @@ A withdrawal of a forward set or of a surface records the withdrawing account, t
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:A3C64267-3320-4CD1-944E-EB2CB79E43A1][Withdraw a published set of any kind]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |

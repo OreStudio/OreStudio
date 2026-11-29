@@ -522,18 +522,6 @@ feed_ingest_loop::prepare(std::vector<ores::marketdata::messaging::market_tick> 
     for (std::size_t i = 0; i < ticks.size(); ++i) {
         const auto found = consumers->by_source.find(ticks[i].source);
         const source_feed* source = found != consumers->by_source.end() ? &found->second : nullptr;
-        if (source == nullptr) {
-            // A feed's own code may carry a suffix a route does not name: a synthetic
-            // latent surface is published under its pair and its id, so the tick states
-            // a source that only begins with the one the catalogue holds. The longest
-            // known source the tick's source begins with is the feed it belongs to.
-            std::size_t matched = 0;
-            for (const auto& [name, feed] : consumers->by_source)
-                if (name.size() > matched && ticks[i].source.rfind(name, 0) == 0) {
-                    matched = name.size();
-                    source = &feed;
-                }
-        }
         // The URI is read only for a known source, as plan_tick does, and once for each
         // distinct URI.
         std::shared_ptr<const named_datum> named;

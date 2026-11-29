@@ -21,9 +21,9 @@ No store the system keeps grows without bound: each one has a declared policy, h
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | STARTED                              |
+| State         | DONE                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | Nothing. |
+| Now           | DONE: the stores are catalogued, bounded by policies, and the sweep and its report are on main. |
 | Waiting on    | Nothing.                               |
 | Next          | Nothing. |
 | Last touched  | 2026-11-24                               |

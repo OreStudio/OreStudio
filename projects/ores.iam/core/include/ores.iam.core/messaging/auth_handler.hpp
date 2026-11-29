@@ -732,11 +732,13 @@ public:
      */
     domain::account external_identity_account(const ores::database::context& login_ctx,
                                               const login_request& req) {
+        const auto issuer = req.provider_issuer.value_or(std::string{});
+        const auto subject = req.provider_subject.value_or(std::string{});
         repository::identity_provider_repository providers;
         const auto configured = providers.read_latest(login_ctx);
         const auto enabled =
             std::any_of(configured.begin(), configured.end(), [&](const auto& provider) {
-                return provider.is_enabled && provider.issuer == req.provider_issuer;
+                return provider.is_enabled && provider.issuer == issuer;
             });
         if (!enabled)
             throw service::login_error(
@@ -745,7 +747,7 @@ public:
 
         repository::external_identity_repository links;
         for (const auto& link : links.read_latest(login_ctx)) {
-            if (link.issuer != req.provider_issuer || link.subject != req.provider_subject)
+            if (link.issuer != issuer || link.subject != subject)
                 continue;
             repository::account_repository accounts;
             const auto rows =
@@ -805,7 +807,7 @@ public:
             domain::account acct;
             bool password_reset_required = false;
             std::optional<std::chrono::system_clock::time_point> previous_login;
-            if (!req->provider_subject.empty()) {
+            if (req->provider_subject && !req->provider_subject->empty()) {
                 acct = external_identity_account(login_ctx, *req);
             } else {
                 const auto outcome = svc.login(username, req->password, ip);

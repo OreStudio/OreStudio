@@ -55,6 +55,7 @@ struct secret_write {
     std::string sealed_value;
     int key_version{};
     std::string description;
+    std::string labels;
 
     friend bool operator==(const secret_write&, const secret_write&) = default;
 };
@@ -376,6 +377,7 @@ inline constexpr std::string_view deleted = "vault.v1.events.secrets.deleted";
         utility::codec::field{"sealed_value", &secret_write::sealed_value},
         utility::codec::field{"key_version", &secret_write::key_version},
         utility::codec::field{"description", &secret_write::description},
+        utility::codec::field{"labels", &secret_write::labels},
     };
 }
 

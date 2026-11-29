@@ -139,11 +139,15 @@ path.
 
 Source: [[file:secure_introduction_of_a_workload_to_the_vault.puml][secure_introduction_of_a_workload_to_the_vault.puml]], rendered with =plantuml -tpng secure_introduction_of_a_workload_to_the_vault.puml=.
 
-The operation answers the consumer's own secret and nothing else: the name the
-caller may read is derived from the consumer it proved itself to be, not from
-the request, and a consumer that asks for another's entry is refused as one that
-holds no such secret. The exchange is therefore a narrower power than a token,
-not a wider one, and it cannot be used as a general login.
+The operation answers what the account the consumer acts for owns, and nothing
+else: the vault compares the secret's owner with the consumer's registered
+actor, so a name in the request buys no entry of another account, and a consumer
+that asks for one is refused as one that holds no such secret. The exchange is
+therefore a narrower power than a token, not a wider one, and it cannot be used
+as a general login. The unit of privilege is the account and not the process: two
+units that act for one account open each other's secrets, which is why a
+consumer states the account it acts for, and states a name of its own only where
+the account already has a consumer.
 
 Step 3 needs the vault's transport public key before the workload holds a
 session, and the read that publishes it (=vault.v1.ops.public_key=) requires
@@ -159,6 +163,32 @@ travelled in clear, any listener could present it first and leave the real
 workload holding a spent challenge, unable to start until the next attempt. The
 seal keeps the capability off the bus, and the delivery's own seal keeps the
 value from the listener either way.
+
+** A unit that holds no database
+
+A consumer is not always a database service. The adapter that reads the rates
+central banks publish, =ores.marketdata.official=, opens connections and holds no
+database: it has no role, no password, and nothing to resolve before a pool. It
+still asks the vault, because three of the publishers it reads seal a key to an
+account — a token for the Banco de Mexico, an account for the Banco Central de
+Chile, a key for the Sveriges Riksbank — and a key that leaves the vault only to
+the consumer that asks for it is the point of the store
+([[id:F9F1A2BA-94C2-4DAA-8689-F0871AA56801][Secret Custody in the Vault]]).
+
+Such a unit is provisioned as a consumer and as nothing else: a key pair filed
+under its consumer's own name, and no password, no role and no secret of its own.
+Its unit states =ORES_VAULT_CONSUMER= and no =ORES_VAULT_PASSWORD_SECRET=, which
+is what tells the runner that this process resolves no database password and asks
+only for the names it is given later. The keys themselves belong to the account
+the adapter acts for, so the deployment stores them with that account as owner,
+and the adapter opens them by the same exchange a service makes for its
+password.
+
+The asymmetry is deliberate: the deployment writes a service's password because
+the service cannot know it, while a publisher's key is a fact about the outside
+world that only a person can obtain, so a person places it
+([[id:9831E5CC-9666-4EAB-B27C-7F9CB0804678][How do I provision the deployment's
+secrets into the vault?]]).
 
 ** Where the platform's own secrets live
 

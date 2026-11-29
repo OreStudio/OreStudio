@@ -46,7 +46,8 @@ export interface WriteSecretResponse {
  * @brief Answers the metadata of one secret, and never its value.
  *
  * The read a screen and an operator use: it says that a value exists, who may
- * resolve it and under which key version, and it answers no ciphertext.
+ * resolve it, under which key version and what the labels say it is, and it
+ * answers no ciphertext.
  */
 export interface DescribeSecretRequest {
     name: string;
@@ -59,6 +60,77 @@ export interface DescribeSecretResponse {
     owner: string;
     key_version: number;
     written_at: string;
+    labels: Record<string, string>;
+}
+
+/**
+ * @brief Replaces the labels of one secret, and touches no value.
+ *
+ * The act a person takes when a key they already hold needs saying what it is:
+ * the value stays sealed and unread, and the whole set is replaced so that a
+ * label removed from the set is removed from the row. An empty set clears every
+ * label.
+ */
+export interface LabelSecretRequest {
+    name: string;
+    labels: Record<string, string>;
+}
+
+export interface LabelSecretResponse {
+    success: boolean;
+    message: string;
+    name: string;
+}
+
+/**
+ * @brief One secret as a list of them states it: the metadata a screen shows,
+ * and no value.
+ *
+ * A browse answers these, and a folder is not one of them: a folder is a name
+ * that the secrets under it share, and the vault keeps no row for it.
+ */
+export interface SecretSummary {
+    id: string;
+    name: string;
+    owner: string;
+    description: string;
+    key_version: number;
+    modified_by: string;
+    written_at: string;
+    labels: Record<string, string>;
+}
+
+/**
+ * @brief One folder of the namespace, and what sits below it.
+ *
+ * The path ends in a slash, as a folder's name does, so a caller can tell a
+ * folder from a secret by the name alone.
+ */
+export interface BrowseFolder {
+    path: string;
+    secrets: number;
+}
+
+/**
+ * @brief Answers one level of the namespace, so a person walks a folder at a time.
+ *
+ * The read a screen needs to draw a namespace: the folders directly below a
+ * path and the secrets that sit directly at it, never their children. An empty
+ * path is the root.
+ */
+export interface BrowseSecretsRequest {
+    path: string;
+    offset: number;
+    limit: number;
+}
+
+export interface BrowseSecretsResponse {
+    success: boolean;
+    message: string;
+    path: string;
+    folders: BrowseFolder[];
+    secrets: SecretSummary[];
+    total: number;
 }
 
 /**
@@ -66,8 +138,10 @@ export interface DescribeSecretResponse {
  *
  * The vault chooses the key from the subject in the verified token and never
  * from the request, so a caller cannot ask for a value sealed to somebody
- * else's key. Only the owner of the secret, named by the actor the verified
- * token carries, may resolve it.
+ * else's key. A caller may resolve a secret it owns, and a caller whose token
+ * carries =vault::secrets:resolve= may resolve any secret of its tenant: the
+ * gateway holds that permission and asks as itself for a person, so the ask is
+ * the person's and the audit records both acts.
  */
 export interface ResolveSecretRequest {
     name: string;
@@ -190,6 +264,8 @@ export interface RegisterConsumerResponse {
 export const subjects = {
     write_secret_request: 'vault.v1.ops.write',
     describe_secret_request: 'vault.v1.ops.describe',
+    label_secret_request: 'vault.v1.ops.label',
+    browse_secrets_request: 'vault.v1.ops.browse',
     resolve_secret_request: 'vault.v1.ops.resolve',
     remove_secret_request: 'vault.v1.ops.delete',
     rotate_secrets_request: 'vault.v1.ops.rotate',
@@ -206,6 +282,8 @@ export const subjects = {
 export const requiresSession = {
     write_secret_request: true,
     describe_secret_request: true,
+    label_secret_request: true,
+    browse_secrets_request: true,
     resolve_secret_request: true,
     remove_secret_request: true,
     rotate_secrets_request: true,

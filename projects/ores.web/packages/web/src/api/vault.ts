@@ -42,16 +42,46 @@ export interface VaultResult {
     readonly message: string;
 }
 
-/** One secret as the list carries it: what the vault holds, never a value. */
+/** One secret as a browse of its level carries it: what the vault holds, never a value. */
 export interface VaultSecret {
     readonly id: string;
     readonly name: string;
     readonly owner: string;
-    readonly key_version: number;
     readonly description: string;
+    readonly key_version: number;
     readonly modified_by: string;
-    readonly recorded_at: string;
+    readonly written_at: string;
+    readonly labels: Labels;
 }
+
+/**
+ * One folder of the vault's namespace, and what sits below it.
+ *
+ * A folder is a name that the secrets under it share: the vault keeps no row for
+ * one, and the path always ends in a slash so a folder reads apart from a secret.
+ */
+export interface VaultFolder {
+    readonly path: string;
+    readonly secrets: number;
+}
+
+/** One level of the namespace: the folders below it and the secrets that sit at it. */
+export interface VaultLevel {
+    readonly path: string;
+    readonly folders: readonly VaultFolder[];
+    readonly secrets: readonly VaultSecret[];
+    readonly total: number;
+}
+
+/**
+ * What a secret is, as key and value pairs.
+ *
+ * A name says where a secret lives and a label says what it is, so a family of
+ * keys shares a path and a set of labels. A label is stored beside the value and
+ * is sealed with nothing: it is what a person reads and groups on, and it is
+ * never the value.
+ */
+export type Labels = Readonly<Record<string, string>>;
 
 /** The record of one secret: the metadata a person reads before asking for the value. */
 export interface SecretDescription {
@@ -59,6 +89,7 @@ export interface SecretDescription {
     readonly owner: string;
     readonly key_version: number;
     readonly written_at: string;
+    readonly labels: Labels;
 }
 
 /** One consumer: a service the vault may seal a value to. */
@@ -91,14 +122,22 @@ const resultSchema = z.object({
     message: z.string(),
 });
 
+const labelsSchema = z.record(z.string(), z.string());
+
 const secretSchema = z.looseObject({
     id: z.string(),
     name: z.string(),
     owner: z.string(),
-    key_version: z.int(),
     description: z.string(),
+    key_version: z.int(),
     modified_by: z.string(),
-    recorded_at: z.string(),
+    written_at: z.string(),
+    labels: labelsSchema,
+});
+
+const folderSchema = z.looseObject({
+    path: z.string(),
+    secrets: z.int(),
 });
 
 const consumerSchema = z.looseObject({
@@ -118,23 +157,35 @@ function unlessOk(answer: { result: VaultResult }): void {
     }
 }
 
-/** The secrets this tenant keeps, without their values. */
-export async function listSecrets(
-    offset = 0,
-    limit = 100,
-): Promise<{ secrets: readonly VaultSecret[]; total: number }> {
-    const page = await request(`/api/v1/vault/secrets?offset=${offset}&limit=${limit}`, {
-        method: 'GET',
-    });
+/**
+ * One level of the vault's namespace.
+ *
+ * A secret's name is a path, so a screen shows one level at a time: the folders
+ * directly below the path and the secrets that sit at it. The path ends in a
+ * slash, and an empty path is the root.
+ */
+export async function browseSecrets(path = '', offset = 0, limit = 100): Promise<VaultLevel> {
+    const query = `path=${encodeURIComponent(path)}&offset=${offset}&limit=${limit}`;
+    const page = await request(`/api/v1/vault/secrets?${query}`, { method: 'GET' });
     const answer = z
         .object({
-            result: resultSchema,
+            success: z.boolean(),
+            message: z.string(),
+            path: z.string(),
+            folders: z.array(folderSchema),
             secrets: z.array(secretSchema),
-            total: z.number(),
+            total: z.int(),
         })
         .parse(page);
-    unlessOk(answer);
-    return { secrets: answer.secrets, total: answer.total };
+    if (!answer.success) {
+        throw new Error(answer.message);
+    }
+    return {
+        path: answer.path,
+        folders: answer.folders,
+        secrets: answer.secrets,
+        total: answer.total,
+    };
 }
 
 /**
@@ -155,6 +206,7 @@ export async function describeSecret(name: string): Promise<SecretDescription> {
             owner: z.string(),
             key_version: z.int(),
             written_at: z.string(),
+            labels: labelsSchema,
         })
         .parse(page);
     if (!answer.success) {
@@ -165,6 +217,7 @@ export async function describeSecret(name: string): Promise<SecretDescription> {
         owner: answer.owner,
         key_version: answer.key_version,
         written_at: answer.written_at,
+        labels: answer.labels,
     };
 }
 
@@ -224,6 +277,25 @@ export async function removeSecret(name: string): Promise<void> {
     }
 }
 
+/**
+ * Say what one secret is, without reading or changing its value.
+ *
+ * The whole set is replaced, so a label left out of @p labels leaves the row and
+ * an empty set clears every label. The vault states what a label may be; the
+ * dialog asks the same questions before it sends one, so a person reads the rule
+ * while they type rather than after.
+ */
+export async function labelSecret(name: string, labels: Labels): Promise<void> {
+    const page = await request(`/api/v1/vault/secrets/${encodeURIComponent(name)}/labels`, {
+        method: 'PUT',
+        body: JSON.stringify({ labels }),
+    });
+    const answer = z.object({ success: z.boolean(), message: z.string() }).parse(page);
+    if (!answer.success) {
+        throw new Error(answer.message);
+    }
+}
+
 /** The services that may receive a secret, and whether each is enabled. */
 export async function listConsumers(
     offset = 0,
@@ -243,7 +315,63 @@ export async function listConsumers(
     return { consumers: answer.consumers, total: answer.total };
 }
 
+/**
+ * Whether a name is a path the vault can group.
+ *
+ * A secret is named by a path so that a family of them shares a prefix, as a
+ * key-value store does: =vendor/bloomberg/production/api_key=. Each segment is
+ * lower case letters, digits and the separators a service name uses, so a name
+ * that predates paths is one segment and still valid. The gateway refuses a name
+ * that breaks the rule, and the dialog asks before it sends one.
+ */
+export function isSecretPath(name: string): boolean {
+    if (name === '' || name.length > 255 || name.startsWith('/') || name.endsWith('/')) {
+        return false;
+    }
+    return name.split('/').every((segment) => segment !== '' && /^[a-z0-9_.-]+$/.test(segment));
+}
+
 /** The part of a consumer's key that tells two of them apart, for a table cell. */
 export function keyFingerprint(publicKey: string): string {
     return publicKey.length <= 12 ? publicKey : `${publicKey.slice(0, 12)}…`;
+}
+
+/** The bytes a string takes, which is the length the vault checks. */
+function byteLength(value: string): number {
+    return new TextEncoder().encode(value).length;
+}
+
+/** The most labels one secret carries, which is the vault's own limit. */
+export const MAX_LABELS = 32;
+
+/** The longest key a label has. */
+export const MAX_LABEL_KEY = 64;
+
+/** The longest value a label has. */
+export const MAX_LABEL_VALUE = 256;
+
+/**
+ * Whether a label key is a word the vault groups on.
+ *
+ * The same alphabet as one segment of a name, because a label sits beside a path
+ * and is read in the same column: lower case letters, digits and the separators
+ * a service name uses. The vault refuses a key that breaks the rule, and the
+ * dialog asks before it sends one.
+ */
+export function isLabelKey(key: string): boolean {
+    return key !== '' && key.length <= MAX_LABEL_KEY && /^[a-z0-9_.-]+$/.test(key);
+}
+
+/**
+ * Whether a label value is text a person can read.
+ *
+ * A value says what the secret is and never what it holds, so it is one line of
+ * printable text and not a document.
+ */
+export function isLabelValue(value: string): boolean {
+    // A non-ASCII value takes more bytes than characters, and the vault counts
+    // bytes: a dialog that counted characters would accept what the vault refuses.
+    return (
+        value !== '' && byteLength(value) <= MAX_LABEL_VALUE && !/[\u0000-\u001f\u007f]/.test(value)
+    );
 }

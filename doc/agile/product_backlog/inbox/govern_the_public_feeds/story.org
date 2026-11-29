@@ -42,6 +42,7 @@ Terms acceptance moves to Connectivity, pause is defined, and a supplier switch 
 | [[id:AECB52F6-4886-4685-B5FB-551894B58F99][Accept terms in Connectivity]] | BACKLOG | | | Terms acceptance moves to the publisher record in Connectivity, with the version shown. |
 | [[id:E2EF9B20-B8DD-4DA6-ABE8-7BA124CC352F][Decide and build the pause]] | BACKLOG | | | Settle whether pause disables a feed's schedule, a session, or a route, and build the chosen one. |
 | [[id:869BE553-47B6-4D18-AD6D-D49E67B277DB][Switch a route with history]] | BACKLOG | | | A supplier switch is one new route with a reason; the old route stays in history. |
+| [[id:47C0F018-EF59-4F19-9697-AC232EB128E9][Take the public publishers' API keys from the vault]] | BACKLOG | | | A public publisher that needs a key is named by a credential_ref, and the only ref the official adapter can resolve is env:NAME, so a key that ORE must recover from a third party lives in the environment file. The session model already writes its example ref as vault:credentials/..., and nothing implements that form. |
 
 * Decisions
 

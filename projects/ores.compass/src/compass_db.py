@@ -96,6 +96,70 @@ def service_names(project_root: Path):
 
 # --- psql helpers -----------------------------------------------------------
 
+# The log a command keeps while it runs, or None. A recreate applies every
+# schema and populate script the checkout holds, and each one prints what it
+# did: the stream is thousands of lines nobody reads on a terminal. The
+# command puts it in a file and tells the operator where the file is, so the
+# terminal keeps the phases and the record keeps everything.
+_LOG = None
+
+
+def _log_path(project_root, env, name):
+    """The log for one command, under the checkout's tmp directory.
+
+    The checkout's label names the file, so two worktrees recreating at the
+    same time do not write one log over the other.
+    """
+    label = env.get("ORES_CHECKOUT_LABEL", "") or "checkout"
+    return project_root / "tmp" / f"{label}_{name}.log"
+
+
+def _open_log(path):
+    global _LOG
+    path.parent.mkdir(parents=True, exist_ok=True)
+    _LOG = open(path, "w", encoding="utf-8", buffering=1)
+
+
+def _close_log():
+    global _LOG
+    if _LOG is not None:
+        _LOG.close()
+        _LOG = None
+
+
+def _say(*args, **kwargs):
+    """States a line on the terminal and in the log, in that order.
+
+    The log is line buffered and flushed before a child writes to its own
+    file description, so the two streams cannot interleave inside one line.
+    """
+    print(*args, **kwargs)
+    if _LOG is not None:
+        _LOG.write(" ".join(str(a) for a in args) + "\n")
+        _LOG.flush()
+
+
+def _log_tail(path, lines=40):
+    """The last @p lines of @p path, or none when it cannot be read."""
+    try:
+        return path.read_text(encoding="utf-8",
+                              errors="replace").splitlines()[-lines:]
+    except OSError:
+        return []
+
+
+def _report_failure(path, exc, lines=40):
+    """States the failure and the end of its log, so the reason is on screen."""
+    print(f"\n❌ Database recreation failed: {exc}", file=sys.stderr)
+    tail = _log_tail(path, lines)
+    if not tail:
+        print(f"   The log is empty: {path}", file=sys.stderr)
+        return
+    print(f"   Last {len(tail)} lines of {path}:", file=sys.stderr)
+    for line in tail:
+        print(f"   {line}", file=sys.stderr)
+
+
 def _psql(env, *args, user="postgres", password=None, database=None,
           check=True, capture=False, cwd=None):
     cmd = ["psql", "-h", env.get("ORES_DB_HOST", "localhost"), "-U", user]
@@ -108,6 +172,14 @@ def _psql(env, *args, user="postgres", password=None, database=None,
         e["PGPASSWORD"] = password
     # cwd matters: the .sql entry points use relative \i includes, so they
     # must run from projects/ores.sql (the shell scripts cd'd there).
+    #
+    # The file description, not the object, is handed to the child: the log's
+    # buffered writes are flushed by _say before the spawn, and a shared
+    # description keeps one offset for both writers.
+    if _LOG is not None and not capture:
+        return subprocess.run(cmd, env=e, check=check, cwd=cwd,
+                              stdout=_LOG.fileno(),
+                              stderr=subprocess.STDOUT, text=True)
     return subprocess.run(cmd, env=e, check=check, cwd=cwd,
                           capture_output=capture, text=True)
 
@@ -582,8 +654,8 @@ def cmd_setup(project_root, env, args):
     return 0
 
 
-def cmd_recreate(project_root, env, args):
-    """Port of recreate_database.sh."""
+def _recreate(project_root, env, args, log_path):
+    """Recreates the database, stating each phase on the terminal and in the log."""
     sql_dir = project_root / "projects/ores.sql"
     db_name = args.database or env.get("ORES_DATABASE_NAME",
                                        "ores_frosty_leaf")
@@ -614,16 +686,16 @@ def cmd_recreate(project_root, env, args):
         return 1
 
     start = time.time()
-    print("=== ORE Studio Database Recreation ===")
-    print(f"Database name: {db_name}")
-    print(f"Start: {time.strftime('%Y-%m-%d %H:%M:%S')}\n")
+    _say("=== ORE Studio Database Recreation ===")
+    _say(f"Database name: {db_name}")
+    _say(f"Start: {time.strftime('%Y-%m-%d %H:%M:%S')}\n")
 
-    print("--- Checking for active connections ---")
+    _say("--- Checking for active connections ---")
     if not check_connections(env, db_name, kill=args.kill):
         return 1
     if not _confirm("WARNING: this will DROP all ORES databases and "
                     "recreate from scratch!", args.yes):
-        print("Aborted.")
+        _say("Aborted.")
         return 1
 
     owner = env["ORES_DB_OWNER_ROLE"]
@@ -634,13 +706,13 @@ def cmd_recreate(project_root, env, args):
         return 1
     pw = env["PGPASSWORD"]
 
-    print(f"--- Dropping target database: {db_name} ---")
+    _say(f"--- Dropping target database: {db_name} ---")
     _psql(env, "-c", f'DROP DATABASE IF EXISTS "{db_name}";', password=pw)
 
     _psql(env, "-v", f"env_label={env_label}",
           "-f", "drop_roles.sql", password=pw, cwd=str(sql_dir))
 
-    print("--- Recreating roles and users ---")
+    _say("--- Recreating roles and users ---")
     role_args = [
         "-f", "recreate_database.sql",
         "-v", f"owner_role={owner}",
@@ -677,7 +749,7 @@ def cmd_recreate(project_root, env, args):
     # deleted. The database is already wiped here, so a purge that cannot
     # run is a warning, not a failure: returning non-zero would report the
     # completed wipe as the thing that broke.
-    print("\n--- Clearing this environment's JetStream ---")
+    _say("\n--- Clearing this environment's JetStream ---")
     try:
         import nats_purge
         rc = nats_purge.run([], project_root)
@@ -689,14 +761,36 @@ def cmd_recreate(project_root, env, args):
               f"replayed into the new database.", file=sys.stderr)
 
     mins, secs = divmod(int(time.time() - start), 60)
-    print("\n=== Database recreation complete ===")
-    print(f"Duration: {mins}m {secs:02d}s")
+    _say("\n=== Database recreation complete ===")
+    _say(f"Duration: {mins}m {secs:02d}s")
     # Every service role was created without a password, because the environment
     # file no longer carries one. Saying it here is the difference between an
     # operator who runs the next step and one who reads a pooler fault.
-    print("\nThe deployment's secrets are not provisioned: run "
+    _say("\nThe deployment's secrets are not provisioned: run "
           "./compass.sh vault provision before starting the services.")
+    _say(f"\nLog: {log_path}")
     return 0
+
+
+def cmd_recreate(project_root, env, args):
+    """Recreates the database, keeping what it prints in a log.
+
+    The setup applies every schema and populate script the checkout holds, so
+    the terminal would carry a torrent nobody reads. The whole stream goes to a
+    file under the checkout's tmp directory, the terminal states where it is,
+    and a failure prints the end of it: an operator reads the reason without
+    opening anything, and reads the rest when they want to.
+    """
+    path = _log_path(project_root, env, "db_recreate")
+    print(f"📝 Database recreation log: {path} (tail -f to follow)")
+    try:
+        _open_log(path)
+        return _recreate(project_root, env, args, path)
+    except subprocess.CalledProcessError as exc:
+        _report_failure(path, exc)
+        return 1
+    finally:
+        _close_log()
 
 
 def _reset(project_root, env, sql_body, extra_args, label, warning,

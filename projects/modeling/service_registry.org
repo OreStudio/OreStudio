@@ -666,14 +666,22 @@ hold the permission.
 :description: Official rates adapter. Reads the daily rates that central banks and public bodies publish, through Frankfurter, and sends them to the market data service as fixings. It has no database.
 :display_name: Official Rates Adapter
 :summary:     Reads the daily rates central banks publish and sends them to the market data service as fixings.
+:email:       marketdata_service@system.ores
+:vault_consumer: marketdata_official
+:publisher_keys: banxico_api_key, bcch_user, bcch_password, riksbank_api_key
 :replicas:    1
 :enabled:     true
 :depends_on:  ores.marketdata.service
 :END:
 
-It carries no =account_var=: it reaches nothing but the bus and the public
-publishers, and the market data service maps and stores what it sends. Each
-=--source= is a feed of the official rates catalogue,
+It carries no =psql_var= and no =account_var=: it reaches nothing but the bus and
+the public publishers, and the market data service maps and stores what it sends.
+It carries an =email= and a =vault_consumer= because some of the publishers it
+reads seal a key to the account it acts for, and a unit that asks the vault says
+which consumer it proves itself to be, and =publisher_keys= names the keys it
+reads, which a deployment stores from the files a person drops.
+
+Each =--source= is a feed of the official rates catalogue,
 =projects/ores.sql/populate/marketdata/marketdata_official_catalogue_populate.sql=,
 or of the overnight rates catalogue,
 =projects/ores.sql/populate/marketdata/marketdata_overnight_rates_catalogue_populate.sql=,

@@ -23,6 +23,7 @@
 #include "ores.database/domain/context_fwd.hpp"
 #include "ores.vault.service/export.hpp"
 #include <iosfwd>
+#include <map>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -55,6 +56,10 @@ struct provisioned_secret final {
 
     /// The plaintext.
     std::string value;
+
+    /// What the secret is, which the deployment states and the vault refuses
+    /// when it breaks the rule every label follows.
+    std::map<std::string, std::string> labels;
 };
 
 /**
@@ -76,7 +81,8 @@ struct ORES_VAULT_SERVICE_EXPORT provision_document final {
      * @return Its entries, consumers first.
      *
      * @throws std::runtime_error If the text does not parse, or an entry lacks
-     * a field, or a field is not a string.
+     * a field, or a field is not a string, or a secret's labels are not an
+     * object of strings.
      */
     [[nodiscard]] static provision_document read(std::string_view text);
 };

@@ -64,6 +64,18 @@ struct placed_credential final {
 placed_credential_from_environment();
 
 /**
+ * @brief The consumer this unit runs as, when its deployment states one.
+ *
+ * Stated without the password's name, because a unit that holds no database
+ * still holds a key pair: a publisher's API key is sealed to the account such a
+ * unit acts for, and asking for it is the same exchange its password would be.
+ *
+ * @return The consumer, or nothing when the platform states none, which is the
+ * case for a process that asks the vault for nothing.
+ */
+[[nodiscard]] ORES_VAULT_CLIENT_EXPORT std::optional<std::string> consumer_from_environment();
+
+/**
  * @brief Resolves the password the deployment provisioned for this unit.
  *
  * The first secret a workload resolves is its own database password, and it
@@ -83,6 +95,28 @@ placed_credential_from_environment();
 [[nodiscard]] ORES_VAULT_CLIENT_EXPORT std::optional<std::string>
 resolve_placed_password(const ores::nats::config::nats_options& nats,
                         const placed_credential& placed);
+
+/**
+ * @brief Resolves any secret the deployment placed for this unit, by name.
+ *
+ * The exchange of @ref resolve_placed_password, for the secrets a unit needs
+ * beyond the password that opens its own pool: a public publisher's API key is
+ * one, sealed to the account the unit acts for. The vault answers only what that
+ * account owns, so the name buys no secret the unit was not given.
+ *
+ * @param nats The transport the request is made over.
+ * @param consumer The consumer the deployment placed a key pair for.
+ * @param secret The secret's name in the vault, such as
+ * =publishers/banxico_api_key=.
+ * @return The plaintext, or nothing when the platform placed no key for this
+ * unit.
+ *
+ * @throws std::runtime_error When a key is placed and the vault refuses.
+ */
+[[nodiscard]] ORES_VAULT_CLIENT_EXPORT std::optional<std::string>
+resolve_placed_secret(const ores::nats::config::nats_options& nats,
+                      std::string_view consumer,
+                      std::string_view secret);
 
 }
 

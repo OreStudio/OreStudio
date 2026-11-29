@@ -38,8 +38,19 @@ VAULT = {
     "env_key": "VAULT_SERVICE",
     "email": "vault_service@system.ores",
 }
-def build(services, tmp_path):
-    return vault_provision.build_document(services, tmp_path, announce=lambda _: None)
+# The adapter that reads the public publishers holds no database. It still is a
+# consumer, because a publisher's key is sealed to the account it acts for.
+OFFICIAL = {
+    "name": "ores.marketdata.official",
+    "email": "marketdata_service@system.ores",
+    "vault_consumer": "marketdata_official",
+}
+
+
+def build(services, tmp_path, environment="development"):
+    return vault_provision.build_document(services, tmp_path,
+                                          announce=lambda _: None,
+                                          environment=environment)
 
 
 def test_one_consumer_and_one_secret_per_resolving_service(tmp_path):
@@ -57,8 +68,8 @@ def test_one_consumer_and_one_secret_per_resolving_service(tmp_path):
     ]
     assert [r["psql_var"] for r in roles] == ["refdata_service", "dq_service"]
     assert [s["name"] for s in document["secrets"]] == [
-        "db.refdata_service.password",
-        "db.dq_service.password",
+        "services/refdata_service_password",
+        "services/dq_service_password",
     ]
     assert [s["owner"] for s in document["secrets"]] == [
         "refdata_service@system.ores",
@@ -92,11 +103,34 @@ def test_a_run_invents_a_new_password_every_time(tmp_path):
     assert first["secrets"][0]["value"] != second["secrets"][0]["value"]
 
 
+def test_each_secret_says_what_it_is_for_a_person_to_read(tmp_path):
+    document, _ = build([REFDATA], tmp_path)
+
+    # A name says where a secret lives, and a label says what it is and never
+    # repeats the path: every provisioned value is a database password, and the
+    # path already names the service it belongs to.
+    assert document["secrets"][0]["name"] == "services/refdata_service_password"
+    assert document["secrets"][0]["labels"] == {
+        "kind": "database",
+        "environment": "development",
+    }
+
+
+def test_a_secret_is_named_by_a_path(tmp_path):
+    document, _ = build([REFDATA], tmp_path, environment="staging")
+
+    # One folder and the key under it: a screen walks a folder at a time, and a
+    # namespace three levels deep turns a list into a walk.
+    name = document["secrets"][0]["name"]
+    assert name.split("/") == ["services", "refdata_service_password"]
+    assert document["secrets"][0]["labels"]["environment"] == "staging"
+
+
 def test_the_two_that_cannot_ask_are_roles_but_not_secrets(tmp_path):
     document, roles = build([IAM, REFDATA, VAULT], tmp_path)
 
     assert [c["name"] for c in document["consumers"]] == ["refdata_service@system.ores"]
-    assert [s["name"] for s in document["secrets"]] == ["db.refdata_service.password"]
+    assert [s["name"] for s in document["secrets"]] == ["services/refdata_service_password"]
     # Their value is written where the unit reads it, by the caller, and never
     # becomes a vault entry they could not ask for.
     assert [r["psql_var"] for r in roles] == [
@@ -118,3 +152,65 @@ def test_a_key_pair_is_written_once_and_identifies_the_consumer(tmp_path):
     assert private.stat().st_mode & 0o777 == 0o600
     assert public.stat().st_mode & 0o777 == 0o644
     assert len(private.read_bytes()) == KEY_LEN
+
+
+def test_a_unit_that_holds_no_database_is_a_consumer_and_nothing_else(tmp_path):
+    document, roles = build([OFFICIAL], tmp_path)
+
+    assert [c["name"] for c in document["consumers"]] == ["marketdata_official"]
+    # The account it acts for owns the publisher keys, so the unit proves itself
+    # under a name of its own and the vault answers what that account owns.
+    assert document["consumers"][0]["actor"] == "marketdata_service@system.ores"
+    assert document["secrets"] == []
+    assert roles == []
+
+    private, public = vault_provision.consumer_key_paths(tmp_path, "marketdata_official")
+    assert private.exists() and public.exists()
+    assert len(base64.b64decode(document["consumers"][0]["public_key"])) == KEY_LEN
+
+
+def test_a_unit_the_registry_does_not_name_is_left_alone(tmp_path):
+    document, roles = build([{"name": "ores.telemetry"}], tmp_path)
+
+    assert document == {"consumers": [], "secrets": []}
+    assert roles == []
+
+
+def place_publisher_key(keys_dir: Path, name: str, value: str) -> Path:
+    directory = keys_dir / vault_provision.PUBLISHER_KEY_DIRECTORY
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / name
+    path.write_text(value + "\n", encoding="utf-8")
+    path.chmod(0o600)
+    return path
+
+
+PUBLISHING = {
+    "name": "ores.marketdata.official",
+    "email": "marketdata_service@system.ores",
+    "vault_consumer": "marketdata_official",
+    "publisher_keys": "banxico_api_key, riksbank_api_key",
+}
+
+
+def test_a_publisher_key_a_person_placed_is_stored_for_the_account(tmp_path):
+    place_publisher_key(tmp_path, "banxico_api_key", "issued-token")
+
+    document, _ = build([PUBLISHING], tmp_path)
+
+    stored = {s["name"]: s for s in document["secrets"]}
+    assert stored["publishers/banxico_api_key"]["value"] == "issued-token"
+    assert stored["publishers/banxico_api_key"]["owner"] == "marketdata_service@system.ores"
+    assert stored["publishers/banxico_api_key"]["labels"] == {"kind": "api_key"}
+
+
+def test_a_declared_key_with_no_file_is_named_rather_than_invented(tmp_path):
+    place_publisher_key(tmp_path, "banxico_api_key", "issued-token")
+    said = []
+    document, _ = vault_provision.build_document([PUBLISHING], tmp_path,
+                                                 announce=said.append)
+
+    # The Riksbank's key was never placed, so the run says so: a deployment that
+    # stored a made-up value would read the publisher with a key that is wrong.
+    assert [s["name"] for s in document["secrets"]] == ["publishers/banxico_api_key"]
+    assert any("riksbank_api_key" in line and "no file" in line for line in said)

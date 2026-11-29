@@ -22,18 +22,46 @@
 
 namespace ores::marketdata::official::domain {
 
-std::expected<std::string, std::string> resolve_secret(std::string_view ref,
-                                                       const environment_lookup& lookup) {
+std::expected<std::string, std::string>
+resolve_secret(std::string_view ref, const environment_lookup& lookup, const vault_lookup& vault) {
     constexpr std::string_view env_prefix = "env:";
-    if (!ref.starts_with(env_prefix) || ref.size() == env_prefix.size())
-        return std::unexpected("'" + std::string(ref) +
-                               "' is not a credential ref: it needs the form env:NAME");
-    const std::string name(ref.substr(env_prefix.size()));
-    const auto value = lookup(name.c_str());
-    if (!value || value->empty())
-        return std::unexpected("the variable " + name +
-                               " is not set: put the key in the environment's .env");
-    return *value;
+    constexpr std::string_view vault_prefix = "vault:";
+
+    if (ref.starts_with(env_prefix)) {
+        if (ref.size() == env_prefix.size())
+            return std::unexpected("'" + std::string(ref) +
+                                   "' is not a credential ref: it needs the form env:NAME");
+        const std::string name(ref.substr(env_prefix.size()));
+        const auto value = lookup(name.c_str());
+        if (!value || value->empty())
+            return std::unexpected("the variable " + name +
+                                   " is not set: put the key in the environment's .env");
+        return *value;
+    }
+
+    if (ref.starts_with(vault_prefix)) {
+        if (ref.size() == vault_prefix.size())
+            return std::unexpected("'" + std::string(ref) +
+                                   "' is not a credential ref: it needs the form vault:NAME");
+        if (!vault) {
+            return std::unexpected("'" + std::string(ref) +
+                                   "' names a secret in the vault, and this process holds no "
+                                   "consumer key to ask for it");
+        }
+        try {
+            auto answer = vault(ref.substr(vault_prefix.size()));
+            if (answer)
+                return answer;
+            return std::unexpected("the vault refused '" + std::string(ref) +
+                                   "': " + answer.error());
+        } catch (const std::exception& e) {
+            return std::unexpected("the vault refused '" + std::string(ref) + "': " + e.what());
+        }
+    }
+
+    return std::unexpected("'" + std::string(ref) +
+                           "' is not a credential ref: it needs the form env:NAME or "
+                           "vault:NAME");
 }
 
 std::expected<std::string, std::string> resolve_secret(std::string_view ref) {

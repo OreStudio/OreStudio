@@ -29,7 +29,7 @@ issues the permission code a caller must hold, and the vault records each use.
 | [[id:85B593E6-8F46-47FE-9805-1A02EB599585][ores.vault.api]] | Domain types, sealed payloads and the NATS protocol of the vault. |
 | [[id:B08524D0-B321-462B-AA0D-2ACD74A9C436][ores.vault.client]] | The consumer's facade: sealed writes and resolves over NATS. |
 | [[id:8DBBDF68-9CE9-4341-AB6D-3982E8242BAC][ores.vault.core]] | The sealed secret store, its key versions and the audit of each resolve. |
-| [[id:33941A34-E3CB-47E9-91F5-0ADB8305DD96][ores.vault.service]] | The vault's NATS entrypoint: the five operations and the key it loads at start. |
+| [[id:33941A34-E3CB-47E9-91F5-0ADB8305DD96][ores.vault.service]] | The vault's NATS entrypoint: the seven operations and the key it loads at start. |
 
 * Entity modules
 

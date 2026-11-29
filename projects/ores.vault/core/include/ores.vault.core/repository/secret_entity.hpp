@@ -61,6 +61,7 @@ struct secret_entity {
     std::string sealed_value;
     int key_version = 0;
     std::optional<std::string> description;
+    std::string labels;
     std::string modified_by;
     std::string performed_by;
     std::string change_reason_code;
@@ -81,6 +82,7 @@ struct secret_entity {
                query_builder::bind("sealed_value", &e::sealed_value) |
                query_builder::bind("key_version", &e::key_version) |
                query_builder::bind("description", &e::description) |
+               query_builder::bind_text("labels", &e::labels) |
                query_builder::bind("modified_by", &e::modified_by) |
                query_builder::bind("performed_by", &e::performed_by) |
                query_builder::bind("change_reason_code", &e::change_reason_code) |

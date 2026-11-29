@@ -28,7 +28,7 @@
 /**
  * @brief Vault service entrypoint
  *
- * The vault's NATS entrypoint: the five operations and the key it loads at start.
+ * The vault's NATS entrypoint: the seven operations and the key it loads at start.
  */
 namespace ores::vault::service {}
 

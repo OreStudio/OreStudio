@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 407B4941-3781-4F9B-BC83-C1F764C8F74E
+:END:
+#+title: Pin what the readiness branch claims
+#+description: Three claims have no test that fails when the claim does: the phase a run's errors narrow by is asserted through chip markup only, so deleting the filter keeps the test green; nothing compares the engine's error rows with the set of excluded trades, though the plan promised it; and market_readiness.cpp's distinct_in_order dedupes by trade alone while the natural key carries the book, so a trade recorded under two books is dropped silently.
+#+type: capture
+#+level: cross
+#+filetags: :reporting:test:gap:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

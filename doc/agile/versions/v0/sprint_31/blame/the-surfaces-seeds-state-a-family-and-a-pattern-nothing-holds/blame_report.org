@@ -18,7 +18,7 @@ environment named in =Environment= fills =* Response= and closes the page.
 
 | Field        | Value |
 |--------------+-------|
-| State        | STARTED |
+| State        | DONE |
 | Owner        | `bright_faraday` |
 | Found by     | `brave_hopper` |
 | Commit       | 0ad97cf413 (PR #5291, merge 40969a48fe); story 6DA34BE7, task 54228979 |
@@ -74,6 +74,28 @@ oresmd://ir/USD?type=series&instrument=swaption&quote=rate_nvol%'
 
 * Response
 
+Both proposed fixes are taken, because each is what the fact is.
+
+The family is stated: =marketdata_series_identity_shapes_populate.sql= gains
+=ir.volatility=, and its entries in
+=marketdata_series_identity_shape_entries_populate.sql= require the currency, the
+instrument and the quote type the two series carry, and forbid the unit currency,
+as =ir.yield= does. The two series are the quotes a surface is fitted from and the
+surface itself, so the instrument separates them from the currency's other
+families and the quote type separates the quotes from the surface.
+
+The pattern half was already answered on main before this report reached us:
+=b165c0c75e= (clever_dijkstra) makes the codec suite skip a literal that holds a
+=%=, with the reason that a seed reaches a family with =like= and a wildcard is
+not the name of a series. That half is theirs and needs nothing here.
+
+Verified on a database recreated at 17:20 on 29 November: the catalogue states 8
+shapes rather than 7; with the two identities in the store the shape suite went
+from 3 of 16 failing, tests 6 to 8, to the suite passing; and a re-projection
+states "0 in a family no shape states" where it stated 2. The codec suite reads
+every seeded name and passes, 4729 assertions.
+
+This is [[id:DA6F310E-7157-445C-BA16-B2B2E2F7F87F][Close the three surface blames the gate filed]].
 * See also
 
 - [[id:1A9E9944-B302-477A-A6E6-501223A6747C][Blame a break on main]] — the runbook that filed this.

@@ -35,9 +35,9 @@
  * is a proportion, not a level of one currency in another, and the column says
  * nothing about a fixing, a swap rate or a curve.
  *
- * The rows here cover the families the curve and fixing work creates: the IBOR and
- * swap fixings, the IR rate series, and the FX spot, forward and volatility
- * families that share the mechanism. A family with no row is not stated yet, and
+ * The rows here cover the families the curve, fixing and surface work creates: the
+ * IBOR and swap fixings, the IR rate and volatility series, and the FX spot, forward
+ * and volatility families that share the mechanism. A family with no row is not stated yet, and
  * the writer warns for it rather than refusing: the warning is the backlog, and a
  * family an owner states is then refused when it is written wrong.
  *
@@ -131,6 +131,19 @@ values
      0, current_user, current_user, 'system.initial_load', 'Initial population of series identity shape entries'),
     (ores_utility_system_tenant_id_fn(), gen_random_uuid(), 'fx.forward', 'quote_type', 'required',
      'The same forward quoted as a price and as points are two series.',
+     0, current_user, current_user, 'system.initial_load', 'Initial population of series identity shape entries'),
+    -- ir.volatility
+    (ores_utility_system_tenant_id_fn(), gen_random_uuid(), 'ir.volatility', 'ccy', 'required',
+     'A volatility is a proportion of one currency, and the currency is part of what names it.',
+     0, current_user, current_user, 'system.initial_load', 'Initial population of series identity shape entries'),
+    (ores_utility_system_tenant_id_fn(), gen_random_uuid(), 'ir.volatility', 'instrument_type', 'required',
+     'The swaption quotes and the surface fitted from them are instruments, and a second instrument is a second series.',
+     0, current_user, current_user, 'system.initial_load', 'Initial population of series identity shape entries'),
+    (ores_utility_system_tenant_id_fn(), gen_random_uuid(), 'ir.volatility', 'quote_type', 'required',
+     'The quotes a surface is fitted from and the surface itself are two series of one instrument.',
+     0, current_user, current_user, 'system.initial_load', 'Initial population of series identity shape entries'),
+    (ores_utility_system_tenant_id_fn(), gen_random_uuid(), 'ir.volatility', 'unit_ccy', 'forbidden',
+     'A volatility is a proportion, not a level of one currency in another.',
      0, current_user, current_user, 'system.initial_load', 'Initial population of series identity shape entries'),
     -- fx.volatility
     (ores_utility_system_tenant_id_fn(), gen_random_uuid(), 'fx.volatility', 'ccy', 'required',

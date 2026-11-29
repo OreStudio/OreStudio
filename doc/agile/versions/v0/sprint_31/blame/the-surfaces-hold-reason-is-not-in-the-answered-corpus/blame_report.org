@@ -18,7 +18,7 @@ environment named in =Environment= fills =* Response= and closes the page.
 
 | Field        | Value |
 |--------------+-------|
-| State        | STARTED |
+| State        | DONE |
 | Owner        | `bright_faraday` |
 | Found by     | `brave_hopper` |
 | Commit       | 6697d289bc (PR #5291, merge 40969a48fe); story 6DA34BE7, task 54228979 |
@@ -55,6 +55,24 @@ member nobody has recorded.
 
 * Response
 
+Excused rather than recaptured, and the reason is the one the corpus is for: the
+pair names a member the gateway answers and the BFF's saved answer predates it.
+The BFF would answer it too — it builds =allowsHoldByKind= from the inbox
+service's approval kind list, which now holds the surface's kind — but a capture
+needs a BFF serving the surface, and it would rewrite the corpus for all 309
+pairs, most of which have nothing to do with this. The gateway's answer is a
+superset of the BFF's, not a different shape, which is what an excuse is for.
+
+=build/scripts/answer_shapes_exceptions.json= records the pair with that reason,
+and the check no longer fails on it: =GET /api/hold-reasons at
+allowsHoldByKind.marketdata.ir_vol_surface_publish= is gone from its output, and
+the excused count went from 14 to 15 of 309 pairs.
+
+The check still reports other pairs on this host, because its Acme tenant is not
+fully provisioned: =workflow.v1.ops.get_workflow_steps= has no responder, so
+provisioning aborts. None of those pairs is this report's subject.
+
+This is [[id:DA6F310E-7157-445C-BA16-B2B2E2F7F87F][Close the three surface blames the gate filed]].
 * See also
 
 - [[id:1A9E9944-B302-477A-A6E6-501223A6747C][Blame a break on main]] — the runbook that filed this.

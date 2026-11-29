@@ -21,9 +21,9 @@
 /**
  * Series Identity Shapes
  *
- * The identity shape of each series family the curve and fixing work creates: the
- * IBOR and swap fixings, the IR rate series, and the FX fixing, spot, forward and
- * volatility families. A shape is named by its code -- the asset class, the
+ * The identity shape of each series family the curve, fixing and surface work
+ * creates: the IBOR and swap fixings, the IR rate series and the IR volatility
+ * family, and the FX fixing, spot, forward and volatility families. A shape is named by its code -- the asset class, the
  * series subclass and the index family joined by dots -- and says what the family
  * is for. Its entries, in marketdata_series_identity_shape_entries_populate.sql,
  * state the fields it requires and forbids.
@@ -59,6 +59,9 @@ values
      0, current_user, current_user, 'system.initial_load', 'Initial population of series identity shapes'),
     (ores_utility_system_tenant_id_fn(), 'fx.forward', 'fx', 'forward', '',
      'A forward price or forward points of a currency pair at one tenor, which an FX forward curve is built from.',
+     0, current_user, current_user, 'system.initial_load', 'Initial population of series identity shapes'),
+    (ores_utility_system_tenant_id_fn(), 'ir.volatility', 'ir', 'volatility', '',
+     'The swaption quotes of one currency and the surface fitted from them: a volatility is a proportion of one currency, quoted and then calibrated.',
      0, current_user, current_user, 'system.initial_load', 'Initial population of series identity shapes'),
     (ores_utility_system_tenant_id_fn(), 'fx.volatility', 'fx', 'volatility', '',
      'A volatility quote of a currency pair, which an FX volatility surface is built from.',

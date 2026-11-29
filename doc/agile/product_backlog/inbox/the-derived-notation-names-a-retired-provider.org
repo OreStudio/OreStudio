@@ -1,0 +1,44 @@
+:PROPERTIES:
+:ID: 0FAB65A7-07ED-409B-A979-E5AD552026FA
+:END:
+#+title: The derived notation names a provider the catalogue retired
+#+description: derived_notation states the provider derived, which no catalogue row carries, so notation_of answers a notation for a provider that does not exist and nothing reads it.
+#+type: capture
+#+level: cross
+#+filetags: 
+#+created: 2026-11-29
+#+updated: 2026-11-29
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+=derived_notation= states the provider =derived= as its own, and no row of the
+provider catalogue carries that code since PR #5299 retired it and moved the
+platform's own quotes to =orestudio=. =notation_of("derived")= therefore answers
+a notation for a publisher that does not exist, and =notation_of("orestudio")=
+answers none, although the instruments the derived source serves are filed under
+=orestudio=.
+
+* Why
+
+Three things follow, and none of them fails a check today.
+
+- Nothing can read an =orestudio= instrument's id back through its notation, so
+  the vendor catalogue tool writes the derived source no id at all and the
+  catalogue round-trip suite skips those rows.
+- The derived notation's own tests construct it directly, so they pass while the
+  registry cannot reach it.
+- A new asset class that derives values under =orestudio= inherits the same gap.
+
+The fix is a decision about which publisher writes a derived instrument's id:
+either =orestudio= gains the notation the derived source writes in, or the
+derived source keeps a notation of its own under a code the catalogue holds.
+
+* References
+
+-
+
+* See also
+
+-

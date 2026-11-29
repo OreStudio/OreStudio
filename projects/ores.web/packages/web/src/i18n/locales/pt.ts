@@ -3550,14 +3550,36 @@ const pt: SourceCatalogue = {
                 read: 'Ler o relatório da configuração',
                 dismiss: 'Fechar',
                 title: 'Relatório da configuração',
-                lead: 'O que a configuração do seu inquilino não concluiu. Cada passo abaixo terminou com avisos, e a configuração continuou sem o trabalho que indica.',
+                lead: 'A execução completa da configuração do seu inquilino, e o que ela produziu, livro por livro.',
                 none: 'A configuração do seu inquilino não tem passos com avisos.',
                 unavailable:
                     'O relatório da configuração não está disponível. Só o administrador do inquilino o pode ler.',
                 run: 'A execução completa',
                 rerun: 'Executar de novo',
                 rerunning: 'A executar {step} de novo. A execução abaixo mostra o progresso.',
+                tally: '{steps} passos: {done} concluídos, {warned} com avisos, {failed} falhados.',
+                started: 'Iniciada',
+                finished: 'Terminada',
+                took: 'Duração',
                 populationTitle: 'O que o provisionamento produziu',
+                noSteps: 'Esta execução não teve nenhum passo.',
+                producedNone:
+                    'Nenhum passo desta execução declarou o que produziu. Uma execução declara os seus livros a partir do passo que escreve operações.',
+                warningCount: { one: '{count} aviso', other: '{count} avisos' },
+                populationLeftOutCount: {
+                    one: '{count} tipo deixado de fora',
+                    other: '{count} tipos deixados de fora',
+                },
+                stepState: {
+                    pending: 'Não iniciado',
+                    inProgress: 'Em curso',
+                    completed: 'Concluído',
+                    completedWithWarnings: 'Concluído, com avisos',
+                    failed: 'Falhado',
+                    compensating: 'A desfazer',
+                    compensated: 'Desfeito',
+                    unknown: 'Nenhum estado declarado',
+                },
                 populationLead:
                     'Cada livro que a execução escreveu, com as operações planeadas, escritas e já presentes, e os tipos de produto não inscritos, com a razão.',
                 populationBook:
@@ -8902,6 +8924,7 @@ const pt: SourceCatalogue = {
             tabs: {
                 details: 'Detalhes',
                 results: 'Resultados',
+                readiness: 'Deixados de fora',
                 log: 'Registo',
                 downloads: 'Transferências',
             },
@@ -9031,6 +9054,24 @@ const pt: SourceCatalogue = {
                     warning: 'Avisos ({count})',
                     info: 'Informação ({count})',
                 },
+            },
+            readiness: {
+                none: 'Esta execução não declara nenhum livro: não valorizou nenhum trade sob um livro e não deixou nenhum de fora.',
+                notYet: 'Esta execução ainda não declarou nada. Uma execução declara os seus livros depois de valorizar.',
+                lead: 'Cada livro desta execução, com o que reservou, o que o mercado respondeu e o que ficou de fora. Um trade a que o mercado não responde fica de fora em vez de ser valorizado por suposição.',
+                clean: 'nada deixado de fora',
+                leftOut: {
+                    one: '{count} trade deixado de fora',
+                    other: '{count} trades deixados de fora',
+                },
+                booked: 'No âmbito',
+                valued: 'Valorizados',
+                notValued: 'Deixados de fora',
+                nothingLeftOut:
+                    'O mercado respondeu a todos os trades deste livro, por isso nada ficou de fora.',
+                trades: 'Trades que a execução deixou de fora',
+                noAddress: 'A execução não registou nenhum endereço de mercado para este trade.',
+                unnamed: 'A execução declara {stated} deixados de fora e nomeia {named}.',
             },
         },
         results: {

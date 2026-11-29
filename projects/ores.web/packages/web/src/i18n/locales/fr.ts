@@ -3560,14 +3560,36 @@ const fr: SourceCatalogue = {
                 read: 'Lire le rapport de configuration',
                 dismiss: 'Fermer',
                 title: 'Rapport de configuration',
-                lead: "Ce que la configuration de votre locataire n'a pas terminé. Chaque étape ci-dessous s'est terminée avec des avertissements, et la configuration a continué sans le travail qu'elle nomme.",
+                lead: "L'exécution complète de la configuration de votre tenant, et ce qu'elle a produit, livre par livre.",
                 none: "La configuration de votre locataire n'a aucune étape avec des avertissements.",
                 unavailable:
                     "Le rapport de configuration n'est pas disponible. Seul l'administrateur du locataire peut le lire.",
                 run: "L'exécution complète",
                 rerun: 'Relancer',
                 rerunning: "{step} est relancée. L'exécution ci-dessous montre sa progression.",
+                tally: '{steps} étapes : {done} terminées, {warned} avec des avertissements, {failed} échouées.',
+                started: 'Commencée',
+                finished: 'Terminée',
+                took: 'Durée',
                 populationTitle: 'Ce que le provisionnement a produit',
+                noSteps: "Cette exécution n'a pris aucune étape.",
+                producedNone:
+                    "Aucune étape de cette exécution n'a déclaré ce qu'elle a produit. Une exécution déclare ses livres depuis l'étape qui écrit les trades.",
+                warningCount: { one: '{count} avertissement', other: '{count} avertissements' },
+                populationLeftOutCount: {
+                    one: '{count} type écarté',
+                    other: '{count} types écartés',
+                },
+                stepState: {
+                    pending: 'Non commencée',
+                    inProgress: 'En cours',
+                    completed: 'Terminée',
+                    completedWithWarnings: 'Terminée, avec avertissements',
+                    failed: 'Échouée',
+                    compensating: 'Annulation en cours',
+                    compensated: 'Annulée',
+                    unknown: 'Aucun état déclaré',
+                },
                 populationLead:
                     "Chaque livre que l'exécution a écrit, avec les opérations planifiées, écrites et déjà présentes, et les types de produit non inscrits, avec leur raison.",
                 populationBook:
@@ -8972,6 +8994,7 @@ const fr: SourceCatalogue = {
             tabs: {
                 details: 'Détails',
                 results: 'Résultats',
+                readiness: 'Écartés',
                 log: 'Journal',
                 downloads: 'Téléchargements',
             },
@@ -9101,6 +9124,24 @@ const fr: SourceCatalogue = {
                     warning: 'Avertissements ({count})',
                     info: 'Infos ({count})',
                 },
+            },
+            readiness: {
+                none: "Cette exécution ne déclare aucun livre : elle n'a valorisé aucun trade sous un livre et n'en a écarté aucun.",
+                notYet: "Cette exécution n'a encore rien déclaré. Une exécution déclare ses livres une fois qu'elle a valorisé.",
+                lead: "Chaque livre de cette exécution, avec ce qu'elle a réservé, ce à quoi le marché a répondu et ce qui a été écarté. Un trade auquel le marché ne répond pas est écarté plutôt que valorisé sur une supposition.",
+                clean: 'rien écarté',
+                leftOut: {
+                    one: '{count} trade écarté',
+                    other: '{count} trades écartés',
+                },
+                booked: 'Dans le périmètre',
+                valued: 'Valorisés',
+                notValued: 'Écartés',
+                nothingLeftOut:
+                    "Le marché a répondu à chaque trade de ce livre, donc l'exécution n'en a écarté aucun.",
+                trades: "Trades que l'exécution a écartés",
+                noAddress: "L'exécution n'a enregistré aucune adresse de marché pour ce trade.",
+                unnamed: "L'exécution en déclare {stated} écartés et en nomme {named}.",
             },
         },
         results: {

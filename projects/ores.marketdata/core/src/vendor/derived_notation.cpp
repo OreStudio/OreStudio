@@ -58,19 +58,10 @@ std::string write_derived_option(const fx_option_quote& option) {
  * is refused: two ids would otherwise name one fixing.
  */
 std::expected<std::string, notation_error> canonical_derived_fixing(const std::string& item) {
-    using detail::fail;
-    const auto index = datum::oresmd_uri_codec::read_index(item);
+    const auto index = detail::canonical_fixing_of(item, std::nullopt, "a fixing");
     if (!index)
-        return fail(notation_error::kind::unsupported,
-                    "'" + item + "' names no fixing: " + index.error());
-    const auto written = datum::oresmd_uri_codec::write_index(*index);
-    if (!written)
-        return fail(notation_error::kind::not_representable,
-                    "'" + item + "' cannot be written back: " + written.error());
-    if (*written != item)
-        return fail(notation_error::kind::malformed,
-                    "'" + item + "' is not written as the codec writes it, '" + *written + "'.");
-    return *written;
+        return std::unexpected(index.error());
+    return item;
 }
 
 }
@@ -144,5 +135,4 @@ derived_notation::write(const quote_description& description) const {
                                 .external_id = *item,
                                 .field = std::string(derived_fixing_field)};
 }
-
 }

@@ -3527,14 +3527,36 @@ export const en: SourceCatalogue = {
                 read: 'Read the setup report',
                 dismiss: 'Dismiss',
                 title: 'Setup report',
-                lead: "What your tenant's setup did not finish. Each step below ended with warnings, and the setup went on without the work it names.",
+                lead: "The whole run of your tenant's setup, and what it produced, book by book.",
                 none: "Your tenant's setup has no step with warnings.",
                 unavailable:
                     "The setup report is not available. Only the tenant's administrator can read it.",
                 run: 'The whole run',
                 rerun: 'Run again',
                 rerunning: 'Running {step} again. The run below shows its progress.',
+                tally: '{steps} steps: {done} done, {warned} with warnings, {failed} failed.',
+                started: 'Started',
+                finished: 'Finished',
+                took: 'Took',
                 populationTitle: 'What the provision produced',
+                noSteps: 'This run took no step.',
+                producedNone:
+                    'No step of this run stated what it produced. A run states its books from the step that writes trades.',
+                warningCount: { one: '{count} warning', other: '{count} warnings' },
+                populationLeftOutCount: {
+                    one: '{count} type left out',
+                    other: '{count} types left out',
+                },
+                stepState: {
+                    pending: 'Not started',
+                    inProgress: 'Running',
+                    completed: 'Done',
+                    completedWithWarnings: 'Done, with warnings',
+                    failed: 'Failed',
+                    compensating: 'Undoing',
+                    compensated: 'Undone',
+                    unknown: 'No state stated',
+                },
                 populationLead:
                     'Each book the run wrote, with the trades it planned, wrote and found already present, and the product types it did not book, with the reason.',
                 populationBook:
@@ -8844,6 +8866,7 @@ export const en: SourceCatalogue = {
             tabs: {
                 details: 'Details',
                 results: 'Results',
+                readiness: 'Left out',
                 log: 'Log',
                 downloads: 'Downloads',
             },
@@ -8974,6 +8997,24 @@ export const en: SourceCatalogue = {
                     warning: 'Warnings ({count})',
                     info: 'Info ({count})',
                 },
+            },
+            readiness: {
+                none: 'This run states no book, so it valued no trade under a book, and it records no trade it left out.',
+                notYet: 'This run has stated nothing yet. A run states its books once it has priced.',
+                lead: 'Every book of this run, with what it booked, what the market answered and what was left out. A trade the market does not answer is left out of the run rather than priced on a guess.',
+                clean: 'nothing left out',
+                leftOut: {
+                    one: '{count} trade left out',
+                    other: '{count} trades left out',
+                },
+                booked: 'In the scope',
+                valued: 'Valued',
+                notValued: 'Left out',
+                nothingLeftOut:
+                    'The market answered every trade this book holds, so the run left nothing out of it.',
+                trades: 'Trades the run left out',
+                noAddress: 'The run recorded no market address for this trade.',
+                unnamed: 'The run states {stated} left out and names {named} of them.',
             },
         },
         results: {

@@ -8,7 +8,7 @@
 #+filetags: :every_market_data_item_has_one_owner:sprint_31:v0:
 #+owner: marco
 #+branch: feature/retire-the-instruments-the-retired-fixing-publisher-still-seeds
-#+pr: 5308
+#+pr: 5313
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
@@ -26,11 +26,11 @@ The instruments of the retired fixing publisher are gone from the seed, from the
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:6CABD506-B7F5-4717-9D89-627E90A84D57][Every market data item has one owner]] |
-| Now          | Implemented; the review and the merge are what is left. |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Open the pull request.                 |
+| Next         | Nothing. |
 | Last touched | 2026-11-28                               |
 
 * Acceptance
@@ -130,6 +130,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5313][#5313]] | [agile] Close the task on the retired publisher's instruments |
 | [[https://github.com/OreStudio/OreStudio/pull/5308][#5308]] | [marketdata] Retire the instruments the retired fixing publisher seeds |
 
 * Review
@@ -139,6 +140,27 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The seed, the tool and the notation no longer name the retired publisher. The
+fixing list is generated into the seed that consumes it, every id in it is
+written by the administrator's notation, and the tool reads each one back; the
+catalogue and the runtime cannot drift apart on a fixing id.
+
+Both leftovers the capture named are gone: no id is built by regular expression
+on an item address, and no notation exists for a provider that does not.
+
+The row class is refused by a suite. =
+marketdata_instruments_name_a_publisher_test.sql= fails on a vendor instrument
+whose publisher the catalogue does not hold, which is the class the retired seed
+wrote and no check saw.
+
+On a recreated database: 71 fixing instruments under 18 administrators, none
+naming the retired publisher, and the ingest accepted every fixing id the
+adapters offered (wmr 36, iba 11, emmi 4, hkab 5, banrep 2, none rejected).
+
+The merge landed on fifty-one commits of main the branch had not seen. The merged
+tree was rebuilt and its database recreated, and =build=, =db= and =pgtap= pass on
+it at =a9888b9bc9=.
 
 * Promoted from capture
 

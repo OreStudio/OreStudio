@@ -18,7 +18,7 @@ environment named in =Environment= fills =* Response= and closes the page.
 
 | Field        | Value |
 |--------------+-------|
-| State        | STARTED |
+| State        | DONE |
 | Owner        | `bright_faraday` |
 | Found by     | `brave_hopper` |
 | Commit       | 93a650ef70, 6697d289bc (PR #5291, merge 40969a48fe); story 6DA34BE7, task 54228979 |
@@ -57,6 +57,16 @@ unclassified == std::vector<std::string>{} for:
 
 * Response
 
+Reviewed, and the write is one an agent may make: both codes sit beside
+=fx_vol_surface:calibrate= and =fx_vol_surface:publish= in
+=agent_reviewed_writes=, which is the first of the two proposed fixes. The
+surface is calibrated from the store's own quotes and published through the one
+lifecycle, and an agent holds the same rights over it as over the FX surface; no
+withhold rule applies.
+
+=ores.iam.core.tests= passes the two cases that read the list, 20 assertions.
+
+This is [[id:DA6F310E-7157-445C-BA16-B2B2E2F7F87F][Close the three surface blames the gate filed]].
 * See also
 
 - [[id:1A9E9944-B302-477A-A6E6-501223A6747C][Blame a break on main]] — the runbook that filed this.

@@ -79,6 +79,7 @@ carries the remaining work from sprint 30's close. This story ships
 | [[id:72EA3D76-B6E9-41F3-A802-0C96812276D8][File the first blame reports]] | BACKLOG | | | Task for: Keep main green |
 | [[id:05ED5043-E134-4CE0-991B-69C9D9C6A88A][Answer the two blames naming this environment]] | BACKLOG | | | Task for: Keep main green |
 | [[id:24AD0D56-1F26-42DA-B062-A961F8986DB4][Close the blame on the ingest bursts the gate met]] | DONE | 2026-11-29 | 2026-11-29 | The two ingest burst cases fail when the machine is loaded: one assumes the loop publishes every tick, the other assumes a burst outruns the worker. Both are repaired to test the promise, not the speed. |
+| [[id:DA6F310E-7157-445C-BA16-B2B2E2F7F87F][Close the three surface blames the gate filed]] | DONE | | 2026-11-29 | The interest rate surface work seeded two permissions no review covered, a family no shape stated, and a LIKE pattern the codec read as a series name, and it asked a hold member the recorded corpus does not name. Each is fixed at the source. |
 
 * Decisions
 

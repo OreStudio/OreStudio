@@ -1,0 +1,158 @@
+:PROPERTIES:
+:ID: BBF77E04-25F8-4958-921D-46F759F85412
+:END:
+#+title: Task: Reshape the setup report as a report
+#+description: The setup report drew the steps that warned, then the whole population, then the run, one under the other, and the run's own card listed the steps a second time. The screen now states two answers on two tabs and opens the first with the run's masthead: its state, its dates, how long it took and how many steps ended each way, then the steps once, numbered, each with its duration. Each book of the population stands shut on its counts with a fold that opens on the product types it did not book and the reason for each.
+#+type: task
+#+level: s1
+#+filetags: :value-only-the-trades-the-market-answers:sprint_31:v0:
+#+owner: marco
+#+branch: feature/reshape-the-setup-report-as-a-report
+#+pr: 5318
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+environment: jolly_knuth
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:8C516DC6-F0BC-43F6-8DF4-4CE64DFCB9BF][Value only the trades the market can answer]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+(Describe what user-visible-or-internal change this task produces.)
+
+* Goal
+
+The setup report states what a tenant's provisioning run did and what it
+produced. It drew them one under the other: the steps that warned, then the
+population of every book, then the run's own card — which listed the same steps
+again, with its `17 of 17 steps done` summary between them. A reader scrolling it
+could not tell which list was the run, and the population of sixteen books sat in
+one unbroken wall.
+
+The screen is now a report of two answers: the run whole, and what it produced.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:8C516DC6-F0BC-43F6-8DF4-4CE64DFCB9BF][Value only the trades the market can answer]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-11-29                               |
+
+* Acceptance
+
+- The setup report states its two answers on two tabs: the run, and what the
+  production produced. The run is the tab a reader lands on.
+- The run tab opens with the run's own account of itself — the state it reached,
+  when it started and finished, how long it took, and how many steps ended each
+  way — and then states every step the run took, once, in order.
+- The masthead's numbers are read from the steps below it, so the two cannot
+  disagree, and each step states its own place in the run and how long it took.
+- A run states its finish only once it has settled. A run still working through
+  its steps has an end to come, and the last step's end would read as a run that
+  finished early.
+- The steps are stated once and not twice: the run's own card is not drawn beside
+  the list of the same steps.
+- A step that failed offers the re-run the engine resumes from, as a step that
+  ended with warnings offers the re-run that finishes its work.
+- Each book of the production stands shut on its counts, and opens on the product
+  types it did not book with the reason each one records. A book that lost nothing
+  draws no fold, because a fold that opens on nothing reads as a fault.
+- A book is keyed by the id the step states, and a name another book of the step
+  shares is drawn with its id beside it: a party holds books named as another
+  party's are.
+- A step whose start the report cannot read states no duration rather than taking
+  the page down.
+- The web typecheck, formatting and tests pass, and no wide type grows.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Result
+
+The setup report is two tabs.
+
+`The whole run` opens with the masthead: the state the run reached, when it
+started and finished, how long it took, and the tallies of the steps by the state
+each ended in. Below it, every step the run took, numbered, with its duration, its
+state in words, its remarks behind a fold and its error in the clear. The run's own
+card, which listed the same steps again under a `17 of 17 steps done` summary, is
+gone: its numbers are the masthead's, and the tab states the steps once.
+
+`What the provision produced` states each book shut on its counts, with a fold that
+opens on the product types it did not book and the reason each one records.
+
+Two faults the drawing found, both fixed before the record was written. A step whose
+start the report could not parse threw and took the page down instead of stating no
+duration. And the masthead handed the time formatter ISO strings where every other
+screen passes the wire's own form.
+
+Measured on the deployment's own setup run, 17 steps and 16 books: the masthead
+reads 14 done, 3 with warnings, 0 failed, and a book of 33 unbought types folds
+shut on its counts.
+
+The warning the screen owed the person was drawn nowhere. The shell's notice and
+the dashboard's alert both read the tenant's setup run, and the deployment refuses
+that read to a session that has chosen no party, so the shell's early ask was
+refused and, being made without a retry, was never asked again. The read now waits
+for the party the person acts in. The alert itself was written and mounted nowhere;
+the dashboard now draws it, for either home.
+
+Merged as [[https://github.com/OreStudio/OreStudio/pull/5314][#5314]].
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| The setup report's suite | 19 cases: the steps, the masthead, the notice and the alert, the folds and the repeated names | =npx vitest run src/shell/SetupReport.test.tsx= (in =packages/web=) | =1926e3a02b= |
+| The whole web workspace | 2831 cases, 2830 passing, 1 failing on main | =npm test= (in =projects/ores.web=) | =1926e3a02b= |
+| The production bundle | built and served | =./compass.sh build= | =1926e3a02b= |
+
+* Notes
+
+Both tabs were walked on the provisioned Acme tenant while the masthead was being
+drawn: 17 steps, 3 of them with warnings, and 16 books of which one left 33 product
+types unbooked. The click-through that signs the screen off is the scenario the task
+that states what a run left out carries, since that is the screen it walks.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5318][#5318]] | [agile] Close reshaping the setup report as a report |
+| [[https://github.com/OreStudio/OreStudio/pull/5314][#5314]] | [web] State the setup run as a report, and fold what it produced |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

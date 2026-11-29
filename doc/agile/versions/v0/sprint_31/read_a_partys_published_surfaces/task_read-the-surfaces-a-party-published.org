@@ -26,11 +26,11 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:58E7AD14-ED53-478B-AA37-34FE6607E794][Read a party's published surfaces]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-11-29                               |
 
 * Acceptance
@@ -109,3 +109,16 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+A party's published surfaces are a read now. The list answers the publish records
+with the blueprint joined and the party named, filtered by party, by text on the
+blueprint's name, by whether a superseded set is drawn, and by the act it belongs
+to; one surface opens with the grid it was fitted on and the convention its
+strikes are read under. The acts screen draws the surface sets an act moved beside
+its curve sets.
+
+*What is not proven here.* The list renders with no rows, because the default
+starting point publishes no party surfaces: the data case arrives with the task
+that puts the surface steps on the starting point. The empty case is proven in
+Chrome, and the read's own tests cover the filters, the page past the end, the
+search and the act filter.

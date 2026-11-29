@@ -63,7 +63,7 @@ an API publishes no area, so it is counted under =(none)=.
 
 | Area | Owner components | Routes | Kinds |
 |------+------------------+--------+-------|
-|  | api, fixing-observations, housekeeping, iam, marketdata, refdata, scheduler, series-identity-shapes, synthetic, vault | 40 | unclassified 40 |
+|  | api, fixing-observations, housekeeping, iam, marketdata, refdata, scheduler, series-identity-shapes, synthetic, vault | 41 | unclassified 41 |
 | access | iam, server | 109 | composed view 2, resource 107 |
 | agile | agile-routes | 6 | composed view 2, resource 4 |
 | analytics | analytics, sensitivity-templates | 12 | resource 12 |
@@ -76,7 +76,7 @@ an API publishes no area, so it is counted under =(none)=.
 | operations | core, inbox, operations, server, workflow | 11 | composed view 4, resource 5, transport capability 2 |
 | qa | qa | 6 | resource 6 |
 | reference-data | conventions, core, counterparties, curve-configuration, records, refdata, server, tenors | 306 | composed view 2, resource 304 |
-| reporting | cuts, engine-settings, grid-report-results, grid-report-runs, pricing-engines, report-run-files, reporting | 88 | composed view 20, resource 68 |
+| reporting | cuts, engine-settings, grid-report-results, grid-report-runs, pricing-engines, report-run-files, reporting | 90 | composed view 20, resource 70 |
 | simulation | calibration, market-regime, synthetic | 72 | composed view 6, resource 66 |
 | tenancy | iam, refdata, server | 83 | composed view 4, resource 79 |
 | trading | blotter, book-changes, booking, books, products, scripted-booking, structures, trades, trading | 60 | composed view 4, resource 56 |
@@ -156,13 +156,13 @@ against the answer the BFF gives.
 | operations | 5 | 5 | 0 |
 | qa | 6 | 0 | 6 |
 | reference-data | 30 | 30 | 0 |
-| reporting | 44 | 44 | 0 |
+| reporting | 45 | 45 | 0 |
 | simulation | 28 | 28 | 0 |
 | tenancy | 21 | 21 | 0 |
 | trading | 30 | 30 | 0 |
 | workflow | 18 | 18 | 0 |
 | (none) | 45 | 37 | 8 |
-| total | 348 | 328 | 20 |
+| total | 349 | 329 | 20 |
 
 * The pairing
 
@@ -404,6 +404,7 @@ against the answer the BFF gives.
 | GET =/api/reporting/runs/:id/files= | GET /api/reporting/runs/{id}/files |
 | GET =/api/reporting/runs/:id/files/:file= | GET /api/reporting/runs/{id}/files/{file} |
 | GET =/api/reporting/runs/:id/files/:file/info= | GET /api/reporting/runs/{id}/files/{file}/info |
+| GET =/api/reporting/runs/:id/readiness= | GET /api/reporting/runs/{id}/readiness |
 | GET =/api/reporting/runs/:id/results= | GET /api/reporting/runs/{id}/results |
 | GET =/api/requests= | GET /api/requests |
 | GET =/api/requests/:id= | GET /api/requests/{id} |
@@ -519,7 +520,7 @@ against the answer the BFF gives.
 
 * The inventory
 
-1554 routes: 348 answered by the BFF and 1206 by ores.http.
+1557 routes: 349 answered by the BFF and 1208 by ores.http.
 
 | Kind | Area | Method | Path | Server | Where | Note |
 |------+------+--------+------+--------+-------+------|
@@ -841,7 +842,8 @@ against the answer the BFF gives.
 | transport capability | changes | get | =/api/events= | ores.http | projects/ores.http/core/src/routes/change_routes.cpp:56 | The change stream in the shape ores.web reads, carrying only the collections the session watches, and the route that replaces that watch set. |
 | transport capability | changes | post | =/api/events/watch= | bff | projects/ores.web/packages/bff/src/server.ts:3015 | The change stream a client subscribes to, and the watch set that says which subjects it wants; delivery of events, not a domain object. |
 | transport capability | changes | post | =/api/events/watch= | ores.http | projects/ores.http/core/src/routes/change_routes.cpp:67 | The change stream in the shape ores.web reads, carrying only the collections the session watches, and the route that replaces that watch set. |
-|  |  | post | =/api/fx-vol-surfaces/published= | ores.http | projects/ores.http/marketdata/src/routes/marketdata/surface_routes.cpp:108 |  |
+|  |  | post | =/api/fx-vol-surfaces/published= | ores.http | projects/ores.http/marketdata/src/routes/marketdata/surface_routes.cpp:141 |  |
+|  |  | post | =/api/fx-vol-surfaces/published-surface= | ores.http | projects/ores.http/marketdata/src/routes/marketdata/surface_routes.cpp:185 |  |
 | resource | auth | get | =/api/geo/country= | bff | projects/ores.web/packages/bff/src/audit.ts:166 | Resolves one address to a country against the tenant's published ranges, the read the sign-in audit uses to say where a session came from. |
 | resource | auth | get | =/api/geo/country= | ores.http | projects/ores.http/iam/src/routes/iam/audit_routes.cpp:209 | Resolves one address to a country against the tenant's published ranges, the read the sign-in audit uses to say where a session came from. |
 | transport capability | (none) | get | =/api/health= | bff | projects/ores.web/packages/bff/src/server.ts:708 | The liveness answer the deployment's probes read, beside the metrics endpoints the design puts in the server. |
@@ -1241,8 +1243,8 @@ against the answer the BFF gives.
 | resource | reporting | get | =/api/reporting/reports= | ores.http | projects/ores.http/reporting/src/routes/reporting/report_routes.cpp:610 | One page of the report definitions the caller's parties own, each row the definition with its latest run, its health word, its problem counts, its next fire and the party's own name, so a cell that cannot be read says why. |
 | resource | reporting | put | =/api/reporting/reports/:id= | bff | projects/ores.web/packages/bff/src/reporting.ts:1452 | One report definition written against the version read. |
 | resource | reporting | get | =/api/reporting/reports/:id/configurations= | bff | projects/ores.web/packages/bff/src/reporting.ts:1352 | The report definition collection: a page, one definition by id or by the name an older address saved, and the configurations it binds. |
-| resource | reporting | post | =/api/reporting/reports/:id/run= | bff | projects/ores.web/packages/bff/src/grid-report-runs.ts:357 | Starts a run of one definition and answers the run it created. |
-| resource | reporting | get | =/api/reporting/reports/:id/runs= | bff | projects/ores.web/packages/bff/src/grid-report-runs.ts:368 | The report definition collection: a page, one definition by id or by the name an older address saved, and the configurations it binds. |
+| resource | reporting | post | =/api/reporting/reports/:id/run= | bff | projects/ores.web/packages/bff/src/grid-report-runs.ts:405 | Starts a run of one definition and answers the run it created. |
+| resource | reporting | get | =/api/reporting/reports/:id/runs= | bff | projects/ores.web/packages/bff/src/grid-report-runs.ts:416 | The report definition collection: a page, one definition by id or by the name an older address saved, and the configurations it binds. |
 | resource | reporting | get | =/api/reporting/reports/:segment= | bff | projects/ores.web/packages/bff/src/reporting.ts:1435 | The report definition collection: a page, one definition by id or by the name an older address saved, and the configurations it binds. |
 | resource | reporting | get | =/api/reporting/reports/by-name/:name= | bff | projects/ores.web/packages/bff/src/reporting.ts:1409 | The report definition collection: a page, one definition by id or by the name an older address saved, and the configurations it binds. |
 | resource | reporting | get | =/api/reporting/reports/by-name/{name}= | ores.http | projects/ores.http/reporting/src/routes/reporting/report_routes.cpp:684 | One report definition at the address and in the shape the BFF answered: the id a name resolves to, the page an id or an older name opens with the choices a shared name offers, the configurations it binds, and the write that rebuilds the record from the fields the form shows. |
@@ -1252,20 +1254,22 @@ against the answer the BFF gives.
 | resource | reporting | post | =/api/reporting/reports/unschedule= | ores.http | projects/ores.http/reporting/src/routes/reporting/schedule_routes.cpp:153 | Sets or clears the schedule of one or more definitions, and answers how many it changed, which it refused and why. |
 | resource | reporting | put | =/api/reporting/reports/{id}= | ores.http | projects/ores.http/reporting/src/routes/reporting/report_routes.cpp:829 | One report definition at the address and in the shape the BFF answered: the id a name resolves to, the page an id or an older name opens with the choices a shared name offers, the configurations it binds, and the write that rebuilds the record from the fields the form shows. |
 | resource | reporting | get | =/api/reporting/reports/{id}/configurations= | ores.http | projects/ores.http/reporting/src/routes/reporting/report_routes.cpp:736 | One report definition at the address and in the shape the BFF answered: the id a name resolves to, the page an id or an older name opens with the choices a shared name offers, the configurations it binds, and the write that rebuilds the record from the fields the form shows. |
-| resource | reporting | post | =/api/reporting/reports/{id}/run= | ores.http | projects/ores.http/reporting/src/routes/reporting/run_routes.cpp:349 | One report's runs at the addresses and in the shapes the BFF answered: the start that answers the run it made, and the runs of a definition newest first with the state each reached. |
-| resource | reporting | get | =/api/reporting/reports/{id}/runs= | ores.http | projects/ores.http/reporting/src/routes/reporting/run_routes.cpp:373 | One report's runs at the addresses and in the shapes the BFF answered: the start that answers the run it made, and the runs of a definition newest first with the state each reached. |
+| resource | reporting | post | =/api/reporting/reports/{id}/run= | ores.http | projects/ores.http/reporting/src/routes/reporting/run_routes.cpp:424 | One report's runs at the addresses and in the shapes the BFF answered: the start that answers the run it made, and the runs of a definition newest first with the state each reached. |
+| resource | reporting | get | =/api/reporting/reports/{id}/runs= | ores.http | projects/ores.http/reporting/src/routes/reporting/run_routes.cpp:448 | One report's runs at the addresses and in the shapes the BFF answered: the start that answers the run it made, and the runs of a definition newest first with the state each reached. |
 | resource | reporting | get | =/api/reporting/reports/{segment}= | ores.http | projects/ores.http/reporting/src/routes/reporting/report_routes.cpp:706 | One report definition at the address and in the shape the BFF answered: the id a name resolves to, the page an id or an older name opens with the choices a shared name offers, the configurations it binds, and the write that rebuilds the record from the fields the form shows. |
-| resource | reporting | get | =/api/reporting/runs/:id= | bff | projects/ores.web/packages/bff/src/grid-report-runs.ts:431 | One report run: its state, its results at the level the reader asked for, and its output archive as the run stored it. |
-| resource | reporting | get | =/api/reporting/runs/:id/errors= | bff | projects/ores.web/packages/bff/src/grid-report-runs.ts:382 | One report run: its state, its results at the level the reader asked for, and its output archive as the run stored it. |
+| resource | reporting | get | =/api/reporting/runs/:id= | bff | projects/ores.web/packages/bff/src/grid-report-runs.ts:526 | One report run: its state, its results at the level the reader asked for, and its output archive as the run stored it. |
+| resource | reporting | get | =/api/reporting/runs/:id/errors= | bff | projects/ores.web/packages/bff/src/grid-report-runs.ts:430 | One report run: its state, its results at the level the reader asked for, and its output archive as the run stored it. |
 | resource | reporting | get | =/api/reporting/runs/:id/files= | bff | projects/ores.web/packages/bff/src/report-run-files.ts:612 | One report run: its state, its results at the level the reader asked for, and its output archive as the run stored it. |
 | resource | reporting | get | =/api/reporting/runs/:id/files/:file= | bff | projects/ores.web/packages/bff/src/report-run-files.ts:711 | One report run: its state, its results at the level the reader asked for, and its output archive as the run stored it. |
 | resource | reporting | get | =/api/reporting/runs/:id/files/:file/info= | bff | projects/ores.web/packages/bff/src/report-run-files.ts:619 | One report run: its state, its results at the level the reader asked for, and its output archive as the run stored it. |
+| resource | reporting | get | =/api/reporting/runs/:id/readiness= | bff | projects/ores.web/packages/bff/src/grid-report-runs.ts:487 | One report run: its state, its results at the level the reader asked for, and its output archive as the run stored it. |
 | resource | reporting | get | =/api/reporting/runs/:id/results= | bff | projects/ores.web/packages/bff/src/grid-report-results.ts:880 | One report run: its state, its results at the level the reader asked for, and its output archive as the run stored it. |
-| resource | reporting | get | =/api/reporting/runs/{id}= | ores.http | projects/ores.http/reporting/src/routes/reporting/run_routes.cpp:392 | One report run at the address and in the shape the BFF answered: what it is, the state it reached, the batch that ran it and its output, and the problems it recorded. |
-| resource | reporting | get | =/api/reporting/runs/{id}/errors= | ores.http | projects/ores.http/reporting/src/routes/reporting/run_routes.cpp:424 | One report run at the address and in the shape the BFF answered: what it is, the state it reached, the batch that ran it and its output, and the problems it recorded. |
+| resource | reporting | get | =/api/reporting/runs/{id}= | ores.http | projects/ores.http/reporting/src/routes/reporting/run_routes.cpp:467 | One report run at the address and in the shape the BFF answered: what it is, the state it reached, the batch that ran it and its output, and the problems it recorded. |
+| resource | reporting | get | =/api/reporting/runs/{id}/errors= | ores.http | projects/ores.http/reporting/src/routes/reporting/run_routes.cpp:520 | One report run at the address and in the shape the BFF answered: what it is, the state it reached, the batch that ran it and its output, and the problems it recorded. |
 | composed view | reporting | get | =/api/reporting/runs/{id}/files= | ores.http | projects/ores.http/reporting/src/routes/reporting/run_file_routes.cpp:688 | One run's files: the tree the run hangs in, what each input package holds, the output files each accepted result's manifest names, and the bytes of whichever one the reader opened, so the screen reads one answer and not a walk of three services. |
 | composed view | reporting | get | =/api/reporting/runs/{id}/files/{file}= | ores.http | projects/ores.http/reporting/src/routes/reporting/run_file_routes.cpp:783 | One run's files: the tree the run hangs in, what each input package holds, the output files each accepted result's manifest names, and the bytes of whichever one the reader opened, so the screen reads one answer and not a walk of three services. |
 | composed view | reporting | get | =/api/reporting/runs/{id}/files/{file}/info= | ores.http | projects/ores.http/reporting/src/routes/reporting/run_file_routes.cpp:716 | One run's files: the tree the run hangs in, what each input package holds, the output files each accepted result's manifest names, and the bytes of whichever one the reader opened, so the screen reads one answer and not a walk of three services. |
+| resource | reporting | get | =/api/reporting/runs/{id}/readiness= | ores.http | projects/ores.http/reporting/src/routes/reporting/run_routes.cpp:499 | One run's per-book readiness: the trades booked, valued and left out of every book of its scope, and under each book the trades it left out with every market address that stopped them. The counts are the run's own rows copied and the book's name is read beside its id, so a name that cannot be read leaves the id. |
 | resource | reporting | get | =/api/reporting/runs/{id}/results= | ores.http | projects/ores.http/reporting/src/routes/reporting/result_routes.cpp:498 | One run's figures at the level the reader asks for: the result rows of the run, the bookings of its trades, and the counterparties, books and portfolios those ids name, rolled up to the trade, book or counterparty and stated against an earlier run when one is named. |
 | composed view | workflow | get | =/api/requests= | bff | projects/ores.web/packages/bff/src/inbox.ts:628 | The requests this person may decide, gathered from every kind into one queue with each kind's subject, which is the approval inbox the design names. |
 | composed view | workflow | get | =/api/requests= | ores.http | projects/ores.http/workflow/src/routes/workflow/inbox_view_routes.cpp:317 | The requests this person may decide answered by ores.http at the address and in the shape the BFF answered: the queue read the inbox service picks, each row with the roles it asks for, the latest thing said about it and the trades it is about, and the answered tail beside the open queue. |

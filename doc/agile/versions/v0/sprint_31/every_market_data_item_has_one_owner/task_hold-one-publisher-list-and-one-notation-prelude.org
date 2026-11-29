@@ -7,13 +7,13 @@
 #+level: s1
 #+filetags: :every_market_data_item_has_one_owner:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/hold-one-publisher-list-and-one-notation-prelude
+#+pr: 5315
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
 #+updated: 2026-11-28
-#+environment:
+#+environment: clever_dijkstra
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:6CABD506-B7F5-4717-9D89-627E90A84D57][Every market data item has one owner]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,11 +26,11 @@ A notation is written once: one prelude, one comparison, and one list of publish
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:6CABD506-B7F5-4717-9D89-627E90A84D57][Every market data item has one owner]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-11-28                               |
 
 * Acceptance
@@ -40,9 +40,32 @@ A notation is written once: one prelude, one comparison, and one list of publish
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The capture counts eight edits for a new publisher. They come from two shapes,
+and each is one change.
+
+1. *One prelude and one comparison.* =notation_support.hpp= gains
+   =check_scheme_and_field=, the two checks every fixing notation opens with, and
+   =canonical_fixing_of=, the read-write-compare of an address. The WM/R cut
+   notation and the setting notation call both; the derived notation calls the
+   comparison, and keeps its own scheme check because it reads two schemes.
+2. *One publisher list.* The fixing publishers' seed stated each publisher once
+   as a provider row and again in five other lists: the source descriptions, the
+   rate-card filter, the subscriptions, the routes with their asset class, and
+   the summary filters. The seed now holds one list, =t_fixing_publisher=, with
+   the name, the description, the display order, the asset class and the source
+   description; the provider rows and every statement below read it.
+3. *One table the registry reads.* The notation registry named each fixing
+   publisher twice, as a static instance and in the candidate list.
+   =projects/ores.sql/utility/generate_fixing_publishers.py= writes
+   =fixing_publishers.hpp= from the seed's list, and the registry builds itself
+   from the header, so it names no publisher. The notation follows from the
+   asset class: an FX fixing is a cut, a rate fixing is a setting.
+4. *A check, so the two cannot drift.* =fixing-publishers-table= runs the
+   generator with =--check=, and the script is classified with the seed and the
+   header so a change to either asks for it.
+
+The third notation the capture names is gone: the previous task retired the
+simulated fixing notation, which was the third copy.
 
 * Measurements
 
@@ -56,9 +79,33 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Fixing publishers in the seed's list | 19, stated once | =awk '/insert into t_fixing_publisher/,/^$/' projects/ores.sql/populate/marketdata/marketdata_fixing_publishers_catalogue_populate.sql | grep -c "^    ('"= | =b1eb7505e0= |
+| Publisher codes the notation registry names | 0 | =grep -oE '"(wmr\|iba\|emmi\|...)"' projects/ores.marketdata/core/src/vendor/provider_notation.cpp= | =b1eb7505e0= |
+| Instance-per-publisher notations in the registry | 0; the table is built from the generated header | =grep -c "fixing_setting_notation{" projects/ores.marketdata/core/src/vendor/provider_notation.cpp= | =b1eb7505e0= |
+| Rows in the generated header | 19 | =grep -o '{"[a-z-]*", "' projects/ores.marketdata/core/src/vendor/fixing_publishers.hpp= | =b1eb7505e0= |
+| Publishers in the store after a recreate | 19 providers, 19 sources, 19 routes, 19 subscriptions, 114 rate cards | =select count(*) from ores_marketdata_providers_tbl ... and the same for the other tables= | =b1eb7505e0= |
+| The generated table's check | passes, and fails when the header and the seed disagree | =compass check --only fixing-publishers-table= | =b1eb7505e0= |
+| Gates run | =lint=, =format=, =cmake-sources=, =build=, =db=, =pgtap=, =fixing-publishers-table=, the marketdata core and synthetic api suites | =compass check --only <id>= | =b1eb7505e0= |
 
 * Notes
+
+** The third notation the capture names is gone
+
+The capture counted three vendor notations with both blocks. The third was the
+simulated fixing notation, which the previous task retired with the publisher it
+wrote. Two remain, and both now call one prelude and one comparison.
+
+** The registry names no publisher, and the name of a notation is a factory**
+
+The registry still names the two notations the fixing publishers use, =wmr_cut=
+and =setting=, because a name in the header has to reach a class. It names no
+publisher, so a new publisher is a row in the seed and nothing in C++.
+
+** Why the generator reads the seed and not the database**
+
+The script reads the committed seed, so its =--check= mode runs in the gate
+without a database, as the twins check does. The header it writes is formatted by
+=clang-format= so the format check passes it.
 
 * Test Scenarios
 
@@ -75,7 +122,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5315][#5315]] | [marketdata] Hold one publisher list and one notation prelude |
 
 * Review
 
@@ -84,6 +131,19 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+A fixing publisher is one row of the seed's list. The provider rows, the source
+descriptions, the rate cards, the subscriptions, the routes and the summary
+filters all read that list, and so does the C++ registry, through the header the
+generator writes from it. Adding a publisher is one row and one run of the
+script, and the check fails until the header is regenerated.
+
+The two fixing notations share one prelude and one comparison, and the derived
+notation shares the comparison. No block of either is copied between them.
+
+The table the registry builds itself from is =fixing_publishers.hpp=, generated
+from the seed by =projects/ores.sql/utility/generate_fixing_publishers.py=, and
+=fixing-publishers-table= keeps the two in step.
 
 * Promoted from capture
 

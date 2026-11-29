@@ -172,20 +172,23 @@ fixing_read_repository::coverage(const context& ctx,
         ids.push_back(boost::uuids::to_string(id));
 
     const auto tenant = ctx.tenant_id().to_string();
-    const auto party =
-        ctx.party_id() ? std::optional{boost::uuids::to_string(*ctx.party_id())} : std::nullopt;
 
+    // The scope is the one the fixings list reads, and not the session's party.
+    // Public rates belong to the tenant: a publisher's fixing is written under the
+    // party that states it, which is not the party the reader acts for, so
+    // narrowing to `ctx.party_id()` answered no series to every party but the
+    // holder. The read admits the system tenant's rows beside the caller's, as
+    // the generated list read does.
     const auto rows = ores::database::query_builder::execute_parameterized_multi_column_query(
         ctx,
         "SELECT f.series_id::text, min(f.fixing_date)::text, max(f.fixing_date)::text, "
         "count(*)::text "
         "FROM ores_marketdata_market_fixings_tbl f "
-        "WHERE f.tenant_id = $1::uuid "
-        "AND ($2::uuid IS NULL OR f.party_id = $2::uuid) "
-        "AND f.series_id = any($3::uuid[]) "
+        "WHERE (f.tenant_id = $1::uuid OR f.tenant_id = ores_utility_system_tenant_id_fn()) "
+        "AND f.series_id = any($2::uuid[]) "
         "AND f.valid_to = ores_utility_infinity_timestamp_fn() "
         "GROUP BY f.series_id ORDER BY f.series_id",
-        {tenant, party, pg_array(ids)},
+        {tenant, pg_array(ids)},
         lg(),
         "reading the coverage of a set of series");
 

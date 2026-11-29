@@ -8,7 +8,7 @@
 #+filetags: :value-only-the-trades-the-market-answers:sprint_31:v0:
 #+owner: marco
 #+branch: feature/reshape-the-setup-report-as-a-report
-#+pr: 5314
+#+pr: 5318
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
@@ -37,11 +37,11 @@ The screen is now a report of two answers: the run whole, and what it produced.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:8C516DC6-F0BC-43F6-8DF4-4CE64DFCB9BF][Value only the trades the market can answer]] |
-| Now          | Implemented, checked, and walked on the provisioned tenant. |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Review the branch, then merge its pull request. |
+| Next         | Nothing. |
 | Last touched | 2026-11-29                               |
 
 * Acceptance
@@ -106,6 +106,8 @@ refused and, being made without a retry, was never asked again. The read now wai
 for the party the person acts in. The alert itself was written and mounted nowhere;
 the dashboard now draws it, for either home.
 
+Merged as [[https://github.com/OreStudio/OreStudio/pull/5314][#5314]].
+
 * Measurements
 
 Every number this task claims about a tree, with the command that produced it
@@ -144,6 +146,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5318][#5318]] | [agile] Close reshaping the setup report as a report |
 | [[https://github.com/OreStudio/OreStudio/pull/5314][#5314]] | [web] State the setup run as a report, and fold what it produced |
 
 * Review

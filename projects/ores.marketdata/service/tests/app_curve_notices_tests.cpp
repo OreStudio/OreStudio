@@ -239,9 +239,12 @@ TEST_CASE("a_publish_sends_one_notice_that_names_the_subject_and_the_act", "[cur
     CHECK(argument_of(*found, "value") == nullptr);
     CHECK(argument_of(*found, "discount_factor") == nullptr);
 
-    // The link opens the published curve's record page, named by the curve.
+    // The link opens the act that published the set, not the set's own page: what a
+    // reader needs next is the other sets the same firing moved, the account that ran
+    // it and the instant. The set keeps its record's address only when it has no act.
     CHECK(found->link_route.starts_with("/") == false);
-    CHECK(found->link_route.starts_with("market-data/published-curves/"));
+    CHECK(found->link_route ==
+          "market-data/publications/" + boost::uuids::to_string(published.publication_id));
 }
 
 TEST_CASE("a_withdrawal_sends_its_own_notice_with_the_reason", "[curve_notices]") {

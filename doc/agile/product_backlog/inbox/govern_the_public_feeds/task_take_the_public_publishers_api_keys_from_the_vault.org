@@ -8,7 +8,7 @@
 #+filetags: :govern_the_public_feeds:inbox:product_backlog:
 #+owner: marco
 #+branch: feature/log-the-database-recreation
-#+pr:
+#+pr: 5286
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
@@ -93,12 +93,16 @@ Three decisions are worth stating.
   consumer's entry — does not say which publisher went unread.
 
 The =env:= form stays for a publisher whose key no vault holds, and for a
-checkout that states one in the environment file. Two consequences were captured
-rather than built here: the two stored keys nothing reads
-([[id:0603DC32-C779-4E50-A2DB-A589209CCB17][Two of the stored publisher keys are
-read by nothing]]), and the environment file still carrying the four values it
-used to ([[id:4474B207-060F-4AF4-AAD7-2C838DB821AE][The environment file still
-carries the publishers' keys]]).
+checkout that states one in the environment file, which never carried these:
+the four keys reached the vault because a person placed them there.
+
+A deployment run now stores them too. The unit that reads a publisher declares
+its keys in the registry, a person drops each value under
+=build/keys/publishers/<name>=, and a provisioning run stores what it finds with
+the account as owner; a declared key with no file is named in the run's output
+rather than invented. What is left is captured: the two stored keys nothing
+reads ([[id:0603DC32-C779-4E50-A2DB-A589209CCB17][Two of the stored publisher
+keys are read by nothing]]).
 
 * Measurements
 
@@ -136,7 +140,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5286][#5286]] | [vault,compass,marketdata] Let the vault hold what the services need |
 
 * Review
 

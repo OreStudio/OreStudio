@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: C47802B3-66C2-4970-B75D-E279A4E9750A
+:END:
+#+title: The same eight fields describe a secret at a level in three …
+#+description: The same eight fields describe a secret at a level in three shapes: browsed_secret in the browse repository, browsed_secret in the custody service, and secret_summary in the wire protocol, copied member by member in two places; a folder has the same three. The label rule is also written twice, in custody_service.cpp and in the browser's vault.ts, and the path rule twice, in the HTTP door and in vault.ts. Each of those is a place a change has to be made twice, and the copies already disagree about how a length is counted.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

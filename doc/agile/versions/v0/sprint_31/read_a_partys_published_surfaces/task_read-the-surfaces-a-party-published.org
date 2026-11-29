@@ -75,8 +75,12 @@ the pre-existing `derived` provider seeds, not this read), the codec round trip
 the model generated, and the web's 535 cases. What is not done is the browser
 proof, because on 29 November the environment would not come back: after a
 recreate, `compass vault provision` refused the service database secrets with
-`std::bad_alloc`, so the fleet could not start. The repair and the proof are the
-first thing the next round does.
+`std::bad_alloc`, so the fleet could not start, and three more runs failed the
+same way. What the diagnosis found on a recreated database: the secrets table
+accepts a hand-written insert, so the schema is not the fault; `db.*` secrets
+report written while the table holds none; and the one-shot provisioner run by
+hand with one secret hangs instead of writing it. The write path in
+`custody_service::provision_secret` is where the next round looks.
 
 * Test Scenarios
 

@@ -210,3 +210,97 @@ TEST_CASE("what_a_run_left_out_is_stated_book_by_book", "[run]") {
     CHECK(refused.find(R"("valued":1)") != std::string::npos);
     CHECK(refused.find(named) != std::string::npos);
 }
+
+TEST_CASE("a_readiness_read_refuses_an_address_that_names_no_book", "[run]") {
+    auto lg(make_logger(test_suite));
+    ORES_LOG_SEV(lg, info) << "Testing a readiness read that names no book";
+
+    // Which books are judged is the caller's to say, so an address that names
+    // none is refused rather than answered about a population nobody named.
+    CHECK(answer_at<run_routes>(http_method::get,
+                                "/api/reporting/market-readiness",
+                                http_request{},
+                                "/api/reporting/market-readiness")
+              .status == http_status::bad_request);
+}
+
+TEST_CASE("what_the_market_makes_of_a_book_set_is_stated_with_its_breaks", "[run]") {
+    auto lg(make_logger(test_suite));
+    ORES_LOG_SEV(lg, info) << "Testing what a readiness read states about a book set";
+
+    namespace messaging = ores::reporting::messaging;
+    const auto named = "00000000-0000-0000-0000-0000000000b1";
+    const auto unnamed = "00000000-0000-0000-0000-0000000000b2";
+    ores::refdata::domain::book flow;
+    flow.id = boost::uuids::string_generator()(named);
+    flow.name = "GBP Vanilla Swaps";
+
+    messaging::get_market_readiness_response reply;
+    reply.booked = 3;
+    reply.complete = 1;
+    reply.excluded = 2;
+    reply.breaks.push_back(messaging::market_readiness_break{.gap_cause = "no_point",
+                                                             .remedy_code = "extend_series",
+                                                             .addresses = 1,
+                                                             .trades = 2,
+                                                             .books = 1,
+                                                             .trades_freed = 1});
+    auto complete_book = messaging::market_readiness_book{.book_id = named};
+    complete_book.booked = 2;
+    complete_book.complete = 1;
+    complete_book.excluded = 1;
+    auto lost_book = messaging::market_readiness_book{.book_id = unnamed};
+    lost_book.booked = 1;
+    lost_book.excluded = 1;
+    reply.books = {complete_book, lost_book};
+
+    messaging::market_readiness_trade complete_trade{.book_id = named, .trade_id = "trade-a"};
+    complete_trade.complete = true;
+    messaging::market_readiness_trade stopped{.book_id = named, .trade_id = "trade-b"};
+    messaging::market_readiness_gap gap{.oresmd_uri = "oresmd://ir/GBP?type=series",
+                                        .gap_cause = "no_point",
+                                        .remedy_code = "extend_series"};
+    stopped.gaps.push_back(gap);
+    reply.trades = {complete_trade, stopped};
+
+    const auto answer = run_routes::market_readiness_json(reply, run_routes::names_of({flow}));
+
+    // The three counts partition the population, and every one of them is
+    // pinned: a mapping that drops or swaps one still satisfies a test of the
+    // other two.
+    CHECK(answer.find(R"("booked":3)") != std::string::npos);
+    CHECK(answer.find(R"("complete":1)") != std::string::npos);
+    CHECK(answer.find(R"("excluded":2)") != std::string::npos);
+
+    // A break states the cause, the remedy and what settling it would buy.
+    CHECK(answer.find(R"("gap_cause":"no_point")") != std::string::npos);
+    CHECK(answer.find(R"("remedy_code":"extend_series")") != std::string::npos);
+    CHECK(answer.find(R"("addresses":1)") != std::string::npos);
+    CHECK(answer.find(R"("trades_freed":1)") != std::string::npos);
+
+    // A book a name could be read for is named, and a book whose name could not
+    // be read keeps its id rather than being left out.
+    CHECK(answer.find(R"("book_name":"GBP Vanilla Swaps")") != std::string::npos);
+    CHECK(answer.find(R"("book_name":"")") != std::string::npos);
+    CHECK(answer.find(unnamed) != std::string::npos);
+
+    // A trade states every address that stopped it, with the remedy that would
+    // settle it, and a trade the market answered states no gap at all.
+    CHECK(answer.find(R"("trade_id":"trade-b")") != std::string::npos);
+    CHECK(answer.find(R"("oresmd_uri":"oresmd://ir/GBP?type=series")") != std::string::npos);
+    CHECK(answer.find(R"("gaps":[{"oresmd_uri")") != std::string::npos);
+    CHECK(answer.find(R"("trade_id":"trade-a","book_id":")" + std::string(named) +
+                      R"(","complete":true,"gaps":[])") != std::string::npos);
+
+    // The envelope is part of the answer both servers state.
+    CHECK(answer.starts_with(R"({"booked":)"));
+    CHECK(answer.ends_with("]}"));
+
+    // A population the market answers states its counts and no break.
+    messaging::get_market_readiness_response clean;
+    clean.booked = 1;
+    clean.complete = 1;
+    const auto answered = run_routes::market_readiness_json(clean, {});
+    CHECK(answered.find(R"("breaks":[])") != std::string::npos);
+    CHECK(answered.find(R"("excluded":0)") != std::string::npos);
+}

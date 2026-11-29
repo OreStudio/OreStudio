@@ -25,6 +25,7 @@
 #include "ores.nats/service/nats_client.hpp"
 #include "ores.refdata.api/domain/book.hpp"
 #include "ores.reporting.api/messaging/report_trade_market_readiness_protocol.hpp"
+#include "ores.reporting.api/messaging/report_operations_protocol.hpp"
 #include <boost/uuid/uuid.hpp>
 #include <chrono>
 #include <map>
@@ -78,6 +79,18 @@ public:
     static std::string
     books_json(const std::vector<ores::reporting::messaging::report_book_trade_readiness>& books,
                const std::map<std::string, std::string>& names);
+
+    /**
+     * @brief What the market makes of a book set's trades: the answer a readiness
+     * page reads.
+     *
+     * The counts, the breaks and the trades are the service's own, so a screen
+     * draws them and derives none. The books are named beside their counts, and a
+     * name that cannot be read leaves the book's id standing.
+     */
+    static std::string
+    market_readiness_json(const ores::reporting::messaging::get_market_readiness_response& reply,
+                          const std::map<std::string, std::string>& names);
 
     /**
      * @brief Register this unit's routes on the router and the registry.

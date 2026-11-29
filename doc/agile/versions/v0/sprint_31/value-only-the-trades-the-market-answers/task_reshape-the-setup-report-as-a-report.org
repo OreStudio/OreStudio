@@ -8,7 +8,7 @@
 #+filetags: :value-only-the-trades-the-market-answers:sprint_31:v0:
 #+owner: marco
 #+branch: feature/reshape-the-setup-report-as-a-report
-#+pr: 5314
+#+pr: 5318
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
@@ -146,6 +146,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5318][#5318]] | [agile] Close reshaping the setup report as a report |
 | [[https://github.com/OreStudio/OreStudio/pull/5314][#5314]] | [web] State the setup run as a report, and fold what it produced |
 
 * Review

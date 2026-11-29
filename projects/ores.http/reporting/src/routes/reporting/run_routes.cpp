@@ -338,40 +338,33 @@ std::string unvalued_trade_json(const reporting_messaging::report_unvalued_trade
            ",\"addresses\":" + rr::array_of(addresses) + "}";
 }
 
-/// The name of each book the run names, and no name for one that cannot be read.
+/// The books the run's own rows name, or none when that read is refused.
 ///
-/// The name decorates the counts, so a read of it that fails names no book rather
-/// than failing the answer: the record keeps the book's id, and a reader is then
-/// given the id instead of nothing. The read asks for the run's own books and not
-/// every book of the tenant, so its cost is the run's.
-std::map<boost::uuids::uuid, std::string>
-book_names(const http_request& req,
-           nats_client& session,
-           const std::vector<reporting_messaging::report_book_trade_readiness>& books) {
-    std::map<boost::uuids::uuid, std::string> names;
+/// A refusal is not a standard exception, so it is caught by its own type.
+std::vector<ores::refdata::domain::book>
+books_of(const http_request& req,
+         nats_client& session,
+         const std::vector<reporting_messaging::report_book_trade_readiness>& rows) {
     std::vector<boost::uuids::uuid> ids;
-    for (const auto& book : books) {
-        try {
-            ids.push_back(boost::uuids::string_generator()(book.book_id));
-        } catch (const std::exception&) {
-            // A book id that is not a uuid names no book, and its id still stands.
-        }
-    }
+    for (const auto& row : rows)
+        if (rr::is_uuid(row.book_id))
+            ids.push_back(boost::uuids::string_generator()(row.book_id));
     if (ids.empty())
-        return names;
+        return {};
     try {
         refdata_messaging::list_books_request msg;
         msg.filter.emplace();
         msg.filter->id_one_of = ids;
-        const auto found = forwarding::forward_all(
+        return forwarding::forward_all(
             req, session, msg, &refdata_messaging::list_books_response::books);
-        for (const auto& book : found)
-            names.emplace(book.id, book.name);
+    } catch (const rr::refusal& r) {
+        ORES_LOG_SEV(run_lg(), ores::logging::warn)
+            << "The names of the books were refused: " << r.message;
     } catch (const std::exception& e) {
         ORES_LOG_SEV(run_lg(), ores::logging::warn)
             << "The names of the books were not read: " << e.what();
     }
-    return names;
+    return {};
 }
 
 }
@@ -390,29 +383,31 @@ std::string run_routes::runs_json(std::vector<run_view> runs) {
     return rr::array_of(written);
 }
 
+std::map<std::string, std::string>
+run_routes::names_of(const std::vector<ores::refdata::domain::book>& books) {
+    std::map<std::string, std::string> names;
+    for (const auto& book : books)
+        names.emplace(rr::as_text(book.id), book.name);
+    return names;
+}
+
 std::string
 run_routes::books_json(const std::vector<reporting_messaging::report_book_trade_readiness>& books,
-                       const std::map<boost::uuids::uuid, std::string>& names) {
+                       const std::map<std::string, std::string>& names) {
     std::vector<std::string> written;
     for (const auto& book : books) {
-        std::string name;
-        try {
-            if (const auto found = names.find(boost::uuids::string_generator()(book.book_id));
-                found != names.end())
-                name = found->second;
-        } catch (const std::exception&) {
-            // A book id that is not a uuid names no book, and its id still stands.
-        }
+        const auto named = names.find(book.book_id);
         std::vector<std::string> unvalued;
         for (const auto& trade : book.unvalued)
             unvalued.push_back(runs::unvalued_trade_json(trade));
         written.push_back(
-            "{\"book_id\":" + json::write(book.book_id) + ",\"book_name\":" + json::write(name) +
+            "{\"book_id\":" + json::write(book.book_id) +
+            ",\"book_name\":" + json::write(named == names.end() ? std::string() : named->second) +
             ",\"booked\":" + json::write(book.booked) + ",\"valued\":" + json::write(book.valued) +
             ",\"not_valued\":" + json::write(book.not_valued) +
             ",\"unvalued\":" + rr::array_of(unvalued) + "}");
     }
-    return rr::array_of(written);
+    return "{\"books\":" + rr::array_of(written) + "}";
 }
 
 void run_routes::register_routes(std::shared_ptr<ores::http::net::router> router,
@@ -517,9 +512,8 @@ void run_routes::register_routes(std::shared_ptr<ores::http::net::router> router
                     msg.report_instance_id = raw;
                     const auto reply = forwarding::forward(req, session, msg);
                     rr::require_done(reply.result);
-                    const auto names = book_names(req, session, reply.books);
-                    return http_response::json("{\"books\":" + books_json(reply.books, names) +
-                                               "}");
+                    const auto names = names_of(books_of(req, session, reply.books));
+                    return http_response::json(books_json(reply.books, names));
                 });
             }));
 

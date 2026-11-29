@@ -162,6 +162,9 @@ TEST_CASE("what_a_run_left_out_is_stated_book_by_book", "[run]") {
 
     const auto named = "00000000-0000-0000-0000-0000000000b1";
     const auto unnamed = "00000000-0000-0000-0000-0000000000b2";
+    ores::refdata::domain::book flow;
+    flow.id = boost::uuids::string_generator()(named);
+    flow.name = "EMEA Rates Flow";
     const auto answer =
         run_routes::books_json({book(named,
                                      3,
@@ -170,7 +173,7 @@ TEST_CASE("what_a_run_left_out_is_stated_book_by_book", "[run]") {
                                            {stopped_by("Yield/USD/USD1D", "no point at the as-of"),
                                             stopped_by("FX/EUR/USD", "no series")})}),
                                 book(unnamed, 2, 2, {})},
-                               {{boost::uuids::string_generator()(named), "EMEA Rates Flow"}});
+                               run_routes::names_of({flow}));
 
     // The book a name could be read for is named, and the book whose name could
     // not be read keeps its id rather than being left out.
@@ -179,10 +182,17 @@ TEST_CASE("what_a_run_left_out_is_stated_book_by_book", "[run]") {
     CHECK(answer.find(unnamed) != std::string::npos);
 
     // The counts are the rows copied, so a book that lost nothing states its
-    // figures and no trade beside them.
+    // figures and no trade beside them. All three are pinned: a mapping that
+    // drops or swaps one of them still satisfies a test of the other two.
     CHECK(answer.find(R"("booked":3)") != std::string::npos);
+    CHECK(answer.find(R"("valued":1)") != std::string::npos);
     CHECK(answer.find(R"("not_valued":2)") != std::string::npos);
     CHECK(answer.find(R"("unvalued":[])") != std::string::npos);
+
+    // The envelope is part of the answer both servers state, so it is pinned with
+    // the rows rather than added by the route around them.
+    CHECK(answer.starts_with(R"({"books":[)"));
+    CHECK(answer.ends_with("]}"));
 
     // A trade states every address that stopped it, so the reason is whole and
     // not the first of it.
@@ -190,4 +200,13 @@ TEST_CASE("what_a_run_left_out_is_stated_book_by_book", "[run]") {
     CHECK(answer.find(R"("gap_cause":"no point at the as-of")") != std::string::npos);
     CHECK(answer.find(R"("oresmd_uri":"FX/EUR/USD")") != std::string::npos);
     CHECK(answer.find(R"("gap_cause":"no series")") != std::string::npos);
+
+    // A name read that is refused states no book: the names are empty and the
+    // counts stand exactly as the run stated them, so a member who may read the
+    // run but not the books still sees what the run lost.
+    const auto refused = run_routes::books_json({book(named, 3, 1, {})}, run_routes::names_of({}));
+    CHECK(refused.find(R"("book_name":"")") != std::string::npos);
+    CHECK(refused.find(R"("booked":3)") != std::string::npos);
+    CHECK(refused.find(R"("valued":1)") != std::string::npos);
+    CHECK(refused.find(named) != std::string::npos);
 }

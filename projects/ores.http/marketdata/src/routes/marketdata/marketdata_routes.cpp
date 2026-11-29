@@ -28,6 +28,7 @@
 #include "ores.http/routes/marketdata/public_rate_routes.hpp"
 #include "ores.http/routes/marketdata/public_rates_views.hpp"
 #include "ores.http/routes/marketdata/publication_routes.hpp"
+#include "ores.http/routes/marketdata/published_set_routes.hpp"
 #include "ores.http/routes/marketdata/quote_routes.hpp"
 #include "ores.http/routes/marketdata/series_identity_shape_entry_routes.hpp"
 #include "ores.http/routes/marketdata/series_identity_shape_entry_web_routes.hpp"
@@ -52,6 +53,7 @@ void marketdata_routes::register_routes(
     curve_routes::register_routes(router, registry, session);
     publication_routes::register_routes(router, registry, session);
     surface_routes::register_routes(router, registry, session);
+    published_set_routes::register_routes(router, registry, session);
     oresmd_routes::register_routes(router, registry, session);
     series_routes::register_routes(router, registry, session);
     series_identity_shape_routes::register_routes(router, registry, session);

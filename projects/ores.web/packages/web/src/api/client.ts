@@ -442,6 +442,10 @@ const publishedSurfaceGridSchema = z.object({
     published_at: nullableWireTimestampSchema,
     published_by: z.string().default(''),
     superseded_at: nullableWireTimestampSchema,
+    publish_id: z.string().default(''),
+    state_code: z.string().default(''),
+    ended_at: nullableWireTimestampSchema,
+    ended_by: z.string().default(''),
     expiries: z.array(z.string()).default([]),
     strikes: z.array(z.string()).default([]),
     points: z.array(publishedSurfacePointSchema).default([]),
@@ -3874,6 +3878,44 @@ export const api = {
                 }),
             }),
         );
+    },
+
+    /**
+     * Takes a published forward set or surface out of use.
+     *
+     * The kind names which record the id belongs to, because the two kinds are
+     * published sets served by one act. The answer states the account and the
+     * instant the record now holds, so the screen shows what the record says
+     * rather than its own clock.
+     */
+    async withdrawPublishedSet(request_: {
+        readonly kind: 'forward' | 'surface';
+        readonly publishId: string;
+        readonly reasonCode: string;
+        readonly comment?: string;
+        readonly approvalRequestId?: string;
+    }): Promise<{ readonly withdrawnAt: string; readonly withdrawnBy: string }> {
+        const answer = z
+            .object({
+                publish_id: z.string().default(''),
+                withdrawn_at: wireTimestampSchema,
+                withdrawn_by: z.string().default(''),
+                message: z.string().default(''),
+            })
+            .parse(
+                await request('/api/published-sets/withdraw', {
+                    method: 'POST',
+                    headers: JSON_HEADERS,
+                    body: JSON.stringify({
+                        kind: request_.kind,
+                        publish_id: request_.publishId,
+                        reason_code: request_.reasonCode,
+                        comment: request_.comment ?? '',
+                        approval_request_id: request_.approvalRequestId ?? '',
+                    }),
+                }),
+            );
+        return { withdrawnAt: answer.withdrawn_at, withdrawnBy: answer.withdrawn_by };
     },
 
     /** One act of publishing. */

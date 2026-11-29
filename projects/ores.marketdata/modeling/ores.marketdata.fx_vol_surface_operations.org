@@ -664,6 +664,60 @@ refusal is a reply with =success= false and a message that names what failed.
 :cpp_type: std::optional<std::chrono::system_clock::time_point>
 :END:
 
+*** publish_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The publish record the surface was read from.
+ *
+ * The record is what a screen names when it takes the set out of use, and the
+ * grid is answered from one record, so the record's own id travels with it.
+ */
+#+end_src
+
+*** state_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The state the record is in: `published`, `withdrawn` or `superseded`.
+ *
+ * The state is read from the record's own facts rather than stored beside them,
+ * so the two cannot disagree. A withdrawn set is still the set the as-of
+ * resolves, which is why the grid is answered and the state says it left use.
+ */
+#+end_src
+
+*** ended_at
+:PROPERTIES:
+:cpp_type: std::optional<std::chrono::system_clock::time_point>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The instant the set left use, or nothing while it is in use.
+ */
+#+end_src
+
+*** ended_by
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The account that took the set out of use, or empty while it is in use.
+ *
+ * A supersession is written by the successor's publish and not by a person, so
+ * the account is stated for a withdrawal and left empty for a supersession.
+ */
+#+end_src
+
 *** expiries
 :PROPERTIES:
 :cpp_type: std::vector<std::string>
@@ -881,6 +935,32 @@ refusal is a reply with =success= false and a message that names what failed.
 :PROPERTIES:
 :cpp_type: std::optional<std::chrono::system_clock::time_point>
 :END:
+
+*** ended_at
+:PROPERTIES:
+:cpp_type: std::optional<std::chrono::system_clock::time_point>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The instant the set left use, or nothing while it is in use.
+ */
+#+end_src
+
+*** ended_by
+:PROPERTIES:
+:cpp_type: std::string
+:default:  ""
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The account that took the set out of use, or empty while it is in use.
+ *
+ * A supersession is written by the successor's publish and not by a person, so
+ * the account is stated for a withdrawal and left empty for a supersession.
+ */
+#+end_src
 
 ** list_published_fx_vol_surfaces_request
 :PROPERTIES:

@@ -221,6 +221,32 @@ export interface GetPublishedFxVolSurfaceResponse {
     published_by: string;
     superseded_at: string | null;
     /**
+     * @brief The publish record the surface was read from.
+     *
+     * The record is what a screen names when it takes the set out of use, and the
+     * grid is answered from one record, so the record's own id travels with it.
+     */
+    publish_id: string;
+    /**
+     * @brief The state the record is in: `published`, `withdrawn` or `superseded`.
+     *
+     * The state is read from the record's own facts rather than stored beside them,
+     * so the two cannot disagree. A withdrawn set is still the set the as-of
+     * resolves, which is why the grid is answered and the state says it left use.
+     */
+    state_code: string;
+    /**
+     * @brief The instant the set left use, or nothing while it is in use.
+     */
+    ended_at: string | null;
+    /**
+     * @brief The account that took the set out of use, or empty while it is in use.
+     *
+     * A supersession is written by the successor's publish and not by a person, so
+     * the account is stated for a withdrawal and left empty for a supersession.
+     */
+    ended_by: string;
+    /**
      * @brief The expiries the answer holds, shortest first.
      */
     expiries: string[];
@@ -290,6 +316,17 @@ export interface PublishedFxVolSurface {
     superseded_at: string | null;
     superseded_by_request_id: string;
     superseded_as_of: string | null;
+    /**
+     * @brief The instant the set left use, or nothing while it is in use.
+     */
+    ended_at: string | null;
+    /**
+     * @brief The account that took the set out of use, or empty while it is in use.
+     *
+     * A supersession is written by the successor's publish and not by a person, so
+     * the account is stated for a withdrawal and left empty for a supersession.
+     */
+    ended_by: string;
 }
 
 /**

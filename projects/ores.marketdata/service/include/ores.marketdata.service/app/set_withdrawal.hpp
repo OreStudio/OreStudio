@@ -22,6 +22,8 @@
 
 #include "ores.database/domain/context_fwd.hpp"
 #include "ores.marketdata.api/messaging/fx_vol_surface_operation_protocol.hpp"
+#include "ores.marketdata.service/app/publication_kind_codes.hpp"
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -38,6 +40,24 @@ namespace ores::marketdata::service::app {
  * and needs no new column.
  */
 enum class set_kind { forward, surface };
+
+/**
+ * @brief The kind a caller named, or nothing when it named no kind this apply serves.
+ *
+ * The kind travels the wire as its own word, because the screens that withdraw a
+ * set state which set they show and a caller that named another kind must be
+ * refused rather than served a set it did not ask for.
+ */
+[[nodiscard]] std::optional<set_kind> set_kind_of(std::string_view name);
+
+/**
+ * @brief The approval kind whose maker permission permits withdrawing this kind.
+ *
+ * A tenant may require a second pair of eyes for a publish and not for a
+ * withdrawal, so the act asks the permission the publish kind names: the account
+ * that may publish a set may take one out of use.
+ */
+[[nodiscard]] std::string_view publish_kind_of(set_kind kind);
 
 /// The reason a withdrawal writes, which is also how a reader knows the set ended.
 [[nodiscard]] constexpr std::string_view withdrawal_reason_of(set_kind kind) {

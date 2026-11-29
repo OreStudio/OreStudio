@@ -63,7 +63,7 @@ an API publishes no area, so it is counted under =(none)=.
 
 | Area | Owner components | Routes | Kinds |
 |------+------------------+--------+-------|
-|  | api, fixing-observations, housekeeping, iam, marketdata, refdata, scheduler, series-identity-shapes, synthetic, vault | 42 | unclassified 42 |
+|  | api, fixing-observations, housekeeping, iam, marketdata, refdata, scheduler, series-identity-shapes, synthetic, vault | 43 | unclassified 43 |
 | access | iam, server | 109 | composed view 2, resource 107 |
 | agile | agile-routes | 6 | composed view 2, resource 4 |
 | analytics | analytics, sensitivity-templates | 12 | resource 12 |
@@ -520,7 +520,7 @@ against the answer the BFF gives.
 
 * The inventory
 
-1559 routes: 349 answered by the BFF and 1210 by ores.http.
+1560 routes: 349 answered by the BFF and 1211 by ores.http.
 
 | Kind | Area | Method | Path | Server | Where | Note |
 |------+------+--------+------+--------+-------+------|
@@ -1022,6 +1022,7 @@ against the answer the BFF gives.
 | resource | tenancy | post | =/api/provision-tenant= | ores.http | projects/ores.http/iam/src/routes/iam/provisioning_routes.cpp:230 | The starting points a tenant is provisioned from and the two journeys that provision, at the address and in the shape the BFF answered, forwarded as the caller. |
 |  |  | get | =/api/publications= | ores.http | projects/ores.http/marketdata/src/routes/marketdata/publication_routes.cpp:134 |  |
 |  |  | get | =/api/publications/{id}= | ores.http | projects/ores.http/marketdata/src/routes/marketdata/publication_routes.cpp:172 |  |
+|  |  | post | =/api/published-sets/withdraw= | ores.http | projects/ores.http/marketdata/src/routes/marketdata/published_set_routes.cpp:98 |  |
 | resource | qa | get | =/api/qa/docs/:id= | bff | projects/ores.web/packages/bff/src/qa.ts:163 | One document the scenario store holds, by its identifier. |
 | resource | qa | get | =/api/qa/scenarios= | bff | projects/ores.web/packages/bff/src/qa.ts:151 | The QA scenarios the store holds, one scenario by id, and the image kept beside one of its steps. |
 | resource | qa | get | =/api/qa/scenarios/:id= | bff | projects/ores.web/packages/bff/src/qa.ts:156 | The QA scenarios the store holds, one scenario by id, and the image kept beside one of its steps. |

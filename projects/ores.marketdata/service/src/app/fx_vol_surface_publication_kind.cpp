@@ -32,6 +32,7 @@
 #include "ores.marketdata.service/app/fx_vol_surface_grid.hpp"
 #include "ores.marketdata.service/app/publication_kind.hpp"
 #include "ores.marketdata.service/app/publication_lifecycle.hpp"
+#include "ores.marketdata.service/app/set_withdrawal.hpp"
 #include "ores.marketdata.service/app/staleness_policy.hpp"
 #include "ores.platform/numeric/floating_point.hpp"
 #include "ores.platform/time/datetime.hpp"
@@ -243,8 +244,24 @@ msg::get_published_fx_vol_surface_response fx_vol_surface_published_reader::read
             throw std::invalid_argument("The published surface of " + blueprint.name + ": " +
                                         grid.error() + ".");
         out.success = true;
+        out.publish_id = boost::uuids::to_string(found->id);
         out.series_id = boost::uuids::to_string(found->output_series_id);
         out.publish_request_id = boost::uuids::to_string(found->request_id);
+        // A withdrawn set is still the set the as-of resolves: the record kept its
+        // publisher and its published instant, so the grid is answered and the
+        // state says beside it that the set left use.
+        if (found->superseded_at) {
+            out.state_code = "superseded";
+            out.ended_at = found->superseded_at;
+        } else if (found->change_reason_code ==
+                   ores::marketdata::service::app::withdrawal_reason_of(
+                       ores::marketdata::service::app::set_kind::surface)) {
+            out.state_code = "withdrawn";
+            out.ended_at = found->recorded_at;
+            out.ended_by = found->modified_by;
+        } else {
+            out.state_code = "published";
+        }
         out.as_of = found->as_of;
         out.published_at = found->published_at;
         out.published_by = found->published_by;

@@ -316,6 +316,32 @@ struct get_published_fx_vol_surface_response {
     std::string published_by;
     std::optional<std::chrono::system_clock::time_point> superseded_at;
     /**
+     * @brief The publish record the surface was read from.
+     *
+     * The record is what a screen names when it takes the set out of use, and the
+     * grid is answered from one record, so the record's own id travels with it.
+     */
+    std::string publish_id;
+    /**
+     * @brief The state the record is in: `published`, `withdrawn` or `superseded`.
+     *
+     * The state is read from the record's own facts rather than stored beside them,
+     * so the two cannot disagree. A withdrawn set is still the set the as-of
+     * resolves, which is why the grid is answered and the state says it left use.
+     */
+    std::string state_code;
+    /**
+     * @brief The instant the set left use, or nothing while it is in use.
+     */
+    std::optional<std::chrono::system_clock::time_point> ended_at;
+    /**
+     * @brief The account that took the set out of use, or empty while it is in use.
+     *
+     * A supersession is written by the successor's publish and not by a person, so
+     * the account is stated for a withdrawal and left empty for a supersession.
+     */
+    std::string ended_by;
+    /**
      * @brief The expiries the answer holds, shortest first.
      */
     std::vector<std::string> expiries;
@@ -388,6 +414,17 @@ struct published_fx_vol_surface {
     std::optional<std::chrono::system_clock::time_point> superseded_at;
     std::string superseded_by_request_id = "";
     std::optional<std::chrono::system_clock::time_point> superseded_as_of;
+    /**
+     * @brief The instant the set left use, or nothing while it is in use.
+     */
+    std::optional<std::chrono::system_clock::time_point> ended_at;
+    /**
+     * @brief The account that took the set out of use, or empty while it is in use.
+     *
+     * A supersession is written by the successor's publish and not by a person, so
+     * the account is stated for a withdrawal and left empty for a supersession.
+     */
+    std::string ended_by = "";
 
     friend bool operator==(const published_fx_vol_surface&,
                            const published_fx_vol_surface&) = default;
@@ -747,6 +784,12 @@ wire_fields(std::type_identity<get_published_fx_vol_surface_response>) {
                                       &get_published_fx_vol_surface_response::published_by},
         ::ores::utility::codec::field{"superseded_at",
                                       &get_published_fx_vol_surface_response::superseded_at},
+        ::ores::utility::codec::field{"publish_id",
+                                      &get_published_fx_vol_surface_response::publish_id},
+        ::ores::utility::codec::field{"state_code",
+                                      &get_published_fx_vol_surface_response::state_code},
+        ::ores::utility::codec::field{"ended_at", &get_published_fx_vol_surface_response::ended_at},
+        ::ores::utility::codec::field{"ended_by", &get_published_fx_vol_surface_response::ended_by},
         ::ores::utility::codec::field{"expiries", &get_published_fx_vol_surface_response::expiries},
         ::ores::utility::codec::field{"strikes", &get_published_fx_vol_surface_response::strikes},
         ::ores::utility::codec::field{"points", &get_published_fx_vol_surface_response::points},
@@ -796,6 +839,8 @@ wire_fields(std::type_identity<get_published_fx_vol_surface_response>) {
                                       &published_fx_vol_surface::superseded_by_request_id},
         ::ores::utility::codec::field{"superseded_as_of",
                                       &published_fx_vol_surface::superseded_as_of},
+        ::ores::utility::codec::field{"ended_at", &published_fx_vol_surface::ended_at},
+        ::ores::utility::codec::field{"ended_by", &published_fx_vol_surface::ended_by},
     };
 }
 

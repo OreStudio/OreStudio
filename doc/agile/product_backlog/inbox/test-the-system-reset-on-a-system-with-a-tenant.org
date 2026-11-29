@@ -1,0 +1,82 @@
+:PROPERTIES:
+:ID: 8A70C632-E05E-4A2B-8E31-883ECF317CE3
+:END:
+#+title: Test the system reset on a system that holds a tenant
+#+description: compass db reset-system had no test: it fails on the only state it is ever run in, a system holding a non-system tenant, and nothing caught it because no suite calls it.
+#+type: capture
+#+level: cross
+#+filetags: :inbox:iam:testing:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+Write a pgTAP suite for =ores_iam_reset_system_fn=, the function behind =compass
+db reset-system=, and call it from a system that holds a non-system tenant, which
+is the only state it is ever run in.
+
+* Why
+
+The function could not run at all, and nothing noticed for as long as it has
+existed. It walked a cursor over =ores_iam_tenants_tbl= and, inside that loop,
+=ores_iam_purge_tenant_fn= altered the soft-delete rule of the same table. A
+session that holds a query open on a table may not alter it, so every call ended
+with
+
+#+begin_example
+ERROR: cannot ALTER TABLE "ores_iam_tenants_tbl" because it is being used by
+active queries in this session
+#+end_example
+
+on a system with one tenant, and succeeded only on a system with none, where the
+loop body never ran. A dev convenience command that reaches production never
+being exercised means a bootstrap that aborts leaves a system nobody can reset,
+which is how it was found: three failed provisioning runs in a row, each poisoned
+by the previous one, recovered by hand SQL on the tenants, the accounts and the
+bootstrap flag.
+
+The fix collects the ids into an array before the first purge, which the function
+already declared a =v_tenant_ids= variable for. A suite in the tree would have
+failed on the first call.
+
+* What the suite must do
+
+- Run on a system that holds at least one non-system tenant, and fail if it holds
+  none, because the empty case is the one that always passed.
+- Prove the four things the function promises: every non-system tenant is gone,
+  =system.bootstrap_mode= is =true= again, the system tenant's user accounts are
+  retired while its service accounts stay, and the seeded roles, permissions and
+  reference data survive.
+
+The suite must not destroy the tenant it runs against, because the reset purges
+every non-system tenant in the database. A transaction that rolls back is the way
+to hold the whole run and undo it:
+
+#+begin_src sql
+begin;
+select ores_iam_reset_system_fn();
+select count(*) from ores_iam_tenants_tbl
+where id != ores_utility_system_tenant_id_fn();   -- 0
+select setting_value from ores_variability_get_system_settings_fn(
+    ores_utility_system_tenant_id_fn())
+where setting_name = 'system.bootstrap_mode';     -- true
+rollback;
+#+end_src
+
+That is the shape that proved the fix by hand on 29 November: zero tenants,
+bootstrap mode true, zero live admin accounts after the call, and two tenants
+restored by the rollback.
+
+* References
+
+- [[id:DA6F310E-7157-445C-BA16-B2B2E2F7F87F][Close the three surface blames the gate filed]] — the task that found this while
+  answering the surface blames; the fix landed with it.
+- =projects/ores.sql/create/iam/iam_system_reset_create.sql= — the function.
+- =projects/ores.sql/create/iam/iam_tenant_purger_create.sql= — the purge and hard
+  delete it calls, which hold the rule toggle.
+
+* See also
+
+- [[id:1A9E9944-B302-477A-A6E6-501223A6747C][Blame a break on main]] — how the break was reported.

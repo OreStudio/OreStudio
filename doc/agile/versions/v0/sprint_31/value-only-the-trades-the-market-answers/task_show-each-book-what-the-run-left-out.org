@@ -38,11 +38,11 @@ first acceptance of [[id:110CE18D-C64C-4C40-8E8E-D0664176707C][Name the trades a
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:8C516DC6-F0BC-43F6-8DF4-4CE64DFCB9BF][Value only the trades the market can answer]] |
-| Now          | Implemented, reviewed, and green on every check it classifies into. |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Raise the pull request when asked; run the click-through on a provisioned tenant. |
+| Next         | Nothing. |
 | Last touched | 2026-11-29                               |
 
 * Acceptance
@@ -223,6 +223,10 @@ on main, where the market data publications card asks
 The click-through on a provisioned tenant is the one thing not done here: it needs a
 tenant whose run left a trade out, and it is written as
 [[id:3A05C2C7-E2CE-44FB-9598-41C5B4E57E78][See what a run left out, book by book]].
+
+The branch was split before merging, because it had grown to carry a second task's
+work: the setup report's reshape travels as [[https://github.com/OreStudio/OreStudio/pull/5314][#5314]], and this task's work as
+[[https://github.com/OreStudio/OreStudio/pull/5307][#5307]].
 
 * Review
 

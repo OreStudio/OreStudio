@@ -49,41 +49,62 @@ and never reaches a party.
 - A run whose party holds no quote states the absence as a warning, which
   `publish_party_surfaces` already does for its own kind.
 
-* The source is a writer, not a publisher
+* What the architecture says, and what the data shows
 
-Reading the class settles it, and it changes the plan. The interest rate derived
-source is `derived_ir_vol_feed` (`projects/ores.synthetic/api/include/ores.synthetic.api/feeds/derived_ir_vol_feed.hpp`),
-and it is not an adapter that answers a demand per quote id the way the FX one is:
+The design question this task was about is settled by the documentation, and the
+answer is not the one the plan assumed.
 
-- its universe is the currencies the catalogue holds and the expiries they are
-  quoted on, not a set of instrument ids;
-- it derives each currency's whole surface and **keeps the day's observations in
-  the store** through an injected writer, so a currency's quotes are the points of
-  one series and a second run writes nothing;
-- the service constructs it once at startup (`application.cpp`, the `derived_ir_`
-  member) because, as the code says, "it needs no catalogue row and no feed of its
-  own".
+A feed belongs to the installation. "The subject carries no tenant and no party. A
+feed belongs to the installation, and its ticks are the same for every party that
+reaches it"
+([[id:4DB1ED0C-4BEA-4164-9129-5731AE559AE9][Delivery and entitlement of live ticks]]).
+A derived object's **subject**, by contrast, is the party's: an IR curve is "a
+bootstrap configuration of the party", an FX forward set "a currency pair of the
+party", an FX volatility surface "a surface blueprint of the party"
+([[id:B74CEF18-B533-45A1-B65E-F7DF836988D6][Publishing derived market data]]). So
+quotes are installation-level and published sets are the party's, and a party reads
+the quotes as shared reference.
 
-So the catalogue row, the route and the instrument inventory this task began with
-are not the shape this source takes, and they are reverted. The FX adapter class
-serves every derived-local feed, which is why an interest rate id is answered
-"unknown": its notation is the FX one. An experiment that made the point: with 180
-interest rate instruments and their mappings in the catalogue, the demand came back
-`accepted 0 and rejected 180 of 180`, and the feed's own answer names the reason,
-`unknown`.
+The store agrees. On a database provisioned at 22:2x on 29 November:
 
-The question this task now owes is tenancy, and it is the whole of the task. The
-interest rate source writes one series per currency, in the tenant it is given. A
-party calibrates from **its own** quotes. So either the source runs once per party,
-as the FX one does per feed of each party, or the quotes it writes are shared
-reference a party reads, which the surface calibration would have to be taught. The
-first is the FX pattern and the second is a new one; neither is settled.
+| Holder | FX volatility quote series | Points |
+|---|---|---|
+| System Party | 91 | 22,700 |
+| each of the four Acme parties | 77 | **0** |
+
+The four parties' 77 series each are their own **output** series, waiting to be
+published; the quotes are the platform's, held once, under the System Party. And
+their FX surfaces published, which means the calibration already reads another
+party's quote series through the shared reference rule.
+
+So running the interest rate source once per party — the option this task was
+weighing — is **wrong**: it would multiply one installation's quotes by the number
+of parties and contradict both pages. The single instance the service constructs is
+correct.
+
+**The real blocker is upstream of all of this.** The interest rate source states its
+own reason in its log, on that same provisioning:
+
+```
+The derived interest rate source 'derived-ir-vol': kept nothing in 20.2s, over 0
+day(s) already held, leaving out 20 (the first: AUD: the swap rate series of AUD
+hold no point that names a term); read 74 series, 0 point(s) in 20.2s
+```
+
+It reads 74 swap rate series over 20 currencies and every one of them is empty. The
+swap rates are vendor market data, and no simulated feed delivers them during the
+provisioning run, so the derivation has nothing to measure. That is the missing
+"start the feeds" step of the story this task belongs to
+([[id:AC005F38-9E58-42B8-AC14-B1ABD784B5B4][Calibrate and publish the surfaces on a schedule]]),
+and it is a precondition: a calibration step written now would read an empty series
+and withhold the surface.
 
 * Plan
 
 #+begin_quote
 The plan below is what this task began with. The section above supersedes it: the
-catalogue row and the inventory are reverted, and the tenancy question comes first.
+catalogue row, the route, the profile subscriptions and the instrument inventory are
+reverted, and the vendor feeds' start comes first.
 #+end_quote
 
 The prerequisite is the part that is easy to miss. The derived catalogue states

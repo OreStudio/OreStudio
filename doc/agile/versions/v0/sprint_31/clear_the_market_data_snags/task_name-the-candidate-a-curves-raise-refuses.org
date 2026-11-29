@@ -8,7 +8,7 @@
 #+filetags: :clear_the_market_data_snags:sprint_31:v0:
 #+owner: marco
 #+branch: feature/name-the-candidate-a-curves-raise-refuses
-#+pr:
+#+pr: 5331
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
@@ -91,7 +91,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5331][#5331]] | [marketdata] Name the candidate a raise refuses, and say what each kind answers |
 
 * Review
 

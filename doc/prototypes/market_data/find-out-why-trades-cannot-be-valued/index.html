@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype: Market data and trading health</title>
+<style>
+  /* The web app's tokens, copied from projects/ores.web/packages/web/src/styles.css. */
+  :root{
+    --bg:#f6f7f9; --raised:#ffffff; --hover:#eef0f3;
+    --line-subtle:#e6e8eb; --line:#d3d7dc; --line-strong:#9aa3ad;
+    --ink:#17191c; --muted:#4d545c; --faint:#6c757e;
+    --accent:#0b62c4; --accent-dim:#e4eefb; --accent-line:#b9d3f2;
+    --up:#1a7f37; --down:#c0392b; --warn:#8a6100;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:14px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 20px 60px}
+  h1{font-size:20px;font-weight:600;margin:0 0 4px}
+  h2{font-size:13px;font-weight:600;margin:0 0 10px}
+  p{margin:0}
+  .lead{color:var(--muted);font-size:13px;max-width:80ch}
+  .note{margin:16px 0;padding:9px 12px;border:1px solid var(--accent-line);
+        background:var(--accent-dim);border-radius:6px;font-size:12px;color:var(--muted)}
+  .card{background:var(--raised);border:1px solid var(--line-subtle);border-radius:8px;padding:18px}
+  .figs{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin:16px 0}
+  .fig .k{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--faint)}
+  .fig .v{font-size:26px;font-variant-numeric:tabular-nums}
+  .v.down{color:var(--down)} .v.up{color:var(--up)}
+  .causes{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .cause{display:flex;width:100%;gap:12px;align-items:center;justify-content:space-between;
+         flex-wrap:wrap;background:var(--raised);border:1px solid var(--line);
+         border-radius:6px;padding:9px 12px;cursor:pointer;font:inherit;color:inherit;text-align:left}
+  .cause:hover{border-color:var(--accent-line);background:var(--hover)}
+  .cause[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-dim)}
+  .tag{display:inline-block;border:1px solid var(--down);color:var(--down);
+       border-radius:999px;padding:1px 8px;font-size:11px}
+  .tag.muted{border-color:var(--line);color:var(--faint)}
+  .remedy{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--muted)}
+  .cols{display:grid;grid-template-columns:1fr 2fr;gap:18px;margin:18px 0}
+  .books{list-style:none;margin:0;padding:0}
+  .books button{display:flex;width:100%;justify-content:space-between;gap:8px;
+                background:none;border:0;border-radius:4px;padding:5px 6px;
+                font:inherit;color:inherit;cursor:pointer;text-align:left}
+  .books button:hover{background:var(--hover)}
+  .books button[aria-pressed="true"]{background:var(--accent-dim);color:var(--accent)}
+  .trades{list-style:none;margin:0;padding:0}
+  .trades>li{border-top:1px solid var(--line-subtle);padding:8px 0}
+  .trades>li:first-child{border-top:0}
+  .trade{display:flex;width:100%;gap:10px;align-items:center;justify-content:space-between;
+         flex-wrap:wrap;background:none;border:0;padding:0;font:inherit;color:inherit;
+         cursor:pointer;text-align:left}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+  .when{color:var(--faint);font-size:12px;margin-top:8px}
+  .missing{list-style:none;margin:8px 0 0;padding:0 0 0 12px;border-left:1px solid var(--line-subtle)}
+  .missing li{font-size:12px;color:var(--muted);padding:2px 0}
+  .missing .cause-code{color:var(--warn);margin-left:8px}
+  .missing .arrow{color:var(--faint);margin-left:8px}
+  .journeys{margin:20px 0 0}
+  .journeys ol{margin:6px 0 0;padding-left:20px;color:var(--muted);font-size:13px}
+  .journeys ol li{margin:2px 0}
+  .switch{display:flex;gap:8px;align-items:center;margin:14px 0 0;font-size:12px;color:var(--faint)}
+  .switch a{color:var(--accent);text-decoration:none;border:1px solid var(--accent-line);
+            border-radius:999px;padding:2px 9px}
+  .switch a[aria-current="true"]{background:var(--accent-dim);border-color:var(--accent)}
+  .empty{color:var(--faint);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Market data and trading</h1>
+  <p class="lead">What this deployment holds, what it cannot value, and what each break needs.
+    Prototype: fixtures from the 2026-11-29 Acme provisioning; nothing read from a bus.</p>
+
+  <div class="note">Prototype for deciding the screen's shape. It is plain HTML and reads mock
+    data only. The query string is the state, so every screen below has an address.</div>
+
+  <div class="figs card">
+    <div class="fig"><div class="k">As of</div><div class="v" id="asof">—</div></div>
+    <div class="fig"><div class="k">Trades booked</div><div class="v" id="booked">—</div></div>
+    <div class="fig"><div class="k">Can be valued</div><div class="v up" id="valued">—</div></div>
+    <div class="fig"><div class="k">Cannot be valued</div><div class="v down" id="cannot">—</div></div>
+  </div>
+
+  <h2>Where the breaks are</h2>
+  <ul class="causes" id="causes"></ul>
+
+  <div class="cols" id="drill" hidden>
+    <div class="card">
+      <h2>Books affected</h2>
+      <ul class="books" id="books"></ul>
+    </div>
+    <div class="card">
+      <h2 id="tradesTitle">Trades that cannot be valued</h2>
+      <ul class="trades" id="trades"></ul>
+    </div>
+  </div>
+
+  <div class="card journeys">
+    <h2>The journeys this screen carries</h2>
+    <ol>
+      <li>After a provisioning: read the four figures, open a cause, see the trades and the remedy.</li>
+      <li>Fix one thing, ask again: the cause shrinks and the trades it frees leave the list.</li>
+      <li>A trader asks about one trade, at that trade's as-of, from the trade's page (variant c).</li>
+      <li>Ops watches the count over days: a cause that grows is the signal.</li>
+    </ol>
+    <div class="switch">
+      <span>Variant:</span>
+      <a href="?variant=a" data-variant="a">a · cause-first</a>
+      <a href="?variant=b" data-variant="b">b · trade-first</a>
+      <a href="?variant=c" data-variant="c">c · one trade</a>
+    </div>
+  </div>
+</div>
+
+<script>
+/* The population as the provisioning left it, and the breaks it recorded. These
+   are the numbers the investigation found, not invented ones. */
+const POPULATION = { asOf:'2026-11-29', booked:1247, valued:1190, cannot:57 };
+
+const GROUPS = [
+  { key:'curve', cause:'A curve the party does not hold', trades:41,
+    remedy:'build_curve', where:'the party holds no surface blueprint',
+    examples:[
+      { trade:'POP4H2K7', party:'ACCOUK', book:'GBP Vanilla Swaps', missing:[
+        { element:'oresmd://ir/GBP?type=curve&curve_id=GBP-LIBOR-6M&kind=swaption', cause:'no_series' },
+        { element:'oresmd://ir/GBP?type=curve&curve_id=GBP-LIBOR-3M&kind=capfloor', cause:'no_series' } ] },
+      { trade:'POP8J3M1', party:'ACCOUS', book:'USD Vanilla Swaps', missing:[
+        { element:'oresmd://ir/USD?type=curve&curve_id=USD-LIBOR-1M&kind=swaption', cause:'no_series' } ] } ] },
+  { key:'point', cause:'An overnight curve with no point at the as-of', trades:10,
+    remedy:'extend_series', where:'the series exists, the point does not',
+    examples:[
+      { trade:'POP1Z9Q4', party:'ACCOHK', book:'HKD Vanilla Swaps', missing:[
+        { element:'oresmd://ir/HKD?type=series&instrument=zero&quote=rate&curve_id=HKD1D',
+          cause:'no_point' } ] } ] },
+  { key:'bond', cause:'A bond fixing with no series', trades:6,
+    remedy:'fix_reference_data', where:'three securities have no fixing item',
+    examples:[
+      { trade:'POP7T2B6', party:'ACCOUS', book:'Liquidity Buffer Bonds', missing:[
+        { element:'oresmd://security/POP1ZIJUHJ9T8?type=fixing&index=bond', cause:'no_series' } ] } ] }
+];
+
+const BOOKS = [
+  { book:'GBP Vanilla Swaps', trades:24 },
+  { book:'USD Vanilla Swaps', trades:17 },
+  { book:'HKD Vanilla Swaps', trades:10 },
+  { book:'Liquidity Buffer Bonds', trades:6 }
+];
+
+const params = new URLSearchParams(location.search);
+const state = {
+  variant: params.get('variant') || 'a',
+  cause: params.get('cause'),
+  book: params.get('book'),
+  trade: params.get('trade')
+};
+
+/** Navigates by rewriting the query string, so every view has an address. */
+function go(patch) {
+  const next = new URLSearchParams(location.search);
+  for (const [key, value] of Object.entries(patch)) {
+    if (value === null || value === undefined) next.delete(key); else next.set(key, value);
+  }
+  if (!next.get('variant')) next.set('variant', state.variant);
+  location.search = next.toString();
+}
+
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [name, value] of Object.entries(attrs)) {
+    if (name === 'onClick') node.addEventListener('click', value);
+    else if (name === 'pressed') node.setAttribute('aria-pressed', String(value));
+    else if (name === 'cls') node.className = value;
+    else node.setAttribute(name, value);
+  }
+  for (const child of children) {
+    node.append(child instanceof Node ? child : document.createTextNode(String(child)));
+  }
+  return node;
+}
+
+function figures() {
+  document.getElementById('asof').textContent = POPULATION.asOf;
+  document.getElementById('booked').textContent = POPULATION.booked.toLocaleString('en');
+  document.getElementById('valued').textContent = POPULATION.valued.toLocaleString('en');
+  document.getElementById('cannot').textContent = String(POPULATION.cannot);
+}
+
+function causeList() {
+  const list = document.getElementById('causes');
+  list.replaceChildren(...GROUPS.map((group) =>
+    el('li', {},
+      el('button', {
+        cls: 'cause',
+        type: 'button',
+        pressed: state.cause === group.key,
+        onClick: () => go({ cause: state.cause === group.key ? null : group.key,
+                            book: null, trade: null })
+      },
+        el('span', {}, el('span', { cls: 'tag' }, `${group.trades} trades`), ' ', group.cause),
+        el('span', { cls: 'remedy' }, `${group.remedy} — ${group.where}`)
+      ))));
+}
+
+function drill() {
+  const group = GROUPS.find((one) => one.key === state.cause);
+  const panel = document.getElementById('drill');
+  panel.hidden = group === undefined;
+  if (group === undefined) return;
+
+  const books = document.getElementById('books');
+  books.replaceChildren(...BOOKS.filter((one) => state.variant !== 'a' ||
+      group.examples.some((example) => example.book === one.book))
+    .map((one) => el('li', {},
+      el('button', {
+        type: 'button',
+        pressed: state.book === one.book,
+        onClick: () => go({ book: state.book === one.book ? null : one.book, trade: null })
+      }, el('span', {}, one.book), el('span', { cls: 'mono' }, String(one.trades))))));
+
+  document.getElementById('tradesTitle').textContent =
+    state.variant === 'b' ? 'Every break this book has' : 'Trades that cannot be valued';
+
+  const rows = group.examples.filter((one) => state.book === undefined || one.book === state.book);
+  const trades = document.getElementById('trades');
+  if (rows.length === 0) {
+    trades.replaceChildren(el('li', { cls: 'empty' }, 'No trade of that book is in this cause.'));
+    return;
+  }
+  trades.replaceChildren(...rows.map((one) => el('li', {},
+    el('button', {
+      cls: 'trade', type: 'button',
+      onClick: () => go({ trade: state.trade === one.trade ? null : one.trade })
+    },
+      el('span', {}, el('span', { cls: 'mono' }, one.trade), ' ', one.book, ' ',
+        el('span', { cls: 'tag muted' }, one.party)),
+      el('span', { cls: 'when' }, `${one.missing.length} element(s) missing`)),
+    state.trade === one.trade ? el('ul', { cls: 'missing' },
+      ...one.missing.map((missing) => el('li', {},
+        el('span', { cls: 'mono' }, missing.element),
+        el('span', { cls: 'cause-code' }, missing.cause),
+        el('span', { cls: 'arrow' }, `→ ${group.remedy}`)))) : ''
+  )));
+}
+
+function variantSwitch() {
+  for (const link of document.querySelectorAll('[data-variant]')) {
+    link.setAttribute('aria-current', String(link.dataset.variant === state.variant));
+  }
+  /* Variant c folds the whole answer into one trade, so it opens one of each. */
+  if (state.variant === 'c') {
+    document.querySelector('.cols').hidden = false;
+  }
+}
+
+figures();
+causeList();
+if (state.variant === 'b' && state.cause === null) state.cause = 'curve';
+drill();
+variantSwitch();
+</script>
+</body>
+</html>

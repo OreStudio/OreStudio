@@ -342,8 +342,21 @@ http_response external_sign_in_routes::callback(const http_request& req) {
                            "provider-unreachable",
                            "The provider's key could not be read.");
 
-    const auto claims =
-        oidc::validate(*id_token, *key, found->issuer, found->client_id, flow->nonce);
+    auto claims = oidc::validate(*id_token, *key, found->issuer, found->client_id, flow->nonce);
+    if (!claims) {
+        /*
+         * A provider may rotate the key behind a kid it keeps, so the set is
+         * read again once before the token is refused. A key that is merely
+         * unknown reads the same way, and costs one fetch either way.
+         */
+        ORES_LOG_SEV(lg(), ores::logging::info)
+            << "The provider's token did not verify against the key held; reading its key set "
+               "again once";
+        const auto refreshed = key_of(metadata->jwks_uri, *kid, true);
+        if (refreshed)
+            claims =
+                oidc::validate(*id_token, *refreshed, found->issuer, found->client_id, flow->nonce);
+    }
     if (!claims)
         return rr::refused(http_status::unauthorized, "token-refused", claims.error());
     if (!claims->email_verified)
@@ -416,10 +429,10 @@ external_sign_in_routes::metadata_of(const std::string& issuer) {
     return *parsed;
 }
 
-std::optional<std::string> external_sign_in_routes::key_of(const std::string& jwks_uri,
-                                                           const std::string& kid) {
+std::optional<std::string>
+external_sign_in_routes::key_of(const std::string& jwks_uri, const std::string& kid, bool refresh) {
     const auto cache_key = jwks_uri + "#" + kid;
-    {
+    if (!refresh) {
         std::lock_guard lock(cache_mutex_);
         if (const auto it = keys_.find(cache_key); it != keys_.end())
             return it->second;

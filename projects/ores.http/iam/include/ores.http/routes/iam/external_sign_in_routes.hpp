@@ -102,8 +102,15 @@ private:
     /// The provider's discovery document, read once and kept.
     std::optional<oidc::provider_metadata> metadata_of(const std::string& issuer);
 
-    /// The key @p kid names, read once from the provider's key set and kept.
-    std::optional<std::string> key_of(const std::string& jwks_uri, const std::string& kid);
+    /**
+     * @brief The key @p kid names, read from the provider's key set and kept.
+     *
+     * @param refresh Read the set again even when a key of that name is held,
+     * which is what a provider that rotated the key behind the same kid leaves
+     * a caller to do: the material changed and the name did not.
+     */
+    std::optional<std::string>
+    key_of(const std::string& jwks_uri, const std::string& kid, bool refresh = false);
 
     ores::nats::service::nats_client& session_;
     std::shared_ptr<http::domain::session_store> sessions_;

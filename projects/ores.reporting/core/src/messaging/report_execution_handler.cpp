@@ -44,6 +44,8 @@
 #include "ores.reporting.core/service/execution_storage_plan.hpp"
 #include "ores.reporting.core/service/market_readiness.hpp"
 #include "ores.reporting.core/service/market_readiness_recorder.hpp"
+#include "ores.reporting.core/service/market_readiness_read_service.hpp"
+#include "ores.reporting.core/service/nats_call.hpp"
 #include "ores.reporting.core/service/report_error_recorder.hpp"
 #include "ores.reporting.core/service/report_instance_service.hpp"
 #include "ores.reporting.core/service/run_document_generator.hpp"
@@ -68,6 +70,8 @@
 
 namespace ores::reporting::messaging {
 
+using ores::reporting::service::nats_call;
+
 using namespace ores::logging;
 using namespace ores::service::messaging;
 
@@ -76,57 +80,6 @@ namespace {
 // The rows of a run are written this many at a time: a block is one insert
 // statement, and the most rows a reader holds at once.
 constexpr std::size_t load_block_size = 10000;
-
-inline auto& nats_call_lg() {
-    static auto instance =
-        ores::logging::make_logger("ores.reporting.messaging.report_execution_handler.nats_call");
-    return instance;
-}
-
-/**
- * @brief Calls a service and states how long the call took.
- *
- * A call that fails says how long it waited, so a timeout reads as a duration and
- * not as a bare refusal. A call that takes more than five seconds is logged as a
- * warning, before it is slow enough to fail.
- */
-template <typename Req>
-std::optional<typename Req::response_type>
-nats_call(ores::nats::service::nats_client& nats, const Req& request, std::string& out_error) {
-    using Resp = typename Req::response_type;
-    using namespace ores::logging;
-    const auto began = std::chrono::steady_clock::now();
-    const auto elapsed_ms = [&] {
-        return std::chrono::duration_cast<std::chrono::milliseconds>(
-                   std::chrono::steady_clock::now() - began)
-            .count();
-    };
-    try {
-        const auto& codec = ores::nats::default_wire_codec();
-        const auto msg = nats.authenticated_request(Req::nats_subject, codec.encode(request));
-        const auto took = elapsed_ms();
-        ORES_LOG_SEV(nats_call_lg(), took > 5000 ? warn : debug)
-            << Req::nats_subject << " answered in " << took << " ms";
-
-        const auto err_it = msg.headers.find("X-Error");
-        if (err_it != msg.headers.end()) {
-            out_error = std::format("Service error on {}: {}", Req::nats_subject, err_it->second);
-            return std::nullopt;
-        }
-        auto result = codec.decode<Resp>(msg.data);
-        if (!result) {
-            out_error = std::format(
-                "Failed to parse response from {}: {}", Req::nats_subject, result.error().what());
-            return std::nullopt;
-        }
-        return *result;
-    } catch (const std::exception& e) {
-        out_error = std::format(
-            "Exception calling {} after {} ms: {}", Req::nats_subject, elapsed_ms(), e.what());
-        ORES_LOG_SEV(nats_call_lg(), error) << out_error;
-        return std::nullopt;
-    }
-}
 
 /**
  * @brief Drops a run's cached run tokens when its step ends.
@@ -337,96 +290,24 @@ void report_execution_handler::resolve_market_readiness(ores::nats::delivery del
             return;
         }
 
-        // One exchange and one repeat covers a token that expired between the grant and
-        // the call, which is the only failure a repeat can repair.
-        const auto call = [&](const auto& request) {
-            using request_type = std::decay_t<decltype(request)>;
-            std::string call_err;
-            auto response = nats_call(*owner, request, call_err);
-            if (!response && call_err.contains("token_expired")) {
-                call_err.clear();
+        // What each trade needs and what the market answers are the three reads
+        // the readiness service performs; this step adds the decision, because
+        // the decision is what the run records. One code path, so the answer a
+        // person checks is the answer the run acts on.
+        service::market_readiness_read_service read(
+            *owner, [&]() -> std::optional<ores::nats::service::nats_client> {
+                std::string renew_error;
                 auto renewed =
-                    run_token_client(req.tenant_id, req.report_instance_id, true, call_err);
-                if (renewed) {
-                    owner = std::move(renewed);
-                    response = nats_call(*owner, request, call_err);
-                }
-            }
-            if (!response)
-                err = call_err;
-            return std::optional<typename request_type::response_type>(std::move(response));
-        };
-
-        // One sentence for the three refusals the bus can state, so no two of them read apart.
-        const auto refusal = [&err](std::string_view what, const auto& response) {
-            return std::string(what) + " failed: " +
-                   (err.empty() ? (response ? response->message : "(no response)") : err);
-        };
-
-        // Which trades the scope holds, and what each of them needs. Trading owns both:
-        // the run does not read the trades' contents to ask what they name.
-        ores::trading::messaging::list_book_trade_ids_request ids_req;
-        ids_req.book_ids = book_ids;
-        const auto ids_resp = call(ids_req);
-        if (!ids_resp || !ids_resp->success) {
-            fail(refusal("list_book_trade_ids", ids_resp));
-            return;
-        }
-        // The answer is per book, because the run places every trade it decides
-        // about in the book that holds it. What it asks the market is the whole
-        // set, asked once.
-        std::vector<service::booked_trade> booked_trades;
-        std::vector<std::string> trade_ids;
-        for (const auto& book : ids_resp->books) {
-            for (const auto& trade_id : book.trade_ids) {
-                booked_trades.push_back(
-                    service::booked_trade{.book_id = book.book_id, .trade_id = trade_id});
-                trade_ids.push_back(trade_id);
-            }
-        }
-        if (trade_ids.empty()) {
+                    run_token_client(req.tenant_id, req.report_instance_id, true, renew_error);
+                if (!renewed)
+                    ORES_LOG_SEV(lg(), warn) << "Could not renew the run token: " << renew_error;
+                return renewed;
+            });
+        const auto readiness = read.read(book_ids, as_of_date);
+        if (readiness.booked == 0) {
             fail("The run's scope holds no trade: the books in scope hold none.");
             return;
         }
-
-        ores::trading::messaging::resolve_market_data_requirements_request res_req;
-        res_req.trade_ids = trade_ids;
-        res_req.as_of = as_of_date;
-        const auto res_resp = call(res_req);
-        if (!res_resp || !res_resp->success) {
-            fail(refusal("resolve_market_data_requirements", res_resp));
-            return;
-        }
-
-        std::vector<service::trade_requirement> requirements;
-        requirements.reserve(res_resp->trade_requirements.size());
-        std::set<std::string> addresses;
-        for (const auto& one : res_resp->trade_requirements) {
-            for (const auto& uri : one.oresmd_uris)
-                addresses.insert(uri);
-            requirements.push_back(service::trade_requirement{.trade_id = one.trade_id,
-                                                              .oresmd_uris = one.oresmd_uris});
-        }
-
-        // The market answers the addresses, once for the whole set.
-        ores::marketdata::messaging::get_requirement_coverage_request cov_req;
-        cov_req.as_of = as_of_date;
-        cov_req.requirements.assign(addresses.begin(), addresses.end());
-        const auto cov_resp = call(cov_req);
-        if (!cov_resp || !cov_resp->success) {
-            fail(refusal("get_requirement_coverage", cov_resp));
-            return;
-        }
-
-        std::vector<service::address_readiness> answers;
-        answers.reserve(cov_resp->answers.size());
-        for (const auto& one : cov_resp->answers)
-            answers.push_back(service::address_readiness{.oresmd_uri = one.oresmd_uri,
-                                                         .series_id = one.series_id,
-                                                         .gap_cause = one.gap_cause});
-
-        const auto readiness =
-            service::decide_market_readiness(booked_trades, requirements, answers);
 
         service::market_readiness_recorder recorder(tenant_ctx);
         const auto not_recorded = recorder.record(

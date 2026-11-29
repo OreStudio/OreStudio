@@ -974,6 +974,101 @@ struct take_cut_response {
     friend bool operator==(const take_cut_response&, const take_cut_response&) = default;
 };
 
+struct market_readiness_gap {
+    std::string oresmd_uri;
+    std::string gap_cause;
+    std::string remedy_code;
+
+    friend bool operator==(const market_readiness_gap&, const market_readiness_gap&) = default;
+};
+
+struct market_readiness_trade {
+    std::string book_id;
+    std::string trade_id;
+    bool complete = false;
+    std::vector<market_readiness_gap> gaps;
+
+    friend bool operator==(const market_readiness_trade&, const market_readiness_trade&) = default;
+};
+
+struct market_readiness_book {
+    std::string book_id;
+    std::int64_t booked = 0;
+    std::int64_t complete = 0;
+    std::int64_t excluded = 0;
+
+    friend bool operator==(const market_readiness_book&, const market_readiness_book&) = default;
+};
+
+struct market_readiness_break {
+    std::string gap_cause;
+    std::string remedy_code;
+    std::int64_t addresses = 0;
+    std::int64_t trades = 0;
+    std::int64_t books = 0;
+    std::int64_t trades_freed = 0;
+
+    friend bool operator==(const market_readiness_break&, const market_readiness_break&) = default;
+};
+
+/**
+ * @brief Asks what the market answers of a book set at a date.
+ *
+ * This is the question a run answers about itself before it decides, asked by a
+ * person instead: the same requirements, the same coverage and the same decision,
+ * with no run, no export and no record. A caller asks it again once data is
+ * published, so an answer is never stale, and asks it of a book set rather than a
+ * report so it can be asked before any report exists.
+ */
+struct get_market_readiness_request {
+    using response_type = struct get_market_readiness_response;
+    static constexpr std::string_view nats_subject = "reporting.v1.ops.get_market_readiness";
+    /**
+     * @brief Whether the caller must have established a session first.
+     *
+     * An operation that produces the session cannot present one, so a client
+     * reads this rather than assuming every call carries a token.
+     */
+    static constexpr bool requires_session = true;
+    /**
+     * @brief The books whose trades are judged.
+     *
+     * A read names them. Which books a party holds is a reference data question,
+     * and a read that answered a population the caller did not name would state
+     * counts about trades nobody asked about.
+     */
+    std::vector<std::string> book_ids;
+    /**
+     * @brief The date the points are read at, as an ISO 8601 date, or nothing
+     * for today.
+     *
+     * A bare date is read at the close of its day, as a run's own as-of is.
+     */
+    std::optional<std::string> as_of;
+
+    friend bool operator==(const get_market_readiness_request&,
+                           const get_market_readiness_request&) = default;
+};
+
+struct get_market_readiness_response {
+    ores::utility::domain::result result;
+    /**
+     * @brief How many trades the scope holds. With @c complete and @c excluded it
+     * is a partition of the population, so the three never disagree.
+     */
+    std::int64_t booked = 0;
+    /** @brief How many of them the market answers in full, which a run would value. */
+    std::int64_t complete = 0;
+    /** @brief How many it does not, which is @c booked less @c complete. */
+    std::int64_t excluded = 0;
+    std::vector<market_readiness_break> breaks;
+    std::vector<market_readiness_book> books;
+    std::vector<market_readiness_trade> trades;
+
+    friend bool operator==(const get_market_readiness_response&,
+                           const get_market_readiness_response&) = default;
+};
+
 /**
  * @brief The members of trigger_report_instance_request, named as the wire names them and in the
  * order the type declares them.
@@ -1976,6 +2071,110 @@ wire_fields(std::type_identity<list_cut_authorisation_subjects_response>) {
     };
 }
 
+/**
+ * @brief The members of market_readiness_gap, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<market_readiness_gap>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"oresmd_uri", &market_readiness_gap::oresmd_uri},
+        ::ores::utility::codec::field{"gap_cause", &market_readiness_gap::gap_cause},
+        ::ores::utility::codec::field{"remedy_code", &market_readiness_gap::remedy_code},
+    };
+}
+
+/**
+ * @brief The members of market_readiness_trade, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<market_readiness_trade>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"book_id", &market_readiness_trade::book_id},
+        ::ores::utility::codec::field{"trade_id", &market_readiness_trade::trade_id},
+        ::ores::utility::codec::field{"complete", &market_readiness_trade::complete},
+        ::ores::utility::codec::field{"gaps", &market_readiness_trade::gaps},
+    };
+}
+
+/**
+ * @brief The members of market_readiness_book, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<market_readiness_book>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"book_id", &market_readiness_book::book_id},
+        ::ores::utility::codec::field{"booked", &market_readiness_book::booked},
+        ::ores::utility::codec::field{"complete", &market_readiness_book::complete},
+        ::ores::utility::codec::field{"excluded", &market_readiness_book::excluded},
+    };
+}
+
+/**
+ * @brief The members of market_readiness_break, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<market_readiness_break>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"gap_cause", &market_readiness_break::gap_cause},
+        ::ores::utility::codec::field{"remedy_code", &market_readiness_break::remedy_code},
+        ::ores::utility::codec::field{"addresses", &market_readiness_break::addresses},
+        ::ores::utility::codec::field{"trades", &market_readiness_break::trades},
+        ::ores::utility::codec::field{"books", &market_readiness_break::books},
+        ::ores::utility::codec::field{"trades_freed", &market_readiness_break::trades_freed},
+    };
+}
+
+/**
+ * @brief The members of get_market_readiness_request, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<get_market_readiness_request>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"book_ids", &get_market_readiness_request::book_ids},
+        ::ores::utility::codec::field{"as_of", &get_market_readiness_request::as_of},
+    };
+}
+
+/**
+ * @brief The members of get_market_readiness_response, named as the wire names them and in the
+ * order the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<get_market_readiness_response>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"result", &get_market_readiness_response::result},
+        ::ores::utility::codec::field{"booked", &get_market_readiness_response::booked},
+        ::ores::utility::codec::field{"complete", &get_market_readiness_response::complete},
+        ::ores::utility::codec::field{"excluded", &get_market_readiness_response::excluded},
+        ::ores::utility::codec::field{"breaks", &get_market_readiness_response::breaks},
+        ::ores::utility::codec::field{"books", &get_market_readiness_response::books},
+        ::ores::utility::codec::field{"trades", &get_market_readiness_response::trades},
+    };
+}
+
 }
 namespace ores::utility::codec {
 
@@ -2583,6 +2782,74 @@ struct ORES_REPORTING_API_EXPORT wire_traits<ores::reporting::messaging::take_cu
     static ores::reporting::messaging::take_cut_response read_json(std::string_view text);
     static std::string write_msgpack(const ores::reporting::messaging::take_cut_response& v);
     static ores::reporting::messaging::take_cut_response
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_REPORTING_API_EXPORT wire_traits<ores::reporting::messaging::market_readiness_gap> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::reporting::messaging::market_readiness_gap& v);
+    static ores::reporting::messaging::market_readiness_gap read_json(std::string_view text);
+    static std::string write_msgpack(const ores::reporting::messaging::market_readiness_gap& v);
+    static ores::reporting::messaging::market_readiness_gap
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_REPORTING_API_EXPORT wire_traits<ores::reporting::messaging::market_readiness_trade> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::reporting::messaging::market_readiness_trade& v);
+    static ores::reporting::messaging::market_readiness_trade read_json(std::string_view text);
+    static std::string write_msgpack(const ores::reporting::messaging::market_readiness_trade& v);
+    static ores::reporting::messaging::market_readiness_trade
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_REPORTING_API_EXPORT wire_traits<ores::reporting::messaging::market_readiness_book> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::reporting::messaging::market_readiness_book& v);
+    static ores::reporting::messaging::market_readiness_book read_json(std::string_view text);
+    static std::string write_msgpack(const ores::reporting::messaging::market_readiness_book& v);
+    static ores::reporting::messaging::market_readiness_book
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_REPORTING_API_EXPORT wire_traits<ores::reporting::messaging::market_readiness_break> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::reporting::messaging::market_readiness_break& v);
+    static ores::reporting::messaging::market_readiness_break read_json(std::string_view text);
+    static std::string write_msgpack(const ores::reporting::messaging::market_readiness_break& v);
+    static ores::reporting::messaging::market_readiness_break
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_REPORTING_API_EXPORT
+    wire_traits<ores::reporting::messaging::get_market_readiness_request> {
+    static constexpr bool is_generated = true;
+
+    static std::string
+    write_json(const ores::reporting::messaging::get_market_readiness_request& v);
+    static ores::reporting::messaging::get_market_readiness_request
+    read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::reporting::messaging::get_market_readiness_request& v);
+    static ores::reporting::messaging::get_market_readiness_request
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_REPORTING_API_EXPORT
+    wire_traits<ores::reporting::messaging::get_market_readiness_response> {
+    static constexpr bool is_generated = true;
+
+    static std::string
+    write_json(const ores::reporting::messaging::get_market_readiness_response& v);
+    static ores::reporting::messaging::get_market_readiness_response
+    read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::reporting::messaging::get_market_readiness_response& v);
+    static ores::reporting::messaging::get_market_readiness_response
     read_msgpack(std::span<const std::byte> data);
 };
 }

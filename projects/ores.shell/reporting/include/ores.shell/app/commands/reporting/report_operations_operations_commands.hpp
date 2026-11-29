@@ -238,6 +238,13 @@ public:
     static void process_list_cut_authorisation_subjects(std::ostream& out,
                                                         ores::nats::service::nats_client& session,
                                                         const std::vector<std::string>& args);
+
+    /**
+     * @brief get-market-readiness <book_ids> <as_of>
+     */
+    static void process_get_market_readiness(std::ostream& out,
+                                             ores::nats::service::nats_client& session,
+                                             const std::vector<std::string>& args);
 };
 
 }

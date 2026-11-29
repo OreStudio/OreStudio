@@ -43,6 +43,8 @@ struct address_readiness final {
     std::optional<std::string> series_id;
     /// Why the market does not answer it, empty when it does.
     std::string gap_cause;
+    /// What would settle the gap, as the market data component decided it.
+    std::string remedy_code;
 };
 
 /**
@@ -135,6 +137,88 @@ struct market_readiness final {
 decide_market_readiness(const std::vector<booked_trade>& trades,
                         const std::vector<trade_requirement>& requirements,
                         const std::vector<address_readiness>& answers);
+
+/**
+ * @brief One unanswered address of one trade, with what would settle it.
+ */
+struct trade_gap_answer final {
+    std::string oresmd_uri;
+    std::string gap_cause;
+    std::string remedy_code;
+};
+
+/**
+ * @brief One trade the scope holds, as a reader asking about it sees it.
+ */
+struct trade_readiness_answer final {
+    std::string book_id;
+    std::string trade_id;
+    bool complete = false;
+    /// Every address that stopped it, ascending by address; empty when complete.
+    std::vector<trade_gap_answer> gaps;
+};
+
+/**
+ * @brief What one cause of gap costs, and what settling it would buy.
+ *
+ * The addresses are the distinct elements a person would have to produce, the
+ * trades and books are who they hold up, and the trades freed are the excluded
+ * trades that this cause alone stops: settling it would let them be valued,
+ * while a trade stopped by two causes is freed by neither alone.
+ */
+struct readiness_break final {
+    std::string gap_cause;
+    std::string remedy_code;
+    std::size_t addresses = 0;
+    std::size_t trades = 0;
+    std::size_t books = 0;
+    std::size_t trades_freed = 0;
+};
+
+/**
+ * @brief One book's part of a readiness.
+ */
+struct book_readiness final {
+    std::string book_id;
+    std::size_t booked = 0;
+    std::size_t complete = 0;
+    std::size_t excluded = 0;
+};
+
+/**
+ * @brief A readiness stated as the breaks that caused it.
+ *
+ * This is what a person is shown: the population's three counts, the causes with
+ * the remedy and the trade and book counts each one carries, the books, and every
+ * trade with the addresses that stopped it. All of it is derived here, from the
+ * same decision the run records, so a screen draws these numbers and derives
+ * none.
+ */
+struct readiness_summary final {
+    std::size_t booked = 0;
+    std::size_t complete = 0;
+    std::size_t excluded = 0;
+    /// The causes, ascending by cause text and then by remedy, so two reads of
+    /// one population read alike.
+    std::vector<readiness_break> breaks;
+    /// The books of the scope, ascending by book id.
+    std::vector<book_readiness> books;
+    /// Every trade the scope holds, in the order the trades were named.
+    std::vector<trade_readiness_answer> trades;
+};
+
+/**
+ * @brief States a decided readiness as the breaks that caused it.
+ *
+ * The counts are the readiness's own, so a summary can never disagree with the
+ * record it stands beside. A trade that names no unanswered address appears in
+ * its book's complete count and in no break.
+ *
+ * @param readiness A readiness that has already been decided from its trades,
+ *                  requirements and answers.
+ */
+[[nodiscard]] ORES_REPORTING_CORE_EXPORT readiness_summary
+summarise_market_readiness(const market_readiness& readiness);
 
 }
 

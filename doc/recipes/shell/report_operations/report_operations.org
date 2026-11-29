@@ -495,3 +495,24 @@ It is addressed at =reporting.v1.ops.list_cut_authorisation_subjects=.
 report_operations list-cut-authorisation-subjects __none__
 #+end_src
 
+** =get-market-readiness=
+:PROPERTIES:
+:ID: A1084B79-B9B9-511E-89E8-34B498DCF227
+:END:
+
+Sends =get_market_readiness_request= and prints =get_market_readiness_response=, so the shape is the protocol's and the meaning is the service's. It reads =book_ids=, =as_of=, in that order. The caller must have established a session first.
+
+
+The command is shaped like this:
+
+#+begin_example
+report_operations get-market-readiness <book_ids> <as_of>
+#+end_example
+
+It is addressed at =reporting.v1.ops.get_market_readiness=.
+
+#+name: report_operations-get-market-readiness
+#+begin_src ores-shell :tangle report_operations-get-market-readiness.ores :exports none
+report_operations get-market-readiness __none__ -
+#+end_src
+

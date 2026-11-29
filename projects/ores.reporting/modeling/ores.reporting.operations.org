@@ -2452,6 +2452,260 @@ The engine version the body was assembled for, or empty.
 The code revision the body records, or empty where nothing records the service
 build.
 
+** market_readiness_gap
+
+One oresmd address that stopped a trade, with why the market did not answer it
+and what would settle it.
+
+*** oresmd_uri
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The address the trade named.
+
+*** gap_cause
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+Why the market did not answer it, in the market data component's vocabulary.
+
+*** remedy_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+What would settle it, as the market data component decided it. A remedy names an
+action and, with the address, the place that action is done.
+
+** market_readiness_trade
+
+One trade the scope holds, and every address that stopped it.
+
+*** book_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** trade_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** complete
+:PROPERTIES:
+:cpp_type: bool
+:default: false
+:END:
+
+Whether the market answered every address the trade named, which is what makes
+it a trade a run would value.
+
+*** gaps
+:PROPERTIES:
+:cpp_type: std::vector<market_readiness_gap>
+:END:
+
+The addresses that stopped it, in ascending address order, and no entry when the
+market answered all of them.
+
+** market_readiness_book
+
+One book of the scope, with what the market would let it value.
+
+*** book_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** booked
+:PROPERTIES:
+:cpp_type: std::int64_t
+:default: 0
+:END:
+
+How many trades the scope holds in this book.
+
+*** complete
+:PROPERTIES:
+:cpp_type: std::int64_t
+:default: 0
+:END:
+
+How many of them the market answers in full.
+
+*** excluded
+:PROPERTIES:
+:cpp_type: std::int64_t
+:default: 0
+:END:
+
+How many it does not, which is @c booked less @c complete.
+
+** market_readiness_break
+
+One cause of gap, stated as a purchase: what it costs, who it holds up, and what
+settling it would buy.
+
+*** gap_cause
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** remedy_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** addresses
+:PROPERTIES:
+:cpp_type: std::int64_t
+:default: 0
+:END:
+
+The distinct addresses this cause holds back, which are the elements a person
+would have to produce.
+
+*** trades
+:PROPERTIES:
+:cpp_type: std::int64_t
+:default: 0
+:END:
+
+The distinct trades that name at least one of those addresses.
+
+*** books
+:PROPERTIES:
+:cpp_type: std::int64_t
+:default: 0
+:END:
+
+The distinct books those trades are held in.
+
+*** trades_freed
+:PROPERTIES:
+:cpp_type: std::int64_t
+:default: 0
+:END:
+
+The excluded trades this cause alone stops. Settling it would let them be valued;
+a trade two causes stop is freed by neither of them alone, so it counts under no
+break.
+
+** get_market_readiness_request
+:PROPERTIES:
+:subject:  reporting.v1.ops.get_market_readiness
+:response: get_market_readiness_response
+:END:
+
+Asks, for a set of books and a date, which of their trades the market can answer
+and why the rest cannot, without running a report.
+
+#+begin_src cpp :name comment
+/**
+ * @brief Asks what the market answers of a book set at a date.
+ *
+ * This is the question a run answers about itself before it decides, asked by a
+ * person instead: the same requirements, the same coverage and the same decision,
+ * with no run, no export and no record. A caller asks it again once data is
+ * published, so an answer is never stale, and asks it of a book set rather than a
+ * report so it can be asked before any report exists.
+ */
+#+end_src
+
+*** book_ids
+:PROPERTIES:
+:cpp_type: std::vector<std::string>
+:END:
+
+#+begin_src cpp :name comment
+    /**
+     * @brief The books whose trades are judged.
+     *
+     * A read names them. Which books a party holds is a reference data question,
+     * and a read that answered a population the caller did not name would state
+     * counts about trades nobody asked about.
+     */
+#+end_src
+
+*** as_of
+:PROPERTIES:
+:cpp_type: std::optional<std::string>
+:END:
+
+#+begin_src cpp :name comment
+    /**
+     * @brief The date the points are read at, as an ISO 8601 date, or nothing
+     * for today.
+     *
+     * A bare date is read at the close of its day, as a run's own as-of is.
+     */
+#+end_src
+
+** get_market_readiness_response
+
+*** result
+:PROPERTIES:
+:cpp_type: ores::utility::domain::result
+:END:
+
+*** booked
+:PROPERTIES:
+:cpp_type: std::int64_t
+:default: 0
+:END:
+
+#+begin_src cpp :name comment
+    /**
+     * @brief How many trades the scope holds. With @c complete and @c excluded it
+     * is a partition of the population, so the three never disagree.
+     */
+#+end_src
+
+*** complete
+:PROPERTIES:
+:cpp_type: std::int64_t
+:default: 0
+:END:
+
+#+begin_src cpp :name comment
+    /** @brief How many of them the market answers in full, which a run would value. */
+#+end_src
+
+*** excluded
+:PROPERTIES:
+:cpp_type: std::int64_t
+:default: 0
+:END:
+
+#+begin_src cpp :name comment
+    /** @brief How many it does not, which is @c booked less @c complete. */
+#+end_src
+
+*** breaks
+:PROPERTIES:
+:cpp_type: std::vector<market_readiness_break>
+:END:
+
+The causes, ascending by cause and then by remedy, so two reads of one population
+read alike. Empty when the market answers every trade.
+
+*** books
+:PROPERTIES:
+:cpp_type: std::vector<market_readiness_book>
+:END:
+
+One entry per book the scope holds, in ascending book order.
+
+*** trades
+:PROPERTIES:
+:cpp_type: std::vector<market_readiness_trade>
+:END:
+
+Every trade the scope holds, in the order the trading component named them, so a
+reader sees the whole population and not only what was lost.
+
 * See also
 
 - [[id:C650CBC9-FDED-4C68-981F-7902E296928E][NATS entity protocol specification]] — the operation rules this model follows.

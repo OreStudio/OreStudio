@@ -28,10 +28,16 @@ import {
     reportRunErrorViewSchema,
     reportRunRowViewSchema,
     reportRunDetailViewSchema,
+    marketReadinessViewSchema,
+    marketReadinessBreakViewSchema,
+    marketReadinessBookViewSchema,
+    marketReadinessGapViewSchema,
+    marketReadinessTradeViewSchema,
     type ReportBookReadinessView,
     type ReportRunErrorView,
     type ReportRunRowView,
     type ReportRunDetailView,
+    type MarketReadinessView,
 } from '@ores/wire-protocol';
 import { subjects as definitionSubjects } from '@ores/wire-protocol/generated/reporting/protocol/report_definition_protocol';
 import { subjects as instanceSubjects } from '@ores/wire-protocol/generated/reporting/protocol/report_instance_protocol';
@@ -41,7 +47,7 @@ import type { TriggerReportInstanceRequest } from '@ores/wire-protocol/generated
 import { subjects as readinessSubjects } from '@ores/wire-protocol/generated/reporting/protocol/report_trade_market_readiness_protocol';
 import { subjects as bookSubjects } from '@ores/wire-protocol/generated/refdata/protocol/book_protocol';
 import { invalidRequest, notFound } from './errors.js';
-import { NO_ORDER, readAll, refusal, resultSchema, row, text } from './refdata-calls.js';
+import { NO_ORDER, input, readAll, refusal, resultSchema, row, text } from './refdata-calls.js';
 import type { LiveSession } from './sessions.js';
 
 /**
@@ -55,6 +61,15 @@ import type { LiveSession } from './sessions.js';
  */
 
 const idParamsSchema = z.object({ id: z.uuid() });
+
+/**
+ * How a market readiness read is asked for: the books it judges, as a comma
+ * separated list, and the date it reads the points at.
+ */
+const marketReadinessQuerySchema = z.object({
+    books: z.string().min(1),
+    as_of: z.string().optional(),
+});
 
 /** The runs of the ids named that the session may read. */
 async function readRuns(
@@ -522,6 +537,91 @@ export function registerGridReportRunRoutes(
             };
         },
     );
+    /**
+     * What the market makes of a book set's trades at a date.
+     *
+     * This is the question a run asks about itself before it decides, asked
+     * without a run: the trades of the books named, what each needs, and whether
+     * the market answers it. Nothing is written, so a person asks it again after
+     * publishing data and the answer is never stale. The counts, the breaks and
+     * the trades are the service's own, and the only thing this route adds is the
+     * books' names.
+     */
+    server.get('/api/reporting/market-readiness', async (request): Promise<MarketReadinessView> => {
+        const session = requireSession(request);
+        const query = input(marketReadinessQuerySchema, request.query ?? {});
+        const bookIds = query.books
+            .split(',')
+            .map((id) => id.trim())
+            .filter((id) => id !== '');
+        if (bookIds.length === 0) {
+            throw invalidRequest('The address names no book: pass books=<id>,<id>.');
+        }
+        const asOf = query.as_of === undefined || query.as_of === '' ? null : query.as_of;
+        const reply = await session.client.callAuthenticated(
+            operationsSubjects.get_market_readiness_request,
+            { book_ids: bookIds, as_of: asOf },
+            z.looseObject({
+                result: resultSchema,
+                booked: z.number().default(0),
+                complete: z.number().default(0),
+                excluded: z.number().default(0),
+                breaks: z.array(row).default([]),
+                books: z.array(row).default([]),
+                trades: z.array(row).default([]),
+            }),
+        );
+        if (reply.result.outcome !== 'ok') {
+            throw refusal(reply.result);
+        }
+        const names = await bookNames(
+            session,
+            reply.books.map((book) => text(book['book_id'])),
+            request.log,
+        );
+        return marketReadinessViewSchema.parse({
+            booked: reply.booked,
+            complete: reply.complete,
+            excluded: reply.excluded,
+            breaks: reply.breaks.map((one) =>
+                marketReadinessBreakViewSchema.parse({
+                    gap_cause: text(one['gap_cause']),
+                    remedy_code: text(one['remedy_code']),
+                    addresses: Number(one['addresses'] ?? 0),
+                    trades: Number(one['trades'] ?? 0),
+                    books: Number(one['books'] ?? 0),
+                    trades_freed: Number(one['trades_freed'] ?? 0),
+                }),
+            ),
+            books: reply.books.map((book) =>
+                marketReadinessBookViewSchema.parse({
+                    book_id: text(book['book_id']),
+                    book_name: names.get(text(book['book_id'])) ?? '',
+                    booked: Number(book['booked'] ?? 0),
+                    complete: Number(book['complete'] ?? 0),
+                    excluded: Number(book['excluded'] ?? 0),
+                }),
+            ),
+            trades: reply.trades.map((trade) =>
+                marketReadinessTradeViewSchema.parse({
+                    trade_id: text(trade['trade_id']),
+                    book_id: text(trade['book_id']),
+                    complete: trade['complete'] === true,
+                    gaps: z
+                        .array(row)
+                        .parse(trade['gaps'] ?? [])
+                        .map((gap) =>
+                            marketReadinessGapViewSchema.parse({
+                                oresmd_uri: text(gap['oresmd_uri']),
+                                gap_cause: text(gap['gap_cause']),
+                                remedy_code: text(gap['remedy_code']),
+                            }),
+                        ),
+                }),
+            ),
+        });
+    });
+
     /** One run: what it is, the state it reached, its batch and where its output is. */
     server.get('/api/reporting/runs/:id', async (request): Promise<ReportRunDetailView> => {
         const session = requireSession(request);

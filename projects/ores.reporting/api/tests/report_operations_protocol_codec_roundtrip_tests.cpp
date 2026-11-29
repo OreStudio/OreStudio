@@ -279,3 +279,30 @@ TEST_CASE("ores::reporting::messaging::list_cut_authorisation_subjects_response"
 TEST_CASE("ores::reporting::messaging::take_cut_response", "[codec][roundtrip][protocol]") {
     ores::testing::check_wire_roundtrip<ores::reporting::messaging::take_cut_response>();
 }
+
+TEST_CASE("ores::reporting::messaging::market_readiness_gap", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::reporting::messaging::market_readiness_gap>();
+}
+
+TEST_CASE("ores::reporting::messaging::market_readiness_trade", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::reporting::messaging::market_readiness_trade>();
+}
+
+TEST_CASE("ores::reporting::messaging::market_readiness_book", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::reporting::messaging::market_readiness_book>();
+}
+
+TEST_CASE("ores::reporting::messaging::market_readiness_break", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::reporting::messaging::market_readiness_break>();
+}
+
+TEST_CASE("ores::reporting::messaging::get_market_readiness_request",
+          "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::reporting::messaging::get_market_readiness_request>();
+}
+
+TEST_CASE("ores::reporting::messaging::get_market_readiness_response",
+          "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<
+        ores::reporting::messaging::get_market_readiness_response>();
+}

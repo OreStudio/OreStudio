@@ -1187,4 +1187,132 @@ wire_traits<ores::reporting::messaging::take_cut_response>::read_msgpack(
     return object::read_msgpack<ores::reporting::messaging::take_cut_response>(data);
 }
 
+std::string wire_traits<ores::reporting::messaging::market_readiness_gap>::write_json(
+    const ores::reporting::messaging::market_readiness_gap& v) {
+    return object::write_json(v);
+}
+
+ores::reporting::messaging::market_readiness_gap
+wire_traits<ores::reporting::messaging::market_readiness_gap>::read_json(std::string_view text) {
+    return object::read_json<ores::reporting::messaging::market_readiness_gap>(text);
+}
+
+std::string wire_traits<ores::reporting::messaging::market_readiness_gap>::write_msgpack(
+    const ores::reporting::messaging::market_readiness_gap& v) {
+    return object::write_msgpack(v);
+}
+
+ores::reporting::messaging::market_readiness_gap
+wire_traits<ores::reporting::messaging::market_readiness_gap>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::reporting::messaging::market_readiness_gap>(data);
+}
+
+std::string wire_traits<ores::reporting::messaging::market_readiness_trade>::write_json(
+    const ores::reporting::messaging::market_readiness_trade& v) {
+    return object::write_json(v);
+}
+
+ores::reporting::messaging::market_readiness_trade
+wire_traits<ores::reporting::messaging::market_readiness_trade>::read_json(std::string_view text) {
+    return object::read_json<ores::reporting::messaging::market_readiness_trade>(text);
+}
+
+std::string wire_traits<ores::reporting::messaging::market_readiness_trade>::write_msgpack(
+    const ores::reporting::messaging::market_readiness_trade& v) {
+    return object::write_msgpack(v);
+}
+
+ores::reporting::messaging::market_readiness_trade
+wire_traits<ores::reporting::messaging::market_readiness_trade>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::reporting::messaging::market_readiness_trade>(data);
+}
+
+std::string wire_traits<ores::reporting::messaging::market_readiness_book>::write_json(
+    const ores::reporting::messaging::market_readiness_book& v) {
+    return object::write_json(v);
+}
+
+ores::reporting::messaging::market_readiness_book
+wire_traits<ores::reporting::messaging::market_readiness_book>::read_json(std::string_view text) {
+    return object::read_json<ores::reporting::messaging::market_readiness_book>(text);
+}
+
+std::string wire_traits<ores::reporting::messaging::market_readiness_book>::write_msgpack(
+    const ores::reporting::messaging::market_readiness_book& v) {
+    return object::write_msgpack(v);
+}
+
+ores::reporting::messaging::market_readiness_book
+wire_traits<ores::reporting::messaging::market_readiness_book>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::reporting::messaging::market_readiness_book>(data);
+}
+
+std::string wire_traits<ores::reporting::messaging::market_readiness_break>::write_json(
+    const ores::reporting::messaging::market_readiness_break& v) {
+    return object::write_json(v);
+}
+
+ores::reporting::messaging::market_readiness_break
+wire_traits<ores::reporting::messaging::market_readiness_break>::read_json(std::string_view text) {
+    return object::read_json<ores::reporting::messaging::market_readiness_break>(text);
+}
+
+std::string wire_traits<ores::reporting::messaging::market_readiness_break>::write_msgpack(
+    const ores::reporting::messaging::market_readiness_break& v) {
+    return object::write_msgpack(v);
+}
+
+ores::reporting::messaging::market_readiness_break
+wire_traits<ores::reporting::messaging::market_readiness_break>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::reporting::messaging::market_readiness_break>(data);
+}
+
+std::string wire_traits<ores::reporting::messaging::get_market_readiness_request>::write_json(
+    const ores::reporting::messaging::get_market_readiness_request& v) {
+    return object::write_json(v);
+}
+
+ores::reporting::messaging::get_market_readiness_request
+wire_traits<ores::reporting::messaging::get_market_readiness_request>::read_json(
+    std::string_view text) {
+    return object::read_json<ores::reporting::messaging::get_market_readiness_request>(text);
+}
+
+std::string wire_traits<ores::reporting::messaging::get_market_readiness_request>::write_msgpack(
+    const ores::reporting::messaging::get_market_readiness_request& v) {
+    return object::write_msgpack(v);
+}
+
+ores::reporting::messaging::get_market_readiness_request
+wire_traits<ores::reporting::messaging::get_market_readiness_request>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::reporting::messaging::get_market_readiness_request>(data);
+}
+
+std::string wire_traits<ores::reporting::messaging::get_market_readiness_response>::write_json(
+    const ores::reporting::messaging::get_market_readiness_response& v) {
+    return object::write_json(v);
+}
+
+ores::reporting::messaging::get_market_readiness_response
+wire_traits<ores::reporting::messaging::get_market_readiness_response>::read_json(
+    std::string_view text) {
+    return object::read_json<ores::reporting::messaging::get_market_readiness_response>(text);
+}
+
+std::string wire_traits<ores::reporting::messaging::get_market_readiness_response>::write_msgpack(
+    const ores::reporting::messaging::get_market_readiness_response& v) {
+    return object::write_msgpack(v);
+}
+
+ores::reporting::messaging::get_market_readiness_response
+wire_traits<ores::reporting::messaging::get_market_readiness_response>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::reporting::messaging::get_market_readiness_response>(data);
+}
+
 }

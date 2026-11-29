@@ -17,26 +17,29 @@
  *
  */
 /**
- * The Producer of the Platform's Own Arithmetic
+ * The Publisher of the Platform's Own Arithmetic
  *
- * orestudio is the producer a value is stored under when the platform computed it from data it
- * already holds, rather than one a vendor published. The interest rate volatility quotes are the
- * first of them: they are derived from the swap rate histories the store holds, and the series
- * that carries them states the method and the version that computed it.
+ * orestudio is the publisher a value is stored under when the platform computed it from data it
+ * already holds, rather than one a vendor published. Two values are of that kind today: the
+ * interest rate volatility quotes, derived from the swap rate histories the store holds, and the
+ * FX volatility quotes, inferred from a pair's stored reference fixings. The series that carries
+ * one states the method and the version that computed it, so the publisher names who and the
+ * derivation kind names how.
  *
- * The provider's kind is system, which is the standing an internal quote needs and the reason it
- * needs no table of its own: a system provider is one no tenant is entitled to, so a quote stored
- * under it is visible to the system and to nobody else, and no delivery meter counts a feed that
- * does not exist. That is what the story's "internal" means, stated in the catalogue rather than
- * implied by the party that wrote the row.
+ * The provider's kind is reference, not system, because a party is entitled to these values. A
+ * party subscribes to the derived source and receives the FX volatility quotes its subscription
+ * delivers. Provisioning then gives the party its own copy of the surface blueprints, and each
+ * pillar of that copy reads the party's series of the same item from this provider. A system
+ * provider is one no tenant may name, so it cannot hold a value a party calibrates from. A value
+ * that no party ever sees belongs to the provider latent instead.
  *
- * The provider publishes no feed and no fixing: the source that writes under it is a job of the
- * synthetic service, not a catalogue source, so this file seeds one row and nothing else.
+ * The provider publishes one feed, the derived source's, and no fixing: a computed fixing belongs
+ * to the administrator that sets it, and its series says the run computed it.
  *
  * This script is idempotent.
  */
 
-\echo '--- The Producer of the Platform''s Own Arithmetic ---'
+\echo '--- The Publisher of the Platform''s Own Arithmetic ---'
 
 insert into ores_marketdata_providers_tbl (
     tenant_id, code, version, name, kind, description, display_order, precedence,
@@ -44,11 +47,11 @@ insert into ores_marketdata_providers_tbl (
     modified_by, performed_by, change_reason_code, change_commentary
 )
 values
-    (ores_utility_system_tenant_id_fn(), 'orestudio', 0, 'ORE Studio', 'system',
-     'The arithmetic the platform does itself. A series under this producer is computed from data the platform already holds, and its derivation kind, method and version say how: it is plausible and not observed, and it is held internal, because no vendor published it and no party is entitled to it.',
+    (ores_utility_system_tenant_id_fn(), 'orestudio', 0, 'ORE Studio', 'reference',
+     'The arithmetic the platform does itself. A series under this publisher is computed from data the platform already holds, and its derivation kind, method and version say how: it is plausible and not observed. A party subscribes to it and calibrates its own surfaces from the quotes it delivers.',
      40, 40, '', '', true, '',
      current_user, current_user, 'system.initial_load',
-     'Initial population of the producer of the platform''s own arithmetic')
+     'Initial population of the publisher of the platform''s own arithmetic')
 on conflict (tenant_id, code)
 where valid_to = ores_utility_infinity_timestamp_fn()
 do nothing;

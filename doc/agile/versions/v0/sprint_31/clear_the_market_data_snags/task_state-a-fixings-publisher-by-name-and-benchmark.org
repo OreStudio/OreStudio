@@ -56,9 +56,9 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| Fixing series whose publisher the catalogue names | 217 of 217 | =select count(*), count(*) filter (where exists (select 1 from ores_marketdata_providers_tbl p where p.code = s.provider_code and p.valid_to = ores_utility_infinity_timestamp_fn())) from ores_marketdata_market_series_tbl s where s.valid_to = ores_utility_infinity_timestamp_fn() and (s.oresmd_uri like 'oresmd://fx/%type=fixing%' or s.oresmd_uri like 'oresmd://ir/%type=fixing%');= | COMMIT |
-| Checks the gate ran on this branch | 19 of 20, the twentieth proven alone | =./compass.sh check= then =./compass.sh check --only web= | COMMIT |
-| Rules the summary and screen suites assert | 6, all passing | =ores.marketdata.service.tests=, =fixingObservationsScreen.test.tsx= | COMMIT |
+| Fixing series whose publisher the catalogue names | 217 of 217 | =select count(*), count(*) filter (where exists (select 1 from ores_marketdata_providers_tbl p where p.code = s.provider_code and p.valid_to = ores_utility_infinity_timestamp_fn())) from ores_marketdata_market_series_tbl s where s.valid_to = ores_utility_infinity_timestamp_fn() and (s.oresmd_uri like 'oresmd://fx/%type=fixing%' or s.oresmd_uri like 'oresmd://ir/%type=fixing%');= | ff19e52ac2 |
+| Checks the gate ran on this branch | 19 of 20, the twentieth proven alone | =./compass.sh check= then =./compass.sh check --only web= | ff19e52ac2 |
+| Rules the summary and screen suites assert | 6, all passing | =ores.marketdata.service.tests=, =fixingObservationsScreen.test.tsx= | ff19e52ac2 |
 
 * Notes
 

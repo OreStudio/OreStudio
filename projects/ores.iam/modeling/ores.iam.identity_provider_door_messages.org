@@ -1,0 +1,109 @@
+:PROPERTIES:
+:ores.cpp.wire-codec.enabled: true
+:ID: dd1682fc-848c-45a0-b48d-6cc6a070b99d
+:END:
+#+title: ores.iam.identity_provider_door_messages
+#+description: Codegen operation model for the door that signs a person in through an external provider: the providers an address offers, rendered to C++ and TypeScript from one source.
+#+type: ores.codegen.operation
+#+component: iam
+#+subcomponent: api
+#+entity_singular: identity_provider_door
+#+namespace: ores::iam::messaging
+#+brief: identity provider door protocol messages.
+#+filetags: :model:operation:iam:identity:
+#+created: 2026-11-25
+#+updated: 2026-11-25
+
+The door's own read: which providers the deployment offers the address a
+browser was served at, so the sign-in screen can draw a button for each.
+
+It answers without a session, because the person who reads it is the person
+who has not signed in yet. That is why it returns a =door= and not the
+provider: a provider carries the name of the secret its client keeps, and a
+read anyone can make must not say what that name is.
+
+The tenant is resolved from the address, as the registration policy's read
+resolves it, and a tenant that enables nothing answers an empty list rather
+than a refusal: a door with no providers is a deployment with a password
+alone, which is not an error.
+
+* Includes
+
+#+begin_src cpp :name includes
+#include "ores.iam.api/domain/identity_provider.hpp"
+#include <string>
+#include <vector>
+#+end_src
+
+* Messages
+
+** identity_providers_by_host_request
+:PROPERTIES:
+:subject: iam.v1.ops.identity_providers_by_host
+:auth: none
+:response: identity_providers_by_host_response
+:END:
+
+*** hostname
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The address the browser was served at.
+ *
+ * The tenant is resolved from it, and the providers that tenant enables are
+ * what the answer carries.
+ */
+#+end_src
+
+** identity_providers_by_host_response
+
+*** success
+:PROPERTIES:
+:cpp_type: bool
+:default: false
+:END:
+
+*** message
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** error_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The stable code a client branches on.
+ *
+ * Empty when the read answered. @c no_tenant means the address named no
+ * tenant this deployment serves, which is a refusal rather than an empty
+ * door: the browser is at an address ORE does not know.
+ */
+#+end_src
+
+*** providers
+:PROPERTIES:
+:cpp_type: std::vector<ores::iam::domain::identity_provider>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The providers the tenant enables, in the order its rows name them.
+ *
+ * Empty when the tenant enables none, which is a deployment with a password
+ * alone and not a failure. What travels is the row: the issuer the browser is
+ * sent to, the client ORE registered, the scopes it asks for and the name of
+ * the variable that holds the secret. The secret's value is not a column, so
+ * there is nothing else to withhold.
+ */
+#+end_src
+
+* See also
+
+- [[id:0F5AC0A8-6284-4068-B8FF-E37034E46337][ores.iam.identity_provider]] — the row each door is read from.
+- [[id:42696101-091F-49BE-92A2-061B7787C227][ores.iam.registration_policy_messages]] — the other question the door asks before it offers a form.

@@ -92,16 +92,18 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| Providers named =derived= | 0 | =select count(*) from ores_marketdata_providers_tbl where code='derived'= | =bb4edf5683= |
-| The platform's publisher | one row: =orestudio=, kind =reference=, precedence 40 | =select code, kind, precedence from ores_marketdata_providers_tbl where code='orestudio'= | =bb4edf5683= |
-| Quote series filed under it | 35, each one URI, all =FX_VOL_DERIVATION= on method =fefdf018= | =select count(*), count(distinct oresmd_uri), count(*) filter (where derivation_kind='FX_VOL_DERIVATION') from ores_marketdata_market_series_tbl where provider_code='orestudio'= | =bb4edf5683= |
-| Instruments filed under it | 2,275 | =select count(*) from ores_marketdata_market_data_vendor_instruments_tbl where provider_code='orestudio'= | =bb4edf5683= |
-| Blueprint pillar sources naming it | 2,275 | =select contributor_code, count(*) from ores_refdata_fx_vol_surface_pillar_sources_tbl group by 1= | =bb4edf5683= |
-| Ids the derived feed offered, accepted by the ingest | 2,275 of 2,275, 0 rejected | =compass check --only ticks-smoke=, the =derived-fx-vol= line | =bb4edf5683= |
+| Providers named =derived= | 0 | =select count(*) from ores_marketdata_providers_tbl where code='derived'= | =1f7d3f1c00= |
+| The platform's publisher | one row: =orestudio=, kind =reference=, precedence 40 | =select code, kind, precedence from ores_marketdata_providers_tbl where code='orestudio'= | =1f7d3f1c00= |
+| FX quote series filed under it | 35, each one URI, all =FX_VOL_DERIVATION= on method =fefdf018= | =select count(*), count(distinct oresmd_uri), count(*) filter (where derivation_kind='FX_VOL_DERIVATION') from ores_marketdata_market_series_tbl where provider_code='orestudio' and derivation_kind='FX_VOL_DERIVATION'= | =1f7d3f1c00= |
+| Instruments filed under it | 2,275 | =select count(*) from ores_marketdata_market_data_vendor_instruments_tbl where provider_code='orestudio'= | =1f7d3f1c00= |
+| Blueprint pillar sources naming it, system tenant | 2,275 | =select contributor_code, count(*) from ores_refdata_fx_vol_surface_pillar_sources_tbl where tenant_id=ores_utility_system_tenant_id_fn() group by 1= | =1f7d3f1c00= |
+| Blueprint pillar sources naming it, the two Acme parties' copies | 4,550 | the same query without the tenant filter | =1f7d3f1c00= |
+| Quote series the party copies write under it | 280, in tenant =acme_corporation= | =select count(*) from ores_marketdata_market_series_tbl where tenant_id='86e4694e-e1d8-40f1-8f92-2358658cb4e4' and provider_code='orestudio'= | =1f7d3f1c00= |
+| Ids the derived feed offered, accepted by the ingest | 2,275 of 2,275, 0 rejected | =compass check --only ticks-smoke=, the =derived-fx-vol= line | =1f7d3f1c00= |
 | Series the derived feed announced | =Announced 'derived-fx-vol': 2275 served, 0 unknown= | =ores.synthetic.service= log | =bb4edf5683= |
-| Observations in the quote series | 0 | =select count(*) from ores_marketdata_market_observations_tbl o join ores_marketdata_market_series_tbl s on s.id=o.series_id where s.provider_code='orestudio'= | =bb4edf5683= |
-| pgTAP suites, including the new one | all pass; =marketdata_platform_publisher_test.sql= 4 of 4 | =compass check --only pgtap= | =bb4edf5683= |
-| Gates run | =lint=, =format=, =component-drift=, =codegen-tests=, =build=, =db=, =pgtap=, =ticks-smoke=, all pass | =compass check --only <id>= | =bb4edf5683= |
+| Observations in the system's quote series | 11,325 over five days, 23 to 27 November 2026 | =select count(*), min(observation_datetime)::date, max(observation_datetime)::date from ores_marketdata_market_observations_tbl o join ores_marketdata_market_series_tbl s on s.id=o.series_id where s.provider_code='orestudio' and s.derivation_kind='FX_VOL_DERIVATION'= | =1f7d3f1c00= |
+| pgTAP suites, including the new one | all pass; =marketdata_platform_publisher_test.sql= 4 of 4 | =compass check --only pgtap= | =1f7d3f1c00= |
+| Gates run | =lint=, =format=, =component-drift=, =codegen-tests=, =build=, =db=, =pgtap=, =ticks-smoke=, =site-page=, all pass | =compass check --only <id>= | =1f7d3f1c00= |
 
 * Notes
 
@@ -129,18 +131,25 @@ system provider would refuse the copy with =23503=. The kind becomes =reference=
 the kind =composite= and =ore= carry.
 
 The interest rate volatility quotes are filed under the same publisher and
-inherit the change. bright_faraday's IR surface blueprints will be copied to
-parties by the same step, so they need the same standing.
+inherit the change. Their calibration reads them as the system party, so nothing
+changes for it today. A party's own copy of an interest rate surface will need
+the same visible kind, for the same reason: its pillars name the party's series
+from the same provider.
 
-** The quotes are not computed today, and this task did not change that
+** The source writes its history once the fixing series have arrived
 
-The derived source announces its 2,275 ids and the ingest accepts all of them,
-but it writes no observation: its read of a pair's levels refuses with
-=fixing_sources_invalid=, because the system party's only fixing publisher, =wmr=,
-quotes against five bases at once. That is the pre-existing bug captured in
-[[id:DD7F623E-7CB3-4C6A-AB99-6C722D14A241][Fix the fixing a party's spot book hides]], recorded before this task, and
-it is not this change's to fix. It is why the quote series hold no observations
-on this environment.
+A fresh environment reads the quotes in two states, and the first measurement of
+this task caught the earlier one. Straight after the services start, the
+derived source's read of a pair's levels refuses with =fixing_sources_invalid=,
+because the system party holds the =wmr= fixing series alone, and =wmr= quotes
+against seven bases at once, so no one base cancels. That is the shape of the bug
+captured in
+[[id:DD7F623E-7CB3-4C6A-AB99-6C722D14A241][Fix the fixing a party's spot book hides]].
+
+Once the fixing adapters of the single-base administrators have delivered, the
+composition resolves and the source writes the history: 11,325 observations over
+five days in the thirty-five series. So the earlier "no observations" reading
+describes a moment, not the steady state, and this task did not change either.
 
 ** A database that already holds the old rows is recreated
 
@@ -184,10 +193,12 @@ for a value a party subscribes to, because the store already states the standing
 that value has: a =reference= publisher a tenant may name. The system kind keeps
 its meaning for the =latent= surfaces, which no party ever sees.
 
-The provisioning path is unchanged and now names a publisher a party may hold: a
-party subscribes to =orestudio=, the quotes its subscription delivers arrive under
-it, and the party's copy of the surface blueprints reads the party's own series
-under the same provider.
+The provisioning path is unchanged, and it now names a publisher a party may
+hold: a party subscribes to =orestudio=, and the copy of the surface blueprints
+that provisioning gives it writes the party's own quote series under the same
+provider. On the recreated environment those copies wrote 280 series in the
+=acme_corporation= tenant, an insert the system kind would have refused with
+=23503=.
 
 * Promoted from capture
 

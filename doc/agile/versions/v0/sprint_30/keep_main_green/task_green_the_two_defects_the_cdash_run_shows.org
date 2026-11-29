@@ -1,0 +1,127 @@
+:PROPERTIES:
+:ID: 06E60606-9A5C-40A7-8956-309A513B15AB
+:END:
+#+title: Task: Green the two defects the CDash run shows
+#+description: Task for: Keep main green
+#+type: task
+#+level: s1
+#+filetags: :keep_main_green:sprint_30:v0:
+#+owner: marco
+#+branch: feature/green-the-two-defects-the-cdash-run-shows
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+environment: eager_maxwell
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:4FCC628C-551E-4F7C-B1D7-69546174A9CD][Keep main green]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Return main to green after the interest rate surface work left two defects: a
+slice of the vol surface grid reads past its own axes, and one published-curve
+test publishes a set it never reads.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | STARTED                              |
+| Parent story | [[id:4FCC628C-551E-4F7C-B1D7-69546174A9CD][Keep main green]] |
+| Now          | Both defects are fixed in the working tree; the build proves them. |
+| Waiting on   | Nothing.                               |
+| Next         | Run the tests, then the gates and the PR. |
+| Last touched | 2026-11-29                               |
+
+* Acceptance
+
+- A slice of a vol surface reports the axis value at each of its points, and the slice test passes in a build with the standard library assertions on.
+- The marketdata service tests compile with no warning under clang.
+
+* Plan
+
+Fix each defect where it is, and make the tests state the property that was
+missing rather than only the count of points it produced.
+
+The grid narrowed its expiry and term axes to the slice asked for, then used
+the position of a point on the blueprint's grid to index those narrowed axes.
+The points are now named from the whole axes, and the axes are narrowed after.
+
+The published-curve test called the publisher and threw the result away. The
+call states the act; it no longer binds a name nothing reads.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+The two defects come from one run: CDash build 4657891, =linux-clang-debug-ninja=,
+Continuous, 2026-11-29 19:47 GMT, the run of =7d9aa595d3b7=. Its children state
+where each sits.
+
+=ores.marketdata.service=, one test failed:
+
+#+begin_example
+ores.marketdata.service.tests.a_slice_keeps_one_expiry_or_one_term_across_the_rest
+/__w/OreStudio/OreStudio/projects/ores.marketdata/service/tests/app_ir_vol_surface_grid_tests.cpp:72:
+FatalErrorCondition: SIGABRT - Abort (abnormal termination) signal
+#+end_example
+
+The abort is the hardening of =std::vector::operator[]= in the debug build, and
+the out-of-range read is in =ir_vol_surface_grid_of=: the expiry axis is narrowed
+to the one expiry the slice keeps, and the loop after it indexes that axis with
+the point's position on the blueprint's grid.
+
+=ores.workflow.service=, one warning:
+
+#+begin_example
+projects/ores.marketdata/service/tests/app_published_curves_tests.cpp:330:16:
+warning: unused variable 'published' [-Wunused-variable]
+#+end_example
+
+That child is labelled with another component while carrying a marketdata
+compile log, so the label says nothing about where the warning sits: the file
+path in the text does.
+
+Neither defect is in the workflow change merged the same hour. The grid and its
+test come from the interest rate surface commits of 2026-11-29 04:08 and 04:29;
+the unused binding comes from =3f3ccf536e= of 2026-11-28 21:00, which added the
+publish window and left one test publishing a set it does not read.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

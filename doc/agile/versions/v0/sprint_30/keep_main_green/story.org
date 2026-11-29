@@ -74,6 +74,7 @@ carries the remaining work from sprint 30's close. This story ships
 | [[id:FE3C0245-B489-4B5D-8224-CB9482BE5C40][Give each probe case its own table]] | DONE | | 2026-11-28 | Task for: Keep main green |
 | [[id:6955A0D2-E9E4-4E68-858A-07D68A413F27][File the blame for the two breaks of 29 November]] | DONE | 2026-11-29 | 2026-11-29 | Task for: Keep main green |
 | [[id:6EFC6027-554B-4288-9D3F-10D169668357][Take the blame captures back off main]] | DONE | 2026-11-29 | 2026-11-29 | Task for: Keep main green |
+| [[id:BF7F1988-9A5A-407A-A7FA-1B9A4CFD8E1C][Formalise the blame run]] | DONE | | 2026-11-29 | Task for: Keep main green |
 
 * Decisions
 

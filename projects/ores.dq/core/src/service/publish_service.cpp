@@ -635,6 +635,82 @@ messaging::dataset_contents_response publish_service::read_dataset_contents(
     return resp;
 }
 
+messaging::dataset_profile_response
+publish_service::read_dataset_profile(const std::string& dataset_code) {
+    messaging::dataset_profile_response resp;
+
+    // The methodologies are joined by the id the dataset names, and the upstream
+    // dataset by the id it derives from, so the page is answered once rather than
+    // three times. The timestamp shape is the wire's own, as the run log states
+    // it, because a screen reads the same spelling from both reads.
+    const auto sql =
+        "SELECT d.code, d.name, d.description, d.business_context, "
+        "d.domain_name, d.subject_area_name, d.catalog_name, "
+        "d.origin_code, d.nature_code, d.treatment_code, "
+        "d.source_system_id, d.license_info, d.coding_scheme_code, "
+        "up.code, d.lineage_depth, "
+        "to_char(d.as_of_date at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS.MS\"Z\"'), "
+        "to_char(d.ingestion_timestamp at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS.MS\"Z\"'), "
+        "d.version, d.modified_by, "
+        "to_char(d.valid_from at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS.MS\"Z\"'), "
+        "d.change_reason_code, d.change_commentary, "
+        "m.id, m.name, m.version, m.description, m.logic_reference, m.implementation_details "
+        "FROM ores_dq_datasets_tbl d "
+        "LEFT JOIN ores_dq_datasets_tbl up ON up.id = d.upstream_derivation_id "
+        "AND up.valid_to = ores_utility_infinity_timestamp_fn() "
+        "LEFT JOIN ores_dq_methodologies_tbl m ON m.id = d.methodology_id "
+        "AND m.valid_to = ores_utility_infinity_timestamp_fn() "
+        "WHERE d.code = $1 AND d.valid_to = ores_utility_infinity_timestamp_fn() "
+        // A code may be held twice: a tenant's own copy and the system tenant's.
+        // The caller's own row is the one it may change, so it is drawn.
+        "ORDER BY (d.tenant_id = ores_iam_current_tenant_id_fn()) DESC LIMIT 1";
+
+    const auto rows = ores::database::query_builder::execute_parameterized_multi_column_query(
+        ctx_,
+        sql,
+        {dataset_code},
+        lg(),
+        std::format("Reading the profile of dataset {}", dataset_code));
+
+    if (rows.empty() || rows.front().empty()) {
+        resp.success = false;
+        resp.error_message = std::format("No dataset called {} is readable here", dataset_code);
+        return resp;
+    }
+
+    const auto& row = rows.front();
+    resp.record.code = text_of(row, 0);
+    resp.record.name = text_of(row, 1);
+    resp.record.description = text_of(row, 2);
+    resp.record.business_context = text_of(row, 3);
+    resp.record.domain_name = text_of(row, 4);
+    resp.record.subject_area_name = text_of(row, 5);
+    resp.record.catalog_name = text_of(row, 6);
+    resp.classification.origin_code = text_of(row, 7);
+    resp.classification.nature_code = text_of(row, 8);
+    resp.classification.treatment_code = text_of(row, 9);
+    resp.provenance.source_system = text_of(row, 10);
+    resp.provenance.license = text_of(row, 11);
+    resp.provenance.coding_scheme = text_of(row, 12);
+    resp.provenance.upstream_dataset_code = text_of(row, 13);
+    resp.provenance.lineage_depth = static_cast<int>(number_of(row, 14));
+    resp.provenance.as_of_date = text_of(row, 15);
+    resp.provenance.ingestion_timestamp = text_of(row, 16);
+    resp.audit.version = static_cast<int>(number_of(row, 17));
+    resp.audit.modified_by = text_of(row, 18);
+    resp.audit.recorded_at = text_of(row, 19);
+    resp.audit.change_reason_code = text_of(row, 20);
+    resp.audit.change_commentary = text_of(row, 21);
+    resp.methodology.id = text_of(row, 22);
+    resp.methodology.name = text_of(row, 23);
+    resp.methodology.version = static_cast<int>(number_of(row, 24));
+    resp.methodology.description = text_of(row, 25);
+    resp.methodology.logic_reference = text_of(row, 26);
+    resp.methodology.implementation_details = text_of(row, 27);
+    resp.success = true;
+    return resp;
+}
+
 std::optional<std::string> publish_service::bundle_of_dataset(const std::string& dataset_code) {
     // No tenant predicate on purpose: a world or platform bundle's membership
     // rows sit in the system tenant, and the read policy admits them. A dataset

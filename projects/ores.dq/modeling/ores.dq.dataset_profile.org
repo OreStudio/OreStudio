@@ -1,0 +1,533 @@
+:PROPERTIES:
+:ID: 634975DF-079C-49C7-BA86-5FAAB0E2F394
+:ores.cpp.wire-codec.enabled: true
+:END:
+#+title: ores.dq.dataset_profile
+#+description: Codegen operation model for the dq dataset profile verb, rendered to C++ and TypeScript from one source.
+#+type: ores.codegen.operation
+#+component: dq
+#+subcomponent: api
+#+entity_singular: dataset_profile
+#+namespace: ores::dq::messaging
++#+brief: Reports one dataset's own row and the methodology its values are derived under.
++#+filetags: :model:operation:dq:
++#+created: 2026-11-28
++#+updated: 2026-11-28
+
+The dataset profile verb: one request that names a dataset, and one answer that
+states what the dataset is and what produced it.
+
+A dataset's page drew the roster member, which carries the publish-facing facts —
+its artefact type, the table it stages into, the subject a publish dispatches to
+and the counts — and nothing about the dataset itself: no description, no
+business context, no provenance, no methodology. Both reads exist in the store,
+and the dataset row names its methodology by id, so one answer states them
+together and the page has no second read to join.
+
+The answer is grouped by the question each group answers, and not laid out as one
+flat row of twenty-five fields: what the dataset is, how it is classified, where
+it came from, and who recorded it and when. A page draws those as separate cards,
+and a reader of this model should meet them as separate messages.
+
+The methodology is a record of its own that the dataset names, so it is carried
+here as a message rather than summarised. A dataset that names none answers an
+empty one, which is why the id and not a flag states the absence.
+
+It is an operation rather than an entity verb because the answer spans two tables
+that no generated route joins. The handler that serves it stays hand-written
+beside this model.
+
+* Includes
+
+#+begin_src cpp :name includes
+#include <cstdint>
+#include <string>
+#include <string_view>
+#include <vector>
+#+end_src
+
+* Messages
+
+** dataset_profile_request
+:PROPERTIES:
+:subject:  dq.v1.ops.dataset_profile
+:response: dataset_profile_response
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Asks for one dataset's row and the methodology it was produced under.
+ */
+#+end_src
+
+*** dataset_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The dataset whose profile to read.
+ */
+#+end_src
+
+** dataset_record
+:PROPERTIES:
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief What the dataset is: its own row, less the parts another group answers.
+ */
+#+end_src
+
+*** code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The dataset's code, as the request named it.
+ */
+#+end_src
+
+*** name
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The dataset's display name.
+ */
+#+end_src
+
+*** description
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief What the dataset holds.
+ */
+#+end_src
+
+*** business_context
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Why the business holds this dataset.
+ */
+#+end_src
+
+*** domain_name
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The domain the dataset's subject area sits in.
+ */
+#+end_src
+
+*** subject_area_name
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The subject area the dataset belongs to.
+ */
+#+end_src
+
+*** catalog_name
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The catalog the dataset belongs to, or empty when it belongs to none.
+ */
+#+end_src
+
+** dataset_classification
+:PROPERTIES:
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief How the dataset is classified, as the three codes its row states.
+ *
+ * The codes and not their labels: the label catalogue owns the words and the
+ * colours, and it is read once for every badge a deployment paints, so a copy of
+ * it here would be a vocabulary with two sources.
+ */
+#+end_src
+
+*** origin_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The origin dimension's code: where the rows come from.
+ */
+#+end_src
+
+*** nature_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The nature dimension's code: how the values are arrived at.
+ */
+#+end_src
+
+*** treatment_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The treatment dimension's code: what was done to them.
+ */
+#+end_src
+
+** dataset_provenance
+:PROPERTIES:
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Where the row came from, and what the deployment may do with it.
+ */
+#+end_src
+
+*** source_system
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The system the rows were read from.
+ */
+#+end_src
+
+*** license
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief What the deployment may do with the rows, or empty when that is unstated.
+ */
+#+end_src
+
+*** coding_scheme
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The coding scheme the dataset's codes come from, or empty when they come from none.
+ */
+#+end_src
+
+*** upstream_dataset_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The code of the dataset this one is derived from, or empty when it is derived from none.
+ */
+#+end_src
+
+*** lineage_depth
+:PROPERTIES:
+:cpp_type: int
+:default:  0
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief How many derivations away from a source the dataset sits.
+ */
+#+end_src
+
+*** as_of_date
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The date the rows state, not the date they reached the store.
+ */
+#+end_src
+
+*** ingestion_timestamp
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief When the rows reached the store.
+ */
+#+end_src
+
+** dataset_audit
+:PROPERTIES:
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Who recorded the row, when, and why, as every record page ends.
+ */
+#+end_src
+
+*** version
+:PROPERTIES:
+:cpp_type: int
+:default:  0
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The version of the dataset's row.
+ */
+#+end_src
+
+*** modified_by
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Who last changed the row.
+ */
+#+end_src
+
+*** recorded_at
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief When the row was recorded: the start of the version it carries.
+ */
+#+end_src
+
+*** change_reason_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The reason the row was last changed.
+ */
+#+end_src
+
+*** change_commentary
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief What the person changing it said about the change.
+ */
+#+end_src
+
+** dataset_methodology
+:PROPERTIES:
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The methodology a dataset's values are derived under.
+ *
+ * A methodology is a record and not a note: its logic is written down somewhere
+ * and its implementation is described in steps, so a reader can tell how a value
+ * was produced and not only that something produced it.
+ */
+#+end_src
+
+*** id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The methodology's id, or empty when the dataset names none.
+ */
+#+end_src
+
+*** name
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The methodology's name.
+ */
+#+end_src
+
+*** version
+:PROPERTIES:
+:cpp_type: int
+:default:  0
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The version of the methodology a value was produced under.
+ */
+#+end_src
+
+*** description
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief What the methodology does, in prose.
+ */
+#+end_src
+
+*** logic_reference
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Where the logic is written down, when it is written down somewhere.
+ */
+#+end_src
+
+*** implementation_details
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief How the values are arrived at, as the steps the methodology states.
+ *
+ * The steps are one text and not a list, because a step is a heading followed by
+ * the prose under it. A screen that numbered them would have to decide where one
+ * ends, so it reads the text as written.
+ */
+#+end_src
+
+** dataset_profile_response
+:PROPERTIES:
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Reports the dataset's own row and the methodology it names.
+ */
+#+end_src
+
+*** success
+:PROPERTIES:
+:cpp_type: bool
+:default:  false
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Whether the profile was read.
+ */
+#+end_src
+
+*** error_message
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Why it could not be read, when it could not.
+ */
+#+end_src
+
+*** record
+:PROPERTIES:
+:cpp_type: dataset_record
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief What the dataset is.
+ */
+#+end_src
+
+*** classification
+:PROPERTIES:
+:cpp_type: dataset_classification
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief How it is classified.
+ */
+#+end_src
+
+*** provenance
+:PROPERTIES:
+:cpp_type: dataset_provenance
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Where it came from.
+ */
+#+end_src
+
+*** audit
+:PROPERTIES:
+:cpp_type: dataset_audit
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Who recorded it, when, and why.
+ */
+#+end_src
+
+*** methodology
+:PROPERTIES:
+:cpp_type: dataset_methodology
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The methodology the dataset names, or the empty one when it names none.
+ */
+#+end_src

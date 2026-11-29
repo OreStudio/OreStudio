@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :dq:sql:web:coverage:sprint_31:v0:show_and_drive_the_dq_pipeline:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/show-a-datasets-provenance-and-methodology
+#+pr: 5290
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
@@ -35,11 +35,11 @@ publish-facing facts and nothing else.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] |
-| Now          | Signed off on 2026-11-28; the joined read and the two tabs are next. |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Read the dataset row with its methodology, and draw it. |
+| Next         | Nothing. |
 | Last touched | 2026-11-28                               |
 
 * Acceptance
@@ -72,16 +72,23 @@ whose Details and Provenance tabs carry the design. The Qt client is the referen
 the same split, and =BadgeLabelUtils= painted the three classifications.
 
 1. The read. One operation, =dq.v1.ops.dataset_profile=, answering the dataset row,
-   the labels the three classification codes map to, and the methodology it names.
-   The dataset's generated read already answers the row, but the methodology has no
+   the code of the dataset it is derived from, and the methodology it names. The
+   dataset's generated read already answers the row, but the methodology has no
    HTTP route and one joined read is cheaper than a second round trip: the page asks
    for one dataset and gets everything it draws.
+   The three classifications stay codes in the answer. The label catalogue is where
+   the deployment states what a code is called and which badge it wears, every
+   screen that paints a badge already reads it once, and it maps the three dq
+   domains, so a copy of it in the profile answer would be a vocabulary with two
+   sources.
 2. The handler on =dq::datasets:read=, and the route
-   =GET /api/v1/dq/dataset_profile?code=…=.
-3. The screen. The Details tab draws the row, then the grid, then the last-changed
-   line; the Provenance tab draws the provenance fields and the methodology. Both
-   replace the roster member as the page's source, except for the staged count and
-   readiness, which remain the roster's.
+   =GET /api/v1/dq/dataset_profile?dataset_code=…=.
+3. The screen. The Details tab draws the row in cards, then the last-changed line
+   the record standard ends with; the Provenance tab draws the provenance fields
+   and the methodology. Both replace the roster member as the page's source of the
+   dataset's own facts, except for the staged count, readiness and the publish
+   facts, which remain the roster's. The three classifications are painted with
+   =CodedValue= from the catalogue, never as the raw codes the row states.
 4. Tests: a handler suite over the bus, and the dataset page's tests for the prose,
    the classification labels, the last-changed line and the methodology steps.
 
@@ -99,6 +106,9 @@ task and name that file in the Command column.
 |------+-------+---------+--------|
 | Columns on the dataset row | 29 | =\d ores_dq_datasets_tbl= | 953a13c1e7 |
 | Methodologies in the store | 23 | =select count(*) from ores_dq_methodologies_tbl where valid_to=ores_utility_infinity_timestamp_fn()= | 953a13c1e7 |
+| Datasets the store holds | 206 | =select count(*) from ores_dq_datasets_tbl where valid_to=ores_utility_infinity_timestamp_fn()= | ec97e9785b |
+| Datasets naming no methodology | 0 | =select count(*) from ores_dq_datasets_tbl where valid_to=ores_utility_infinity_timestamp_fn() and methodology_id is null= | ec97e9785b |
+| Datasets declaring an upstream derivation | 0 | =select count(*) from ores_dq_datasets_tbl d join ores_dq_datasets_tbl up on up.id = d.upstream_derivation_id and up.valid_to=ores_utility_infinity_timestamp_fn() where d.valid_to=ores_utility_infinity_timestamp_fn()= | ec97e9785b |
 | Classification domains the catalogue maps | 3 | =GET /api/labels=, domains =dq_origin=, =dq_nature=, =dq_treatment= | 953a13c1e7 |
 | Fields the roster member carries | 12 | =bundle_roster_member= in =bundle_roster_protocol.hpp= | 953a13c1e7 |
 
@@ -124,6 +134,24 @@ methodology together, and states the absence when the dataset names none.
 Asked for on 2026-11-28, on review of the Contents work: the page showed what a
 publish would write and nothing about the dataset that writes it.
 
+The three classifications are drawn from the label catalogue and not from the
+profile. The catalogue already maps =dq_origin=, =dq_nature= and =dq_treatment=,
+each to the badge its code wears, and every screen that paints a badge reads it
+once for the whole session, so the profile answers the codes and the screen paints
+them: one vocabulary, one source. A profile that carried its own copy of the
+labels would be a second place a classification's words could change.
+
+The profile is one joined read and not a walk through the repositories: the row,
+the dataset it derives from and the methodology it names are answered by one
+statement, and the caller's own row wins when the same code sits in its tenant and
+in the system tenant. Reading the generated dataset route and then a second route
+for the methodology would ask twice for one record.
+
+No seeded dataset declares an upstream derivation — 0 of 206 at =ec97e9785b= — so
+the join's non-empty branch is not exercised by the seeds. The handler's test pins
+what a depth of zero answers instead: an empty code, which the page draws as a dash
+rather than as a link to a dataset that does not exist.
+
 * Test Scenarios
 
 Manual QA scenarios (scaffolded via =compass add test_scenario=)
@@ -139,7 +167,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5290][#5290]] | [dq] Show a dataset's own row, its provenance and its methodology |
 
 * Review
 
@@ -148,3 +176,47 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The dataset's page now draws the dataset and not only the roster member.
+
+- *The read.* =dq.v1.ops.dataset_profile= over =dq::datasets:read=, served at
+  =GET /api/v1/dq/dataset_profile?dataset_code=…=. One statement over
+  =ores_dq_datasets_tbl= and =ores_dq_methodologies_tbl=, grouped into the record,
+  the classification, the provenance, the audit and the methodology, preferring the
+  caller's own row when a code sits in its tenant and in the system tenant, and
+  refusing an unknown dataset by name.
+- *The screen.* Details draws the Qt dialog's cards and ends with the shared
+  last-changed line. A Provenance tab reads the methodology as the record it is —
+  name, version, logic reference, description and the steps it states — beside the
+  source, the lineage metrics and the audit. The three classifications are painted
+  with =CodedValue= from the label catalogue, so the page holds no vocabulary of its
+  own.
+- *The boundary.* The first cut took the screen down with "Cannot read properties of
+  undefined (reading 'change_reason_code')": the parser named only part of the answer,
+  and a zod object drops the keys it does not name. The schema now states the whole
+  answer, and an answer that is missing a group is refused rather than read through.
+  Three cases drive =fetch= to cover it, because the page's own suite seeds the answer
+  and never crosses the parser.
+- *The page's two reads.* The roster still answers the facts a publish owns — the
+  staged count, the readiness, the artefact table — and the four states of that read
+  stay apart, so the Publish card never claims that no bundle carries the dataset
+  while the roster is still loading.
+
+Tests: six handler cases over the bus (a seeded row, the audit trail, the
+methodology and its steps, the empty upstream a depth of zero answers, the refusal,
+the read the verb asks for), three read-boundary cases, and thirteen page tests.
+
+Gate, on the merged tree: the build succeeded; =ores.dq.*= and =ores.http.*= passed
+21 of 21 suites; the web prepare (typecheck, formatting, 2,806 tests) passed; =format=
+and =lint= passed. The SQL checks, pgtap and the smoke checks were not run: the branch
+carries no SQL change of its own, and the schema delta came from main.
+
+Not done, and stated rather than hidden: no seeded dataset declares an upstream
+derivation (0 of 206 at =ec97e9785b=), so the lineage join's non-empty branch is
+unexercised; and the Publish card's artefact table still prints the family's text
+instead of naming a table.
+
+Carried for the gate: main's publications translations sat under
+=marketdata.calibration= while the card and both screens name
+=marketdata.publications.*=, and the market data menu entry did not ask for
+=marketdata::publications:read=. Two lines and a dedent, committed on their own.

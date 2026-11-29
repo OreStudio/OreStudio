@@ -53,7 +53,11 @@ is a journey of its own.
    system lists the bundles with their level, grouped by level, and says for
    each whether it was published, is partly published, or was never published.
    A platform or world bundle is read where it lies in the system tenant, so the
-   screen says so rather than showing it as absent from the tenant.
+   screen says so rather than showing it as absent from the tenant. What the
+   tenant itself holds — the datasets that wrote rows into it, and how many — is
+   not drawn anywhere yet, because the catalogue is system-level and only the
+   publication log joins a dataset to a tenant; see
+   [[id:F57A5648-44A5-46E1-B509-D284F607E4F1][the holdings task]].
 
 2. *Read the members of one bundle.* The person selects a bundle. The system
    lists its members in display order with, for each: the dataset code and name,
@@ -72,12 +76,16 @@ is a journey of its own.
    run that wrote nothing and a run that failed are not the same answer. Its
    Contents tab lists the tables the dataset's artefact type names, each with its
    own columns and staged count, and a table is opened to read its rows, paged like
-   every other list. The design adds three more that are not built yet: the
-   dataset's own row on Details, what it is, how it is classified, where it came
-   from and when it last changed; a Provenance tab with the source system, the
-   license, the coding scheme, the upstream derivation and the methodology; and a
-   Dependencies tab stating what has to publish before the dataset and what waits
-   on it. Each is a task of its own, and the screen draws none of them yet.
+   every other list. The Details tab also states the dataset's own row: what it is,
+   its business context and its commentary, the date its rows state and when they
+   reached the store, its domain, subject area and catalog, the three
+   classifications painted as the label catalogue paints their codes, the source
+   system, the license and the coding scheme, the methodology it names, and the
+   last-changed line every record page ends with. The Provenance tab reads that
+   methodology as the record it is — its name, its version, where its logic is
+   written down and the steps it states — beside the source and the lineage
+   metrics. The design adds one tab that is not built: Dependencies, stating what
+   has to publish before the dataset and what waits on it. It is a task of its own.
 
 4. *Read what a publish would write.* The person opens the preview for the
    bundle. The system reports, per dataset, the number of staged rows and what a

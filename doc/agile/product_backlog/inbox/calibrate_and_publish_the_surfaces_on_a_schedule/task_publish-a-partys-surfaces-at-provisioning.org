@@ -8,7 +8,7 @@
 #+filetags: :calibrate_and_publish_the_surfaces_on_a_schedule:inbox:product_backlog:
 #+owner: marco
 #+branch: feature/calibrate-in-the-provisioning-run
-#+pr:
+#+pr: 5330
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
@@ -81,7 +81,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5330][#5330]] | [marketdata] State the surfaces a provisioning run did not publish |
 
 * Review
 

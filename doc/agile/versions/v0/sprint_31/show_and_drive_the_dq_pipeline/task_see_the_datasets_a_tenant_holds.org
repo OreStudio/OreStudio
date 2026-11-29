@@ -31,12 +31,15 @@ tenant received. A dataset's own page states its publications, one dataset at a
 time. Nothing states the tenant's holdings as a whole, which is the question a
 person asks first: *what data does this tenant have, and where did it come from?*
 
-The structure that would carry it is missing rather than hidden. A dataset is a
-system-level definition: all 206 of them live in the system tenant, and a tenant
-owns no dataset row. A tenant owns *rows*, written into its own tables by a
-publish. The only record that joins the two is the publication log, which does
-state the tenant, the dataset, the target table and the counts of each run, and
-which no read aggregates per tenant.
+The grouping itself exists. A dataset is a system-level definition — all 206 of
+them live in the system tenant — and a bundle groups datasets by the level they
+publish at. The ACME provision already carries one bundle per legal entity:
+=acme_uk=, =acme_us=, =acme_hk= and =acme_group=, 18 datasets each. What is
+missing is the bundle's *recipient*. The level is constrained to =platform=,
+=world= and =tenant=, a bundle carries no party, and the assignment "this bundle
+is for that party" lives only in the seed profile's arguments. So "ACME UK's
+datasets" is a fact about a JSON argument: nothing can query it, and nothing
+records that it was applied.
 
 * Status
 
@@ -54,6 +57,10 @@ which no read aggregates per tenant.
 - The coverage area states, for the tenant in view, the datasets it holds rows
   from, grouped by the level of the bundle that carried them, each with the number
   of rows it holds, when it was last published and by whom.
+- The entity groupings the tenant published are drawn as they are stated — bundle,
+  members, and the party it was applied to — read from the store rather than from
+  the seed profile's arguments, so "ACME UK's datasets" is a query and not a
+  convention.
 - A platform or world dataset the tenant holds a copy of is stated as a
   duplicate and not as one of its own: the level says which tenant the rows
   belong in, and a copy of a world dataset is the failure this view exists to
@@ -103,6 +110,9 @@ task and name that file in the Command column.
 | Currencies in the system tenant, and in ACME | 170, 160 | =select t.code, count(*) from ores_refdata_currencies_tbl ... group by 1= | b58c614873 |
 | Books staged in the system artefact table, and held by ACME | 80, 42 | =ores_dq_books_artefact_tbl= against =ores_refdata_books_tbl= | b58c614873 |
 | Tables that carry a =dataset_id= | 193 | =information_schema.columns= where the column name is =dataset_id= | b58c614873 |
+| Levels a bundle may state | 3: platform, world, tenant | =pg_constraint= on =ores_dq_dataset_bundles_tbl= | b58c614873 |
+| Members of each entity bundle | 18 | =ores_dq_dataset_bundle_members_tbl= for =acme_uk=, =acme_us=, =acme_hk=, =acme_group= | b58c614873 |
+| Bundles carrying a party | 0 | =information_schema.columns= on the bundle tables | b58c614873 |
 
 The six non-tenant datasets ACME holds a copy of are =iso.currencies=,
 =refdata.conventions=, =iso.coding_schemes=, =fpml.business_center=,
@@ -136,16 +146,45 @@ this task:
 So the tenant's holdings come from two different levels, and a page that drew
 them without saying which is which would answer the question wrongly.
 
-** The two axes the model keeps apart
+** The grouping exists; its recipient does not
 
-Definitions are grouped by *level*: a bundle is platform, world or tenant, and the
-level decides which tenant the published rows belong in. Rows are grouped by
-*tenant*: every artefact and target table carries a tenant id, and the read policy
-admits the caller's tenant and the system's.
+A bundle is the grouping this task needs. =ores_dq_dataset_bundles_tbl= holds a
+code, a name and a level; =ores_dq_dataset_bundle_members_tbl= holds the datasets it
+groups, in display order, each marked optional or not. The ACME provision already
+uses one per legal entity, so "the datasets ACME UK needs" is a group that exists
+today:
 
-There is no third axis for "the dataset definitions this tenant owns", because a
-tenant owns none. That is not an omission in the store; it is the model. The gap
-is that nothing draws the join between the two axes that do exist.
+| Bundle | Level | Members | Who it is for |
+|--------+-------+---------+----------------|
+| =acme_group= | tenant | 18 | Acme Corporation Plc |
+| =acme_uk= | tenant | 18 | ACME Corporation UK plc |
+| =acme_us= | tenant | 18 | ACME Corporation US Inc |
+| =acme_hk= | tenant | 18 | ACME Corporation HK Ltd |
+| =party_essentials= | tenant | 2 | every party |
+| =ore_samples= | tenant | 5 | the parties that trade the samples |
+
+What the model does not state is the *recipient*. A bundle has a level —
+constrained to =platform=, =world= and =tenant=, so there is no =party= level — and
+no party column. The assignment lives in the =load_staff= step's arguments and
+nowhere else:
+
+#+begin_src json
+{"parties": [
+  {"name": "Acme Corporation Plc",    "bundles": ["acme_group", "ore_samples"], "default": true},
+  {"name": "ACME Corporation UK plc",  "bundles": ["acme_uk", "ore_samples"]},
+  {"name": "ACME Corporation US Inc",  "bundles": ["acme_us", "ore_samples"]},
+  {"name": "ACME Corporation HK Ltd",  "bundles": ["acme_hk", "ore_samples"]}
+]}
+#+end_src
+
+So "ACME UK's datasets" is a fact about a JSON argument, and three things follow
+from it: nothing can query the grouping, nothing records that it was applied, and
+a bundle that nobody publishes looks exactly like one applied to four entities.
+
+Missing, in one line: a bundle-to-party assignment — a party column on the bundle,
+or a junction for "this bundle is applied to that party" — and the record of the
+application, because the publication log names datasets and a tenant, never the
+bundle or the party.
 
 ** What the log can and cannot say
 

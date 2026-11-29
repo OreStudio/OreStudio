@@ -63,7 +63,7 @@ an API publishes no area, so it is counted under =(none)=.
 
 | Area | Owner components | Routes | Kinds |
 |------+------------------+--------+-------|
-|  | api, fixing-observations, housekeeping, iam, marketdata, refdata, scheduler, series-identity-shapes, synthetic, vault | 39 | unclassified 39 |
+|  | api, fixing-observations, housekeeping, iam, marketdata, refdata, scheduler, series-identity-shapes, synthetic, vault | 40 | unclassified 40 |
 | access | iam, server | 109 | composed view 2, resource 107 |
 | agile | agile-routes | 6 | composed view 2, resource 4 |
 | analytics | analytics, sensitivity-templates | 12 | resource 12 |
@@ -519,7 +519,7 @@ against the answer the BFF gives.
 
 * The inventory
 
-1553 routes: 348 answered by the BFF and 1205 by ores.http.
+1554 routes: 348 answered by the BFF and 1206 by ores.http.
 
 | Kind | Area | Method | Path | Server | Where | Note |
 |------+------+--------+------+--------+-------+------|
@@ -841,6 +841,7 @@ against the answer the BFF gives.
 | transport capability | changes | get | =/api/events= | ores.http | projects/ores.http/core/src/routes/change_routes.cpp:56 | The change stream in the shape ores.web reads, carrying only the collections the session watches, and the route that replaces that watch set. |
 | transport capability | changes | post | =/api/events/watch= | bff | projects/ores.web/packages/bff/src/server.ts:3015 | The change stream a client subscribes to, and the watch set that says which subjects it wants; delivery of events, not a domain object. |
 | transport capability | changes | post | =/api/events/watch= | ores.http | projects/ores.http/core/src/routes/change_routes.cpp:67 | The change stream in the shape ores.web reads, carrying only the collections the session watches, and the route that replaces that watch set. |
+|  |  | post | =/api/fx-vol-surfaces/published= | ores.http | projects/ores.http/marketdata/src/routes/marketdata/surface_routes.cpp:108 |  |
 | resource | auth | get | =/api/geo/country= | bff | projects/ores.web/packages/bff/src/audit.ts:166 | Resolves one address to a country against the tenant's published ranges, the read the sign-in audit uses to say where a session came from. |
 | resource | auth | get | =/api/geo/country= | ores.http | projects/ores.http/iam/src/routes/iam/audit_routes.cpp:209 | Resolves one address to a country against the tenant's published ranges, the read the sign-in audit uses to say where a session came from. |
 | transport capability | (none) | get | =/api/health= | bff | projects/ores.web/packages/bff/src/server.ts:708 | The liveness answer the deployment's probes read, beside the metrics endpoints the design puts in the server. |

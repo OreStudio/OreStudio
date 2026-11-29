@@ -36,6 +36,7 @@
 #include "ores.http/routes/marketdata/series_routes.hpp"
 #include "ores.http/routes/marketdata/shape_fields_routes.hpp"
 #include "ores.http/routes/marketdata/subscription_routes.hpp"
+#include "ores.http/routes/marketdata/surface_routes.hpp"
 
 namespace ores::http::routes::marketdata {
 
@@ -50,6 +51,7 @@ void marketdata_routes::register_routes(
     public_rates_views::register_routes(router, registry, session);
     curve_routes::register_routes(router, registry, session);
     publication_routes::register_routes(router, registry, session);
+    surface_routes::register_routes(router, registry, session);
     oresmd_routes::register_routes(router, registry, session);
     series_routes::register_routes(router, registry, session);
     series_identity_shape_routes::register_routes(router, registry, session);

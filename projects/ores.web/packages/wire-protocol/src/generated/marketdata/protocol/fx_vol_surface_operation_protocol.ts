@@ -234,12 +234,116 @@ export interface GetPublishedFxVolSurfaceResponse {
     points: FxVolSurfacePoint[];
 }
 
+/**
+ * @brief One published surface as the list draws it: what it was fitted to, when
+ * it was published, by whom, and the state it is in.
+ *
+ * The state is read from the record's own facts and is not stored: a surface
+ * ends by being superseded, so an instant with the request that replaced it is
+ * what says a set is no longer the one in use.
+ */
+export interface PublishedFxVolSurface {
+    publish_id: string;
+    /**
+     * @brief The approval request whose subject this surface is.
+     */
+    request_id: string;
+    /**
+     * @brief The act of publishing the set belongs to, or empty for a set published
+     * before an act was recorded.
+     */
+    publication_id: string;
+    party_id: string;
+    /**
+     * @brief The party's short code, so a row names its party rather than its id.
+     */
+    party: string;
+    blueprint_id: string;
+    blueprint_name: string;
+    base_currency_code: string;
+    quote_currency_code: string;
+    smile_model: string;
+    output_series_id: string;
+    /**
+     * @brief The series the surface was published into, which is the key its points
+     * are read back under.
+     */
+    series_uri: string;
+    calibration_id: string;
+    calibration_version: number;
+    converged: boolean;
+    /**
+     * @brief The largest absolute error of the fit, so a row states how well the
+     * surface fits the quotes it was built from.
+     */
+    max_abs_error: number;
+    pillars_beyond_tolerance: number;
+    violation_count: number;
+    as_of: string;
+    published_by: string;
+    published_at: string;
+    /**
+     * @brief `published` while the set is the one in use, `superseded` once a later
+     * set of the same series replaced it.
+     */
+    state_code: string;
+    superseded_at: string | null;
+    superseded_by_request_id: string;
+    superseded_as_of: string | null;
+}
+
+/**
+ * @brief The published surfaces the filters select, newest first.
+ *
+ * The total is the size of the whole filtered set and not of the page, so a
+ * screen can page without a second read.
+ */
+export interface ListPublishedFxVolSurfacesRequest {
+    /**
+     * @brief The party whose surfaces are wanted. Empty asks across the parties the
+     * caller can see.
+     */
+    party_id: string;
+    /**
+     * @brief Text the blueprint's name must hold, matched without case. Empty
+     * matches every surface.
+     */
+    search: string;
+    /**
+     * @brief Whether a superseded surface is drawn beside the one in use.
+     */
+    include_ended: boolean;
+    /**
+     * @brief The act of publishing whose surfaces are wanted. Empty asks for the
+     * surfaces of every act, so an act page reads the surface sets it moved in one
+     * call.
+     */
+    publication_id: string;
+    offset: number;
+    limit: number;
+}
+
+/**
+ * @brief The rows of the published surface list, the one in use first and
+ * newest published instant first within each state.
+ */
+export interface ListPublishedFxVolSurfacesResponse {
+    surfaces: PublishedFxVolSurface[];
+    total: number;
+    success: boolean;
+    /**
+     * @brief The reason a read was refused. Empty on success.
+     */
+    message: string;
+}
+
 export const subjects = {
     calibrate_fx_vol_surface_request: 'marketdata.v1.ops.calibrate_fx_vol_surface',
     publish_fx_vol_surface_request: 'marketdata.v1.ops.publish_fx_vol_surface',
     get_fx_vol_surface_publish_subject_request:
         'marketdata.v1.ops.get_fx_vol_surface_publish_subject',
     get_published_fx_vol_surface_request: 'marketdata.v1.ops.get_published_fx_vol_surface',
+    list_published_fx_vol_surfaces_request: 'marketdata.v1.ops.list_published_fx_vol_surfaces',
 } as const;
 /**
  * Whether a message needs an established session first. An operation that
@@ -251,4 +355,5 @@ export const requiresSession = {
     publish_fx_vol_surface_request: true,
     get_fx_vol_surface_publish_subject_request: true,
     get_published_fx_vol_surface_request: true,
+    list_published_fx_vol_surfaces_request: true,
 } as const;

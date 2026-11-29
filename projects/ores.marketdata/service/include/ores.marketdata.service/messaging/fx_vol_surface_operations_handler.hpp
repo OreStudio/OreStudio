@@ -27,6 +27,7 @@
 #include "ores.marketdata.service/app/fx_vol_surface_publication_kind.hpp"
 #include "ores.marketdata.service/app/publication_kind_codes.hpp"
 #include "ores.marketdata.service/app/publication_lifecycle.hpp"
+#include "ores.marketdata.service/app/published_surface_reader.hpp"
 #include "ores.nats/domain/message.hpp"
 #include "ores.nats/service/client.hpp"
 #include "ores.security/jwt/jwt_authenticator.hpp"
@@ -177,6 +178,42 @@ public:
               msg,
               ores::marketdata::service::app::fx_vol_surface_published_reader::read_published(
                   *req_ctx, *req));
+    }
+
+    /**
+     * @brief The published surfaces the filters select, newest first.
+     *
+     * A surface is read under the same permission its publish record is, because
+     * a person who may read that a surface was published may read which ones
+     * were.
+     */
+    void list_published(ores::nats::message msg) {
+        using namespace ores::logging;
+        using namespace ores::service::messaging;
+        [[maybe_unused]] const auto correlation_id =
+            log_handler_entry(fx_vol_surface_operations_handler_lg(), msg);
+        auto req_ctx = ores::service::service::make_request_context(ctx_, msg, verifier_);
+        if (!req_ctx) {
+            error_reply(nats_, msg, req_ctx.error());
+            return;
+        }
+        if (!has_permission(*req_ctx, "marketdata::fx_vol_surface_publishes:read")) {
+            error_reply(nats_, msg, ores::service::error_code::forbidden);
+            return;
+        }
+        const auto req = decode<list_published_fx_vol_surfaces_request>(msg);
+        if (!req) {
+            error_reply(nats_, msg, ores::service::error_code::bad_request);
+            return;
+        }
+        list_published_fx_vol_surfaces_response resp;
+        try {
+            resp = ores::marketdata::service::app::list_published_fx_vol_surfaces(*req_ctx, *req);
+        } catch (const std::exception& e) {
+            resp.success = false;
+            resp.message = e.what();
+        }
+        reply(nats_, msg, resp);
     }
 
     void read_publish(ores::nats::message msg) {

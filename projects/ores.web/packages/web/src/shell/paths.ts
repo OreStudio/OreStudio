@@ -62,6 +62,7 @@ export const PATHS = {
     synthetic: '/market-data/synthetic',
     publishedCurves: '/market-data/published-curves',
     publications: '/market-data/publications',
+    publishedSurfaces: '/market-data/published-surfaces',
     fxForwards: '/market-data/fx-forwards',
     curveBlueprints: '/market-data/curve-blueprints',
     subscriptions: '/market-data/subscriptions',
@@ -177,6 +178,15 @@ export function conventionDocumentPath(family: string, id: string, party?: strin
  */
 export function publicationPath(id: string): string {
     return `${PATHS.publications}/${encodeURIComponent(id)}`;
+}
+
+/**
+ * The address of one published surface: the blueprint it was fitted from and the
+ * market as-of it was built at. Two publishes of one blueprint are told apart by
+ * their as-of, so both are in the path.
+ */
+export function publishedSurfacePath(blueprintId: string, asOf: string): string {
+    return `${PATHS.publishedSurfaces}/${encodeURIComponent(blueprintId)}/${encodeURIComponent(asOf)}`;
 }
 
 export function publishedCurvePath(curve: string, party?: string): string {

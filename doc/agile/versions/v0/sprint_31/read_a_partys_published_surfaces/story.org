@@ -7,8 +7,8 @@
 #+level: s2
 #+filetags: :sprint_31:v0:
 #+created: 2026-11-18
-#+updated: 2026-11-24
-#+environment: bright_faraday
+#+updated: 2026-11-29
+#+environment: solid_dirac
 #+todo: BACKLOG STARTED | DONE ABANDONED
 
 This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
@@ -23,20 +23,24 @@ A person reads a party's published volatility surfaces the way they read its pub
 |---------------+----------------------------------------|
 | State         | STARTED                                |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | In sprint 31, promoted out of the product backlog. |
+| Now           | Taken by solid_dirac on the user's word; the analysis closed and the reading is not built. |
 | Waiting on    | Nothing.                               |
-| Next          | Break the story into tasks.            |
+| Next          | Read the surfaces a party published, and the surfaces an act moved. |
 | Last touched  | 2026-11-18                               |
 
 * Acceptance
 
-- To be written when the story is fleshed out, after the vendor quotes story closes.
+- A screen lists the surfaces a party published, newest first, with the blueprint, the pair, the model, the as-of, the publisher, the instant and the state
+- One surface opens with its grid and its calibration error, read exactly as it was published
+- The act of publishing lists the surface sets it moved beside the curve sets, each opening its own record
+- A surface no act moved and a superseded surface are drawn where they belong and never as the one in use
 
 * Tasks
 
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
 | [[id:977FD666-571A-4B85-85CC-435319DF9085][Analyse the market data architecture for surfaces]] | DONE | 2026-11-24 | 2026-11-24 | Read the market data knowledge base and the code, state the target picture for the party side of market data across calibration, publishing, manual marks, events and four eyes, and list the gaps between it and the code. |
+| [[id:7F4FE43B-D8FC-4C9C-801F-618F99E45CD3][Read the surfaces a party published]] | STARTED | 2026-11-29 | | A party's published volatility surfaces have no read: the shell can fetch one surface for one blueprint and as-of, and no screen lists them, so an act that moved surfaces shows no set. Add a list read of a party's published surfaces and of the surfaces an act moved, a gateway route for it, and the list and record screens, and let an act page draw the surface sets beside the curve sets. |
 
 * Decisions
 

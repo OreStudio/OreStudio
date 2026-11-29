@@ -17,6 +17,8 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
+#include "ores.nats/config/nats_options.hpp"
+#include "ores.security/crypto/key_file.hpp"
 #include "ores.testing/scoped_environment_override.hpp"
 #include "ores.vault.client/client/service_password.hpp"
 #include <catch2/catch_test_macros.hpp>
@@ -59,6 +61,36 @@ TEST_CASE("a_process_named_nothing_resolves_nothing", "[client]") {
         {}, {named_consumer(), named_secret()});
 
     CHECK_FALSE(placed_credential_from_environment().has_value());
+}
+
+TEST_CASE("a_unit_that_holds_no_database_still_learns_the_consumer_it_runs_as", "[client]") {
+    const ores::testing::scoped_environment_override environment(
+        {{named_consumer(), "marketdata_official"}}, {named_secret()});
+
+    // A publisher's key is sealed to the account this unit acts for, and asking
+    // for it is the same exchange its password would be, so the name alone is
+    // what such a unit states.
+    CHECK(consumer_from_environment() == std::optional<std::string>("marketdata_official"));
+    REQUIRE_THROWS_WITH(placed_credential_from_environment(),
+                        ContainsSubstring("ORES_VAULT_PASSWORD_SECRET"));
+}
+
+TEST_CASE("a_unit_named_no_consumer_asks_the_vault_for_nothing", "[client]") {
+    const ores::testing::scoped_environment_override environment(
+        {}, {named_consumer(), named_secret()});
+
+    CHECK_FALSE(consumer_from_environment().has_value());
+}
+
+TEST_CASE("a_secret_is_unresolved_where_the_platform_placed_no_key", "[client]") {
+    const ores::testing::scoped_environment_override environment(
+        {}, {std::string(ores::security::crypto::key_file::directory_variable)});
+    const ores::nats::config::nats_options nats;
+
+    // A checkout and a test run place no key, so the call answers nothing rather
+    // than waiting on a vault that was never asked.
+    CHECK_FALSE(
+        resolve_placed_secret(nats, "marketdata_official", "publishers/fred_api_key").has_value());
 }
 
 TEST_CASE("half_a_named_unit_is_refused_naming_the_missing_half", "[client]") {

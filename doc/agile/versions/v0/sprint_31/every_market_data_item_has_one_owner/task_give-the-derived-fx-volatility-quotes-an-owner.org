@@ -8,7 +8,7 @@
 #+filetags: :every_market_data_item_has_one_owner:sprint_31:v0:
 #+owner: marco
 #+branch: feature/give-the-derived-fx-volatility-quotes-an-owner
-#+pr:
+#+pr: 5299
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
@@ -157,7 +157,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5299][#5299]] | [marketdata] File the platform's own quotes under its publisher |
 
 * Review
 

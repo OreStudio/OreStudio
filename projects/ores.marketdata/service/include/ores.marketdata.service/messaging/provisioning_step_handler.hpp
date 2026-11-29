@@ -436,17 +436,14 @@ private:
             const auto found = std::ranges::find_if(
                 known, [&source](const auto& feed) { return feed.name == source; });
             if (found != known.end()) {
-                subscribe_party(party_ctx, party_id, "orestudio", found->id, {"fx"});
+                subscribe_party(party_ctx, party_id, "synthetic", found->id, {"fx"});
                 continue;
             }
 
             ores::marketdata::domain::feed feed;
             feed.id = boost::uuids::random_generator{}();
             feed.name = source;
-            // The catalogue validates a provider against the list it holds, and
-            // the platform's own synthetic data is published by the installation,
-            // so the feed states that provider and not a made-up one.
-            feed.publisher_code = "orestudio";
+            feed.publisher_code = "synthetic";
             feed.service = "synthetic";
             feed.description = "The synthetic surface feed this party runs.";
             feed.modified_by = party_ctx.actor();
@@ -454,7 +451,7 @@ private:
             feed.change_reason_code = "system.initial_load";
             feed.change_commentary = "The synthetic surface feed this party runs.";
             ores::marketdata::repository::feed_repository{}.write(party_ctx, feed);
-            subscribe_party(party_ctx, party_id, "orestudio", feed.id, {"fx"});
+            subscribe_party(party_ctx, party_id, "synthetic", feed.id, {"fx"});
             known.push_back(feed);
         }
     }

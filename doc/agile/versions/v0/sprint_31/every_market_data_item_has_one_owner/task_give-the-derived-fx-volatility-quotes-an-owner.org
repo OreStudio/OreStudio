@@ -151,6 +151,17 @@ composition resolves and the source writes the history: 11,325 observations over
 five days in the thirty-five series. So the earlier "no observations" reading
 describes a moment, not the steady state, and this task did not change either.
 
+** A break on main that this change met
+
+The pgTAP gate passes on a freshly recreated database and fails once the services
+have run. The interest rate volatility source writes an =ir= series of subclass
+=volatility=, and no shape in
+=marketdata_series_identity_shapes_populate.sql= states that family, so
+=marketdata_series_identity_shape_test.sql= names it unguarded. The family comes
+from main's interest rate surface work, and this change neither writes an =ir=
+series nor touches the shapes. It is reported on the pull request and is not
+fixed here.
+
 ** A database that already holds the old rows is recreated
 
 The seed scripts insert on conflict and never delete, so a database populated

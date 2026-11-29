@@ -1,0 +1,66 @@
+:PROPERTIES:
+:ID: 6CABD506-B7F5-4717-9D89-627E90A84D57
+:END:
+#+title: Story: Every market data item has one owner
+#+description: Each series, instrument and fixing the store holds names exactly one party that owns it, the store can say a value is internal and never becomes a series, and a second producer of an item fails a check instead of being filtered out in silence. Raised before the next asset class, because each class multiplies the series the ownership rule has to hold for.
+#+type: story
+#+level: s2
+#+filetags: :ir:marketdata:fixings:ownership:sprint_31:v0:
+#+created: 2026-11-28
+#+updated: 2026-11-28
+#+environment: clever_dijkstra
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+A person can tell who owns a market data item, and the store refuses an
+item that two sources both claim. Each series, instrument and fixing names
+exactly one party, or the kind that says a value is internal and never becomes a
+series, so the next asset class multiplies items under a rule that holds instead
+of a rule that is filtered away in silence.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | BACKLOG                              |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | Not yet started.                       |
+| Waiting on    | Nothing.                               |
+| Next          | Take the FX volatility quotes first: that task decides whether an internal kind is needed at all, and the other four lean on the answer. |
+| Last touched  | 2026-11-28                               |
+
+* Acceptance
+
+- No series, instrument or fixing is filed under a provider that names how the
+  value was made rather than who owns it.
+- A second producer of a fixing item is refused where the producer is
+  registered, and no read filters one away in silence.
+- The instruments and the notation of the retired fixing publisher are gone from
+  the seed, the vendor catalogue run and the registry.
+- One list of publishers and one notation prelude serve the C++ registry and the
+  SQL seed.
+- A test proves that a live source of an item takes precedence over the value a
+  run computes.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:793FC63F-F948-4C3C-A2A9-09EB2E128092][Give the derived FX volatility quotes an owner]] | BACKLOG | | | Thirty-five series and 2,275 instruments still sit under a provider called derived, because no party in the store owns the item: the architecture says such a value is internal and never becomes a series, and the store cannot say that yet. |
+| [[id:BAC69309-F1B7-4DBD-80FB-4817E1DAB27D][Refuse a fixing item that two sources produce]] | BACKLOG | | | The one-producer rule of the architecture is enforced by a silent filter and by the absence of rows, so a second producer of an item would be offered twice and nothing would fail. |
+| [[id:1B2B05B0-2DEA-4389-9523-663E95719037][Retire the instruments the retired fixing publisher still seeds]] | BACKLOG | | | The instruments of simulated-fixings are still written by the seed and the vendor catalogue tool, and the notation that writes them is still registered, after the publisher row was deleted. The seed carries 82 ids with an id and one without. |
+| [[id:420CBCF4-99EF-4844-B8E4-A1AC91A9EC68][Hold one publisher list and one notation prelude]] | BACKLOG | | | Three notations copy the same read-write-compare block and the same scheme and field prelude, and the publisher codes are typed twice in C++ and six times in the SQL seed. |
+| [[id:7D47D9DD-A33B-4E13-89E5-FB10BE0774AD][Prove a live source replaces a computed fixing]] | BACKLOG | | | A computed fixing is stated by the administrator's simulated source; a live source of the same item should win by the route resolution the store already applies, and nothing proves it for a computed item. |
+
+* Decisions
+
+* Out of scope
+
+- The internal-value kind's effect on the surfaces that file such values: the FX
+  volatility quotes are the first caller, and bright_faraday's surfaces story
+  names the party that owns them.
+- The correlation and cross-pair derivations, whose series name their own
+  owners.

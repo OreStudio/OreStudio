@@ -1,0 +1,131 @@
+:PROPERTIES:
+:ID: BEF2786A-4717-4B8B-9CE9-4B6F96058AD5
+:END:
+#+title: Task: Read the sets a publication run published
+#+description: A publication run moves every curve of a party inside one clock minute, and no screen can ask for the sets a run published: the list filters by party, text and state, and a person who wants to know what a run did has to read the as-of column row by row on a page that happens to be sorted. Accept a publish window in the list read, state the run at the top of the screen, and let the filter be cleared.
+#+type: task
+#+level: s1
+#+filetags: :a-publication-does-not-need-twenty-eight-notices:sprint_31:v0:
+#+owner: marco
+#+branch: feature/read-the-sets-a-publication-run-published
+#+pr: 5278
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-28
+#+updated: 2026-11-28
+#+environment: solid_dirac
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:DDBE1DFA-76AA-4399-AF1C-022B08356BD4][A publication does not need twenty-eight notices]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A person can ask the published curve list for the sets a publication run published — the window between two instants — and reads the run stated at the top of the screen, with a way back to the whole list.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | STARTED                              |
+| Parent story | [[id:DDBE1DFA-76AA-4399-AF1C-022B08356BD4][A publication does not need twenty-eight notices]] |
+| Now          | Implemented; the window is proved against a live run. |
+| Waiting on   | Nothing.                               |
+| Next         | Raise the PR.                          |
+| Last touched | 2026-11-28                               |
+
+* Acceptance
+
+- The list read accepts a publish window and returns only the sets published inside it
+- The screen states the run it is showing and the number of sets in it, and the window is cleared by one control
+- An address that names the window reopens the same run
+- A set published outside the window is not drawn, and a candidate is never drawn by a run
+
+* Plan
+
+- The list operation gains a half-open publish window: =published_from= and
+  =published_to=, both optional. An absent end is every instant, so half a
+  window still reads and two runs stated by their own minutes never share a set.
+- The read binds the window as two more parameters, after the filters the
+  screen already had. A window whose end is before its start is refused with its
+  own sentence rather than the range's.
+- The screen reads the window from the address, states it in a note above the
+  table, and offers one control back to every set. The window is the source's
+  scope, so a run never shares a cached page with another window.
+- *A run is read whatever state its sets are in now*, and the note says so. This
+  is the one thing the first design got wrong: the next run supersedes every set
+  of the one before, so a window read with the sets-in-use filter answered
+  nothing within fifteen minutes. The state filters are not offered in a run
+  because they have nothing to narrow, and a candidate can never be in one: it
+  has no publish instant.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Sets the 20:00 run published | 38, all superseded by the 20:15 run | =POST /api/curves/published= with =published_from= 20:00 and =published_to= 20:01, =include_ended= true | uncommitted, 2026-11-28 20:57 |
+| The same window with the sets in use only | 0 | the same body with =include_ended= false | uncommitted, 2026-11-28 20:57 |
+| A window that ends before it starts | 400 =invalid-request=, "The publication window ends before it starts." | the same body with the ends swapped | uncommitted, 2026-11-28 20:57 |
+| Market data service suite | 360 test cases, 3300 assertions, all passed | =compass test run -- -R '^ores\.marketdata\.service\.tests$'= | uncommitted, 2026-11-28 20:29 |
+| Published curve web suite | 29 tests passed, and the catalogue's 3 | =npx vitest run src/marketdata/publishedCurves.test.tsx src/i18n/catalogue.test.ts= | uncommitted, 2026-11-28 20:59 |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5278][#5278]] | [marketdata,web] Read the sets a publication run published |
+| [[https://github.com/OreStudio/OreStudio/pull/5276][#5276]] | [agile] Split the publication run into a door and a line |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+A publication run now has an address. The published curve list takes a half-open
+publish window, so the 20:00 run reads as its own page:
+
+#+begin_example
+/market-data/published-curves?publishedFrom=2026-11-28%2020:00:00Z&publishedTo=2026-11-28%2020:01:00Z
+#+end_example
+
+and states what it is: *These are the sets one publication run published, between
+28 Nov 2026, 20:00 and 28 Nov 2026, 20:01, whatever state they are in now.* One
+control returns to every set.
+
+*The state filters were the trap.* The first read answered nothing, because the
+run that follows fifteen minutes later supersedes every set of the one before, so
+a window read as "the sets in use" is empty by the time a person clicks. The run
+is therefore read whatever state its sets are in, which is what a run is: a
+record of what moved, not of what is in use. The screen does not offer the state
+filters inside a run, and a candidate is never drawn by one, because a candidate
+has no publish instant to fall in a window.
+
+The live probe, against the running gateway: the 20:00 window answers 38 sets, the
+same window with the sets-in-use filter answers none, a window that ends before it
+starts is refused with its own sentence, and half a window is still a window.
+
+This is the door the bell's run line opens. Nothing links to it yet; the next task
+does.

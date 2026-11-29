@@ -42,6 +42,7 @@
 // does not count as a use.
 #include "ores.database/domain/context.hpp"
 #include "ores.database/domain/outcome_code.hpp"
+#include "ores.database/query_builder/execute.hpp"
 #include "ores.database/repository/valid_at.hpp"
 #include "ores.service/messaging/handler_helpers.hpp"
 #include "ores.utility/domain/protocol.hpp"
@@ -320,6 +321,15 @@ ir_curve_bootstrap_config_service::put_many_ir_curve_bootstrap_configs(
     for (const auto& change : request.changes)
         claims.push_back(change.precondition);
     repo_.write(ctx_, batch, claims);
+    // A blueprint and its output series are one act, so the set is claimed as
+    // it lands rather than on the curve's first republish.
+    for (const auto& bootstrap_config : batch)
+        ores::database::query_builder::execute_parameterized_command(
+            ctx_,
+            "select ores_marketdata_claim_bootstrap_output_fn($1::uuid)",
+            {boost::uuids::to_string(bootstrap_config.id)},
+            lg(),
+            "Claiming the output series of a curve blueprint");
     response.bootstrap_configs.reserve(batch.size());
     // The keys of the written rows are the keys read above: a write keeps
     // the key its change states.

@@ -74,11 +74,37 @@ TEST_CASE("forwarding_throws_the_refusal_each_failure_names", "[forwarding]") {
     CHECK(lapsed->status == http_status::unauthorized);
     CHECK(lapsed->code == "session-expired");
 
-    const auto undecodable =
-        forwarding_refusal_of([] { fw::refuse_undecodable("a.v1.b.c", "bad bytes"); });
+    const auto undecodable = forwarding_refusal_of([] {
+        fw::refuse_undecodable("marketdata.v1.ops.list_published_curves",
+                               "Missing member: derivation");
+    });
     REQUIRE(undecodable.has_value());
     CHECK(undecodable->status == http_status::bad_gateway);
-    CHECK(undecodable->message.find("bad bytes") == std::string::npos);
+    // A reply that arrived in a shape this build cannot read is not the same
+    // thing as a service that did not answer, and a person is told which.
+    CHECK(undecodable->code == "upstream-outdated");
+    CHECK(undecodable->message.find("marketdata service") != std::string::npos);
+    CHECK(undecodable->message.find("older") != std::string::npos);
+    CHECK(undecodable->message.find("Missing member") == std::string::npos);
+    CHECK(undecodable->message.find("derivation") == std::string::npos);
+}
+
+TEST_CASE("forwarding_distinguishes_a_reply_that_will_not_decode_from_one_that_never_came",
+          "[forwarding]") {
+    const auto undecodable = forwarding_refusal_of(
+        [] { fw::refuse_undecodable("scheduler.v1.ops.list_policies", "bad bytes"); });
+    REQUIRE(undecodable.has_value());
+
+    const auto no_answer =
+        fw::unanswered("scheduler.v1.ops.list_policies", std::runtime_error("socket detail"));
+    CHECK(no_answer.status == http_status::bad_gateway);
+
+    // Two failures, two codes and two sentences, so a reader can tell a service
+    // that needs rebuilding from a service that is not there.
+    CHECK(undecodable->code != "internal");
+    CHECK(no_answer.body.find("\"code\":\"upstream-outdated\"") == std::string::npos);
+    CHECK(undecodable->message.find("older") != std::string::npos);
+    CHECK(no_answer.body.find("older") == std::string::npos);
 }
 
 TEST_CASE("forwarding_keeps_a_transport_failure_out_of_the_body", "[forwarding]") {

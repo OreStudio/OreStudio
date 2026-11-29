@@ -558,11 +558,13 @@ const pt: SourceCatalogue = {
         'Uma passagem deixou {count} políticas por aplicar, por isso os armazéns que elas limitam continuam a crescer. O ecrã de manutenção dos dados indica quais.',
 
     'notification.marketdata.curve_published':
-        'A curva {curve} de {party} esta em vigor desde {published_at}, publicada por {publisher} com data de referencia {as_of}. Substitui o conjunto com data de {previous_as_of}, ou nada quando e o primeiro.',
+        'A curva {curve} de {party} foi republicada em {published_at}.',
     'notification.marketdata.surface_published':
-        'A superficie de volatilidade {surface} de {party} esta em vigor desde {published_at}, publicada por {publisher} com data de referencia {as_of}. Substitui a superficie com data de {previous_as_of}, ou nada quando e a primeira.',
+        'A superfície {surface} de {party} foi republicada em {published_at}.',
     'notification.marketdata.curve_withdrawn':
-        'A curva {curve} de {party} foi retirada em {withdrawn_at} por {withdrawn_by}: {reason}. O seu ultimo conjunto publicado tinha a data de {as_of}.',
+        'A curva {curve} de {party} foi retirada em {withdrawn_at}.',
+    'notification.marketdata.fx_forward_published':
+        'O conjunto de forwards {pair} de {party} foi republicado em {published_at}.',
 
     'notification.scenario.to_run':
         'Um cenário de teste está pronto para si: « {scenario} ». {reason}',
@@ -3540,6 +3542,12 @@ const pt: SourceCatalogue = {
                 run: 'A execução completa',
                 rerun: 'Executar de novo',
                 rerunning: 'A executar {step} de novo. A execução abaixo mostra o progresso.',
+                populationTitle: 'O que o provisionamento produziu',
+                populationLead:
+                    'Cada livro que a execução escreveu, com as operações planeadas, escritas e já presentes, e os tipos de produto não inscritos, com a razão.',
+                populationBook:
+                    '{book}: {written} escritas, {present} já presentes, de {planned} planeadas.',
+                populationLeftOut: '{type}: {reason}',
             },
         },
 
@@ -5620,6 +5628,29 @@ const pt: SourceCatalogue = {
                 restart: 'Reiniciar {count} fluxo(s) a correr para aplicar',
                 restarted: 'Os fluxos a correr reiniciaram com a nova calibração.',
             },
+            publications: {
+                title: 'Publicações',
+                lead: 'Cada passagem de publicação: a contraparte, a conta que a executou, o instante da publicação e a data de mercado de cada conjunto que deslocou.',
+                readOnly:
+                    'Uma passagem é um registo: o caminho de publicação escreve-a e nenhum ecrã o faz. Os seus conjuntos são as curvas publicadas que a nomeiam.',
+                one: 'Passagem de publicação',
+                oneLead: 'Publicada em {at} por {by}.',
+                party: 'Contraparte',
+                sets: 'Conjuntos deslocados por esta passagem',
+                setCount: '({count})',
+                noSets: 'Esta passagem não deslocou nenhum conjunto. Uma passagem cujas curvas foram todas adiadas ou falharam não escreve nada, por isso esta linha fica sozinha.',
+                origin: {
+                    scheduled: 'Agendada',
+                    manual: 'Manual',
+                },
+                columns: {
+                    publishedAt: 'Publicada',
+                    party: 'Contraparte',
+                    publishedBy: 'Publicada por',
+                    asOf: 'Data de mercado',
+                    origin: 'Origem',
+                },
+            },
             feed: {
                 title: 'Fluxo',
                 tabs: 'Calibração do fluxo',
@@ -6647,6 +6678,10 @@ const pt: SourceCatalogue = {
             filter: {
                 candidates: 'Mostrar candidatos',
                 ended: 'Mostrar conjuntos terminados',
+            },
+            run: {
+                stated: 'Estes são os conjuntos publicados por uma mesma passagem, entre {from} e {to}, seja qual for o seu estado atual. Uma passagem desloca todas as curvas de uma contraparte num minuto, e a passagem seguinte substitui-a.',
+                everySet: 'Mostrar todos os conjuntos',
             },
             tabs: 'Separadores do registo',
             tab: {

@@ -1,0 +1,130 @@
+:PROPERTIES:
+:ID: B0A8F76E-38A6-44CF-A6B3-256C88E33F46
+:END:
+#+title: Task: Validate every column that holds an oresmd URI
+#+description: One validator was written for one column. The same URI vocabulary appears in other fields that nothing validates, so the same defect can exist unnoticed elsewhere.
+#+type: task
+#+level: s1
+#+filetags: :clear_the_market_data_snags:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-28
+#+updated: 2026-11-28
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Every column that holds an oresmd URI is validated on write, or states in the model why it is not, so an address no codec can read cannot be stored.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-11-28                               |
+
+* Acceptance
+
+- The model names every column that holds an oresmd URI, with the validator it carries or the reason it has none.
+- A write of a malformed URI to any validated column is refused by the store, with a test per column.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+* Promoted from capture
+
+Captured 2026-10-16 in the product backlog; promoted preserving the UUID.
+[[id:97A5488A-358F-4DD4-91DC-7DEA810B9778][Audit every field that holds an oresmd URI]]
+
+** What the capture recorded
+
+Find every column that holds an oresmd URI, and see that each either carries the
+validation or records why it does not. Where a field names something, pin what it
+is allowed to name, not only that the URI parses.
+
+The vocabulary appears in more places than the one that prompted this. The market
+series `oresmd_uri`. The synthetic feed configs' target URI. The vintage series URI
+on the IR curve generation config. The reference curve on a bond issue, which now
+has a validator. Any curve or index reference on trades, credit, volatility and the
+rest. Search the models and the schema rather than working from memory, because the
+list above is what one person happened to notice.
+
+** Why
+
+`ores_marketdata_validate_curve_series_fn` was written for a single column,
+`bond_issue.reference_curve_id`, and wired into that model's generated insert
+trigger. One column is not the class.
+
+The defect that started this was possible because the ORE key parser takes the
+curve segment of `ZERO/RATE/ccy/curve/daycounter/tenor` verbatim and nothing checks
+what it may contain, so a producer that spelled it as an internal identifier and a
+producer that spelled it as a symbolic name both succeeded. A validator that only
+proves the URI parses would have accepted the bad one, which is why the grammar has
+to say what each field names.
+
+Two properties found while fixing that one column will shape every validator here.
+Market series are party-scoped, so a key that ignores the party can match another
+party's series. And retiring a tenant leaves its market data current, so a stale
+tenant's rows stay visible to anything that reads series without scoping on a
+current tenant.
+
+** References
+
+- The bond issue field and its validator, added while pricing a report run's bonds.
+- `ores_marketdata_validate_curve_series_fn`, which reads the series URI rather
+  than joining the identity projection, because a series inserted by SQL has no
+  projection row until a backfill runs.

@@ -1,0 +1,153 @@
+:PROPERTIES:
+:ID: 01F0EEE9-C779-4199-93BA-D3EDD6271A8E
+:END:
+#+title: Task: State a fixing's publisher by name and benchmark on the list
+#+description: The fixings list shows the provider code (wmr, iba, mnb) rather than the administrator's name and the benchmark it states, so a reader of seventeen publishers cannot tell which benchmark a row belongs to. The series page already prints the name.
+#+type: task
+#+level: s1
+#+filetags: :clear_the_market_data_snags:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-28
+#+updated: 2026-11-28
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A person reading the fixings list can tell the administrator and the benchmark from the row, in the same words the series page uses.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-11-28                               |
+
+* Acceptance
+
+- Each row states the administrator's name, and the benchmark the fixing belongs to where the item names one.
+- The list and the series page read the same fields, so the two screens cannot disagree.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+* Promoted from capture
+
+Captured 2026-11-27 in the product backlog; promoted preserving the UUID.
+[[id:63F499C7-D4E0-4A96-AC80-4948AC1DB1D8][The fixings list states the publisher by code, not by name]]
+
+** What the capture recorded
+
+The *Fixing observations* screen states the publisher twice: the *Provider*
+column prints =provider_code= bare, and the *Source* column prints the source's
+code. On the seventeen administrators the catalogue installs, a row reads
+=wmr=, =iba=, =mnb=, =nbp=. The administrator's name, which
+=ores_marketdata_providers_tbl.name= holds, is on no screen. The benchmark a row
+belongs to is worse than hidden: it sits inside the address printed under the
+label, as =oresmd://fx/USD?type=fixing&index=fx&source=WMR1000NYC&ccy=COP=, so
+the reader decodes a query string to learn that the row is the New York 10:00
+cut.
+
+Two changes make the row say what it is:
+
+- *Provider* shows the name from =ores_marketdata_providers_tbl.name=, and the
+  code beside it in small type where the code is the vendor's own notation.
+- A *Stated by* cell joins the publisher's name to the benchmark it states,
+  read from the address: =WM/Reuters FX Benchmarks, New York 10:00= for a WM/R
+  cut, =ICE Benchmark Administration, LIBOR 3M= for a term fixing, whose
+  currency the row already states as its underlying. The cut's words are
+  already in =ores_refdata_cut_codes_tbl=, keyed by the =source= of the FX
+  address through =fixing_source_code=.
+
+** Why
+
+The architecture names an administrator as the publisher of each fixing, and
+the publisher work split the simulated fixings into one publisher per
+administrator. The screen is the surface that shows the split, so a code is the
+one thing a reader cannot use: seventeen two- and three-letter codes name no
+administrator to anyone who has not read the catalogue. The benchmark matters
+for the same reason: a WM/R fixing is stated at a time in a place, and the pair
+alone does not identify it.
+
+The list is also the screen a party's fixings manager will open from, so the
+naming decided here is the naming the manager inherits.
+
+The family is already inconsistent. The fixing series page a row opens names
+its publisher: =fixing_series_routes.cpp= reads the publishers and answers
+=publisher.name= beside the code, so the page a reader reaches by clicking a
+row says *ICE Benchmark Administration* where the row said =iba=. One read
+answers both, and the list is the one that has not asked.
+
+The read carries what the change needs. =fixing_series_summaries.cpp= selects
+=s.provider_code= and already parses the address into a label and a source
+filter, so the same parsing yields the benchmark; =ores_marketdata_providers_tbl=
+is joined on =code= for the name. The protocol field, the TypeScript wire type
+and the column follow from one field each.
+
+** References
+
+- =projects/ores.web/packages/web/src/marketdata/FixingObservationsPage.tsx= —
+  the *Provider* cell prints =series.provider_code=.
+- =projects/ores.marketdata/service/src/app/fixing_series_summaries.cpp= — the
+  query selects =s.provider_code= and parses the address.
+- =projects/ores.http/marketdata/src/routes/marketdata/fixing_series_routes.cpp=
+  — the series page's answer carries =publisher.code= and =publisher.name=,
+  joined from =list_publishers=.
+- =ores_marketdata_providers_tbl.name= — the administrator's name, installed per
+  publisher by =marketdata_fixing_publishers_catalogue_populate.sql=.
+- =ores_refdata_cut_codes_tbl= — the cut code, the words for its cut and the
+  =fixing_source_code= that the FX address carries.

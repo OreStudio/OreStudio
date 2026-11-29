@@ -23,16 +23,15 @@
  *
  * A curve is bootstrapped, and its output series says so: =derivation_kind= is
  * =IR_CURVE_BOOTSTRAP= and =derivation_config_id= names the refdata blueprint and
- * version that built it. The republish service stamps the same fields on its
- * first republish, and a blueprint created later in the application is stamped
- * when it is first republished. Nothing stamps a seeded blueprint, so a curve
- * that has never been republished reads as observed and a screen that states how
- * the curve was made would say the opposite of the truth.
+ * version that built it. The rule is stated once, in
+ * =ores_marketdata_claim_bootstrap_output_fn=, which every writer of a blueprint
+ * calls: a series created in the application is claimed as it is created, and the
+ * seed reaches the same function rather than restating the update.
  *
- * This script stamps every seeded blueprint's output series once the blueprints
- * exist, so a fresh installation states the derivation before anything runs. A
- * series the republish service has already stamped is left as it is: its kind and
- * its config are the same, and its own change record says what claimed it.
+ * This script claims the output series of every seeded blueprint once the
+ * blueprints exist, so a fresh installation states the derivation before anything
+ * runs. A series already claimed is left as it is: its kind and its config are the
+ * same, and its own change record says what claimed it.
  *
  * One kind names one table: =IR_CURVE_BOOTSTRAP= resolves to
  * =ores_refdata_ir_curve_bootstrap_configs_tbl=. A rate compounded from an
@@ -42,20 +41,18 @@
  * This script is idempotent. populate.sql states the heading this step prints.
  */
 
-update ores_marketdata_market_series_tbl s
-set derivation_kind = 'IR_CURVE_BOOTSTRAP',
-    derivation_config_id = c.id,
-    derivation_config_version = c.version,
-    modified_by = current_user,
-    performed_by = current_user,
-    change_reason_code = 'system.derived_series',
-    change_commentary = 'Claimed by the blueprint ' || c.name || ' when the curve was created'
-from ores_refdata_ir_curve_bootstrap_configs_tbl c
-where c.valid_to = ores_utility_infinity_timestamp_fn()
-  and c.output_series_id = s.id
-  and c.tenant_id = s.tenant_id
-  and s.valid_to = ores_utility_infinity_timestamp_fn()
-  and s.derivation_kind = 'OBSERVED';
+do $$
+declare
+    v_claimed bigint;
+begin
+    select count(ores_marketdata_claim_bootstrap_output_fn(c.id))
+      into v_claimed
+      from ores_refdata_ir_curve_bootstrap_configs_tbl c
+     where c.valid_to = ores_utility_infinity_timestamp_fn();
+
+    raise notice 'Claimed the output series of % curve blueprint(s)', v_claimed;
+end;
+$$;
 
 -- Summary
 select 'curve_output_series' as entity, count(*) as count

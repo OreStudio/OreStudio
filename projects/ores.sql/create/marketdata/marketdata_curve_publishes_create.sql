@@ -74,6 +74,7 @@ create table if not exists "ores_marketdata_curve_publishes_tbl" (
     "party_id" uuid not null,
     "output_series_id" uuid not null,
     "as_of" timestamp with time zone not null,
+    "publication_id" uuid null,
     "published_by" text not null,
     "published_at" timestamp with time zone null,
     "withdrawn_by" text not null,
@@ -185,6 +186,19 @@ begin
     ) then
         raise exception 'Invalid output_series_id: %. No active market series found.', NEW.output_series_id
             using errcode = '23503';
+    end if;
+
+    -- Validate publication_id (optional soft FK to ores_marketdata_publications_tbl)
+    if NEW.publication_id is not null then
+        if not exists (
+            select 1 from ores_marketdata_publications_tbl
+            where tenant_id = NEW.tenant_id
+              and id = NEW.publication_id
+              and valid_to = ores_utility_infinity_timestamp_fn()
+        ) then
+            raise exception 'Invalid publication_id: %. No active publication found.', NEW.publication_id
+                using errcode = '23503';
+        end if;
     end if;
 
     -- Validate change_reason_code

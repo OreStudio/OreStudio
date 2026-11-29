@@ -138,6 +138,16 @@ struct curve_publish final {
     std::chrono::system_clock::time_point as_of;
 
     /**
+     * @brief The publication this set belongs to: one act of publishing, which may have moved many
+     * sets.
+     *
+     * It is null on a set published before the publication was modelled, and every writer states it
+     * otherwise. The set keeps its own published_at and published_by beside it, so a reader of one
+     * set alone still reads when and by whom it was published.
+     */
+    boost::uuids::uuid publication_id;
+
+    /**
      * @brief The username of the account that applied the request, or empty while it waits.
      *
      * The account is the publisher, which is not the decider: the approval records who answered,

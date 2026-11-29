@@ -138,6 +138,8 @@ import { FxMontagePage } from './marketdata/FxMontagePage.js';
 import { QuotesPage } from './marketdata/QuotesPage.js';
 import { CurveAnalyticsPage } from './marketdata/CurveAnalyticsPage.js';
 import { PublishedCurvePage } from './marketdata/PublishedCurvePage.js';
+import { PublicationPage } from './marketdata/PublicationPage.js';
+import { PublicationsPage } from './marketdata/PublicationsPage.js';
 import { PublishedCurvesPage } from './marketdata/PublishedCurvesPage.js';
 import { CurveBlueprintsPage, CurveBlueprintPage } from './marketdata/curveBlueprints.js';
 import { SubscriptionsPage } from './marketdata/SubscriptionsPage.js';
@@ -950,6 +952,30 @@ export function AppRoutes({
                     shell,
                     () => (
                         <PublishedCurvesPage />
+                    ),
+                    'workspace',
+                )}
+            />
+            <Route
+                path={PATHS.publications}
+                element={signedIn(
+                    gate.version,
+                    session,
+                    shell,
+                    () => (
+                        <PublicationsPage />
+                    ),
+                    'workspace',
+                )}
+            />
+            <Route
+                path={`${PATHS.publications}/:id`}
+                element={signedIn(
+                    gate.version,
+                    session,
+                    shell,
+                    () => (
+                        <PublicationPage />
                     ),
                     'workspace',
                 )}

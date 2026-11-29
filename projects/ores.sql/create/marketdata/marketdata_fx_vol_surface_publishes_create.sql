@@ -58,6 +58,7 @@ create table if not exists "ores_marketdata_fx_vol_surface_publishes_tbl" (
     "max_abs_error" double precision not null,
     "pillars_beyond_tolerance" integer not null,
     "violation_count" integer not null,
+    "publication_id" uuid null,
     "published_by" text not null,
     "published_at" timestamp with time zone null,
     "superseded_at" timestamp with time zone null,
@@ -138,6 +139,19 @@ begin
     ) then
         raise exception 'Invalid party_id: %. No active party found with this id.', NEW.party_id
             using errcode = '23503';
+    end if;
+
+    -- Validate publication_id (optional soft FK to ores_marketdata_publications_tbl)
+    if NEW.publication_id is not null then
+        if not exists (
+            select 1 from ores_marketdata_publications_tbl
+            where tenant_id = NEW.tenant_id
+              and id = NEW.publication_id
+              and valid_to = ores_utility_infinity_timestamp_fn()
+        ) then
+            raise exception 'Invalid publication_id: %. No active publication found.', NEW.publication_id
+                using errcode = '23503';
+        end if;
     end if;
 
     -- Validate change_reason_code

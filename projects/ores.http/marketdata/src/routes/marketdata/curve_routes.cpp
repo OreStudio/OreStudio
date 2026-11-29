@@ -90,6 +90,8 @@ constexpr std::string_view bad_instant = "An instant is written YYYY-MM-DD HH:MM
 
 /// What a route states when a range ends before it starts.
 constexpr std::string_view backwards = "The range ends before it starts.";
+/// A publication window whose end is before its start names no run.
+constexpr std::string_view window_backwards = "The publication window ends before it starts.";
 
 /// What an evolution states when it names no instant at all.
 constexpr std::string_view no_range = "State the instants, or state both ends of the range.";
@@ -161,6 +163,9 @@ struct published_list_body {
     bool include_candidates{};
     bool include_ended{};
     std::vector<std::string> request_id_one_of;
+    std::optional<std::string> published_from;
+    std::optional<std::string> published_to;
+    std::string publication_id;
     int offset{};
     int limit{50};
 };
@@ -265,6 +270,9 @@ struct withdraw_body {
         field{"include_candidates", &published_list_body::include_candidates},
         field{"include_ended", &published_list_body::include_ended},
         field{"request_id_one_of", &published_list_body::request_id_one_of},
+        field{"published_from", &published_list_body::published_from},
+        field{"published_to", &published_list_body::published_to},
+        field{"publication_id", &published_list_body::publication_id},
         field{"offset", &published_list_body::offset},
         field{"limit", &published_list_body::limit}};
 }
@@ -627,6 +635,9 @@ void curve_routes::register_routes(std::shared_ptr<ores::http::net::router> rout
                                                                   "include_candidates",
                                                                   "include_ended",
                                                                   "request_id_one_of",
+                                                                  "published_from",
+                                                                  "published_to",
+                                                                  "publication_id",
                                                                   "offset",
                                                                   "limit"},
                                                                  std::string(malformed));
@@ -642,6 +653,19 @@ void curve_routes::register_routes(std::shared_ptr<ores::http::net::router> rout
                         rr::invalid(std::string(malformed));
                     for (const auto& id : body.request_id_one_of)
                         msg.request_id_one_of.push_back(uuid_of(id));
+                    // The window a publication run published in, half-open so two
+                    // runs stated by their own minutes never share a set.
+                    if (body.published_from)
+                        msg.published_from = instant_of(*body.published_from);
+                    if (body.published_to)
+                        msg.published_to = instant_of(*body.published_to);
+                    if (msg.published_from && msg.published_to &&
+                        *msg.published_to < *msg.published_from)
+                        rr::invalid(std::string(window_backwards));
+                    // The act whose sets are wanted: one row, so its sets are a
+                    // join and not a window of instants.
+                    if (!body.publication_id.empty())
+                        msg.publication_id = uuid_of(body.publication_id);
                     if (body.offset < 0 || body.limit < 1 || body.limit > 200)
                         rr::invalid(std::string(malformed));
                     msg.offset = static_cast<std::uint32_t>(body.offset);

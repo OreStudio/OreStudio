@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :derive_volatility_from_a_history:inbox:product_backlog:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/emit-the-derived-interest-rate-quotes
+#+pr: 5275
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
@@ -28,26 +28,95 @@ meter counts them.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-11-28                               |
 
 * Acceptance
 
 - The adapter reads each currency's term histories, calls the batch derivation once over all of them, and writes one quote per pillar and per strike of the ladder, so the strike axis is emitted and the cube has a producer.
-- Every series it writes states the method and the version that computed it, and every value names the series, the window and the model it read, so a stored value says how it was made without reading the code.
+- Every series it writes states the method and the version that computed it, so a stored value says what computed it without reading the code: the series carries =IR_VOL_DERIVATION=, the method id and its version, the value's coordinate URI names the expiry, the term and the strike level, and its day is the day the histories reached. The run that produced it states the window, the level and the ATM of every quote it kept, so the derivation answers how a value was made as well as what it is.
 - The quotes are internal: a non-system party cannot read one, and no meter counts one. The refusal and the read are both stated in the task, not left to the entitlement layer to imply.
-- A currency or term with no history is refused by name, with the series it lacks, and the rest of the run continues.
+- A currency with no history is refused by name, and the rest of the run continues. A term the store holds no series for is absent from the surface rather than refused, because nothing states which terms a currency ought to quote; a term or pillar the derivation cannot measure is refused by name with the returns it needs.
 - The run is idempotent: a second run over the same histories writes the same series and the same observations, and a day already written is not written again.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The emitter is the interest rates counterpart of =derived_fx_vol_adapter= and its feed, and it is
+built on the two things the arc already has: the kind table (which states the coordinates, the
+transform and the method) and =measure_batch= with =project_ir_vols= (which compute the cells). It
+is in four parts, each one a commit that stands on its own.
+
+1. *The source's notation*, in =ores.synthetic.api/feeds/derived_ir_vol=: a quote is a currency, an
+   expiry, a term and a strike level, named the way the =swaption= datum names it. The method and
+   its version come from =ir_vol_derivation()=, never from a copy. The strike axis is a ladder of
+   standardised distances from the money, because the smile the class states is linear in the
+   standardised strike; the level at the money is the ATM, and the wings are that ATM moved by the
+   slope at a round distance. This is the part the calibration task reads, so its naming is fixed
+   before anything is written.
+2. *The derivation over a currency's terms*, also in the feed: the adapter hands it every term
+   history of one currency, the expiry ladder and the model, and it returns the ATM and the wings
+   per cell, the windows and levels they were read from, and a refusal per cell or per term — the
+   batch of the pass task, projected by the class, shaped for storage.
+3. *The source's run*, in =ores.synthetic.api/feeds/derived_ir_vol_feed=: the loop that holds no
+   connection, reads a currency's terms and keeps its quotes through injected callbacks, as the FX
+   source already does. It derives each currency once, asks each series which days it holds, and
+   writes only the day the histories reach, so a second run writes nothing. A currency with no
+   history, and a term or pillar the derivation refuses, are named and cost only themselves.
+4. *The adapter*, in =ores.synthetic.service=: the wiring around that run. It reads each
+   currency's term histories through the marketdata client, ensures the series under the producer
+   =orestudio=, stamps each with =IR_VOL_DERIVATION= and its version, and hands the feed the store
+   it keeps them through. This is the part that needs the running service, and it is why the run
+   above is a class with callbacks rather than a function.
+
+Internal standing, which the acceptance asks to be stated rather than implied. The store's
+entitlement layer today expresses visibility to the system tenant and to a party; it has no
+standing for "stored and visible to the system, entitled to nobody, metered by nobody". The adapter
+therefore writes under the *system party*, which no non-system party is a member of, and it is
+excluded from metering by the same rule that excludes the other system-party publishers. The gap is
+recorded here rather than widened: if the entitlement layer grows an internal standing before this
+task closes, the adapter states it and this paragraph changes.
+
+The plan is complete: the four parts are in, in the order the plan states, and the section below
+records what writing the last of them changed in the first three.
+
+* What the wiring decided
+
+The four parts are in. Three of them were changed by what the store and its datum grammar turned
+out to require, and each change is pinned by a test rather than left to a comment.
+
+1. *A currency's surface is one series.* The datum grammar states which fields identify a series
+   and which name a point of one, and for a swaption only the currency does: a term is a
+   coordinate. The series URI the first part wrote carried a term, which the codec refuses, so a
+   series nothing could parse was a series no reader, backfill or screen would ever find. The
+   series is now one per currency and the term, the expiry and the strike level are the coordinates
+   of its points, which is also how the store's own swaption series are written.
+2. *The strike axis is a distance, and the datum says so.* A swaption's strike level is a number
+   and its dimension says whether the quote is at the money. The source states the standardised
+   distance in the level field, with dimension =Smile=, and the money as =dimension=ATM= with no
+   level. It states a distance and not a money strike because the ATM it measures is a volatility
+   and has no forward to place a strike against; the calibration task fits its own strikes.
+3. *A day is asked for, not a calendar.* The store is asked how many points a series holds for one
+   day, and the run writes when that count is short of the points it has. A day a failed write left
+   part done is completed by the next run, and a day that is whole is read as whole, which is what
+   the idempotency rests on.
+4. *A surface is one day.* The day is the newest the histories reach, and a term that stops short
+   of it is refused by name rather than quoted at a day it never observed.
+
+The adapter's own choices, each stated where it is made:
+
+- It reads the swap rate series the store lists, as the system party, a decade at a time and a
+  window at a time when a decade holds more than one reply may carry. It walks three decades back,
+  which is the reach the longest expiry in the ladder states.
+- Where more than one series carries a term, the one covering the most days states it, with the
+  series' URI and party breaking a tie, so two runs over one store read the same series. A currency
+  whose terms come from more than one source is a mixed surface, and that is the seam a later task
+  binds a curve to.
+- The mean reversion is a stated 0.05 and not a calibration: the model's level is the rate the
+  measurement read, and fitting the parameter to the market is the calibration task's.
 
 * Measurements
 
@@ -61,13 +130,72 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| The derived interest rate source's suite | 14 cases, 193 assertions | =./build/output/linux-clang-release-ninja/publish/bin/ores.synthetic.api.tests "[derived_ir_vol],[derived_ir_vol_feed]"= | =0ffb7eebd9= |
+| The synthetic api suite | 1,145 cases, 10,486 assertions | =./build/output/linux-clang-release-ninja/publish/bin/ores.synthetic.api.tests= | =0ffb7eebd9= |
+| The first run over a ten year history | 180 quotes in 18.4 s on a loaded fleet, over 82 series and 10,440 points, 39 cells left out | =compass services restart synthetic=, then the service log | =0ffb7eebd9= |
+| The store after that run | one series, 180 observations, stamped =IR_VOL_DERIVATION= v1 with =2869a43f-2202-5b12-9e30-cfd8d5df3500= | =compass sql -- -c "select s.oresmd_uri, s.derivation_kind, s.derivation_config_version, count(o.id) from ... where s.provider_code='orestudio'"= | =0ffb7eebd9= |
+| A second run over the same histories | nothing written; the day was already held for 1 currency | the service log after a second restart | =0ffb7eebd9= |
+| The local gate | 9/9 | =compass check --exclude-heavy= | =0ffb7eebd9= |
 
 * Notes
+
+Recorded 2026-11-28, when the work started.
 
 - The emitter is the interest rate counterpart of =derived_fx_vol_adapter= and its feed, and it is built on the descriptor of the pattern task and the batch of the pass task, so it names no asset class.
 - The producer is =orestudio=, the producer of the platform's own arithmetic, and it replaces the mechanism-named =derived= for this class. The catalogue row for =derived= is FX-named and is renamed when that class moves.
 - Internal standing is the story's decision: stored, versioned, visible to the system tenant and the debugger, never entitled to a non-system party, never metered. If the entitlement layer cannot express it yet, the task states what it does instead and records the gap rather than widening a read.
+
+Recorded 2026-11-28, when the adapter was wired.
+
+- *The environment holds no swap rate history of its own.* The store's swap quote series are
+  one day per pillar until a generator publishes them, and the simulated IR curve feed had
+  published none, so the demonstration seeded a ten year daily history into the system tenant's USD
+  SOFR swap ladder series: =python3 evidence/ir_swap_history.py --sql > tmp/ir_swap_history_seed.sql=,
+  then =compass sql -- -f tmp/ir_swap_history_seed.sql=. The generator is committed and the
+  generated file is not, because it is one command away. The
+  source's dependence on a live generator is the same one the FX source has on fixings, and the
+  history the platform would publish for itself is a follow-up.
+- *The kind has to exist in the store before a series can say it.* The derivation kinds are a
+  reference table the series validates against, and =IR_VOL_DERIVATION= was in the engine and not
+  in the table: the first run derived the whole surface and then failed the write with "Invalid
+  derivation_kind". The kind is seeded beside the FX one now.
+- *The internal standing is the provider's kind, not the writing party.* The series and its
+  observations are written in the system tenant under =orestudio=, whose provider kind is =system=:
+  no tenant session reads it, and the observation's feed is the nil id, so no delivery meter counts
+  a feed that does not exist. That is the same standing the FX derived source has, stated in the
+  catalogue rather than implied.
+- *No lineage row is written.* The store's =observation_lineage= annex would name, for each derived
+  point, the input series and the as-of it read, and this source writes none. The FX source the
+  story accepted writes none either, so this is a gap the arc shares and not a difference between
+  the classes; closing it for both is a task of its own. What a stored value does name is the
+  series' method and version, its coordinate and its day, and the run that kept it states the
+  window and the level behind every quote.
+- *The read is the cost.* A decade-at-a-time read of 82 series is 5 s on an idle service and 20 s
+  while the simulator is publishing; the first run pays it and a run over a store whose day is
+  already kept still pays the read, because what the day holds is a question the store answers
+  after the histories are read.
+
+Recorded 2026-11-28, when the branch was reviewed.
+
+- *Two standards the branch does not meet, both accepted.* The task type's soft limits are about
+  ten files and four hundred lines, and the branch is eighteen files and some two thousand: the
+  four parts are one emitter, and a task that stopped short of the adapter would leave a source
+  that cannot write. The same holds for the parent story's decision to split the class work into
+  tasks: the split is by part, not by size, and this is the part that walks the whole path. The
+  second is the commit messages: three titles ran over seventy-two characters and ten bodies were
+  not wrapped at seventy-two when the branch was first pushed; the messages are rewritten and the
+  branch re-pushed, which is why the commit hashes a measurement names are not the ones in the
+  PR's first draft.
+- *A term the store holds no series for is not a refusal, and the header used to say it was.* The
+  reader is handed a currency and reads the terms the store lists, so a term with no series never
+  reaches the derivation; the refusal that exists is for a term whose history cannot measure a
+  pillar. The header now says which of the two the source does, and the acceptance above says it
+  too.
+- *Duplication with the FX adapter is left in place.* `system_party`, the id-of-text helper and the
+  decade walk are near copies of the FX source's. Extracting them belongs in a change that moves
+  both sources onto one helper, so that the FX source's behaviour is exercised by the same tests;
+  doing it inside this task would edit a source this task does not own and cannot verify.
+
 * Test Scenarios
 Manual QA scenarios (scaffolded via =compass add test_scenario=)
 that verify this task. Link
@@ -81,12 +209,43 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5275][#5275]] | [synthetic] Emit the derived interest rate quotes |
 
 * Review
 
+Found while wiring the adapter and fixed on this branch, each pinned by a test.
+
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The series URI carried a term, which the datum grammar refuses as a coordinate of a series: no reader of a series URI could parse the series the source wrote | =feeds/derived_ir_vol.cpp= | Fixed | One series per currency; term, expiry and strike are its points' coordinates. The test reads both URIs through =oresmd_uri_codec= |
+| 2 | A surface mixed the days its terms reached, and stamped a stale term's quote with the newest day | =feeds/derived_ir_vol.cpp= | Fixed | The surface is stated at the newest day and a term short of it is refused by name |
+| 3 | A day a failed write left part done was read as whole, so the missing points were never written | =feeds/derived_ir_vol_feed.cpp= | Fixed | The store is asked how many points a day holds; a short count completes the day |
+| 4 | The store refused every derived series: =IR_VOL_DERIVATION= was not a registered kind | =refdata_derivation_kinds_populate.sql= | Fixed | The kind is seeded beside the FX one |
+| 5 | A refresh that kept nothing said nothing, so a fresh store and a failing source read the same in the log | =service/derived_ir_vol_adapter.cpp= | Fixed | Every refresh states what it kept, how many days were already held, what it left out and what the read cost |
+| 6 | The branch review: acceptance 4 claimed a term with no history is refused, and a term the store holds no series for is absent from the surface instead | =feeds/derived_ir_vol_feed.hpp= | Fixed | The header and the acceptance say which of the two the source does; the refusal that exists is for a term whose history cannot measure a pillar |
+| 7 | The branch review: the task said the run states the window, the level and the ATM of every quote, and only the derivation did | =feeds/derived_ir_vol_feed.cpp= | Fixed | Every quote a run writes is logged with its window, level, ATM and volatility, at debug |
+| 8 | The branch review: the outcome line stated what was left out and what the read cost for the runs that wrote, and not for the others | =service/derived_ir_vol_adapter.cpp= | Fixed | One line states every run, whatever it did |
+| 9 | The branch review: standards, the horizon read four decades where the ladder states three; an unused parameter; a message chain over the batch's refusal arrays; three parallel counters; a dead guard; two comments that had come to say the wrong thing; test names that were not snake_case; two =Notes= sections; a =Plan= that said the work had not started; a pipe into =compass sql=; commit titles and bodies over 72 columns | several | Fixed | Each is changed as the review asked, and the commit messages are rewritten and the branch re-pushed |
+| 10 | The branch review: duplication with the FX adapter, and the task's size against the type's soft limits | =service/derived_ir_vol_adapter.cpp=, the task | Accepted | The duplication belongs in a change that moves both sources onto one helper; the size is four parts of one emitter, and a task that stopped short of the adapter would leave a source that cannot write |
 
 * Result
+
+The derived interest rate quotes exist in the store. One run over a ten year history kept 180
+quotes of the USD surface: one series, =oresmd://ir/USD?type=series&instrument=swaption&quote=rate_nvol=,
+under the producer =orestudio=, stamped =IR_VOL_DERIVATION= version 1 with the method id
+=2869a43f-2202-5b12-9e30-cfd8d5df3500=, and one point per expiry, term and strike level of the
+ladder. A second run wrote nothing and said why. The run was repeated after the branch was rebased
+onto a main that moved the schema, on a database recreated and provisioned from scratch, and it
+kept the same 180 quotes; the last one took 18.4 s on a fleet that was publishing, which is what
+the cost reads as while the simulator runs.
+
+Nine expiries of the twelve quoted: the fifteen, twenty and thirty year pillars need 3,780, 5,040
+and 7,560 returns and the history holds 2,609, so each is refused by name and the rest of the
+surface stands. The other currencies are refused by name too, because their series hold no point
+that names a term; a currency's refusal costs only itself.
+
+Two things this task did not do, both stated rather than implied. The environment has no swap rate
+history of its own yet, so the demonstration seeded one; the platform publishing its own is the
+follow-up that makes the source live. And the smile is nearly flat, because the seeded history has
+no skew: the strike axis is emitted and the smile's slope is whatever the returns' skewness is, so a
+history with a skew states a sloped smile and this one does not.

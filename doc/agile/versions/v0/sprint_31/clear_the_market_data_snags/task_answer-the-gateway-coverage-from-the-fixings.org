@@ -1,0 +1,118 @@
+:PROPERTIES:
+:ID: 1DE86F96-EB18-4ADC-BC33-FCB928F6EC72
+:END:
+#+title: Task: Answer the gateway coverage from the fixings
+#+description: GET /api/marketdata/public-rates/coverage answers no series on ores.http where the BFF answers 142: the gateway reads the durable fixings table, which a dev deployment has not filled, and the BFF reads the public rates own series.
+#+type: task
+#+level: s1
+#+filetags: :clear_the_market_data_snags:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-28
+#+updated: 2026-11-28
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The gateway answers the same coverage the BFF does, by reading the source the fixings actually live in rather than a table only a production deployment fills.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-11-28                               |
+
+* Acceptance
+
+- The coverage route answers the same series count the BFF answers for the same tenant.
+- A test asserts the two reads agree, and fails when one of them reads a table the other does not.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+* Promoted from capture
+
+Captured 2026-11-25 in the product backlog; promoted preserving the UUID.
+[[id:2C4E2094-15C2-44FE-959C-20D4D4A7E203][The gateway's public rates coverage reads an empty fixings table]]
+
+** What the capture recorded
+
+=GET /api/marketdata/public-rates/coverage= answers ={"series":{}}= on ores.http
+where the BFF answers 142 series, each with its first and last date and its
+count. The gateway's route reads the durable fixings table
+(=ores_marketdata_market_fixings_tbl=, empty in this deployment) and the BFF
+reads the public rates' own series, so the two are reading different stores and
+answering different screens.
+
+** Why
+
+Found by the answer-shape sweep on 2026-11-25, comparing every paired route's
+answer with the shape the BFF gave: every other difference the sweep found is
+either fixed or excused, and this one is a member the screen reads answered
+empty. The availability tab reads this route to say how far back a publisher's
+data goes, so an empty answer reads as "no data" while the BFF said 142 series
+hold it.
+
+The market fixings table holds no rows here at all, so the read is not wrong:
+the question is which store the coverage belongs to, and the sweep cannot answer
+it. Either the durable fixings are the source and the deployment must fill them,
+or the route should read the public rates' series the BFF read.
+
+** References
+
+-

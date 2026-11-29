@@ -67,6 +67,7 @@ struct fx_vol_surface_publish_entity {
     double max_abs_error{};
     int pillars_beyond_tolerance = 0;
     int violation_count = 0;
+    std::optional<boost::uuids::uuid> publication_id;
     std::string published_by = "";
     std::optional<db_timestamp> published_at;
     std::optional<db_timestamp> superseded_at;
@@ -99,6 +100,7 @@ struct fx_vol_surface_publish_entity {
                query_builder::bind("max_abs_error", &e::max_abs_error) |
                query_builder::bind("pillars_beyond_tolerance", &e::pillars_beyond_tolerance) |
                query_builder::bind("violation_count", &e::violation_count) |
+               query_builder::bind("publication_id", &e::publication_id) |
                query_builder::bind("published_by", &e::published_by) |
                query_builder::bind("published_at", &e::published_at) |
                query_builder::bind("superseded_at", &e::superseded_at) |

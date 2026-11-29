@@ -470,6 +470,44 @@ describe('the notification bell', () => {
         expect(html).toContain('And 2 more notifications.');
     });
 
+    it('states a curve notice in one sentence and places the moment it names', () => {
+        const html = render(
+            (client) => {
+                client.setQueryData(['unread-notifications'], 1);
+                client.setQueryData(['notifications'], {
+                    items: [
+                        notification({
+                            kindCode: 'marketdata.curve_published',
+                            messageKey: 'notification.marketdata.curve_published',
+                            linkRoute: 'market-data/published-curves/oresmd%3A%2F%2Fir%2FJPY',
+                            linkId: '',
+                            arguments: [
+                                { name: 'curve', value: 'JPY-LIBOR-3M' },
+                                { name: 'party', value: 'ACME' },
+                                { name: 'published_at', value: '2026-11-28 17:00:23.000000Z' },
+                                { name: 'as_of', value: '2026-11-28 17:00:00.060669Z' },
+                                { name: 'publisher', value: 'daniel' },
+                                { name: 'previous_as_of', value: '2026-11-28 16:45:00.067012Z' },
+                            ],
+                        }),
+                    ],
+                    total: 1,
+                });
+            },
+            <NotificationBell />,
+            '/',
+        );
+
+        // One sentence, naming the curve as a person types it. The as-of, the
+        // publisher and the replaced set are the record's, and the click opens it.
+        expect(html).toContain('The JPY-LIBOR-3M curve of ACME was republished at');
+        expect(html).not.toContain('daniel');
+        expect(html).not.toContain('It replaces');
+        // The moment is drawn as the reader places it, not as the wire wrote it.
+        expect(html).not.toContain('17:00:23.000000Z');
+        expect(html).toContain('2026');
+    });
+
     it('says there is nothing to read rather than drawing an empty list', () => {
         const html = render(
             (client) => {

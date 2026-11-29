@@ -559,11 +559,13 @@ const fr: SourceCatalogue = {
         'Un passage a laissé {count} politiques non appliquées, donc les magasins qu’elles bornent grandissent encore. L’écran d’entretien des données indique lesquelles.',
 
     'notification.marketdata.curve_published':
-        "La courbe {curve} de {party} est en vigueur depuis {published_at}, publiée par {publisher} à la date d'arrêté {as_of}. Elle remplace l'ensemble arrêté au {previous_as_of}, ou rien lorsqu'il s'agit du premier.",
+        'La courbe {curve} de {party} a été republiée le {published_at}.',
     'notification.marketdata.surface_published':
-        "La surface de volatilité {surface} de {party} est en vigueur depuis {published_at}, publiée par {publisher} à la date d'arrêté {as_of}. Elle remplace la surface arrêtée au {previous_as_of}, ou rien lorsqu'il s'agit de la première.",
+        'La surface {surface} de {party} a été republiée le {published_at}.',
     'notification.marketdata.curve_withdrawn':
-        'La courbe {curve} de {party} a été retirée le {withdrawn_at} par {withdrawn_by} : {reason}. Son dernier ensemble publié était arrêté au {as_of}.',
+        'La courbe {curve} de {party} a été retirée le {withdrawn_at}.',
+    'notification.marketdata.fx_forward_published':
+        'L’ensemble de forwards {pair} de {party} a été republié le {published_at}.',
 
     'notification.scenario.to_run': 'Un scénario de test vous attend : « {scenario} ». {reason}',
 
@@ -3550,6 +3552,12 @@ const fr: SourceCatalogue = {
                 run: "L'exécution complète",
                 rerun: 'Relancer',
                 rerunning: "{step} est relancée. L'exécution ci-dessous montre sa progression.",
+                populationTitle: 'Ce que le provisionnement a produit',
+                populationLead:
+                    "Chaque livre que l'exécution a écrit, avec les opérations planifiées, écrites et déjà présentes, et les types de produit non inscrits, avec leur raison.",
+                populationBook:
+                    '{book} : {written} écrites, {present} déjà présentes, sur {planned} planifiées.',
+                populationLeftOut: '{type} : {reason}',
             },
         },
 
@@ -5659,6 +5667,29 @@ const fr: SourceCatalogue = {
                 restart: 'Redémarrer {count} flux en cours pour appliquer',
                 restarted: 'Les flux en cours ont redémarré avec la nouvelle calibration.',
             },
+            publications: {
+                title: 'Publications',
+                lead: 'Chaque passe de publication : la contrepartie, le compte qui l’a lancée, l’instant de publication et la date de marché de chaque jeu qu’elle a déplacé.',
+                readOnly:
+                    'Une passe est un enregistrement : le chemin de publication l’écrit et aucun écran ne le fait. Ses jeux sont les courbes publiées qui la nomment.',
+                one: 'Passe de publication',
+                oneLead: 'Publiée le {at} par {by}.',
+                party: 'Contrepartie',
+                sets: 'Jeux déplacés par cette passe',
+                setCount: '({count})',
+                noSets: 'Cette passe n’a déplacé aucun jeu. Une passe dont toutes les courbes ont été reportées ou ont échoué n’écrit rien, donc cette ligne reste seule.',
+                origin: {
+                    scheduled: 'Planifiée',
+                    manual: 'Manuelle',
+                },
+                columns: {
+                    publishedAt: 'Publiée',
+                    party: 'Contrepartie',
+                    publishedBy: 'Publiée par',
+                    asOf: 'Date de marché',
+                    origin: 'Origine',
+                },
+            },
             feed: {
                 title: 'Flux',
                 tabs: 'Calibrage du flux',
@@ -6692,6 +6723,10 @@ const fr: SourceCatalogue = {
             filter: {
                 candidates: 'Afficher les candidats',
                 ended: 'Afficher les jeux terminés',
+            },
+            run: {
+                stated: 'Voici les jeux publiés par une même passe, entre {from} et {to}, quel que soit leur état actuel. Une passe déplace toutes les courbes d’une contrepartie en une minute, et la passe suivante la remplace.',
+                everySet: 'Afficher tous les jeux',
             },
             tabs: 'Onglets de la fiche',
             tab: {

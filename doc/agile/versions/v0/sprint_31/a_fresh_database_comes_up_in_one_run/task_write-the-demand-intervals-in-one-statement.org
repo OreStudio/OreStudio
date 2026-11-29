@@ -1,0 +1,145 @@
+:PROPERTIES:
+:ID: 73B9828E-5243-4A7A-AF3C-D3DD5F676B69
+:END:
+#+title: Task: Write the demand intervals in one statement
+#+description: On a fresh database the first usage sync opens about 2,700 demand intervals one row at a time before the service says ready, which overruns the 90-second systemd start limit; systemd kills it and cancels the official adapter unit. Two captures record the same defect from two environments.
+#+type: task
+#+level: s1
+#+filetags: :a_fresh_database_comes_up_in_one_run:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr: 5269
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-28
+#+updated: 2026-11-28
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:258CEA2C-106D-48EB-B0EC-9B6AC8613111][A fresh database comes up in one run]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The first usage sync writes its demand intervals in one statement, so the market data service reports ready inside its start limit on a fresh database and the official adapter is not cancelled.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:258CEA2C-106D-48EB-B0EC-9B6AC8613111][A fresh database comes up in one run]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-11-28                               |
+
+* Acceptance
+
+- A fresh database starts the market data service inside its 90-second limit, on every run.
+- The sync writes the intervals in one statement, and a test asserts the count it wrote rather than the time it took.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5269][#5269]] | [agile] Close the fresh-database story as settled by main |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+Closed as settled by main, before this story started. Commit =3434be5413=
+("[marketdata] Refresh demand on the supervisor's thread, not the listener's")
+moved the supervisor's usage refresh to its own monitor thread and states the
+cost it removes: on a fresh tenant the refresh wrote 2,707 and then 8,568 demand
+intervals, three and four minutes each, on the listener's thread. Commit
+=71ec5675ba= ("[compass] State a unit's start budget once") then stated each
+unit's start budget once, in the generator, with which unit types carry it.
+
+Proven on 2026-11-28 at =71173aba43=: =compass smoke ticks --fresh= ran stop,
+recreate, =vault provision=, start, and provisioned Acme from nothing. The fleet
+reached 26 of 26 active inside the start limits and the tenant received 26,003
+ticks over 38 subscriptions and 66 routes, with every adapter accepting and none
+rejecting. No unit was killed by its start limit, and the official adapter ran.
+
+The capture is filed to =discarded= rather than kept: the work it names was done
+by another environment, and the smoke is the evidence.
+
+* Promoted from capture
+
+Captured 2026-11-16 in the product backlog; promoted preserving the UUID.
+[[id:80B588CC-A940-4911-97C4-38599A79A427][Start the market data service within its start limit on a fresh database]]
+
+** What the capture recorded
+
+Take the first usage sync off the path to "Service ready", or write its intervals
+in one batch, so the market data service starts within its 90-second start limit
+on a fresh database.
+
+** Why
+
+=ores.marketdata.service= sends its ready notice only after
+=usage_recorder::sync= has run once. On a fresh database that sync opens about
+2,700 demand intervals, and it writes them one row at a time, each with its own
+event. On 2026-11-16 two of three starts on a fresh database ran past the limit.
+systemd killed the service, and the =ores.marketdata.official= unit, which
+requires it, failed with "Dependency failed". The restart read 2,707 open
+intervals, opened none, and was ready in under two seconds, so the first start
+had done the work and was only slow. =compass services start= then reports one
+unit that did not start, and any chain that follows it stops.
+
+The same first sync also logs a duplicate key on
+=subscription_intervals_party_id_provider_code_inte...= for the system tenant.
+That error does no harm: the next sync finds the row.
+
+** Why this is one task and not two
+
+The same defect is filed twice, from two environments:
+[[id:80B588CC-A940-4911-97C4-38599A79A427][Start the market data service within its start limit on a fresh database]]
+and
+[[id:164EF184-C929-4896-A3C3-876BC068475D][Market data service misses its start timeout on a fresh database]].
+Both describe the first usage sync writing every demand interval before the
+service reports ready; they close together.
+
+** References
+
+- =projects/ores.marketdata/service/src/app/usage_recorder.cpp= — =sync=.
+- =projects/ores.marketdata/service/src/app/application.cpp= — the call before ready.
+- =journalctl --user -u ores.marketdata.service-clever_dijkstra.service= — 11:07 and 15:41 on 2026-11-16.

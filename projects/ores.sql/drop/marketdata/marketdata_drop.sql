@@ -71,6 +71,9 @@
 \ir ./marketdata_fx_forward_publishes_drop.sql
 \ir ./marketdata_curve_publishes_notify_trigger_drop.sql
 \ir ./marketdata_curve_publishes_drop.sql
+-- The act every publish row names, dropped after the rows that name it.
+\ir ./marketdata_publications_notify_trigger_drop.sql
+\ir ./marketdata_publications_drop.sql
 \ir ./marketdata_observation_lineages_notify_trigger_drop.sql
 \ir ./marketdata_observation_lineages_drop.sql
 \ir ./marketdata_tick_coords_drop.sql
@@ -99,3 +102,5 @@
 \ir ./marketdata_series_classification_rules_drop.sql
 \ir ./marketdata_series_identity_shape_entries_drop.sql
 \ir ./marketdata_series_identity_shapes_drop.sql
+
+\ir ./marketdata_claim_bootstrap_output_fn_drop.sql

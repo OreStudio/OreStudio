@@ -159,6 +159,13 @@ messaging::list_curve_publishes_response curve_publish_service::list_curve_publi
                    {.field = "party_id_one_of", .limit = std::to_string(max_batch_size)});
         return response;
     }
+    if (request.filter && request.filter->publication_id_one_of &&
+        request.filter->publication_id_one_of->size() > max_batch_size) {
+        response.result =
+            refuse(outcome_code::filter_too_large,
+                   {.field = "publication_id_one_of", .limit = std::to_string(max_batch_size)});
+        return response;
+    }
     // A stated instant is checked here, so a malformed one is the caller's
     // mistake rather than a database error. The caller's text is what the
     // store reads, so a fraction of a second is kept.
@@ -211,6 +218,13 @@ curve_publish_service::list_by_request_id_curve_publishes(
         response.result =
             refuse(outcome_code::filter_too_large,
                    {.field = "party_id_one_of", .limit = std::to_string(max_batch_size)});
+        return response;
+    }
+    if (request.filter && request.filter->publication_id_one_of &&
+        request.filter->publication_id_one_of->size() > max_batch_size) {
+        response.result =
+            refuse(outcome_code::filter_too_large,
+                   {.field = "publication_id_one_of", .limit = std::to_string(max_batch_size)});
         return response;
     }
     if (request.scope == ores::utility::domain::scope::subtree) {

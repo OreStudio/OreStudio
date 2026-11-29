@@ -126,6 +126,20 @@ struct vol_batch final {
     [[nodiscard]] std::size_t reason_offset_of(std::size_t series) const {
         return offsets[series] + series;
     }
+
+    /**
+     * @brief Why the cell of @p series at @p cell holds nothing, or an empty string for a cell
+     * that quoted.
+     *
+     * A refusal is read through two indices, the row's own reason and the cell's, so the walk is
+     * stated once here and a caller does not spell it against the batch's arrays.
+     */
+    [[nodiscard]] std::string reason_at(std::size_t series, std::size_t cell) const {
+        const auto slot = reason_of[offset_of(series) + cell];
+        if (slot < 0)
+            return {};
+        return reasons[reason_offset_of(series) + static_cast<std::size_t>(slot)];
+    }
 };
 
 /// The row of @p series, as slices of the batch's own arrays.

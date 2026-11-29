@@ -560,12 +560,20 @@ export const en: SourceCatalogue = {
     'notification.scheduler.sweep_skipped':
         'A sweep left {count} policies unapplied, so the stores they bound are still growing. The housekeeping screen states which.',
 
+    /*
+     * A market data notice states what moved, whose it is and when. The record
+     * behind it states the rest, and the click opens that record: the key, the
+     * publisher, the as-of and the set this one replaced are read there, so the
+     * message says none of them again.
+     */
     'notification.marketdata.curve_published':
-        'The curve {curve} of {party} is live from {published_at}, published by {publisher} as of {as_of}. It replaces the set as of {previous_as_of}, or nothing when it is the first.',
+        'The {curve} curve of {party} was republished at {published_at}.',
     'notification.marketdata.surface_published':
-        'The volatility surface {surface} of {party} is live from {published_at}, published by {publisher} as of {as_of}. It replaces the surface as of {previous_as_of}, or nothing when it is the first.',
+        'The {surface} surface of {party} was republished at {published_at}.',
     'notification.marketdata.curve_withdrawn':
-        'The curve {curve} of {party} was withdrawn on {withdrawn_at} by {withdrawn_by}: {reason}. Its last published set was as of {as_of}.',
+        'The {curve} curve of {party} was withdrawn at {withdrawn_at}.',
+    'notification.marketdata.fx_forward_published':
+        'The {pair} forward set of {party} was republished at {published_at}.',
 
     'notification.scenario.to_run': 'A test scenario is ready for you: "{scenario}". {reason}',
 
@@ -3511,6 +3519,12 @@ export const en: SourceCatalogue = {
                 run: 'The whole run',
                 rerun: 'Run again',
                 rerunning: 'Running {step} again. The run below shows its progress.',
+                populationTitle: 'What the provision produced',
+                populationLead:
+                    'Each book the run wrote, with the trades it planned, wrote and found already present, and the product types it did not book, with the reason.',
+                populationBook:
+                    '{book}: {written} written, {present} already present, of {planned} planned.',
+                populationLeftOut: '{type}: {reason}',
             },
         },
 
@@ -5583,6 +5597,29 @@ export const en: SourceCatalogue = {
                 restart: 'Restart {count} running feed(s) to apply',
                 restarted: 'The running feeds restarted with the new calibration.',
             },
+            publications: {
+                title: 'Publications',
+                lead: 'Each act of publishing: the party, the account that ran it, the instant it published at and the market as-of every set it moved.',
+                readOnly:
+                    'An act is a record: the publish path writes it and no screen does. Its sets are the published curves that name it.',
+                one: 'Act of publishing',
+                oneLead: 'Published {at} by {by}.',
+                party: 'Party',
+                sets: 'Sets this act moved',
+                setCount: '({count})',
+                noSets: 'This act moved no set. A firing whose curves all deferred or failed writes no act, so this row stands alone.',
+                origin: {
+                    scheduled: 'Scheduled',
+                    manual: 'By hand',
+                },
+                columns: {
+                    publishedAt: 'Published',
+                    party: 'Party',
+                    publishedBy: 'Published by',
+                    asOf: 'Market as-of',
+                    origin: 'Began by',
+                },
+            },
             feed: {
                 title: 'Feed',
                 tabs: 'Feed calibration',
@@ -6604,6 +6641,10 @@ export const en: SourceCatalogue = {
             filter: {
                 candidates: 'Show candidates',
                 ended: 'Show ended sets',
+            },
+            run: {
+                stated: 'These are the sets one publication run published, between {from} and {to}, whatever state they are in now. A run moves every curve of a party inside one clock minute, and the next run supersedes it.',
+                everySet: 'Show every set',
             },
             tabs: 'Record tabs',
             tab: {

@@ -22,6 +22,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import type { WorkflowProgress } from '@ores/wire-protocol/browser';
+import { z } from 'zod';
 import { api } from '../api/client.js';
 import { useTranslation } from '../i18n/Provider.js';
 import { RunProgress } from '../journeys/parts.js';
@@ -59,6 +60,92 @@ export function warnedSteps(progress: WorkflowProgress): WarnedStep[] {
                 ),
             ],
         }));
+}
+
+/** One product type a step's book was offered and did not book, and why. */
+export interface BookLeftOut {
+    readonly type: string;
+    readonly reason: string;
+}
+
+/** What one book a step wrote received, and what it was not given. */
+export interface BookPopulation {
+    readonly book: string;
+    readonly planned: number;
+    readonly written: number;
+    readonly alreadyPresent: number;
+    readonly leftOut: readonly BookLeftOut[];
+}
+
+/** What one step of a run stated about the books it wrote. */
+export interface StepPopulation {
+    readonly id: string;
+    readonly label: string;
+    readonly books: readonly BookPopulation[];
+}
+
+/*
+ * The answer a generate_trades step states: one entry per book it wrote.
+ *
+ * The payload belongs to the step's kind and travels as the step's own
+ * `result_json`, so its shape is read here rather than in the workflow's wire
+ * types, which carry the answer without reading it.
+ */
+const typePopulationSchema = z.object({
+    trade_type_code: z.string().default(''),
+    planned: z.number().int().default(0),
+    reason: z.string().default(''),
+});
+
+const bookPopulationSchema = z.object({
+    book_id: z.string().default(''),
+    book: z.string().default(''),
+    planned: z.number().int().default(0),
+    written: z.number().int().default(0),
+    already_present: z.number().int().default(0),
+    types: z.array(typePopulationSchema).default([]),
+});
+
+const stepAnswerSchema = z.object({
+    books: z.array(bookPopulationSchema).default([]),
+});
+
+/**
+ * The steps of a run whose answer names books, with each book's counts and the
+ * types it did not book.
+ *
+ * A step's answer is its kind's, so this reads the one shape it understands and
+ * leaves every other step's answer alone: a step that states no books draws
+ * nothing. A book that booked nothing keeps its entry, because the reason it
+ * booked nothing is the answer a reader came for.
+ */
+export function stepPopulations(progress: WorkflowProgress): StepPopulation[] {
+    const populations: StepPopulation[] = [];
+    for (const step of [...progress.steps].sort((a, b) => a.step_index - b.step_index)) {
+        if (step.result_json === '') continue;
+        let answer: unknown;
+        try {
+            answer = JSON.parse(step.result_json);
+        } catch {
+            continue;
+        }
+        const stated = stepAnswerSchema.safeParse(answer);
+        if (!stated.success || stated.data.books.length === 0) continue;
+        populations.push({
+            id: step.id,
+            label: step.label !== '' ? step.label : step.name,
+            books: stated.data.books.map((book) => ({
+                book: book.book !== '' ? book.book : book.book_id,
+                planned: book.planned,
+                written: book.written,
+                alreadyPresent: book.already_present,
+                leftOut: book.types
+                    .filter((type) => type.planned === 0 && type.reason !== '')
+                    .map((type) => ({ type: type.trade_type_code, reason: type.reason })),
+            })),
+        });
+    }
+    return populations;
 }
 
 const DISMISSED_KEY = 'ores.setupReport.dismissed';
@@ -105,6 +192,7 @@ function useSetupReport() {
         unavailable: run.isError || progress.isError,
         loading: run.isPending || (instanceId !== '' && progress.isPending),
         steps: progress.data === undefined ? [] : warnedSteps(progress.data),
+        populations: progress.data === undefined ? [] : stepPopulations(progress.data),
     };
 }
 
@@ -161,6 +249,58 @@ export function SetupWarningsAlert(): ReactNode {
                 </LinkButton>
             </span>
         </Notice>
+    );
+}
+
+/**
+ * What the setup produced, book by book: the counts each book received, and the
+ * product types it was offered and did not book, with the reason.
+ *
+ * A book that booked nothing is drawn like any other, because the reason it
+ * booked nothing is the answer the section exists for.
+ */
+export function Populations({ populations }: { readonly populations: readonly StepPopulation[] }) {
+    const { t, text } = useTranslation();
+    return (
+        <div className="card mt-6 p-6">
+            <h2 className="mb-1 text-sm font-semibold">
+                {t('journey.tenantSetup.report.populationTitle')}
+            </h2>
+            <p className="mb-4 text-sm text-ink-muted">
+                {t('journey.tenantSetup.report.populationLead')}
+            </p>
+            {populations.map((step) => (
+                <section key={step.id} className="mb-4 last:mb-0">
+                    <h3 className="mb-2 text-sm font-medium">{text(step.label)}</h3>
+                    <ul className="space-y-3">
+                        {step.books.map((book) => (
+                            <li key={book.book}>
+                                <p className="text-sm">
+                                    {t('journey.tenantSetup.report.populationBook', {
+                                        book: text(book.book),
+                                        written: book.written,
+                                        present: book.alreadyPresent,
+                                        planned: book.planned,
+                                    })}
+                                </p>
+                                {book.leftOut.length > 0 && (
+                                    <ul className="mt-1 space-y-1 pl-4 text-sm text-ink-muted">
+                                        {book.leftOut.map((left) => (
+                                            <li key={left.type} className="break-words">
+                                                {t('journey.tenantSetup.report.populationLeftOut', {
+                                                    type: text(left.type),
+                                                    reason: text(left.reason),
+                                                })}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            ))}
+        </div>
     );
 }
 
@@ -250,6 +390,7 @@ export function SetupReportPage(): ReactNode {
                     ))}
                 </ul>
             )}
+            {report.populations.length > 0 && <Populations populations={report.populations} />}
             {report.instanceId !== '' && (
                 <div className="card mt-6 p-6">
                     <h2 className="mb-4 text-sm font-semibold">

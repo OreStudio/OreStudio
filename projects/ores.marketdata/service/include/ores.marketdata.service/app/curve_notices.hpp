@@ -50,10 +50,12 @@ inline constexpr std::string_view forward_published_kind_code = "marketdata.fx_f
  * notice that said it had would be untrue. A replacement sends the same notice,
  * because a replacement is a publish.
  *
- * The notice names the subject and the act and never the values: the curve, the
- * party, the as-of it was built at, the instant it moved, the publisher, the
- * request it stands on and the as-of it replaced. The link opens the published
- * curve's record page, which is where the values are read.
+ * The notice names the subject and the act and never the values: the curve as a
+ * person types it, the party, the instant it moved, and the series the curve is,
+ * so the key is reachable. The as-of it was built at, the publisher, the request
+ * it stands on and the as-of it replaced are carried beside them but stated
+ * nowhere: they are the record's, and the link opens the published curve's record
+ * page, which is where the values are read.
  *
  * The recipients are the people who read the curve -- the accounts of the party
  * that holds it and the accounts of the tenant that may read market series --

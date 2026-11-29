@@ -1487,6 +1487,12 @@ export const workflowStepSummarySchema = z.object({
     started_at: nullableWireTimestampSchema,
     completed_at: nullableWireTimestampSchema,
     error: z.string().default(''),
+    /*
+     * The answer the step's own service gave, as the engine stored it. It is a
+     * string and not an object here: the shape belongs to the step's kind, and
+     * a screen that understands a kind reads it.
+     */
+    result_json: z.string().default(''),
     log: z
         .array(
             z.object({

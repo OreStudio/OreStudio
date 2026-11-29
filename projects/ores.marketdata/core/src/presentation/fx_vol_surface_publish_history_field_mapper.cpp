@@ -55,6 +55,8 @@ render_fx_vol_surface_publish_fields(const domain::fx_vol_surface_publish& v) {
     fields.push_back(
         {.name = "Pillars Beyond Tolerance", .value = std::to_string(v.pillars_beyond_tolerance)});
     fields.push_back({.name = "Violation Count", .value = std::to_string(v.violation_count)});
+    fields.push_back(
+        {.name = "Publication ID", .value = boost::uuids::to_string(v.publication_id)});
     fields.push_back({.name = "Published By", .value = v.published_by});
     fields.push_back({.name = "Published At",
                       .value = v.published_at ?

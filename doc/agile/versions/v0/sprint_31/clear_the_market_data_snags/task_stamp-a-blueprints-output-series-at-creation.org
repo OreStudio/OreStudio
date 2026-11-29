@@ -1,0 +1,158 @@
+:PROPERTIES:
+:ID: 870D2D83-C5F9-403F-B582-34E353FD8225
+:END:
+#+title: Task: Stamp a blueprint's output series at creation
+#+description: The population script stamps every seeded curve's output series, so an installed curve says how it was made before anything republishes. A blueprint created in the application is created with a series that reads OBSERVED, and only the republish service stamps it, on its first republish; the store therefore holds two statements about one curve.
+#+type: task
+#+level: s1
+#+filetags: :clear_the_market_data_snags:sprint_31:v0:
+#+owner: marco
+#+branch: feature/stamp-a-blueprints-output-series-at-creation
+#+pr: 5277
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-28
+#+updated: 2026-11-28
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A blueprint's output series states its derivation from the moment the blueprint exists, so no reader ever sees a curve that claims to be observed while its record names a builder.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-11-28                               |
+
+* Acceptance
+
+- A blueprint created in the application leaves an output series that states IR_CURVE_BOOTSTRAP with its config id and version, before any republish.
+- The population script and the creation path state the derivation in one place.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Curves in the database that state the bootstrap | 187 | =select count(*) from ores_refdata_ir_curve_bootstrap_configs_tbl c join ores_marketdata_market_series_tbl s on s.id=c.output_series_id and s.derivation_kind='IR_CURVE_BOOTSTRAP' where c.valid_to=ores_utility_infinity_timestamp_fn();= | 1ce080a5d5 |
+| Curves whose series still reads observed | 0 | =select count(*) from ores_refdata_ir_curve_bootstrap_configs_tbl c join ores_marketdata_market_series_tbl s on s.id=c.output_series_id where c.valid_to=ores_utility_infinity_timestamp_fn() and s.derivation_kind<>'IR_CURVE_BOOTSTRAP';= | 1ce080a5d5 |
+| Rules the claim's suite asserts | 4, all passing | =projects/ores.sql/test/marketdata_blueprint_claim_output_test.sql= | 1ce080a5d5 |
+| Checks the gate ran on this branch | 20, all passing | =./compass.sh check= | 1ce080a5d5 |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5277][#5277]] | [marketdata] Claim a blueprint's output series when it is written |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+A blueprint's output series states the bootstrap that made it from the moment the
+blueprint exists, whichever writer created it.
+
+The rule is one function, =ores_marketdata_claim_bootstrap_output_fn=, and it is
+the crossing that makes the rule possible: the series is marketdata's table and
+the writer of a blueprint is refdata's, so no service holds a write privilege on
+both. A function declared =security definer= is the one place the crossing
+happens, and every writer reaches it — the seed calls it once per blueprint, and
+the refdata service calls it after a set of blueprints lands, through the model's
+after-batch-write paste block rather than a hand edit to the generated service.
+
+It claims a series that still states =OBSERVED= and no other. A series that
+already states a derivation was claimed by something that knew better than the
+default, and the function answers null rather than overwriting it. The store's
+change record names the blueprint and the act, so the claim is auditable like any
+other write.
+
+What it does not do: the marketdata provisioning step's party copies already
+state the bootstrap in the plan they are built from, so they are untouched, and a
+curve whose blueprint names no series is left for the republish service, which
+keeps its own stamp.
+
+The suite proves four rules: a series that states observed is claimed and the
+function answers it; the series then states the kind, the config and the config's
+live version; a second claim answers nothing; a series that states another
+derivation is left as it is.
+
+* Promoted from capture
+
+Captured 2026-11-28 in the product backlog; promoted preserving the UUID.
+[[id:CC8358E9-DC1F-4983-ADF8-CA6938918884][A blueprint created in the app states no derivation until it is republished]]
+
+** What the capture recorded
+
+Stamp a blueprint's output series when the blueprint is created, so the series
+states its derivation from the first moment and the republish service stops
+being the first thing to say how a curve was made.
+
+** Why
+
+The population script stamps every seeded blueprint's output series
+=IR_CURVE_BOOTSTRAP=, so an installed curve states its derivation before
+anything republishes. A blueprint created in the application is different: the
+creator writes an output series that reads =OBSERVED=, and the only thing that
+changes it is the republish service, on its first republish, in
+=curve_republish_service.cpp=.
+
+Until that republish the store holds two statements about the same curve. The
+publish record names the blueprint it was built from, and the series says it was
+observed. The published curve screen reads the builder from the record, so it
+reports the truth, and the disagreement stays invisible there. Any other reader
+of the series — the fixing screens, a lineage query — sees the wrong claim.
+
+Nothing writes the series on the creation path today: refdata holds no market
+series repository use at all, so the series is minted by whoever creates the
+config (the provisioning step, or the client that saves the pair). That is what
+makes this more than a one-line change, and why it was captured rather than
+added to the task that introduced the kinds.
+
+** References
+
+- =projects/ores.marketdata/service/src/app/curve_republish_service.cpp= — the
+  stamp, and the comment that says nothing stamps the series at creation.
+- =projects/ores.sql/populate/marketdata/marketdata_ir_curve_output_series_derivation_populate.sql=
+  — the population script that stamps the seeded curves.
+- =projects/ores.marketdata/service/include/ores.marketdata.service/messaging/provisioning_step_handler.hpp=
+  — where a series is written from a provisioning request, and inherits the
+  derivation that request states.

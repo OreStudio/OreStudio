@@ -112,6 +112,13 @@ export function PublishedCurvePage(): ReactNode {
             (row.curve === curve || row.series_uri === curve) &&
             (party === '' || row.party === party),
     );
+    /*
+     * The name the record is headed with: the curve's own code, which the row
+     * states, rather than the address it was opened at. A notification links the
+     * series URI, and a heading of percent-decoded URI names nothing a person
+     * recognises.
+     */
+    const named = rows[0]?.curve ?? curve;
     const seriesId = rows[0]?.series_id ?? '';
     const count = Number(search.get('count') ?? DEFAULT_OVERLAY_SETS);
     const sets = useQuery({
@@ -146,8 +153,8 @@ export function PublishedCurvePage(): ReactNode {
         return (
             <div className="space-y-6">
                 <AreaTrail area="marketdata" />
-                <PageHeader title={curve} description={party} />
-                <Notice tone="info">{t('marketdata.published.noSet', { curve })}</Notice>
+                <PageHeader title={named} description={party} />
+                <Notice tone="info">{t('marketdata.published.noSet', { curve: named })}</Notice>
             </div>
         );
     }
@@ -170,7 +177,7 @@ export function PublishedCurvePage(): ReactNode {
         <div>
             <AreaTrail area="marketdata" />
             <PageHeader
-                title={curve}
+                title={named}
                 description={lead}
                 actions={
                     <RefreshQueries

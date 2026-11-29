@@ -40,10 +40,12 @@ export interface FxForwardPublishesFilter {
     request_id: string | null;
     party_id: string | null;
     pair_code: string | null;
+    publication_id: string | null;
     id_one_of: string[] | null;
     request_id_one_of: string[] | null;
     party_id_one_of: string[] | null;
     pair_code_one_of: string[] | null;
+    publication_id_one_of: string[] | null;
 }
 
 export interface FxForwardPublishEvent {

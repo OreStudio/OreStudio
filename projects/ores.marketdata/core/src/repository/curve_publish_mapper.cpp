@@ -53,6 +53,7 @@ domain::curve_publish curve_publish_mapper::map(const curve_publish_entity& v) {
     r.party_id = v.party_id;
     r.output_series_id = v.output_series_id;
     r.as_of = v.as_of;
+    r.publication_id = v.publication_id.has_value() ? *v.publication_id : boost::uuids::uuid{};
     r.published_by = v.published_by;
     r.published_at = v.published_at;
     r.withdrawn_by = v.withdrawn_by;
@@ -84,6 +85,8 @@ curve_publish_entity curve_publish_mapper::map(const domain::curve_publish& v) {
     r.party_id = v.party_id;
     r.output_series_id = v.output_series_id;
     r.as_of = v.as_of;
+    r.publication_id =
+        v.publication_id == boost::uuids::uuid{} ? std::nullopt : std::optional(v.publication_id);
     r.published_by = v.published_by;
     r.published_at = v.published_at;
     r.withdrawn_by = v.withdrawn_by;

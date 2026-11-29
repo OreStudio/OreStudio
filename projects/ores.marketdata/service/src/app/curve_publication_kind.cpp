@@ -424,6 +424,7 @@ public:
 
         record.published_at = set.published_at;
         record.published_by = set.published_by;
+        record.publication_id = set.publication_id;
         record.modified_by = set.published_by;
         record.performed_by = tx.service_account();
         record.change_reason_code = "system.curve_published";
@@ -449,6 +450,7 @@ public:
         record.as_of = set.subject.as_of;
         record.published_at = set.published_at;
         record.published_by = set.published_by;
+        record.publication_id = set.publication_id;
         announce_publish(ctx, record, set.replaced_as_of);
     }
 };

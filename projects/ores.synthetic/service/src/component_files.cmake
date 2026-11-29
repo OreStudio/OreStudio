@@ -25,6 +25,7 @@ set(files
     "config/options.cpp"
     "config/parser.cpp"
     "derived_fx_vol_adapter.cpp"
+    "derived_ir_vol_adapter.cpp"
     "feed_kind_registry.cpp"
     "fixing_inputs.cpp"
     "main.cpp"

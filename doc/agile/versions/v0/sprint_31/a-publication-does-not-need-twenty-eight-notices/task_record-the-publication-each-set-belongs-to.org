@@ -1,0 +1,136 @@
+:PROPERTIES:
+:ID: EC14B577-8E7D-4315-AB57-D016DB4FE371
+:END:
+#+title: Task: Record the publication each set belongs to
+#+description: A publication exists only as a coincidence of the clock: the sweep publishes every due curve through apply_publication, which stamps each row with its own instant and actor, and nothing states that the thirty-eight sets of one firing are one act. Model the publication — a timepoint, a party and the account that ran it — give each publish row a publication_id, and have the sweep attach every set it moves to one publication.
+#+type: task
+#+level: s1
+#+filetags: :a-publication-does-not-need-twenty-eight-notices:sprint_31:v0:
+#+owner: marco
+#+branch: feature/record-the-publication-each-set-belongs-to
+#+pr: 5281
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-28
+#+updated: 2026-11-28
+#+environment: solid_dirac
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:DDBE1DFA-76AA-4399-AF1C-022B08356BD4][A publication does not need twenty-eight notices]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+One act of publishing is one row, and every set it moved names it: a firing of the curve sweep states its actor, its instant and its as-of once, and the sets it published are read as its items.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:DDBE1DFA-76AA-4399-AF1C-022B08356BD4][A publication does not need twenty-eight notices]] |
+| Now          | DONE in PR #5280; a live firing writes one act for every set it moves. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-11-28                               |
+
+* Acceptance
+
+- A publication is a row: its party, the account that ran it, the instant it published at and the market instant the sets were built at
+- Every publish row names the publication it belongs to, whichever kind it is
+- The sweep attaches every set it moves to one publication, and a person publishing one set gets a publication of one
+- A test raises several publishes in one firing and reads them back as the items of one publication
+
+* Plan
+
+- A new entity, =marketdata.publication=: the party, the account, the instant the
+  act published at, the as-of it built its sets at, and what began it
+  (=scheduled= or =manual=). It is written once and never edited.
+- Each publish row of the three kinds gains =publication_id=. The reference is a
+  soft one, as every publish reference is: a runtime validation, not a SQL
+  foreign key, because the referenced row is bitemporal and carries no unique key
+  an FK could name.
+- The act is written by =apply_publication=, in the transaction that publishes the
+  first set, so an act that moved nothing is never recorded. The facts carry the
+  act's id in and out: a sweep passes the act its first set began and every set
+  that follows joins it; a person's publish passes nothing and begins an act of
+  one.
+- A sweep keeps one act per party, because a firing may publish the curves of
+  more than one.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Market data service suite | 361 test cases, 3563 assertions, all passed | =compass test run -- -R '^ores\.marketdata\.service\.tests$'= | uncommitted, 2026-11-28 23:04 |
+| One firing, one act | the 23:15 firing wrote **one** publication with **36** sets | =select count(*) from ores_marketdata_curve_publishes_tbl where publication_id = ...= | uncommitted, 2026-11-28 23:16 |
+| The firing's own facts | as-of 23:15:00.386657 for every set, 36 distinct set instants, first 23:15:04, last 23:16:24 | the same read joined to the act | uncommitted, 2026-11-28 23:16 |
+| A person's publish | its own act, =origin_code = manual=, one set | =select origin_code, count(*) ... group by 1= | uncommitted, 2026-11-28 23:16 |
+| Web typecheck | passed across the five packages | =npm run typecheck= in =projects/ores.web= | uncommitted, 2026-11-28 23:14 |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5281][#5281]] | [agile] Close the publication task |
+| [[https://github.com/OreStudio/OreStudio/pull/5280][#5280]] | [marketdata] Record the act of publishing each set belongs to |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+One act of publishing is now a row, and every set it moved names it. The firing
+at 23:15 is the proof:
+
+#+begin_example
+act      5ba1b9ff-0930-4e76-ab12-54c9df70e8d3
+origin   scheduled
+by       ores_solid_dirac_scheduler_service
+as_of    2026-11-28 23:15:00.386657   one instant for every set
+sets     36                            published 23:15:04 to 23:16:24
+#+end_example
+
+*The firing outlived its minute.* It began at 23:15:04 and its last set published
+at 23:16:24, so the clock minute this story had been grouping by would have cut
+one act in two. That is the argument for the row, and it arrived on the first
+live firing after the change — the heuristic was not merely inelegant, it was
+wrong about the act's size.
+
+A person's publish begins an act of one (origin =manual=), so the bell has one
+thing to state whichever it was, and the manual publishes the suite left behind
+each hold their own act.
+
+*What the change does not do.* Nothing groups by the act yet: the bell still
+raises one notice per set and reads them one by one, and the run view still takes
+a window of instants. Both are the next task's, and both now have an exact key to
+use instead of a window.
+
+*The environment was patched by hand.* The table, the three columns, their
+indexes, the grants and one change-reason row were applied with =compass sql=
+rather than by a recreate, so =compass db status= is further out of sync than it
+was. A recreate applies all of it from the generated scripts, which this branch
+wires into =marketdata_create.sql= and =marketdata_drop.sql=.

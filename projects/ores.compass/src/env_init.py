@@ -571,9 +571,28 @@ def run(argv, project_root: Path) -> int:
 
     print(f"\n=== Environment initialised for '{env_name}' "
           f"(db: {db_name}, NATS port: {nats_port}) ===\n")
+
+    # The database passwords this file used to carry are the old world's: the
+    # vault owns them now, and this run does not write them because the format
+    # no longer states them. Say so here, where the person who just lost them is
+    # reading, rather than in a hint a recreate prints five commands later.
+    dropped = sorted(k for k in existing if k.endswith("_DB_PASSWORD"))
+    if dropped and not any(k.endswith("_DB_PASSWORD") for k in _read_env(env_file)):
+        print("NOTICE: this environment carried database passwords in .env, and the")
+        print(f"        format no longer states them ({len(dropped)} removed). The vault")
+        print("        owns every service password now: it is the only place that writes")
+        print("        the role, the IAM credential and the service's own copy together.")
+        print("        Migrate with ./build/scripts/migrate_to_vault.sh, or by hand in")
+        print("        the order the next steps give.\n")
+
     print("Next steps:")
-    print("  1. Create the database (first time only):")
-    print("       ./projects/ores.compass/compass.sh db recreate -y\n")
+    print("  1. Create the database (first time only), then provision its secrets;")
+    print("     a recreate creates each service role with no password, so the fleet")
+    print("     cannot authenticate until the vault has written one:")
+    print("       ./projects/ores.compass/compass.sh db recreate -y")
+    print("       ./projects/ores.compass/compass.sh services start ores.iam.service")
+    print("       ./projects/ores.compass/compass.sh services start ores.vault.service")
+    print("       ./projects/ores.compass/compass.sh vault provision\n")
     print("  2. In Emacs, set up SQL connections:")
     print("       M-x ores-db/setup-connections\n")
     print("  3. Start the service fleet via systemd:")
@@ -584,7 +603,7 @@ def run(argv, project_root: Path) -> int:
           f"ores.<svc>.service-{label_lower}) pulls\n"
           "     in NATS automatically via its Requires= dependency. "
           "They read ORES_PRESET\n"
-          "     and credentials from .env.\n")
+          "     from .env and their database password from the vault.\n")
     print("Logging:")
     print("  Enable:  compass env configure --enable-logging [level]")
     print("  Disable: compass env configure --disable-logging")

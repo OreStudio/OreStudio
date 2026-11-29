@@ -1,0 +1,128 @@
+:PROPERTIES:
+:ID: 1B2B05B0-2DEA-4389-9523-663E95719037
+:END:
+#+title: Task: Retire the instruments the retired fixing publisher still seeds
+#+description: The instruments of simulated-fixings are still written by the seed and the vendor catalogue tool, and the notation that writes them is still registered, after the publisher row was deleted. The seed carries 82 ids with an id and one without.
+#+type: task
+#+level: s1
+#+filetags: :every_market_data_item_has_one_owner:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-28
+#+updated: 2026-11-28
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:6CABD506-B7F5-4717-9D89-627E90A84D57][Every market data item has one owner]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The instruments of the retired fixing publisher are gone from the seed, from the vendor catalogue run and from the notation registry, so nothing writes an id for a publisher that no longer exists.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:6CABD506-B7F5-4717-9D89-627E90A84D57][Every market data item has one owner]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-11-28                               |
+
+* Acceptance
+
+- No row in the seed and no id the vendor catalogue writes names the retired fixing publisher.
+- The notation that wrote those ids is unregistered, and a fresh database seeds no orphan instrument.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+* Promoted from capture
+
+Captured 2026-11-27 in the product backlog; promoted preserving the UUID.
+[[id:B8D54044-0A65-4121-8BBE-3C03BDF405B3][The retired fixing publisher still seeds 82 instruments]]
+
+** What the capture recorded
+
+The branch that states each fixing under its administrator deleted the
+=simulated-fixings= provider, its source, its subscription and its routes. Three
+things of that publisher survive:
+
+- =marketdata_vendor_fixing_instruments_populate.sql= still writes 82 vendor
+  instruments in the degenerate =oresmd= notation under the deleted provider,
+  a publisher no row holds;
+- =tools/vendor_catalogue= still writes that block, so regenerating restores it;
+- =simulated_fixing_notation= is still registered, and the instruments and
+  mappings of the next task are read from those 82 rows, so the seed of the new
+  publishers depends on the retired one.
+
+The ids the new publishers get are also built by regular-expression surgery on
+the item address rather than through the notation that is meant to own the
+spelling, so nothing fails when the two disagree: the simulator simply offers
+fewer fixings.
+
+** Why
+
+A seed that names a publisher the catalogue has retired is a lie a reader of the
+catalogue can see. And an id spelling that no test ties to the notation it
+claims to follow is a silent failure mode: the fixing stops being stated and no
+check says so.
+
+The fix is to write the fixing items as a list of their own, with the
+administrator each belongs to, and to delete the =oresmd= block, the notation
+and the tool's writer with it. A test then reads every seeded id through the
+publisher's notation and fails when one does not read back.
+
+** References
+
+- =projects/ores.sql/populate/marketdata/marketdata_vendor_fixing_instruments_populate.sql=
+- =projects/ores.marketdata/core/src/vendor/simulated_fixing_notation.cpp=
+- =tools/vendor_catalogue/main.cpp=

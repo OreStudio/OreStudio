@@ -526,6 +526,32 @@ minimal (plain =line_edit= throughout), not a real editing UX.
 | ModifiedBy                | modified_by              | Modified By           | string    | auto  |          |           |
 | RecordedAt                | recorded_at              | Recorded At           | timestamp | auto  |          |           |
 
+** Custom service .cpp includes
+
+#+begin_src cpp :name includes :implements A7D3F1E2-8C5B-4A2F-B9E0-3D6C1A8F4B2E
+#include "ores.database/query_builder/execute.hpp"
+#+end_src
+
+** The output series a blueprint claims
+
+The output series of a blueprint states the bootstrap that made it, and the
+writer of the blueprint is what knows it. The claim is a function because the
+series is marketdata's table and this service holds no write privilege on it, so
+every writer of a blueprint -- the seed, the shell, the provisioning step and
+this service -- reaches one statement of the rule.
+
+#+begin_src cpp :name claim_output_series :implements C379A38A-666B-4130-BE6C-419F00081322
+    // A blueprint and its output series are one act, so the set is claimed as
+    // it lands rather than on the curve's first republish.
+    for (const auto& bootstrap_config : batch)
+        ores::database::query_builder::execute_parameterized_command(
+            ctx_,
+            "select ores_marketdata_claim_bootstrap_output_fn($1::uuid)",
+            {boost::uuids::to_string(bootstrap_config.id)},
+            lg(),
+            "Claiming the output series of a curve blueprint");
+#+end_src
+
 * See also
 
 - [[id:D9A9B2C5-2C22-456A-851F-B458E0568CD3][Curve Role]] -- the (different) instrument-pricing role axis.

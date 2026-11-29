@@ -237,6 +237,17 @@ BEGIN
     );
 
     PERFORM ores_dq_change_reasons_upsert_fn(ores_utility_system_tenant_id_fn(),
+        'system.publication',
+        'One act of publishing was recorded: the row states the party, the account that ran it and the instant it published at',
+        'system',
+        true,   -- for new (an act is a new row and never edited)
+        false,  -- not for amend
+        false,  -- not for delete
+        false,  -- no commentary required
+        67      -- display order
+    );
+
+    PERFORM ores_dq_change_reasons_upsert_fn(ores_utility_system_tenant_id_fn(),
         'system.curve_published',
         'A curve publish applied the approved set: the record stamps who published it and when',
         'system',

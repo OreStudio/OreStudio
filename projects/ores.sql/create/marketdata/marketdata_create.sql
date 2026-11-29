@@ -48,6 +48,9 @@
 \ir ./marketdata_tick_coords_create.sql
 \ir ./marketdata_observation_lineages_create.sql
 \ir ./marketdata_observation_lineages_notify_trigger_create.sql
+-- The act of publishing, which every publish row below belongs to.
+\ir ./marketdata_publications_create.sql
+\ir ./marketdata_publications_notify_trigger_create.sql
 -- The subject of an approved curve publish: a request's detail row, keyed by
 -- its request id (the inbox table is created after marketdata, so the check
 -- runs at write time).
@@ -110,3 +113,7 @@
 \ir ./marketdata_publish_from_dq_create.sql
 \ir ./marketdata_requirement_coverage_functions_create.sql
 \ir ./marketdata_curve_quote_coverage_create.sql
+
+-- The derivation a blueprint stamps on its output series, which every writer of a
+-- blueprint reaches.
+\ir ./marketdata_claim_bootstrap_output_fn_create.sql

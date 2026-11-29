@@ -387,6 +387,18 @@ export type FxForwardLadder = z.infer<typeof fxForwardLadderSchema>;
 export type PublishedCurvePoint = z.infer<typeof publishedCurvePointSchema>;
 export type PublishedCurveSet = z.infer<typeof publishedCurveSetSchema>;
 
+/** One act of publishing: the row a firing wrote, which names the sets it moved. */
+const publicationActSchema = z.object({
+    id: z.string(),
+    partyId: z.string(),
+    publishedBy: z.string(),
+    publishedAt: z.string(),
+    asOf: z.string(),
+    originCode: z.string(),
+});
+
+export type PublicationAct = z.infer<typeof publicationActSchema>;
+
 /**
  * One reason a decider may park a request with, as the lookup holds it.
  */
@@ -3689,6 +3701,11 @@ export const api = {
         readonly includeCandidates?: boolean;
         readonly includeEnded?: boolean;
         readonly requestIds?: readonly string[];
+        /** The window a publication run published in: half-open, and absent for every instant. */
+        readonly publishedFrom?: string;
+        readonly publishedTo?: string;
+        /** The act whose sets are wanted: one row, so its sets are a join. */
+        readonly publicationId?: string;
         readonly offset?: number;
         readonly limit?: number;
     }): Promise<{ readonly sets: readonly PublishedCurveSet[]; readonly total: number }> {
@@ -3707,12 +3724,47 @@ export const api = {
                         include_candidates: query.includeCandidates ?? false,
                         include_ended: query.includeEnded ?? false,
                         request_id_one_of: query.requestIds ?? [],
+                        published_from: query.publishedFrom ?? null,
+                        published_to: query.publishedTo ?? null,
+                        publication_id: query.publicationId ?? '',
                         offset: query.offset ?? 0,
                         limit: query.limit ?? 50,
                     }),
                 }),
             );
         return { sets: answer.sets, total: answer.total };
+    },
+
+    /** The acts of publishing, newest first, and the size of the list. */
+    async publications(
+        query: {
+            readonly offset?: number;
+            readonly limit?: number;
+            readonly partyId?: string;
+            readonly from?: string;
+            readonly to?: string;
+        } = {},
+    ): Promise<{ readonly publications: readonly PublicationAct[]; readonly total: number }> {
+        const params = new URLSearchParams({
+            offset: String(query.offset ?? 0),
+            limit: String(query.limit ?? 50),
+        });
+        if (query.partyId !== undefined && query.partyId !== '') params.set('party', query.partyId);
+        if (query.from !== undefined && query.from !== '') params.set('from', query.from);
+        if (query.to !== undefined && query.to !== '') params.set('to', query.to);
+        return z
+            .object({
+                publications: z.array(publicationActSchema).default([]),
+                total: z.number().default(0),
+            })
+            .parse(await request(`/api/publications?${params.toString()}`, { method: 'GET' }));
+    },
+
+    /** One act of publishing. */
+    async publication(id: string): Promise<PublicationAct> {
+        return publicationActSchema.parse(
+            await request(`/api/publications/${encodeURIComponent(id)}`, { method: 'GET' }),
+        );
     },
 
     /**

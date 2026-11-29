@@ -1,0 +1,120 @@
+:PROPERTIES:
+:ID: 31EA0AF7-6C09-4250-90FA-9D34FE814EA9
+:END:
+#+title: Task: Show the acts of publishing, and point a notice at one
+#+description: A publication is a row, but no screen reads it: a person cannot see what a firing published except by guessing a window of instants, and a notice about a moved set links a record that says nothing about the act it belongs to. Read the acts, show them and the sets each moved, and point a notice at its act.
+#+type: task
+#+level: s1
+#+filetags: :a-publication-does-not-need-twenty-eight-notices:sprint_31:v0:
+#+owner: marco
+#+branch: feature/show-the-acts-of-publishing
+#+pr: 5282
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-28
+#+updated: 2026-11-28
+#+environment: solid_dirac
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:DDBE1DFA-76AA-4399-AF1C-022B08356BD4][A publication does not need twenty-eight notices]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A person reads the acts of publishing, opens one and sees every set it moved; and a notice about a moved set opens the act it belongs to.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | STARTED                              |
+| Parent story | [[id:DDBE1DFA-76AA-4399-AF1C-022B08356BD4][A publication does not need twenty-eight notices]] |
+| Now          | Implemented and proved against a live firing. |
+| Waiting on   | Nothing.                               |
+| Next         | Raise the PR.                          |
+| Last touched | 2026-11-28                               |
+
+* Acceptance
+
+- A screen lists the acts, newest first, with the party, the account, the instant, the as-of and what began each
+- One act opens with the sets it moved, each named, and each opens its own record
+- A notice about a published set opens its act, not a record that hides which firing moved it
+
+* Plan
+
+- Two reads of the acts behind the gateway: =GET /api/publications= (newest
+  first, paged) and =GET /api/publications/{id}=, both forwarded to the protocol
+  the entity generated. The helpers of the new route file live in their own
+  namespace, because the route units build into one translation unit and an
+  anonymous one collides with its neighbours.
+- The published sets read gains =publication_id=, so an act's items are a join
+  rather than a window: =?publication=<id>= answers the sets a firing moved.
+- Two screens: the list of acts, and one act with the sets it moved. The list is
+  the index of the rows; the record is the items, because a firing moved 38 sets
+  and repeating the act's four facts on each of them is not a list.
+- The notice about a moved set now opens its act: the publisher hands the notice
+  the act's id, and a set published before the act existed keeps the record's own
+  address.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| The acts read | newest first, one page | =GET /api/publications?limit=3= | uncommitted, 2026-11-29 00:30 |
+| One act | =200= with the act's facts | =GET /api/publications/459add7c-...= | uncommitted, 2026-11-29 00:30 |
+| An act's sets | =38= sets, all =published= | =POST /api/curves/published= with =publication_id= | uncommitted, 2026-11-29 00:30 |
+| A notice's link after the deploy | 38 notices of the 01:00 firing carry =market-data/publications/406441d2-...= | =select left(link_route, 46), count(*) ... group by 1= | uncommitted, 2026-11-29 01:02 |
+| The bell's click, in Chrome | lands on =/market-data/publications/406441d2-...= and draws 38 sets | Playwright probe, signed in as =super_admin= | uncommitted, 2026-11-29 01:05 |
+| Market data service suite | 361 test cases passed | =compass test run -- -R '^ores\.marketdata\.service\.tests$'= | uncommitted, 2026-11-29 00:06 |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5282][#5282]] | [marketdata,web] Show the acts of publishing, and open one from a notice |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+A person can now read what a firing did. The acts are a screen, an act states its
+party, account, instant and market as-of once, and the sets it moved are the act's
+items — 38 of them for the 01:00 firing, each opening its own record.
+
+The notice about a moved set now opens its act rather than the curve's record, so
+a click answers *what else did this firing publish* as well as *which curve is
+this*: the link is =market-data/publications/<act>=, and a set published before
+the act was modelled keeps the record's address.
+
+The routes are =GET /api/publications= and =GET /api/publications/{id}=, and the
+published sets read takes =publication_id=, which is exact where the window of
+instants was an inference.
+
+*What is still wrong.* One firing still raises one notice per set, so the bell
+shows 38 lines that all open the same act. That is the bell task and not this one:
+it groups by the act, counts acts instead of rows, and reads the whole act on one
+click.

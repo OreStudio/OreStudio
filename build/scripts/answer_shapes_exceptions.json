@@ -31,7 +31,7 @@
     {
       "address": "GET /api/marketdata/public-rates/coverage",
       "path": "series",
-      "why": "The gateway answers no series where the BFF answers 142: it reads the durable fixings table, which this deployment holds empty, and the BFF reads the public rates' own series. Captured as 2C4E2094-15C2-44FE-959C-20D4D4A7E203 so the difference is tracked rather than excused as harmless."
+      "why": "Both reads now scope themselves the same way: the tenant's fixings and the system tenant's, whatever party states them. The corpus was captured where the public publishers held series with fixings, so its series object has a child; the gate compares against a database it has just rebuilt, where neither read finds a public publisher's fixing and both answer an empty object. The count agreement is tested in ores.marketdata.core.tests."
     },
     {
       "address": "GET /api/marketdata/quotes/feeds",

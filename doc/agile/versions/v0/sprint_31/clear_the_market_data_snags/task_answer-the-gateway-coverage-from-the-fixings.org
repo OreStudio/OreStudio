@@ -7,13 +7,13 @@
 #+level: s1
 #+filetags: :clear_the_market_data_snags:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/answer-the-gateway-coverage-from-the-fixings
+#+pr: 5333
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
 #+updated: 2026-11-28
-#+environment:
+#+environment: clever_dijkstra
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,12 +26,12 @@ The gateway answers the same coverage the BFF does, by reading the source the fi
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] |
-| Now          | Not yet started.                       |
+| Now          | DONE. The scope is fixed and the test proves the two reads agree. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-28                               |
+| Next         | Nothing. PR #5333 delivers it.         |
+| Last touched | 2026-11-29                               |
 
 * Acceptance
 
@@ -40,9 +40,21 @@ The gateway answers the same coverage the BFF does, by reading the source the fi
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Both routes read the same table. The difference was the scope: the coverage
+aggregate in =fixing_read_repository= narrowed to the session's party, and the
+fixings list the BFF reads does not. Seeded public rates are written under the
+system party, so the gateway answered no series to an Acme reader while the BFF
+answered 142.
+
+- The statement now scopes itself as the list does: the caller's tenant and the
+  system tenant's rows, whatever party states the fixing.
+- A test writes a publisher's fixings under one party, reads them through the
+  list and through the coverage as another party of the same tenant, and asserts
+  the coverage count is the list's. It fails against the old statement.
+- The answer-shape exception keeps its place, and its reason now states what
+  still differs: the corpus was captured where the public publishers held
+  fixings, and the gate compares against a rebuilt database where both reads
+  answer an empty object.
 
 * Measurements
 
@@ -56,7 +68,10 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| The new test, against the fixed statement | 4 assertions, all passed | =ores.marketdata.core.tests "the_coverage_counts_what_the_fixings_list_reads_whatever_party_holds_it"= | f4f6fc6cc3 |
+| The same test, against the party-filtered statement | the list sees 3 rows and the coverage answers none; 0 == 1 on =coverage.size()= | the same command | f4f6fc6cc3's parent |
+| The marketdata core suite | 889.70 s, 1 of 1 passed | =compass test run -- -R "^ores\.marketdata\.core\.tests$"= | f4f6fc6cc3 |
+| Fixing rows a fresh deployment holds | 30,336 across 108 series, 30,160 of them under =system_party= | =select party_id, count(*) from ores_marketdata_market_fixings_tbl where valid_to = ores_utility_infinity_timestamp_fn() group by party_id= | f4f6fc6cc3 |
 
 * Notes
 
@@ -75,7 +90,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5333][#5333]] | [marketdata] Count a series' coverage across the tenant |
 
 * Review
 
@@ -84,6 +99,32 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The coverage route now counts what the fixings list reads. The statement in
+=fixing_read_repository::coverage= scopes itself as the generated list read does
+— the caller's tenant and the system tenant's rows — and no longer narrows to the
+session's party. Seeded public rates are written under =system_party=, which is
+what made the two answers differ in a deployment that had them: the BFF's list
+saw 142 series, the gateway's aggregate saw none.
+
+A test in the marketdata core suite writes a publisher's fixings under one party,
+reads them through the list and through the coverage as another party of the same
+tenant, and asserts the counts agree. Against the old statement the list sees the
+rows and the coverage answers nothing, so the test fails; against the new one it
+passes.
+
+The answer-shape gate keeps its explanation for this route, now stating what
+still differs rather than what was broken: the corpus was captured where the
+public publishers held fixings, and the gate compares against a database it has
+just rebuilt, where both reads answer an empty object.
+
+Two things worth knowing, found while proving it:
+
+- On a freshly recreated and provisioned database the public publishers hold no
+  series at all, so both routes answer an empty object there. The 142 series of
+  the capture came from a deployment where those publishers had run.
+- The fixings that exist belong overwhelmingly to =system_party= (30,160 of
+  30,336 rows), which is exactly the case the party filter dropped.
 
 * Promoted from capture
 

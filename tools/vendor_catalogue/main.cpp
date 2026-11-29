@@ -44,7 +44,9 @@
  * A quote the provider's notation cannot write -- a meeting-dated pillar is spelled with codes no
  * notation writes, and a provider with no notation writes nothing at all -- gets a row with the
  * four id columns null, so the seed can tell "no id for this quote" from "this quote is new and
- * the seed is stale".
+ * the seed is stale". A fixing is the exception: a fixing whose administrator already publishes
+ * it, or which a curve states from its own overnight curve, gets no row at all, and the count in
+ * the block says how many rows it holds.
  *
  * Usage, from the repository root -- the query is the input, written to a file by psql, so no
  * shell pipeline runs the compass command that produces it:
@@ -92,8 +94,10 @@
  *     where s.provider_code is not null
  *
  * A fixing line names an interest rate index (fixir: currency, family, tenor) or an FX pair at
- * the source of its default cut (fixfx: base, quote, source). Its id is what the simulated fixing
- * notation writes for the fixing's address.
+ * the source of its default cut (fixfx: base, quote, source). Its id is what the notation of the
+ * administrator that publishes the fixing writes for the fixing's address: the cut's notation for
+ * an FX pair, and the setting notation of the index's administrator for a rate. The rows go to
+ * the fixing publishers' seed, which runs after the currency pairs are staged.
  *
  * A surface's line is expanded to the five labels its feed quotes at the expiry, and its rows go
  * to the volatility seed, which runs after the surfaces are staged.
@@ -106,7 +110,6 @@
 #include "ores.marketdata.core/oresmd/pillar_quote.hpp"
 #include "ores.marketdata.core/vendor/provider_notation.hpp"
 #include "ores.marketdata.core/vendor/quote_description.hpp"
-#include "ores.marketdata.core/vendor/simulated_fixing_notation.hpp"
 #include "ores.synthetic.api/domain/ir_curve_generation_config.hpp"
 #include "ores.synthetic.api/feeds/index_fixings.hpp"
 #include "ores.synthetic.api/feeds/ir_curve_template_resolver.hpp"
@@ -146,9 +149,10 @@ constexpr std::string_view fixing_end_marker = "-- END GENERATED fixing ids";
 constexpr std::string_view default_option_seed =
     "projects/ores.sql/populate/marketdata/marketdata_vendor_volatility_instruments_populate.sql";
 
-/// The seed of the simulated fixings, which runs after the currency pairs are staged.
+/// The seed of the fixing publishers' instruments, which runs after the currency pairs are
+/// staged. Every fixing is written under the administrator that publishes it.
 constexpr std::string_view default_fixing_seed =
-    "projects/ores.sql/populate/marketdata/marketdata_vendor_fixing_instruments_populate.sql";
+    "projects/ores.sql/populate/marketdata/marketdata_fixing_publishers_instruments_populate.sql";
 
 /// The labels a surface feed quotes at each expiry.
 constexpr std::array<std::string_view, 5> option_labels{"ATM", "25RR", "25BF", "10RR", "10BF"};
@@ -507,11 +511,54 @@ std::string vol_statement_of(const row_map<option_feed>& rows) {
     return out;
 }
 
+/// One fixing an administrator publishes: the item, and the id its notation writes for it.
+struct fixing_row final {
+    std::string provider_code;
+    ores::marketdata::messaging::vendor_id id;
+    std::string oresmd_uri;
+};
+
+/// The administrator that publishes @p index, or nothing when the simulator states no fixing
+/// for it. SOFR and the overnight indices whose administrator runs a public adapter are absent,
+/// because that adapter already holds the item and the one-producer rule gives it to the adapter.
+std::optional<std::string> fixing_publisher_of(const datum::market_index& index) {
+    if (index.family() == datum::index_family::fx)
+        return std::string("wmr");
+    static const std::map<std::string, std::string> setting_publishers{
+        {"LIBOR", "iba"},
+        {"EURIBOR", "emmi"},
+        {"HIBOR", "hkab"},
+        {"HONIA", "hkab"},
+        {"SARON", "snb"},
+        {"DESTR", "danmarks-nationalbank"},
+        {"HUFONIA", "mnb"},
+        {"KOFR", "bok"},
+        {"POLONIA", "nbp"},
+        {"NZONIA", "rbnz"},
+        {"ZARONIA", "sarb"},
+        {"SHIR", "boi"},
+        {"SHIBOR", "nifc"},
+        {"MIBOR", "fbil"},
+        {"TAIBOR", "tba"},
+        {"TLREF", "bist"},
+        {"IBR", "banrep"}};
+    const auto* name = index.get("name");
+    if (name == nullptr)
+        return std::nullopt;
+    const auto found = setting_publishers.find(*name);
+    if (found == setting_publishers.end())
+        return std::nullopt;
+    return found->second;
+}
+
 /**
- * @brief The fixing's address and its id in the simulated fixing notation, or neither when the
- * fixing has no address: a meeting-dated curve states no fixings of its own.
+ * @brief The fixing's address and its id under the administrator that publishes it, or nothing
+ * when the simulator states no fixing for it.
+ *
+ * A meeting-dated curve states no fixings of its own, and an index whose administrator runs a
+ * public adapter is that adapter's to state.
  */
-quote_row row_of(const fixing_feed& f) {
+std::optional<fixing_row> fixing_row_of(const fixing_feed& f) {
     std::optional<std::string> item;
     if (f.kind == "ir") {
         ores::synthetic::domain::ir_curve_generation_config cfg;
@@ -533,39 +580,52 @@ quote_row row_of(const fixing_feed& f) {
         item = std::move(*uri);
     }
     if (!item)
-        return {};
-    const vendor::simulated_fixing_notation notation;
+        return std::nullopt;
+
+    const auto index = datum::oresmd_uri_codec::read_index(*item);
+    if (!index)
+        throw std::runtime_error("the fixing '" + *item + "' does not read back: " + index.error());
+    const auto publisher = fixing_publisher_of(*index);
+    if (!publisher)
+        return std::nullopt;
+    const auto* notation = vendor::notation_of(*publisher);
+    if (notation == nullptr)
+        throw std::runtime_error("the administrator '" + *publisher +
+                                 "' has no notation to write a fixing in");
     const vendor::quote_description description{vendor::index_fixing{.item = *item}};
-    const auto written = notation.write(description);
+    const auto written = notation->write(description);
     if (!written)
-        throw std::runtime_error("the simulated fixing notation does not write '" + *item +
+        throw std::runtime_error("the notation of '" + *publisher + "' does not write '" + *item +
                                  "': " + written.error().message);
-    require_round_trip(notation, description, *written);
-    return quote_row{.id = *written, .oresmd_uri = *item};
+    require_round_trip(*notation, description, *written);
+    return fixing_row{.provider_code = *publisher, .id = *written, .oresmd_uri = *item};
 }
 
-/// The statement that fills the seed's fixing lookup, one row for each fixing the simulator
-/// publishes.
-std::string fixing_statement_of(const row_map<fixing_feed>& rows) {
+/// The statement that fills the seed's fixing inventory, one row for each fixing an
+/// administrator publishes.
+std::string
+fixing_statement_of(const std::map<fixing_feed,
+                                   std::optional<fixing_row>,
+                                   bool (*)(const fixing_feed&, const fixing_feed&)>& rows) {
     std::size_t named = 0;
     for (const auto& [feed, row] : rows)
-        if (row.id)
+        if (row)
             ++named;
-    std::string out = std::format("    -- {}: {} with an id, {} without\n",
-                                  vendor::simulated_fixings_provider,
-                                  named,
-                                  rows.size() - named);
-    out += "    insert into t_fixing_id (kind, key_a, key_b, key_c,\n"
-           "        id_scheme, external_id, field, oresmd_uri) values\n";
+    std::string out =
+        std::format("    -- {} fixing(s), each under the administrator that publishes it\n", named);
+    out += "    insert into t_fixing_publisher_inventory (provider_code, id_scheme, external_id,\n"
+           "        field, oresmd_uri) values\n";
     std::size_t i = 0;
     for (const auto& [feed, row] : rows) {
-        out += std::format("    ({}, {}, {}, {}, ",
-                           quoted(feed.kind),
-                           quoted(feed.key_a),
-                           quoted(feed.key_b),
-                           quoted(feed.key_c));
-        out += id_columns_of(row);
-        out += (++i == rows.size()) ? ");\n" : "),\n";
+        if (!row)
+            continue;
+        out += std::format("    ({}, {}, {}, {}, {})",
+                           quoted(row->provider_code),
+                           quoted(row->id.id_scheme),
+                           quoted(row->id.external_id),
+                           quoted(row->id.field),
+                           quoted(row->oresmd_uri));
+        out += (++i == named) ? ";\n" : ",\n";
     }
     return out;
 }
@@ -750,9 +810,17 @@ int main(int argc, char** argv) {
         for (const auto& p : input.options)
             vol_rows.emplace(p, row_of(p, unnamed_by_notation, unnamed_by_provider));
 
-        row_map<fixing_feed> fixing_rows(fixing_less);
-        for (const auto& f : input.fixings)
-            fixing_rows.emplace(f, row_of(f));
+        std::map<fixing_feed,
+                 std::optional<fixing_row>,
+                 bool (*)(const fixing_feed&, const fixing_feed&)>
+            fixing_rows(fixing_less);
+        for (const auto& f : input.fixings) {
+            auto row = fixing_row_of(f);
+            if (!row)
+                std::cerr << "no fixing publisher: " << f.kind << ' ' << f.key_a << ' ' << f.key_b
+                          << ' ' << f.key_c << '\n';
+            fixing_rows.emplace(f, std::move(row));
+        }
 
         const auto fx_statement = fx_statement_of(fx_rows);
         const auto fixing_statement =
@@ -786,7 +854,8 @@ int main(int argc, char** argv) {
             }
         }
 
-        // The fixings have a seed of their own, which runs after the currency pairs are staged.
+        // The fixing publishers' instruments have a seed of their own, which runs after the
+        // currency pairs are staged.
         if (!fixing_rows.empty()) {
             const auto fixing_seed_path = std::filesystem::path(std::string(default_fixing_seed));
             std::ifstream fixing_file(fixing_seed_path);
@@ -802,8 +871,12 @@ int main(int argc, char** argv) {
                 if (!out)
                     throw std::runtime_error("cannot write the seed: " + fixing_seed_path.string());
                 out << fixing_updated;
-                std::cout << "wrote " << fixing_rows.size() << " fixing(s) to "
-                          << fixing_seed_path.string() << '\n';
+                std::size_t named = 0;
+                for (const auto& [feed, row] : fixing_rows)
+                    if (row)
+                        ++named;
+                std::cout << "wrote " << named << " fixing(s) to " << fixing_seed_path.string()
+                          << '\n';
             }
         }
 

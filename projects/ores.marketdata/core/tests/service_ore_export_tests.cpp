@@ -522,7 +522,7 @@ boost::uuids::uuid write_surface(export_tenant& t, const boost::uuids::uuid& blu
     s.party_id = t.ctx.party_id().value_or(boost::uuids::uuid{});
     s.oresmd_uri = surface_series_uri;
     s.series_subclass = "volatility";
-    s.provider_code = "derived";
+    s.provider_code = "orestudio";
     s.derivation_kind = "FX_VOL_SURFACE_CALIBRATION";
     s.derivation_config_id = blueprint;
     s.derivation_config_version = 1;

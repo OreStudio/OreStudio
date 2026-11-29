@@ -1,0 +1,323 @@
+:PROPERTIES:
+:ores.cpp.wire-codec.enabled: true
+:ID: 42F656BC-E0FE-4265-AF29-EF6B20781570
+:END:
+#+title: ores.refdata.ir_vol_surface_blueprint
+#+description: Codegen entity model for the refdata ir_vol_surface_blueprint table; the recipe (currency, volatility type and shift, smile model, expiry interpolation, source series and output grid) a calibration fits one interest rate volatility surface by.
+#+type: ores.codegen.entity
+#+component: refdata
+#+filetags: :model:entity:refdata:
+#+entity_singular: ir_vol_surface_blueprint
+#+entity_plural: ir_vol_surface_blueprints
+#+entity_title: Interest Rate Volatility Surface Blueprint
+#+brief: The recipe a calibration fits one interest rate volatility surface by -- currency, volatility type and shift, smile model, expiry interpolation, source series and output grid.
+#+created: 2026-11-28
+#+updated: 2026-11-28
+
+Records *how* one interest rate volatility surface is built, as a named, inspectable
+recipe, the swaption counterpart of =fx_vol_surface_blueprint=. It states what is done
+with the quotes: the smile model fitted at each expiry and term, how the fitted
+expiries are joined, the grid the surface is written on, and the series it is written
+to.
+
+A currency's swaption quotes are *one series*. The derived source keeps them under
+=oresmd://ir/USD?type=series&instrument=swaption&quote=rate_nvol=, one point per expiry,
+term and strike level, and a vendor's imported swaptions land in a series of the same
+shape. =source_series_id= names the series this blueprint reads, so a party chooses
+whose quotes it calibrates from -- the platform's own arithmetic or a vendor's -- and a
+blueprint that reads nothing calibrates nothing.
+
+=output_series_id= is a soft, cross-component reference into =ores.marketdata='s
+=market_series=: the =ir_vol_surface= series the calibration alone writes. As for the FX
+blueprint, it is chosen and not minted, and it is the sole natural key, so exactly one
+active blueprint, tenant-wide, writes any given surface series.
+
+=smile_model= and =expiry_interpolation= are small, fixed vocabularies intrinsic to the
+record, held by check constraints. =volatility_type= says what the quotes are: a normal
+volatility (=nvol=), a log-normal one (=lnvol=) or a shifted log-normal one (=slnvol=);
+=shift= is the displacement a shifted log-normal quote is stated against and zero for
+the other two.
+
+The output grid is three lists, the expiries and the terms as tenor codes and the strike
+levels in the derived source's notation (=ATM=, =+1=, =-2=), each separated by commas:
+the grid is a property of the recipe, read whole by the calibration and never addressed
+one point at a time, so it has no table of its own.
+
+* Uniqueness
+
+The name is unique per tenant and per party among the active rows, by the declared
+=party_name= index; the output series is the natural key.
+
+* Flags
+:PROPERTIES:
+:schema:        public
+:product:       ores
+:component:     refdata
+:profile:       uuid-surrogate-lookup
+:has_tenant_id: true
+:END:
+
+* Columns
+
+** id
+:PROPERTIES:
+:type:      uuid
+:cpp_type:  boost::uuids::uuid
+:primary_key: true
+:END:
+
+Surrogate UUID uniquely identifying this blueprint.
+
+** party_id
+:PROPERTIES:
+:type:     uuid
+:cpp_type: boost::uuids::uuid
+:END:
+
+Owning party (legal entity) this blueprint belongs to. Set server-side from the
+authenticated session, enforced by RLS. Not part of the natural key: the output
+series is unique tenant-wide.
+
+#+begin_src cpp :name generator
+ctx.generate_uuid()
+#+end_src
+
+** name
+:PROPERTIES:
+:type:       text
+:cpp_type:   std::string
+:nullable:   false
+:sortable:   true
+:searchable: true
+:END:
+
+The record's display name, as a person writes it, such as =USD-SWAPTION-DESK=. Typed by
+the caller and never derived. Unique per tenant and per party among the active rows.
+
+#+begin_src cpp :name generator
+std::string("USD-SWAPTION-DESK")
+#+end_src
+
+** currency_code
+:PROPERTIES:
+:type:       text
+:cpp_type:   std::string
+:nullable:   false
+:filterable: true
+:END:
+
+The currency whose surface this is, the =ir_vol_surface= series' subject.
+
+#+begin_src cpp :name generator
+std::string("USD")
+#+end_src
+
+** volatility_type
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:END:
+
+What the quotes are: =nvol=, a normal volatility; =lnvol=, a log-normal one; or =slnvol=,
+a log-normal one against the shift.
+
+#+begin_src cpp :name generator
+std::string("nvol")
+#+end_src
+
+** shift
+:PROPERTIES:
+:type:     double precision
+:cpp_type: double
+:nullable: false
+:END:
+
+The displacement a shifted log-normal quote is stated against, and zero for a normal or
+a log-normal one.
+
+#+begin_src cpp :name generator
+0.0
+#+end_src
+
+** smile_model
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:END:
+
+The model fitted at each expiry and term. =normal_skew= states the level at the money
+and a slope linear in the standardised distance of the strike from the money, which is
+the smile the derivation states; a second model is a check constraint and a fit, and
+nothing else in the record moves.
+
+#+begin_src cpp :name generator
+std::string("normal_skew")
+#+end_src
+
+** expiry_interpolation
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:END:
+
+How the fitted expiries are joined: =linear_total_variance=, linear in total variance at
+a fixed strike measure, or =flat_forward_variance=, constant forward variance between
+expiries.
+
+#+begin_src cpp :name generator
+std::string("linear_total_variance")
+#+end_src
+
+** source_series_id
+:PROPERTIES:
+:type:     uuid
+:cpp_type: boost::uuids::uuid
+:nullable: false
+:END:
+
+Soft reference to the =market_series= (in =ores.marketdata=) the quotes are read from:
+the currency's swaption series, which holds every expiry, term and strike level the
+grid names.
+
+#+begin_src cpp :name generator
+ctx.generate_uuid()
+#+end_src
+
+** output_expiries
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:END:
+
+The output grid's expiries as tenor codes, separated by commas, such as
+=1M,3M,6M,1Y,2Y=.
+
+#+begin_src cpp :name generator
+std::string("1M,3M,6M,1Y,2Y")
+#+end_src
+
+** output_terms
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:END:
+
+The output grid's swap tenors as tenor codes, separated by commas, such as =2Y,5Y,10Y=.
+
+#+begin_src cpp :name generator
+std::string("2Y,5Y,10Y")
+#+end_src
+
+** output_strike_levels
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:END:
+
+The output grid's strike levels in the derived source's notation, separated by commas:
+=ATM= for the money and a whole standard deviation for a wing, such as =-1,ATM,+1=.
+
+#+begin_src cpp :name generator
+std::string("-2,-1,ATM,+1,+2")
+#+end_src
+
+** output_series_id
+:PROPERTIES:
+:type:     uuid
+:cpp_type: boost::uuids::uuid
+:nullable: false
+:natural_key: true
+:END:
+
+Soft reference to the =ir_vol_surface= =market_series= (in =ores.marketdata=) the
+calibration writes, named by the caller from the series its desk holds. The sole
+natural key.
+
+#+begin_src cpp :name generator
+ctx.generate_uuid()
+#+end_src
+
+* SQL
+
+** Flags
+:PROPERTIES:
+:tablename: ores_refdata_ir_vol_surface_blueprints_tbl
+:rls_tenant_isolation: true
+:rls_party_isolation: true
+:END:
+
+** Checks
+
+| expression                                                                    |
+|-------------------------------------------------------------------------------|
+| "name" <> ''                                                                  |
+| "currency_code" <> ''                                                         |
+| "volatility_type" in ('nvol', 'lnvol', 'slnvol')                              |
+| "shift" >= 0                                                                  |
+| "smile_model" in ('normal_skew')                                              |
+| "expiry_interpolation" in ('linear_total_variance', 'flat_forward_variance')  |
+| "source_series_id" <> ores_utility_nil_uuid_fn()                              |
+| "output_expiries" <> ''                                                       |
+| "output_terms" <> ''                                                          |
+| "output_strike_levels" <> ''                                                  |
+
+** Indexes
+
+| name       | columns                    | unique | current_only | where_extra |
+|------------+----------------------------+--------+--------------+-------------|
+| party_name | tenant_id, party_id, name  | true   | true         |             |
+
+* Insert trigger
+** Validations
+
+| column          | validation_function               |
+|-----------------+-----------------------------------|
+| currency_code   | ores_refdata_validate_currency_fn |
+
+* C++
+
+** Flags
+:PROPERTIES:
+:subcomponent: api
+:END:
+
+** Repository
+:PROPERTIES:
+:entity_singular_short: blueprint
+:entity_plural_short:   blueprints
+:entity_singular_words: interest rate volatility surface blueprint
+:entity_plural_words:   interest rate volatility surface blueprints
+:END:
+
+** Domain includes
+
+#+begin_src cpp :name includes
+#include <boost/uuid/uuid.hpp>
+#include <string>
+#+end_src
+
+** Entity includes
+
+#+begin_src cpp :name includes
+#include <string>
+#+end_src
+
+** Conventions
+:PROPERTIES:
+:iterator_var: b
+:END:
+
+** Custom repository methods
+
+* See also
+
+- [[id:4E6A70AD-E26F-49DF-B15F-EC01986F8FB6][FX Volatility Surface Blueprint]] -- the FX recipe this mirrors.
+- [[id:73A5FAA1-377C-45A6-999E-4AD4DE406F78][IR Curve Bootstrap Config]] -- the curve's recipe the same component holds.
+- [[id:53D14F31-EE32-493E-BBEB-140AA4906BE4][Constructing a volatility surface: from quotes to a published set]] -- the construction the blueprint records.
+- [[id:D774690E-B214-42B0-94FC-B636C49F6F37][ores.refdata]] -- component group overview.

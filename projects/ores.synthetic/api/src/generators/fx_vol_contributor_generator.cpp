@@ -52,7 +52,7 @@ generate_synthetic_fx_vol_contributor(utility::generation::generation_context& c
                       // catalogue, so the row cycles through providers it holds.
         [idx] {
             static constexpr const char* providers[] = {
-                "bloomberg", "lseg", "ice", "tradeweb", "demo", "derived", "ore", "composite"};
+                "bloomberg", "lseg", "ice", "tradeweb", "demo", "orestudio", "ore", "composite"};
             return std::string(providers[idx % std::size(providers)]);
         }();
     r.noise = 0.002;

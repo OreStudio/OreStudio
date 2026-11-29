@@ -53,7 +53,7 @@ select distinct substring(v.external_id from 1 for 3) as base,
                 substring(v.external_id from 4 for 3) as quote
 from ores_marketdata_market_data_vendor_instruments_tbl v
 where v.tenant_id = ores_utility_system_tenant_id_fn()
-  and v.provider_code = 'derived'
+  and v.provider_code = 'orestudio'
   and v.id_scheme = 'derived_fx_vol'
   and v.valid_to = ores_utility_infinity_timestamp_fn();
 
@@ -113,12 +113,12 @@ select is(
      left join ores_marketdata_market_series_tbl m
        on m.tenant_id = s.tenant_id and m.id = s.market_series_id
       and m.valid_to = ores_utility_infinity_timestamp_fn()
-     where s.contributor_code <> 'derived'
-        or m.provider_code is distinct from 'derived'
+     where s.contributor_code <> 'orestudio'
+        or m.provider_code is distinct from 'orestudio'
         or m.oresmd_uri is distinct from 'oresmd://fx/' || b.base_currency_code
             || '?type=series&instrument=fx_option&quote=rate_lnvol&ccy=' || b.quote_currency_code),
     0,
-    'every source names the series the derived source writes for its pair');
+    'every source names the orestudio series the derived source writes for its pair');
 
 select is(
     (select count(*)::int from t_blueprints b
@@ -148,7 +148,7 @@ select is(
      where not exists (
          select 1 from ores_marketdata_market_data_vendor_instruments_tbl v
          where v.tenant_id = p.tenant_id
-           and v.provider_code = 'derived'
+           and v.provider_code = 'orestudio'
            and v.id_scheme = 'derived_fx_vol'
            and v.external_id = b.base_currency_code || b.quote_currency_code || '/'
                || p.expiry_code || '/' || p.strike_label
@@ -161,7 +161,7 @@ select is(
      where (select count(*) from ores_marketdata_market_series_tbl m
             where m.tenant_id = ores_utility_system_tenant_id_fn()
               and m.party_id = (select id from t_party)
-              and m.provider_code = 'derived'
+              and m.provider_code = 'orestudio'
               and m.oresmd_uri = 'oresmd://fx/' || d.base
                   || '?type=series&instrument=fx_option&quote=rate_lnvol&ccy=' || d.quote
               and m.valid_to = ores_utility_infinity_timestamp_fn()) <> 1),
@@ -179,7 +179,7 @@ values (
     'b1a5e0c3-9f2d-4c8e-a6b7-0d1e2f3a4b5c', ores_utility_system_tenant_id_fn(), 0,
     (select id from t_party),
     'oresmd://fx/EUR?type=series&instrument=fx_option&quote=rate_lnvol&ccy=PLN',
-    'volatility', 'derived', 'FX_VOL_DERIVATION', 'fefdf018-d882-5c4e-bd27-2aeedfcad9c9', 1,
+    'volatility', 'orestudio', 'FX_VOL_DERIVATION', 'fefdf018-d882-5c4e-bd27-2aeedfcad9c9', 1,
     current_user, current_user, 'system.new_record', 'The series the derived feed wrote first');
 
 select is(

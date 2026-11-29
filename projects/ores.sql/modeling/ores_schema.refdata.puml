@@ -32,7 +32,7 @@ skinparam ranksep 20
 
 note as GroupNote
 Group: refdata
-Tables: 224
+Tables: 225
 Index and the other groups: ores_schema.puml
 Table naming: <component>_<entity>_tbl
 end note
@@ -47,6 +47,8 @@ Keys this group states reach into:
 - ores_marketdata_fx_forward_publishes_tbl (marketdata)
 - ores_marketdata_fx_vol_surface_calibrations_tbl (marketdata)
 - ores_marketdata_fx_vol_surface_publishes_tbl (marketdata)
+- ores_marketdata_ir_vol_surface_calibrations_tbl (marketdata)
+- ores_marketdata_ir_vol_surface_publishes_tbl (marketdata)
 - ores_reporting_cut_approval_details_tbl (reporting)
 - ores_reporting_cuts_tbl (reporting)
 - ores_reporting_report_definitions_tbl (reporting)
@@ -5905,6 +5907,63 @@ package "refdata" #FFF3E0 {
     Only the series is named. The term of the point a pillar reads stays
     derived, because the pillar's end tenor and the parent config's tenor
     convention are what say where the point falls.
+    end note
+
+    entity ores_refdata_ir_vol_surface_blueprints_tbl <<temporal>> #C6F0D8 {
+        * tenant_id : uuid <<PK, FK>>
+        * id : uuid <<PK>>
+        --
+        * version : integer
+        * output_series_id : uuid <<FK>>
+        * party_id : uuid <<FK>>
+        * name : text
+        * currency_code : text <<FK>>
+        * volatility_type : text
+        * shift : double
+        * smile_model : text
+        * expiry_interpolation : text
+        * source_series_id : uuid <<FK>>
+        * output_expiries : text
+        * output_terms : text
+        * output_strike_levels : text
+        * modified_by : text
+        * performed_by : text
+        * acting_agent : text
+        * change_reason_code : text <<FK>>
+        * change_commentary : text
+        * valid_from : timestamptz
+        * valid_to : timestamptz
+    }
+
+    note right of ores_refdata_ir_vol_surface_blueprints_tbl
+    AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+    Template: sql_schema_domain_entity_create.mustache
+    To modify, update the template and regenerate.
+    Interest Rate Volatility Surface Blueprint Table
+    Records *how* one interest rate volatility surface is built, as a named, inspectable
+    recipe, the swaption counterpart of fx_vol_surface_blueprint. It states what is done
+    with the quotes: the smile model fitted at each expiry and term, how the fitted
+    expiries are joined, the grid the surface is written on, and the series it is written
+    to.
+    A currency's swaption quotes are *one series*. The derived source keeps them under
+    =oresmd://ir/USD?type=series&instrument=swaption&quote=rate_nvol=, one point per expiry,
+    term and strike level, and a vendor's imported swaptions land in a series of the same
+    shape. source_series_id names the series this blueprint reads, so a party chooses
+    whose quotes it calibrates from -- the platform's own arithmetic or a vendor's -- and a
+    blueprint that reads nothing calibrates nothing.
+    output_series_id is a soft, cross-component reference into ores.marketdata's
+    market_series: the ir_vol_surface series the calibration alone writes. As for the FX
+    blueprint, it is chosen and not minted, and it is the sole natural key, so exactly one
+    active blueprint, tenant-wide, writes any given surface series.
+    smile_model and expiry_interpolation are small, fixed vocabularies intrinsic to the
+    record, held by check constraints. volatility_type says what the quotes are: a normal
+    volatility (nvol), a log-normal one (lnvol) or a shifted log-normal one (slnvol);
+    shift is the displacement a shifted log-normal quote is stated against and zero for
+    the other two.
+    The output grid is three lists, the expiries and the terms as tenor codes and the strike
+    levels in the derived source's notation (ATM, +1, -2), each separated by commas:
+    the grid is a property of the recipe, read whole by the calibration and never addressed
+    one point at a time, so it has no table of its own.
     end note
 
     entity ores_refdata_ledger_feed_types_tbl <<temporal>> #C6F0D8 {

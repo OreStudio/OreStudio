@@ -178,6 +178,7 @@ set(files
     "intraday_power_load_convention_commands_tests.cpp"
     "ir_curve_bootstrap_config_commands_tests.cpp"
     "ir_curve_bootstrap_pillar_commands_tests.cpp"
+    "ir_vol_surface_blueprint_commands_tests.cpp"
     "ledger_feed_type_commands_tests.cpp"
     "leg_type_commands_tests.cpp"
     "legal_entity_commands_tests.cpp"

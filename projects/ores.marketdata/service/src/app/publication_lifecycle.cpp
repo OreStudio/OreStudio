@@ -41,6 +41,8 @@ const publication_kind& publication_kind_of(derived_kind kind) {
             return fx_forward_publication_kind();
         case derived_kind::fx_vol_surface:
             return fx_vol_surface_publication_kind();
+        case derived_kind::ir_vol_surface:
+            return ir_vol_surface_publication_kind();
     }
     throw std::logic_error("The lifecycle is asked for a kind it does not declare.");
 }

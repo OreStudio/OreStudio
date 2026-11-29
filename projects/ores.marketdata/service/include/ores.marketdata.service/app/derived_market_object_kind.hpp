@@ -35,7 +35,7 @@ namespace ores::marketdata::service::app {
  * write the same facts for every kind, and a kind names the four parts that
  * differ: its subject, its compute, its checks and its approval kinds.
  */
-enum class derived_kind { curve, fx_forward, fx_vol_surface };
+enum class derived_kind { curve, fx_forward, fx_vol_surface, ir_vol_surface };
 
 /**
  * @brief What a kind declares, in one row.
@@ -66,7 +66,7 @@ struct kind_declaration {
  * A fourth kind is a row here and a declaration of the four parts beside it,
  * and no step of the lifecycle changes.
  */
-inline constexpr std::array<kind_declaration, 3> kind_declarations{{
+inline constexpr std::array<kind_declaration, 4> kind_declarations{{
     {derived_kind::curve,
      curve_publish_kind_code,
      curve_withdrawal_kind_code,
@@ -79,6 +79,10 @@ inline constexpr std::array<kind_declaration, 3> kind_declarations{{
      fx_vol_surface_publish_kind_code,
      {},
      "ores_marketdata_fx_vol_surface_publishes_tbl"},
+    {derived_kind::ir_vol_surface,
+     ir_vol_surface_publish_kind_code,
+     {},
+     "ores_marketdata_ir_vol_surface_publishes_tbl"},
 }};
 
 /**

@@ -32,7 +32,7 @@ skinparam ranksep 20
 
 note as GroupNote
 Group: marketdata
-Tables: 39
+Tables: 41
 Index and the other groups: ores_schema.puml
 Table naming: <component>_<entity>_tbl
 end note
@@ -574,6 +574,117 @@ package "marketdata" #E3F2FD {
     its successor both stay in the history. published_at and published_by are the
     publication record, empty while the request waits. request_id and the blueprint are the
     natural key, so a request authorises one publish of each surface it names.
+    end note
+
+    entity ores_marketdata_ir_vol_surface_calibrations_tbl <<temporal>> #C6F0D8 {
+        * tenant_id : uuid <<PK, FK>>
+        * id : uuid <<PK>>
+        --
+        * version : integer
+        * blueprint_id : uuid <<FK>>
+        * as_of : timestamptz
+        * party_id : uuid <<FK>>
+        * blueprint_version : integer
+        * output_series_id : uuid <<FK>>
+        * smile_model : text
+        * expiry_interpolation : text
+        * max_cell_error : double
+        * cells_beyond_tolerance : integer
+        * cell_fits : jsonb
+        * violations : jsonb
+        * missing_cells : jsonb
+        * modified_by : text
+        * performed_by : text
+        * acting_agent : text
+        * change_reason_code : text <<FK>>
+        * change_commentary : text
+        * valid_from : timestamptz
+        * valid_to : timestamptz
+    }
+
+    note right of ores_marketdata_ir_vol_surface_calibrations_tbl
+    AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+    Template: sql_schema_domain_entity_create.mustache
+    To modify, update the template and regenerate.
+    Ir Vol Surface Calibration Table
+    A calibration fits a blueprint's smile model to the quotes its grid reads at an as-of,
+    and writes the surface as observations of the blueprint's output series. Those
+    observations are the candidate's grid. This record is what the calibration found
+    beside them: the level at the money and the skew of each cell, how far each cell's
+    quotes are from the smile, the arbitrage the surface admits, and the cells no
+    contributor quoted. They belong to one calibration, not to the blueprint, so they
+    are held here, against the candidate, and the publish of the candidate reads them.
+    The blueprint and the as-of are the natural key. A calibration of the same
+    blueprint at the same as-of writes a new version of this record, so a rerun
+    converges on one candidate and its history keeps the earlier fits.
+    The three JSON arrays are the checks, in the shapes the calibrate reply uses.
+    cell_fits has one entry for each cell that had a full set of quotes, naming its
+    expiry, its term, its level at the money, its skew, the largest error of its
+    quotes and whether that error is beyond the tolerance. violations names each
+    arbitrage condition the surface breaks, by kind, cell and expiry. missing_cells
+    names each cell the surface does not state, with the strike levels it lacks: a cell
+    no contributor quoted, and one the interpolation could not join. A cell in neither
+    array is one the blueprint's interpolation rule stated from the two fitted expiries
+    it lies between, so the two arrays and the rule account for every cell of the grid.
+    The source series of each grid point is in the point's observation_lineage.
+    This is a record of its own and not a widening of fx_vol_surface_calibration:
+    that record holds the three scalars of an SSVI fit and the forward publish it read,
+    and a grid of cells is neither.
+    end note
+
+    entity ores_marketdata_ir_vol_surface_publishes_tbl <<temporal>> #C6F0D8 {
+        * tenant_id : uuid <<PK, FK>>
+        * id : uuid <<PK>>
+        --
+        * version : integer
+        * request_id : uuid <<FK>>
+        * blueprint_id : uuid <<FK>>
+        * party_id : uuid <<FK>>
+        * as_of : timestamptz
+        * output_series_id : uuid <<FK>>
+        * calibration_id : uuid <<FK>>
+        * calibration_version : integer
+        * max_cell_error : double
+        * cells_beyond_tolerance : integer
+        * violation_count : integer
+        * missing_cell_count : integer
+          publication_id : uuid <<FK>>
+        * published_by : text
+          published_at : timestamptz
+          superseded_at : timestamptz
+          superseded_by_request_id : uuid <<FK>>
+          superseded_as_of : timestamptz
+        * modified_by : text
+        * performed_by : text
+        * acting_agent : text
+        * change_reason_code : text <<FK>>
+        * change_commentary : text
+        * valid_from : timestamptz
+        * valid_to : timestamptz
+    }
+
+    note right of ores_marketdata_ir_vol_surface_publishes_tbl
+    AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+    Template: sql_schema_domain_entity_create.mustache
+    To modify, update the template and regenerate.
+    Ir Vol Surface Publish Table
+    The detail row of one marketdata.ir_vol_surface_publish approval request: the
+    calibrated candidate the request authorises, the checks of that candidate, and
+    the record of the act once the surface is published.
+    A surface is derived data and belongs to its blueprint's party. The subject is the
+    blueprint and the as-of, which name one calibration record. The raise copies that
+    record's checks here, so the person who decides reads the fit they approve: the
+    largest error of a cell's quotes, how many cells are beyond the tolerance, how
+    many arbitrage conditions it breaks, and how many cells no contributor quoted.
+    The apply publishes that calibration and no later one: a calibration rerun after
+    the raise is a new version, and the apply refuses a version the request did not
+    name.
+    A blueprint's output series holds one live surface. The apply ends every live set
+    of the series in the same act, as a curve publish does, so the superseded set and
+    its successor both stay in the history; that supersession is how a surface leaves
+    use. published_at and published_by are the publication record, empty while the
+    request waits. request_id and the blueprint are the natural key, so a request
+    authorises one publish of each surface it names.
     end note
 
     entity ores_marketdata_market_calibration_values_tbl <<temporal>> #C6F0D8 {
@@ -1599,6 +1710,7 @@ ores_marketdata_market_series_tbl ||--o{ ores_marketdata_curve_publishes_tbl : "
 ores_marketdata_publications_tbl ||--o{ ores_marketdata_curve_publishes_tbl : "has"
 ores_marketdata_publications_tbl ||--o{ ores_marketdata_fx_forward_publishes_tbl : "has"
 ores_marketdata_publications_tbl ||--o{ ores_marketdata_fx_vol_surface_publishes_tbl : "has"
+ores_marketdata_publications_tbl ||--o{ ores_marketdata_ir_vol_surface_publishes_tbl : "has"
 ores_marketdata_market_series_tbl ||--o{ ores_marketdata_market_series_asset_classes_tbl : "has"
 ores_marketdata_series_identity_shapes_tbl ||--o{ ores_marketdata_series_identity_shape_entries_tbl : "has"
 

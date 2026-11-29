@@ -110,19 +110,24 @@ that wrote it.
 ** Its own identity
 
 A derived quote is the output of our computation, and the system presents it as
-such. Its provenance names the derived provider. It carries no credit of the
-publishers whose fixings fed it and no claim to be their figures; those fixings
-are stored exactly as their administrators fixed them, with their own credit, and
-appear in the derived source only as internal inputs. The rule is stated with the
-terms of each source in
+such. Its provenance names =orestudio=, the publisher of the platform's own
+arithmetic, and its derivation kind states how the platform made it. It carries no
+credit of the publishers whose fixings fed it and no claim to be their figures;
+those fixings are stored exactly as their administrators fixed them, with their own
+credit, and appear in the derived source only as internal inputs. The rule is
+stated with the terms of each source in
 [[id:3F9D6EAE-9FB8-4A0D-9BAF-1EA3EA93AB4F][Free public sources for synthetic price calibration]],
 and how the values are computed is described there too.
 
 ** In the code
 
-The derived source is the provider =derived=, served through the feed
+The derived source is a source of the publisher =orestudio=, served through the feed
 =derived-fx-vol= of the session =derived-local=, whose adapter module =derived= the
 synthetic service runs; =marketdata_derived_catalogue_populate.sql= holds its rows.
+The supplier and the adapter keep the name =derived=, because they state how the
+platform computes the quotes. The publisher states who owns them, and a party
+subscribes to it to receive the quotes and calibrate its own surface.
+
 The synthetic service starts =derived_fx_vol_adapter= for each feed of that session
 beside the simulator. Its universe is the vendor instruments the catalogue holds for
 the provider, one for each pair, expiry and label in the source's own notation, such

@@ -45,6 +45,7 @@ TYPE_TO_TEMPLATE = {
     "skill": "doc_skill.org.mustache",
     "product_identity": "doc_product_identity.org.mustache",
     "capture": "doc_capture.org.mustache",
+    "blame_report": "doc_blame_report.org.mustache",
     "memory": "doc_memory.org.mustache",
     "release_notes": "doc_release_notes.org.mustache",
     "investigation": "doc_investigation.org.mustache",
@@ -155,6 +156,7 @@ DEFAULT_INITIAL_STATE = {
     "skill": "",
     "product_identity": "",
     "capture": "",
+    "blame_report": "STARTED",
     "release_notes": "",
     "memory": "",
     "investigation": "",
@@ -191,6 +193,7 @@ PARENT_OF_TYPE = {
 PARENTLESS_TYPES = {
     "version", "component", "recipe", "knowledge", "manual", "skill", "product_identity",
     "capture", "memory", "release_notes", "investigation", "runbook",
+    "blame_report",
     "workflow", "report", "service_architecture_pattern",
     "nats_pattern",
     "entity_org", "field_group", "junction", "lookup_entity",

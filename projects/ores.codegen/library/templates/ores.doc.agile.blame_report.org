@@ -1,0 +1,89 @@
+:PROPERTIES:
+:ID: 7C4F1A2E-9B3D-4E58-A1C6-2D8F0B5E7A93
+:END:
+#+title: ores.doc.agile.blame_report
+#+description: Blame report: the owner, what happened, the evidence, the response and the status.
+#+type: archetype
+#+facet: ores.doc.agile
+#+level: cross
+#+filetags: :codegen:physical-space:doc:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+
+Blame report: the owner, what happened, the evidence, the response and the status.
+A break on trunk is attributed to the environment that caused it, filed under the
+sprint that found it, and closed by the environment that owns it. The record is
+the track of what breaks and why, so the sections are fixed and the Response is
+the owner's to fill in.
+
+* Template
+
+The full template source. Edit here and re-tangle with
+=compass build --direct tangle_codegen_templates= to regenerate
+=library/templates/doc_blame_report.org.mustache=.
+
+#+begin_src mustache :tangle doc_blame_report.org.mustache
+{{! GENERATED FILE — tangled from projects/ores.codegen/library/templates/doc.org. Edit the org source. }}
+:PROPERTIES:
+:ID: {{id}}
+:END:
+,#+title: {{title}}
+,#+description: {{description}}
+,#+type: blame_report
+,#+level: s1
+,#+filetags: {{filetags}}
+,#+created: {{date}}
+,#+updated: {{date}}
+,#+todo: STARTED BLOCKED | DONE ABANDONED
+
+This page is a [[id:8B29A8D8-E004-4E87-B81D-ABEAF68F2B98][blame report]]: a break on trunk, attributed to the environment that
+caused it. The environment that found it fills the table and the evidence; the
+environment named in =Environment= fills =* Response= and closes the page.
+
+,* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | STARTED                                |
+| Owner        | <the environment that owns the break>   |
+| Found by     | <the environment that was running>      |
+| First red    | <the run and the instant>               |
+| Last touched | {{date}}                               |
+
+,* Owner
+
+| Field        | Value |
+|--------------+-------|
+| Environment  |       |
+| Agent        |       |
+| Person       |       |
+| Commit       |       |
+| Pull request |       |
+| Story        |       |
+| Task         |       |
+
+,* What happened
+
+The rule that was broken, the code path that breaks it, and the observation.
+
+,* Evidence
+
+The command that produced it and its output, verbatim.
+
+#+begin_src text
+
+#+end_src
+
+,* Proposed fixes
+
+- 
+
+,* Response
+
+Filled in by the environment that owns the break, as it works the page. Say what
+you changed, or why the finding is not yours, and close the page when it is done.
+
+,* See also
+
+-
+#+end_src

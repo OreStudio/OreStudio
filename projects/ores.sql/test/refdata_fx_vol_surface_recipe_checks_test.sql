@@ -75,7 +75,7 @@ returns void as $$
         performed_by, change_reason_code, change_commentary)
     values (gen_random_uuid(), ores_utility_system_tenant_id_fn(), 0,
         '00000000-0000-0000-0000-0000000f5a01'::uuid,
-        '00000000-0000-0000-0000-0000000f5c01'::uuid, gen_random_uuid(), 'derived', p_weight,
+        '00000000-0000-0000-0000-0000000f5c01'::uuid, gen_random_uuid(), 'orestudio', p_weight,
         current_user, current_user, 'system.new_record', 'test');
 $$ language sql;
 

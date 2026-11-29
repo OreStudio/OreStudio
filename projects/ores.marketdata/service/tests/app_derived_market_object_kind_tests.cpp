@@ -53,12 +53,15 @@ TEST_CASE("only the curve can take a published set out of use", derived_kind_tag
     CHECK(can_withdraw(declaration_of(derived_kind::curve)));
     CHECK_FALSE(can_withdraw(declaration_of(derived_kind::fx_forward)));
     CHECK_FALSE(can_withdraw(declaration_of(derived_kind::fx_vol_surface)));
+    CHECK_FALSE(can_withdraw(declaration_of(derived_kind::ir_vol_surface)));
 }
 
 TEST_CASE("a withdrawal is refused at the raise for a kind that has none", derived_kind_tags) {
     CHECK_FALSE(withdrawal_refusal_of_publish_kind("marketdata.curve_publish").has_value());
 
-    for (const auto code : {"marketdata.fx_forward_publish", "marketdata.fx_vol_surface_publish"}) {
+    for (const auto code : {"marketdata.fx_forward_publish",
+                            "marketdata.fx_vol_surface_publish",
+                            "marketdata.ir_vol_surface_publish"}) {
         const auto refusal = withdrawal_refusal_of_publish_kind(code);
         REQUIRE(refusal.has_value());
         CHECK(refusal->find(code) != std::string::npos);

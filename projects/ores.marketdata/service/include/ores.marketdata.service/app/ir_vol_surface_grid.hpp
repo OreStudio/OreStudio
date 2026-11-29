@@ -1,0 +1,69 @@
+/* -*- mode: c++; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+ *
+ * Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+ *
+ * This program is free software; you can redistribute it and/or modify it under
+ * the terms of the GNU General Public License as published by the Free Software
+ * Foundation; either version 3 of the License, or (at your option) any later
+ * version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+ * FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License along with
+ * this program; if not, write to the Free Software Foundation, Inc., 51
+ * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+ *
+ */
+#ifndef ORES_MARKETDATA_SERVICE_APP_IR_VOL_SURFACE_GRID_HPP
+#define ORES_MARKETDATA_SERVICE_APP_IR_VOL_SURFACE_GRID_HPP
+
+#include "ores.marketdata.service/export.hpp"
+#include <expected>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace ores::marketdata::service::app {
+
+/// One point of an interest rate surface as the store holds it: a cell and a strike level of it.
+struct ir_vol_grid_point final {
+    std::string expiry;
+    std::string term;
+    std::string level;
+    double volatility = 0.0;
+};
+
+/**
+ * @brief A surface, or a slice of it, with its three axes in order.
+ *
+ * The axes are the blueprint's own: expiries and terms by their length, shortest first, and strike
+ * levels in the order the grid lists them, from the lowest distance to the highest.
+ */
+struct ir_vol_grid final {
+    std::vector<std::string> expiries;
+    std::vector<std::string> terms;
+    std::vector<std::string> levels;
+    /// Cell by cell, each cell's strike levels in order.
+    std::vector<ir_vol_grid_point> points;
+};
+
+/**
+ * @brief Orders a surface's points on its blueprint's grid and cuts the slice asked for.
+ *
+ * A non-empty @p expiry keeps that expiry across the terms and the strike levels, and a non-empty
+ * @p term keeps that term across the expiries. Refuses a point the grid does not name, a slice the
+ * surface does not hold, and an axis value that is not a tenor or a strike level.
+ */
+[[nodiscard]] ORES_MARKETDATA_SERVICE_EXPORT std::expected<ir_vol_grid, std::string>
+ir_vol_surface_grid_of(std::vector<ir_vol_grid_point> points,
+                       std::string_view expiries,
+                       std::string_view terms,
+                       std::string_view levels,
+                       const std::string& expiry,
+                       const std::string& term);
+
+}
+
+#endif

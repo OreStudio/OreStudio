@@ -56,7 +56,10 @@ values
      6, current_user, current_user, 'system.initial_load', 'Initial population of derivation kinds'),
     (ores_utility_system_tenant_id_fn(), 'IR_VOL_DERIVATION', 0, 'IR Volatility Derivation',
      'Series produced by deriving swaption normal volatility quotes from the history of a currency''s swap rates.',
-     7, current_user, current_user, 'system.initial_load', 'Initial population of derivation kinds')
+     7, current_user, current_user, 'system.initial_load', 'Initial population of derivation kinds'),
+    (ores_utility_system_tenant_id_fn(), 'IR_VOL_SURFACE_CALIBRATION', 0, 'IR Volatility Surface Calibration',
+     'Series produced by fitting an interest rate volatility surface blueprint''s model to the swaption quotes its grid names.',
+     8, current_user, current_user, 'system.initial_load', 'Initial population of derivation kinds')
 on conflict (tenant_id, code)
 where valid_to = ores_utility_infinity_timestamp_fn()
 do nothing;

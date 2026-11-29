@@ -8,7 +8,7 @@
 #+filetags: :housekeeping_bound_every_store_the_system_keeps:sprint_31:v0:
 #+owner: marco
 #+branch: fix/answer-the-blame-report
-#+pr: 5305
+#+pr: 5311
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
@@ -86,6 +86,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5311][#5311]] | [agile] State the housekeeping story done |
 | [[https://github.com/OreStudio/OreStudio/pull/5305][#5305]] | [scheduler] Key the sample tables by the tenant |
 
 * Review

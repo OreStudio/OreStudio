@@ -8,7 +8,7 @@
 #+filetags: :a-publication-does-not-need-twenty-eight-notices:sprint_31:v0:
 #+owner: marco
 #+branch: feature/show-the-acts-of-publishing
-#+pr: 5285
+#+pr: 5282
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
@@ -91,8 +91,9 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-| [[https://github.com/OreStudio/OreStudio/pull/5285][#5285]] | [agile] Close the acts task on a recreated database |
 | [[https://github.com/OreStudio/OreStudio/pull/5282][#5282]] | [marketdata,web] Show the acts of publishing, and open one from a notice |
+| [[https://github.com/OreStudio/OreStudio/pull/5284][#5284]] | [web] State the origin the app refuses a session request without |
+| [[https://github.com/OreStudio/OreStudio/pull/5285][#5285]] | [agile] Close the acts task on a recreated database |
 
 * Review
 

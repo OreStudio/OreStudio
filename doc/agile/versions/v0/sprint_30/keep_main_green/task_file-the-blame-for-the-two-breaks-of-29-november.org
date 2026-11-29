@@ -8,7 +8,7 @@
 #+filetags: :keep_main_green:sprint_30:v0:
 #+owner: marco
 #+branch: hotfix/file-the-blame-for-the-two-breaks-of-29-november
-#+pr:
+#+pr: 5294
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
@@ -75,7 +75,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5294][#5294]] | [agile] File the blame for the two breaks that are not ours |
 
 * Review
 

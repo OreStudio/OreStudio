@@ -75,7 +75,7 @@ carries the remaining work from sprint 30's close. This story ships
 | [[id:6955A0D2-E9E4-4E68-858A-07D68A413F27][File the blame for the two breaks of 29 November]] | DONE | 2026-11-29 | 2026-11-29 | Task for: Keep main green |
 | [[id:6EFC6027-554B-4288-9D3F-10D169668357][Take the blame captures back off main]] | DONE | 2026-11-29 | 2026-11-29 | Task for: Keep main green |
 | [[id:BF7F1988-9A5A-407A-A7FA-1B9A4CFD8E1C][Formalise the blame run]] | DONE | | 2026-11-29 | Task for: Keep main green |
-| [[id:C11B3BE6-BDE4-4955-B83D-274D18DFA970][Add the blame report document type]] | BACKLOG | | | Task for: Keep main green |
+| [[id:C11B3BE6-BDE4-4955-B83D-274D18DFA970][Add the blame report document type]] | DONE | | 2026-11-29 | Task for: Keep main green |
 
 * Decisions
 

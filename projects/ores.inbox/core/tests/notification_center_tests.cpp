@@ -146,9 +146,8 @@ TEST_CASE("notices_that_open_one_place_read_as_one_line", "[notification]") {
     REQUIRE(line != page.notifications.end());
     CHECK(line->count == 2);
     CHECK(line->ids.size() == 2);
-    CHECK(std::ranges::is_permutation(line->ids,
-                                      std::vector<std::string>{first.notification_id,
-                                                               second.notification_id}));
+    CHECK(std::ranges::is_permutation(
+        line->ids, std::vector<std::string>{first.notification_id, second.notification_id}));
 
     // The badge counts lines, so two notices at one place add one to it.
     CHECK(center.unread(reader.id) == unread_before + 1);

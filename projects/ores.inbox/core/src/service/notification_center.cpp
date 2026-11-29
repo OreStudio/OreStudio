@@ -204,8 +204,8 @@ notification_page notification_center::mine(const boost::uuids::uuid& account_id
         " max(n.raised_at) as raised_at, count(*) as members,"
         " string_agg(n.id::text, ',' order by n.raised_at desc, n.id) as ids,"
         " case when " +
-        unread_member +
-        " = 0 then max(r.read_at) end as read_at" + from + member_clause + place + having +
+        unread_member + " = 0 then max(r.read_at) end as read_at" + from + member_clause + place +
+        having +
         " order by max(n.raised_at) desc offset $2::integer limit $3::integer) g"
         " left join ores_inbox_notification_kinds_tbl k on k.code = g.kind_code"
         " and k.tenant_id = ores_utility_system_tenant_id_fn()"

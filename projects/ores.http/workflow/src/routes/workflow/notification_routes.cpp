@@ -139,8 +139,7 @@ std::string notification_json(const inbox_messaging::inbox_notification& notice)
            ",\"linkId\":" + json::write(notice.link_id) +
            ",\"arguments\":" + rr::array_of(written) +
            ",\"readAt\":" + json::write(notice.read_at) +
-           ",\"count\":" + std::to_string(notice.count) + ",\"ids\":" + rr::array_of(members) +
-           "}";
+           ",\"count\":" + std::to_string(notice.count) + ",\"ids\":" + rr::array_of(members) + "}";
 }
 
 /// The notices a write names, refused when a member is not the shape it takes.

@@ -24,11 +24,11 @@ table.
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | STARTED                              |
+| State         | DONE                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | One task, in review.                   |
+| Now           | DONE in #5295: the matrix reads a timepoint per row and the latest curve is drawn with the ones before it behind it. |
 | Waiting on    | Nothing.                               |
-| Next          | Close the story when the task's PR merges. |
+| Next          | Nothing. |
 | Last touched  | 2026-11-29                               |
 
 * Acceptance

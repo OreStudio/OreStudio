@@ -79,6 +79,9 @@ const VIEWS = ['overview', 'list'] as const;
 /** The chip that means every log, as distinct from the group that came from none. */
 const EVERY_LOG = 'all';
 
+/** The chip that means every phase, as distinct from the phase a row states. */
+const EVERY_PHASE = 'all';
+
 /** How many of the run's errors the overview states before the list takes over. */
 const ERRORS_IN_HEAD = 5;
 
@@ -429,9 +432,21 @@ export function RunErrorsTable({
     const scope = search.get('scope');
     const file = search.get('file');
     const [severity, setSeverity] = useState<SeverityChoice>('all');
+    const phase = search.get('phase');
     const inScope = scope === null ? all : all.filter((row) => row.scope === scope);
-    const rows = file === null ? inScope : inScope.filter((row) => (row.filename ?? '') === file);
+    const inFile = file === null ? inScope : inScope.filter((row) => (row.filename ?? '') === file);
+    const rows = phase === null ? inFile : inFile.filter((row) => row.phase === phase);
     const files = [...new Set(inScope.map((row) => row.filename ?? ''))].sort();
+    const phases = [...new Set(inFile.map((row) => row.phase))].sort();
+    const choosePhase = (chosen: string): void => {
+        const next = new URLSearchParams(search);
+        if (chosen === EVERY_PHASE) {
+            next.delete('phase');
+        } else {
+            next.set('phase', chosen);
+        }
+        setSearch(next, { replace: true });
+    };
     const chooseFile = (chosen: string): void => {
         const next = new URLSearchParams(search);
         if (chosen === EVERY_LOG) {
@@ -471,6 +486,24 @@ export function RunErrorsTable({
                 labelOf={(choice, count) => t(`${field}.filter.${choice}`, { count })}
                 onChoose={setSeverity}
             />
+            {phases.length > 1 && (
+                <CountFilter
+                    choices={[EVERY_PHASE, ...phases]}
+                    chosen={phase ?? EVERY_PHASE}
+                    countOf={(choice) =>
+                        choice === EVERY_PHASE
+                            ? inFile.length
+                            : inFile.filter((row) => row.phase === choice).length
+                    }
+                    labelOf={(choice, count) =>
+                        t(`${field}.chip`, {
+                            name: choice === EVERY_PHASE ? t(`${field}.everyPhase`) : choice,
+                            count,
+                        })
+                    }
+                    onChoose={choosePhase}
+                />
+            )}
             {files.length > 1 && (
                 <CountFilter
                     choices={[EVERY_LOG, ...files]}
@@ -498,7 +531,7 @@ export function RunErrorsTable({
                 source={localSource<ReportRunErrorView>({
                     key: `run-errors-${runId}`,
                     rows: shown,
-                    revision: `${scope ?? ''}:${file ?? ''}:${severity}:${shown.length}`,
+                    revision: `${scope ?? ''}:${file ?? ''}:${phase ?? ''}:${severity}:${shown.length}`,
                     searchOf: (row) =>
                         `${row.scope} ${row.phase} ${row.about} ${row.message} ${row.filename ?? ''} ${row.location ?? ''}`,
                 })}

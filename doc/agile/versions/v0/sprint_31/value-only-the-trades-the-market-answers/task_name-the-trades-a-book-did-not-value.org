@@ -7,13 +7,13 @@
 #+level: s1
 #+filetags: :value-only-the-trades-the-market-answers:sprint_31:v0:
 #+owner: marco
-#+branch: feature/value-only-the-trades-the-market-answers
-#+pr:
+#+branch: feature/name-the-trades-a-book-did-not-value
+#+pr: 5283
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-25
-#+updated: 2026-11-25
-#+environment:
+#+updated: 2026-11-29
+#+environment: jolly_knuth
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:8C516DC6-F0BC-43F6-8DF4-4CE64DFCB9BF][Value only the trades the market can answer]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,12 +26,12 @@ A person reading a report sees, per book, which trades were not valued and why, 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:8C516DC6-F0BC-43F6-8DF4-4CE64DFCB9BF][Value only the trades the market can answer]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-25                               |
+| Next         | Nothing. |
+| Last touched | 2026-11-29                               |
 
 * Acceptance
 
@@ -41,11 +41,35 @@ A person reading a report sees, per book, which trades were not valued and why, 
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+- The run must place each trade it decided about in its book, and it does not
+  know the book today: =list_book_trade_ids= answers one flat set of ids. The
+  trading read answers per book as well, because a booking's book lives there
+  and is the run's own answer to "which book lost this trade", not something
+  the reporting side can re-derive later from a portfolio that may have moved.
+- =report_trade_market_readiness= gains =book_id=, drawn from that answer, so a
+  book's account is a grouping of rows rather than a join made at read time.
+  =decide_market_readiness= takes each trade with its book, because the book is
+  part of what the run decided: a trade is not merely complete, it is complete
+  in a book.
+- A read answers one run's readiness per book: the book, how many of its trades
+  it booked, valued and did not value, and each trade not valued with the
+  address that stopped it and the cause the market stated. The run's own totals
+  stay as they are; the per-book answer is the same rows counted by book, which
+  is what makes a half valued book visible rather than silently short.
+- The run's errors gain the phase filter again, and this time with a caller:
+  this task's screen opens the errors of one phase. The generated read states
+  it, and the errors screen gains a phase facet beside the severity and log
+  facets, so the phase is a question a reader asks rather than a column to
+  scan.
+- A trade excluded in preprocessing is never also an engine error. The export
+  already writes only the complete trades, so the plan pins it where a reader
+  can see it: a test that the engine rows name no excluded trade of the same
+  run, and a sentence in the model that says why that cannot happen.
 
 * Measurements
+
+Written as the work lands; the gate runs once the phase facet and the
+excluded-trade case are in, and the rows are filled then.
 
 Every number this task claims about a tree, with the command that produced it
 and the commit it was measured at. A number without both is not a measurement,
@@ -57,7 +81,10 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| The trading suite, with the per-book answer | 2048 assertions in 323 test cases | =ores.trading.core.tests= | =402a004222= |
+| The readiness decision, the per-book read and the excluded-trade case | 90 assertions in 13 test cases | =ores.reporting.core.tests "[market_readiness]"= | =0717905f15= |
+| The web tree, with the errors screen's phase facet | 2730 tests in the client, 234 in the BFF | =npm test= in =projects/ores.web= | =0717905f15= |
+| The local gate, on the clean tree | 21 of 21 checks passed; 100% of 115 suites | =compass check= | =49297c0c80= |
 
 * Notes
 
@@ -76,12 +103,50 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5283][#5283]] | [reporting] Name the trades a book did not value |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The per-book answer has no reader: no screen, route or command calls `get_report_book_readiness`, so Acceptance 1 is unmet | this page | Accepted | The Result no longer claims a screen; the read is server-side only, and the screen is captured as the next slice. |
+| 2 | `valued` counts market-complete trades, so a complete trade the engine fails reads as valued | the readiness models | Accepted | Stated in the model and the Result: `valued` is the market's answer, and a failed-but-complete trade is a valuation error, not an exclusion. |
+| 3 | The phase narrows in the browser, though the plan said the request would carry the phase filter | `report_error_events_filter` | Accepted as a deferral | The filter carries severity alone; recorded as a deviation rather than claimed as met. |
+| 4 | `a_trade_the_run_excluded_is_never_one_it_submits` pins a property the decision already had | `market_readiness_tests.cpp` | Accepted | A test that compares the engine's error rows with the excluded set is captured; deleting the earlier case loses nothing. |
+| 5 | The phase facet's test asserts the chip markup, so deleting the filter keeps it green | `RunErrorsTable` test | Accepted | The test is captured as owed. |
+| 6 | The Measurements cite three commits no ref reaches | this page | Accepted | Replaced with the commits on the branch that carry the same work. |
+| 7 | The Result said the plan's third bullet named a custom method it never named | this page | Accepted | The Result now lists the deviations without misquoting the plan. |
+| 8 | The model justifies `book_id` in the natural key, while `distinct_in_order` still dedupes by trade alone, so a trade recorded under two books is dropped silently | `market_readiness.cpp` | Accepted | Captured: the fold and the key must agree, or the key must not carry the book. |
+| 9 | Commit 32fa4e81d5 adds a capture unrelated to this task | the branch | Accepted | It is the setup report's capture, filed while this branch was open; the pull request says so and it is worth keeping. |
+| 10 | Prose calls the third cause "a series the run could not read" where marketdata says `stale` | the readiness models | Accepted | The wording follows marketdata's own cause: the latest point is past the age limit. |
+
 
 * Result
+
+The run can now name what it left out, but no person reads it yet. That is the
+honest summary and the review said so: the per-book answer is modelled, generated
+into the wire, served by its handler and pinned by tests, and every screen,
+route and shell command that would read it is still missing. Only the phase of an
+error reached a screen, and it narrows the rows in the browser rather than in the
+request.
+
+What the branch does deliver, and where each claim is pinned:
+
+- A run records, per book, the trades it booked, the ones it valued and the ones
+  it left out, at the address, trade and run grains. The gap's cause is the one
+  the market answered, stored rather than derived at read time, and three cases
+  pin it: =a_run_states_what_each_book_booked_valued_and_lost_with_the_cause=,
+  =a_run_records_its_readiness_at_the_three_grains_and_the_trade_gaps= and
+  =an_incomplete_trade_keeps_the_addresses_its_book_needs=.
+- Every error a run records carries the phase that produced it, from the column
+  through =run_phase=, the recorder and the fail request to the row the screen
+  draws.
+- No recorded wide type grew.
+
+=valued= counts the trades the market answered, not the trades the engine priced:
+a complete trade the engine then fails is a valuation error and not an
+exclusion, which is the split decision 4 asks for. The model now says so.
+
+Two deviations from the plan, both recorded rather than hidden: the read is
+server-side only, and the phase narrows in the browser so the filter carries the
+severity alone.

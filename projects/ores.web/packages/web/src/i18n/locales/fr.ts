@@ -9036,6 +9036,7 @@ const fr: SourceCatalogue = {
                 noLogChip: 'Aucun journal',
                 chip: '{name} ({count})',
                 everyLog: 'Tous les journaux',
+                everyPhase: 'Toutes les phases',
                 latestTitle: 'Les 5 dernières erreurs',
                 latestCaption: 'Cinq des erreurs enregistrées ; la liste les montre toutes.',
                 latestNone: "Cette exécution n'a enregistré aucune erreur.",

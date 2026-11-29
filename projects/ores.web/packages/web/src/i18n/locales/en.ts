@@ -8908,6 +8908,7 @@ export const en: SourceCatalogue = {
                 noLogChip: 'No log',
                 chip: '{name} ({count})',
                 everyLog: 'Every log',
+                everyPhase: 'Every phase',
                 latestTitle: 'Last 5 errors',
                 latestCaption:
                     'Five of the errors the run logged; the list shows every one of them.',

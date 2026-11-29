@@ -25,7 +25,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import { TranslationProvider } from '../i18n/Provider.js';
 import type { ReportRunErrorView } from '@ores/wire-protocol/browser';
-import { ErrorSubject, RunErrors, runErrorsKey, scopeCounts } from './RunErrorsTable.js';
+import {
+    ErrorSubject,
+    RunErrors,
+    RunErrorsTable,
+    runErrorsKey,
+    scopeCounts,
+} from './RunErrorsTable.js';
 
 /**
  * The errors of a run, one row each. What is checked is what a reader follows:
@@ -135,6 +141,50 @@ describe('the errors tab of a run', () => {
             expect(html).toContain(label);
         }
         expect(html).not.toContain('reporting.run.');
+    });
+});
+
+describe("the phase facet of a run's errors", () => {
+    it('offers every phase the run recorded, so a person opens one at a time', () => {
+        const run = '33333333-3333-4333-8333-333333333333';
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+        const html = renderToStaticMarkup(
+            <QueryClientProvider client={client}>
+                <TranslationProvider>
+                    <MemoryRouter initialEntries={[`/reporting/runs/${run}?tab=log&view=list`]}>
+                        <RunErrorsTable
+                            runId={run}
+                            rows={[
+                                error({}),
+                                error({
+                                    id: 'e0000000-0000-4000-8000-000000000002',
+                                    phase: 'preprocess',
+                                    scope: 'Report',
+                                    subject: null,
+                                    subject_id: null,
+                                    about: '',
+                                }),
+                                error({
+                                    id: 'e0000000-0000-4000-8000-000000000003',
+                                    phase: 'postprocess',
+                                    scope: 'Report',
+                                    subject: null,
+                                    subject_id: null,
+                                    about: '',
+                                }),
+                            ]}
+                        />
+                    </MemoryRouter>
+                </TranslationProvider>
+            </QueryClientProvider>,
+        );
+
+        // The phase a row states is what the chip counts, so the three rows read
+        // as three phases and a person can open one of them.
+        expect(html).toContain('Every phase (3)');
+        expect(html).toContain('engine (1)');
+        expect(html).toContain('preprocess (1)');
+        expect(html).toContain('postprocess (1)');
     });
 });
 

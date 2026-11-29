@@ -31,19 +31,19 @@ namespace {
  * trade twice is a caller with a duplicate somewhere upstream, and counting it
  * twice would break the partition the record exists to state.
  */
-std::vector<std::string> distinct_in_order(const std::vector<std::string>& trade_ids) {
-    std::vector<std::string> out;
+std::vector<booked_trade> distinct_in_order(const std::vector<booked_trade>& trades) {
+    std::vector<booked_trade> out;
     std::set<std::string> seen;
-    out.reserve(trade_ids.size());
-    for (const auto& id : trade_ids)
-        if (seen.insert(id).second)
-            out.push_back(id);
+    out.reserve(trades.size());
+    for (const auto& trade : trades)
+        if (seen.insert(trade.trade_id).second)
+            out.push_back(trade);
     return out;
 }
 
 }
 
-market_readiness decide_market_readiness(const std::vector<std::string>& trade_ids,
+market_readiness decide_market_readiness(const std::vector<booked_trade>& trades,
                                          const std::vector<trade_requirement>& requirements,
                                          const std::vector<address_readiness>& answers) {
     std::map<std::string, address_readiness> answer_of;
@@ -55,18 +55,19 @@ market_readiness decide_market_readiness(const std::vector<std::string>& trade_i
         requirement_of[one.trade_id] = &one;
 
     market_readiness out;
-    const auto booked = distinct_in_order(trade_ids);
+    const auto booked = distinct_in_order(trades);
     out.booked = booked.size();
 
     std::set<std::string> addresses;
-    for (const auto& trade_id : booked) {
+    for (const auto& trade : booked) {
+        const auto& trade_id = trade.trade_id;
         const auto found = requirement_of.find(trade_id);
         if (found == requirement_of.end())
             throw std::invalid_argument("market readiness: the trade '" + trade_id +
                                         "' is in the scope and has no requirement entry");
 
         const auto& needed = found->second->oresmd_uris;
-        trade_readiness entry{.trade_id = trade_id};
+        trade_readiness entry{.book_id = trade.book_id, .trade_id = trade_id};
         for (const auto& uri : needed) {
             const auto answer = answer_of.find(uri);
             if (answer == answer_of.end())

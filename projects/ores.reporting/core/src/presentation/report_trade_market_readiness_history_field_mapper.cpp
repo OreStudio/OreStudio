@@ -42,6 +42,7 @@ render_report_trade_market_readiness_fields(const domain::report_trade_market_re
     fields.push_back({.name = "Party ID", .value = boost::uuids::to_string(v.party_id)});
     fields.push_back(
         {.name = "Report Instance ID", .value = boost::uuids::to_string(v.report_instance_id)});
+    fields.push_back({.name = "Book ID", .value = v.book_id});
     fields.push_back({.name = "Trade ID", .value = v.trade_id});
     fields.push_back({.name = "Complete", .value = v.complete ? "true" : "false"});
     fields.push_back({.name = "Gap Count", .value = std::to_string(v.gap_count)});

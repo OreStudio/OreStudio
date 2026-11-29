@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 29C687DC-5050-4C9E-9D16-36B755BAAC84
+:END:
+#+title: The setup report shows only warnings and errors: SetupReport…
+#+description: The setup report shows only warnings and errors: SetupReport.tsx filters each step's log to warn and error and draws nothing else, so a step that ended clean states nothing about what it did. The generate_trades provisioning step already returns a structured result (kind, configs, parties, trades_planned, trades_written, trades_already_present), and the trade population planner already states, per book, the types it booked and the reason it booked none of each other (its approval matrix, the party's market data, or the builder). So the wish is to carry the per-book population on that step's result and draw it in the setup report: one row per book with its booked count, and each type it did not book with the reason. That makes the report answer 'what did the provision produce' and not only 'what went wrong'.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-11-28
+#+updated: 2026-11-28
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

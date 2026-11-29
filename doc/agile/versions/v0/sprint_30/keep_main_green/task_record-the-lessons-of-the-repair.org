@@ -30,11 +30,11 @@ next session reads them.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:4FCC628C-551E-4F7C-B1D7-69546174A9CD][Keep main green]] |
-| Now          | Both memories are written.             |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Raise the pull request and merge.      |
+| Next         | Nothing. |
 | Last touched | 2026-11-29                               |
 
 * Acceptance

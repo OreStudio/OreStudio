@@ -19,19 +19,21 @@
  */
 
 import { useQuery } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import type {
     BundleRosterBundle,
     BundleRosterMember,
 } from '@ores/wire-protocol/generated/dq/protocol/bundle_roster_protocol';
 import {
+    imageSrc,
     readBundleRoster,
     readDatasetProfile,
     readDatasetPublications,
     readDatasetRows,
     readDatasetTables,
     reasonOf,
+    type DatasetRowColumn,
     type DatasetRowsPage,
 } from '../api/dq.js';
 import type { DatasetProfileResponse } from '@ores/wire-protocol/generated/dq/protocol/dataset_profile_protocol';
@@ -1036,12 +1038,8 @@ function TableRows({
                         {rows.rows.map((row, i) => (
                             <tr key={i} className="border-b border-line-subtle last:border-b-0">
                                 {rows.columns.map((column) => (
-                                    <td
-                                        key={column.name}
-                                        className="px-4 py-2 font-mono text-xs"
-                                        title={cellText(row[column.name])}
-                                    >
-                                        {cellText(row[column.name])}
+                                    <td key={column.name} className="px-4 py-2 font-mono text-xs">
+                                        <Cell column={column} value={row[column.name]} />
                                     </td>
                                 ))}
                             </tr>
@@ -1072,6 +1070,43 @@ function TableRows({
 function pageNumber(raw: string | null, fallback: number): number {
     const value = Number.parseInt(raw ?? '', 10);
     return Number.isNaN(value) || value < 0 ? fallback : value;
+}
+
+/** One row's value in one column, drawn as the column's kind says it is. */
+function Cell({
+    column,
+    value,
+}: {
+    readonly column: DatasetRowColumn;
+    readonly value: unknown;
+}): ReactNode {
+    return column.kind === 'image' ? <StoredImage code={cellText(value)} /> : cellText(value);
+}
+
+/**
+ * One image the store holds, drawn small.
+ *
+ * The cell answers the image's code and the server answers its bytes at the type
+ * the store holds them at, so the browser draws and caches a picture and no page
+ * carries a byte array. An image the store no longer holds, or one this caller
+ * may not read, is a dash rather than a broken picture: a broken icon states
+ * nothing, and a dash states that there is nothing to draw.
+ */
+function StoredImage({ code }: { readonly code: string }): ReactNode {
+    const [failed, setFailed] = useState(false);
+    if (code === '—' || code === '' || failed) {
+        return <Dash />;
+    }
+    return (
+        <img
+            src={imageSrc(code)}
+            alt={code}
+            title={code}
+            loading="lazy"
+            className="h-7 w-10 shrink-0 rounded-[2px] object-cover ring-1 ring-line"
+            onError={() => setFailed(true)}
+        />
+    );
 }
 
 /** One cell of a row, as the store's JSON holds it. */

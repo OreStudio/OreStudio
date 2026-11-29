@@ -370,8 +370,8 @@ describe('the dataset page', () => {
             ],
             {
                 columns: [
-                    { name: 'iso_code', type: 'text' },
-                    { name: 'name', type: 'text' },
+                    { name: 'iso_code', type: 'text', kind: 'text' },
+                    { name: 'name', type: 'text', kind: 'text' },
                 ],
                 rows: [
                     { iso_code: 'GBP', name: 'Pound Sterling' },
@@ -388,6 +388,65 @@ describe('the dataset page', () => {
         // the other pages is the shared Pager rather than a button of its own.
         expect(html).toContain('Rows 1–2 of 160');
         expect(html).toContain('Next');
+    });
+
+    it('draws an image column as the picture the store holds', () => {
+        const html = render(
+            WORLD,
+            `/data-quality/datasets/iso.countries?tab=contents&table=${TABLE}`,
+            'iso.countries',
+            [],
+            [
+                {
+                    table_name: TABLE,
+                    display_order: 1,
+                    columns: 'alpha2_code, image_id',
+                    staged_count: 249,
+                },
+            ],
+            {
+                columns: [
+                    { name: 'alpha2_code', type: 'text', kind: 'text' },
+                    { name: 'image_id', type: 'text', kind: 'image' },
+                ],
+                rows: [{ alpha2_code: 'GB', image_id: 'gb' }],
+                total: 249,
+            },
+        );
+
+        // The cell answers the image's code and the route serves its bytes, so the
+        // screen hands the browser a picture instead of printing a reference.
+        expect(html).toContain('/api/images/by-code/gb');
+        expect(html).toContain('alt="gb"');
+        expect(html).not.toContain('>gb<');
+    });
+
+    it('draws an image the store holds nothing for as a dash, not a broken picture', () => {
+        const html = render(
+            WORLD,
+            `/data-quality/datasets/iso.countries?tab=contents&table=${TABLE}`,
+            'iso.countries',
+            [],
+            [
+                {
+                    table_name: TABLE,
+                    display_order: 1,
+                    columns: 'alpha2_code, image_id',
+                    staged_count: 249,
+                },
+            ],
+            {
+                columns: [
+                    { name: 'alpha2_code', type: 'text', kind: 'text' },
+                    { name: 'image_id', type: 'text', kind: 'image' },
+                ],
+                rows: [{ alpha2_code: 'GB', image_id: null }],
+                total: 249,
+            },
+        );
+
+        expect(html).not.toContain('<img');
+        expect(html).toContain('—');
     });
 
     it('draws the dataset when no bundle carries it, and says no publish acts on it', () => {

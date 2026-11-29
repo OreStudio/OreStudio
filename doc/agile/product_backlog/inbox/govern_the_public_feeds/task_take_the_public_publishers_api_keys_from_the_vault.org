@@ -26,11 +26,11 @@ A public publisher's credential_ref can name a secret in the vault, the official
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                                |
+| State        | DONE                                   |
 | Parent story | [[id:7AB2C9A4-BFFF-4206-90A5-CA275EF8B1C2][Govern the public feeds]] |
-| Now          | The adapter resolves its three publishers' keys as its own consumer. |
+| Now          | The three keyed publishers read from the vault and publish. |
 | Waiting on   | Nothing.                               |
-| Next         | Provision, restart, and watch the three publishers publish. |
+| Next         | Nothing; the two captures carry what is left. |
 | Last touched | 2026-11-29                             |
 
 * Acceptance
@@ -63,6 +63,43 @@ A public publisher's credential_ref can name a secret in the vault, the official
    that held them to the =env:= form accepts both forms, because the form says
    where a value lives and not which service reads it.
 
+* Result
+
+The official rates adapter reads its three keyed publishers from the vault, as a
+consumer that holds no database. A provisioning run registers that consumer,
+files its key pair under the consumer's own name, and the generated unit states
+=ORES_VAULT_CONSUMER= with no =ORES_VAULT_PASSWORD_SECRET=, which is how the
+runner knows the process resolves no database password. The adapter resolved
+four keys at start — the Riksbank's key, the Banco de Mexico's token, and the
+Banco Central de Chile's account and password — and the three publishers stored
+2512, 2010 and 1319 fixings.
+
+Three decisions are worth stating.
+
+- *A consumer names the account it acts for.* The exchange compares a secret's
+  owner with the consumer's actor
+  ([[id:5FADF948-4520-41D3-B4F0-BE4873C06AF0][Secure Introduction of a Workload
+  to the Vault]]), so the adapter acts for
+  =marketdata_service@system.ores= and opens what that account owns. Giving the
+  adapter an account of its own would have been narrower, and the account model
+  gives a unit without a database no service account to hold; the consequence —
+  two units of one account open each other's secrets — is stated on that page
+  rather than left to be discovered.
+- *The key pair is filed under the consumer, not under a role.* A unit with no
+  =psql_var= has no role name to be filed by, so the file name comes from the
+  consumer and the unit's =LoadCredential= lines are generated from the same
+  name.
+- *Every refusal names the ref.* The reason alone — a spent challenge, another
+  consumer's entry — does not say which publisher went unread.
+
+The =env:= form stays for a publisher whose key no vault holds, and for a
+checkout that states one in the environment file. Two consequences were captured
+rather than built here: the two stored keys nothing reads
+([[id:0603DC32-C779-4E50-A2DB-A589209CCB17][Two of the stored publisher keys are
+read by nothing]]), and the environment file still carrying the four values it
+used to ([[id:4474B207-060F-4AF4-AAD7-2C838DB821AE][The environment file still
+carries the publishers' keys]]).
+
 * Measurements
 
 Every number this task claims about a tree, with the command that produced it
@@ -75,7 +112,12 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Consumers a provisioning run registers | 17, one of them =marketdata_official= with actor =marketdata_service@system.ores= | =./compass.sh vault provision= | 0eb983db68 |
+| Keys the adapter resolved at start | 4: =publishers/riksbank_api_key=, =banxico_api_key=, =bcch_user=, =bcch_password=, each at version 1 | =grep Resolved publish/log/ores.marketdata.official.0.log= | ad3a25b743 |
+| Fixings stored for =banxico-tiie-fondeo= | 2512, from 2016-12-01 to 2026-11-27 | =select count(*) from ores_marketdata_market_fixings_tbl where source = 'banxico-tiie-fondeo' and valid_to = ores_utility_infinity_timestamp_fn()= | ad3a25b743 |
+| Fixings stored for =bcch-camara= | 2010, from 2016-12-01 to 2026-11-27 | the same query with =source = 'bcch-camara'= | ad3a25b743 |
+| Fixings stored for =riksbank-swestr= | 1319, from 2021-09-01 to 2026-11-26 | the same query with =source = 'riksbank-swestr'= | ad3a25b743 |
+| =ores.marketdata.official.tests= | 127 cases, 536 assertions, all pass | =ctest -R ores.marketdata.official.tests= | 128f48cc23 |
 
 * Notes
 

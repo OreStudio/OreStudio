@@ -49,7 +49,42 @@ and never reaches a party.
 - A run whose party holds no quote states the absence as a warning, which
   `publish_party_surfaces` already does for its own kind.
 
+* The source is a writer, not a publisher
+
+Reading the class settles it, and it changes the plan. The interest rate derived
+source is `derived_ir_vol_feed` (`projects/ores.synthetic/api/include/ores.synthetic.api/feeds/derived_ir_vol_feed.hpp`),
+and it is not an adapter that answers a demand per quote id the way the FX one is:
+
+- its universe is the currencies the catalogue holds and the expiries they are
+  quoted on, not a set of instrument ids;
+- it derives each currency's whole surface and **keeps the day's observations in
+  the store** through an injected writer, so a currency's quotes are the points of
+  one series and a second run writes nothing;
+- the service constructs it once at startup (`application.cpp`, the `derived_ir_`
+  member) because, as the code says, "it needs no catalogue row and no feed of its
+  own".
+
+So the catalogue row, the route and the instrument inventory this task began with
+are not the shape this source takes, and they are reverted. The FX adapter class
+serves every derived-local feed, which is why an interest rate id is answered
+"unknown": its notation is the FX one. An experiment that made the point: with 180
+interest rate instruments and their mappings in the catalogue, the demand came back
+`accepted 0 and rejected 180 of 180`, and the feed's own answer names the reason,
+`unknown`.
+
+The question this task now owes is tenancy, and it is the whole of the task. The
+interest rate source writes one series per currency, in the tenant it is given. A
+party calibrates from **its own** quotes. So either the source runs once per party,
+as the FX one does per feed of each party, or the quotes it writes are shared
+reference a party reads, which the surface calibration would have to be taught. The
+first is the FX pattern and the second is a new one; neither is settled.
+
 * Plan
+
+#+begin_quote
+The plan below is what this task began with. The section above supersedes it: the
+catalogue row and the inventory are reverted, and the tenancy question comes first.
+#+end_quote
 
 The prerequisite is the part that is easy to miss. The derived catalogue states
 one feed of the `orestudio` publisher, `derived-fx-vol`, and the profile

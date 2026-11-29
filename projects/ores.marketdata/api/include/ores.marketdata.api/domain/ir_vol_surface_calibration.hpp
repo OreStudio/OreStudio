@@ -53,8 +53,11 @@ namespace ores::marketdata::domain {
  * expiry, its term, its level at the money, its skew, the largest error of its
  * quotes and whether that error is beyond the tolerance. violations names each
  * arbitrage condition the surface breaks, by kind, cell and expiry. missing_cells
- * names each cell no contributor quoted, with the strike levels it lacks. The source
- * series of each grid point is in the point's observation_lineage.
+ * names each cell the surface does not state, with the strike levels it lacks: a cell
+ * no contributor quoted, and one the interpolation could not join. A cell in neither
+ * array is one the blueprint's interpolation rule stated from the two fitted expiries
+ * it lies between, so the two arrays and the rule account for every cell of the grid.
+ * The source series of each grid point is in the point's observation_lineage.
  *
  * This is a record of its own and not a widening of fx_vol_surface_calibration:
  * that record holds the three scalars of an SSVI fit and the forward publish it read,
@@ -137,8 +140,10 @@ struct ir_vol_surface_calibration final {
     std::string violations;
 
     /**
-     * @brief Serialised JSON array of the cells no contributor quoted at the as-of, each its
-     * expiry, its term and the strike levels its series lacks.
+     * @brief Serialised JSON array of the cells the surface does not state, each its expiry, its
+     * term and the strike levels it lacks: a cell no contributor quoted, and one the interpolation
+     * could not join. A cell in neither this array nor cell_fits was stated by the interpolation
+     * rule.
      */
     std::string missing_cells;
 

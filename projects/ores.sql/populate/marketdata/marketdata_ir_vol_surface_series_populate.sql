@@ -38,7 +38,7 @@
  * The parties are the system tenant's system party, as every seeded market series is:
  * the quotes are the platform's own arithmetic and the surface is fitted from them.
  *
- * This script is idempotent - uses INSERT ON CONFLICT DO NOTHING.
+ * This script is idempotent: each row is written only where the store does not already hold it.
  */
 
 \echo '--- The USD Swaption Series ---'

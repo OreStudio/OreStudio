@@ -33,7 +33,7 @@
  * The volatility type is normal, which is what the derived quotes are, and the shift is
  * zero because a normal quote is not displaced.
  *
- * This script is idempotent - uses INSERT ON CONFLICT DO NOTHING.
+ * This script is idempotent: each row is written only where the store does not already hold it.
  */
 
 \echo '--- Interest Rate Volatility Surface Blueprints ---'

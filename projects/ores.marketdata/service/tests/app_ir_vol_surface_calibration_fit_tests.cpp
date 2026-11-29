@@ -133,6 +133,20 @@ TEST_CASE("a_cell_is_fitted_only_when_it_quotes_the_money_and_two_further_levels
     CHECK(two_points.missing_levels == std::vector<std::string>{"-2", "-1", "+2"});
 }
 
+TEST_CASE("a_level_the_grid_does_not_name_is_not_fitted", "[ir_vol_fit]") {
+    // A source may state a level the blueprint's ladder does not hold. Fitting it would bend the
+    // smile this grid states and count a quote the grid does not name, so it is left out: the
+    // five ladder levels are the only points the line goes through.
+    auto quotes = cell_of(0.012, -0.0015);
+    quotes.by_distance[-3.0] = 0.0155;
+    const auto fit = fit_cell(quotes, derived_ladder());
+    REQUIRE(fit.fitted);
+    CHECK(fit.quotes == 5);
+    CHECK(fit.smile.at_money == Approx(0.012));
+    CHECK(fit.smile.skew == Approx(-0.0015));
+    CHECK(fit.max_error == Approx(0.0).margin(1e-18));
+}
+
 TEST_CASE("two_fitted_expiries_are_joined_by_the_rule_the_blueprint_names", "[ir_vol_fit]") {
     // The earlier expiry states 1% at one year, so its total variance is 0.0001; the later states
     // 2% at four years, so its total variance is 0.0016. Half way, at two and a half years, total

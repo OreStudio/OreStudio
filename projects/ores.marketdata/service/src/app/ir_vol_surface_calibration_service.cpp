@@ -26,6 +26,7 @@
 #include "ores.marketdata.api/domain/market_observation.hpp"
 #include "ores.marketdata.api/domain/observation_lineage.hpp"
 #include "ores.marketdata.core/repository/ir_vol_surface_calibration_repository.hpp"
+#include "ores.marketdata.core/repository/ir_vol_surface_publish_repository.hpp"
 #include "ores.marketdata.core/repository/market_observation_repository.hpp"
 #include "ores.marketdata.core/repository/market_series_repository.hpp"
 #include "ores.marketdata.core/repository/observation_lineage_repository.hpp"
@@ -110,20 +111,35 @@ read_ir_vol_quotes(const context& ctx, const boost::uuids::uuid& series_id, time
     ir_vol_surface_quotes out;
     for (const auto& obs :
          repository::market_observation_repository{}.read_as_of(ctx, series_id, as_of)) {
+        // A quote the read cannot use is said out loud and left out: a source that lost points
+        // silently would be fitted to a thinner grid than the blueprint names, while the record
+        // said the cells were quoted. A level beyond the grid is not lost -- the fit leaves it
+        // out because the grid is the ladder's.
         const auto named = datum::oresmd_uri_codec::read(obs.oresmd_uri);
-        if (!named)
+        const auto value = ores::platform::numeric::parse_double(obs.value);
+        if (!named || !value || !std::isfinite(*value) || !named->holds(datum::field::expiry) ||
+            !named->holds(datum::field::term)) {
+            ORES_LOG_SEV(ir_vol_calibration_log(), ores::logging::warn)
+                << "Skipping a quote of " << boost::uuids::to_string(series_id)
+                << " that does not read: " << obs.oresmd_uri << " = " << obs.value;
             continue;
-        if (!named->holds(datum::field::expiry) || !named->holds(datum::field::term))
-            continue;
+        }
         const auto* expiry = named->get<datum::field::expiry>();
         const auto* term = named->get<datum::field::term>();
         const auto level = level_of(*named);
-        const auto value = ores::platform::numeric::parse_double(obs.value);
-        if (!expiry || !term || !level || !value || !std::isfinite(*value))
+        if (!level) {
+            ORES_LOG_SEV(ir_vol_calibration_log(), ores::logging::warn)
+                << "Skipping a quote of " << boost::uuids::to_string(series_id)
+                << " whose dimension or strike level does not read: " << obs.oresmd_uri;
             continue;
+        }
         const auto distance = strike_distance(*level);
-        if (!distance)
+        if (!expiry || !term || !distance) {
+            ORES_LOG_SEV(ir_vol_calibration_log(), ores::logging::warn)
+                << "Skipping a quote of " << boost::uuids::to_string(series_id)
+                << " whose expiry, term or strike level is not a level: " << obs.oresmd_uri;
             continue;
+        }
         out.by_cell[{expiry->text(), term->text()}].by_distance[*distance] = *value;
     }
     return out;
@@ -155,20 +171,6 @@ datum::market_datum point_datum(const datum::market_datum& series,
         throw std::invalid_argument("The surface point " + expiry + " " + term + ": " +
                                     datum.error() + ".");
     return std::move(*datum);
-}
-
-std::string ir_vol_json_strings(const std::vector<std::string>& items) {
-    std::string out = "[";
-    for (std::size_t i = 0; i < items.size(); ++i)
-        out += (i > 0 ? ",\"" : "\"") + items[i] + "\"";
-    return out + "]";
-}
-
-std::string ir_vol_json_numbers(const std::vector<double>& items) {
-    std::string out = "[";
-    for (std::size_t i = 0; i < items.size(); ++i)
-        out += (i > 0 ? "," : "") + std::format("{:.17g}", items[i]);
-    return out + "]";
 }
 
 }
@@ -232,6 +234,18 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
         if (!ladder)
             throw std::invalid_argument("The grid of " + blueprint.name +
                                         " is refused: " + ladder.error() + ".");
+
+        // A published surface never changes: its grid is what the publish authorised, and a
+        // reader at that as-of is served the observations it wrote. A calibration that
+        // rewrote them would change a published set without a decision, so it is refused.
+        for (const auto& published :
+             repository::ir_vol_surface_publish_repository{}.read_published_for_blueprint(
+                 ctx, blueprint.id))
+            if (published.as_of == as_of)
+                throw std::invalid_argument(
+                    "The surface of " + blueprint.name +
+                    " as of this instant is published, and a published surface never changes. "
+                    "Calibrate at a new as-of.");
 
         const auto quotes = read_ir_vol_quotes(ctx, blueprint.source_series_id, as_of);
         if (quotes.by_cell.empty())
@@ -320,6 +334,9 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
                     missing_levels[{i, j}] = ladder->labels;
                     continue;
                 }
+                // The rule states this cell, so the surface holds it and it is no longer one of
+                // the cells the surface lacks.
+                missing_levels.erase({i, j});
                 for (std::size_t k = 0; k < ladder->size(); ++k)
                     points.push_back({.expiry = i, .term = j, .level = k, .volatility = stated[k]});
             }
@@ -353,11 +370,11 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
         }
 
         double max_cell_error = 0.0;
-        int beyond = 0;
+        int cells_over_tolerance = 0;
         for (const auto& [key, fit] : fits) {
             const bool over = fit.max_error > cell_tolerance;
             max_cell_error = std::max(max_cell_error, fit.max_error);
-            beyond += over ? 1 : 0;
+            cells_over_tolerance += over ? 1 : 0;
             fitted.push_back({.expiry = expiries->labels[key.first],
                               .term = terms->labels[key.second],
                               .at_money = fit.smile.at_money,
@@ -401,9 +418,11 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
                                          ladder->distances[point.level]));
 
         const auto writer = ores::service::messaging::delegated_actor(ctx);
-        const auto source_series_ids =
-            ir_vol_json_strings({boost::uuids::to_string(blueprint.source_series_id)});
-        const auto source_weights = ir_vol_json_numbers({1.0});
+        // The lineage's two JSON columns go through the one codec, so a value that needs escaping
+        // is escaped and the shape is the codec's rather than a hand-rolled array.
+        const auto source_series_ids = ores::utility::codec::json::write(
+            std::vector<std::string>{boost::uuids::to_string(blueprint.source_series_id)});
+        const auto source_weights = ores::utility::codec::json::write(std::vector<double>{1.0});
 
         // The candidate is one act: a grid without its lineage or its record would be a surface
         // nobody can trace.
@@ -425,17 +444,22 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
         repository::observation_lineage_repository lineage_repo;
         std::vector<std::string> uris;
         uris.reserve(datums.size());
-        for (const auto& d : datums)
-            uris.push_back(datum::oresmd_uri_codec::write(d).value());
+        for (const auto& d : datums) {
+            const auto written = datum::oresmd_uri_codec::write(d);
+            if (!written)
+                throw std::invalid_argument("A point of the surface of " + blueprint.name +
+                                            " has no URI: " + written.error() + ".");
+            uris.push_back(*written);
+        }
         std::vector<repository::observation_lineage_repository::point_key> keys;
         keys.reserve(uris.size());
         for (const auto& uri : uris)
             keys.push_back({as_of, uri});
-        const auto annexed =
+        const auto stored_lineage =
             lineage_repo.read_latest_for_points(tx, blueprint.output_series_id, keys);
-        std::map<std::string, boost::uuids::uuid> annex_of;
-        for (const auto& row : annexed)
-            annex_of.emplace(row.oresmd_uri, row.id);
+        std::map<std::string, boost::uuids::uuid> lineage_of;
+        for (const auto& row : stored_lineage)
+            lineage_of.emplace(row.oresmd_uri, row.id);
 
         std::vector<domain::market_observation> observations;
         std::vector<domain::observation_lineage> lineages;
@@ -455,10 +479,10 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
             obs.feed_id = domain::catalogue_ids::ore_derived_feed_id();
             observations.push_back(std::move(obs));
 
-            const auto existing = annex_of.find(uri);
+            const auto existing = lineage_of.find(uri);
             domain::observation_lineage lin;
             lin.tenant_id = ctx.tenant_id();
-            lin.id = existing != annex_of.end() ? existing->second : uuid_gen();
+            lin.id = existing != lineage_of.end() ? existing->second : uuid_gen();
             lin.party_id = blueprint.party_id;
             lin.series_id = blueprint.output_series_id;
             lin.observation_datetime = as_of;
@@ -496,7 +520,7 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
         record.smile_model = blueprint.smile_model;
         record.expiry_interpolation = blueprint.expiry_interpolation;
         record.max_cell_error = max_cell_error;
-        record.cells_beyond_tolerance = beyond;
+        record.cells_beyond_tolerance = cells_over_tolerance;
         record.cell_fits = ores::utility::codec::json::write(fitted);
         record.violations = ores::utility::codec::json::write(violations);
         record.missing_cells = ores::utility::codec::json::write(missing);
@@ -530,7 +554,7 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
         out.blueprint_version = blueprint.version;
         out.as_of = as_of;
         out.max_cell_error = max_cell_error;
-        out.cells_beyond_tolerance = beyond;
+        out.cells_beyond_tolerance = cells_over_tolerance;
         ORES_LOG_SEV(ir_vol_calibration_log(), ores::logging::info) << out.message;
     } catch (const std::exception& e) {
         out = {};

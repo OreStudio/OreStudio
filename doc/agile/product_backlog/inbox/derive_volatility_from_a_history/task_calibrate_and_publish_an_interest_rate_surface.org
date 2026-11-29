@@ -262,14 +262,41 @@ via its "Verifies task" field.
 
 * Review
 
+One review round, two axes: the standards the repository documents, and the
+task's own specification. The findings below are that round's; the fixes landed
+in the commits after the proof.
+
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | A published as-of could be calibrated again, and its grid is what a reader at that as-of is served: a rerun would change a published set without a decision, which is the one thing the publish exists to prevent | =ir_vol_surface_calibration_service.cpp= | Fixed | The calibration now refuses an as-of that is already published, in the words the FX calibration uses for the same reason. The immutability is what makes reading the observations at the published instant sound. |
+| 2 | The fit used every level the source states, while the blueprint names the grid, so a quote off the ladder bent the smile and was counted as a quoted level | =ir_vol_surface_calibration_fit.cpp= | Fixed | =fit_cell= fits the ladder's distances and nothing else, so =quotes=, =missing_levels= and the grid agree, with a case for it. |
+| 3 | A cell the interpolation filled kept its =missing_cells= entry, so the record and the surface disagreed and the publish's =missing_cell_count= overstated | =ir_vol_surface_calibration_service.cpp= | Fixed | The entry is erased when the rule states the cell, and the model now says that a cell in neither array was stated by the rule. |
+| 4 | Both new seed scripts say they use =INSERT ON CONFLICT DO NOTHING=, and they do not | =*_ir_vol_surface_*_populate.sql= | Fixed | The guard is a select, because the insert trigger raises rather than a constraint failing. Both comments now say what the script does. |
+| 5 | A quote the calibration cannot read is dropped with no log, while the publish reader logs the same case | =ir_vol_surface_calibration_service.cpp= | Fixed | Each unusable quote is named at warn, so a source that loses points is visible. |
+| 6 | The codec's =write= result was unwrapped with =.value()=, so a failure threw without its message | =ir_vol_surface_calibration_service.cpp= | Fixed | The failure is refused with the codec's own words. |
+| 7 | The lineage's two JSON columns were written by a third hand-rolled array writer, which does not escape | =ir_vol_surface_calibration_service.cpp= | Fixed | Both now go through =ores::utility::codec::json::write=, which is the codebase's one writer. |
+| 8 | The publication kind, the operations handler and the calibration service are near-verbatim copies of the FX ones | =ir_vol_surface_publication_kind.cpp= and two others | Declined here, captured | Folding the two asset classes into one parameterised implementation is a change to the FX path this task should not carry. Filed as the capture [[id:54980147-3995-45E6-BF1B-68C8131D3EA3][Fold the two surface publication kinds into one]] so it is tracked, not forgotten. |
+| 9 | Refusals are exceptions caught at the boundary, while the fit functions return =std::expected= | =ir_vol_surface_calibration_service.cpp= | Declined | The protocol's own shape is =success= and =message=, and the sibling FX service and both readers answer a refusal the same way. Consistency with the kind's siblings wins over a local change of idiom. |
+| 10 | "A fourth kind is a row here" reads as no other step changing, yet the switch, the notice and six files moved | =derived_market_object_kind.hpp= | Declined | No *act* of the lifecycle changed: the raise, the apply, the supersession and the notice are the same code. The switch is the place the kind is named, and the plan counted it. The notice became one function the FX surface now shares rather than a second copy. |
+| 11 | The seed repeats the same four-line guard, and the system party expression four times | =marketdata_ir_vol_surface_series_populate.sql= | Declined | A seed states each row's guard where the row is, so a reader of one row sees its whole story; the FX seeds read the same way. |
+| 12 | =names_ir_vol_blueprint= can only be true, having read the blueprint by that same string | =ir_vol_surface_calibration_service.cpp= | Declined | It compares what the caller's text *names* with the row the store returned, and it is the check that answers a caller who spelled the identifier another way. The sibling has it for the same reason. |
+| 13 | "The arc is done in four commits" is false: thirteen | this task's result | Fixed | The sentence now says four parts, thirteen commits. |
+| 14 | One measurement cites a commit that predates the evidence script and the fix it describes | this task's measurements | Fixed | The proof was re-taken after the round and the rows name the commit it ran at. |
+
+Also noted: =ores.marketdata.service.tests= reported three failures while this
+round ran. One was this change's -- a case that pinned the kind table at three
+rows, now four -- and it is fixed. The other two are in the feed ingest loop's
+deadline cases (a 150 ms hold, and a publish that must arrive before a deadline),
+in files this branch does not touch, and they failed on a host at a load average
+of 53 to 76 on eight cores because four other worktrees were building. They are
+reported here as unresolved rather than as passing: clearing them needs a run on
+an idle host, which this environment was not.
+
 
 * Result
 
-The arc is done in four commits on one branch: the plan, the blueprint, the calibration, and the
-kind with its lifecycle. A party calibrates a currency's surface from the quotes its source series
+The arc is done in four parts on one branch, in thirteen commits: the plan, the blueprint, the
+calibration, and the kind with its lifecycle. A party calibrates a currency's surface from the quotes its source series
 holds, publishes the set under an approval kind of its own, reads it back at any as-of, and a
 second calibration supersedes what it replaces while the earlier fit stays in the history.
 

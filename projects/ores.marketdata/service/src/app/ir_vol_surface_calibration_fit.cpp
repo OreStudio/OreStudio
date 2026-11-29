@@ -153,21 +153,29 @@ std::expected<ir_vol_tenor_ladder, std::string> tenor_ladder_from(std::string_vi
 }
 
 ir_vol_cell_fit fit_cell(const ir_vol_cell_quotes& quotes, const ir_vol_strike_ladder& ladder) {
+    // The grid is the ladder's: a level the cell states beyond it belongs to another surface, and
+    // fitting it would bend this one's smile and count a quote the grid does not hold.
+    std::map<double, double> on_ladder;
+    for (const auto& distance : ladder.distances)
+        if (const auto quoted = quotes.by_distance.find(distance);
+            quoted != quotes.by_distance.end())
+            on_ladder.emplace(quoted->first, quoted->second);
+
     ir_vol_cell_fit fit;
     for (std::size_t i = 0; i < ladder.size(); ++i)
-        if (!quotes.by_distance.contains(ladder.distances[i]))
+        if (!on_ladder.contains(ladder.distances[i]))
             fit.missing_levels.push_back(ladder.labels[i]);
-    fit.quotes = static_cast<int>(quotes.by_distance.size());
+    fit.quotes = static_cast<int>(on_ladder.size());
 
     // A line needs the money it is anchored at and two further levels to say how far its quotes
     // sit from it. A cell quoting less is reported, not fitted to too little.
-    if (!quotes.by_distance.contains(0.0) || quotes.by_distance.size() < 3)
+    if (!on_ladder.contains(0.0) || on_ladder.size() < 3)
         return fit;
 
-    const double n = static_cast<double>(quotes.by_distance.size());
+    const double n = static_cast<double>(on_ladder.size());
     double sum_x = 0.0;
     double sum_y = 0.0;
-    for (const auto& [distance, volatility] : quotes.by_distance) {
+    for (const auto& [distance, volatility] : on_ladder) {
         sum_x += distance;
         sum_y += volatility;
     }
@@ -175,7 +183,7 @@ ir_vol_cell_fit fit_cell(const ir_vol_cell_quotes& quotes, const ir_vol_strike_l
     const double mean_y = sum_y / n;
     double covariance = 0.0;
     double variance = 0.0;
-    for (const auto& [distance, volatility] : quotes.by_distance) {
+    for (const auto& [distance, volatility] : on_ladder) {
         const double dx = distance - mean_x;
         covariance += dx * (volatility - mean_y);
         variance += dx * dx;
@@ -185,7 +193,7 @@ ir_vol_cell_fit fit_cell(const ir_vol_cell_quotes& quotes, const ir_vol_strike_l
 
     fit.smile.skew = covariance / variance;
     fit.smile.at_money = mean_y - fit.smile.skew * mean_x;
-    for (const auto& [distance, volatility] : quotes.by_distance)
+    for (const auto& [distance, volatility] : on_ladder)
         fit.max_error =
             std::max(fit.max_error, std::abs(volatility - volatility_at(fit.smile, distance)));
     fit.fitted = true;

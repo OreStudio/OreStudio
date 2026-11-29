@@ -1,9 +1,17 @@
+# The interest rate surface's lifecycle, end to end, on a database recreated from the tree.
+# Provenance: the task's * Measurements table names the commit this ran at.
+#
+#   calibrate twice at one as-of   the record keeps both versions; nothing is published yet
+#   publish                        the set the desk reads, under request 1
+#   calibrate again at that as-of   REFUSED: a published surface never changes
+#   calibrate and publish at 11-28  one new set, and the first one superseded
+#   read at each as-of              the newest set at or before it, superseded sets included
 connect $ORES_NATS_URL
 login super_admin Secure-Password-123
 ir_vol_surface_operation calibrate-ir-vol-surface b2540879-be66-4c54-abb4-431132ced848 2026-11-27T17:00:00Z
+ir_vol_surface_operation calibrate-ir-vol-surface b2540879-be66-4c54-abb4-431132ced848 2026-11-27T17:00:00Z
 ir_vol_surface_operation publish-ir-vol-surface b2540879-be66-4c54-abb4-431132ced848 2026-11-27T17:00:00Z --reason "The desk reads this surface."
 ir_vol_surface_operation calibrate-ir-vol-surface b2540879-be66-4c54-abb4-431132ced848 2026-11-27T17:00:00Z
-ir_vol_surface_operation publish-ir-vol-surface b2540879-be66-4c54-abb4-431132ced848 2026-11-27T17:00:00Z --reason "The desk reads this fit, a version later."
 ir_vol_surface_operation calibrate-ir-vol-surface b2540879-be66-4c54-abb4-431132ced848 2026-11-28T17:00:00Z
 ir_vol_surface_operation publish-ir-vol-surface b2540879-be66-4c54-abb4-431132ced848 2026-11-28T17:00:00Z --reason "The next day's surface."
 ir_vol_surface_operation get-published-ir-vol-surface b2540879-be66-4c54-abb4-431132ced848 2026-11-28T17:00:00Z --expiry 1Y --term 5Y

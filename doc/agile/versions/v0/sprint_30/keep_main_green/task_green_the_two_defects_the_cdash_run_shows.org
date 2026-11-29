@@ -28,11 +28,11 @@ test publishes a set it never reads.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:4FCC628C-551E-4F7C-B1D7-69546174A9CD][Keep main green]] |
-| Now          | Both defects are fixed in the working tree; the build proves them. |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Run the tests, then the gates and the PR. |
+| Next         | Nothing. |
 | Last touched | 2026-11-29                               |
 
 * Acceptance

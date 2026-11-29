@@ -13,7 +13,7 @@
 #+blocked_since:
 #+created: 2026-11-29
 #+updated: 2026-11-29
-#+environment:
+#+environment: eager_maxwell
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:4FCC628C-551E-4F7C-B1D7-69546174A9CD][Keep main green]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,11 +26,11 @@ Give the blame a fixed place and shape: a stamped run directory, one report per 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:4FCC628C-551E-4F7C-B1D7-69546174A9CD][Keep main green]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-11-29                               |
 
 * Acceptance
@@ -84,3 +84,24 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+A blame now lands in one place with one shape:
+
+#+begin_src text
+build/output/blame/<YYYY-MM-DDTHH:MM:SSZ>/<environment>/<title>.md
+#+end_src
+
+=build/scripts/blame_run.py new= stamps the run to the second, so two on a day do
+not collide; =add <environment> "<title>"= files a report in the newest run,
+named for its issue, and writes the skeleton — the table that names the
+environment, the commit, the pull request and the first red, then what happened,
+the evidence verbatim, and the fixes the owner chooses between.
+
+The procedure is [[id:1A9E9944-B302-477A-A6E6-501223A6747C][Blame a break on main]], a runbook, so the steps and their
+order are written once. [[id:E504E5E1-355E-47C9-8BE2-CE17E7CEBD22][Blame a break]] is the skill that loads it, and it holds
+the three judgements the runbook cannot make: whether the break is a blame at
+all, why a report per environment rather than one table, and why nothing about it
+is committed.
+
+The run of 29 November was moved into the new shape: four reports across the two
+environments they are addressed to, and the flat report deleted.

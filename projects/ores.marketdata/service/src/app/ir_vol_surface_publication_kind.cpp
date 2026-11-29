@@ -32,6 +32,7 @@
 #include "ores.marketdata.service/app/publication_kind.hpp"
 #include "ores.marketdata.service/app/publication_kind_codes.hpp"
 #include "ores.marketdata.service/app/publication_lifecycle.hpp"
+#include "ores.marketdata.service/app/publication_refusals.hpp"
 #include "ores.platform/numeric/floating_point.hpp"
 #include "ores.platform/time/datetime.hpp"
 #include "ores.refdata.core/repository/ir_vol_surface_blueprint_repository.hpp"
@@ -131,22 +132,23 @@ std::optional<std::string> listed_level(const std::string& text,
 /// One raise at a time: a second request for the same calibration would publish
 /// it twice, so the second is not raised.
 std::optional<std::string> ir_vol_open_raise_refusal(const context& ctx,
-                                                     const boost::uuids::uuid& blueprint_id,
-                                                     time_point as_of) {
+                                                     const publication_subject& subject) {
     msg::ir_vol_surface_publishes_filter raised_here;
-    raised_here.blueprint_id = blueprint_id;
+    raised_here.blueprint_id = subject.subject_id;
     const auto raises = read_all_pages([&](std::uint32_t offset, std::uint32_t limit) {
         return repository::ir_vol_surface_publish_repository{}.read_latest(
             ctx, offset, limit, {}, raised_here);
     });
     for (const auto& pending : raises) {
-        if (pending.as_of != as_of || pending.published_at)
+        if (pending.as_of != subject.as_of || pending.published_at)
             continue;
         const auto open = ores::inbox::service::approval_lifecycle(ctx).request(
             boost::uuids::to_string(pending.request_id));
         if (open && (open->state_code == "waiting" || open->state_code == "approved"))
-            return "Request " + boost::uuids::to_string(pending.request_id) +
-                   " already asks to publish this calibration and is " + open->state_code + ".";
+            return publication_refusals::second_open_request(
+                publication_refusals::candidate_named("calibration", subject),
+                boost::uuids::to_string(pending.request_id),
+                open->state_code);
     }
     return std::nullopt;
 }
@@ -340,9 +342,8 @@ public:
             throw std::invalid_argument("Name the as-of of the calibration to publish.");
         const auto blueprint = ir_vol_blueprint_of(ctx, subject_key);
         if (!party_id.is_nil() && blueprint.party_id != party_id)
-            throw std::invalid_argument("The surface " + blueprint.name +
-                                        " belongs to another party, and only a person acting "
-                                        "for that party publishes it.");
+            throw std::invalid_argument(publication_refusals::another_party(
+                publication_refusals::candidate_named("calibration", blueprint.name, as_of)));
         return publication_subject{.kind = derived_kind::ir_vol_surface,
                                    .party_id = blueprint.party_id,
                                    .subject_id = blueprint.id,
@@ -356,15 +357,15 @@ public:
                                                 const publication_subject& subject) const override {
         const auto calibration = ir_vol_calibration_of(ctx, subject.subject_id, subject.as_of);
         if (!calibration)
-            return "The blueprint " + subject.subject_name + " has no calibration as of " +
-                   datetime::to_iso8601_utc(subject.as_of) + ". Calibrate it first.";
+            return publication_refusals::no_candidate(
+                publication_refusals::candidate_named("calibration", subject));
         // A rule closes a raise without a person, so a blocking failure is
         // refused here, before anything is raised, and never left to a decider
         // who may not exist.
         if (const auto failure = ir_vol_blocking_failure_of(*calibration))
-            return "The calibration of " + subject.subject_name + " as of " +
-                   datetime::to_iso8601_utc(subject.as_of) + " is not publishable. " + *failure;
-        return ir_vol_open_raise_refusal(ctx, subject.subject_id, subject.as_of);
+            return publication_refusals::blocking_check(
+                publication_refusals::candidate_named("calibration", subject), *failure);
+        return ir_vol_open_raise_refusal(ctx, subject);
     }
 
     void write_publish(const ores::database::context& tx,

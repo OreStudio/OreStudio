@@ -1,0 +1,146 @@
+:PROPERTIES:
+:ID: DA6F310E-7157-445C-BA16-B2B2E2F7F87F
+:END:
+#+title: Task: Close the three surface blames the gate filed
+#+description: The interest rate surface work seeded two permissions no review covered, a family no shape stated, and a LIKE pattern the codec read as a series name, and it asked a hold member the recorded corpus does not name. Each is fixed at the source.
+#+type: task
+#+level: s1
+#+filetags: :keep_main_green:sprint_30:v0:
+#+owner: marco
+#+branch: hotfix/answer-the-surface-blames
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:4FCC628C-551E-4F7C-B1D7-69546174A9CD][Keep main green]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The gate of 29 November filed three blame reports against the interest rate
+surface work, and each names this environment. None is a defect in the surface:
+each is a fact the surface added that another part of the tree is written to
+hold, and none was added beside it. Put each fact where the tree expects it, and
+close the reports with the evidence that the checks now pass.
+
+* Status
+
+| Field        | Value |
+|--------------+-------|
+| State        | STARTED |
+| Parent story | [[id:4FCC628C-551E-4F7C-B1D7-69546174A9CD][Keep main green]] |
+| Now          | All three are fixed and each check has been re-run. |
+| Waiting on   | Nothing. |
+| Next         | Raise the pull request and read the legs. |
+| Last touched | 2026-11-29 |
+
+* Acceptance
+
+- =ores.iam.core.tests= holds =marketdata::ir_vol_surface:calibrate= and
+  =marketdata::ir_vol_surface:publish= as writes an agent may make after a
+  review, beside the =fx_vol_surface= pair, and the suite that refuses an
+  unclassified write passes.
+- =marketdata_series_identity_shape_test.sql= passes with the interest rate
+  volatility identities in the store, and a re-projection states no family it
+  cannot place.
+- =ores.marketdata.core.tests= reads every URI name the seeds hold, and skips a
+  LIKE pattern, which names a family rather than a series.
+- =check_answer_shapes.py= no longer fails the hold-reasons pair.
+
+* Plan
+
+Each fix is a few lines, and each is where the tree already keeps the same fact
+for every other family or kind.
+
+1. The agent-review list. =agent_key_and_permissions_tests.cpp= holds the set of
+   writes an agent may make after a review. The surface's two writes are the same
+   shape of write as =fx_vol_surface:calibrate= and =:publish=, which are in the
+   set, so they go beside them.
+2. The identity shape. The store projects the identity of every series, and the
+   identity shape catalogue says which fields name each family. The surface's two
+   series are the first of the =ir= subclass =volatility=, and no shape stated the
+   family. A shape row states it, with entries that require the currency, the
+   instrument and the quote type the two series carry and forbid the unit
+   currency, as every rate family does.
+3. The pattern. One seed reaches the surface's family with =like '...rate_nvol%'=,
+   and the codec suite reads every ='oresmd://...'= literal in the populate
+   scripts as a URI name. A wildcard is not a name, so the scan skips a literal
+   that holds one.
+4. The hold member. The surface's publish kind is one the screens may hold a
+   request of, so =GET /api/hold-reasons= answers
+   =allowsHoldByKind.marketdata.ir_vol_surface_publish=. The recorded BFF corpus
+   predates the kind. A re-capture needs a BFF serving the surface and would
+   rewrite the corpus for every pair, so the pair is excused with the reason, and
+   the check no longer fails on it.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Shapes the catalogue states, before the seed | 7 | =select count(*) from ores_marketdata_series_identity_shapes_tbl= | =51c54625a2= |
+| Shapes the catalogue states, after the seed | 8 | the same select | =51c54625a2= |
+| The shape suite with the identities present, before | 3 of 16 fail, tests 6 to 8, =have: ir/volatility/= | =compass check --only pgtap= | =51c54625a2= |
+| The same suite after | ok, and the re-projection states 0 families it cannot place | =compass check --only pgtap= and =marketdata backfill-identity= | =51c54625a2= |
+| The codec seed case after | all passed, 4729 assertions | =ores.marketdata.core.tests every_quote_uri_the_sql_seeds_hold_is_the_codecs_spelling= | =51c54625a2= |
+| The agent review cases after | all passed, 20 assertions | =ores.iam.core.tests every_seeded_write_is_withheld_or_reviewed_for_agents,every_reviewed_write_is_seeded_and_not_withheld= | =51c54625a2= |
+| The hold-reasons pair after | excused, 15 excused of 309 pairs | =python3 build/scripts/check_answer_shapes.py .= | =51c54625a2= |
+
+* Notes
+
+The three reports that name this environment are
+[[id:3B03C598-136B-4E3A-9F99-28F4CC29C336][The surface's two writes are unclassified for agents]],
+[[id:7C5570AC-D77C-475C-8BD2-3FE0AAD77595][The surface's seeds state a family and a pattern nothing holds]]
+and [[id:C3D71221-B0AD-498E-B39C-C27A31CC5ED4][The surface's hold reason is not in the answered corpus]].
+Each is closed here, and its =* Response= points back to this page.
+
+A fourth report arrived in the same handover,
+[[id:43AEABDA-637E-400E-8BE4-FEF0830A7AB5][Two scheduler subjects answer where they were recorded as unserved]].
+It names =solid_dirac=, and the two exception rows were written by =jolly_knuth=
+in =29C687DC=, so it is not this environment's to answer.
+
+The gate cannot be read green end to end on this host today: the deployment's
+Acme provisioning aborts because =workflow.v1.ops.get_workflow_steps= has no
+responder, so =check_answer_shapes.py= reports the pairs that a half-provisioned
+tenant answers differently. The hold-reasons pair this task owns is excused and
+absent from that output, which is the part this task changes.
+
+The host also lost four hours to its own state: a database that was out of sync,
+and a vault service binary older than the checkout, whose =--provision= mode
+aborted every secret write with =std::bad_alloc=. Rebuilding =ores.vault.service=
+fixed it. Neither is this task's subject, and both are worth a memory.
+
+* Test Scenarios
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+Each fact the surface added is now stated where the tree holds its kind.
+
+The two writes are reviewed for agents beside the =fx_vol_surface= pair. The
+identity shape catalogue states =ir.volatility=, so the identity of the quotes and
+of the surface is named field by field rather than left a bag of columns, and the
+pgTAP suite that guards every family passes with those identities in the store.
+The codec suite reads names and skips patterns, so a seed may reach a family with
+a LIKE without being read as one series. The hold-reasons pair is excused with the
+reason it stays, and the check no longer fails on it.

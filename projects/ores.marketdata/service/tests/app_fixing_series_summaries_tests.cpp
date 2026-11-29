@@ -121,7 +121,7 @@ TEST_CASE("a_series_states_its_latest_day_its_count_and_what_it_fixes", "[app][f
 
     // A series that holds nothing is still one of the rows: a series that ended is a
     // fact the screen states rather than hides.
-    const auto empty = seed_series(h, party, ir_uri(tag), "derived");
+    const auto empty = seed_series(h, party, ir_uri(tag), "nyfed");
 
     const auto response = ores::marketdata::service::app::list_fixing_series_summaries(
         h.context(), list_fixing_series_summaries_request{});
@@ -159,7 +159,7 @@ TEST_CASE("the_filters_name_the_asset_class_the_currency_and_the_source", "[app]
 
     const auto fx = seed_series(h, party, fx_uri(tag), "bloomberg");
     seed_fixing(h, party, fx.id, year_month_day{year{2026}, November, day{20}}, "1.0901", tag);
-    const auto ir = seed_series(h, party, ir_uri(tag), "derived");
+    const auto ir = seed_series(h, party, ir_uri(tag), "nyfed");
     seed_fixing(h, party, ir.id, year_month_day{year{2026}, November, day{20}}, "0.039436", tag);
 
     const auto ask = [&](list_fixing_series_summaries_request request) {

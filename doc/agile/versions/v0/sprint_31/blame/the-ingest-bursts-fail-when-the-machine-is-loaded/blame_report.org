@@ -21,7 +21,7 @@ environment named in =Environment= fills =* Response= and closes the page.
 | State        | DONE |
 | Owner        | `bright_faraday` |
 | Found by     | `bright_faraday` |
-| First red    | the trunk legs of 29 November, met on the branches of `clever_dijkstra` and `swift_curie` and reproduced here |
+| First red    | the trunk legs of 29 November; reproduced here at a load of 53 |
 | Last touched | 2026-11-29 |
 
 * Owner

@@ -1,0 +1,115 @@
+:PROPERTIES:
+:ID: 74334D64-7F17-46D3-A731-87E0C0360F3F
+:END:
+#+title: Thirty types sit over the wide-type ceiling and no gate reports them
+#+description: On main at 5eed0e1e9a the wide-types check reports thirty types over their ceiling, sixteen of them with no Ceilings row at all; the rule is a warning and the ratchet excuses every finding already on the base, so none of them can fail a gate.
+#+type: capture
+#+level: cross
+#+filetags: 
+#+created: 2026-11-29
+#+updated: 2026-11-29
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+The wide-types check reports thirty types over its ceiling of fifteen members.
+Sixteen of them have no row in the check's =* Ceilings= table. The other
+fourteen have passed the ceiling their row records.
+
+The sixteen with no row:
+
+| Project    | Layer   | Type                                        | Fields |
+|------------+---------+---------------------------------------------+--------|
+| iam        | api     | external_identity                           | 16     |
+| iam        | api     | identity_provider                           | 16     |
+| iam        | core    | external_identity_entity                    | 17     |
+| iam        | core    | identity_provider_entity                    | 17     |
+| marketdata | api     | ir_vol_surface_calibration                  | 20     |
+| marketdata | api     | ir_vol_surface_publish                      | 25     |
+| marketdata | api     | get_ir_vol_surface_publish_subject_response | 17     |
+| marketdata | core    | ir_vol_surface_calibration_entity           | 21     |
+| marketdata | core    | ir_vol_surface_publish_entity               | 26     |
+| refdata    | api     | business_unit                               | 16     |
+| refdata    | api     | ir_vol_surface_blueprint                    | 20     |
+| refdata    | core    | business_unit_entity                        | 17     |
+| refdata    | core    | ir_vol_surface_blueprint_entity             | 21     |
+| scheduler  | api     | retained_store                              | 21     |
+| scheduler  | api     | retention_policy                            | 16     |
+| synthetic  | service | adapter_fleet                               | 17     |
+
+The fourteen past their recorded ceiling:
+
+| Project    | Layer | Type                              | Fields | Ceiling |
+|------------+-------+-----------------------------------+--------+---------|
+| marketdata | api   | curve_publish                     | 23     | 22      |
+| marketdata | api   | fx_forward_publish                | 25     | 21      |
+| marketdata | api   | fx_vol_surface_publish            | 25     | 24      |
+| marketdata | core  | curve_publish_entity              | 24     | 23      |
+| marketdata | core  | fx_forward_publish_entity         | 26     | 22      |
+| marketdata | core  | fx_vol_surface_publish_entity     | 26     | 25      |
+| refdata    | api   | party                             | 20     | 19      |
+| refdata    | core  | party_entity                      | 21     | 20      |
+| reporting  | api   | report_error_event                | 17     | 16      |
+| reporting  | core  | report_error_event_entity         | 17     | 16      |
+| synthetic  | api   | ir_curve_generation_config        | 31     | 28      |
+| synthetic  | api   | fx_vol_surface_feed               | 22     | 19      |
+| synthetic  | api   | ir_curve_generation_config_write  | 23     | 20      |
+| synthetic  | core  | ir_curve_generation_config_entity | 32     | 29      |
+
+* Why
+
+Three properties of the check hide all thirty findings.
+
+- The severity is =warning=, and a warning does not fail the run.
+- The gate runs =compass-ng check --ratchet <base>=, which reports only the
+  findings the base does not already hold. These thirty are on main, so every
+  branch inherits them as excused and nobody reads them again.
+- The 244 findings that are decided carry a =compass:except= comment with a
+  reason, an approver and an expiry. These thirty carry no comment and no
+  decision.
+
+The rule =below_record= is what lets a type walk past its row. A recorded ceiling
+may come down and never rise, so when a type grows the row stays where it was
+and the difference is reported once, before it is excused for ever. That is how
+the four crossed types of the wide-types story reached the reader by accident,
+and why thirty more did not.
+
+Four of the thirty are the four that story already names: =party=,
+=party_entity=, =business_unit= and =business_unit_entity=, which crossed for a
+single approval boolean. The other twenty-six have no decision and no owner. The
+IR volatility surface alone accounts for five types between twenty and
+twenty-six members, and the synthetic generation config for four between
+twenty-three and thirty-two.
+
+The [[id:CDD317B2-65AA-4133-8B0E-E52C4229BBBB][Review the wide types from their data]] story owns the Ceilings table and the
+set of decisions, so this record belongs there. Its premise counts the table's
+597 rows; these thirty are the rows that no longer agree with the tree.
+
+One correction to the record of PR #5319. That pull request said the wide-types
+findings were "in the IAM identity headers" and that the gate was red for anyone
+who branches off main. Both statements are wrong. The findings span six
+projects, only two of the thirty are in the IAM headers, and the gate is green
+on main: the branch saw them because its merge base was older than the growth,
+not because main is red.
+
+* How to see it
+
+#+begin_src sh
+compass-ng check --codec wide_types
+#+end_src
+
+At 5eed0e1e9a the run states =30 diagnostics, 30 warnings, 13 excused by
+exceptions=.
+
+* References
+
+- =compass/checks/wide_types.org= — the check, its two rules and the Ceilings
+  table.
+- [[id:CDD317B2-65AA-4133-8B0E-E52C4229BBBB][Review the wide types from their data]] — the story that decides them.
+- [[id:6EF48536-68CE-43B7-B629-7EC4D679C602][Group the approval state of a party and a desk]] — the analysis of the four
+  crossed types.
+
+* See also
+
+-

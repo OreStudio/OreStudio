@@ -27,12 +27,12 @@ Then the store is modelled, served, wired into the provider registry and proven 
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | DONE                              |
+| State         | DONE                                   |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
 | Now           | Nothing.                               |
 | Waiting on    | Nothing.                               |
-| Next          | Nothing. The gaps the story leaves are captured, not carried. |
-| Last touched  | 2026-11-28                             |
+| Next          | Nothing. The gaps the story leaves are captured, not carried: the uses have no door and no screen, the generated secret door writes labels without the rule, and one shape and one rule are stated in three places. |
+| Last touched  | 2026-11-29                             |
 
 * Acceptance
 

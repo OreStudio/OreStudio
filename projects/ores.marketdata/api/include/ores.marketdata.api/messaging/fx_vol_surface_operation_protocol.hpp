@@ -333,6 +333,128 @@ struct get_published_fx_vol_surface_response {
 };
 
 /**
+ * @brief One published surface as the list draws it: what it was fitted to, when
+ * it was published, by whom, and the state it is in.
+ *
+ * The state is read from the record's own facts and is not stored: a surface
+ * ends by being superseded, so an instant with the request that replaced it is
+ * what says a set is no longer the one in use.
+ */
+struct published_fx_vol_surface {
+    std::string publish_id;
+    /**
+     * @brief The approval request whose subject this surface is.
+     */
+    std::string request_id;
+    /**
+     * @brief The act of publishing the set belongs to, or empty for a set published
+     * before an act was recorded.
+     */
+    std::string publication_id = "";
+    std::string party_id;
+    /**
+     * @brief The party's short code, so a row names its party rather than its id.
+     */
+    std::string party;
+    std::string blueprint_id;
+    std::string blueprint_name;
+    std::string base_currency_code;
+    std::string quote_currency_code;
+    std::string smile_model;
+    std::string output_series_id;
+    /**
+     * @brief The series the surface was published into, which is the key its points
+     * are read back under.
+     */
+    std::string series_uri;
+    std::string calibration_id;
+    std::uint32_t calibration_version = 0;
+    bool converged = false;
+    /**
+     * @brief The largest absolute error of the fit, so a row states how well the
+     * surface fits the quotes it was built from.
+     */
+    double max_abs_error = 0.0;
+    std::uint32_t pillars_beyond_tolerance = 0;
+    std::uint32_t violation_count = 0;
+    std::chrono::system_clock::time_point as_of;
+    std::string published_by;
+    std::chrono::system_clock::time_point published_at;
+    /**
+     * @brief `published` while the set is the one in use, `superseded` once a later
+     * set of the same series replaced it.
+     */
+    std::string state_code;
+    std::optional<std::chrono::system_clock::time_point> superseded_at;
+    std::string superseded_by_request_id = "";
+    std::optional<std::chrono::system_clock::time_point> superseded_as_of;
+
+    friend bool operator==(const published_fx_vol_surface&,
+                           const published_fx_vol_surface&) = default;
+};
+
+/**
+ * @brief The published surfaces the filters select, newest first.
+ *
+ * The total is the size of the whole filtered set and not of the page, so a
+ * screen can page without a second read.
+ */
+struct list_published_fx_vol_surfaces_request {
+    using response_type = struct list_published_fx_vol_surfaces_response;
+    static constexpr std::string_view nats_subject =
+        "marketdata.v1.ops.list_published_fx_vol_surfaces";
+    /**
+     * @brief Whether the caller must have established a session first.
+     *
+     * An operation that produces the session cannot present one, so a client
+     * reads this rather than assuming every call carries a token.
+     */
+    static constexpr bool requires_session = true;
+    /**
+     * @brief The party whose surfaces are wanted. Empty asks across the parties the
+     * caller can see.
+     */
+    std::string party_id = "";
+    /**
+     * @brief Text the blueprint's name must hold, matched without case. Empty
+     * matches every surface.
+     */
+    std::string search = "";
+    /**
+     * @brief Whether a superseded surface is drawn beside the one in use.
+     */
+    bool include_ended = false;
+    /**
+     * @brief The act of publishing whose surfaces are wanted. Empty asks for the
+     * surfaces of every act, so an act page reads the surface sets it moved in one
+     * call.
+     */
+    std::string publication_id = "";
+    std::uint32_t offset = 0;
+    std::uint32_t limit = 50;
+
+    friend bool operator==(const list_published_fx_vol_surfaces_request&,
+                           const list_published_fx_vol_surfaces_request&) = default;
+};
+
+/**
+ * @brief The rows of the published surface list, the one in use first and
+ * newest published instant first within each state.
+ */
+struct list_published_fx_vol_surfaces_response {
+    std::vector<published_fx_vol_surface> surfaces;
+    std::uint32_t total = 0;
+    bool success = false;
+    /**
+     * @brief The reason a read was refused. Empty on success.
+     */
+    std::string message;
+
+    friend bool operator==(const list_published_fx_vol_surfaces_response&,
+                           const list_published_fx_vol_surfaces_response&) = default;
+};
+
+/**
  * @brief The members of fx_vol_pillar_fit, named as the wire names them and in the order
  * the type declares them.
  *
@@ -631,6 +753,94 @@ wire_fields(std::type_identity<get_published_fx_vol_surface_response>) {
     };
 }
 
+/**
+ * @brief The members of published_fx_vol_surface, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<published_fx_vol_surface>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"publish_id", &published_fx_vol_surface::publish_id},
+        ::ores::utility::codec::field{"request_id", &published_fx_vol_surface::request_id},
+        ::ores::utility::codec::field{"publication_id", &published_fx_vol_surface::publication_id},
+        ::ores::utility::codec::field{"party_id", &published_fx_vol_surface::party_id},
+        ::ores::utility::codec::field{"party", &published_fx_vol_surface::party},
+        ::ores::utility::codec::field{"blueprint_id", &published_fx_vol_surface::blueprint_id},
+        ::ores::utility::codec::field{"blueprint_name", &published_fx_vol_surface::blueprint_name},
+        ::ores::utility::codec::field{"base_currency_code",
+                                      &published_fx_vol_surface::base_currency_code},
+        ::ores::utility::codec::field{"quote_currency_code",
+                                      &published_fx_vol_surface::quote_currency_code},
+        ::ores::utility::codec::field{"smile_model", &published_fx_vol_surface::smile_model},
+        ::ores::utility::codec::field{"output_series_id",
+                                      &published_fx_vol_surface::output_series_id},
+        ::ores::utility::codec::field{"series_uri", &published_fx_vol_surface::series_uri},
+        ::ores::utility::codec::field{"calibration_id", &published_fx_vol_surface::calibration_id},
+        ::ores::utility::codec::field{"calibration_version",
+                                      &published_fx_vol_surface::calibration_version},
+        ::ores::utility::codec::field{"converged", &published_fx_vol_surface::converged},
+        ::ores::utility::codec::field{"max_abs_error", &published_fx_vol_surface::max_abs_error},
+        ::ores::utility::codec::field{"pillars_beyond_tolerance",
+                                      &published_fx_vol_surface::pillars_beyond_tolerance},
+        ::ores::utility::codec::field{"violation_count",
+                                      &published_fx_vol_surface::violation_count},
+        ::ores::utility::codec::field{"as_of", &published_fx_vol_surface::as_of},
+        ::ores::utility::codec::field{"published_by", &published_fx_vol_surface::published_by},
+        ::ores::utility::codec::field{"published_at", &published_fx_vol_surface::published_at},
+        ::ores::utility::codec::field{"state_code", &published_fx_vol_surface::state_code},
+        ::ores::utility::codec::field{"superseded_at", &published_fx_vol_surface::superseded_at},
+        ::ores::utility::codec::field{"superseded_by_request_id",
+                                      &published_fx_vol_surface::superseded_by_request_id},
+        ::ores::utility::codec::field{"superseded_as_of",
+                                      &published_fx_vol_surface::superseded_as_of},
+    };
+}
+
+/**
+ * @brief The members of list_published_fx_vol_surfaces_request, named as the wire names them and in
+ * the order the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto
+wire_fields(std::type_identity<list_published_fx_vol_surfaces_request>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"party_id",
+                                      &list_published_fx_vol_surfaces_request::party_id},
+        ::ores::utility::codec::field{"search", &list_published_fx_vol_surfaces_request::search},
+        ::ores::utility::codec::field{"include_ended",
+                                      &list_published_fx_vol_surfaces_request::include_ended},
+        ::ores::utility::codec::field{"publication_id",
+                                      &list_published_fx_vol_surfaces_request::publication_id},
+        ::ores::utility::codec::field{"offset", &list_published_fx_vol_surfaces_request::offset},
+        ::ores::utility::codec::field{"limit", &list_published_fx_vol_surfaces_request::limit},
+    };
+}
+
+/**
+ * @brief The members of list_published_fx_vol_surfaces_response, named as the wire names them and
+ * in the order the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto
+wire_fields(std::type_identity<list_published_fx_vol_surfaces_response>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"surfaces",
+                                      &list_published_fx_vol_surfaces_response::surfaces},
+        ::ores::utility::codec::field{"total", &list_published_fx_vol_surfaces_response::total},
+        ::ores::utility::codec::field{"success", &list_published_fx_vol_surfaces_response::success},
+        ::ores::utility::codec::field{"message", &list_published_fx_vol_surfaces_response::message},
+    };
+}
+
 }
 namespace ores::utility::codec {
 
@@ -794,6 +1004,46 @@ struct ORES_MARKETDATA_API_EXPORT
     static std::string
     write_msgpack(const ores::marketdata::messaging::get_published_fx_vol_surface_response& v);
     static ores::marketdata::messaging::get_published_fx_vol_surface_response
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT
+    wire_traits<ores::marketdata::messaging::published_fx_vol_surface> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::marketdata::messaging::published_fx_vol_surface& v);
+    static ores::marketdata::messaging::published_fx_vol_surface read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::marketdata::messaging::published_fx_vol_surface& v);
+    static ores::marketdata::messaging::published_fx_vol_surface
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT
+    wire_traits<ores::marketdata::messaging::list_published_fx_vol_surfaces_request> {
+    static constexpr bool is_generated = true;
+
+    static std::string
+    write_json(const ores::marketdata::messaging::list_published_fx_vol_surfaces_request& v);
+    static ores::marketdata::messaging::list_published_fx_vol_surfaces_request
+    read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::marketdata::messaging::list_published_fx_vol_surfaces_request& v);
+    static ores::marketdata::messaging::list_published_fx_vol_surfaces_request
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT
+    wire_traits<ores::marketdata::messaging::list_published_fx_vol_surfaces_response> {
+    static constexpr bool is_generated = true;
+
+    static std::string
+    write_json(const ores::marketdata::messaging::list_published_fx_vol_surfaces_response& v);
+    static ores::marketdata::messaging::list_published_fx_vol_surfaces_response
+    read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::marketdata::messaging::list_published_fx_vol_surfaces_response& v);
+    static ores::marketdata::messaging::list_published_fx_vol_surfaces_response
     read_msgpack(std::span<const std::byte> data);
 };
 }

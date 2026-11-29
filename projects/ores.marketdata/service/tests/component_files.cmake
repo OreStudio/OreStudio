@@ -49,6 +49,7 @@ set(files
     "app_pair_levels_tests.cpp"
     "app_publication_lifecycle_tests.cpp"
     "app_published_curves_tests.cpp"
+    "app_published_surface_reader_tests.cpp"
     "app_published_surface_tests.cpp"
     "app_routed_asset_classes_tests.cpp"
     "app_staleness_policy_tests.cpp"

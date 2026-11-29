@@ -1,0 +1,89 @@
+:PROPERTIES:
+:ID: 74B03C06-6EA3-4EB6-9CD2-9F557CEB4616
+:END:
+#+title: Blame: the readiness pair is not in the answered corpus
+#+description: Blame: the reporting run readiness route landed with no answer shape, so check_answer_shapes fails on trunk.
+#+type: blame_report
+#+level: s1
+#+filetags: :blame:agile:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+todo: STARTED BLOCKED | DONE ABANDONED
+
+This page is a [[id:8B29A8D8-E004-4E87-B81D-ABEAF68F2B98][blame report]]: a break on trunk, attributed to the environment that
+caused it. The environment that found it fills the table and the evidence; the
+environment named in =Environment= fills =* Response= and closes the page.
+
+* Status
+
+| Field        | Value |
+|--------------+-------|
+| State        | STARTED |
+| Owner        | `jolly_knuth` |
+| Found by     | `bright_faraday` |
+| Commit       | `e7818c4159` and `d8f9e98be4`; story 8C516DC6, task 46FCF6C1 |
+| First red    | the gate of 2026-11-29, after those two commits landed |
+| Last touched | 2026-11-29 |
+
+* Owner
+
+| Field        | Value |
+|--------------+-------|
+| Environment  | `jolly_knuth` |
+| Agent        | DeepSeek Flash (the trailers name it) |
+| Person       | marco |
+| Commit       | `e7818c4159` answers the route, `d8f9e98be4` draws it |
+| Pull request | the two commits' own, not recorded here |
+| Story        | [[id:8C516DC6-F0BC-43F6-8DF4-4CE64DFCB9BF][Value only the trades the market can answer]] |
+| Task         | [[id:46FCF6C1-574E-4D85-B860-8B8E447326C6][the task of those two commits]] |
+
+* What happened
+
+=GET /api/reporting/runs/{}/readiness= is a pair of the route inventory: the BFF
+serves it at =projects/ores.web/packages/bff/src/grid-report-runs.ts:488= and the
+gateway serves it at
+=projects/ores.http/reporting/src/routes/reporting/run_routes.cpp=. The recorded
+corpus, =build/scripts/answer_shapes.json=, names no answer shape for it, and the
+check refuses a pair the corpus does not name — it compares or excuses every pair,
+and never drops one in silence.
+
+So the route landed with its answer shape uncaptured, and =answer-shapes= is red
+on every tree that rebases past those commits.
+
+* Evidence
+
+```
+310 pairs; 108 compared, 201 skipped, 16 excused
+  the corpus does not name GET /api/reporting/runs/{}/readiness: capture it or excuse it
+```
+
+The two ends of the pair, on the tree of =5eed0e1e9a=:
+
+```
+$ git log -S"/api/reporting/runs/:id/readiness" --oneline -- \
+    projects/ores.web/packages/bff/src/grid-report-runs.ts
+d8f9e98be4 [web] Draw what a run left out, under its own tab
+
+$ git log -S"readiness" --oneline -- \
+    projects/ores.http/reporting/src/routes/reporting/run_routes.cpp
+e7818c4159 [reporting] Answer what a run left out, book by book, over HTTP
+```
+
+* Proposed fixes
+
+- Capture the pair: =check_answer_shapes.py <root> --capture --bff <the BFF>=
+  records every pair's shape, and a BFF that serves the route answers it. A
+  capture rewrites the entries of every pair, so if the run carries other
+  changes, add the one entry by hand in the shape a capture writes: a status and
+  a tree of member names and types, with every value stripped.
+- Or record the pair as skipped in the same file with its reason. The corpus
+  holds 200 pairs that way, each for an address that names a path parameter and so
+  names no record to read. That reason is the wrong one here: the BFF serves this
+  address, so it can be answered, and the capture is the fix the check asks for.
+
+* Response
+
+* See also
+
+- [[id:1A9E9944-B302-477A-A6E6-501223A6747C][Blame a break on main]] — the runbook that filed this.
+- [[id:4A37D224-EB5F-41FD-8483-826B4D01A297][compass-code-investigate-trunk-break]] — the report shape.

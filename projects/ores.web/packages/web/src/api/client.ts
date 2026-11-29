@@ -389,6 +389,66 @@ export type FxForwardLadder = z.infer<typeof fxForwardLadderSchema>;
 export type PublishedCurvePoint = z.infer<typeof publishedCurvePointSchema>;
 export type PublishedCurveSet = z.infer<typeof publishedCurveSetSchema>;
 
+/** One published volatility surface as the list draws it. */
+const publishedSurfaceSchema = z.object({
+    publish_id: z.string().default(''),
+    request_id: z.string().default(''),
+    publication_id: z.string().default(''),
+    party_id: z.string().default(''),
+    party: z.string().default(''),
+    blueprint_id: z.string().default(''),
+    blueprint_name: z.string().default(''),
+    base_currency_code: z.string().default(''),
+    quote_currency_code: z.string().default(''),
+    smile_model: z.string().default(''),
+    output_series_id: z.string().default(''),
+    series_uri: z.string().default(''),
+    calibration_id: z.string().default(''),
+    calibration_version: z.int().nonnegative().default(0),
+    converged: z.boolean().default(false),
+    max_abs_error: z.number().default(0),
+    pillars_beyond_tolerance: z.int().nonnegative().default(0),
+    violation_count: z.int().nonnegative().default(0),
+    as_of: wireTimestampSchema,
+    published_by: z.string().default(''),
+    published_at: wireTimestampSchema,
+    state_code: z.string().default(''),
+    superseded_at: nullableWireTimestampSchema,
+    superseded_by_request_id: z.string().default(''),
+    superseded_as_of: nullableWireTimestampSchema,
+});
+
+export type PublishedSurface = z.infer<typeof publishedSurfaceSchema>;
+
+/** One cell of a published surface: its expiry, its strike and its volatility. */
+const publishedSurfacePointSchema = z.object({
+    expiry: z.string().default(''),
+    strike: z.string().default(''),
+    volatility: z.number().default(0),
+});
+
+export type PublishedSurfacePoint = z.infer<typeof publishedSurfacePointSchema>;
+
+/** One surface read exactly as it was published, with the grid it was fitted on. */
+const publishedSurfaceGridSchema = z.object({
+    blueprint_name: z.string().default(''),
+    model: z.string().default(''),
+    strike_convention: z.string().default(''),
+    delta_type: z.string().default(''),
+    stale: z.boolean().default(false),
+    publish_request_id: z.string().default(''),
+    as_of: wireTimestampSchema,
+    series_id: z.string().default(''),
+    published_at: nullableWireTimestampSchema,
+    published_by: z.string().default(''),
+    superseded_at: nullableWireTimestampSchema,
+    expiries: z.array(z.string()).default([]),
+    strikes: z.array(z.string()).default([]),
+    points: z.array(publishedSurfacePointSchema).default([]),
+});
+
+export type PublishedSurfaceGrid = z.infer<typeof publishedSurfaceGridSchema>;
+
 /** One act of publishing: the row a firing wrote, which names the sets it moved. */
 const publicationActSchema = z.object({
     id: z.string(),
@@ -3760,6 +3820,60 @@ export const api = {
                 total: z.number().default(0),
             })
             .parse(await request(`/api/publications?${params.toString()}`, { method: 'GET' }));
+    },
+
+    /**
+     * The party's published volatility surfaces, newest first. The act whose sets
+     * are wanted is named by the act page, so one read serves the list and the act.
+     */
+    async publishedSurfaces(query: {
+        readonly partyId?: string;
+        readonly search?: string;
+        readonly includeEnded?: boolean;
+        readonly publicationId?: string;
+        readonly offset?: number;
+        readonly limit?: number;
+    }): Promise<{ readonly surfaces: readonly PublishedSurface[]; readonly total: number }> {
+        return z
+            .object({
+                surfaces: z.array(publishedSurfaceSchema).default([]),
+                total: z.number().default(0),
+            })
+            .parse(
+                await request('/api/fx-vol-surfaces/published', {
+                    method: 'POST',
+                    headers: JSON_HEADERS,
+                    body: JSON.stringify({
+                        party_id: query.partyId ?? '',
+                        search: query.search ?? '',
+                        include_ended: query.includeEnded ?? false,
+                        publication_id: query.publicationId ?? '',
+                        offset: query.offset ?? 0,
+                        limit: query.limit ?? 50,
+                    }),
+                }),
+            );
+    },
+
+    /** One blueprint's published surface at an as-of, with its grid. */
+    async publishedSurface(query: {
+        readonly blueprintId: string;
+        readonly asOf: string;
+        readonly expiry?: string;
+        readonly strike?: string;
+    }): Promise<PublishedSurfaceGrid> {
+        return publishedSurfaceGridSchema.parse(
+            await request('/api/fx-vol-surfaces/published-surface', {
+                method: 'POST',
+                headers: JSON_HEADERS,
+                body: JSON.stringify({
+                    blueprint_id: query.blueprintId,
+                    as_of: query.asOf,
+                    expiry: query.expiry ?? '',
+                    strike: query.strike ?? '',
+                }),
+            }),
+        );
     },
 
     /** One act of publishing. */

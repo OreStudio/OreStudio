@@ -51,7 +51,29 @@ The handler aborts under glibc's allocator: the frames between `abort` and `cali
 
 * Response
 
-Left for the environment that owns the break.
+Investigating, `eager_maxwell`. The case is
+`feed_config_calibrate_writes_only_with_the_write_permissions`
+(`feed_config_handler_tests.cpp:932`), tagged `[integration]`: it mints a
+read-only token and sends two calibrate requests over NATS, one applying and one
+reading.
+
+What the trace says so far. The abort is on the NATS dispatch thread, inside
+`feed_config_handler::calibrate` → `calibrate_class`, and the frames beneath
+`abort` are glibc's allocator path — so the object freed there is corrupt or
+already freed when the handler returns. The same case failed without a signal on
+the clang-debug leg, which reads as the same fault reached from a different heap
+layout rather than a second bug.
+
+Reproduction attempt on record. The earlier pass found the gcc-release build and
+a four-way parallel run both green locally, so the fault depends on something CI
+does that a single suite does not — the whole suite in one process order, or the
+fixture's NATS state after the cases that ran before it.
+
+Next step: run the suite under `linux-gcc-release` in CI's order with
+`--order decl` pinned, then under valgrind, and read the failing free with
+`c++filt`. The suspect is a moved-from buffer in `calibrate_class`'s build path
+that the permission-refused path frees twice. This page stays `STARTED` until the
+fix lands.
 
 * See also
 

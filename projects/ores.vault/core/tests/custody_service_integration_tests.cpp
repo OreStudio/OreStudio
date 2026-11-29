@@ -26,6 +26,7 @@
 #include "ores.vault.api/domain/consumer.hpp"
 #include "ores.vault.api/messaging/custody_context.hpp"
 #include "ores.vault.core/repository/consumer_repository.hpp"
+#include "ores.vault.core/repository/secret_repository.hpp"
 #include "ores.vault.core/repository/secret_use_repository.hpp"
 #include "ores.vault.core/security/credential_source.hpp"
 #include "ores.vault.core/service/custody_service.hpp"
@@ -44,6 +45,7 @@ using ores::security::crypto::secret_sealer;
 using ores::testing::scoped_database_helper;
 using ores::utility::convert::base64_converter;
 using ores::vault::repository::consumer_repository;
+using ores::vault::repository::secret_repository;
 using ores::vault::repository::secret_use_repository;
 using ores::vault::security::key_material;
 using ores::vault::service::custody_service;
@@ -56,6 +58,14 @@ const std::string plaintext = "the-provider-client-secret";
 std::string unique_subject() {
     boost::uuids::random_generator generate;
     return "ores.http." + boost::uuids::to_string(generate()).substr(0, 8);
+}
+
+/// A secret name no other run has used, for the same reason: a rotation walks
+/// every secret of the tenant, and a constant name would let one test count
+/// another's rows.
+std::string unique_secret() {
+    boost::uuids::random_generator generate;
+    return "vault.test." + boost::uuids::to_string(generate()).substr(0, 8);
 }
 
 /// A key of the length the sealer takes, with a counter in its bytes.
@@ -82,7 +92,22 @@ key_material keys_with(const std::vector<int>& versions, int current) {
 /// The account a consumer runs as, which is the value a secret's owner names.
 const std::string consumer_actor = "vault.test.consumer@system.ores";
 
+/// The system tenant, as the process that acts in it states itself.
+///
+/// A challenge and its redemption are recorded in the system tenant, and the
+/// store refuses a row whose author is empty, so a test that reaches that far
+/// names the account it acts as rather than leaning on the database.
+ores::database::context system_context(const ores::database::context& ctx) {
+    const auto system = ores::database::service::tenant_context::with_system_tenant(ctx);
+    return system.with_tenant(system.tenant_id(), system.service_account());
+}
+
 /// Registers the consumer that may resolve the secret, with a key of its own.
+///
+/// The row is written through a context that names its actor, because the store
+/// refuses an empty one and the test's own context carries none: a fixture that
+/// leaned on whatever actor the database happened to supply passed on a fresh
+/// database and failed on a used one.
 sealed_box::key_pair register_consumer(const ores::database::context& ctx,
                                        const std::string& subject,
                                        const std::string& actor = consumer_actor) {
@@ -97,6 +122,12 @@ sealed_box::key_pair register_consumer(const ores::database::context& ctx,
     consumer.is_enabled = true;
     consumer.actor = actor;
     consumer.description = "the consumer under test";
+
+    // The store's audit columns take an account that IAM knows, and it refuses
+    // an empty one once a tenant holds a person, so the fixture states the
+    // account this test runs as rather than leaning on that window.
+    consumer.modified_by = ctx.service_account();
+    consumer.performed_by = ctx.service_account();
 
     consumer_repository repo;
     repo.write(ctx, consumer);
@@ -237,8 +268,8 @@ TEST_CASE("a_rotation_re_wraps_a_value_and_leaves_it_readable", "[vault][custody
     const auto request = actor_context(ctx, "vault.test.account");
     custody_service first(request, before);
     const auto owner = request.actor();
-    REQUIRE(first.write(subject, secret_name, owner, seal_for_the_vault(before, secret_name, owner))
-                .success);
+    const auto secret = unique_secret();
+    REQUIRE(first.write(subject, secret, owner, seal_for_the_vault(before, secret, owner)).success);
 
     // The deployment has added version 2 and named it current; the rotation is
     // what moves the stored rows onto it.
@@ -246,19 +277,30 @@ TEST_CASE("a_rotation_re_wraps_a_value_and_leaves_it_readable", "[vault][custody
     after.transport_private_key = before.transport_private_key;
     after.transport_public_key = before.transport_public_key;
 
+    // A rotation walks every secret of the tenant that an older version sealed,
+    // so what it answers is the tenant's backlog: the expectation is counted
+    // from the table the rotation reads, and this test's own row is one of it.
+    secret_repository repo;
+    auto backlog = 0;
+    for (const auto& row : repo.read_latest(ctx)) {
+        if (row.key_version != 2)
+            ++backlog;
+    }
+    REQUIRE(backlog >= 1);
+
     custody_service rotated(request, after);
     const auto rotation = rotated.rotate(subject);
     ORES_LOG_SEV(lg, info) << "Rotation answered: " << rotation.message;
     REQUIRE(rotation.success);
-    CHECK(rotation.rotated == 1);
+    CHECK(rotation.rotated == backlog);
     CHECK(rotation.key_version == 2);
 
-    const auto resolved = rotated.resolve(subject, secret_name);
+    const auto resolved = rotated.resolve(subject, secret);
     REQUIRE(resolved.success);
     CHECK(resolved.key_version == 2);
     CHECK(sealed_box::open(consumer.private_key,
                            resolved.sealed_value,
-                           subject + "|" + secret_name + "|2") == plaintext);
+                           subject + "|" + secret + "|2") == plaintext);
 }
 
 TEST_CASE("a_secret_answers_the_labels_it_carries", "[vault][custody][integration]") {
@@ -371,45 +413,51 @@ TEST_CASE("a_browse_answers_one_level_of_the_namespace", "[vault][custody][integ
     const auto request = actor_context(ctx, "vault.test.account");
     custody_service custody(request, keys);
     const auto owner = request.actor();
-    for (const auto& name :
-         {"server/alpha/password", "server/beta/password", "vendor/bloomberg/production/api_key"}) {
+    // The namespace is the test's own, because the database outlives one test
+    // case and another run's folders would be answered by the same browse.
+    const auto root = unique_subject() + "/";
+    const auto server = root + "server/";
+    const auto vendor = root + "vendor/";
+    for (const auto& name : {server + "alpha/password",
+                             server + "beta/password",
+                             vendor + "bloomberg/production/api_key"}) {
         REQUIRE(custody.write(subject, name, owner, seal_for_the_vault(keys, name, owner)).success);
     }
 
     // The root: two folders, and no secret whose name is one segment.
-    const auto root = custody.browse("", 0, 100);
-    REQUIRE(root.success);
-    CHECK(root.total == 0);
-    CHECK(root.secrets.empty());
-    REQUIRE(root.folders.size() == 2);
-    CHECK(root.folders[0].path == "server/");
-    CHECK(root.folders[0].secrets == 2);
-    CHECK(root.folders[1].path == "vendor/");
-    CHECK(root.folders[1].secrets == 1);
+    const auto top = custody.browse(root, 0, 100);
+    REQUIRE(top.success);
+    CHECK(top.total == 0);
+    CHECK(top.secrets.empty());
+    REQUIRE(top.folders.size() == 2);
+    CHECK(top.folders[0].path == server);
+    CHECK(top.folders[0].secrets == 2);
+    CHECK(top.folders[1].path == vendor);
+    CHECK(top.folders[1].secrets == 1);
 
     // One level down: the folders a level holds, and no secret of its own.
-    const auto server = custody.browse("server/", 0, 100);
-    REQUIRE(server.success);
-    REQUIRE(server.folders.size() == 2);
-    CHECK(server.folders[0].path == "server/alpha/");
-    CHECK(server.folders[1].path == "server/beta/");
-    CHECK(server.secrets.empty());
+    const auto level = custody.browse(server, 0, 100);
+    REQUIRE(level.success);
+    REQUIRE(level.folders.size() == 2);
+    CHECK(level.folders[0].path == server + "alpha/");
+    CHECK(level.folders[1].path == server + "beta/");
+    CHECK(level.secrets.empty());
 
     // The level a secret sits at answers it, with its labels and no value.
-    const auto alpha = custody.browse("server/alpha/", 0, 100);
+    const auto alpha = custody.browse(server + "alpha/", 0, 100);
     REQUIRE(alpha.success);
     CHECK(alpha.total == 1);
     CHECK(alpha.folders.empty());
     REQUIRE(alpha.secrets.size() == 1);
-    CHECK(alpha.secrets[0].name == "server/alpha/password");
+    CHECK(alpha.secrets[0].name == server + "alpha/password");
     CHECK(alpha.secrets[0].owner == owner);
     CHECK_FALSE(alpha.secrets[0].written_at.empty());
 
     // A folder that holds only folders still reports them, so a person can walk on.
-    const auto bloomberg = custody.browse("vendor/bloomberg/", 0, 100);
+    const auto bloomberg = custody.browse(vendor + "bloomberg/", 0, 100);
     REQUIRE(bloomberg.success);
     REQUIRE(bloomberg.folders.size() == 1);
-    CHECK(bloomberg.folders[0].path == "vendor/bloomberg/production/");
+    CHECK(bloomberg.folders[0].path == vendor + "bloomberg/production/");
     CHECK(bloomberg.folders[0].secrets == 1);
 }
 
@@ -420,7 +468,7 @@ TEST_CASE("an_introduced_consumer_receives_its_own_secret", "[vault][custody][in
 
     scoped_database_helper h;
     const auto& ctx = h.context();
-    const auto system = ores::database::service::tenant_context::with_system_tenant(ctx);
+    const auto system = system_context(ctx);
     const auto keys = keys_with({1}, 1);
     const auto consumer = unique_subject();
     const auto pair = register_consumer(system, consumer);
@@ -465,7 +513,7 @@ TEST_CASE("an_answer_is_good_once", "[vault][custody][integration]") {
     using ores::vault::messaging::custody_context;
     scoped_database_helper h;
     const auto& ctx = h.context();
-    const auto system = ores::database::service::tenant_context::with_system_tenant(ctx);
+    const auto system = system_context(ctx);
     const auto keys = keys_with({1}, 1);
     const auto consumer = unique_subject();
     const auto pair = register_consumer(system, consumer);
@@ -505,7 +553,7 @@ TEST_CASE("a_consumer_cannot_redeem_another_consumers_secret", "[vault][custody]
     using ores::vault::messaging::custody_context;
     scoped_database_helper h;
     const auto& ctx = h.context();
-    const auto system = ores::database::service::tenant_context::with_system_tenant(ctx);
+    const auto system = system_context(ctx);
     const auto keys = keys_with({1}, 1);
     const auto other = unique_subject();
 
@@ -544,7 +592,7 @@ TEST_CASE("a_challenge_answered_by_another_consumer_is_refused", "[vault][custod
 
     scoped_database_helper h;
     const auto& ctx = h.context();
-    const auto system = ores::database::service::tenant_context::with_system_tenant(ctx);
+    const auto system = system_context(ctx);
     const auto keys = keys_with({1}, 1);
     const auto asked = unique_subject();
     const auto other = unique_subject();

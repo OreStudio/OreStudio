@@ -1,0 +1,64 @@
+:PROPERTIES:
+:ID: 82A5DBCB-CA31-4224-BE4A-28F65725FED5
+:END:
+#+title: The store holds no swap rate history
+#+description: A fresh installation refuses every currency in the derived interest rate source: the swap rate quotes arrive as ticks, and no store writes them as the observations the derivation reads.
+#+type: capture
+#+level: cross
+#+filetags: :marketdata:volatility:interest_rates:derivation:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+A fresh installation holds no history of swap rates, so the derived interest rate
+source refuses every currency it carries. The quotes themselves exist: the simulated
+and vendor sources publish them, with the term coordinate the derivation reads, from
+the first minutes of a provisioning run. They exist as **ticks**, and the derivation
+reads **observations**. Nothing on a fresh installation writes a swap rate
+observation, because an observation is written by three paths only — the ORE corpus
+import, the publish of a derived set, and the two derived source adapters — and no
+populate file seeds a history.
+
+* Why
+
+The whole interest rate volatility chain is blocked behind this one gap, and the gap
+is invisible: every component reports success. Measured on the database provisioned on
+29 November at 22:03, on the branch at =964081ff0d=:
+
+| Store | Swap rate quotes |
+|---|---|
+| =ores_marketdata_ticks_tbl= | 50,010 ticks over 525 coordinates, live |
+| =ores_marketdata_market_observations_tbl= | 0 points over 478 series |
+
+The derived source says it in one line: "The derived interest rate source
+'derived-ir-vol': kept nothing ... leaving out 20 (the first: AUD: the swap rate series
+of AUD hold no point that names a term)".
+
+With a ten-year USD history written into the system party's spot-starting swap series,
+the same source kept 180 quotes, the seeded =USD-SWAPTION= blueprint calibrated 36
+cells with a largest cell error of 8.67362e-19 and no broken condition, and the surface
+published and read back. So the chain works and only its input is missing.
+
+A commentary alone cannot serve the derivation: a window needs 252 returns a year, and
+a fresh installation has one day at most. The seed that states the interest rate
+blueprint assumes a history — "the grid is what the seeded history can support" — and
+no populate file states one.
+
+The decision the fix owes: does a fresh installation **seed** a history, the way it
+seeds the blueprint and the parties, or does the platform **accumulate** one by
+persisting the quotes its feeds already carry? The two answers serve different
+purposes, and the demonstration needs the first.
+
+* References
+
+- [[id:BC5069D0-90D0-4241-A3CC-EE6E038AA879][Publish a party's interest rate surfaces at provisioning]] — the task that found it, with the measurements and the by-hand proof.
+- [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] — the story that carries the work.
+- [[file:doc/agile/product_backlog/inbox/derive_volatility_from_a_history/evidence/ir_swap_history.py][=ir_swap_history.py=]] — the generator that produced the history used for the proof.
+
+* See also
+
+- [[id:446F28DF-155A-47EC-8D66-FDB90A8FBFA7][Bootstrapping a curve: from quotes to a published set]] — "a missing observation is a refusal, not a zero".
+- [[id:4DB1ED0C-4BEA-4164-9129-5731AE559AE9][Delivery and entitlement of live ticks]] — why the quote belongs to the installation and not to a party.

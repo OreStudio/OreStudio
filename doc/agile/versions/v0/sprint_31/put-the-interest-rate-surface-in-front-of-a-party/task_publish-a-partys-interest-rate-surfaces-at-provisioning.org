@@ -32,9 +32,9 @@ and never reaches a party.
 |--------------+-------|
 | State        | STARTED |
 | Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
-| Now          | The prerequisite is found and the seed is the first step. |
+| Now          | The chain is proved by hand, from a seeded history to a published surface. |
 | Waiting on   | Nothing. |
-| Next         | State the interest rate derived source in the catalogue, then wire the step. |
+| Next         | Write the swap rate history the store is missing, then wire the step. |
 | Last touched | 2026-11-29 |
 
 * Acceptance
@@ -82,8 +82,8 @@ weighing — is **wrong**: it would multiply one installation's quotes by the nu
 of parties and contradict both pages. The single instance the service constructs is
 correct.
 
-**The real blocker is upstream of all of this.** The interest rate source states its
-own reason in its log, on that same provisioning:
+**The real blocker is upstream of all of this, and it is not a feed that never ran.**
+The interest rate source states its own reason in its log, on that same provisioning:
 
 ```
 The derived interest rate source 'derived-ir-vol': kept nothing in 20.2s, over 0
@@ -91,29 +91,78 @@ day(s) already held, leaving out 20 (the first: AUD: the swap rate series of AUD
 hold no point that names a term); read 74 series, 0 point(s) in 20.2s
 ```
 
-It reads 74 swap rate series over 20 currencies and every one of them is empty. The
-swap rates are vendor market data, and no simulated feed delivers them during the
-provisioning run, so the derivation has nothing to measure. The architecture states
-the same of a curve's inputs: "In the target state a pillar names the market series
-its quote comes from... At an as-of, the compute reads the observation of each named
-series at that instant", and "a missing observation is a refusal, not a zero"
-([[id:446F28DF-155A-47EC-8D66-FDB90A8FBFA7][Bootstrapping a curve: from quotes to a published set]]).
-What the store holds is the curve's **output** — 35 discount points on every one of
-the system tenant's curve series — and the fixings the bootstrap read, which are not
-the observed quote series the target state names.
+This section first read that line as "no simulated feed delivers the swap rates". The
+feeds do deliver them. Measured on the same database at 23:29, one hour after the
+run above:
 
-That is the missing
-"start the feeds" step of the story this task belongs to
-([[id:AC005F38-9E58-42B8-AC14-B1ABD784B5B4][Calibrate and publish the surfaces on a schedule]]),
-and it is a precondition: a calibration step written now would read an empty series
-and withhold the surface.
+| What | Value |
+|---|---|
+| Swap quote coordinates live on the wire | 525, over 122 streams |
+| Ticks on those coordinates | 50,010, from 22:09 to 23:29 |
+| A live swap quote | =oresmd://ir/CHF?type=quote&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=6M&term=5Y= |
+
+So the vendor and the simulated sources publish the swap rates, with the term the
+derivation reads, and they publish them from the first minutes of the provisioning
+run. What they never do is **store** them where the derivation looks.
+
+The two stores are different stores. The ingest writes a row of
+=ores_marketdata_ticks_tbl= for each accepted tick, and nothing else
+(=feed_ingest_loop::write_rows=). An observation is written by three paths only: the
+ORE corpus import, the publish of a derived set, and the two derived source adapters.
+The swap quotes arrive as ticks, and the derivation reads observations
+(=observation_reader::window=, over =observation_read_repository=). Measured on the
+same store: 478 =ir_swap= series, **0** observations.
+
+The architecture asks for exactly the history the derivation reads. "In the target
+state a pillar names the market series its quote comes from... At an as-of, the
+compute reads the observation of each named series at that instant", and "a missing
+observation is a refusal, not a zero"
+([[id:446F28DF-155A-47EC-8D66-FDB90A8FBFA7][Bootstrapping a curve: from quotes to a published set]]).
+A commentary survives one day and a window needs 252 returns, which is why the seed
+that states the interest rate blueprint says the grid "is what the seeded history can
+support": it assumes a history the store seeds, and **no populate file writes one**.
+
+**The chain runs end to end once the history exists.** Proved on the same database, by
+hand, one step at a time:
+
+1. Ten years of daily USD swap rates were written into the system party's
+   spot-starting series (=oresmd://ir/USD?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=1D=,
+   10,440 observations over the terms 2Y, 5Y, 10Y and 30Y).
+2. The derived source then kept **180 quotes** and left out 39 cells: "read 82 series,
+   10440 point(s)". The 180 are the USD ladder, one per expiry, term and strike level,
+   stored under the system party with =IR_VOL_DERIVATION= and its version.
+3. The seeded =USD-SWAPTION= blueprint calibrated from them: "Calibrated USD-SWAPTION
+   at 180 point(s) of which 36 cell(s) were quoted; the largest cell error is
+   8.67362e-19 and 0 condition(s) are broken". The 36 cells are nine expiries over four
+   terms, with the five strike levels of the derived ladder.
+4. The surface published through the one lifecycle and read back, point for point.
+
+So the surface kind is not the gate either: =derived_kind::ir_vol_surface=, the
+calibration service and the publication already exist, and they work. What is missing
+is the two steps that provisioning does not take: **store a swap rate history** and
+**run the calibration for each party**.
+
+**What provisioning still does not do.** Both halves are unwired, and each is a unit
+of work:
+
+- No populate file writes a swap rate history, so a fresh installation refuses every
+  currency and the derivation keeps nothing. This is the defect the notes below stop
+  at, and it is the first step of this task.
+- =publish_party_surfaces= raises =derived_kind::fx_vol_surface= alone, so even a
+  history in place would publish no interest rate surface for a party. That is the
+  second step.
+
+The "start the feeds" work of
+[[id:AC005F38-9E58-42B8-AC14-B1ABD784B5B4][Calibrate and publish the surfaces on a schedule]]
+is therefore **not** a precondition here: the feeds already start, and their quotes
+already flow.
 
 * Plan
 
 #+begin_quote
-The plan below is what this task began with. The section above supersedes it: the
+The plan below is what this task began with, and the sections above supersede it: the
 catalogue row, the route, the profile subscriptions and the instrument inventory are
-reverted, and the vendor feeds' start comes first.
+reverted, and the history the derivation reads comes before the step.
 #+end_quote
 
 The prerequisite is the part that is easy to miss. The derived catalogue states
@@ -150,15 +199,28 @@ calibration and the lifecycle and not the planning code.
 
 * Measurements
 
+The rows this task added on 29 November were measured on the branch at =964081ff0d=,
+against the database provisioned at 22:03 that day. Its schema digest is
+=bc43303c0ede3af7=, which is not this checkout's, because the fleet was built before
+the branch's last merge from main; the numbers describe the store's behaviour and not
+the tree's, and a fresh database is recreated before any code of this task lands.
+
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| The catalogue's derived feeds | 1, =derived-fx-vol= | =select name from ores_marketdata_feeds_tbl where publisher_code='orestudio'= | =1e92a9474e= |
+| The catalogue's derived feeds, before any change | 1, =derived-fx-vol= | =select name from ores_marketdata_feeds_tbl where publisher_code='orestudio'= | =1e92a9474e= |
+| Swap rate quotes live on the wire | 525 coordinates over 122 streams | =select count(*) from ores_marketdata_tick_coords_tbl where oresmd_uri like '%instrument=ir_swap%'= | =964081ff0d= |
+| Ticks on those coordinates | 50,010, from 22:09 to 23:29 | =select count(*), min(ts), max(ts) from ores_marketdata_ticks_tbl t join ores_marketdata_tick_coords_tbl c on c.stream_id = t.stream_id and c.coord = t.coord where c.oresmd_uri like '%instrument=ir_swap%'= | =964081ff0d= |
+| =ir_swap= observations | 0, over 478 series | =select count(*) from ores_marketdata_market_series_tbl s join ores_marketdata_market_observations_tbl o on o.series_id = s.id where s.oresmd_uri like '%instrument=ir_swap%'= | =964081ff0d= |
+| The derived source, with a seeded USD history | kept 180 quote(s), leaving out 39: "read 82 series, 10440 point(s)" | the synthetic service log | =964081ff0d= |
+| The =USD-SWAPTION= calibration | 36 cells, largest cell error 8.67362e-19, 0 conditions broken | =ir_vol_surface_operation calibrate-ir-vol-surface b2540879-be66-4c54-abb4-431132ced848 2026-11-27T17:00:00Z= | =964081ff0d= |
+| Published interest rate surfaces | 1, read back point for point | =ir_vol_surface_operation get-published-ir-vol-surface ... --expiry 5Y --term 10Y= | =964081ff0d= |
+| Interest rate surfaces published at provisioning | still 0 | =select count(*) from ores_marketdata_ir_vol_surface_publishes_tbl= before the publish above | =964081ff0d= |
 | A provisioned party's volatility points | 20,425 | =select count(*) from ores_marketdata_market_observations_tbl where oresmd_uri like '%expiry=%' and oresmd_uri like '%strike%'= | =1e92a9474e= |
 | The same party's interest rate volatility quotes | 0 | the same select with =oresmd_uri like '%rate_nvol%'= | =1e92a9474e= |
 | Interest rate surface publishes at provisioning | 0 | =select count(*) from ores_marketdata_ir_vol_surface_publishes_tbl= | =1e92a9474e= |
-| The derived catalogue, after the feed row | 2 feeds of the orestudio publisher: =derived-fx-vol= and =derived-ir-vol= | =select name from ores_marketdata_feeds_tbl where publisher_code='orestudio'= | the branch of this task |
-| The adapter, after the feed row | =Announced 'derived-ir-vol': 2275 served, 0 unknown=, and =accepted 2275 and rejected 0 of 2275 id(s)= | the synthetic and marketdata logs | the branch of this task |
-| The quotes the party then holds | still 0 | the =rate_nvol= count again | the branch of this task |
+| The derived catalogue, after the reverted feed row | 2 feeds of the orestudio publisher: =derived-fx-vol= and =derived-ir-vol= | =select name from ores_marketdata_feeds_tbl where publisher_code='orestudio'= | the branch of this task, since reverted |
+| The adapter, after the reverted feed row | =Announced 'derived-ir-vol': 2275 served, 0 unknown=, and =accepted 2275 and rejected 0 of 2275 id(s)= | the synthetic and marketdata logs | the branch of this task, since reverted |
+| The quotes the party then holds | still 0 | the =rate_nvol= count again | the branch of this task, since reverted |
 | The derived source's instruments | 2,275, all three-field FX ids, and 0 four-field interest rate ids | =select count(*) from ores_marketdata_market_data_vendor_instruments_tbl where provider_code='orestudio' and external_id like '%/%/%/%'= | the branch of this task |
 
 * Notes
@@ -182,28 +244,28 @@ code (=derived_ir_strike_distance=). The seed must not carry a second copy of th
 mapping, so either the blueprint states the distance beside the label, or the
 instrument rows are written by the service that already knows the mapping.
 
-**Where this stopped.** The catalogue row is enough to make the derived source
-exist: the synthetic service now starts an adapter for it and announces 2,275
-quotes, and the marketdata service accepts every id. The quotes still do not reach
-an observation, so the handoff from that adapter to the ingest is the next thing to
-trace, and the notes below are the suspicions to check in order.
+**Where this stopped, and why the diagnosis there was wrong.** The note above read the
+empty quotes as a fault in the handoff from the adapter to the ingest, and it named
+three suspicions: the default feed, the adapter's subject, and the age limit. None of
+them is the cause. The handoff works. The adapter publishes, the ingest accepts, and
+the quotes land in =ores_marketdata_ticks_tbl= in their thousands. The cause is that a
+tick is not an observation, and the derivation reads observations.
 
-- The feed row states =is_default = false=, and =derived-fx-vol= states =true=. The
-  ingest resolves a source to a feed, and a publisher's default feed is the one a
-  source that names none lands on. If the input resolves the adapter by publisher
-  rather than by name, the interest rate ticks are being matched to the FX feed.
-- The adapter is one per feed of the =derived-local= session, and it is the FX
-  adapter class serving both, so its announce names the feed it serves. The ingest
-  reads the source from the adapter's subject, which is the adapter id.
-- Nothing in the marketdata log names the source as unknown, unnamed or stale, and
-  the run's counters read =stale=, which means the ticks are being dropped for age
-  rather than for naming. The age limit a source carries comes from the feed's
-  service column, which this row states as =end_of_day= exactly as the FX one does.
-  That is the contradiction to resolve first.
+**How the history was put in place, by hand.** Repeating the proof takes four commands.
+The first two write the history, with the series' own tenant and party, because the
+evidence script names the platform's system party and the store may state another:
 
-The synthetic feed exists and is registered; what is missing is the catalogue row
-and the route, which is the shape the FX kind already has. That is why this task
-starts in a seed and ends in the step rather than the other way round.
+```
+python3 doc/agile/product_backlog/inbox/derive_volatility_from_a_history/evidence/ir_swap_history.py --sql
+compass sql -u postgres -- -f tmp/ir_swap_history.sql
+compass services restart ores.synthetic.service
+compass shell -u super_admin -p "$ORES_SHELL_LOGIN_PASSWORD" -f tmp/ir_surface_calibrate.ores
+```
+
+The generated SQL inserts 500 rows a statement, so each statement needs the series in
+scope: one temporary table holds it, and each block reads the tenant, the party and the
+series from it. The restart is what makes the derivation read the history, because it
+loads the series of the store once and then waits an hour.
 
 * Test Scenarios
 

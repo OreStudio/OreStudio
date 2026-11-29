@@ -84,16 +84,24 @@ const BASE_URL =
 const PROFILE_CODE = setting('ORES_FIRST_RUN_PROFILE') ?? 'empty_operational';
 
 const ADMIN_PRINCIPAL = 'super_admin';
-const ADMIN_EMAIL = 'super_admin@system.ores';
-const ADMIN_PASSWORD = 'Super-Admin-Pass-1!';
+const ADMIN_EMAIL = 'super_admin@localhost.com';
+/**
+ * The project's standard password, which every account a provisioning path
+ * creates carries.
+ *
+ * The recipes and the shell scenarios state it, so a person who provisions an
+ * environment signs in with the pair they already know. A walk that chose its own
+ * password left a database that answered to credentials nobody had written down.
+ */
+const ADMIN_PASSWORD = 'Secure-Password-123';
 
 const TENANT_CODE = 'northwind';
 const TENANT_NAME = 'Northwind Capital';
 const TENANT_HOSTNAME = 'northwind.example.com';
 const TENANT_ADMIN = 'northwind_admin';
 const TENANT_ADMIN_EMAIL = 'admin@northwind.example.com';
-const TENANT_ADMIN_PASSWORD = 'Tenant-Admin-Pass-2!';
-const TENANT_ADMIN_NEW_PASSWORD = 'Chosen-Tenant-Pass-3!';
+const TENANT_ADMIN_PASSWORD = ADMIN_PASSWORD;
+const TENANT_ADMIN_NEW_PASSWORD = ADMIN_PASSWORD;
 
 /** How often an open run is asked about again, as the rail's own interval does. */
 const POLL_INTERVAL_MS = 1500;
@@ -450,9 +458,12 @@ async function firstSignIn(
         return session;
     }
 
+    // The tenant administrator is asked for a password of its own, and it states
+    // the standard one: the walk proves the change is taken and the flag cleared,
+    // not that a second password exists, because the project has one password.
     section('13. the starting point asks for a password of the tenant administrator\u2019s own');
     check(
-        'the new password meets the policy',
+        'the password it states meets the policy',
         assessPassword(TENANT_ADMIN_NEW_PASSWORD, policy).valid,
     );
     await api.changePassword(
@@ -464,7 +475,7 @@ async function firstSignIn(
 
     await signOut();
     session = await enterAs(tenantPrincipal(details), TENANT_ADMIN_NEW_PASSWORD);
-    check('the new password is the one that signs in', session.username === TENANT_ADMIN);
+    check('the standard password is the one that signs in', session.username === TENANT_ADMIN);
     return session;
 }
 

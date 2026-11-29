@@ -33,11 +33,11 @@ told apart from a defect. It changes no behaviour of its own.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:8C516DC6-F0BC-43F6-8DF4-4CE64DFCB9BF][Value only the trades the market can answer]] |
-| Now          | The investigation, the journey and the prototype are signed off; the screens are the next task. |
+| Now          | Nothing: the investigation, the journey and the prototype are signed off. |
 | Waiting on   | Nothing.                               |
-| Next         | Build the screen on the readiness read that this record's decisions ask for. |
+| Next         | Build the screen on the readiness read the next task carries. |
 | Last touched | 2026-11-29                               |
 
 * Acceptance

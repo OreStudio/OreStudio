@@ -26,11 +26,11 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:8D2AD473-21AE-4999-A6D0-BBF31BEE4E6F][Housekeeping: bound every store the system keeps]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-11-29                               |
 
 * Acceptance
@@ -39,9 +39,15 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+- The rule refuses a composite key that leaves the tenant out, because a natural
+  key two tenants could share is how a row becomes another tenant's. The sampler
+  already writes an =id=, so the tenant joins the key rather than replacing it:
+  =(tenant_id, id, sampled_at)=.
+- The third table of the same shape is re-keyed in the same change, because the
+  next run of the rule would file it.
+- The live database is re-keyed with three =alter table= statements, so the
+  schema the environment runs is the one the files state, and no recreate is
+  needed to prove it.
 
 * Measurements
 
@@ -55,7 +61,9 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| TENANT_002 findings | 0 | =compass-ng check= | =eb0b494e79= |
+| The scheduler suites | 3 of 3 passed | =compass test run -- -R '^ores\.scheduler\.'= | =eb0b494e79= |
+| The live keys | 3 tables keyed =(tenant_id, id, sampled_at)= | =select conname, pg_get_constraintdef(oid) ... contype='p'= | =eb0b494e79= |
 
 * Notes
 
@@ -83,3 +91,11 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The three sample tables name their tenant in the key, so a row can no longer be
+addressed without saying whose it is, and the schema gate stops refusing them.
+The live database is re-keyed to match, so the sampler writes under the key the
+files state, and the scheduler's own suites pass.
+
+*What is open.* Nothing in this task. The tables are still bounded by nothing,
+which is the story's own work and not this break.

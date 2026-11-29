@@ -103,8 +103,8 @@ task and name that file in the Command column.
 | =inline_batch_ticks= | 64 rows | =feed_ingest_loop.hpp= | =cef71f6927= |
 | Both cases after the first cut of the fix, twice together | all passed, 1425 and 1504 assertions, load 55 and 56 | =./ores.marketdata.service.tests "a_small_batch_...,a_failed_copy_..."= | =48929046ea= |
 | The =[feed_ingest_loop]= tag after the first cut | all passed, 1694 assertions in 17 cases, load 69 | =./ores.marketdata.service.tests "[feed_ingest_loop]"= | =48929046ea= |
-| Both cases after the queue wait, three times together | all passed, 1468, 1748 and 1469 assertions, load 46 to 56 | =./ores.marketdata.service.tests "a_small_batch_...,a_failed_copy_..."= | =4bb0058cbb= |
-| The =[feed_ingest_loop]= tag after the queue wait | all passed, 1706 assertions in 17 cases, load 51 to 56 | =./ores.marketdata.service.tests "[feed_ingest_loop]"= | =4bb0058cbb= |
+| Both cases after the queue wait, three times together | all passed, 1468, 1748 and 1469 assertions, load 46 to 56 | =./ores.marketdata.service.tests "a_small_batch_...,a_failed_copy_..."= | =be5e2c16c7= |
+| The =[feed_ingest_loop]= tag after the queue wait | all passed, 1706 assertions in 17 cases, load 51 to 56 | =./ores.marketdata.service.tests "[feed_ingest_loop]"= | =be5e2c16c7= |
 
 * Notes
 

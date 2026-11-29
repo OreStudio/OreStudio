@@ -28,10 +28,10 @@ A test proves that a live source of an item the run computes takes precedence, s
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:6CABD506-B7F5-4717-9D89-627E90A84D57][Every market data item has one owner]] |
-| Now          | Not yet started.                       |
+| Now          | The test is written and passing.       |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-28                               |
+| Next         | Run the gates and raise the pull request. |
+| Last touched | 2026-11-29                               |
 
 * Acceptance
 
@@ -40,9 +40,28 @@ A test proves that a live source of an item the run computes takes precedence, s
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+One test in the service's fixing ingest suite, because the ingest is where the
+two writings of one item meet.
+
+- The test states the item's derivation first, through a series another party
+  already reads under the same publisher. The series it creates for the test
+  party is therefore the run's computed one, =IR_TERM_FIXING=.
+- The simulator writes the fixing of the date with its own source name. Then the
+  party's route names the administrator's live source and the service writes the
+  same date again.
+- The test reads the series back and states that there is one series, one current
+  value, and that the value is the live one, with its source named.
+
+The rule the test relies on is the one the schema states: a series is one item of
+one publisher held by one party, so two publishers keep two series, and a party
+that switches the source of a publisher keeps one series and one history; the
+source that stated a value is never part of the key. The test names that rule in
+its comment and fails if the value the read returns is the computed one, or if the
+item forks into a second series when the source changes.
+
+Out of scope, and captured instead: the series keeps the derivation kind it was
+created with after a live source takes over, so a reader of provenance would still
+be told the value is computed.
 
 * Measurements
 

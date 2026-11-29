@@ -18,6 +18,7 @@
  *
  */
 #include "ores.database/service/tenant_context.hpp"
+#include "ores.marketdata.api/generators/market_series_generator.hpp"
 #include "ores.marketdata.core/repository/market_fixing_repository.hpp"
 #include "ores.marketdata.core/repository/market_series_repository.hpp"
 #include "ores.marketdata.service/app/fixing_ingest.hpp"
@@ -181,4 +182,87 @@ TEST_CASE("a_date_corrected_and_reverted_in_one_batch_keeps_the_value_sent_last"
             h.context(), series.front().id);
     REQUIRE(rows.size() == 1);
     CHECK(rows.front().value == "1.0842");
+}
+
+TEST_CASE("a_live_source_replaces_the_runs_computed_fixing_on_the_one_series",
+          "[app][fixing_ingest]") {
+    // The rule: a series is one item of one publisher held by one party, and the source that
+    // produced a value is never part of its key. So the run's computed fixing and the
+    // administrator's own live one land in one series and one history, and a read returns the
+    // live value. Replacing the simulator with a live feed is the party's route and nothing
+    // else: no code names either source.
+    ores::testing::scoped_database_helper h;
+    auto gen = ores::testing::make_generation_context(h);
+
+    const auto write_party = [&] {
+        auto party = ores::refdata::generators::generate_synthetic_party(gen);
+        const auto existing =
+            ores::refdata::repository::party_repository{}.read_latest(h.context());
+        if (!existing.empty())
+            party.parent_party_id = existing.front().id;
+        ores::refdata::repository::party_repository{}.write(h.context(), party);
+        return party.id;
+    };
+    const auto party = write_party();
+    const auto uri = run_index_uri();
+    const auto fixing_of = [&](const std::string& value, const std::string& source) {
+        return fixing{.index_uri = uri, .date = first_day, .value = value, .source = source};
+    };
+
+    // The item is one the run computes: a series another party already reads under the
+    // publisher names the derivation that states the term rate from the overnight curve.
+    {
+        auto stated = ores::marketdata::generators::generate_synthetic_market_series(gen);
+        stated.party_id = write_party();
+        stated.provider_code = "cme";
+        stated.oresmd_uri = uri;
+        stated.series_subclass = "index_fixing";
+        stated.derivation_kind = "IR_TERM_FIXING";
+        stated.derivation_config_id = boost::uuids::random_generator{}();
+        stated.derivation_config_version = 1;
+        ores::marketdata::repository::market_series_repository{}.write(h.context(), stated);
+    }
+
+    const auto series_of_item = [&] {
+        return ores::marketdata::repository::market_series_repository{}.read_latest_by_key(
+            h.context(), uri, "cme", boost::uuids::to_string(party));
+    };
+    const auto fixings_of = [&](const boost::uuids::uuid& series_id) {
+        return ores::marketdata::repository::market_fixing_repository{}.read_latest_for_series(
+            h.context(), series_id);
+    };
+
+    consumer simulated;
+    simulated.tenant_id = h.tenant_id();
+    simulated.party_id = party;
+    simulated.provider_code = "cme";
+    simulated.source_name = "cme-simulated";
+
+    fixing_store simulator(h.context());
+    REQUIRE(simulator.store({&simulated, 1}, std::vector{fixing_of("5.30", "cme-simulated")}) == 1);
+
+    const auto computed = series_of_item();
+    REQUIRE(computed.size() == 1);
+    const auto series_id = computed.front().id;
+    CHECK(computed.front().derivation_kind == "IR_TERM_FIXING");
+    const auto computed_rows = fixings_of(series_id);
+    REQUIRE(computed_rows.size() == 1);
+    CHECK(computed_rows.front().value == "5.30");
+    CHECK(computed_rows.front().source == "cme-simulated");
+
+    // The administrator now states the item itself. The party's route names the live feed; the
+    // publisher and the party are what the series is keyed by, so it is the same series.
+    consumer live = simulated;
+    live.source_name = "cme-live";
+
+    fixing_store after_the_switch(h.context());
+    REQUIRE(after_the_switch.store({&live, 1}, std::vector{fixing_of("5.31", "cme-live")}) == 1);
+
+    // The item did not fork with the source: one series still, and the value a read returns is
+    // the live one. The computed value is retired to the series' history, not overwritten.
+    CHECK(series_of_item().size() == 1);
+    const auto live_rows = fixings_of(series_id);
+    REQUIRE(live_rows.size() == 1);
+    CHECK(live_rows.front().value == "5.31");
+    CHECK(live_rows.front().source == "cme-live");
 }

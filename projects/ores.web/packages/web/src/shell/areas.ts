@@ -72,6 +72,7 @@ export const MENU: readonly MenuItem[] = [
             'marketdata::subscriptions:read',
             'marketdata::providers:read',
             'marketdata::series_identity_shapes:read',
+            'marketdata::publications:read',
         ],
     },
     {

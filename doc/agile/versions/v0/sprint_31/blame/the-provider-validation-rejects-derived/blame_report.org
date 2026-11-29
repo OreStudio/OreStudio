@@ -1,0 +1,73 @@
+:PROPERTIES:
+:ID: A7F103DD-CE5E-4F6D-B9EF-FB71D19DCFA3
+:END:
+#+title: Blame: the provider validation rejects the provider the fixing series tests write
+#+description: Blame: ores_marketdata_validate_provider_fn refuses derived, which the fixing series suite writes, so ores.marketdata.service.tests fails on any tree.
+#+type: blame_report
+#+level: s1
+#+filetags: :blame:agile:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+todo: STARTED BLOCKED | DONE ABANDONED
+
+This page is a [[id:8B29A8D8-E004-4E87-B81D-ABEAF68F2B98][blame report]]: a break on trunk, attributed to the environment that
+caused it. The environment that found it fills the table and the evidence; the
+environment named in =Environment= fills =* Response= and closes the page.
+
+* Status
+
+| Field        | Value |
+|--------------+-------|
+| State        | STARTED |
+| Owner        | `eager_maxwell` |
+| Found by     | `brave_hopper` |
+| Commit       | deaa5d7920, the provider validation |
+| First red    | `ores.marketdata.service.tests` in the gate of 2026-11-29 17:30 |
+| Last touched | 2026-11-29 |
+
+* Owner
+
+The commit, the pull request, the story and the task the break belongs to are on
+the table above and in the sections below.
+
+* What happened
+
+=deaa5d7920= gave =ores_marketdata_providers_tbl= a validation function,
+=ores_marketdata_validate_provider_fn=, and the series insert calls it on the
+provider a row names. The fixing series suite writes series with
+=provider_code = 'derived'=, and =derived= is not a provider: the seeds state it
+as the *supplier* of the =derived-local= session and of the derived catalogue,
+and no provider row carries that code. The insert is refused, so the suite fails
+before it asserts anything.
+
+The suite is main's own and no branch touched it, so the break reaches every tree
+that rebases onto the provider validation.
+
+* Evidence
+
+```
+ores.marketdata.service.tests: app_fixing_series_summaries_tests.cpp:155:
+failed: unexpected exception with message: 'Repository error: ores_q_7: ERROR:
+  Invalid provider: derived. Must be one of: bloomberg, lseg, ice, tradeweb,
+  ore, composite, demo, ecb, imf, boc, tcmb, nyfed, boe, boj, norgesbank,
+  riksbank, rba, bcb, banxico, bcch, cnb, mas, orestudio, wmr, iba, emmi,
+  hkab, gpw, banrep, snb, danmarks-nationalbank, mnb, bok, nbp, rbnz, sarb,
+  boi, nifc, fbil, tba, bist, cme
+CONTEXT: PL/pgSQL function ores_marketdata_validate_provider_fn(uuid,text) line 25
+PL/pgSQL function ores_marketdata_market_series_insert_fn() line 12
+```
+
+* Proposed fixes
+
+- Seed =derived= as a provider, which is what the platform means by it: the
+  derived catalogue already sells it as a supplier, and the series a derived
+  source writes name it.
+- Or have the suite write a provider the catalogue holds, such as =ore=, and
+  keep =derived= a supplier only.
+
+* Response
+
+* See also
+
+- [[id:1A9E9944-B302-477A-A6E6-501223A6747C][Blame a break on main]] — the runbook that filed this.
+- [[id:4A37D224-EB5F-41FD-8483-826B4D01A297][compass-code-investigate-trunk-break]] — the report shape.

@@ -8,7 +8,7 @@
 #+filetags: :keep_main_green:sprint_30:v0:
 #+owner: marco
 #+branch: hotfix/answer-the-surface-blames
-#+pr:
+#+pr: 5317
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
@@ -125,7 +125,7 @@ fixed it. Neither is this task's subject, and both are worth a memory.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5317][#5317]] | [marketdata] Answer the three surface blames |
 
 * Review
 

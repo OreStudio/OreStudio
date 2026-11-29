@@ -69,8 +69,7 @@ ores::utility::decimal::decimal dec(std::string_view text) {
 
 const statement<std::tuple<>> drop_probe{"pq_drop_probe", "drop table if exists pq_probe"};
 const statement<std::tuple<>> create_probe{
-    "pq_create_probe",
-    "create temp table pq_probe (tenant uuid not null, label text not null)"};
+    "pq_create_probe", "create temp table pq_probe (tenant uuid not null, label text not null)"};
 const statement<std::tuple<>> protect_probe{
     "pq_protect_probe", "alter table pq_probe enable row level security, force row level security"};
 const statement<std::tuple<>> probe_policy{

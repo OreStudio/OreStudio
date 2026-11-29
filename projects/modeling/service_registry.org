@@ -551,6 +551,9 @@
 :display_name: HTTP Server
 :summary:     Serves the REST API, projecting the services' operations onto HTTP routes.
 :account_var: http_user
+:email:       http_user@system.ores
+:vault_consumer: http_gateway
+:placed_secrets: identity_providers
 :replicas:    1
 :enabled:     true
 :depends_on:  ores.iam.service

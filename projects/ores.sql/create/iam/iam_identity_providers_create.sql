@@ -30,10 +30,10 @@
  * from, the client ORE registered with it, the scopes to ask for, and the address
  * domains the tenant will accept from it.
  *
- * The client's secret is not a column. The row names an environment variable or a
- * configuration key, and the deployment sets the value, so no secret that can be
- * read back enters the database or its backups. A provider that takes no secret,
- * such as a test provider or a public client, leaves the name empty.
+ * The client's secret is not a column. The row names a secret in the vault, and
+ * the vault holds the value, so no secret that can be read back enters the
+ * database or its backups, and none crosses a wire. A provider that takes no
+ * secret, such as a test provider or a public client, leaves the name empty.
  *
  * Two invariants decide the shape. A tenant enables a provider once, by its
  * code, which is the natural key: the code names the rows the door reads and the

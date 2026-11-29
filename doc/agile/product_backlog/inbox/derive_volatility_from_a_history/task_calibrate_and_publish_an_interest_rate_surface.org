@@ -234,11 +234,11 @@ task and name that file in the Command column.
 | The refdata api suite | 7,163 cases, 26,134 assertions, 31 of them the blueprint's | =./build/output/linux-clang-release-ninja/publish/bin/ores.refdata.api.tests= | =98878cdbbf= |
 | The blueprint's own cases | 31 cases, 112 assertions | =.../ores.refdata.api.tests "*ir_vol_surface*"= | =98878cdbbf= |
 | The seeds, run twice in one transaction | two series, one blueprint, nothing written twice | =compass sql -u ddl -- -c "begin" -f <create> -f <series seed> -f <blueprint seed> -f <series seed> -f <blueprint seed> ... -c "rollback"= | =98878cdbbf= |
-| The local gate | 14/14 | =compass check --exclude-heavy= | =98878cdbbf= |
+| The local gate | 14/14 | =compass check --exclude-heavy= | =98878cdbbf= (part one) and =4ce21665d1= (the review round) |
 | The calibration's own cases | 71 assertions in 10 test cases | =.../ores.marketdata.service.tests "[ir_vol_fit]"= | =6ed6f874e3= |
 | The grid and kind cases | 57 assertions in 7 test cases | =.../ores.marketdata.service.tests "[ir_vol_grid],[derived_kind]"= | =a80879584e= |
-| The lifecycle, on a recreated database | 3 calibrations, 3 publishes, 2 supersessions, 2 reads at an as-of | =compass shell --no-login -l evidence/ir_vol_surface_lifecycle.ores= | =a80879584e= |
-| The calibration history | versions 1 and 2 of one record at one as-of, both readable | =compass sql -- -c "select as_of, version from ores_marketdata_ir_vol_surface_calibrations_tbl where id = 'f07d19f8-...'"= | =a80879584e= |
+| The lifecycle, on a database recreated from this tree | two calibrations at one as-of (versions 1 and 2 of one record), the publish of version 2, a refused calibration at that published as-of, a calibration and publish at the next as-of that superseded it, and a read at each as-of | =compass shell --no-login -l doc/agile/product_backlog/inbox/derive_volatility_from_a_history/evidence/ir_vol_surface_lifecycle.ores= | =4ce21665d1= |
+| The calibration's history and the supersession | versions 1 and 2 at 2026-11-27, the 11-27 publish superseded by the 11-28 one, 360 points over two instants | =compass sql -- -c "select as_of, version from ores_marketdata_ir_vol_surface_calibrations_tbl ..."= | =4ce21665d1= |
 | The gate at the end of the arc | 14/14 | =compass check --exclude-heavy= | =HEAD= |
 
 * Notes

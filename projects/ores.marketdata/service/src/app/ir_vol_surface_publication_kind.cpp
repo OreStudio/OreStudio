@@ -79,7 +79,7 @@ std::optional<domain::ir_vol_surface_calibration> ir_vol_calibration_of(
     return rows.front();
 }
 
-int violation_count_of(const domain::ir_vol_surface_calibration& calibration) {
+int ir_violation_count_of(const domain::ir_vol_surface_calibration& calibration) {
     const auto violations =
         ores::utility::codec::json::read_expected<std::vector<msg::ir_vol_violation>>(
             calibration.violations);
@@ -388,7 +388,7 @@ public:
         record.calibration_version = calibration->version;
         record.max_cell_error = calibration->max_cell_error;
         record.cells_beyond_tolerance = calibration->cells_beyond_tolerance;
-        record.violation_count = violation_count_of(*calibration);
+        record.violation_count = ir_violation_count_of(*calibration);
         record.missing_cell_count = missing_count_of(*calibration);
         record.modified_by = ores::service::messaging::delegated_actor(tx);
         record.performed_by = tx.service_account();

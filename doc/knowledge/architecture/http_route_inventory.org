@@ -519,7 +519,7 @@ against the answer the BFF gives.
 
 * The inventory
 
-1550 routes: 348 answered by the BFF and 1202 by ores.http.
+1551 routes: 348 answered by the BFF and 1203 by ores.http.
 
 | Kind | Area | Method | Path | Server | Where | Note |
 |------+------+--------+------+--------+-------+------|

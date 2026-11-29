@@ -695,9 +695,13 @@ public:
                 return;
             }
             service::trade_export_service svc(*ctx_expected);
-            resp.trade_ids = svc.trade_ids_of_books(req->book_ids);
+            resp.books = svc.book_trade_ids_of_books(req->book_ids);
+            std::size_t trades = 0;
+            for (const auto& book : resp.books)
+                trades += book.trade_ids.size();
             resp.success = true;
-            resp.message = "The books hold " + std::to_string(resp.trade_ids.size()) + " trade(s).";
+            resp.message = "The books hold " + std::to_string(trades) + " trade(s) in " +
+                           std::to_string(resp.books.size()) + " book(s).";
         } catch (const std::exception& e) {
             ORES_LOG_SEV(trade_operations_handler_lg(), error)
                 << msg.subject << " failed: " << e.what();

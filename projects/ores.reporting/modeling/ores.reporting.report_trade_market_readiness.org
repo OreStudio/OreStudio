@@ -36,16 +36,6 @@ the rows there are two readings of one fact.
 :profile:       readonly-timeseries
 :END:
 
-* C++
-
-** Repository
-:PROPERTIES:
-:entity_singular_short: trade_readiness
-:entity_plural_short:   trade_readinesses
-:entity_singular_words: trade readiness
-:entity_plural_words:   trade readinesses
-:END:
-
 * Columns
 
 ** id
@@ -75,6 +65,24 @@ The party that owns the run.
 :END:
 
 The run this row states the readiness of.
+
+** book_id
+:PROPERTIES:
+:type:         text
+:cpp_type:     std::string
+:natural_key:  true
+:filterable:   true
+:END:
+
+The book the trade was booked in when the run decided about it. It is text for
+the same reason =trade_id= is: it is the identifier the trading side answered
+with, stored as it was answered rather than re-derived at read time. It is part
+of the row's natural key because a trade belongs to one book, so the key states
+the same fact the row does.
+
+The book is what a reader asks about a trade the run left out: a book states
+what it lost, which is what makes a half valued book visible rather than
+silently short.
 
 ** trade_id
 :PROPERTIES:
@@ -118,3 +126,178 @@ address detail, and a complete trade states zero.
 :END:
 
 A run is its party's own, so a tenant reads only its own rows and a party only the trades it priced.
+
+* Messages
+
+What a run lost, stated per book, so a reader sees which book was short and
+which trade made it short rather than one total for the whole run.
+
+** report_unvalued_address
+
+One address a trade the run left out names, and why the market did not answer
+it. The cause is the market data component's own word, recorded rather than
+decided here.
+
+*** oresmd_uri
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+    /** @brief The address the market did not answer. */
+#+end_src
+
+*** gap_cause
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+    /**
+     * @brief Why the market does not answer it: no series, no point at the
+     * as-of, or a series the run could not read.
+     */
+#+end_src
+
+** report_unvalued_trade
+
+One trade the run left out, with every address that stopped it.
+
+*** trade_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+    /** @brief The trade the run did not value. */
+#+end_src
+
+*** addresses
+:PROPERTIES:
+:cpp_type: std::vector<report_unvalued_address>
+:END:
+
+#+begin_src cpp :name comment
+    /**
+     * @brief The addresses that stopped it, in ascending address order.
+     *
+     * A trade is left out for every address it named and the market did not
+     * answer, so a reader sees the whole of the reason and not the first of it.
+     */
+#+end_src
+
+** report_book_trade_readiness
+
+One book of one run: how many of its trades the run booked, valued and left
+out, and which of them it left out.
+
+*** book_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+    /** @brief The book these counts are of. */
+#+end_src
+
+*** booked
+:PROPERTIES:
+:cpp_type: std::int64_t
+:default:  0
+:END:
+
+#+begin_src cpp :name comment
+    /** @brief How many trades the run's scope held in this book. */
+#+end_src
+
+*** valued
+:PROPERTIES:
+:cpp_type: std::int64_t
+:default:  0
+:END:
+
+#+begin_src cpp :name comment
+    /** @brief How many the market answered in full, which are the ones the run valued. */
+#+end_src
+
+*** not_valued
+:PROPERTIES:
+:cpp_type: std::int64_t
+:default:  0
+:END:
+
+#+begin_src cpp :name comment
+    /** @brief How many the run left out, which is @c booked less @c valued. */
+#+end_src
+
+*** unvalued
+:PROPERTIES:
+:cpp_type: std::vector<report_unvalued_trade>
+:END:
+
+#+begin_src cpp :name comment
+    /**
+     * @brief The trades the run left out of this book, in ascending trade order,
+     * and no entry when it left none out.
+     */
+#+end_src
+
+** get_report_book_readiness_request
+:PROPERTIES:
+:subject:  reporting.v1.ops.get_report_book_readiness
+:response: get_report_book_readiness_response
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Asks what one run lost, per book.
+ *
+ * The caller names the run and no party: the session scopes the answer through
+ * the row-level security on the rows, exactly as the run's own reads do.
+ */
+#+end_src
+
+*** report_instance_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+    /** @brief The run to state. */
+#+end_src
+
+** get_report_book_readiness_response
+
+*** result
+:PROPERTIES:
+:cpp_type: ores::utility::domain::result
+:END:
+
+*** books
+:PROPERTIES:
+:cpp_type: std::vector<report_book_trade_readiness>
+:END:
+
+#+begin_src cpp :name comment
+    /**
+     * @brief One entry per book the run's scope held, in ascending book order.
+     *
+     * A run whose scope held no trade has no entry, which is what a reader draws
+     * as nothing to value rather than as every book having valued nothing.
+     */
+#+end_src
+
+* C++
+
+** Flags
+:PROPERTIES:
+:subcomponent:    api
+:END:
+
+** Repository
+:PROPERTIES:
+:entity_singular_short: trade_readiness
+:entity_plural_short:   trade_readinesses
+:entity_singular_words: trade readiness
+:entity_plural_words:   trade readinesses
+:END:

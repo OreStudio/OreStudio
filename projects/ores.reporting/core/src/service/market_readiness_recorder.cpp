@@ -140,6 +140,7 @@ std::string market_readiness_recorder::record(const readiness_subject& run,
         for (const auto& one : readiness.trades)
             trades.push_back(run_of(domain::report_trade_market_readiness{
                 .id = new_id(),
+                .book_id = one.book_id,
                 .trade_id = one.trade_id,
                 .complete = one.complete,
                 .gap_count = static_cast<int>(one.gap_count)}));

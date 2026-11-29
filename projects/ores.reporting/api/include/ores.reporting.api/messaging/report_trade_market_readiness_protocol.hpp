@@ -53,6 +53,7 @@ struct report_trade_market_readiness_write {
     boost::uuids::uuid id;
     boost::uuids::uuid party_id;
     boost::uuids::uuid report_instance_id;
+    std::string book_id;
     std::string trade_id;
     bool complete{};
     int gap_count{};
@@ -88,9 +89,11 @@ struct report_trade_market_readiness_lookup {
 
 struct report_trade_market_readinesses_filter {
     std::optional<boost::uuids::uuid> report_instance_id;
+    std::optional<std::string> book_id;
     std::optional<std::string> trade_id;
     std::optional<std::vector<boost::uuids::uuid>> id_one_of;
     std::optional<std::vector<boost::uuids::uuid>> report_instance_id_one_of;
+    std::optional<std::vector<std::string>> book_id_one_of;
     std::optional<std::vector<std::string>> trade_id_one_of;
 
     friend bool operator==(const report_trade_market_readinesses_filter&,
@@ -365,6 +368,89 @@ struct get_report_trade_market_readiness_version_response {
                            const get_report_trade_market_readiness_version_response&) = default;
 };
 
+struct report_unvalued_address {
+    /** @brief The address the market did not answer. */
+    std::string oresmd_uri;
+    /**
+     * @brief Why the market does not answer it: no series, no point at the
+     * as-of, or a series the run could not read.
+     */
+    std::string gap_cause;
+
+    friend bool operator==(const report_unvalued_address&,
+                           const report_unvalued_address&) = default;
+};
+
+struct report_unvalued_trade {
+    /** @brief The trade the run did not value. */
+    std::string trade_id;
+    /**
+     * @brief The addresses that stopped it, in ascending address order.
+     *
+     * A trade is left out for every address it named and the market did not
+     * answer, so a reader sees the whole of the reason and not the first of it.
+     */
+    std::vector<report_unvalued_address> addresses;
+
+    friend bool operator==(const report_unvalued_trade&, const report_unvalued_trade&) = default;
+};
+
+struct report_book_trade_readiness {
+    /** @brief The book these counts are of. */
+    std::string book_id;
+    /** @brief How many trades the run's scope held in this book. */
+    std::int64_t booked = 0;
+    /** @brief How many the market answered in full, which are the ones the run valued. */
+    std::int64_t valued = 0;
+    /** @brief How many the run left out, which is @c booked less @c valued. */
+    std::int64_t not_valued = 0;
+    /**
+     * @brief The trades the run left out of this book, in ascending trade order,
+     * and no entry when it left none out.
+     */
+    std::vector<report_unvalued_trade> unvalued;
+
+    friend bool operator==(const report_book_trade_readiness&,
+                           const report_book_trade_readiness&) = default;
+};
+
+/**
+ * @brief Asks what one run lost, per book.
+ *
+ * The caller names the run and no party: the session scopes the answer through
+ * the row-level security on the rows, exactly as the run's own reads do.
+ */
+struct get_report_book_readiness_request {
+    using response_type = struct get_report_book_readiness_response;
+    static constexpr std::string_view nats_subject = "reporting.v1.ops.get_report_book_readiness";
+    /**
+     * @brief Whether the caller must have established a session first.
+     *
+     * An operation that produces the session cannot present one, so a client
+     * reads this rather than assuming every call carries a token.
+     */
+    static constexpr bool requires_session = true;
+    /** @brief The run to state. */
+    std::string report_instance_id;
+
+    friend bool operator==(const get_report_book_readiness_request&,
+                           const get_report_book_readiness_request&) = default;
+};
+
+struct get_report_book_readiness_response {
+    ores::utility::domain::result result;
+    /**
+     * @brief One entry per book the run's scope held, in ascending book order.
+     *
+     * A run whose scope held no trade has no entry, which is what a reader draws
+     * as nothing to value rather than as every book having valued nothing.
+     */
+    std::vector<report_book_trade_readiness> books;
+
+    friend bool operator==(const get_report_book_readiness_response&,
+                           const get_report_book_readiness_response&) = default;
+};
+
 /**
  * @brief The subjects this resource's changes are announced on.
  *
@@ -409,6 +495,7 @@ inline constexpr std::string_view deleted =
         utility::codec::field{"party_id", &report_trade_market_readiness_write::party_id},
         utility::codec::field{"report_instance_id",
                               &report_trade_market_readiness_write::report_instance_id},
+        utility::codec::field{"book_id", &report_trade_market_readiness_write::book_id},
         utility::codec::field{"trade_id", &report_trade_market_readiness_write::trade_id},
         utility::codec::field{"complete", &report_trade_market_readiness_write::complete},
         utility::codec::field{"gap_count", &report_trade_market_readiness_write::gap_count},
@@ -475,10 +562,13 @@ wire_fields(std::type_identity<report_trade_market_readinesses_filter>) {
     return ::ores::utility::codec::field_list{
         utility::codec::field{"report_instance_id",
                               &report_trade_market_readinesses_filter::report_instance_id},
+        utility::codec::field{"book_id", &report_trade_market_readinesses_filter::book_id},
         utility::codec::field{"trade_id", &report_trade_market_readinesses_filter::trade_id},
         utility::codec::field{"id_one_of", &report_trade_market_readinesses_filter::id_one_of},
         utility::codec::field{"report_instance_id_one_of",
                               &report_trade_market_readinesses_filter::report_instance_id_one_of},
+        utility::codec::field{"book_id_one_of",
+                              &report_trade_market_readinesses_filter::book_id_one_of},
         utility::codec::field{"trade_id_one_of",
                               &report_trade_market_readinesses_filter::trade_id_one_of},
     };
@@ -848,6 +938,84 @@ wire_fields(std::type_identity<get_report_trade_market_readiness_version_respons
                               &get_report_trade_market_readiness_version_response::result},
         utility::codec::field{"version",
                               &get_report_trade_market_readiness_version_response::version},
+    };
+}
+
+/**
+ * @brief The members of report_unvalued_address, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<report_unvalued_address>) {
+    return ::ores::utility::codec::field_list{
+        utility::codec::field{"oresmd_uri", &report_unvalued_address::oresmd_uri},
+        utility::codec::field{"gap_cause", &report_unvalued_address::gap_cause},
+    };
+}
+
+/**
+ * @brief The members of report_unvalued_trade, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<report_unvalued_trade>) {
+    return ::ores::utility::codec::field_list{
+        utility::codec::field{"trade_id", &report_unvalued_trade::trade_id},
+        utility::codec::field{"addresses", &report_unvalued_trade::addresses},
+    };
+}
+
+/**
+ * @brief The members of report_book_trade_readiness, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<report_book_trade_readiness>) {
+    return ::ores::utility::codec::field_list{
+        utility::codec::field{"book_id", &report_book_trade_readiness::book_id},
+        utility::codec::field{"booked", &report_book_trade_readiness::booked},
+        utility::codec::field{"valued", &report_book_trade_readiness::valued},
+        utility::codec::field{"not_valued", &report_book_trade_readiness::not_valued},
+        utility::codec::field{"unvalued", &report_book_trade_readiness::unvalued},
+    };
+}
+
+/**
+ * @brief The members of get_report_book_readiness_request, named as the wire names them and in the
+ * order the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<get_report_book_readiness_request>) {
+    return ::ores::utility::codec::field_list{
+        utility::codec::field{"report_instance_id",
+                              &get_report_book_readiness_request::report_instance_id},
+    };
+}
+
+/**
+ * @brief The members of get_report_book_readiness_response, named as the wire names them and in the
+ * order the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<get_report_book_readiness_response>) {
+    return ::ores::utility::codec::field_list{
+        utility::codec::field{"result", &get_report_book_readiness_response::result},
+        utility::codec::field{"books", &get_report_book_readiness_response::books},
     };
 }
 
@@ -1231,6 +1399,66 @@ struct ORES_REPORTING_API_EXPORT
     static std::string write_msgpack(
         const ores::reporting::messaging::get_report_trade_market_readiness_version_response& v);
     static ores::reporting::messaging::get_report_trade_market_readiness_version_response
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_REPORTING_API_EXPORT wire_traits<ores::reporting::messaging::report_unvalued_address> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::reporting::messaging::report_unvalued_address& v);
+    static ores::reporting::messaging::report_unvalued_address read_json(std::string_view text);
+    static std::string write_msgpack(const ores::reporting::messaging::report_unvalued_address& v);
+    static ores::reporting::messaging::report_unvalued_address
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_REPORTING_API_EXPORT wire_traits<ores::reporting::messaging::report_unvalued_trade> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::reporting::messaging::report_unvalued_trade& v);
+    static ores::reporting::messaging::report_unvalued_trade read_json(std::string_view text);
+    static std::string write_msgpack(const ores::reporting::messaging::report_unvalued_trade& v);
+    static ores::reporting::messaging::report_unvalued_trade
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_REPORTING_API_EXPORT
+    wire_traits<ores::reporting::messaging::report_book_trade_readiness> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::reporting::messaging::report_book_trade_readiness& v);
+    static ores::reporting::messaging::report_book_trade_readiness read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::reporting::messaging::report_book_trade_readiness& v);
+    static ores::reporting::messaging::report_book_trade_readiness
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_REPORTING_API_EXPORT
+    wire_traits<ores::reporting::messaging::get_report_book_readiness_request> {
+    static constexpr bool is_generated = true;
+
+    static std::string
+    write_json(const ores::reporting::messaging::get_report_book_readiness_request& v);
+    static ores::reporting::messaging::get_report_book_readiness_request
+    read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::reporting::messaging::get_report_book_readiness_request& v);
+    static ores::reporting::messaging::get_report_book_readiness_request
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_REPORTING_API_EXPORT
+    wire_traits<ores::reporting::messaging::get_report_book_readiness_response> {
+    static constexpr bool is_generated = true;
+
+    static std::string
+    write_json(const ores::reporting::messaging::get_report_book_readiness_response& v);
+    static ores::reporting::messaging::get_report_book_readiness_response
+    read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::reporting::messaging::get_report_book_readiness_response& v);
+    static ores::reporting::messaging::get_report_book_readiness_response
     read_msgpack(std::span<const std::byte> data);
 };
 }

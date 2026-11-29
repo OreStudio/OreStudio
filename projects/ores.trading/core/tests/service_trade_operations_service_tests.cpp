@@ -1143,11 +1143,15 @@ TEST_CASE("an_export_names_only_the_trades_it_was_asked_for", "[service]") {
     ores::trading::service::trade_export_service svc(f.ctx);
 
     // A run asks which trades its books hold before it decides which to write, so the ids
-    // come back without the contents.
+    // come back without the contents and stated per book, because the run places every
+    // trade it decides about in the book that holds it.
     auto expected = std::vector<std::string>{boost::uuids::to_string(first.anchor.id),
                                              boost::uuids::to_string(second.anchor.id)};
     std::ranges::sort(expected);
-    CHECK(svc.trade_ids_of_books({book}) == expected);
+    const auto books = svc.book_trade_ids_of_books({book});
+    REQUIRE(books.size() == 1);
+    CHECK(books.front().book_id == book);
+    CHECK(books.front().trade_ids == expected);
 
     ores::trading::domain::instrument_batch only_the_second;
     svc.export_books({book}, 0, 100, only_the_second, {boost::uuids::to_string(second.anchor.id)});

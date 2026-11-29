@@ -8959,6 +8959,7 @@ const pt: SourceCatalogue = {
                 noLogChip: 'Sem registo',
                 chip: '{name} ({count})',
                 everyLog: 'Todos os registos',
+                everyPhase: 'Todas as fases',
                 latestTitle: 'Últimos 5 erros',
                 latestCaption: 'Cinco dos erros registados; a lista mostra todos.',
                 latestNone: 'Esta execução não registou erros.',

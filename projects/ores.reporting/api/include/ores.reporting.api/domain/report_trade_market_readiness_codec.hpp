@@ -53,6 +53,7 @@ namespace ores::reporting::domain {
         utility::codec::field{"party_id", &report_trade_market_readiness::party_id},
         utility::codec::field{"report_instance_id",
                               &report_trade_market_readiness::report_instance_id},
+        utility::codec::field{"book_id", &report_trade_market_readiness::book_id},
         utility::codec::field{"trade_id", &report_trade_market_readiness::trade_id},
         utility::codec::field{"complete", &report_trade_market_readiness::complete},
         utility::codec::field{"gap_count", &report_trade_market_readiness::gap_count},

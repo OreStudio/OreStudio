@@ -59,6 +59,9 @@ struct report_trade_market_readiness_entity {
     boost::uuids::uuid report_instance_id;
 
 
+    std::string book_id;
+
+
     std::string trade_id;
 
     bool complete = false;
@@ -81,6 +84,7 @@ struct report_trade_market_readiness_entity {
                query_builder::bind("version", &e::version) |
                query_builder::bind("party_id", &e::party_id) |
                query_builder::bind("report_instance_id", &e::report_instance_id) |
+               query_builder::bind("book_id", &e::book_id) |
                query_builder::bind("trade_id", &e::trade_id) |
                query_builder::bind("complete", &e::complete) |
                query_builder::bind("gap_count", &e::gap_count) |

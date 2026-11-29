@@ -835,11 +835,33 @@ trade_export_service::export_books(const std::vector<std::string>& book_ids,
                          instruments);
 }
 
-std::vector<std::string>
-trade_export_service::trade_ids_of_books(const std::vector<std::string>& book_ids) const {
+std::vector<messaging::book_trade_ids>
+trade_export_service::book_trade_ids_of_books(const std::vector<std::string>& book_ids) const {
     if (book_ids.empty())
         return {};
-    return booking_trade_ids(book_ids, {}, std::nullopt);
+
+    // One statement for the whole set, ordered by book, so a book's trades
+    // arrive together and the fold below is one pass.
+    const auto rows = ores::database::query_builder::execute_parameterized_multi_column_query(
+        ctx_,
+        "SELECT b.book_id::text, b.trade_id::text FROM ores_trading_trade_bookings_tbl b "
+        "WHERE b.tenant_id = $1::uuid "
+        "AND b.valid_to = ores_utility_infinity_timestamp_fn() "
+        "AND b.book_id = ANY($2::uuid[]) "
+        "ORDER BY b.book_id, b.trade_id",
+        {ctx_.tenant_id().to_string(), to_uuid_array(book_ids)},
+        lg(),
+        "Reading the trades booked in a set of books.");
+
+    std::vector<messaging::book_trade_ids> books;
+    for (const auto& row : rows) {
+        if (row.size() < 2 || !row[0] || !row[1])
+            continue;
+        if (books.empty() || books.back().book_id != *row[0])
+            books.push_back(messaging::book_trade_ids{.book_id = *row[0]});
+        books.back().trade_ids.push_back(*row[1]);
+    }
+    return books;
 }
 
 std::vector<std::string> trade_export_service::booking_trade_ids(

@@ -49,6 +49,7 @@ generate_synthetic_report_trade_market_readiness(utility::generation::generation
     const auto idx = counter.fetch_add(1, std::memory_order_relaxed);
     r.party_id = ctx.generate_uuid();
     r.report_instance_id = ctx.generate_uuid();
+    r.book_id = std::string(faker::word::noun()) + "-" + std::to_string(idx);
     r.trade_id = std::string(faker::word::noun()) + "-" + std::to_string(idx);
     r.modified_by = modified_by;
     r.performed_by = modified_by;

@@ -74,6 +74,17 @@ struct report_trade_market_readiness final {
     boost::uuids::uuid report_instance_id;
 
     /**
+     * @brief The book the trade was booked in when the run decided about it. It is text for the
+     * same reason trade_id is: it is the identifier the trading side answered with, stored as it
+     * was answered rather than re-derived at read time. It is part of the row's natural key because
+     * a trade belongs to one book, so the key states the same fact the row does.
+     *
+     * The book is what a reader asks about a trade the run left out: a book states what it lost,
+     * which is what makes a half valued book visible rather than silently short.
+     */
+    std::string book_id;
+
+    /**
      * @brief The engine's own identifier for the trade. It is text because the engine names trades
      * with strings, not with uuids.
      */

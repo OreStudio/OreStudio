@@ -44,6 +44,7 @@ create table if not exists "ores_reporting_report_trade_market_readinesses_tbl" 
     "version" integer not null,
     "party_id" uuid not null,
     "report_instance_id" uuid not null,
+    "book_id" text not null,
     "trade_id" text not null,
     "complete" boolean not null,
     "gap_count" integer not null,
@@ -65,8 +66,8 @@ create table if not exists "ores_reporting_report_trade_market_readinesses_tbl" 
 );
 
 -- Composite natural key: unique combination for active records
-create unique index if not exists report_trade_market_readinesses_party_id_report_instance_id_trade_id_uniq_idx
-on "ores_reporting_report_trade_market_readinesses_tbl" (tenant_id, party_id, report_instance_id, trade_id)
+create unique index if not exists report_trade_market_readinesses_party_id_report_instance_id_book_id_trade_id_uniq_idx
+on "ores_reporting_report_trade_market_readinesses_tbl" (tenant_id, party_id, report_instance_id, book_id, trade_id)
 where valid_to = ores_utility_infinity_timestamp_fn();
 
 -- Version uniqueness for optimistic concurrency

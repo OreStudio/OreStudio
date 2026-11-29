@@ -532,7 +532,31 @@ export interface ListBookTradeIdsRequest {
 }
 
 /**
- * @brief The trades the books hold.
+ * @brief The trades one book holds.
+ *
+ * The set is stated per book because a caller that decides what a run may value
+ * has to place every trade in its book: a trade is not merely complete, it is
+ * complete in a book, and the book is the level a firm grants a mandate to. One
+ * flat set would answer which trades there are and lose the level at which a
+ * reader asks why one of them was left out.
+ */
+export interface BookTradeIds {
+    /**
+     * @brief The book the trades are booked in.
+     */
+    book_id: string;
+    /**
+     * @brief The trade ids the book holds, in ascending order so two reads of one
+     * book read alike.
+     *
+     * A book that holds no trade has no entry in the answer rather than one with an
+     * empty set: the absence is what tells a reader the book contributed nothing.
+     */
+    trade_ids: string[];
+}
+
+/**
+ * @brief The trades each book holds.
  */
 export interface ListBookTradeIdsResponse {
     /**
@@ -544,13 +568,13 @@ export interface ListBookTradeIdsResponse {
      */
     message: string;
     /**
-     * @brief The trade ids, in ascending order so two reads of one set read alike.
+     * @brief One entry per book that holds a trade, in ascending book order.
      *
-     * A book that holds no trade contributes nothing, and a set of books with no
-     * trades between them answers with none rather than with an error: an empty
-     * scope is the definition's problem, which the run states when it gathers.
+     * A book that holds no trade has no entry, and a set of books with no trades
+     * between them answers with none rather than with an error: an empty scope is
+     * the definition's problem, which the run states when it gathers.
      */
-    trade_ids: string[];
+    books: BookTradeIds[];
 }
 
 export const subjects = {

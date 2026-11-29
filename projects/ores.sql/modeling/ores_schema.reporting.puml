@@ -1394,6 +1394,7 @@ package "reporting" #E0F7FA {
         * version : integer
         * party_id : uuid <<FK>>
         * report_instance_id : uuid <<FK>>
+        * book_id : text <<FK>>
         * trade_id : text <<FK>>
         * complete : boolean
         * gap_count : integer

@@ -36,6 +36,7 @@ export interface ReportTradeMarketReadiness {
     id: string;
     party_id: string;
     report_instance_id: string;
+    book_id: string;
     trade_id: string;
     complete: boolean;
     gap_count: number;

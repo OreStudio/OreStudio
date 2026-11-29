@@ -687,7 +687,33 @@ struct list_book_trade_ids_request {
 };
 
 /**
- * @brief The trades the books hold.
+ * @brief The trades one book holds.
+ *
+ * The set is stated per book because a caller that decides what a run may value
+ * has to place every trade in its book: a trade is not merely complete, it is
+ * complete in a book, and the book is the level a firm grants a mandate to. One
+ * flat set would answer which trades there are and lose the level at which a
+ * reader asks why one of them was left out.
+ */
+struct book_trade_ids {
+    /**
+     * @brief The book the trades are booked in.
+     */
+    std::string book_id;
+    /**
+     * @brief The trade ids the book holds, in ascending order so two reads of one
+     * book read alike.
+     *
+     * A book that holds no trade has no entry in the answer rather than one with an
+     * empty set: the absence is what tells a reader the book contributed nothing.
+     */
+    std::vector<std::string> trade_ids;
+
+    friend bool operator==(const book_trade_ids&, const book_trade_ids&) = default;
+};
+
+/**
+ * @brief The trades each book holds.
  */
 struct list_book_trade_ids_response {
     /**
@@ -699,13 +725,13 @@ struct list_book_trade_ids_response {
      */
     std::string message;
     /**
-     * @brief The trade ids, in ascending order so two reads of one set read alike.
+     * @brief One entry per book that holds a trade, in ascending book order.
      *
-     * A book that holds no trade contributes nothing, and a set of books with no
-     * trades between them answers with none rather than with an error: an empty
-     * scope is the definition's problem, which the run states when it gathers.
+     * A book that holds no trade has no entry, and a set of books with no trades
+     * between them answers with none rather than with an error: an empty scope is
+     * the definition's problem, which the run states when it gathers.
      */
-    std::vector<std::string> trade_ids;
+    std::vector<book_trade_ids> books;
 
     friend bool operator==(const list_book_trade_ids_response&,
                            const list_book_trade_ids_response&) = default;
@@ -1056,6 +1082,21 @@ wire_fields(std::type_identity<resolve_market_data_requirements_response>) {
 }
 
 /**
+ * @brief The members of book_trade_ids, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<book_trade_ids>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"book_id", &book_trade_ids::book_id},
+        ::ores::utility::codec::field{"trade_ids", &book_trade_ids::trade_ids},
+    };
+}
+
+/**
  * @brief The members of list_book_trade_ids_response, named as the wire names them and in the order
  * the type declares them.
  *
@@ -1067,7 +1108,7 @@ wire_fields(std::type_identity<resolve_market_data_requirements_response>) {
     return ::ores::utility::codec::field_list{
         ::ores::utility::codec::field{"success", &list_book_trade_ids_response::success},
         ::ores::utility::codec::field{"message", &list_book_trade_ids_response::message},
-        ::ores::utility::codec::field{"trade_ids", &list_book_trade_ids_response::trade_ids},
+        ::ores::utility::codec::field{"books", &list_book_trade_ids_response::books},
     };
 }
 
@@ -1289,6 +1330,15 @@ struct ORES_TRADING_API_EXPORT wire_traits<ores::trading::messaging::list_book_t
     write_msgpack(const ores::trading::messaging::list_book_trade_ids_request& v);
     static ores::trading::messaging::list_book_trade_ids_request
     read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_TRADING_API_EXPORT wire_traits<ores::trading::messaging::book_trade_ids> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::trading::messaging::book_trade_ids& v);
+    static ores::trading::messaging::book_trade_ids read_json(std::string_view text);
+    static std::string write_msgpack(const ores::trading::messaging::book_trade_ids& v);
+    static ores::trading::messaging::book_trade_ids read_msgpack(std::span<const std::byte> data);
 };
 template <>
 struct ORES_TRADING_API_EXPORT wire_traits<ores::trading::messaging::list_book_trade_ids_response> {

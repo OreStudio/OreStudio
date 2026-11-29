@@ -54,9 +54,22 @@ struct trade_requirement final {
 };
 
 /**
+ * @brief One trade the run's scope holds, and the book that holds it.
+ *
+ * The book travels with the trade because a trade is not merely complete, it is
+ * complete in a book: the book is the level a firm grants a mandate to, and a
+ * reader asking why a trade was left out asks it of the book that lost it.
+ */
+struct booked_trade final {
+    std::string book_id;
+    std::string trade_id;
+};
+
+/**
  * @brief What the run records about one trade.
  */
 struct trade_readiness final {
+    std::string book_id;
     std::string trade_id;
     bool complete = false;
     std::size_t gap_count = 0;
@@ -105,8 +118,8 @@ struct market_readiness final {
  * incomplete trade is left out of the run rather than failed by the engine, so
  * the counts partition the population: booked is complete plus excluded.
  *
- * @param trade_ids Every trade the run's scope holds. A trade named twice is
- *                  counted once.
+ * @param trades Every trade the run's scope holds, each with the book that
+ *               holds it. A trade named twice is counted once.
  * @param requirements What each of those trades needs, one entry per trade.
  * @param answers The market's answer for every address the trades name, one
  *                entry per distinct address.
@@ -119,7 +132,7 @@ struct market_readiness final {
  *         gap nobody measured.
  */
 [[nodiscard]] ORES_REPORTING_CORE_EXPORT market_readiness
-decide_market_readiness(const std::vector<std::string>& trade_ids,
+decide_market_readiness(const std::vector<booked_trade>& trades,
                         const std::vector<trade_requirement>& requirements,
                         const std::vector<address_readiness>& answers);
 

@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 3F8A0BAB-51AC-4269-AA38-57B4ED24A395
+:END:
+#+title: Show each book what a run valued
+#+description: The per-book answer a run records is served over NATS and read by nothing: get_report_book_readiness is modelled, generated, handled and tested, but no screen, BFF route, ores.http route or shell command calls it. The run page's tabs are details, results, log and downloads. A person cannot yet see, per book, the trades the run left out and why.
+#+type: capture
+#+level: cross
+#+filetags: :reporting:runs:screen:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

@@ -8,7 +8,7 @@
 #+filetags: :every_market_data_item_has_one_owner:sprint_31:v0:
 #+owner: marco
 #+branch:
-#+pr:
+#+pr: 5304
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
@@ -134,7 +134,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5304][#5304]] | [agile] Capture the red no trunk leg can see |
 
 * Review
 

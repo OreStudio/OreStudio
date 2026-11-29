@@ -105,9 +105,11 @@ std::optional<std::string> level_of(const datum::market_datum& quote) {
     return level->text();
 }
 
-ir_vol_surface_quotes read_ir_vol_quotes(const context& ctx, const boost::uuids::uuid& series_id, time_point as_of) {
+ir_vol_surface_quotes
+read_ir_vol_quotes(const context& ctx, const boost::uuids::uuid& series_id, time_point as_of) {
     ir_vol_surface_quotes out;
-    for (const auto& obs : repository::market_observation_repository{}.read_as_of(ctx, series_id, as_of)) {
+    for (const auto& obs :
+         repository::market_observation_repository{}.read_as_of(ctx, series_id, as_of)) {
         const auto named = datum::oresmd_uri_codec::read(obs.oresmd_uri);
         if (!named)
             continue;
@@ -172,7 +174,7 @@ std::string ir_vol_json_numbers(const std::vector<double>& items) {
 }
 
 boost::uuids::uuid ir_vol_calibration_id_of(const boost::uuids::uuid& blueprint_id,
-                                           std::chrono::system_clock::time_point as_of) {
+                                            std::chrono::system_clock::time_point as_of) {
     static const auto calibration_namespace =
         boost::uuids::string_generator{}("8f0e2a75-3c41-4b6f-9d0a-6b1f2c7e5d93");
     const auto micros =
@@ -189,7 +191,8 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
         const auto party = ores::service::messaging::session_party(ctx, "A surface");
         const auto as_of = std::chrono::floor<std::chrono::microseconds>(req.as_of);
         if (as_of == time_point{})
-            throw std::invalid_argument("Name the as-of instant the calibration reads the market at.");
+            throw std::invalid_argument(
+                "Name the as-of instant the calibration reads the market at.");
 
         const auto blueprints =
             refdata_repo::ir_vol_surface_blueprint_repository{}.read_latest(ctx, req.blueprint_id);
@@ -200,8 +203,9 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
         if (!names_ir_vol_blueprint(req.blueprint_id, blueprint.id))
             throw std::invalid_argument("The recipe is not the blueprint the calibration names.");
         if (blueprint.party_id != party)
-            throw std::invalid_argument("The blueprint " + blueprint.name +
-                                        " belongs to another party, and a party calibrates its own.");
+            throw std::invalid_argument(
+                "The blueprint " + blueprint.name +
+                " belongs to another party, and a party calibrates its own.");
         if (blueprint.source_series_id == blueprint.output_series_id)
             throw std::invalid_argument("The blueprint " + blueprint.name +
                                         " reads and writes one series, and a calibration cannot "
@@ -209,33 +213,33 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
 
         const auto rule = interpolation_rule_named(blueprint.expiry_interpolation);
         if (!rule)
-            throw std::invalid_argument("The blueprint " + blueprint.name + " joins its expiries by '" +
-                                        blueprint.expiry_interpolation +
-                                        "', which no interpolation rule states.");
+            throw std::invalid_argument(
+                "The blueprint " + blueprint.name + " joins its expiries by '" +
+                blueprint.expiry_interpolation + "', which no interpolation rule states.");
         if (blueprint.smile_model != "normal_skew")
-            throw std::invalid_argument("The blueprint " + blueprint.name + " fits the smile model '" +
-                                        blueprint.smile_model +
+            throw std::invalid_argument("The blueprint " + blueprint.name +
+                                        " fits the smile model '" + blueprint.smile_model +
                                         "', and this calibration fits normal_skew.");
         const auto expiries = tenor_ladder_from(blueprint.output_expiries, "expiry");
         if (!expiries)
-            throw std::invalid_argument("The grid of " + blueprint.name + " is refused: " +
-                                        expiries.error() + ".");
+            throw std::invalid_argument("The grid of " + blueprint.name +
+                                        " is refused: " + expiries.error() + ".");
         const auto terms = tenor_ladder_from(blueprint.output_terms, "term");
         if (!terms)
-            throw std::invalid_argument("The grid of " + blueprint.name + " is refused: " +
-                                        terms.error() + ".");
+            throw std::invalid_argument("The grid of " + blueprint.name +
+                                        " is refused: " + terms.error() + ".");
         const auto ladder = strike_ladder_from(blueprint.output_strike_levels);
         if (!ladder)
-            throw std::invalid_argument("The grid of " + blueprint.name + " is refused: " +
-                                        ladder.error() + ".");
+            throw std::invalid_argument("The grid of " + blueprint.name +
+                                        " is refused: " + ladder.error() + ".");
 
         const auto quotes = read_ir_vol_quotes(ctx, blueprint.source_series_id, as_of);
         if (quotes.by_cell.empty())
-            throw std::invalid_argument("The source series " +
-                                        boost::uuids::to_string(blueprint.source_series_id) +
-                                        " of " + blueprint.name +
-                                        " holds no swaption quote at the as-of, so there is nothing "
-                                        "to fit.");
+            throw std::invalid_argument(
+                "The source series " + boost::uuids::to_string(blueprint.source_series_id) +
+                " of " + blueprint.name +
+                " holds no swaption quote at the as-of, so there is nothing "
+                "to fit.");
 
         // The cell of the grid a quote belongs to is named by the blueprint's own labels, so a
         // quote the grid does not name is another surface's and is not read.
@@ -279,18 +283,20 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
             for (std::size_t i = 0; i < expiries->size(); ++i) {
                 if (const auto fit = fits.find({i, j}); fit != fits.end()) {
                     for (std::size_t k = 0; k < ladder->size(); ++k)
-                        points.push_back({.expiry = i,
-                                          .term = j,
-                                          .level = k,
-                                          .volatility = volatility_at(fit->second.smile,
-                                                                      ladder->distances[k])});
+                        points.push_back(
+                            {.expiry = i,
+                             .term = j,
+                             .level = k,
+                             .volatility = volatility_at(fit->second.smile, ladder->distances[k])});
                     continue;
                 }
                 // A cell no quote states is stated only where two fits bracket it.
-                const auto lower = std::ranges::find_if(
-                    pillars, [&](std::size_t p) { return expiries->years[p] <= expiries->years[i]; });
-                const auto upper = std::ranges::find_if(
-                    pillars, [&](std::size_t p) { return expiries->years[p] >= expiries->years[i]; });
+                const auto lower = std::ranges::find_if(pillars, [&](std::size_t p) {
+                    return expiries->years[p] <= expiries->years[i];
+                });
+                const auto upper = std::ranges::find_if(pillars, [&](std::size_t p) {
+                    return expiries->years[p] >= expiries->years[i];
+                });
                 if (lower == pillars.end() || upper == pillars.end() || *lower == *upper) {
                     missing_levels[{i, j}] = ladder->labels;
                     continue;
@@ -299,13 +305,13 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
                 const auto& later = fits.at({*upper, j});
                 std::vector<double> stated;
                 for (std::size_t k = 0; k < ladder->size(); ++k) {
-                    const auto joined = interpolated_volatility(
-                        *rule,
-                        expiries->years[i],
-                        expiries->years[*lower],
-                        volatility_at(earlier.smile, ladder->distances[k]),
-                        expiries->years[*upper],
-                        volatility_at(later.smile, ladder->distances[k]));
+                    const auto joined =
+                        interpolated_volatility(*rule,
+                                                expiries->years[i],
+                                                expiries->years[*lower],
+                                                volatility_at(earlier.smile, ladder->distances[k]),
+                                                expiries->years[*upper],
+                                                volatility_at(later.smile, ladder->distances[k]));
                     if (!joined)
                         break;
                     stated.push_back(*joined);
@@ -315,23 +321,19 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
                     continue;
                 }
                 for (std::size_t k = 0; k < ladder->size(); ++k)
-                    points.push_back(
-                        {.expiry = i, .term = j, .level = k, .volatility = stated[k]});
+                    points.push_back({.expiry = i, .term = j, .level = k, .volatility = stated[k]});
             }
         }
 
         std::vector<mm::ir_vol_violation> violations;
         for (const auto& [key, fit] : fits)
-            for (const auto& v : wing_violations(expiries->labels[key.first],
-                                                 terms->labels[key.second],
-                                                 fit.smile,
-                                                 *ladder))
-                violations.push_back(
-                    {.kind = v.kind,
-                     .expiry = v.expiry,
-                     .term = v.term,
-                     .strike_level = v.level,
-                     .description = v.description});
+            for (const auto& v : wing_violations(
+                     expiries->labels[key.first], terms->labels[key.second], fit.smile, *ladder))
+                violations.push_back({.kind = v.kind,
+                                      .expiry = v.expiry,
+                                      .term = v.term,
+                                      .strike_level = v.level,
+                                      .description = v.description});
         for (std::size_t j = 0; j < terms->size(); ++j) {
             for (std::size_t k = 0; k < ladder->size(); ++k) {
                 std::vector<ir_vol_expiry_point> by_expiry;
@@ -340,15 +342,13 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
                         by_expiry.push_back({.expiry = expiries->labels[point.expiry],
                                              .years = expiries->years[point.expiry],
                                              .volatility = point.volatility});
-                for (const auto& v : calendar_violations(terms->labels[j],
-                                                         ladder->labels[k],
-                                                         by_expiry))
-                    violations.push_back(
-                        {.kind = v.kind,
-                         .expiry = v.expiry,
-                         .term = v.term,
-                         .strike_level = v.level,
-                         .description = v.description});
+                for (const auto& v :
+                     calendar_violations(terms->labels[j], ladder->labels[k], by_expiry))
+                    violations.push_back({.kind = v.kind,
+                                          .expiry = v.expiry,
+                                          .term = v.term,
+                                          .strike_level = v.level,
+                                          .description = v.description});
             }
         }
 
@@ -378,7 +378,8 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
         auto series_rows = repository::market_series_repository{}.read_latest(
             ctx, boost::uuids::to_string(blueprint.output_series_id));
         if (series_rows.empty())
-            throw std::invalid_argument("The output series of " + blueprint.name + " is not stored.");
+            throw std::invalid_argument("The output series of " + blueprint.name +
+                                        " is not stored.");
         auto output_series = series_rows.front();
         const auto series_datum = datum::oresmd_uri_codec::read(output_series.oresmd_uri);
         if (!series_datum || !series_datum->is_series())
@@ -387,8 +388,8 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
         const bool claimed = output_series.derivation_kind == "IR_VOL_SURFACE_CALIBRATION" &&
                              output_series.derivation_config_id == blueprint.id;
         if (output_series.derivation_kind != "OBSERVED" && !claimed)
-            throw std::invalid_argument("The output series of " + blueprint.name + " is derived by " +
-                                        output_series.derivation_kind +
+            throw std::invalid_argument("The output series of " + blueprint.name +
+                                        " is derived by " + output_series.derivation_kind +
                                         ", and only its own blueprint writes a surface into it.");
 
         std::vector<datum::market_datum> datums;
@@ -400,7 +401,8 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
                                          ladder->distances[point.level]));
 
         const auto writer = ores::service::messaging::delegated_actor(ctx);
-        const auto source_series_ids = ir_vol_json_strings({boost::uuids::to_string(blueprint.source_series_id)});
+        const auto source_series_ids =
+            ir_vol_json_strings({boost::uuids::to_string(blueprint.source_series_id)});
         const auto source_weights = ir_vol_json_numbers({1.0});
 
         // The candidate is one act: a grid without its lineage or its record would be a surface
@@ -469,7 +471,8 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
             lin.modified_by = writer;
             lin.performed_by = ctx.service_account();
             lin.change_reason_code = "system.surface_calibration";
-            lin.change_commentary = "Interest rate volatility surface calibration of " + blueprint.name;
+            lin.change_commentary =
+                "Interest rate volatility surface calibration of " + blueprint.name;
             lineages.push_back(std::move(lin));
         }
         repository::market_observation_repository{}.insert(tx, observations);
@@ -479,7 +482,8 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
                                      blueprint.party_id,
                                      datums,
                                      series_shape_writer::term_check::against_reference_tenors);
-        ores::marketdata::service::observation_lineage_service(tx).save_observation_lineages(lineages);
+        ores::marketdata::service::observation_lineage_service(tx).save_observation_lineages(
+            lineages);
 
         domain::ir_vol_surface_calibration record;
         record.tenant_id = ctx.tenant_id();
@@ -499,7 +503,8 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
         record.modified_by = writer;
         record.performed_by = ctx.service_account();
         record.change_reason_code = "system.surface_calibration";
-        record.change_commentary = "Interest rate volatility surface calibration of " + blueprint.name;
+        record.change_commentary =
+            "Interest rate volatility surface calibration of " + blueprint.name;
         repository::ir_vol_surface_calibration_repository{}.write(tx, record);
         uow.commit();
 
@@ -531,7 +536,8 @@ ir_vol_surface_calibration_service::calibrate(const context& ctx,
         out = {};
         out.success = false;
         out.message = e.what();
-        ORES_LOG_SEV(ir_vol_calibration_log(), ores::logging::warn) << "Calibration refused: " << e.what();
+        ORES_LOG_SEV(ir_vol_calibration_log(), ores::logging::warn)
+            << "Calibration refused: " << e.what();
     }
     return out;
 }

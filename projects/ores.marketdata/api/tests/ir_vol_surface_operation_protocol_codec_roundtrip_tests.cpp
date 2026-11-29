@@ -54,3 +54,43 @@ TEST_CASE("ores::marketdata::messaging::calibrate_ir_vol_surface_response",
     ores::testing::check_wire_roundtrip<
         ores::marketdata::messaging::calibrate_ir_vol_surface_response>();
 }
+
+TEST_CASE("ores::marketdata::messaging::publish_ir_vol_surface_request",
+          "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<
+        ores::marketdata::messaging::publish_ir_vol_surface_request>();
+}
+
+TEST_CASE("ores::marketdata::messaging::publish_ir_vol_surface_response",
+          "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<
+        ores::marketdata::messaging::publish_ir_vol_surface_response>();
+}
+
+TEST_CASE("ores::marketdata::messaging::get_ir_vol_surface_publish_subject_request",
+          "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<
+        ores::marketdata::messaging::get_ir_vol_surface_publish_subject_request>();
+}
+
+TEST_CASE("ores::marketdata::messaging::get_ir_vol_surface_publish_subject_response",
+          "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<
+        ores::marketdata::messaging::get_ir_vol_surface_publish_subject_response>();
+}
+
+TEST_CASE("ores::marketdata::messaging::ir_vol_published_point", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::marketdata::messaging::ir_vol_published_point>();
+}
+
+TEST_CASE("ores::marketdata::messaging::get_published_ir_vol_surface_request",
+          "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<
+        ores::marketdata::messaging::get_published_ir_vol_surface_request>();
+}
+
+TEST_CASE("ores::marketdata::messaging::get_published_ir_vol_surface_response",
+          "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<
+        ores::marketdata::messaging::get_published_ir_vol_surface_response>();
+}

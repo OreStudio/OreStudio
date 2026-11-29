@@ -318,3 +318,406 @@ message that names what failed.
 :PROPERTIES:
 :cpp_type: std::vector<ir_vol_missing_cell>
 :END:
+
+** publish_ir_vol_surface_request
+:PROPERTIES:
+:subject: marketdata.v1.ops.publish_ir_vol_surface
+:response: publish_ir_vol_surface_response
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Raises, or applies, the publish of a calibrated surface of the caller's party. A call that
+ * names no approved request raises a marketdata.ir_vol_surface_publish request for the calibration
+ * of the blueprint at the as-of, and records its checks for the decider. A call that names the
+ * approved request publishes that calibration and ends the set it replaces. A blueprint with no
+ * calibration at the as-of is refused, and nothing is written.
+ */
+#+end_src
+
+*** blueprint_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** as_of
+:PROPERTIES:
+:cpp_type: std::chrono::system_clock::time_point
+:END:
+
+*** approval_request_id
+:PROPERTIES:
+:cpp_type: std::string
+:default: ""
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The approved request this call applies, or empty to raise one.
+ */
+#+end_src
+
+*** reason
+:PROPERTIES:
+:cpp_type: std::string
+:default: ""
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Why the surface should be published, for the decider to read.
+ */
+#+end_src
+
+** publish_ir_vol_surface_response
+
+#+begin_src cpp :name comment
+/**
+ * @brief What the call did: raised a request, published a surface, or refused and why.
+ */
+#+end_src
+
+*** success
+:PROPERTIES:
+:cpp_type: bool
+:default: false
+:END:
+
+*** message
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** approval_request_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** state_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** published_at
+:PROPERTIES:
+:cpp_type: std::optional<std::chrono::system_clock::time_point>
+:END:
+
+*** published_by
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+** get_ir_vol_surface_publish_subject_request
+:PROPERTIES:
+:subject: marketdata.v1.ops.get_ir_vol_surface_publish_subject
+:response: get_ir_vol_surface_publish_subject_response
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Reads the subject of a surface publish request: the candidate it authorises, the checks
+ * the raise recorded, and what has happened to it since.
+ */
+#+end_src
+
+*** approval_request_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+** get_ir_vol_surface_publish_subject_response
+
+#+begin_src cpp :name comment
+/**
+ * @brief The subject of a surface publish request, or why it cannot be read.
+ */
+#+end_src
+
+*** success
+:PROPERTIES:
+:cpp_type: bool
+:default: false
+:END:
+
+*** message
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** approval_request_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** state_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** blueprint_name
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** party_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** as_of
+:PROPERTIES:
+:cpp_type: std::chrono::system_clock::time_point
+:END:
+
+*** calibration_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** calibration_version
+:PROPERTIES:
+:cpp_type: int
+:default: 0
+:END:
+
+*** max_cell_error
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+
+*** cells_beyond_tolerance
+:PROPERTIES:
+:cpp_type: int
+:default: 0
+:END:
+
+*** violation_count
+:PROPERTIES:
+:cpp_type: int
+:default: 0
+:END:
+
+*** missing_cell_count
+:PROPERTIES:
+:cpp_type: int
+:default: 0
+:END:
+
+*** published_at
+:PROPERTIES:
+:cpp_type: std::optional<std::chrono::system_clock::time_point>
+:END:
+
+*** published_by
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** superseded_at
+:PROPERTIES:
+:cpp_type: std::optional<std::chrono::system_clock::time_point>
+:END:
+
+*** superseded_by_request_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+** ir_vol_published_point
+
+#+begin_src cpp :name comment
+/**
+ * @brief One point of a published surface: its expiry, its term, its strike level and its
+ * volatility.
+ */
+#+end_src
+
+*** expiry
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** term
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** strike_level
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** volatility
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+
+** get_published_ir_vol_surface_request
+:PROPERTIES:
+:subject: marketdata.v1.ops.get_published_ir_vol_surface
+:response: get_published_ir_vol_surface_response
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Reads the published surface of a blueprint of the caller's party: the newest published set
+ * at or before the as-of, exactly as it was published. Naming an expiry or a term reads that slice
+ * of it. A candidate is never read.
+ */
+#+end_src
+
+*** blueprint_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** as_of
+:PROPERTIES:
+:cpp_type: std::chrono::system_clock::time_point
+:END:
+
+*** expiry
+:PROPERTIES:
+:cpp_type: std::string
+:default: ""
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The expiry to slice at, such as 3M, or empty for every expiry.
+ */
+#+end_src
+
+*** term
+:PROPERTIES:
+:cpp_type: std::string
+:default: ""
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The swap term to slice at, such as 5Y, or empty for every term.
+ */
+#+end_src
+
+** get_published_ir_vol_surface_response
+
+#+begin_src cpp :name comment
+/**
+ * @brief The published surface, or the slice of it asked for, and the publish it answers from.
+ */
+#+end_src
+
+*** success
+:PROPERTIES:
+:cpp_type: bool
+:default: false
+:END:
+
+*** message
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** blueprint_name
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** model
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The smile model the surface was calibrated with, such as normal_skew.
+ */
+#+end_src
+
+*** publish_request_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** as_of
+:PROPERTIES:
+:cpp_type: std::chrono::system_clock::time_point
+:END:
+
+*** series_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The series the surface is published into.
+ *
+ * Every publish of a blueprint writes this series, so it names the surface a
+ * slice belongs to rather than the publish the answer answers from.
+ */
+#+end_src
+
+*** published_at
+:PROPERTIES:
+:cpp_type: std::optional<std::chrono::system_clock::time_point>
+:END:
+
+*** published_by
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** superseded_at
+:PROPERTIES:
+:cpp_type: std::optional<std::chrono::system_clock::time_point>
+:END:
+
+*** expiries
+:PROPERTIES:
+:cpp_type: std::vector<std::string>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The expiries the answer holds, shortest first.
+ */
+#+end_src
+
+*** terms
+:PROPERTIES:
+:cpp_type: std::vector<std::string>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The terms the answer holds, shortest first.
+ */
+#+end_src
+
+*** strike_levels
+:PROPERTIES:
+:cpp_type: std::vector<std::string>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The strike levels the answer holds, in the blueprint's order.
+ */
+#+end_src
+
+*** points
+:PROPERTIES:
+:cpp_type: std::vector<ir_vol_published_point>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The points, expiry by expiry, each expiry's terms in order and each term's strike levels
+ * from the lowest to the highest.
+ */
+#+end_src

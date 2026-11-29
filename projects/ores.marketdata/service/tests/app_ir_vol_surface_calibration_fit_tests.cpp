@@ -97,8 +97,7 @@ TEST_CASE("a_smile_that_fits_its_quotes_exactly_is_the_line_through_them", "[ir_
     CHECK(fit.missing_levels.empty());
 }
 
-TEST_CASE("a_smile_is_the_least_squares_line_through_quotes_that_do_not_line_up",
-          "[ir_vol_fit]") {
+TEST_CASE("a_smile_is_the_least_squares_line_through_quotes_that_do_not_line_up", "[ir_vol_fit]") {
     // The two wings sit above the line the money and the inner levels state, so the level is the
     // mean of the five quotes and the skew the covariance over the variance. The distances are
     // -2, -1, 0, 1, 2, so the variance is ten and the covariance is the sum of the distance times
@@ -106,8 +105,8 @@ TEST_CASE("a_smile_is_the_least_squares_line_through_quotes_that_do_not_line_up"
     //   -2*0.0100 -1*0.0120 + 0*0.0120 + 1*0.0120 + 2*0.0130 = -0.0200 - 0.0120 + 0.0120 + 0.0260
     //   = 0.0060, and 0.0060 / 10 = 0.0006. The mean of the quotes is 0.0590 / 5 = 0.0118.
     ir_vol_cell_quotes quotes;
-    quotes.by_distance = {{-2.0, 0.0100}, {-1.0, 0.0120}, {0.0, 0.0120}, {1.0, 0.0120},
-                          {2.0, 0.0130}};
+    quotes.by_distance = {
+        {-2.0, 0.0100}, {-1.0, 0.0120}, {0.0, 0.0120}, {1.0, 0.0120}, {2.0, 0.0130}};
     const auto fit = fit_cell(quotes, derived_ladder());
     REQUIRE(fit.fitted);
     CHECK(fit.smile.at_money == Approx(0.0118));
@@ -117,8 +116,7 @@ TEST_CASE("a_smile_is_the_least_squares_line_through_quotes_that_do_not_line_up"
     CHECK(fit.max_error == Approx(0.0008));
 }
 
-TEST_CASE("a_cell_is_fitted_only_when_it_quotes_the_money_and_two_further_levels",
-          "[ir_vol_fit]") {
+TEST_CASE("a_cell_is_fitted_only_when_it_quotes_the_money_and_two_further_levels", "[ir_vol_fit]") {
     const auto ladder = derived_ladder();
 
     ir_vol_cell_quotes no_money;
@@ -132,8 +130,7 @@ TEST_CASE("a_cell_is_fitted_only_when_it_quotes_the_money_and_two_further_levels
     const auto two_points = fit_cell(too_few, ladder);
     CHECK_FALSE(two_points.fitted);
     CHECK(two_points.quotes == 2);
-    CHECK(two_points.missing_levels ==
-          std::vector<std::string>{"-2", "-1", "+2"});
+    CHECK(two_points.missing_levels == std::vector<std::string>{"-2", "-1", "+2"});
 }
 
 TEST_CASE("two_fitted_expiries_are_joined_by_the_rule_the_blueprint_names", "[ir_vol_fit]") {

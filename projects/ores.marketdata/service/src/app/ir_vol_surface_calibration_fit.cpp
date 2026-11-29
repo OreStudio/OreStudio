@@ -45,16 +45,15 @@ std::expected<std::string_view, std::string> trimmed(std::string_view text) {
 }
 
 std::expected<std::vector<std::string>, std::string> labels_of(std::string_view text,
-                                                              std::string_view what) {
+                                                               std::string_view what) {
     if (text.empty())
         return std::unexpected("the " + std::string(what) + " list is empty");
     std::vector<std::string> out;
     std::size_t at = 0;
     while (at <= text.size()) {
         const auto comma = text.find(',', at);
-        const auto piece = text.substr(at, comma == std::string_view::npos ?
-                                               std::string_view::npos :
-                                               comma - at);
+        const auto piece =
+            text.substr(at, comma == std::string_view::npos ? std::string_view::npos : comma - at);
         const auto label = trimmed(piece);
         if (!label)
             return std::unexpected("the " + std::string(what) + " list '" + std::string(text) +
@@ -257,21 +256,20 @@ std::vector<ir_vol_violation> calendar_violations(std::string_view term,
         const double later_variance = later.volatility * later.volatility * later.years;
         if (later_variance >= earlier_variance * (1.0 - calendar_tolerance))
             continue;
-        out.push_back(
-            {.kind = "calendar",
-             .expiry = later.expiry,
-             .term = std::string(term),
-             .level = std::string(level),
-             .description =
-                 std::format("total variance falls from {} to {}: {:.6g} at {:.4g}y to {:.6g} at "
-                             "{:.4g}y, at strike level {}",
-                             earlier.expiry,
-                             later.expiry,
-                             earlier_variance,
-                             earlier.years,
-                             later_variance,
-                             later.years,
-                             level)});
+        out.push_back({.kind = "calendar",
+                       .expiry = later.expiry,
+                       .term = std::string(term),
+                       .level = std::string(level),
+                       .description = std::format(
+                           "total variance falls from {} to {}: {:.6g} at {:.4g}y to {:.6g} at "
+                           "{:.4g}y, at strike level {}",
+                           earlier.expiry,
+                           later.expiry,
+                           earlier_variance,
+                           earlier.years,
+                           later_variance,
+                           later.years,
+                           level)});
     }
     return out;
 }
@@ -292,17 +290,16 @@ std::vector<ir_vol_violation> wing_violations(std::string_view expiry,
         const double volatility = volatility_at(smile, wing.distance);
         if (volatility > 0.0)
             continue;
-        out.push_back(
-            {.kind = "wing",
-             .expiry = std::string(expiry),
-             .term = std::string(term),
-             .level = std::string(wing.level),
-             .description =
-                 std::format("the smile is {:.6g} at a distance of {:g}, one past the wing {}, "
-                             "so the surface quotes a volatility no quote supports",
-                             volatility,
-                             wing.distance,
-                             wing.level)});
+        out.push_back({.kind = "wing",
+                       .expiry = std::string(expiry),
+                       .term = std::string(term),
+                       .level = std::string(wing.level),
+                       .description = std::format(
+                           "the smile is {:.6g} at a distance of {:g}, one past the wing {}, "
+                           "so the surface quotes a volatility no quote supports",
+                           volatility,
+                           wing.distance,
+                           wing.level)});
     }
     return out;
 }

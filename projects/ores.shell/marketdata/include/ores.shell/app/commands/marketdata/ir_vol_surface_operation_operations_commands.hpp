@@ -68,6 +68,29 @@ public:
     static void process_calibrate_ir_vol_surface(std::ostream& out,
                                                  ores::nats::service::nats_client& session,
                                                  const std::vector<std::string>& args);
+
+    /**
+     * @brief publish-ir-vol-surface <blueprint_id> <as_of> [--approval_request_id <v>] [--reason
+     * <v>]
+     */
+    static void process_publish_ir_vol_surface(std::ostream& out,
+                                               ores::nats::service::nats_client& session,
+                                               const std::vector<std::string>& args);
+
+    /**
+     * @brief get-ir-vol-surface-publish-subject <approval_request_id>
+     */
+    static void
+    process_get_ir_vol_surface_publish_subject(std::ostream& out,
+                                               ores::nats::service::nats_client& session,
+                                               const std::vector<std::string>& args);
+
+    /**
+     * @brief get-published-ir-vol-surface <blueprint_id> <as_of> [--expiry <v>] [--term <v>]
+     */
+    static void process_get_published_ir_vol_surface(std::ostream& out,
+                                                     ores::nats::service::nats_client& session,
+                                                     const std::vector<std::string>& args);
 };
 
 }

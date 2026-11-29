@@ -122,8 +122,146 @@ export interface CalibrateIrVolSurfaceResponse {
     missing: IrVolMissingCell[];
 }
 
+/**
+ * @brief Raises, or applies, the publish of a calibrated surface of the caller's party. A call that
+ * names no approved request raises a marketdata.ir_vol_surface_publish request for the calibration
+ * of the blueprint at the as-of, and records its checks for the decider. A call that names the
+ * approved request publishes that calibration and ends the set it replaces. A blueprint with no
+ * calibration at the as-of is refused, and nothing is written.
+ */
+export interface PublishIrVolSurfaceRequest {
+    blueprint_id: string;
+    as_of: string;
+    /**
+     * @brief The approved request this call applies, or empty to raise one.
+     */
+    approval_request_id: string;
+    /**
+     * @brief Why the surface should be published, for the decider to read.
+     */
+    reason: string;
+}
+
+/**
+ * @brief What the call did: raised a request, published a surface, or refused and why.
+ */
+export interface PublishIrVolSurfaceResponse {
+    success: boolean;
+    message: string;
+    approval_request_id: string;
+    state_code: string;
+    published_at: string | null;
+    published_by: string;
+}
+
+/**
+ * @brief Reads the subject of a surface publish request: the candidate it authorises, the checks
+ * the raise recorded, and what has happened to it since.
+ */
+export interface GetIrVolSurfacePublishSubjectRequest {
+    approval_request_id: string;
+}
+
+/**
+ * @brief The subject of a surface publish request, or why it cannot be read.
+ */
+export interface GetIrVolSurfacePublishSubjectResponse {
+    success: boolean;
+    message: string;
+    approval_request_id: string;
+    state_code: string;
+    blueprint_name: string;
+    party_id: string;
+    as_of: string;
+    calibration_id: string;
+    calibration_version: number;
+    max_cell_error: number;
+    cells_beyond_tolerance: number;
+    violation_count: number;
+    missing_cell_count: number;
+    published_at: string | null;
+    published_by: string;
+    superseded_at: string | null;
+    superseded_by_request_id: string;
+}
+
+/**
+ * @brief One point of a published surface: its expiry, its term, its strike level and its
+ * volatility.
+ */
+export interface IrVolPublishedPoint {
+    expiry: string;
+    term: string;
+    strike_level: string;
+    volatility: number;
+}
+
+/**
+ * @brief Reads the published surface of a blueprint of the caller's party: the newest published set
+ * at or before the as-of, exactly as it was published. Naming an expiry or a term reads that slice
+ * of it. A candidate is never read.
+ */
+export interface GetPublishedIrVolSurfaceRequest {
+    blueprint_id: string;
+    as_of: string;
+    /**
+     * @brief The expiry to slice at, such as 3M, or empty for every expiry.
+     */
+    expiry: string;
+    /**
+     * @brief The swap term to slice at, such as 5Y, or empty for every term.
+     */
+    term: string;
+}
+
+/**
+ * @brief The published surface, or the slice of it asked for, and the publish it answers from.
+ */
+export interface GetPublishedIrVolSurfaceResponse {
+    success: boolean;
+    message: string;
+    blueprint_name: string;
+    /**
+     * @brief The smile model the surface was calibrated with, such as normal_skew.
+     */
+    model: string;
+    publish_request_id: string;
+    as_of: string;
+    /**
+     * @brief The series the surface is published into.
+     *
+     * Every publish of a blueprint writes this series, so it names the surface a
+     * slice belongs to rather than the publish the answer answers from.
+     */
+    series_id: string;
+    published_at: string | null;
+    published_by: string;
+    superseded_at: string | null;
+    /**
+     * @brief The expiries the answer holds, shortest first.
+     */
+    expiries: string[];
+    /**
+     * @brief The terms the answer holds, shortest first.
+     */
+    terms: string[];
+    /**
+     * @brief The strike levels the answer holds, in the blueprint's order.
+     */
+    strike_levels: string[];
+    /**
+     * @brief The points, expiry by expiry, each expiry's terms in order and each term's strike levels
+     * from the lowest to the highest.
+     */
+    points: IrVolPublishedPoint[];
+}
+
 export const subjects = {
     calibrate_ir_vol_surface_request: 'marketdata.v1.ops.calibrate_ir_vol_surface',
+    publish_ir_vol_surface_request: 'marketdata.v1.ops.publish_ir_vol_surface',
+    get_ir_vol_surface_publish_subject_request:
+        'marketdata.v1.ops.get_ir_vol_surface_publish_subject',
+    get_published_ir_vol_surface_request: 'marketdata.v1.ops.get_published_ir_vol_surface',
 } as const;
 /**
  * Whether a message needs an established session first. An operation that
@@ -132,4 +270,7 @@ export const subjects = {
  */
 export const requiresSession = {
     calibrate_ir_vol_surface_request: true,
+    publish_ir_vol_surface_request: true,
+    get_ir_vol_surface_publish_subject_request: true,
+    get_published_ir_vol_surface_request: true,
 } as const;

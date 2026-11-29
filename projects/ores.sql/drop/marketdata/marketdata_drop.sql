@@ -65,6 +65,8 @@
 \ir ./marketdata_fx_vol_surface_calibrations_drop.sql
 \ir ./marketdata_ir_vol_surface_calibrations_notify_trigger_drop.sql
 \ir ./marketdata_ir_vol_surface_calibrations_drop.sql
+\ir ./marketdata_ir_vol_surface_publishes_notify_trigger_drop.sql
+\ir ./marketdata_ir_vol_surface_publishes_drop.sql
 \ir ./marketdata_fx_forward_publish_spots_notify_trigger_drop.sql
 \ir ./marketdata_fx_forward_publish_spots_drop.sql
 \ir ./marketdata_fx_forward_publish_points_notify_trigger_drop.sql

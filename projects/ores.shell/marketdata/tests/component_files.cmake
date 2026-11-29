@@ -38,6 +38,7 @@ set(files
     "fx_vol_surface_publish_commands_tests.cpp"
     "ir_vol_surface_calibration_commands_tests.cpp"
     "ir_vol_surface_operation_operations_commands_tests.cpp"
+    "ir_vol_surface_publish_commands_tests.cpp"
     "main.cpp"
     "market_data_mapping_commands_tests.cpp"
     "market_data_vendor_instrument_commands_tests.cpp"

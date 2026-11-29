@@ -162,6 +162,189 @@ struct calibrate_ir_vol_surface_response {
 };
 
 /**
+ * @brief Raises, or applies, the publish of a calibrated surface of the caller's party. A call that
+ * names no approved request raises a marketdata.ir_vol_surface_publish request for the calibration
+ * of the blueprint at the as-of, and records its checks for the decider. A call that names the
+ * approved request publishes that calibration and ends the set it replaces. A blueprint with no
+ * calibration at the as-of is refused, and nothing is written.
+ */
+struct publish_ir_vol_surface_request {
+    using response_type = struct publish_ir_vol_surface_response;
+    static constexpr std::string_view nats_subject = "marketdata.v1.ops.publish_ir_vol_surface";
+    /**
+     * @brief Whether the caller must have established a session first.
+     *
+     * An operation that produces the session cannot present one, so a client
+     * reads this rather than assuming every call carries a token.
+     */
+    static constexpr bool requires_session = true;
+    std::string blueprint_id;
+    std::chrono::system_clock::time_point as_of;
+    /**
+     * @brief The approved request this call applies, or empty to raise one.
+     */
+    std::string approval_request_id = "";
+    /**
+     * @brief Why the surface should be published, for the decider to read.
+     */
+    std::string reason = "";
+
+    friend bool operator==(const publish_ir_vol_surface_request&,
+                           const publish_ir_vol_surface_request&) = default;
+};
+
+/**
+ * @brief What the call did: raised a request, published a surface, or refused and why.
+ */
+struct publish_ir_vol_surface_response {
+    bool success = false;
+    std::string message;
+    std::string approval_request_id;
+    std::string state_code;
+    std::optional<std::chrono::system_clock::time_point> published_at;
+    std::string published_by;
+
+    friend bool operator==(const publish_ir_vol_surface_response&,
+                           const publish_ir_vol_surface_response&) = default;
+};
+
+/**
+ * @brief Reads the subject of a surface publish request: the candidate it authorises, the checks
+ * the raise recorded, and what has happened to it since.
+ */
+struct get_ir_vol_surface_publish_subject_request {
+    using response_type = struct get_ir_vol_surface_publish_subject_response;
+    static constexpr std::string_view nats_subject =
+        "marketdata.v1.ops.get_ir_vol_surface_publish_subject";
+    /**
+     * @brief Whether the caller must have established a session first.
+     *
+     * An operation that produces the session cannot present one, so a client
+     * reads this rather than assuming every call carries a token.
+     */
+    static constexpr bool requires_session = true;
+    std::string approval_request_id;
+
+    friend bool operator==(const get_ir_vol_surface_publish_subject_request&,
+                           const get_ir_vol_surface_publish_subject_request&) = default;
+};
+
+/**
+ * @brief The subject of a surface publish request, or why it cannot be read.
+ */
+struct get_ir_vol_surface_publish_subject_response {
+    bool success = false;
+    std::string message;
+    std::string approval_request_id;
+    std::string state_code;
+    std::string blueprint_name;
+    std::string party_id;
+    std::chrono::system_clock::time_point as_of;
+    std::string calibration_id;
+    int calibration_version = 0;
+    double max_cell_error = 0.0;
+    int cells_beyond_tolerance = 0;
+    int violation_count = 0;
+    int missing_cell_count = 0;
+    std::optional<std::chrono::system_clock::time_point> published_at;
+    std::string published_by;
+    std::optional<std::chrono::system_clock::time_point> superseded_at;
+    std::string superseded_by_request_id;
+
+    friend bool operator==(const get_ir_vol_surface_publish_subject_response&,
+                           const get_ir_vol_surface_publish_subject_response&) = default;
+};
+
+/**
+ * @brief One point of a published surface: its expiry, its term, its strike level and its
+ * volatility.
+ */
+struct ir_vol_published_point {
+    std::string expiry;
+    std::string term;
+    std::string strike_level;
+    double volatility = 0.0;
+
+    friend bool operator==(const ir_vol_published_point&, const ir_vol_published_point&) = default;
+};
+
+/**
+ * @brief Reads the published surface of a blueprint of the caller's party: the newest published set
+ * at or before the as-of, exactly as it was published. Naming an expiry or a term reads that slice
+ * of it. A candidate is never read.
+ */
+struct get_published_ir_vol_surface_request {
+    using response_type = struct get_published_ir_vol_surface_response;
+    static constexpr std::string_view nats_subject =
+        "marketdata.v1.ops.get_published_ir_vol_surface";
+    /**
+     * @brief Whether the caller must have established a session first.
+     *
+     * An operation that produces the session cannot present one, so a client
+     * reads this rather than assuming every call carries a token.
+     */
+    static constexpr bool requires_session = true;
+    std::string blueprint_id;
+    std::chrono::system_clock::time_point as_of;
+    /**
+     * @brief The expiry to slice at, such as 3M, or empty for every expiry.
+     */
+    std::string expiry = "";
+    /**
+     * @brief The swap term to slice at, such as 5Y, or empty for every term.
+     */
+    std::string term = "";
+
+    friend bool operator==(const get_published_ir_vol_surface_request&,
+                           const get_published_ir_vol_surface_request&) = default;
+};
+
+/**
+ * @brief The published surface, or the slice of it asked for, and the publish it answers from.
+ */
+struct get_published_ir_vol_surface_response {
+    bool success = false;
+    std::string message;
+    std::string blueprint_name;
+    /**
+     * @brief The smile model the surface was calibrated with, such as normal_skew.
+     */
+    std::string model;
+    std::string publish_request_id;
+    std::chrono::system_clock::time_point as_of;
+    /**
+     * @brief The series the surface is published into.
+     *
+     * Every publish of a blueprint writes this series, so it names the surface a
+     * slice belongs to rather than the publish the answer answers from.
+     */
+    std::string series_id;
+    std::optional<std::chrono::system_clock::time_point> published_at;
+    std::string published_by;
+    std::optional<std::chrono::system_clock::time_point> superseded_at;
+    /**
+     * @brief The expiries the answer holds, shortest first.
+     */
+    std::vector<std::string> expiries;
+    /**
+     * @brief The terms the answer holds, shortest first.
+     */
+    std::vector<std::string> terms;
+    /**
+     * @brief The strike levels the answer holds, in the blueprint's order.
+     */
+    std::vector<std::string> strike_levels;
+    /**
+     * @brief The points, expiry by expiry, each expiry's terms in order and each term's strike
+     * levels from the lowest to the highest.
+     */
+    std::vector<ir_vol_published_point> points;
+
+    friend bool operator==(const get_published_ir_vol_surface_response&,
+                           const get_published_ir_vol_surface_response&) = default;
+};
+
+/**
  * @brief The members of ir_vol_cell_fit, named as the wire names them and in the order
  * the type declares them.
  *
@@ -278,6 +461,185 @@ struct calibrate_ir_vol_surface_response {
     };
 }
 
+/**
+ * @brief The members of publish_ir_vol_surface_request, named as the wire names them and in the
+ * order the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<publish_ir_vol_surface_request>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"blueprint_id",
+                                      &publish_ir_vol_surface_request::blueprint_id},
+        ::ores::utility::codec::field{"as_of", &publish_ir_vol_surface_request::as_of},
+        ::ores::utility::codec::field{"approval_request_id",
+                                      &publish_ir_vol_surface_request::approval_request_id},
+        ::ores::utility::codec::field{"reason", &publish_ir_vol_surface_request::reason},
+    };
+}
+
+/**
+ * @brief The members of publish_ir_vol_surface_response, named as the wire names them and in the
+ * order the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<publish_ir_vol_surface_response>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"success", &publish_ir_vol_surface_response::success},
+        ::ores::utility::codec::field{"message", &publish_ir_vol_surface_response::message},
+        ::ores::utility::codec::field{"approval_request_id",
+                                      &publish_ir_vol_surface_response::approval_request_id},
+        ::ores::utility::codec::field{"state_code", &publish_ir_vol_surface_response::state_code},
+        ::ores::utility::codec::field{"published_at",
+                                      &publish_ir_vol_surface_response::published_at},
+        ::ores::utility::codec::field{"published_by",
+                                      &publish_ir_vol_surface_response::published_by},
+    };
+}
+
+/**
+ * @brief The members of get_ir_vol_surface_publish_subject_request, named as the wire names them
+ * and in the order the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto
+wire_fields(std::type_identity<get_ir_vol_surface_publish_subject_request>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{
+            "approval_request_id",
+            &get_ir_vol_surface_publish_subject_request::approval_request_id},
+    };
+}
+
+/**
+ * @brief The members of get_ir_vol_surface_publish_subject_response, named as the wire names them
+ * and in the order the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto
+wire_fields(std::type_identity<get_ir_vol_surface_publish_subject_response>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"success",
+                                      &get_ir_vol_surface_publish_subject_response::success},
+        ::ores::utility::codec::field{"message",
+                                      &get_ir_vol_surface_publish_subject_response::message},
+        ::ores::utility::codec::field{
+            "approval_request_id",
+            &get_ir_vol_surface_publish_subject_response::approval_request_id},
+        ::ores::utility::codec::field{"state_code",
+                                      &get_ir_vol_surface_publish_subject_response::state_code},
+        ::ores::utility::codec::field{"blueprint_name",
+                                      &get_ir_vol_surface_publish_subject_response::blueprint_name},
+        ::ores::utility::codec::field{"party_id",
+                                      &get_ir_vol_surface_publish_subject_response::party_id},
+        ::ores::utility::codec::field{"as_of", &get_ir_vol_surface_publish_subject_response::as_of},
+        ::ores::utility::codec::field{"calibration_id",
+                                      &get_ir_vol_surface_publish_subject_response::calibration_id},
+        ::ores::utility::codec::field{
+            "calibration_version",
+            &get_ir_vol_surface_publish_subject_response::calibration_version},
+        ::ores::utility::codec::field{"max_cell_error",
+                                      &get_ir_vol_surface_publish_subject_response::max_cell_error},
+        ::ores::utility::codec::field{
+            "cells_beyond_tolerance",
+            &get_ir_vol_surface_publish_subject_response::cells_beyond_tolerance},
+        ::ores::utility::codec::field{
+            "violation_count", &get_ir_vol_surface_publish_subject_response::violation_count},
+        ::ores::utility::codec::field{
+            "missing_cell_count", &get_ir_vol_surface_publish_subject_response::missing_cell_count},
+        ::ores::utility::codec::field{"published_at",
+                                      &get_ir_vol_surface_publish_subject_response::published_at},
+        ::ores::utility::codec::field{"published_by",
+                                      &get_ir_vol_surface_publish_subject_response::published_by},
+        ::ores::utility::codec::field{"superseded_at",
+                                      &get_ir_vol_surface_publish_subject_response::superseded_at},
+        ::ores::utility::codec::field{
+            "superseded_by_request_id",
+            &get_ir_vol_surface_publish_subject_response::superseded_by_request_id},
+    };
+}
+
+/**
+ * @brief The members of ir_vol_published_point, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<ir_vol_published_point>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"expiry", &ir_vol_published_point::expiry},
+        ::ores::utility::codec::field{"term", &ir_vol_published_point::term},
+        ::ores::utility::codec::field{"strike_level", &ir_vol_published_point::strike_level},
+        ::ores::utility::codec::field{"volatility", &ir_vol_published_point::volatility},
+    };
+}
+
+/**
+ * @brief The members of get_published_ir_vol_surface_request, named as the wire names them and in
+ * the order the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<get_published_ir_vol_surface_request>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"blueprint_id",
+                                      &get_published_ir_vol_surface_request::blueprint_id},
+        ::ores::utility::codec::field{"as_of", &get_published_ir_vol_surface_request::as_of},
+        ::ores::utility::codec::field{"expiry", &get_published_ir_vol_surface_request::expiry},
+        ::ores::utility::codec::field{"term", &get_published_ir_vol_surface_request::term},
+    };
+}
+
+/**
+ * @brief The members of get_published_ir_vol_surface_response, named as the wire names them and in
+ * the order the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto
+wire_fields(std::type_identity<get_published_ir_vol_surface_response>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"success", &get_published_ir_vol_surface_response::success},
+        ::ores::utility::codec::field{"message", &get_published_ir_vol_surface_response::message},
+        ::ores::utility::codec::field{"blueprint_name",
+                                      &get_published_ir_vol_surface_response::blueprint_name},
+        ::ores::utility::codec::field{"model", &get_published_ir_vol_surface_response::model},
+        ::ores::utility::codec::field{"publish_request_id",
+                                      &get_published_ir_vol_surface_response::publish_request_id},
+        ::ores::utility::codec::field{"as_of", &get_published_ir_vol_surface_response::as_of},
+        ::ores::utility::codec::field{"series_id",
+                                      &get_published_ir_vol_surface_response::series_id},
+        ::ores::utility::codec::field{"published_at",
+                                      &get_published_ir_vol_surface_response::published_at},
+        ::ores::utility::codec::field{"published_by",
+                                      &get_published_ir_vol_surface_response::published_by},
+        ::ores::utility::codec::field{"superseded_at",
+                                      &get_published_ir_vol_surface_response::superseded_at},
+        ::ores::utility::codec::field{"expiries", &get_published_ir_vol_surface_response::expiries},
+        ::ores::utility::codec::field{"terms", &get_published_ir_vol_surface_response::terms},
+        ::ores::utility::codec::field{"strike_levels",
+                                      &get_published_ir_vol_surface_response::strike_levels},
+        ::ores::utility::codec::field{"points", &get_published_ir_vol_surface_response::points},
+    };
+}
+
 }
 namespace ores::utility::codec {
 
@@ -347,6 +709,100 @@ struct ORES_MARKETDATA_API_EXPORT
     static std::string
     write_msgpack(const ores::marketdata::messaging::calibrate_ir_vol_surface_response& v);
     static ores::marketdata::messaging::calibrate_ir_vol_surface_response
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT
+    wire_traits<ores::marketdata::messaging::publish_ir_vol_surface_request> {
+    static constexpr bool is_generated = true;
+
+    static std::string
+    write_json(const ores::marketdata::messaging::publish_ir_vol_surface_request& v);
+    static ores::marketdata::messaging::publish_ir_vol_surface_request
+    read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::marketdata::messaging::publish_ir_vol_surface_request& v);
+    static ores::marketdata::messaging::publish_ir_vol_surface_request
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT
+    wire_traits<ores::marketdata::messaging::publish_ir_vol_surface_response> {
+    static constexpr bool is_generated = true;
+
+    static std::string
+    write_json(const ores::marketdata::messaging::publish_ir_vol_surface_response& v);
+    static ores::marketdata::messaging::publish_ir_vol_surface_response
+    read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::marketdata::messaging::publish_ir_vol_surface_response& v);
+    static ores::marketdata::messaging::publish_ir_vol_surface_response
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT
+    wire_traits<ores::marketdata::messaging::get_ir_vol_surface_publish_subject_request> {
+    static constexpr bool is_generated = true;
+
+    static std::string
+    write_json(const ores::marketdata::messaging::get_ir_vol_surface_publish_subject_request& v);
+    static ores::marketdata::messaging::get_ir_vol_surface_publish_subject_request
+    read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::marketdata::messaging::get_ir_vol_surface_publish_subject_request& v);
+    static ores::marketdata::messaging::get_ir_vol_surface_publish_subject_request
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT
+    wire_traits<ores::marketdata::messaging::get_ir_vol_surface_publish_subject_response> {
+    static constexpr bool is_generated = true;
+
+    static std::string
+    write_json(const ores::marketdata::messaging::get_ir_vol_surface_publish_subject_response& v);
+    static ores::marketdata::messaging::get_ir_vol_surface_publish_subject_response
+    read_json(std::string_view text);
+    static std::string write_msgpack(
+        const ores::marketdata::messaging::get_ir_vol_surface_publish_subject_response& v);
+    static ores::marketdata::messaging::get_ir_vol_surface_publish_subject_response
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT wire_traits<ores::marketdata::messaging::ir_vol_published_point> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::marketdata::messaging::ir_vol_published_point& v);
+    static ores::marketdata::messaging::ir_vol_published_point read_json(std::string_view text);
+    static std::string write_msgpack(const ores::marketdata::messaging::ir_vol_published_point& v);
+    static ores::marketdata::messaging::ir_vol_published_point
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT
+    wire_traits<ores::marketdata::messaging::get_published_ir_vol_surface_request> {
+    static constexpr bool is_generated = true;
+
+    static std::string
+    write_json(const ores::marketdata::messaging::get_published_ir_vol_surface_request& v);
+    static ores::marketdata::messaging::get_published_ir_vol_surface_request
+    read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::marketdata::messaging::get_published_ir_vol_surface_request& v);
+    static ores::marketdata::messaging::get_published_ir_vol_surface_request
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT
+    wire_traits<ores::marketdata::messaging::get_published_ir_vol_surface_response> {
+    static constexpr bool is_generated = true;
+
+    static std::string
+    write_json(const ores::marketdata::messaging::get_published_ir_vol_surface_response& v);
+    static ores::marketdata::messaging::get_published_ir_vol_surface_response
+    read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::marketdata::messaging::get_published_ir_vol_surface_response& v);
+    static ores::marketdata::messaging::get_published_ir_vol_surface_response
     read_msgpack(std::span<const std::byte> data);
 };
 }

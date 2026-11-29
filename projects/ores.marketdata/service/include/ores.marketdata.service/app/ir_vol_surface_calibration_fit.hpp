@@ -63,7 +63,8 @@ strike_distance(std::string_view level);
 [[nodiscard]] ORES_MARKETDATA_SERVICE_EXPORT std::expected<ir_vol_strike_ladder, std::string>
 strike_ladder_from(std::string_view text);
 
-/// The expiries or terms of a blueprint's output grid: the labels it lists and the years each names.
+/// The expiries or terms of a blueprint's output grid: the labels it lists and the years each
+/// names.
 struct ir_vol_tenor_ladder final {
     std::vector<std::string> labels;
     std::vector<double> years;
@@ -118,7 +119,7 @@ fit_cell(const ir_vol_cell_quotes& quotes, const ir_vol_strike_ladder& ladder);
 
 /// The volatility a smile states at a standardised distance.
 [[nodiscard]] ORES_MARKETDATA_SERVICE_EXPORT double volatility_at(const ir_vol_smile& smile,
-                                                                 double distance);
+                                                                  double distance);
 
 /// How a blueprint joins two fitted expiries.
 enum class expiry_interpolation_rule : unsigned char {
@@ -142,13 +143,13 @@ code_of(expiry_interpolation_rule rule);
  * Nothing when the interpolation states no positive volatility, which a rule that interpolates
  * total variance can do when the earlier expiry's variance exceeds the later one's.
  */
-[[nodiscard]] ORES_MARKETDATA_SERVICE_EXPORT std::optional<double> interpolated_volatility(
-    expiry_interpolation_rule rule,
-    double years,
-    double earlier_years,
-    double earlier_volatility,
-    double later_years,
-    double later_volatility);
+[[nodiscard]] ORES_MARKETDATA_SERVICE_EXPORT std::optional<double>
+interpolated_volatility(expiry_interpolation_rule rule,
+                        double years,
+                        double earlier_years,
+                        double earlier_volatility,
+                        double later_years,
+                        double later_volatility);
 
 /// One fitted expiry of one cell, as the calendar check walks them.
 struct ir_vol_expiry_point final {
@@ -173,10 +174,8 @@ struct ir_vol_violation final {
  * whose total variance falls with the expiry would let a calendar spread be bought for less than
  * nothing, so each fall is reported against the expiry it starts from.
  */
-[[nodiscard]] ORES_MARKETDATA_SERVICE_EXPORT std::vector<ir_vol_violation>
-calendar_violations(std::string_view term,
-                    std::string_view level,
-                    std::span<const ir_vol_expiry_point> by_expiry);
+[[nodiscard]] ORES_MARKETDATA_SERVICE_EXPORT std::vector<ir_vol_violation> calendar_violations(
+    std::string_view term, std::string_view level, std::span<const ir_vol_expiry_point> by_expiry);
 
 /**
  * @brief The wing check: a cell's smile must stay positive past its widest quoted level.

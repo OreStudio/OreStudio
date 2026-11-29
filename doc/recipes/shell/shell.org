@@ -2345,3 +2345,7 @@ tangled into the runnable script library
 * Ir Vol Surface Operation
 
 - [[id:098C47A2-762F-5798-ADCD-EF6829881119][How do I run the ir_vol_surface_operation commands from the shell?]]
+
+* Ir Vol Surface Publishes
+
+- [[id:9EB7E68B-7BC1-5956-92C0-2C6242FBA4BE][How do I run the ir_vol_surface_publishes commands from the shell?]]

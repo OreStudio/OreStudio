@@ -7,13 +7,13 @@
 #+level: s1
 #+filetags: :every_market_data_item_has_one_owner:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/prove-a-live-source-replaces-a-computed-fixing
 #+pr:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
 #+updated: 2026-11-28
-#+environment:
+#+environment: clever_dijkstra
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:6CABD506-B7F5-4717-9D89-627E90A84D57][Every market data item has one owner]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,7 +26,7 @@ A test proves that a live source of an item the run computes takes precedence, s
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:6CABD506-B7F5-4717-9D89-627E90A84D57][Every market data item has one owner]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |

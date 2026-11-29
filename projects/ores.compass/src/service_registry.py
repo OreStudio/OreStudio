@@ -25,7 +25,8 @@ _SCALARS = (
     # A unit that asks the vault but holds no database states the account it
     # acts for in email and, where that account already owns its own consumer,
     # the name its key pair is registered under in vault_consumer.
-    "account_var", "role", "email", "vault_consumer", "runtime", "entry_point",
+    "account_var", "role", "email", "vault_consumer", "publisher_keys",
+    "runtime", "entry_point",
 )
 _HEADING = re.compile(r"^(\*+)\s+(.+?)\s*$")
 _PROPERTY = re.compile(r"^\s*:([A-Za-z_][A-Za-z0-9_.-]*)\s*:\s*(.*)$")

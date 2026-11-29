@@ -174,3 +174,43 @@ def test_a_unit_the_registry_does_not_name_is_left_alone(tmp_path):
 
     assert document == {"consumers": [], "secrets": []}
     assert roles == []
+
+
+def place_publisher_key(keys_dir: Path, name: str, value: str) -> Path:
+    directory = keys_dir / vault_provision.PUBLISHER_KEY_DIRECTORY
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / name
+    path.write_text(value + "\n", encoding="utf-8")
+    path.chmod(0o600)
+    return path
+
+
+PUBLISHING = {
+    "name": "ores.marketdata.official",
+    "email": "marketdata_service@system.ores",
+    "vault_consumer": "marketdata_official",
+    "publisher_keys": "banxico_api_key, riksbank_api_key",
+}
+
+
+def test_a_publisher_key_a_person_placed_is_stored_for_the_account(tmp_path):
+    place_publisher_key(tmp_path, "banxico_api_key", "issued-token")
+
+    document, _ = build([PUBLISHING], tmp_path)
+
+    stored = {s["name"]: s for s in document["secrets"]}
+    assert stored["publishers/banxico_api_key"]["value"] == "issued-token"
+    assert stored["publishers/banxico_api_key"]["owner"] == "marketdata_service@system.ores"
+    assert stored["publishers/banxico_api_key"]["labels"] == {"kind": "api_key"}
+
+
+def test_a_declared_key_with_no_file_is_named_rather_than_invented(tmp_path):
+    place_publisher_key(tmp_path, "banxico_api_key", "issued-token")
+    said = []
+    document, _ = vault_provision.build_document([PUBLISHING], tmp_path,
+                                                 announce=said.append)
+
+    # The Riksbank's key was never placed, so the run says so: a deployment that
+    # stored a made-up value would read the publisher with a key that is wrong.
+    assert [s["name"] for s in document["secrets"]] == ["publishers/banxico_api_key"]
+    assert any("riksbank_api_key" in line and "no file" in line for line in said)

@@ -272,7 +272,7 @@ std::string(faker::lorem::sentence())
 | adapter_code   | Adapter      | adapterEdit           | line_edit |        | true        | frankfurter              |
 | environment    | Environment  | environmentEdit       | line_edit |        | true        | production               |
 | endpoint       | Endpoint     | endpointEdit          | line_edit |        |             | https://api.frankfurter.dev |
-| credential_ref | Credential   | credentialRefEdit     | line_edit |        |             | vault:credentials/...    |
+| credential_ref | Credential   | credentialRefEdit     | line_edit |        |             | vault:publishers/...     |
 | settings       | Settings     | settingsEdit          | text_edit |        | true        | {}                       |
 | enabled        | Enabled      | enabledEdit           | check_box |        |             |                          |
 | description    | Description  | descriptionEdit       | text_edit |        | true        | Enter a description      |

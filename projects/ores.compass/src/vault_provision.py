@@ -62,6 +62,11 @@ PUBLIC_SUFFIX = ".vault.pub"
 # the name the runner looks for in the directory the deployment places.
 PASSWORD_CREDENTIAL = "db-password"
 
+# Where a person drops the keys the public publishers issued: one file per
+# secret, named as the secret is. A run stores each one, so a key that ORE had
+# to obtain from a publisher never enters the environment file.
+PUBLISHER_KEY_DIRECTORY = "publishers"
+
 
 def write_password_credential(keys_dir: Path, psql_var: str, password: str) -> Path:
     """Places the password of a service that cannot ask the vault for it.
@@ -104,6 +109,12 @@ def invent_password() -> str:
     return secrets.token_urlsafe(24)
 
 
+def declared_publisher_keys(service) -> list[str]:
+    """The publisher keys a unit declares, in the order the registry names them."""
+    raw = service.get("publisher_keys", "")
+    return [name.strip() for name in raw.split(",") if name.strip()]
+
+
 def build_document(services, keys_dir: Path, announce,
                    environment: str = "development") -> tuple[dict, list[dict]]:
     """The document the vault writes, and the roles it belongs with.
@@ -121,6 +132,12 @@ def build_document(services, keys_dir: Path, announce,
     and the key under it, because a screen walks a folder at a time and a
     namespace three levels deep turns a list into a walk. The labels say what the
     secret is, and never repeat the path.
+
+    A unit that reads a public publisher declares the keys it needs, and each one
+    is stored from the file the deployment placed under
+    =build/keys/publishers/<name>=: the publisher issued it to a person, so no run
+    invents it, and a declared key with no file is named rather than silently
+    left out. These are the only secrets a run stores that it did not make.
 
     The second list is what the caller needs to set the same values on the
     database roles, which is the half this module cannot do itself.
@@ -166,6 +183,19 @@ def build_document(services, keys_dir: Path, announce,
             "actor": account,
             "public_key": base64.b64encode(public.read_bytes()).decode("ascii"),
         })
+        for name in declared_publisher_keys(service):
+            path = keys_dir / PUBLISHER_KEY_DIRECTORY / name
+            if not path.is_file():
+                announce(f"  keys    {name}: no file at {path}, so this publisher "
+                         f"is placed by hand or not at all")
+                continue
+            secrets.append({
+                "name": f"publishers/{name}",
+                "owner": account,
+                "value": path.read_text(encoding="utf-8").strip(),
+                "labels": {"kind": "api_key"},
+            })
+
         if not holds_database:
             continue
         secrets.append({

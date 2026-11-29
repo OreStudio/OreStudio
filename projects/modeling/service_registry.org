@@ -668,6 +668,7 @@ hold the permission.
 :summary:     Reads the daily rates central banks publish and sends them to the market data service as fixings.
 :email:       marketdata_service@system.ores
 :vault_consumer: marketdata_official
+:publisher_keys: banxico_api_key, bcch_user, bcch_password, riksbank_api_key
 :replicas:    1
 :enabled:     true
 :depends_on:  ores.marketdata.service
@@ -677,7 +678,8 @@ It carries no =psql_var= and no =account_var=: it reaches nothing but the bus an
 the public publishers, and the market data service maps and stores what it sends.
 It carries an =email= and a =vault_consumer= because some of the publishers it
 reads seal a key to the account it acts for, and a unit that asks the vault says
-which consumer it proves itself to be.
+which consumer it proves itself to be, and =publisher_keys= names the keys it
+reads, which a deployment stores from the files a person drops.
 
 Each =--source= is a feed of the official rates catalogue,
 =projects/ores.sql/populate/marketdata/marketdata_official_catalogue_populate.sql=,

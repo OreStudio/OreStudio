@@ -193,6 +193,7 @@ PARENT_OF_TYPE = {
 PARENTLESS_TYPES = {
     "version", "component", "recipe", "knowledge", "manual", "skill", "product_identity",
     "capture", "memory", "release_notes", "investigation", "runbook",
+    "blame_report",
     "workflow", "report", "service_architecture_pattern",
     "nats_pattern",
     "entity_org", "field_group", "junction", "lookup_entity",

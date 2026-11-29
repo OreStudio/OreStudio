@@ -26,11 +26,11 @@ Serve the OpenID Connect authorization code flow in ores.http, so a browser that
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
-| Now          | The flow is served and proven live against a provider the fleet runs. The client secret now comes from the vault. |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | The gate, the suites and the PR, then the link and the registration. |
+| Next         | Nothing. |
 | Last touched | 2026-11-29                               |
 
 * Acceptance
@@ -195,3 +195,22 @@ vault's.
 The client's secret comes from the vault. The provider names it, the gateway
 resolves it as the consumer its deployment registered, and nothing in the flow
 reads an environment variable for a value.
+
+It was proven live on this environment, not argued: the door answered the
+provider the fleet runs, the whole sign-in returned a session that
+=GET /api/v1/auth/sessions/me= stated, the same flow refused a provider that
+expected another secret, a callback that brought the state without the cookie
+was refused, and a provider restarted under a new key behind the same =kid=
+signed in on the second read of its key set.
+
+That last one was a defect the run found and the task fixed. A cache keyed by
+the key set's address and the =kid= holds material a rotation leaves behind, so
+the door now reads the set once more before it refuses a token.
+
+What the flow still refuses by design, and the next two tasks own: a provider
+account with no link is refused rather than registered or attached, and a person
+who has never signed in has no link to present. Until
+[[id:9105FD2D-5DDD-482A-BD96-1E1885208ECA][Register the first sign-in through
+the policy]] and [[id:7ACCDE42-93DB-482D-9062-9CA6E7AFC886][Link a provider only
+to its owner]] are built, a real provider signs in only an account the
+deployment has already linked by hand.

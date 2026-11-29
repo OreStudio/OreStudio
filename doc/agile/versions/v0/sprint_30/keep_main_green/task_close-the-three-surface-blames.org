@@ -66,9 +66,10 @@ for every other family or kind.
    instrument and the quote type the two series carry and forbid the unit
    currency, as every rate family does.
 3. The pattern. One seed reaches the surface's family with =like '...rate_nvol%'=,
-   and the codec suite reads every ='oresmd://...'= literal in the populate
-   scripts as a URI name. A wildcard is not a name, so the scan skips a literal
-   that holds one.
+   and the codec suite read every ='oresmd://...'= literal in the populate scripts
+   as a URI name. Another environment fixed this on main as =b165c0c75e= while
+   this branch was open: the scan skips a literal that holds a wildcard. The
+   branch carried the same fix, and the rebase dropped it in favour of main's.
 4. The hold member. The surface's publish kind is one the screens may hold a
    request of, so =GET /api/hold-reasons= answers
    =allowsHoldByKind.marketdata.ir_vol_surface_publish=. The recorded BFF corpus
@@ -87,7 +88,7 @@ and the commit it was measured at.
 | Shapes the catalogue states, after the seed | 8 | the same select | =51c54625a2= |
 | The shape suite with the identities present, before | 3 of 16 fail, tests 6 to 8, =have: ir/volatility/= | =compass check --only pgtap= | =51c54625a2= |
 | The same suite after | ok, and the re-projection states 0 families it cannot place | =compass check --only pgtap= and =marketdata backfill-identity= | =51c54625a2= |
-| The codec seed case after | all passed, 4729 assertions | =ores.marketdata.core.tests every_quote_uri_the_sql_seeds_hold_is_the_codecs_spelling= | =51c54625a2= |
+| The codec seed case after | all passed, 4729 assertions, and main's own fix, =b165c0c75e=, makes the same case pass without this branch | =ores.marketdata.core.tests every_quote_uri_the_sql_seeds_hold_is_the_codecs_spelling= | =51c54625a2= |
 | The agent review cases after | all passed, 20 assertions | =ores.iam.core.tests every_seeded_write_is_withheld_or_reviewed_for_agents,every_reviewed_write_is_seeded_and_not_withheld= | =51c54625a2= |
 | The hold-reasons pair after | excused, 15 excused of 309 pairs | =python3 build/scripts/check_answer_shapes.py .= | =51c54625a2= |
 
@@ -141,6 +142,6 @@ The two writes are reviewed for agents beside the =fx_vol_surface= pair. The
 identity shape catalogue states =ir.volatility=, so the identity of the quotes and
 of the surface is named field by field rather than left a bag of columns, and the
 pgTAP suite that guards every family passes with those identities in the store.
-The codec suite reads names and skips patterns, so a seed may reach a family with
-a LIKE without being read as one series. The hold-reasons pair is excused with the
-reason it stays, and the check no longer fails on it.
+The pattern half needed nothing from this branch by the time it merged: main
+already skips a wildcard in the codec's scan (=b165c0c75e=). The hold-reasons pair
+is excused with the reason it stays, and the check no longer fails on it.

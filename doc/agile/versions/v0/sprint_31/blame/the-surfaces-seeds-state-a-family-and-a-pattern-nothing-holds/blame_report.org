@@ -84,9 +84,10 @@ as =ir.yield= does. The two series are the quotes a surface is fitted from and t
 surface itself, so the instrument separates them from the currency's other
 families and the quote type separates the quotes from the surface.
 
-The pattern is separated from the name: the codec suite skips a literal that
-holds a =%=, with the reason that a seed reaches a family with =like= and a
-wildcard is not the name of a series.
+The pattern half was already answered on main before this report reached us:
+=b165c0c75e= (clever_dijkstra) makes the codec suite skip a literal that holds a
+=%=, with the reason that a seed reaches a family with =like= and a wildcard is
+not the name of a series. That half is theirs and needs nothing here.
 
 Verified on a database recreated at 17:20 on 29 November: the catalogue states 8
 shapes rather than 7; with the two identities in the store the shape suite went

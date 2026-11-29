@@ -24,7 +24,7 @@
 
 The vault's contracts: the domain type of a secret as a consumer sees it, the
 sealed payload a resolve answers with, and the request and response of each of
-the five custody operations. The generated CRUD subjects of the two entities sit
+the seven custody operations. The generated CRUD subjects of the two entities sit
 beneath them, and the serve task replaces them with the custody five. The part
 holds no database and no bus, so the service, the client and any other caller
 share one vocabulary without linking each other's logic.

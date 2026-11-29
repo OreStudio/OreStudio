@@ -8,7 +8,7 @@
 :ID: 33941A34-E3CB-47E9-91F5-0ADB8305DD96
 :END:
 #+title: ores.vault.service
-#+description: The vault's NATS entrypoint: the five operations and the key it loads at start.
+#+description: The vault's NATS entrypoint: the seven operations and the key it loads at start.
 #+type: ores.codegen.component
 #+component_kind: service
 #+level: cross
@@ -60,7 +60,7 @@ the tokens a write would otherwise need.
 - =include/ores.vault.service/messaging/secret_event_registrar.hpp= and
   =consumer_event_registrar.hpp= — the registrars the generated baseline
   carries.
-- The five custody subjects join them with a registrar of their own, which the
+- The seven custody subjects join them with a registrar of their own, which the
   serve task adds beside these.
 - =include/ores.vault.service/app/provisioning.hpp= — the deployment's write:
   the document it reads and the act that applies it.

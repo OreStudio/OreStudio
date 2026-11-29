@@ -139,15 +139,16 @@ void secret_commands::register_commands(cli::Menu& root_menu, nats_client& sessi
         [&session](std::ostream& out, std::vector<std::string> args) {
             process_add(std::ref(out), std::ref(session), std::move(args));
         },
-        "add <name> <owner> <sealed_value> <key_version> <description> <reason> <commentary>");
+        "add <name> <owner> <sealed_value> <key_version> <description> <labels> <reason> "
+        "<commentary>");
 
     menu->Insert(
         "set",
         [&session](std::ostream& out, std::vector<std::string> args) {
             process_set(std::ref(out), std::ref(session), std::move(args));
         },
-        "set <id> <name> <owner> <sealed_value> <key_version> <description> <reason> <commentary> "
-        "[--version <n>]");
+        "set <id> <name> <owner> <sealed_value> <key_version> <description> <labels> <reason> "
+        "<commentary> [--version <n>]");
 
     menu->Insert(
         "put-many",
@@ -155,7 +156,7 @@ void secret_commands::register_commands(cli::Menu& root_menu, nats_client& sessi
             process_put_many(std::ref(out), std::ref(session), std::move(args));
         },
         "put-many --count <n> <id> <name> <owner> <sealed_value> <key_version> <description> "
-        "<reason> <commentary>");
+        "<labels> <reason> <commentary>");
 
     menu->Insert(
         "delete",
@@ -356,8 +357,8 @@ void secret_commands::process_add(std::ostream& out,
     [[maybe_unused]] std::size_t next = 0;
     try {
 
-        if (parsed->positionals.size() != 5 + 2) {
-            fail(out) << "Expected " << (5 + 2) << " arguments, got " << parsed->positionals.size()
+        if (parsed->positionals.size() != 6 + 2) {
+            fail(out) << "Expected " << (6 + 2) << " arguments, got " << parsed->positionals.size()
                       << "." << std::endl;
             return;
         }
@@ -368,6 +369,7 @@ void secret_commands::process_add(std::ostream& out,
             req.change.write.sealed_value, parsed->positionals[next++], "sealed_value");
         secret_read_token(req.change.write.key_version, parsed->positionals[next++], "key_version");
         secret_read_token(req.change.write.description, parsed->positionals[next++], "description");
+        secret_read_token(req.change.write.labels, parsed->positionals[next++], "labels");
         req.intent.reason_code = parsed->positionals[next++];
         req.intent.commentary = parsed->positionals[next++];
         req.change.precondition.kind = ores::utility::domain::precondition_kind::must_not_exist;
@@ -412,8 +414,8 @@ void secret_commands::process_set(std::ostream& out,
     [[maybe_unused]] std::size_t next = 0;
     try {
 
-        if (parsed->positionals.size() != 6 + 2) {
-            fail(out) << "Expected " << (6 + 2) << " arguments, got " << parsed->positionals.size()
+        if (parsed->positionals.size() != 7 + 2) {
+            fail(out) << "Expected " << (7 + 2) << " arguments, got " << parsed->positionals.size()
                       << "." << std::endl;
             return;
         }
@@ -424,6 +426,7 @@ void secret_commands::process_set(std::ostream& out,
             req.change.write.sealed_value, parsed->positionals[next++], "sealed_value");
         secret_read_token(req.change.write.key_version, parsed->positionals[next++], "key_version");
         secret_read_token(req.change.write.description, parsed->positionals[next++], "description");
+        secret_read_token(req.change.write.labels, parsed->positionals[next++], "labels");
         req.intent.reason_code = parsed->positionals[next++];
         req.intent.commentary = parsed->positionals[next++];
         req.change.precondition.kind = ores::utility::domain::precondition_kind::any;
@@ -480,8 +483,8 @@ void secret_commands::process_put_many(std::ostream& out,
             return;
         }
         const auto change_count = ores::shell::app::from_token<std::uint32_t>(count_raw, "count");
-        if (parsed->positionals.size() != change_count * 6 + 2) {
-            fail(out) << "Expected " << (change_count * 6 + 2) << " arguments, got "
+        if (parsed->positionals.size() != change_count * 7 + 2) {
+            fail(out) << "Expected " << (change_count * 7 + 2) << " arguments, got "
                       << parsed->positionals.size() << "." << std::endl;
             return;
         }
@@ -494,6 +497,7 @@ void secret_commands::process_put_many(std::ostream& out,
                 change.write.sealed_value, parsed->positionals[next++], "sealed_value");
             secret_read_token(change.write.key_version, parsed->positionals[next++], "key_version");
             secret_read_token(change.write.description, parsed->positionals[next++], "description");
+            secret_read_token(change.write.labels, parsed->positionals[next++], "labels");
             change.precondition.kind = ores::utility::domain::precondition_kind::must_not_exist;
             req.changes.push_back(std::move(change));
         }

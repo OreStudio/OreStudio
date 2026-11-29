@@ -33,14 +33,16 @@
  * go too, because the row has no author and no version of its own: the subject
  * column is the actor.
  *
- * Three acts append a row: a resolve, a rotation and a delete. A refusal appends one
- * as well, with outcome naming what was refused, because a caller that asks for a
- * secret it does not own is the row an operator most wants to read.
+ * Four acts append a row: a write, a resolve, a rotation and a delete, and a fifth,
+ * a label, because changing what a secret says it is is a change to the secret. A
+ * refusal appends one as well, with outcome naming what was refused, because a
+ * caller that asks for a secret it does not own is the row an operator most wants to
+ * read.
  *
  * The name is the secret's name at the time of the act and not a reference to the
  * secret row: the record has to outlive the row it describes, and a delete leaves a
  * use behind. The key_version is the version the row was opened under, and it is
- * zero for an act that opened nothing, such as a refusal or a delete.
+ * zero for an act that opened nothing, such as a refusal, a delete or a label.
  */
 
 create table if not exists "ores_vault_secret_uses_tbl" (

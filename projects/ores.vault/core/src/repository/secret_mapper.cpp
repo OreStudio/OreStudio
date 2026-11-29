@@ -50,6 +50,7 @@ domain::secret secret_mapper::map(const secret_entity& v) {
     r.sealed_value = v.sealed_value;
     r.key_version = v.key_version;
     r.description = v.description.value_or("");
+    r.labels = v.labels;
     r.modified_by = v.modified_by;
     r.performed_by = v.performed_by;
     r.change_reason_code = v.change_reason_code;
@@ -72,6 +73,7 @@ secret_entity secret_mapper::map(const domain::secret& v) {
     r.sealed_value = v.sealed_value;
     r.key_version = v.key_version;
     r.description = v.description.empty() ? std::nullopt : std::optional(v.description);
+    r.labels = v.labels;
     r.modified_by = v.modified_by;
     r.performed_by = v.performed_by;
     r.change_reason_code = v.change_reason_code;

@@ -57,6 +57,37 @@ TEST_CASE("a_document_reads_its_consumers_and_its_secrets", "[provisioning]") {
     REQUIRE(read.secrets[0].value == "the password the deployment generated");
 }
 
+TEST_CASE("a_secret_states_the_labels_that_say_what_it_is", "[provisioning]") {
+    const auto read = provision_document::read(
+        R"({"secrets": [{"name": "db.iam_service.password", "owner": "o", "value": "v",
+                         "labels": {"service": "iam_service", "kind": "database"}}]})");
+
+    REQUIRE(read.secrets.size() == 1);
+    REQUIRE(read.secrets[0].labels.size() == 2);
+    REQUIRE(read.secrets[0].labels.at("service") == "iam_service");
+    REQUIRE(read.secrets[0].labels.at("kind") == "database");
+}
+
+TEST_CASE("a_secret_with_no_labels_reads_as_unlabelled", "[provisioning]") {
+    const auto read =
+        provision_document::read(R"({"secrets": [{"name": "n", "owner": "o", "value": "v"}]})");
+
+    REQUIRE(read.secrets.size() == 1);
+    REQUIRE(read.secrets[0].labels.empty());
+}
+
+TEST_CASE("labels_that_are_not_an_object_of_strings_are_refused", "[provisioning]") {
+    REQUIRE_THROWS_WITH(provision_document::read(
+                            R"({"secrets": [{"name": "n", "owner": "o", "value": "v",
+                                             "labels": ["a"]}]})"),
+                        ContainsSubstring("not an object of strings"));
+
+    REQUIRE_THROWS_WITH(provision_document::read(
+                            R"({"secrets": [{"name": "n", "owner": "o", "value": "v",
+                                             "labels": {"a": 1}}]})"),
+                        ContainsSubstring("is not a string"));
+}
+
 TEST_CASE("a_document_with_no_consumers_reads_as_empty", "[provisioning]") {
     const auto read =
         provision_document::read(R"({"secrets": [{"name": "n", "owner": "o", "value": "v"}]})");

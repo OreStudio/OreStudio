@@ -39,20 +39,37 @@ namespace ores::marketdata::official::domain {
 using environment_lookup = std::function<std::optional<std::string>(const char*)>;
 
 /**
+ * @brief Reads the value of the secret a =vault:= ref names, or says why it cannot.
+ *
+ * The callback is how this component asks the vault without linking it: the
+ * application holds the consumer's key pair and hands over one function.
+ */
+using vault_lookup = std::function<std::expected<std::string, std::string>(std::string_view name)>;
+
+/**
  * @brief The secret that @p ref names, such as the API key of a publisher.
  *
- * A ref is =env:NAME=, which names a variable of the process environment, such as
- * =env:ORES_MARKETDATA_BANXICO_API_KEY=. The services read their variables from the
- * environment's =.env=, which git ignores. A provider's =credential_ref= holds the same ref,
- * never the secret.
+ * A ref has one of two forms. =env:NAME= names a variable of the process
+ * environment, such as =env:ORES_MARKETDATA_BANXICO_API_KEY=, which is the form a
+ * checkout without a vault uses. =vault:NAME= names a secret in the vault, such as
+ * =vault:publishers/banxico_api_key=, which is the form a deployment uses: the key
+ * lives sealed on the server and leaves it only to the consumer that asks.
  *
- * An unknown form of ref, or a variable that is not set or is empty, is an error. The error
- * names the variable and never holds a value.
+ * A provider's =credential_ref= holds the same ref, never the secret.
+ *
+ * An unknown form of ref, or a value that is not set or is empty, is an error. The
+ * error names the ref and never holds a value.
  */
 [[nodiscard]] ORES_MARKETDATA_OFFICIAL_EXPORT std::expected<std::string, std::string>
-resolve_secret(std::string_view ref, const environment_lookup& lookup);
+resolve_secret(std::string_view ref,
+               const environment_lookup& lookup,
+               const vault_lookup& vault = {});
 
 /// The secret that @p ref names, read from the environment of this process.
+///
+/// A =vault:= ref cannot be resolved this way, because a process that holds no
+/// consumer key has no way to ask: it answers that the ref needs the vault rather
+/// than reading an environment variable of the same name.
 [[nodiscard]] ORES_MARKETDATA_OFFICIAL_EXPORT std::expected<std::string, std::string>
 resolve_secret(std::string_view ref);
 

@@ -25,14 +25,44 @@
 #include "ores.vault.core/security/challenge_registry.hpp"
 #include "ores.vault.core/security/credential_source.hpp"
 #include <cstdint>
+#include <map>
 #include <string>
+#include <vector>
 
 namespace ores::vault::service {
 
 /**
+ * @brief One folder of the namespace, as a browse answers it.
+ */
+struct browsed_folder final {
+    /// The folder's path from the root, ending in a slash.
+    std::string path;
+
+    /// How many secrets it holds beneath it, at any depth.
+    std::int32_t secrets = 0;
+};
+
+/**
+ * @brief One secret at a level, as a browse answers it: metadata and no value.
+ */
+struct browsed_secret final {
+    std::string id;
+    std::string name;
+    std::string owner;
+    std::string description;
+    std::int32_t key_version = 0;
+    std::string modified_by;
+
+    /// The instant the version was written, as the store states it.
+    std::string written_at;
+
+    std::map<std::string, std::string> labels;
+};
+
+/**
  * @brief The answer of one custody act.
  *
- * One shape for all five operations, because the handler's job is only to turn
+ * One shape for all seven operations, because the handler's job is only to turn
  * one of these into the message the caller expects. A field a verb does not use
  * stays empty or zero.
  */
@@ -51,6 +81,18 @@ struct ORES_VAULT_CORE_EXPORT custody_result {
 
     /// What a describe answers beside the name.
     std::string owner;
+
+    /// What a describe answers: what the secret is, as the labels it carries.
+    std::map<std::string, std::string> labels;
+
+    /// What a browse answers: the folders directly below the level it read.
+    std::vector<browsed_folder> folders;
+
+    /// What a browse answers: the secrets that sit directly at that level.
+    std::vector<browsed_secret> secrets;
+
+    /// What a browse answers: how many secrets sit at that level, for paging.
+    std::int32_t total = 0;
 
     /// What a resolve answers: the consumer the value was sealed to.
     std::string subject;
@@ -119,12 +161,47 @@ public:
     custody_result describe(const std::string& name) const;
 
     /**
+     * @brief Answers one level of the namespace a secret's path names.
+     *
+     * A person walks a vault a folder at a time, so the read is one level and
+     * not a page from anywhere: the folders directly below @p path, and the
+     * secrets that sit directly at it. The store keeps no row for a folder, so a
+     * folder is a name the secrets under it share.
+     *
+     * @param path The level to answer, ending in a slash, or nothing for the root.
+     * @param offset How many secrets at the level to skip.
+     * @param limit How many to answer. A folder is never paged.
+     */
+    custody_result browse(const std::string& path, std::int32_t offset, std::int32_t limit) const;
+
+    /**
+     * @brief Replaces the labels of one secret, and touches no value.
+     *
+     * The act a person takes when a key they already hold needs saying what it
+     * is: the value stays sealed and unread. The whole set is replaced, so a
+     * label left out of the set leaves the row, and an empty set clears every
+     * label. The secret must exist, because a label describes a value.
+     *
+     * @param subject The verified subject that asked, for the record.
+     * @param name The secret to label.
+     * @param labels The whole set.
+     */
+    custody_result set_labels(const std::string& subject,
+                              const std::string& name,
+                              const std::map<std::string, std::string>& labels);
+
+    /**
      * @brief Opens one secret and seals it to the caller's registered key.
      *
      * @param subject The verified subject of the caller's token, which is the
      * name of the consumer the answer is sealed to.
+     * @param name The secret to open.
+     * @param may_resolve_any Whether the caller holds the resolve permission,
+     * which its handler checks. A holder resolves any secret of its tenant; a
+     * caller that does not hold it resolves only the secret it owns.
      */
-    custody_result resolve(const std::string& subject, const std::string& name);
+    custody_result
+    resolve(const std::string& subject, const std::string& name, bool may_resolve_any = false);
 
     /**
      * @brief Removes one secret, leaving its record behind.
@@ -157,11 +234,14 @@ public:
      * @param name The secret's name.
      * @param owner The consumer permitted to resolve it.
      * @param value The plaintext.
+     * @param labels What the secret is, as the deployment states it. An empty set
+     * leaves the secret unlabelled.
      */
     custody_result provision_secret(const std::string& subject,
                                     const std::string& name,
                                     const std::string& owner,
-                                    const std::string& value);
+                                    const std::string& value,
+                                    const std::map<std::string, std::string>& labels = {});
 
     /**
      * @brief Registers a consumer's key for a consumer the deployment names.

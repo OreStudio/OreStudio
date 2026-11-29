@@ -43,6 +43,30 @@ TEST_CASE("ores::vault::messaging::describe_secret_response", "[codec][roundtrip
     ores::testing::check_wire_roundtrip<ores::vault::messaging::describe_secret_response>();
 }
 
+TEST_CASE("ores::vault::messaging::label_secret_request", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::vault::messaging::label_secret_request>();
+}
+
+TEST_CASE("ores::vault::messaging::label_secret_response", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::vault::messaging::label_secret_response>();
+}
+
+TEST_CASE("ores::vault::messaging::secret_summary", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::vault::messaging::secret_summary>();
+}
+
+TEST_CASE("ores::vault::messaging::browse_folder", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::vault::messaging::browse_folder>();
+}
+
+TEST_CASE("ores::vault::messaging::browse_secrets_request", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::vault::messaging::browse_secrets_request>();
+}
+
+TEST_CASE("ores::vault::messaging::browse_secrets_response", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::vault::messaging::browse_secrets_response>();
+}
+
 TEST_CASE("ores::vault::messaging::resolve_secret_request", "[codec][roundtrip][protocol]") {
     ores::testing::check_wire_roundtrip<ores::vault::messaging::resolve_secret_request>();
 }

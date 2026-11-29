@@ -159,6 +159,7 @@ def fetch_service_definitions(services):
             # compass vault provision writes under these two names.
             "psql_var": svc.get("psql_var", ""),
             "email": svc.get("email", ""),
+            "vault_consumer": svc.get("vault_consumer", ""),
         })
     return defs
 
@@ -240,8 +241,11 @@ def _vault_credential_lines(def_row, checkout_root):
     exactly as before. Returns the credential lines and the environment lines.
     """
     psql_var = def_row.get("psql_var", "")
-    email = def_row.get("email", "")
-    if not psql_var or not email:
+    account = def_row.get("email", "")
+    # A unit that holds a database runs as the account named for it, and a unit
+    # that holds none names the consumer its key pair was registered under.
+    consumer = def_row.get("vault_consumer", "") or account
+    if not consumer:
         return "", ""
 
     keys_dir = Path(checkout_root) / "build" / "keys"
@@ -254,15 +258,19 @@ def _vault_credential_lines(def_row, checkout_root):
             return "", ""
         return f"LoadCredential=db-password:{password_file}\n", ""
 
-    private = keys_dir / f"{psql_var}.vault.key"
+    # The key pair is filed under the database role where the unit holds one, and
+    # under the consumer's own name where it does not.
+    stem = psql_var or consumer.split("@")[0]
+    private = keys_dir / f"{stem}.vault.key"
     transport = keys_dir / "vault.transport.pub"
     if not private.is_file() or not transport.is_file():
         return "", ""
 
     credentials = (f"LoadCredential={CONSUMER_KEY_CREDENTIAL}:{private}\n"
                    f"LoadCredential={TRANSPORT_KEY_CREDENTIAL}:{transport}\n")
-    environment = (f"Environment=ORES_VAULT_CONSUMER={email}\n"
-                   f"Environment=ORES_VAULT_PASSWORD_SECRET=db.{psql_var}.password\n")
+    environment = f"Environment=ORES_VAULT_CONSUMER={consumer}\n"
+    if psql_var:
+        environment += f"Environment=ORES_VAULT_PASSWORD_SECRET=services/{psql_var}_password\n"
     return credentials, environment
 
 

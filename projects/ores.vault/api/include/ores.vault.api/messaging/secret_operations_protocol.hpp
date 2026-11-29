@@ -31,10 +31,12 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <map>
 #include <span>
 #include <string>
 #include <string_view>
 #include <tuple>
+#include <vector>
 
 namespace ores::vault::messaging {
 
@@ -75,7 +77,8 @@ struct write_secret_response {
  * @brief Answers the metadata of one secret, and never its value.
  *
  * The read a screen and an operator use: it says that a value exists, who may
- * resolve it and under which key version, and it answers no ciphertext.
+ * resolve it, under which key version and what the labels say it is, and it
+ * answers no ciphertext.
  */
 struct describe_secret_request {
     using response_type = struct describe_secret_response;
@@ -100,9 +103,111 @@ struct describe_secret_response {
     std::string owner;
     std::int32_t key_version = 0;
     std::chrono::system_clock::time_point written_at;
+    std::map<std::string, std::string> labels;
 
     friend bool operator==(const describe_secret_response&,
                            const describe_secret_response&) = default;
+};
+
+/**
+ * @brief Replaces the labels of one secret, and touches no value.
+ *
+ * The act a person takes when a key they already hold needs saying what it is:
+ * the value stays sealed and unread, and the whole set is replaced so that a
+ * label removed from the set is removed from the row. An empty set clears every
+ * label.
+ */
+struct label_secret_request {
+    using response_type = struct label_secret_response;
+    static constexpr std::string_view nats_subject = "vault.v1.ops.label";
+    /**
+     * @brief Whether the caller must have established a session first.
+     *
+     * An operation that produces the session cannot present one, so a client
+     * reads this rather than assuming every call carries a token.
+     */
+    static constexpr bool requires_session = true;
+    std::string name;
+    std::map<std::string, std::string> labels;
+
+    friend bool operator==(const label_secret_request&, const label_secret_request&) = default;
+};
+
+struct label_secret_response {
+    bool success = false;
+    std::string message;
+    std::string name;
+
+    friend bool operator==(const label_secret_response&, const label_secret_response&) = default;
+};
+
+/**
+ * @brief One secret as a list of them states it: the metadata a screen shows,
+ * and no value.
+ *
+ * A browse answers these, and a folder is not one of them: a folder is a name
+ * that the secrets under it share, and the vault keeps no row for it.
+ */
+struct secret_summary {
+    std::string id;
+    std::string name;
+    std::string owner;
+    std::string description;
+    std::int32_t key_version = 0;
+    std::string modified_by;
+    std::string written_at;
+    std::map<std::string, std::string> labels;
+
+    friend bool operator==(const secret_summary&, const secret_summary&) = default;
+};
+
+/**
+ * @brief One folder of the namespace, and what sits below it.
+ *
+ * The path ends in a slash, as a folder's name does, so a caller can tell a
+ * folder from a secret by the name alone.
+ */
+struct browse_folder {
+    std::string path;
+    std::int32_t secrets = 0;
+
+    friend bool operator==(const browse_folder&, const browse_folder&) = default;
+};
+
+/**
+ * @brief Answers one level of the namespace, so a person walks a folder at a time.
+ *
+ * The read a screen needs to draw a namespace: the folders directly below a
+ * path and the secrets that sit directly at it, never their children. An empty
+ * path is the root.
+ */
+struct browse_secrets_request {
+    using response_type = struct browse_secrets_response;
+    static constexpr std::string_view nats_subject = "vault.v1.ops.browse";
+    /**
+     * @brief Whether the caller must have established a session first.
+     *
+     * An operation that produces the session cannot present one, so a client
+     * reads this rather than assuming every call carries a token.
+     */
+    static constexpr bool requires_session = true;
+    std::string path;
+    std::int32_t offset = 0;
+    std::int32_t limit = 100;
+
+    friend bool operator==(const browse_secrets_request&, const browse_secrets_request&) = default;
+};
+
+struct browse_secrets_response {
+    bool success = false;
+    std::string message;
+    std::string path;
+    std::vector<browse_folder> folders;
+    std::vector<secret_summary> secrets;
+    std::int32_t total = 0;
+
+    friend bool operator==(const browse_secrets_response&,
+                           const browse_secrets_response&) = default;
 };
 
 /**
@@ -110,8 +215,10 @@ struct describe_secret_response {
  *
  * The vault chooses the key from the subject in the verified token and never
  * from the request, so a caller cannot ask for a value sealed to somebody
- * else's key. Only the owner of the secret, named by the actor the verified
- * token carries, may resolve it.
+ * else's key. A caller may resolve a secret it owns, and a caller whose token
+ * carries =vault::secrets:resolve= may resolve any secret of its tenant: the
+ * gateway holds that permission and asks as itself for a person, so the ask is
+ * the person's and the audit records both acts.
  */
 struct resolve_secret_request {
     using response_type = struct resolve_secret_response;
@@ -393,6 +500,109 @@ struct register_consumer_response {
         ::ores::utility::codec::field{"owner", &describe_secret_response::owner},
         ::ores::utility::codec::field{"key_version", &describe_secret_response::key_version},
         ::ores::utility::codec::field{"written_at", &describe_secret_response::written_at},
+        ::ores::utility::codec::field{"labels", &describe_secret_response::labels},
+    };
+}
+
+/**
+ * @brief The members of label_secret_request, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<label_secret_request>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"name", &label_secret_request::name},
+        ::ores::utility::codec::field{"labels", &label_secret_request::labels},
+    };
+}
+
+/**
+ * @brief The members of label_secret_response, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<label_secret_response>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"success", &label_secret_response::success},
+        ::ores::utility::codec::field{"message", &label_secret_response::message},
+        ::ores::utility::codec::field{"name", &label_secret_response::name},
+    };
+}
+
+/**
+ * @brief The members of secret_summary, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<secret_summary>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"id", &secret_summary::id},
+        ::ores::utility::codec::field{"name", &secret_summary::name},
+        ::ores::utility::codec::field{"owner", &secret_summary::owner},
+        ::ores::utility::codec::field{"description", &secret_summary::description},
+        ::ores::utility::codec::field{"key_version", &secret_summary::key_version},
+        ::ores::utility::codec::field{"modified_by", &secret_summary::modified_by},
+        ::ores::utility::codec::field{"written_at", &secret_summary::written_at},
+        ::ores::utility::codec::field{"labels", &secret_summary::labels},
+    };
+}
+
+/**
+ * @brief The members of browse_folder, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<browse_folder>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"path", &browse_folder::path},
+        ::ores::utility::codec::field{"secrets", &browse_folder::secrets},
+    };
+}
+
+/**
+ * @brief The members of browse_secrets_request, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<browse_secrets_request>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"path", &browse_secrets_request::path},
+        ::ores::utility::codec::field{"offset", &browse_secrets_request::offset},
+        ::ores::utility::codec::field{"limit", &browse_secrets_request::limit},
+    };
+}
+
+/**
+ * @brief The members of browse_secrets_response, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<browse_secrets_response>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"success", &browse_secrets_response::success},
+        ::ores::utility::codec::field{"message", &browse_secrets_response::message},
+        ::ores::utility::codec::field{"path", &browse_secrets_response::path},
+        ::ores::utility::codec::field{"folders", &browse_secrets_response::folders},
+        ::ores::utility::codec::field{"secrets", &browse_secrets_response::secrets},
+        ::ores::utility::codec::field{"total", &browse_secrets_response::total},
     };
 }
 
@@ -651,6 +861,64 @@ struct ORES_VAULT_API_EXPORT wire_traits<ores::vault::messaging::describe_secret
     static ores::vault::messaging::describe_secret_response read_json(std::string_view text);
     static std::string write_msgpack(const ores::vault::messaging::describe_secret_response& v);
     static ores::vault::messaging::describe_secret_response
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_VAULT_API_EXPORT wire_traits<ores::vault::messaging::label_secret_request> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::vault::messaging::label_secret_request& v);
+    static ores::vault::messaging::label_secret_request read_json(std::string_view text);
+    static std::string write_msgpack(const ores::vault::messaging::label_secret_request& v);
+    static ores::vault::messaging::label_secret_request
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_VAULT_API_EXPORT wire_traits<ores::vault::messaging::label_secret_response> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::vault::messaging::label_secret_response& v);
+    static ores::vault::messaging::label_secret_response read_json(std::string_view text);
+    static std::string write_msgpack(const ores::vault::messaging::label_secret_response& v);
+    static ores::vault::messaging::label_secret_response
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_VAULT_API_EXPORT wire_traits<ores::vault::messaging::secret_summary> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::vault::messaging::secret_summary& v);
+    static ores::vault::messaging::secret_summary read_json(std::string_view text);
+    static std::string write_msgpack(const ores::vault::messaging::secret_summary& v);
+    static ores::vault::messaging::secret_summary read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_VAULT_API_EXPORT wire_traits<ores::vault::messaging::browse_folder> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::vault::messaging::browse_folder& v);
+    static ores::vault::messaging::browse_folder read_json(std::string_view text);
+    static std::string write_msgpack(const ores::vault::messaging::browse_folder& v);
+    static ores::vault::messaging::browse_folder read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_VAULT_API_EXPORT wire_traits<ores::vault::messaging::browse_secrets_request> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::vault::messaging::browse_secrets_request& v);
+    static ores::vault::messaging::browse_secrets_request read_json(std::string_view text);
+    static std::string write_msgpack(const ores::vault::messaging::browse_secrets_request& v);
+    static ores::vault::messaging::browse_secrets_request
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_VAULT_API_EXPORT wire_traits<ores::vault::messaging::browse_secrets_response> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::vault::messaging::browse_secrets_response& v);
+    static ores::vault::messaging::browse_secrets_response read_json(std::string_view text);
+    static std::string write_msgpack(const ores::vault::messaging::browse_secrets_response& v);
+    static ores::vault::messaging::browse_secrets_response
     read_msgpack(std::span<const std::byte> data);
 };
 template <>

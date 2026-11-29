@@ -62,6 +62,11 @@ PUBLIC_SUFFIX = ".vault.pub"
 # the name the runner looks for in the directory the deployment places.
 PASSWORD_CREDENTIAL = "db-password"
 
+# Where a person drops the keys the public publishers issued: one file per
+# secret, named as the secret is. A run stores each one, so a key that ORE had
+# to obtain from a publisher never enters the environment file.
+PUBLISHER_KEY_DIRECTORY = "publishers"
+
 
 def write_password_credential(keys_dir: Path, psql_var: str, password: str) -> Path:
     """Places the password of a service that cannot ask the vault for it.
@@ -104,13 +109,35 @@ def invent_password() -> str:
     return secrets.token_urlsafe(24)
 
 
-def build_document(services, keys_dir: Path, announce) -> tuple[dict, list[dict]]:
+def declared_publisher_keys(service) -> list[str]:
+    """The publisher keys a unit declares, in the order the registry names them."""
+    raw = service.get("publisher_keys", "")
+    return [name.strip() for name in raw.split(",") if name.strip()]
+
+
+def build_document(services, keys_dir: Path, announce,
+                   environment: str = "development") -> tuple[dict, list[dict]]:
     """The document the vault writes, and the roles it belongs with.
 
-    Each service gets a fresh password, so a run rotates them all. Rotation and
-    provisioning are one act on purpose: two steps would leave the vault, the
-    role and the IAM credential disagreeing if one of them failed, and the next
-    run is what repairs any of them.
+    Each database service gets a fresh password, so a run rotates them all.
+    Rotation and provisioning are one act on purpose: two steps would leave the
+    vault, the role and the IAM credential disagreeing if one of them failed, and
+    the next run is what repairs any of them.
+
+    A unit that holds no database gets no password and no role, and still gets a
+    consumer: the adapter that reads the public publishers opens a key sealed to
+    the account it acts for, and the vault answers a consumer, never a name.
+
+    A secret is named by a short path: services/<psql_var>_password, one folder
+    and the key under it, because a screen walks a folder at a time and a
+    namespace three levels deep turns a list into a walk. The labels say what the
+    secret is, and never repeat the path.
+
+    A unit that reads a public publisher declares the keys it needs, and each one
+    is stored from the file the deployment placed under
+    =build/keys/publishers/<name>=: the publisher issued it to a person, so no run
+    invents it, and a declared key with no file is named rather than silently
+    left out. These are the only secrets a run stores that it did not make.
 
     The second list is what the caller needs to set the same values on the
     database roles, which is the half this module cannot do itself.
@@ -123,34 +150,62 @@ def build_document(services, keys_dir: Path, announce) -> tuple[dict, list[dict]
         psql_var = service.get("psql_var", "")
         env_key = service.get("env_key", "")
         account = service.get("email", "")
-        if not psql_var or not env_key or not account:
+        # A unit that holds a database runs as the account named for it, and a
+        # unit that holds none is still a consumer when it names one.
+        consumer = service.get("vault_consumer", "") or account
+        if not consumer:
             continue
 
-        password = invent_password()
-        roles.append({
-            "name": account,
-            "psql_var": psql_var,
-            "user": f"{{ORES_{env_key}_DB_USER}}",
-            "username": f"{{ORES_{env_key}_DB_USER}}",
-            "value": password,
-        })
+        holds_database = bool(psql_var and env_key)
+        if holds_database:
+            password = invent_password()
+            roles.append({
+                "name": account,
+                "psql_var": psql_var,
+                "user": f"{{ORES_{env_key}_DB_USER}}",
+                "username": f"{{ORES_{env_key}_DB_USER}}",
+                "value": password,
+            })
 
-        if psql_var in SELF_PROVISIONING:
-            # A service that cannot ask the vault still needs a value, and the
-            # environment file no longer carries one. It goes where the
-            # deployment places credentials, by the name the runner looks for.
-            continue
+            if psql_var in SELF_PROVISIONING:
+                # A service that cannot ask the vault still needs a value, and
+                # the environment file no longer carries one. It goes where the
+                # deployment places credentials, by the name the runner looks
+                # for.
+                continue
 
-        public = ensure_consumer_key(keys_dir, psql_var, announce)
+        # The adapter that reads a public publisher holds no database and still
+        # needs a key pair: the publisher's key is sealed to the account the
+        # unit acts for.
+        public = ensure_consumer_key(keys_dir, psql_var or consumer.split("@")[0], announce)
         consumers.append({
-            "name": account,
+            "name": consumer,
             "actor": account,
             "public_key": base64.b64encode(public.read_bytes()).decode("ascii"),
         })
+        for name in declared_publisher_keys(service):
+            path = keys_dir / PUBLISHER_KEY_DIRECTORY / name
+            if not path.is_file():
+                announce(f"  keys    {name}: no file at {path}, so this publisher "
+                         f"is placed by hand or not at all")
+                continue
+            secrets.append({
+                "name": f"publishers/{name}",
+                "owner": account,
+                "value": path.read_text(encoding="utf-8").strip(),
+                "labels": {"kind": "api_key"},
+            })
+
+        if not holds_database:
+            continue
         secrets.append({
-            "name": f"db.{psql_var}.password",
+            "name": f"services/{psql_var}_password",
             "owner": account,
             "value": password,
+            "labels": {
+                "kind": "database",
+                "environment": environment,
+            },
         })
 
     return {"consumers": consumers, "secrets": secrets}, roles
@@ -348,7 +403,8 @@ def run(argv, project_root: Path, env_file: Path | None = None) -> int:
         print(message)
 
     services = load_service_registry(project_root)
-    document, roles = build_document(services, keys_dir, announce)
+    document, roles = build_document(services, keys_dir, announce,
+                                     env.get("ORES_ENV_TYPE", "development"))
 
     if not document["consumers"]:
         print("error: nothing to provision — the registry names no database "
@@ -359,7 +415,8 @@ def run(argv, project_root: Path, env_file: Path | None = None) -> int:
         shown = {
             "consumers": document["consumers"],
             "secrets": [{"name": s["name"], "owner": s["owner"],
-                         "value": f"<{len(s['value'])} characters>"}
+                         "value": f"<{len(s['value'])} characters>",
+                         "labels": s["labels"]}
                         for s in document["secrets"]],
             "roles": [{"user": r["user"], "value": f"<{len(r['value'])} characters>"}
                       for r in roles],

@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 0603DC32-C779-4E50-A2DB-A589209CCB17
+:END:
+#+title: Six publisher keys were placed in the vault. Four are read: …
+#+description: Six publisher keys were placed in the vault. Four are read: banxico_api_key, bcch_user, bcch_password and riksbank_api_key serve the official adapter. Two are not: fred_api_key names a publisher that no adapter hosts, and cnb_api_key names a key the Czech National Bank does not ask for, because the CZEONIA files are public. A key nobody reads is a key nobody can rotate with confidence, so either a FRED adapter arrives and reads its key, or the two entries are deleted and the fact is recorded.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

@@ -51,6 +51,7 @@ domain::secret generate_synthetic_secret(utility::generation::generation_context
     r.sealed_value = std::string("tw+/9+zJr9z55w001kE3JIKMVsxyInWcHcPlyHtFmyBG6qSRrDRcLG2");
     r.key_version = 1;
     r.description = std::string("The provider client's secret");
+    r.labels = std::string(R"({"environment": "production"})");
     r.modified_by = modified_by;
     r.performed_by = modified_by;
     r.change_reason_code = "system.test";

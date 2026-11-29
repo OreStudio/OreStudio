@@ -18,11 +18,16 @@
   design note is beside this folder.
 
   Every screen and state has its own address:
-    ?screen=secrets&state=empty|full|refused
+    ?screen=secrets&state=empty|full|refused[&path=<folder>/]
     ?screen=secret&state=masked|revealed|refused
     ?screen=consumers&state=empty|full|refused
     ?screen=uses&state=empty|full|refused
     ?screen=states            all of them, listed
+
+  A secret's name is a path, so the list is a namespace and not one page: a
+  folder is a row whose name ends in "/", clicking it moves to ?path=<folder>/,
+  and the breadcrumb states every level. HashiCorp Vault's secrets engine draws
+  a KV store that way, and this prototype follows it.
 
   Nothing here reads a service: every row is a fixture, and the state readout
   names the operation the screen would call.

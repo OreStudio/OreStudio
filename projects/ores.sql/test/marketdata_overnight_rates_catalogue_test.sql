@@ -89,8 +89,8 @@ select is_empty(
       where tenant_id = ores_utility_system_tenant_id_fn()
         and valid_to = ores_utility_infinity_timestamp_fn()
         and credential_ref <> ''
-        and credential_ref !~ '^env:ORES_MARKETDATA_[A-Z0-9_]+$'$$,
-    'a provider names its key by an env ref, never by the key itself'
+        and credential_ref !~ '^(env:ORES_MARKETDATA_[A-Z0-9_]+|vault:publishers/[a-z0-9_]+)$'$$,
+    'a provider names its key by a ref, never by the key itself'
 );
 
 select results_eq(
@@ -99,10 +99,10 @@ select results_eq(
         and code in ('banxico', 'bcch', 'riksbank')
         and valid_to = ores_utility_infinity_timestamp_fn()
       order by 1$$,
-    $$values ('banxico env:ORES_MARKETDATA_BANXICO_API_KEY'),
-             ('bcch env:ORES_MARKETDATA_BCCH_PASSWORD'),
-             ('riksbank env:ORES_MARKETDATA_RIKSBANK_API_KEY')$$,
-    'each publisher that needs a key or password names its variable'
+    $$values ('banxico vault:publishers/banxico_api_key'),
+             ('bcch vault:publishers/bcch_password'),
+             ('riksbank vault:publishers/riksbank_api_key')$$,
+    'each publisher that needs a key or password names the secret that holds it'
 );
 
 select results_eq(

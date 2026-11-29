@@ -8,7 +8,7 @@
 #+filetags: :clear_the_market_data_snags:sprint_31:v0:
 #+owner: marco
 #+branch: feature/answer-the-gateway-coverage-from-the-fixings
-#+pr:
+#+pr: 5333
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
@@ -90,7 +90,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5333][#5333]] | [marketdata] Count a series' coverage across the tenant |
 
 * Review
 

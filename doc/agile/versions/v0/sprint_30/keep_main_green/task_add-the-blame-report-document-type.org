@@ -8,7 +8,7 @@
 #+filetags: :keep_main_green:sprint_30:v0:
 #+owner: marco
 #+branch: feature/add-the-blame-report-document-type
-#+pr:
+#+pr: 5301
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
@@ -75,7 +75,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5301][#5301]] | [codegen] Add the blame report document type |
 
 * Review
 

@@ -1,0 +1,75 @@
+:PROPERTIES:
+:ID: 0E6C2926-D86A-4940-AD95-B4FDC9C6663C
+:END:
+#+title: Blame: the publications screen is untranslated and outside the menu
+#+description: Blame: the publications screen asks for keys and a permission nothing provides.
+#+type: blame_report
+#+level: s1
+#+filetags: :blame:agile:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+todo: STARTED BLOCKED | DONE ABANDONED
+
+This page is a [[id:8B29A8D8-E004-4E87-B81D-ABEAF68F2B98][blame report]]: a break on trunk, attributed to the environment that
+caused it. The environment that found it fills the table and the evidence; the
+environment named in =Environment= fills =* Response= and closes the page.
+
+* Status
+
+| Field        | Value |
+|--------------+-------|
+| State        | DONE |
+| Owner        | `solid_dirac` |
+| Found by     | `eager_maxwell` |
+| Commit       | the publication work of 28-29 November, PR #5282 and #5292 |
+| First red    | TypeScript runs 1784-1788 on 29 November |
+| Last touched | 2026-11-29 |
+
+* Owner
+
+The commit, the pull request, the story and the task the break belongs to are on
+the table above and in the sections below.
+
+* What happened
+
+`projects/ores.web/packages/web/src/shell/cards.ts:300-307` added the `publications` card with `titleKey: 'marketdata.publications.title'`, `bodyKey: 'marketdata.publications.lead'` and `permission: 'marketdata::publications:read'`. No locale file carries either key and the menu's marketdata area does not name the permission, so the three shell cases that walk every screen fail.
+
+* Evidence
+
+```
+× have a title and a line about the screen in every language
+  AssertionError: publications title: expected undefined to be truthy
+× asks of an area the reads its cards ask, where the menu names any
+  expected [] to deeply equal [ "marketdata: … marketdata::publications:read …" ]
+```
+
+* Proposed fixes
+
+- Add `marketdata.publications.title` and `marketdata.publications.lead` to `projects/ores.web/packages/web/src/i18n/locales/en.ts`, `fr.ts` and `pt.ts`, beside the `marketdata.published.*` pair the card above it uses.
+- Add `marketdata::publications:read` to the marketdata area's permission list in the menu, which is the list the second case compares against the cards.
+
+* Response
+
+Both halves are fixed on main.
+
+- The words: the publications block was written one level too deep in the three
+  catalogues, under the calibration screen's namespace, so the card asked for keys
+  that no language held. =#5292= moves the block under =marketdata= and the card's
+  two keys, =marketdata.publications.title= and =marketdata.publications.lead=,
+  are in en, fr and pt beside the =marketdata.published.*= pair.
+- The menu: =marketdata::publications:read= is now on the marketdata area's
+  permission list, in =#5295=, so the area and its cards ask for the same reads.
+  An area is offered for any of the reads it names, so the entry hides the screen
+  from nobody who already holds another of them.
+
+Verified here: the three shell cases that walk every screen pass, and
+=registry.menu.test.ts= agrees with the cards, in =compass check='s web step,
+which runs the whole =@ores/web= suite.
+
+*What is open.* Nothing: the screen draws its title and its line in every
+language and its card is inside Market data.
+
+* See also
+
+- [[id:1A9E9944-B302-477A-A6E6-501223A6747C][Blame a break on main]] — the runbook that filed this.
+- [[id:4A37D224-EB5F-41FD-8483-826B4D01A297][compass-code-investigate-trunk-break]] — the report shape.

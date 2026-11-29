@@ -55,6 +55,7 @@ namespace ores::vault::domain {
         utility::codec::field{"sealed_value", &secret::sealed_value},
         utility::codec::field{"key_version", &secret::key_version},
         utility::codec::field{"description", &secret::description},
+        utility::codec::field{"labels", &secret::labels},
         utility::codec::field{"modified_by", &secret::modified_by},
         utility::codec::field{"performed_by", &secret::performed_by},
         utility::codec::field{"change_reason_code", &secret::change_reason_code},

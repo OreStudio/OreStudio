@@ -1,0 +1,151 @@
+:PROPERTIES:
+:ID: 47C0F018-EF59-4F19-9697-AC232EB128E9
+:END:
+#+title: Task: Take the public publishers' API keys from the vault
+#+description: A public publisher that needs a key is named by a credential_ref, and the only ref the official adapter can resolve is env:NAME, so a key that ORE must recover from a third party lives in the environment file. The session model already writes its example ref as vault:credentials/..., and nothing implements that form.
+#+type: task
+#+level: s1
+#+filetags: :govern_the_public_feeds:inbox:product_backlog:
+#+owner: marco
+#+branch: feature/log-the-database-recreation
+#+pr: 5286
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-28
+#+updated: 2026-11-28
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:7AB2C9A4-BFFF-4206-90A5-CA275EF8B1C2][Govern the public feeds]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A public publisher's credential_ref can name a secret in the vault, the official adapter resolves it as the marketdata service's own consumer, and the keys the public publishers need are provisioned by the deployment rather than kept in an environment file.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                                   |
+| Parent story | [[id:7AB2C9A4-BFFF-4206-90A5-CA275EF8B1C2][Govern the public feeds]] |
+| Now          | The three keyed publishers read from the vault and publish. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing; the two captures carry what is left. |
+| Last touched | 2026-11-29                             |
+
+* Acceptance
+
+- resolve_secret accepts a vault:<secret name> ref and answers the value the vault seals to the marketdata service, naming the ref and never a value when it fails.
+- The refs the providers and sessions state point at vault secrets for the publishers that need a key, and a deployment run stores them.
+- A test proves the env form and the vault form, and that a missing key refuses with a sentence that names the ref.
+- The recipe states how a person places a publisher's key, and the env form remains for a publisher whose key no vault holds.
+
+* Plan
+
+1. *The ref form.* =domain::resolve_secret= reads =env:NAME= and =vault:NAME=,
+   the second through a callback the application supplies, so this component
+   never links the vault. A process holding no callback says the ref needs the
+   vault rather than reading a variable of the same name, and every refusal
+   names the ref and never a value. (=8e67fc9574=.)
+2. *A unit that holds no database.* The official adapter has no role, no
+   password and no pool, so =compass vault provision= skipped it entirely. It
+   becomes a consumer and nothing else: the registry states =:email:= for the
+   account it acts for and =:vault_consumer:= for the name it proves itself
+   under, the key pair is filed under the consumer's name, and the unit states
+   =ORES_VAULT_CONSUMER= with no =ORES_VAULT_PASSWORD_SECRET=.
+3. *The client.* =consumer_from_environment= reads the name alone, and
+   =resolve_placed_secret= runs the password exchange for any secret of the
+   account, because a publisher's key is sealed the same way a password is.
+4. *The adapter.* The application builds the vault callback from the placed key
+   pair and the three refs become =vault:publishers/= ones; the keys go to the
+   fetchers and never to the log.
+5. *The catalogue.* The provider rows state the same refs, and the SQL test
+   that held them to the =env:= form accepts both forms, because the form says
+   where a value lives and not which service reads it.
+
+* Result
+
+The official rates adapter reads its three keyed publishers from the vault, as a
+consumer that holds no database. A provisioning run registers that consumer,
+files its key pair under the consumer's own name, and the generated unit states
+=ORES_VAULT_CONSUMER= with no =ORES_VAULT_PASSWORD_SECRET=, which is how the
+runner knows the process resolves no database password. The adapter resolved
+four keys at start — the Riksbank's key, the Banco de Mexico's token, and the
+Banco Central de Chile's account and password — and the three publishers stored
+2512, 2010 and 1319 fixings.
+
+Three decisions are worth stating.
+
+- *A consumer names the account it acts for.* The exchange compares a secret's
+  owner with the consumer's actor
+  ([[id:5FADF948-4520-41D3-B4F0-BE4873C06AF0][Secure Introduction of a Workload
+  to the Vault]]), so the adapter acts for
+  =marketdata_service@system.ores= and opens what that account owns. Giving the
+  adapter an account of its own would have been narrower, and the account model
+  gives a unit without a database no service account to hold; the consequence —
+  two units of one account open each other's secrets — is stated on that page
+  rather than left to be discovered.
+- *The key pair is filed under the consumer, not under a role.* A unit with no
+  =psql_var= has no role name to be filed by, so the file name comes from the
+  consumer and the unit's =LoadCredential= lines are generated from the same
+  name.
+- *Every refusal names the ref.* The reason alone — a spent challenge, another
+  consumer's entry — does not say which publisher went unread.
+
+The =env:= form stays for a publisher whose key no vault holds, and for a
+checkout that states one in the environment file, which never carried these:
+the four keys reached the vault because a person placed them there.
+
+A deployment run now stores them too. The unit that reads a publisher declares
+its keys in the registry, a person drops each value under
+=build/keys/publishers/<name>=, and a provisioning run stores what it finds with
+the account as owner; a declared key with no file is named in the run's output
+rather than invented. What is left is captured: the two stored keys nothing
+reads ([[id:0603DC32-C779-4E50-A2DB-A589209CCB17][Two of the stored publisher
+keys are read by nothing]]).
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Consumers a provisioning run registers | 17, one of them =marketdata_official= with actor =marketdata_service@system.ores= | =./compass.sh vault provision= | 0eb983db68 |
+| Keys the adapter resolved at start | 4: =publishers/riksbank_api_key=, =banxico_api_key=, =bcch_user=, =bcch_password=, each at version 1 | =grep Resolved publish/log/ores.marketdata.official.0.log= | ad3a25b743 |
+| Fixings stored for =banxico-tiie-fondeo= | 2512, from 2016-12-01 to 2026-11-27 | =select count(*) from ores_marketdata_market_fixings_tbl where source = 'banxico-tiie-fondeo' and valid_to = ores_utility_infinity_timestamp_fn()= | ad3a25b743 |
+| Fixings stored for =bcch-camara= | 2010, from 2016-12-01 to 2026-11-27 | the same query with =source = 'bcch-camara'= | ad3a25b743 |
+| Fixings stored for =riksbank-swestr= | 1319, from 2021-09-01 to 2026-11-26 | the same query with =source = 'riksbank-swestr'= | ad3a25b743 |
+| =ores.marketdata.official.tests= | 127 cases, 536 assertions, all pass | =ctest -R ores.marketdata.official.tests= | 128f48cc23 |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5286][#5286]] | [vault,compass,marketdata] Let the vault hold what the services need |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

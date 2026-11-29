@@ -64,6 +64,10 @@ Then the store is modelled, served, wired into the provider registry and proven 
 | [[id:60A42D7D-B6CE-40B0-ABE8-D02A6851663D][Expose the vault in the shell]] | DONE | 2026-11-28 | 2026-11-28 | The vault's shell component exists, builds and is tested, and the shell never registers its menus, so a person cannot reach the vault from the command line. |
 | [[id:050BEC49-2581-4D6E-A404-75186205EF09][Serve the vault in the web]] | DONE | 2026-11-28 | 2026-11-28 | The vault has two HTTP doors and no screen: a person cannot list, write, rotate or read a secret from ores.web, and the gateway does not expose the list doors a screen needs. |
 | [[id:286579D9-05BE-4D83-897C-1E77A9BA39DE][Provision the deployment's secrets after a recreate]] | DONE | | 2026-11-28 | A recreate leaves every service role without a password, and the fresh smoke path and the operator's next step did not say so: the fleet came up against roles it could not authenticate as. |
+| [[id:AA49BDE2-07D6-497D-863B-DB5B2B285C17][Log the database recreation under tmp]] | DONE | 2026-11-28 | 2026-11-28 | compass db recreate prints every statement the schema and populate scripts run, which floods the terminal. The stream belongs in a log under the checkout's tmp directory, the command should state where it is, and a failure should print the end of it so the reason is on screen. |
+| [[id:D13C5E6B-9F4C-424E-8AEB-C1E27067D1B5][Reveal a secret for a resolve-holder, and name one by a path]] | DONE | | 2026-11-28 | A person could not reveal any secret the installation keeps, because the vault allowed only the owner to resolve. The screens also had no structure: a secret's name was flat, so a family of API keys could not share a prefix. |
+| [[id:78EF27A5-3146-4D44-8835-862C52900668][Let a secret carry its own labels]] | DONE | | 2026-11-28 | A secret carried a name, an owner, a description and a value, and nothing that says what it is: a family of API keys could only be told apart by reading its names. The shape the owner chose pairs the path with custom metadata, as a key-value store has it, so the labels are the second half of that decision. |
+| [[id:CB4D7C9D-0112-40E4-8FCD-C3251B26C5AD][Walk the vault by path, and name the server accounts by one]] | DONE | | 2026-11-28 | The vault's list answered a page from anywhere in the namespace, so a person could not see what sits under one folder and the provisioned secrets carried flat dotted names. A path names a secret and a screen has to walk it a folder at a time. |
 
 * Decisions
 
@@ -169,6 +173,35 @@ Then the store is modelled, served, wired into the provider registry and proven 
   [[id:B14B2A74-CA0D-4A83-9C0A-46CAB79F6E8B][Keep the installation's secrets]] and
   [[id:2E7B5F1C-9A84-4C36-8D02-6F1B3A5E7C90][the prototype's design note]].
 
+- *A secret says what it is in labels, and labelling is an act that carries no
+  value* (2026-11-28, the owner's shape, built after the path). The path was the
+  first half of the record and the labels are the second, as a key-value store
+  has it: the name answers where a secret lives and the labels answer what it is.
+  A label is stored on the secret's row as one JSON object, sealed with nothing,
+  because it is what a list and a screen read; no resolve carries it. =label= is
+  the sixth operation and the only write that carries no value, which is the point
+  of it: the person who keeps a family of keys in order need not be the person
+  permitted to open them. The whole set is replaced rather than merged, so a label
+  left out leaves the row, and the vault states what a label may be because it is
+  the boundary every label crosses. See
+  [[id:78EF27A5-3146-4D44-8835-862C52900668][Let a secret carry its own labels]]
+  and [[id:F9F1A2BA-94C2-4DAA-8689-F0871AA56801][Secret Custody in the Vault]].
+
+- *The list is a namespace a person walks, and the server accounts are named by
+  a path* (2026-11-28, the owner's requirement, after the prototype). A path says
+  where a secret lives, so the list answers one level at a time: the folders
+  directly below a path, with how many secrets each holds, and the secrets that
+  sit at it. The shape follows HashiCorp Vault's secrets engine, which the
+  prototype was updated to before the screen was built, and the folder is the
+  address so a person steps back along the trail. The deployment's own secrets
+  take the same shape but stay shallow: =services/<psql_var>_password=, one
+  folder and the key under it, because a namespace three levels deep turns a
+  list into a walk. See
+  [[id:CB4D7C9D-0112-40E4-8FCD-C3251B26C5AD][Walk the vault by path, and name the
+  server accounts by one]] and
+  [[id:BE5C243A-E9BD-4F3E-913B-C936D0674386][The vault's list cannot answer a
+  prefix (resolved)]].
+
 * Result
 
 The vault holds the deployment's secrets and every surface a person uses to
@@ -176,28 +209,31 @@ reach them exists.
 
 - *The store and its custody.* A value is sealed with AES-256-GCM and sealed
   boxes, under a key that lives outside the database, and the vault keeps the
-  rows, the versions and the use record.
+  rows, the versions, the labels and the use record.
 - *Delivered to the services.* Each service fetches its own password through a
   challenge it answers with a key only it holds, so the environment file states
   no service password and a rebuild provisions the vault in place of one.
 - *Served to a person.* The shell has its =secrets= menu and the web has three
-  screens: the list, one secret's record with its masked value, and the
-  consumers. The gateway serves six vault doors, each on the permission the
-  vault itself enforces.
+  screens: the list, which walks the namespace a folder at a time, one secret's
+  record with its masked value, and the consumers. The gateway serves seven vault
+  doors, each on the permission the vault itself enforces.
+- *Named and described.* A secret is named by a path, which the list groups by,
+  and described by labels, which the list and the record show. A reveal is the
+  one act that answers a value, and a person who holds
+  =vault::secrets:resolve= may make it for any secret of the tenant.
 - *Designed before built.* The journey, the four wireframes and the prototype
   were signed off before the first screen, and the tree now agrees with them:
   the menu structure, the journey's coverage and the prototype's design note
   each state what exists and what does not.
 
-Three gaps are captured rather than carried: a person cannot yet reveal a secret
-a service owns
-([[id:269D12F7-BDC0-4667-A825-912C4B83AC76][A person cannot reveal a secret a
-service owns]]), a secret's versions have no door
+Two gaps are captured rather than carried: a secret's versions have no door
 ([[id:BD0CFC52-82B1-4F07-AD12-5D732BE52E55][The versions of a secret have no
-door]]), and the list door still forwards each value's stored ciphertext
-([[id:658F3BAE-4E9F-467D-A554-A78E5E6FE525][The list of secrets carries each
-value's ciphertext]]). The uses screen has no operation and no rule, which is
-its own capture.
+door]]), and the list cannot filter by label, so a person walks to a folder and
+reads the labels there but cannot yet ask for every key labelled one value. The
+uses screen has no operation and no rule, which is its own capture. The captures that the last three tasks closed — a person could not
+reveal a secret a service owns, the list carried each value's ciphertext, and a
+secret said nothing about itself — stay in the inbox marked resolved, because a
+capture states what was found and its resolution states what was done.
 
 * Out of scope
 

@@ -78,6 +78,21 @@ struct inbox_notification {
      * @brief When the recipient read it, or empty while it is unread.
      */
     std::optional<std::chrono::system_clock::time_point> read_at;
+    /**
+     * @brief How many notices this line stands for.
+     *
+     * One, unless several notices of the kind open the same place: a firing that
+     * publishes thirty-eight sets raises thirty-eight notices that all open the act,
+     * and the bell reads them as one line that says thirty-eight.
+     */
+    int count = 1;
+    /**
+     * @brief Every notice the line stands for, newest first.
+     *
+     * The line is named by its newest notice, and these are the notices a click
+     * marks read, so a line is read whole and never one notice at a time.
+     */
+    std::vector<std::string> ids;
 
     friend bool operator==(const inbox_notification&, const inbox_notification&) = default;
 };
@@ -282,6 +297,8 @@ struct clear_notifications_response {
         ::ores::utility::codec::field{"link_id", &inbox_notification::link_id},
         ::ores::utility::codec::field{"arguments", &inbox_notification::arguments},
         ::ores::utility::codec::field{"read_at", &inbox_notification::read_at},
+        ::ores::utility::codec::field{"count", &inbox_notification::count},
+        ::ores::utility::codec::field{"ids", &inbox_notification::ids},
     };
 }
 

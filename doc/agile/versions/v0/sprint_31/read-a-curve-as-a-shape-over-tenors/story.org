@@ -1,0 +1,51 @@
+:PROPERTIES:
+:ID: BEECA477-D024-4278-8860-4BB2324B460C
+:END:
+#+title: Story: Read a curve as a shape over tenors and time
+#+description: The evolution screen draws a curve's observations with tenors as rows and timepoints as columns, which is the transpose of what a person reads: a curve is a shape over tenors, and it moves over time. The screen should draw timepoints as rows and the tenors across, and it should plot the latest curve on its own, with the preceding ones behind it in a lighter tone so a move between publishes is a shape rather than a table.
+#+type: story
+#+level: s2
+#+filetags: :sprint_31:v0:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+environment: solid_dirac
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+A person reads a curve's history as a shape. The timepoints run down the page
+and the tenors across it, and the latest curve is plotted with the ones before it
+behind it in a lighter tone, so a move between two publishes is a shape and not a
+table.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | DONE                              |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | DONE in #5295: the matrix reads a timepoint per row and the latest curve is drawn with the ones before it behind it. |
+| Waiting on    | Nothing.                               |
+| Next          | Nothing. |
+| Last touched  | 2026-11-29                               |
+
+* Acceptance
+
+- The matrix runs a timepoint per row and a tenor per column, in the order a person reads the ladder
+- A plot draws the latest curve with the preceding N behind it, each in a lighter tone, and names every curve it draws
+- The screen states the horizon the plot covers and how many curves it draws
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:EC54210F-DB8D-4AB4-8E79-3B7E977B6447][Read the matrix the way a curve is]] | DONE | 2026-11-29 | 2026-11-29 | The evolution screen draws tenors as rows and timepoints as columns. A curve is a shape over tenors that moves over time, so the matrix should read the other way round, and the latest curve should be plotted on its own, with the ones before it in lighter tones so a move between publishes is visible. |
+
+* Decisions
+
+* Out of scope
+
+- Drawing a surface as a shape. The surface has its own panel, which draws a
+  heatmap and one line per expiry.

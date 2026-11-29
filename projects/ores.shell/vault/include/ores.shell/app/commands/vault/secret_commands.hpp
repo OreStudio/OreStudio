@@ -86,14 +86,15 @@ public:
                                  const std::vector<std::string>& args);
 
     /**
-     * @brief add <name> <owner> <sealed_value> <key_version> <description> <reason> <commentary>
+     * @brief add <name> <owner> <sealed_value> <key_version> <description> <labels> <reason>
+     * <commentary>
      */
     static void process_add(std::ostream& out,
                             ores::nats::service::nats_client& session,
                             const std::vector<std::string>& args);
 
     /**
-     * @brief set <id> <name> <owner> <sealed_value> <key_version> <description> <reason>
+     * @brief set <id> <name> <owner> <sealed_value> <key_version> <description> <labels> <reason>
      * <commentary> [--version <n>]
      */
     static void process_set(std::ostream& out,
@@ -102,7 +103,7 @@ public:
 
     /**
      * @brief put-many --count <n> <id> <name> <owner> <sealed_value> <key_version> <description>
-     * <reason> <commentary>
+     * <labels> <reason> <commentary>
      */
     static void process_put_many(std::ostream& out,
                                  ores::nats::service::nats_client& session,

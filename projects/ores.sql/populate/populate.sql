@@ -345,8 +345,7 @@ select ores_utility_allow_version_replace_fn();
 \ir marketdata/marketdata_vendor_volatility_instruments_populate.sql
 
 \echo ''
-\echo '--- Market Data: Simulated Fixings (read from the staged currency pairs) ---'
-\ir marketdata/marketdata_vendor_fixing_instruments_populate.sql
+\echo '--- Market Data: Fixing Publishers (read from the staged configs and currency pairs) ---'
 \ir marketdata/marketdata_fixing_publishers_instruments_populate.sql
 
 -- =============================================================================

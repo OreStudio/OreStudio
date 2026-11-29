@@ -1,0 +1,48 @@
+{{! GENERATED FILE — tangled from projects/ores.codegen/library/templates/doc.org. Edit the org source. }}
+:PROPERTIES:
+:ID: {{id}}
+:END:
+#+title: {{title}}
+#+description: {{description}}
+#+type: blame_report
+#+level: s1
+#+filetags: {{filetags}}
+#+created: {{date}}
+#+updated: {{date}}
+#+todo: STARTED BLOCKED | DONE ABANDONED
+
+This page is a [[id:8B29A8D8-E004-4E87-B81D-ABEAF68F2B98][blame report]]: a break on trunk, attributed to the environment that
+caused it. The environment that found it fills the table and the evidence; the
+environment named in =Environment= fills =* Response= and closes the page.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | STARTED                                |
+| Owner        | <the environment that owns the break>   |
+| Found by     | <the environment that was running>      |
+| First red    | <the run and the instant>               |
+| Last touched | {{date}}                               |
+
+* Owner
+
+| Field        | Value |
+|--------------+-------|
+| Environment  |       |
+| Agent        |       |
+| Person       |       |
+| Commit       |       |
+| Pull request |       |
+| Story        |       |
+| Task         |       |
+
+* What happened
+
+The rule that was broken, the code path that breaks it, and the observation.
+
+* Evidence
+
+The command that produced it and its output, verbatim.
+
+#+begin_src text

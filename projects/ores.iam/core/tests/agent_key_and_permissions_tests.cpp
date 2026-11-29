@@ -177,6 +177,8 @@ const std::set<std::string> agent_reviewed_writes = {
     "marketdata::curve_bootstrap:republish",
     "marketdata::fx_vol_surface:calibrate",
     "marketdata::fx_vol_surface:publish",
+    "marketdata::ir_vol_surface:calibrate",
+    "marketdata::ir_vol_surface:publish",
     "reporting::cuts:take",
     "synthetic::feeds:run",
 };

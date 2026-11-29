@@ -1,0 +1,99 @@
+:PROPERTIES:
+:ID: A7F103DD-CE5E-4F6D-B9EF-FB71D19DCFA3
+:END:
+#+title: Blame: the provider validation rejects the provider the fixing series tests write
+#+description: Blame: ores_marketdata_validate_provider_fn refuses derived, which the fixing series suite writes, so ores.marketdata.service.tests fails on any tree.
+#+type: blame_report
+#+level: s1
+#+filetags: :blame:agile:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+todo: STARTED BLOCKED | DONE ABANDONED
+
+This page is a [[id:8B29A8D8-E004-4E87-B81D-ABEAF68F2B98][blame report]]: a break on trunk, attributed to the environment that
+caused it. The environment that found it fills the table and the evidence; the
+environment named in =Environment= fills =* Response= and closes the page.
+
+* Status
+
+| Field        | Value |
+|--------------+-------|
+| State        | DONE |
+| Owner        | `clever_dijkstra` |
+| Found by     | `brave_hopper` |
+| Commit       | 338aa19349, PR #5299, which retired the provider `derived`; the validation of deaa5d7920 exposed it |
+| First red    | `ores.marketdata.service.tests` in the gate of 2026-11-29 17:30 |
+| Last touched | 2026-11-29 |
+
+* Owner
+
+The commit, the pull request, the story and the task the break belongs to are on
+the table above and in the sections below.
+
+* What happened
+
+=deaa5d7920= gave =ores_marketdata_providers_tbl= a validation function,
+=ores_marketdata_validate_provider_fn=, and the series insert calls it on the
+provider a row names. The fixing series suite writes series with
+=provider_code = 'derived'=, and =derived= is not a provider: the seeds state it
+as the *supplier* of the =derived-local= session and of the derived catalogue,
+and no provider row carries that code. The insert is refused, so the suite fails
+before it asserts anything.
+
+The suite is main's own and no branch touched it, so the break reaches every tree
+that rebases onto the provider validation.
+
+The attribution this report first carried was wrong, and the response corrects
+it. The fixture was valid when it was written: `derived` was a provider row, and
+PR #5299 retired it, moving the platform's own quotes to `orestudio`. The
+validation that deaa5d7920 added is right, and it named a fixture that no longer
+held. The proposed fix that seeds `derived` as a provider would undo #5299.
+
+* Evidence
+
+```
+ores.marketdata.service.tests: app_fixing_series_summaries_tests.cpp:155:
+failed: unexpected exception with message: 'Repository error: ores_q_7: ERROR:
+  Invalid provider: derived. Must be one of: bloomberg, lseg, ice, tradeweb,
+  ore, composite, demo, ecb, imf, boc, tcmb, nyfed, boe, boj, norgesbank,
+  riksbank, rba, bcb, banxico, bcch, cnb, mas, orestudio, wmr, iba, emmi,
+  hkab, gpw, banrep, snb, danmarks-nationalbank, mnb, bok, nbp, rbnz, sarb,
+  boi, nifc, fbil, tba, bist, cme
+CONTEXT: PL/pgSQL function ores_marketdata_validate_provider_fn(uuid,text) line 25
+PL/pgSQL function ores_marketdata_market_series_insert_fn() line 12
+```
+
+* Proposed fixes
+
+- Seed =derived= as a provider, which is what the platform means by it: the
+  derived catalogue already sells it as a supplier, and the series a derived
+  source writes name it.
+- Or have the suite write a provider the catalogue holds, such as =ore=, and
+  keep =derived= a supplier only.
+
+* Response
+
+The fixture moves to `nyfed`, the administrator of SOFR, which is the index the
+URI names. Both series the suite seeds write it now, and the suite passes.
+
+```
+1/1 Test #110: ores.marketdata.service.tests ....   Passed   75.45 sec
+100% tests passed, 0 tests failed out of 1
+```
+
+Two other fixtures named the retired provider and were fixed in the pull request
+that retired it: the ORE export suite, and the notation registry's own test that
+the previous task deleted with the notation. The provider is not seeded again:
+#5299 retired it deliberately, and the platform's own quotes are `orestudio`.
+
+One loose end is left for the notation registry: =derived_notation= still states
+the provider =derived=, which no catalogue row carries, so =notation_of("derived")=
+answers a notation for a provider that does not exist. Nothing reads it today,
+because the instruments the derived source writes are filed under =orestudio= and
+that provider has no notation. It is captured as
+[[id:0FAB65A7-07ED-409B-A979-E5AD552026FA][The derived notation names a provider the catalogue retired]].
+
+* See also
+
+- [[id:1A9E9944-B302-477A-A6E6-501223A6747C][Blame a break on main]] — the runbook that filed this.
+- [[id:4A37D224-EB5F-41FD-8483-826B4D01A297][compass-code-investigate-trunk-break]] — the report shape.

@@ -25,7 +25,7 @@ hide circle
 skinparam linetype ortho
 
 note as IndexNote
-849 tables in 23 groups.
+852 tables in 23 groups.
 Each group is drawn in its own file, named under its heading.
 Table naming: <component>_<entity>_tbl
 end note
@@ -241,6 +241,7 @@ entity "refdata" as refdata {
   ores_refdata_intraday_power_load_conventions_tbl
   ores_refdata_ir_curve_bootstrap_configs_tbl
   ores_refdata_ir_curve_bootstrap_pillars_tbl
+  ores_refdata_ir_vol_surface_blueprints_tbl
   ores_refdata_ledger_feed_types_tbl
   ores_refdata_leg_types_tbl
   ores_refdata_legal_entities_tbl
@@ -307,7 +308,7 @@ entity "refdata" as refdata {
 }
 note bottom of refdata
 Reference Data
-224 tables — ores_schema.refdata.puml
+225 tables — ores_schema.refdata.puml
 end note
 
 entity "dq_staging" as dq_staging {
@@ -887,6 +888,8 @@ entity "marketdata" as marketdata {
   ores_marketdata_fx_forward_publishes_tbl
   ores_marketdata_fx_vol_surface_calibrations_tbl
   ores_marketdata_fx_vol_surface_publishes_tbl
+  ores_marketdata_ir_vol_surface_calibrations_tbl
+  ores_marketdata_ir_vol_surface_publishes_tbl
   ores_marketdata_market_calibration_values_tbl
   ores_marketdata_market_data_mappings_tbl
   ores_marketdata_market_data_vendor_instruments_tbl
@@ -916,7 +919,7 @@ entity "marketdata" as marketdata {
 }
 note bottom of marketdata
 Market Data (Quotes, Fixings, Series)
-39 tables — ores_schema.marketdata.puml
+41 tables — ores_schema.marketdata.puml
 end note
 
 entity "ore" as ore {

@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 54980147-3995-45E6-BF1B-68C8131D3EA3
+:END:
+#+title: The interest rate surface's publication kind, its operations…
+#+description: The interest rate surface's publication kind, its operations handler and its calibration service are near-verbatim copies of the FX surface's (560 vs 521 lines, 221 vs 237, 545 vs 624): the same six acts, the same raise and apply, differing only in the repository, the record type and the words. The duplication was accepted while the second asset class was being proved, because folding the two into one parameterised implementation is a change to the FX path and not to this one. The cost is now real: a fix to the publish gate or the supersession rule has to be made twice, and the two copies have already diverged once (the level reader treats a datum's dimension differently in each). Fold them: one implementation parameterised by the kind declaration, its record type and its subject words, with the FX and the interest rate kinds as two rows.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

@@ -1,0 +1,124 @@
+:PROPERTIES:
+:ID: EC54210F-DB8D-4AB4-8E79-3B7E977B6447
+:END:
+#+title: Task: Read the matrix the way a curve is
+#+description: The evolution screen draws tenors as rows and timepoints as columns. A curve is a shape over tenors that moves over time, so the matrix should read the other way round, and the latest curve should be plotted on its own, with the ones before it in lighter tones so a move between publishes is visible.
+#+type: task
+#+level: s1
+#+filetags: :read-a-curve-as-a-shape-over-tenors:sprint_31:v0:
+#+owner: marco
+#+branch: feature/read-a-curve-as-a-shape-over-tenors
+#+pr: 5310
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+environment: solid_dirac
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:BEECA477-D024-4278-8860-4BB2324B460C][Read a curve as a shape over tenors and time]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A person reads a curve's history as a shape: timepoints run down the page, tenors across it, and the latest curve is plotted with its predecessors behind it in a lighter tone.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:BEECA477-D024-4278-8860-4BB2324B460C][Read a curve as a shape over tenors and time]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-11-29                               |
+
+* Acceptance
+
+- The matrix runs a timepoint per row and a tenor per column, and the column order is the tenor order a person reads
+- A plot draws the latest curve, with the preceding N behind it, each in a lighter tone, and the legend states which is which
+- The screen states the horizon the plot covers and the count of curves behind the latest
+
+* Plan
+
+- =matrixOf= returns a column per node and a row per instant, so the transpose
+  is one place in the view logic and the panel draws what it is given. The node
+  order is a stable sort by the ladder rank of each node's first coordinate: a
+  curve's only coordinate is its tenor, and a surface keeps its declared strike
+  order within each expiry.
+- =statusCounts= replaces the per-node "Change" cells. In the old orientation a
+  change was one tag per row; transposed, the same tag repeats across 38 columns,
+  so the counts state the same fact once.
+- =shapeOf= takes the last N rows of the matrix, the latest last, and turns each
+  cell into a number or a gap. =shapeStyle= gives the latest curve the bold green
+  of the Qt simulator and fades every curve behind it by its age, and the panel
+  names each curve it draws so a line is never anonymous.
+- The plot is drawn only when =isCurve= holds: every node names one coordinate.
+  A surface keeps the surface panel it already had.
+- The panel offers how many curves precede the latest, because "N" is the
+  person's judgement and not the screen's.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| The matrix, in Chrome | head =Timepoint, 1M, 3M, 6M, 12M, 2Y, 5Y, 10Y=; 33 rows, 02:34 to 10:30 | Playwright probe of =/market-data/evolution?series=4f5e01d5-...=, signed in as =super_admin= | =ac4243d6de= |
+| The status summary, in Chrome | =Persistent · 7= | same probe | =ac4243d6de= |
+| The plot, in Chrome | 6 lines at =stroke-opacity= 0.312, 0.424, 0.536, 0.648, 0.76, 1 | same probe | =ac4243d6de= |
+| The web market and i18n suites | 650 cases passed | =npx vitest run packages/web/src/i18n packages/web/src/market= | =d26c914df5= |
+| The published bundle | carries =The shape of the latest curve= and the new description | =grep -c= against =publish/web/assets/index-*.js= | =ac4243d6de= |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5310][#5310]] | [agile] Close the run view task and the shape story |
+| [[https://github.com/OreStudio/OreStudio/pull/5295][#5295]] | [web] Read a curve as a shape over tenors and time |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+The screen now reads the other way round. A curve's history is a timepoint per
+row and a tenor per column, the tenors short end first as a person reads the
+ladder, and a curve that is only quoted at some tenors is drawn with a hole where
+it states nothing and never with a zero.
+
+Above the matrix is the shape: the latest curve bold and green, the ones before it
+behind it, each fainter than the one after it, with the tenors across the bottom.
+The panel states the horizon it covers and how many curves it draws, names every
+curve it draws, and takes how many should precede the latest. A surface is left to
+its own panel, because a line across a surface joins a strike to an expiry.
+
+The per-node change tags are counts now. Transposed, a tag per node became a
+header of forty identical words; the counts say the same thing once.
+
+*What is not here.* The matrix still shows each value at the precision the server
+sends, which makes a wide cell, and the plot draws whichever instants hold a value
+for the tenors, so a range in which only a few tenors were re-quoted draws a
+partial line rather than saying so.

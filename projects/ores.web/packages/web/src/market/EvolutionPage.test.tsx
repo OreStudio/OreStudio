@@ -26,7 +26,7 @@ import { MemoryRouter } from 'react-router';
 import type { CurveEvolution, CurveSeriesList, CurveSnapshot } from '@ores/contracts';
 import { wireTimestamp } from '@ores/wire-protocol/browser';
 import { TranslationProvider } from '../i18n/Provider.js';
-import { EvolutionPage, MatrixPanel, NowPanel, SeriesPicker } from './EvolutionPage.js';
+import { EvolutionPage, MatrixPanel, NowPanel, SeriesPicker, ShapePanel } from './EvolutionPage.js';
 
 /**
  * The evolution screen, as a reader sees it.
@@ -97,8 +97,9 @@ const snapshot: CurveSnapshot = {
 };
 
 describe('MatrixPanel', () => {
-    it('draws a row for each node and a column for each instant', () => {
+    it('draws a row for each timepoint and a column for each node', () => {
         const html = render(<MatrixPanel evolution={evolution} />);
+        expect(html).toContain('Timepoint');
         expect(html).toContain('1Y / ATM');
         expect(html).toContain('1Y / 25RR');
         expect(html).toContain('2026-10-01 00:00');
@@ -106,11 +107,19 @@ describe('MatrixPanel', () => {
         expect(html).toContain('0.081');
     });
 
-    it('states how each node changed', () => {
+    it('puts the timepoints in the first column and the tenors across the head', () => {
         const html = render(<MatrixPanel evolution={evolution} />);
-        expect(html).toContain('Persistent');
-        expect(html).toContain('Added');
-        expect(html).toContain('Never quoted');
+        const head = html.slice(0, html.indexOf('2026-10-01 00:00'));
+        expect(head).toContain('1Y / ATM');
+        expect(head).toContain('2Y / ATM');
+        expect(html.slice(html.indexOf('2026-10-01 00:00'))).not.toContain('1Y / ATM');
+    });
+
+    it('states how many nodes changed each way', () => {
+        const html = render(<MatrixPanel evolution={evolution} />);
+        expect(html).toContain('Persistent · 1');
+        expect(html).toContain('Added · 1');
+        expect(html).toContain('Never quoted · 1');
     });
 
     it('draws a missing value as a hole and not as a zero', () => {
@@ -133,6 +142,50 @@ describe('MatrixPanel', () => {
         expect(render(<MatrixPanel evolution={{ ...evolution, instants: [] }} />)).toContain(
             'The object holds no instant in this range.',
         );
+    });
+});
+
+/** A curve: one coordinate per node, so it can be drawn as a shape. */
+const curve: CurveEvolution = {
+    coordinate_fields: ['term'],
+    nodes: [
+        { coordinates: ['10Y'], status: 'persistent' },
+        { coordinates: ['1Y'], status: 'persistent' },
+        { coordinates: ['3M'], status: 'persistent' },
+    ],
+    instants: [
+        { as_of: wireTimestamp('2026-10-01 00:00:00Z'), values: ['0.050', '0.040', '0.030'] },
+        { as_of: wireTimestamp('2026-10-02 00:00:00Z'), values: ['0.055', '0.045', '0.031'] },
+        { as_of: wireTimestamp('2026-10-03 00:00:00Z'), values: ['0.060', '0.050', '0.032'] },
+    ],
+};
+
+describe('ShapePanel', () => {
+    it('draws the latest curve against the tenors, short end first', () => {
+        const html = render(<ShapePanel evolution={curve} />);
+        expect(html).toContain('The shape of the latest curve');
+        expect(html).toContain('<svg');
+        expect(html).toContain('>3M<');
+        expect(html).toContain('>1Y<');
+        expect(html).toContain('>10Y<');
+    });
+
+    it('states the horizon it covers and how many curves it draws', () => {
+        expect(render(<ShapePanel evolution={curve} />)).toContain(
+            '3 curves drawn, 2026-10-01 00:00 to 2026-10-03 00:00.',
+        );
+    });
+
+    it('draws the curves behind the latest lighter than the latest', () => {
+        const html = render(<ShapePanel evolution={curve} />);
+        expect(html).toContain('stroke-opacity="0.48"');
+        expect(html).toContain('stroke-opacity="0.76"');
+        expect(html).toContain('stroke-opacity="1"');
+        expect(html).toContain('Latest');
+    });
+
+    it('is not drawn for a surface, whose nodes are not the steps of one shape', () => {
+        expect(render(<ShapePanel evolution={evolution} />)).toBe('');
     });
 });
 

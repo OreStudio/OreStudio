@@ -305,6 +305,21 @@ std::map<std::string, feed_ingest_loop::adapter_health> feed_ingest_loop::health
     return out;
 }
 
+feed_ingest_loop::ingest_counts feed_ingest_loop::counts() const {
+    ingest_counts out;
+    out.stale_dropped = stale_dropped_.load(std::memory_order_relaxed);
+    out.late_unpublished = late_unpublished_.load(std::memory_order_relaxed);
+    out.store_unavailable = store_unavailable_.load(std::memory_order_relaxed);
+    out.shutdown_dropped = shutdown_dropped_.load(std::memory_order_relaxed);
+    out.ticks_stored = ticks_stored_.load(std::memory_order_relaxed);
+    out.batches = batches_.load(std::memory_order_relaxed);
+    return out;
+}
+
+std::size_t feed_ingest_loop::queued() const {
+    return queue_.size();
+}
+
 void feed_ingest_loop::on_adapter_tick(const ores::nats::message& msg) {
     // The subject carries the environment prefix in front of the ingress base.
     const auto base = std::string(domain::adapter_ingress_subject_base) + ".";

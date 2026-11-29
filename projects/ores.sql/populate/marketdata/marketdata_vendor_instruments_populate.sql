@@ -106,8 +106,8 @@
  * The volatility points go to marketdata_vendor_volatility_instruments_populate.sql, which runs
  * after the surfaces are staged.
  *
- * The fixings the simulator publishes go to marketdata_vendor_fixing_instruments_populate.sql,
- * which runs after the currency pairs are staged.
+ * The fixings go to marketdata_fixing_publishers_instruments_populate.sql, each under the
+ * administrator that publishes it, which runs after the currency pairs are staged.
  *
  * An instrument of a config this seed has no row for stops the seed, and says so, rather than
  * leaving the catalogue quietly short of a feed's ids.

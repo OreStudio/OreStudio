@@ -1,0 +1,48 @@
+:PROPERTIES:
+:ID: 79C3FED6-3BC2-409C-9FA0-4F14EB467DD3
+:END:
+#+title: Blame: the schema gate refuses two new scheduler tables
+#+description: Blame: TENANT_002 on the two new scheduler tables, on main.
+#+type: blame_report
+#+level: s1
+#+filetags: :blame:agile:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+todo: STARTED BLOCKED | DONE ABANDONED
+
+This page is a [[id:8B29A8D8-E004-4E87-B81D-ABEAF68F2B98][blame report]]: a break on trunk, attributed to the environment that
+caused it. The environment that found it fills the table and the evidence; the
+environment named in =Environment= fills =* Response
+
+The rule is right and the keys were wrong: each table is a series a tenant holds,
+and a key of =(id, sampled_at)= lets a row be addressed without saying whose it
+is.
+
+- =scheduler_relation_sizes_create.sql= and
+  =scheduler_capacity_samples_create.sql= are hand-written SQL and now key
+  =(tenant_id, id, sampled_at)=, taken from the first proposed fix because the
+  sampler already writes an =id= and the series keeps its row identity.
+- =scheduler_retained_store_samples_create.sql= is generated from the
+  =readonly-timeseries= profile, which keys every table it renders
+  =(id, partition column)=. The generator cannot state a tenant-first key for
+  that profile, so editing the file only makes it drift: the profile's key is a
+  change to the generator, and the table is exempted in
+  =projects/ores.sql/utility/validation_ignore.txt= with the reason and with what
+  it would take. The tenant is a column of every row and the row level security
+  policy scopes it, so no reader addresses another tenant's sample.
+- The live database is re-keyed to match the two files, with two =alter table ...
+  add primary key (tenant_id, id, sampled_at)=, so the schema the environment runs
+  is the one the files state and a recreate is not needed.
+
+Verified here: =compass-ng check= reports 0 =TENANT_002= findings, and
+=ores.scheduler.api.tests=, =ores.scheduler.core.tests= and
+=ores.scheduler.service.tests= pass, so the sampler writes under the new key.
+
+*What is open.* The generated table follows the profile, not the rule. Whoever
+owns =sql_schema_domain_entity_create.mustache= decides whether a timeseries key
+takes the tenant; when it does, the exemption goes and the table follows.
+
+* See also
+
+- [[id:1A9E9944-B302-477A-A6E6-501223A6747C][Blame a break on main]] — the runbook that filed this.
+- [[id:4A37D224-EB5F-41FD-8483-826B4D01A297][compass-code-investigate-trunk-break]] — the report shape.

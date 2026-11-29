@@ -1,0 +1,17 @@
+:PROPERTIES:
+:ID: 8B153E3F-4856-40B0-89BA-11A7EE27A172
+:END:
+#+title: Shape a door's answer when the generated one carries a member it must not
+#+description: A generated read answers the stored row, and a row carries columns a public door must not hand out. The door restates the answer from the response it already read rather than changing the model or adding a second read.
+#+type: memory
+#+memory_subtype: project
+#+level: cross
+#+filetags: :memory:project:
+#+created: 2026-11-28
+#+updated: 2026-11-28
+
+When a public door must withhold a member of a generated response, the door builds its own answer from that response instead of the model changing or a second read being added. The generated protocol stays as it is, the service keeps answering the store's shape, and the HTTP edge states what a client may see.
+
+*Why:* The vault's list forwarded the generated CRUD response, which carries each value's sealed ciphertext, while the route's own description claimed it answered no value. When the labels had to reach a screen as an object rather than as the JSON text the column holds, the same answer had to be reshaped anyway.
+
+*How to apply:* When a gateway route's generated answer carries a column the door's contract excludes, or a member in the storage spelling rather than the shape a client wants: decode the response the route already forwards, build the members the contract states, and say in the route's comment why the answer is restated. Fix the door's description in the same change, because the description is the contract a reader trusts.

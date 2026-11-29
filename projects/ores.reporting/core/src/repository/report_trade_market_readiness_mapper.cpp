@@ -47,6 +47,7 @@ report_trade_market_readiness_mapper::map(const report_trade_market_readiness_en
     r.id = v.id;
     r.party_id = v.party_id;
     r.report_instance_id = v.report_instance_id;
+    r.book_id = v.book_id;
     r.trade_id = v.trade_id;
     r.complete = v.complete;
     r.gap_count = v.gap_count;
@@ -70,6 +71,7 @@ report_trade_market_readiness_mapper::map(const domain::report_trade_market_read
     r.version = v.version;
     r.party_id = v.party_id;
     r.report_instance_id = v.report_instance_id;
+    r.book_id = v.book_id;
     r.trade_id = v.trade_id;
     r.complete = v.complete;
     r.gap_count = v.gap_count;

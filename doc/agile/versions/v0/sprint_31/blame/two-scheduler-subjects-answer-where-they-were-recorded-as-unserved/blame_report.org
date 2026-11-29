@@ -1,0 +1,60 @@
+:PROPERTIES:
+:ID: 43AEABDA-637E-400E-8BE4-FEF0830A7AB5
+:END:
+#+title: Blame: two scheduler subjects answer where they were recorded as unserved
+#+description: Blame: scheduler.v1.capacity.list and scheduler.v1.tables.list are served now and still listed as unserved.
+#+type: blame_report
+#+level: s1
+#+filetags: :blame:agile:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+todo: STARTED BLOCKED | DONE ABANDONED
+
+This page is a [[id:8B29A8D8-E004-4E87-B81D-ABEAF68F2B98][blame report]]: a break on trunk, attributed to the environment that
+caused it. The environment that found it fills the table and the evidence; the
+environment named in =Environment= fills =* Response= and closes the page.
+
+* Status
+
+| Field        | Value |
+|--------------+-------|
+| State        | STARTED |
+| Owner        | `solid_dirac` |
+| Found by     | `brave_hopper` |
+| Commit       | ea996ea310; story 8D2AD473, task 116FBA3F |
+| First red    | `subject-coverage` in the gate of 2026-11-29 13:17 |
+| Last touched | 2026-11-29 |
+
+* Owner
+
+The commit, the pull request, the story and the task the break belongs to are on
+the table above and in the sections below.
+
+* What happened
+
+The scheduler screens ask =scheduler.v1.capacity.list= and
+=scheduler.v1.tables.list=, and the service answers them. Both subjects are still
+recorded as unserved in =build/scripts/subject_coverage_exceptions.json=, and the
+check fails on an exception that has outlived its reason: a subject the tree
+serves may not be excused as one nothing serves.
+
+* Evidence
+
+```
+FAIL scheduler.v1.capacity.list: recorded as unserved, and it answers now.
+  Remove it from build/scripts/subject_coverage_exceptions.json.
+FAIL scheduler.v1.tables.list: recorded as unserved, and it answers now.
+  Remove it from build/scripts/subject_coverage_exceptions.json.
+```
+
+* Proposed fixes
+
+- Remove both entries from =build/scripts/subject_coverage_exceptions.json=,
+  which the commit that subscribed them should have carried.
+
+* Response
+
+* See also
+
+- [[id:1A9E9944-B302-477A-A6E6-501223A6747C][Blame a break on main]] — the runbook that filed this.
+- [[id:4A37D224-EB5F-41FD-8483-826B4D01A297][compass-code-investigate-trunk-break]] — the report shape.

@@ -26,6 +26,7 @@ import type { InboxNotificationView } from '@ores/wire-protocol/browser';
 import { useTranslation } from '../i18n/Provider.js';
 import { api } from '../api/client.js';
 import { Icon } from '../ui/Icon.js';
+import { Tag } from '../ui/Primitives.js';
 import { RelativeTime, formatDateTime } from '../ui/Time.js';
 
 /** How many notifications the bell lists at once. */
@@ -58,19 +59,33 @@ export function notificationRoute(notification: InboxNotificationView): string {
 }
 
 /**
- * The bell: the unread notices, and how many there are. A read notice leaves the
- * list; the record of what was told is the notification's own row, not the bell.
+ * The notices a click on a line marks read.
+ *
+ * A line stands for every notice that opens its place, and a notice whose server
+ * stated no line — an older server, a notice of one — stands for itself.
+ */
+export function idsToRead(notification: InboxNotificationView): readonly string[] {
+    return notification.ids !== undefined && notification.ids.length > 0
+        ? notification.ids
+        : [notification.id];
+}
+
+/**
+ * The bell: the unread notices, and how many lines there are. A line stands for
+ * one place a notice opens, so a firing that publishes thirty-eight sets is one
+ * line that states thirty-eight. A read line leaves the list; the record of what
+ * was told is the notification's own row, not the bell.
  *
  * The count sits on every screen, so it is read on a timer rather than pushed:
  * the client's own default already reads it again when the window takes focus,
  * and a person who leaves a screen open is told within half a minute.
  *
- * Clicking a notification marks it read and goes where it points. The
- * notification never asks the person to act inside it; the screen it links to
+ * Clicking a line marks every notice it stands for read and goes where it points.
+ * The notification never asks the person to act inside it; the screen it links to
  * is where the work is.
  */
 export function NotificationBell(): ReactNode {
-    const { t, language } = useTranslation();
+    const { t, language, has } = useTranslation();
     const navigate = useNavigate();
     const queries = useQueryClient();
     const [open, setOpen] = useState(false);
@@ -137,10 +152,28 @@ export function NotificationBell(): ReactNode {
 
     const openOne = (notification: InboxNotificationView) => {
         if (notification.readAt === null) {
-            read.mutate([notification.id]);
+            read.mutate(idsToRead(notification));
         }
         setOpen(false);
         void navigate(notificationRoute(notification));
+    };
+
+    /**
+     * The words of a line.
+     *
+     * A line of one notice states what happened, in the words the raiser chose. A
+     * line of several states its count, because the words of one notice name one
+     * curve and a run published thirty-eight: the bulk wording exists for exactly
+     * that, and a kind that has none is drawn in the words of its newest notice
+     * with the count beside it.
+     */
+    const wordsOf = (notification: InboxNotificationView): string => {
+        const values = valuesOf(notification, language);
+        const bulk = `${notification.messageKey}.bulk`;
+        if (notification.count > 1 && has(bulk)) {
+            return t(bulk, { ...values, count: notification.count });
+        }
+        return t(notification.messageKey, values);
     };
 
     return (
@@ -196,13 +229,14 @@ export function NotificationBell(): ReactNode {
                                         />
                                         <span className="min-w-0 flex-1">
                                             <span className="line-clamp-3 block text-ink">
-                                                {t(
-                                                    notification.messageKey,
-                                                    valuesOf(notification, language),
-                                                )}
+                                                {wordsOf(notification)}
                                             </span>
-                                            <span className="block text-xs text-ink-faint">
+                                            <span className="flex items-baseline gap-2 text-xs text-ink-faint">
                                                 <RelativeTime at={notification.raisedAt} />
+                                                {notification.count > 1 &&
+                                                    !has(`${notification.messageKey}.bulk`) && (
+                                                        <Tag small>{notification.count}</Tag>
+                                                    )}
                                             </span>
                                         </span>
                                     </span>

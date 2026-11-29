@@ -1,0 +1,148 @@
+:PROPERTIES:
+:ID: CB4D7C9D-0112-40E4-8FCD-C3251B26C5AD
+:END:
+#+title: Task: Walk the vault by path, and name the server accounts by one
+#+description: The vault's list answered a page from anywhere in the namespace, so a person could not see what sits under one folder and the provisioned secrets carried flat dotted names. A path names a secret and a screen has to walk it a folder at a time.
+#+type: task
+#+level: s1
+#+filetags: :keep_a_secret_encrypted_with_its_key_outside_the_system:sprint_31:v0:
+#+owner: marco
+#+branch: feature/log-the-database-recreation
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-28
+#+updated: 2026-11-28
+#+environment: brave_hopper
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:9D20C630-1504-4E5C-9110-C83D00DB03A1][Keep a secret encrypted, with its key outside the system]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A person browses the vault the way HashiCorp Vault draws a KV store: one level at a time, folders as rows, a breadcrumb that states the path, and Add at the folder the person is in. The server accounts are named by a path too, so the deployment's own secrets read as a namespace rather than as dotted names.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:9D20C630-1504-4E5C-9110-C83D00DB03A1][Keep a secret encrypted, with its key outside the system]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-11-28                               |
+
+* Acceptance
+
+- The vault answers a browse of one level: the folders directly below a path and the secrets that sit at it, never their children.
+- The list door takes a folder in ?path=, refuses one that is not a folder path, and answers no ciphertext.
+- The screen walks the namespace: folder rows, a breadcrumb of every level, the rest of the name per row, and Add at the current folder.
+- The provisioned service secrets are named services/<psql_var>_password, and a provisioning run writes the audit columns under the unit's own account.
+
+* Plan
+
+- *One level, answered by the vault.* The store keeps no row for a folder, so a
+  folder is a name the secrets under it share. =browse= is therefore a read over
+  names: the folders directly below a path, with how many secrets each holds
+  beneath it, and the secrets that sit directly at the path. A list that answered
+  a whole subtree would be a page a person cannot place.
+- *A hand-written read, parameterised.* The generated read of an entity states
+  neither an aggregate nor a prefix match, so the browse is one hand-written
+  statement in the vault's repository, with the path as a parameter and the
+  server's own starts-with operator, because a pattern match would read a name's
+  underscore as a wildcard.
+- *The door states the level.* =GET /api/v1/vault/secrets?path=…= forwards the
+  browse as it stands. A row carries metadata and no ciphertext, so the door needs
+  no reshaping, and a path that is not a folder is refused with the sentence that
+  says what a folder is.
+- *The screen walks the namespace.* The folder is the address, so a folder is a
+  row whose link is an address of its own and the trail is the way back. Rows show
+  the rest of the name; Add opens at the folder the person is in.
+- *The server accounts take a path, and a shallow one.*
+  =services/<psql_var>_password=, with labels that
+  say what it is and never repeat the path.
+- *The prototype first.* The prototype and its design note were updated to the
+  HashiCorp shape before the screen was built, so the interaction was agreed
+  before it was coded.
+
+* Measurements
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| The browse read against the database | 27 assertions, all pass | =ores.vault.core.tests "a_browse_answers_one_level_of_the_namespace"= | 524ab831eb |
+| Vault API cases, the generated browse protocol included | the protocol's own roundtrip grows by the new messages | =ores.vault.api.tests= | 524ab831eb |
+| Web cases | 2803 in the package, all pass; 17 of them in the vault's file | =npm test --workspace @ores/web= | 524ab831eb |
+| Local check gate | 15 of 16: every check passes except the web check, which the gate stopped at its own 900 s cap while other worktrees built; its three steps pass when run by hand | =./compass.sh check --exclude-heavy= | 08f2be729e |
+| Provisioner cases | 8, all pass | =python3 -m pytest tests/test_vault_provision.py= | 524ab831eb |
+| The live vault, browsed over HTTP | root: =services/= 16; =services/=: 16 keys | =GET /api/v1/vault/secrets?path=…= | live, 21:36 |
+| The fleet after re-provisioning | 26 of 26 running | =compass services status= | live, 21:36 |
+
+* Notes
+
+- The rename from =db.<psql_var>.password= to =services/<psql_var>_password= needed
+  no database recreation: provisioning rewrote the rows, the units were
+  regenerated with the new secret name, and the old rows were closed.
+- Provisioning failed twice before it worked, and both failures were real: a
+  tenant context dropped the actor it was derived from, and the deployment's own
+  step had no actor at all. Provisioning had only ever run on a database no person
+  had signed in to, where the store allowed an empty author. Both are fixed here,
+  and the section below states them.
+
+* Test Scenarios
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+A person walks the vault by path, and the deployment's own secrets read as a
+namespace.
+
+- *The read.* =browse= is the vault's seventh operation: one level, the folders
+  directly below a path with their counts, and the secrets that sit at it. It is
+  hand-written and parameterised, because the generated read states neither an
+  aggregate nor a prefix match.
+- *The door.* =GET /api/v1/vault/secrets?path=<folder>/= answers that level and
+  refuses a path that is not a folder. No ciphertext can reach it: a browse row is
+  metadata.
+- *The screen.* The folder is the address and the trail is the way back. Folder
+  rows carry the rest of the path, the row above them steps up one, secrets show
+  the rest of their name, and Add opens at the folder the person is in.
+- *The names.* Every provisioned service secret is =services/<psql_var>_password=,
+  labelled =kind= and =environment=. The units resolve the new names and the
+  fleet runs on them.
+- *The prototype.* Updated to the HashiCorp shape before the screen, with the two
+  sources it rests on cited in the design note.
+
+*Proven live* after re-provisioning: the root answers one folder, =services/=,
+holding 16, with no secret of its own; =services/= answers the 16 keys directly,
+so a person reaches a password in one step; each row carries its labels and its
+instant; and all 26 units run on the new names. The owner asked for the second
+shape after the first run: =server/<psql_var>/password= was a walk of three
+levels, and a top-level folder with the keys under it is enough.
+
+*Two defects found and fixed on the way:* =tenant_context::with_tenant= dropped
+the actor the context was derived from, and the vault's provisioning step had no
+actor at all, so its rows carried an empty =modified_by=. That only worked while
+the system tenant had no person in it; once the platform administrator existed,
+provisioning was refused row by row. The context keeps its actor now, and the
+deployment's step acts as the unit's own account.
+
+*Not built, and captured:* the list cannot filter by label. A person can walk to a
+folder and read the labels there, and cannot yet ask for every key labelled
+=provider: bloomberg=. That is a filter of its own, and the next step for a vault
+with more keys than screens.

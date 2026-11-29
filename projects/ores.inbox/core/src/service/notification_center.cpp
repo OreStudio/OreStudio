@@ -61,6 +61,29 @@ int first_int(const std::vector<std::string>& rows) {
     return rows.empty() ? 0 : std::stoi(rows.front());
 }
 
+/**
+ * @brief The values of a list the database joined with commas.
+ *
+ * The ids of a line are uuids, so the comma is a separator and never part of a
+ * value: the read joins them into one column rather than parsing an array.
+ */
+std::vector<std::string> split_list(const std::string& joined) {
+    std::vector<std::string> values;
+    std::string current;
+    for (const char c : joined) {
+        if (c == ',') {
+            if (!current.empty())
+                values.push_back(std::move(current));
+            current.clear();
+            continue;
+        }
+        current.push_back(c);
+    }
+    if (!current.empty())
+        values.push_back(std::move(current));
+    return values;
+}
+
 }
 
 notification_center::notification_center(const ores::database::context& ctx)
@@ -147,36 +170,53 @@ notification_page notification_center::mine(const boost::uuids::uuid& account_id
                                             int offset,
                                             int limit) {
     const auto me = boost::uuids::to_string(account_id);
-    const std::string unread_clause = unread_only ? " and r.read_at is null" : "";
+    // A line is one place a notice opens: the notices a firing raises all open
+    // its act, so they read as one line that states how many they are. A notice
+    // about a place of its own is a line of one, which is the same rule.
     const std::string from =
         " from ores_inbox_notification_recipients_tbl r"
         " join ores_inbox_notifications_tbl n on n.id = r.notification_id"
         " and n.tenant_id = r.tenant_id and n.valid_to = ores_utility_infinity_timestamp_fn()"
         " where r.account_id = $1::uuid and r.cleared_at is null"
-        " and r.valid_to = ores_utility_infinity_timestamp_fn()" +
-        unread_clause;
+        " and r.valid_to = ores_utility_infinity_timestamp_fn()";
+    const std::string place = " group by n.kind_code, coalesce(n.link_route, ''),"
+                              " coalesce(n.link_id, '')";
+    const std::string unread_member = "count(*) filter (where r.read_at is null)";
+    const std::string having = unread_only ? " having " + unread_member + " > 0" : "";
+    const std::string member_clause = unread_only ? " and r.read_at is null" : "";
 
     notification_page page;
     page.total = first_int(ores::database::query_builder::execute_parameterized_string_query(
-        ctx_, "select count(*)::text" + from, {me}, lg(), "Counting a person's notifications"));
+        ctx_,
+        "select count(*)::text from (select 1" + from + member_clause + place + ") t",
+        {me},
+        lg(),
+        "Counting the places a person's notifications open"));
 
     const std::string select =
-        "select n.id::text, n.kind_code, coalesce(k.message_key, ''), coalesce(a.username, ''), "
-        "n.raised_at, n.link_route, coalesce(n.link_id, ''), r.read_at"
-        " from ores_inbox_notification_recipients_tbl r"
-        " join ores_inbox_notifications_tbl n on n.id = r.notification_id"
-        " and n.tenant_id = r.tenant_id and n.valid_to = ores_utility_infinity_timestamp_fn()"
-        " left join ores_inbox_notification_kinds_tbl k on k.code = n.kind_code"
+        "select g.rep_id::text, g.kind_code, coalesce(k.message_key, ''),"
+        " coalesce(a.username, ''), g.raised_at, g.link_route, g.link_id, g.read_at,"
+        " g.members::text, g.ids"
+        " from (select (array_agg(n.id order by n.raised_at desc, n.id))[1] as rep_id,"
+        " n.kind_code, coalesce(n.link_route, '') as link_route,"
+        " coalesce(n.link_id, '') as link_id,"
+        " (array_agg(n.raised_by order by n.raised_at desc, n.id))[1] as raised_by,"
+        " max(n.raised_at) as raised_at, count(*) as members,"
+        " string_agg(n.id::text, ',' order by n.raised_at desc, n.id) as ids,"
+        " case when " +
+        unread_member + " = 0 then max(r.read_at) end as read_at" + from + member_clause + place +
+        having +
+        " order by max(n.raised_at) desc offset $2::integer limit $3::integer) g"
+        " left join ores_inbox_notification_kinds_tbl k on k.code = g.kind_code"
         " and k.tenant_id = ores_utility_system_tenant_id_fn()"
         " and k.valid_to = ores_utility_infinity_timestamp_fn()"
-        " left join ores_iam_accounts_tbl a on a.id = n.raised_by"
+        " left join ores_iam_accounts_tbl a on a.id = g.raised_by"
         " and a.valid_to = ores_utility_infinity_timestamp_fn()"
-        " where r.account_id = $1::uuid and r.cleared_at is null"
-        " and r.valid_to = ores_utility_infinity_timestamp_fn()";
+        " order by g.raised_at desc";
 
     const auto rows = ores::database::query_builder::execute_parameterized_multi_column_query(
         ctx_,
-        select + unread_clause + " order by n.raised_at desc offset $2::integer limit $3::integer",
+        select,
         {me,
          std::to_string(std::max(offset, 0)),
          std::to_string(std::clamp(limit, 1, notification_center_max_page))},
@@ -198,12 +238,17 @@ notification_page notification_center::mine(const boost::uuids::uuid& account_id
         n.read_at = row[7].has_value() ?
                         std::optional(ores::platform::time::datetime::from_db_string(*row[7])) :
                         std::nullopt;
+        n.count = row[8].has_value() ? std::stoi(*row[8]) : 1;
+        n.ids = split_list(row[9].value_or(""));
         ids.push_back(n.id);
         page.notifications.push_back(std::move(n));
     }
     if (ids.empty())
         return page;
 
+    // The line is named by its newest notice, so its words are the words of that
+    // notice: a line of one states what happened, and a line of many states its
+    // count and the place, which is what the person needs in order to click.
     const auto args = ores::database::query_builder::execute_parameterized_multi_column_query(
         ctx_,
         "select notification_id::text, name, value"
@@ -227,12 +272,16 @@ notification_page notification_center::mine(const boost::uuids::uuid& account_id
 int notification_center::unread(const boost::uuids::uuid& account_id) {
     return first_int(ores::database::query_builder::execute_parameterized_string_query(
         ctx_,
-        "select count(*)::text from ores_inbox_notification_recipients_tbl"
-        " where account_id = $1::uuid and read_at is null and cleared_at is null"
-        " and valid_to = ores_utility_infinity_timestamp_fn()",
+        "select count(*)::text from (select 1"
+        " from ores_inbox_notification_recipients_tbl r"
+        " join ores_inbox_notifications_tbl n on n.id = r.notification_id"
+        " and n.tenant_id = r.tenant_id and n.valid_to = ores_utility_infinity_timestamp_fn()"
+        " where r.account_id = $1::uuid and r.read_at is null and r.cleared_at is null"
+        " and r.valid_to = ores_utility_infinity_timestamp_fn()"
+        " group by n.kind_code, coalesce(n.link_route, ''), coalesce(n.link_id, '')) t",
         {boost::uuids::to_string(account_id)},
         lg(),
-        "Counting a person's unread notifications"));
+        "Counting the places a person's unread notifications open"));
 }
 
 int notification_center::mark_read(const boost::uuids::uuid& account_id,

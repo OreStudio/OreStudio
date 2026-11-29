@@ -25,10 +25,12 @@
  *
  * The person names an object by its typed identity and a range of days. The
  * screen reads the aligned matrix of instants by nodes, and the object as it
- * stands now, and draws both. A node no point states at an instant is drawn as
- * a hole and never as zero. The matrix states how each node changed over the
- * range. The "now" table states how old each value is and, when asked, where it
- * came from.
+ * stands now, and draws both. The matrix runs a timepoint per row and a node per
+ * column, short end first, as a person reads a curve, and states how each node
+ * changed over the range. A node no point states at an instant is drawn as a
+ * hole and never as zero. A curve is also drawn as a shape: the latest curve
+ * with the ones before it behind it in lighter tones. The "now" table states how
+ * old each value is and, when asked, where it came from.
  *
  * A person who may write observations can also adjust a node by hand. A manual value
  * owns its node until it is cleared, and the "now" table marks each manual node.
@@ -47,7 +49,6 @@ import type {
     CurveSeriesList,
     CurveSnapshot,
 } from '@ores/contracts';
-import { fromWireTimestamp, type WireTimestamp } from '@ores/wire-protocol/browser';
 import { PERMISSION } from '../access/permissions.js';
 import { useHolds } from '../access/holds.js';
 import { curves, type CurveRange } from '../api/curves.js';
@@ -58,6 +59,7 @@ import { oresmdQueries } from '../oresmd/queries.js';
 import { titleOrRaw } from '../oresmd/title.js';
 import { useSeriesTitle } from '../oresmd/useSeriesTitle.js';
 import { AreaTrail } from '../shell/AreaTrail.js';
+import { LineChart } from '../marketdata/LineChart.js';
 import { SurfacePanel } from './SurfacePanel.js';
 import { Button, Field, Input, Notice, PageHeader, Select, Tag } from '../ui/Primitives.js';
 import {
@@ -65,10 +67,15 @@ import {
     formatAge,
     formFrom,
     identityOf,
+    instantLabel,
+    isCurve,
     matrixOf,
     neverQuoted,
     nowRowsOf,
     rangeOf,
+    shapeOf,
+    shapeStyle,
+    statusCounts,
     type IdentityForm,
 } from './evolutionView.js';
 
@@ -103,11 +110,6 @@ interface Asked {
     readonly provenance: boolean;
 }
 
-/** The instant of a column, to the minute, read from the instant and not from its text. */
-function columnLabel(at: WireTimestamp): string {
-    return fromWireTimestamp(at).toISOString().slice(0, 16).replace('T', ' ');
-}
-
 export function MatrixPanel({ evolution }: { readonly evolution: CurveEvolution }): ReactNode {
     const { t } = useTranslation();
     const matrix = matrixOf(evolution);
@@ -122,9 +124,21 @@ export function MatrixPanel({ evolution }: { readonly evolution: CurveEvolution 
                     </span>
                 )}
             </header>
-            {matrix.rows.length === 0 ? (
+            {matrix.columns.length > 0 && (
+                <ul className="flex flex-wrap gap-x-3 gap-y-1">
+                    {statusCounts(matrix).map(({ status, count }) => (
+                        <li key={status}>
+                            <Tag small tone={isStatus(status) ? STATUS_TONE[status] : 'neutral'}>
+                                {isStatus(status) ? t(`market.evolution.status.${status}`) : status}
+                                {` · ${String(count)}`}
+                            </Tag>
+                        </li>
+                    ))}
+                </ul>
+            )}
+            {matrix.columns.length === 0 ? (
                 <p className="text-sm text-ink-muted">{t('market.evolution.matrix.noNodes')}</p>
-            ) : matrix.columns.length === 0 ? (
+            ) : matrix.rows.length === 0 ? (
                 <p className="text-sm text-ink-muted">{t('market.evolution.matrix.noInstants')}</p>
             ) : (
                 <div className="overflow-x-auto">
@@ -132,38 +146,27 @@ export function MatrixPanel({ evolution }: { readonly evolution: CurveEvolution 
                         <thead className="text-left text-xs text-ink-faint">
                             <tr>
                                 <th className="py-1 pr-4 font-normal">
-                                    {t('market.evolution.matrix.node')}
+                                    {t('market.evolution.matrix.instant')}
                                 </th>
-                                <th className="py-1 pr-4 font-normal">
-                                    {t('market.evolution.matrix.status')}
-                                </th>
-                                {matrix.columns.map((column) => (
-                                    <th key={column} className="py-1 pr-4 font-normal">
-                                        {columnLabel(column)}
+                                {matrix.columns.map((column, index) => (
+                                    <th
+                                        key={`${String(index)}-${column.label}`}
+                                        className="py-1 pr-4 font-mono font-normal"
+                                    >
+                                        {column.label}
                                     </th>
                                 ))}
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-line-subtle">
-                            {matrix.rows.map((row, index) => (
-                                <tr key={`${index}-${row.label}`}>
-                                    <td className="py-2 pr-4 font-mono">{row.label}</td>
-                                    <td className="py-2 pr-4">
-                                        <Tag
-                                            tone={
-                                                isStatus(row.status)
-                                                    ? STATUS_TONE[row.status]
-                                                    : 'neutral'
-                                            }
-                                        >
-                                            {isStatus(row.status)
-                                                ? t(`market.evolution.status.${row.status}`)
-                                                : row.status}
-                                        </Tag>
-                                    </td>
+                            {matrix.rows.map((row) => (
+                                <tr key={row.as_of}>
+                                    <th className="py-2 pr-4 text-left font-mono font-normal">
+                                        {instantLabel(row.as_of)}
+                                    </th>
                                     {row.cells.map((cell, index) => (
                                         <td
-                                            key={matrix.columns[index]}
+                                            key={`${String(index)}-${matrix.columns[index]?.label ?? ''}`}
                                             className="py-2 pr-4 font-mono"
                                         >
                                             {cell === '' ? (
@@ -184,6 +187,96 @@ export function MatrixPanel({ evolution }: { readonly evolution: CurveEvolution 
                     </table>
                 </div>
             )}
+        </section>
+    );
+}
+
+/** How many curves are drawn behind the latest, as the person picks. */
+const PRECEDING = [3, 5, 10, 20] as const;
+const DEFAULT_PRECEDING = 5;
+
+/** A value as the axis names it, at four significant figures and no trailing zeros. */
+function figure(value: number): string {
+    return String(Number(value.toPrecision(4)));
+}
+
+/**
+ * The last curves of the history as a shape: the tenors across the page, the
+ * latest curve bold and green, and the ones behind it fading with age.
+ *
+ * The plot says the horizon it covers and how many curves it draws, and names
+ * every curve it draws, so a reader can tell which line is which. A surface is
+ * not drawn here: a line across its nodes would join a strike to an expiry.
+ */
+export function ShapePanel({ evolution }: { readonly evolution: CurveEvolution }): ReactNode {
+    const { t } = useTranslation();
+    const [preceding, setPreceding] = useState<number>(DEFAULT_PRECEDING);
+    const shape = shapeOf(matrixOf(evolution), preceding + 1);
+    if (!isCurve(evolution) || shape.categories.length < 2 || shape.curves.length === 0) {
+        return null;
+    }
+    const first = shape.curves[0]?.as_of;
+    const last = shape.curves[shape.curves.length - 1]?.as_of;
+    return (
+        <section className="card space-y-4 p-6">
+            <header className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="text-lg font-medium">{t('market.evolution.shape.title')}</h2>
+                <span className="text-xs text-ink-faint">
+                    {first !== undefined &&
+                        last !== undefined &&
+                        t('market.evolution.shape.summary', {
+                            count: shape.curves.length,
+                            from: instantLabel(first),
+                            to: instantLabel(last),
+                        })}
+                </span>
+            </header>
+            <LineChart
+                label={t('market.evolution.shape.title')}
+                format={figure}
+                categories={shape.categories}
+                padding={0.1}
+                series={shape.curves.map((curve, index) => ({
+                    points: curve.points,
+                    ...shapeStyle(index, shape.curves.length),
+                }))}
+            />
+            <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-faint">
+                {shape.curves.map((curve, index) => {
+                    const style = shapeStyle(index, shape.curves.length);
+                    return (
+                        <li key={curve.as_of} className="flex items-center gap-2">
+                            <span
+                                className="inline-block h-0.5 w-6"
+                                style={{ background: style.colour, opacity: style.opacity }}
+                            />
+                            <span className="font-mono">{instantLabel(curve.as_of)}</span>
+                            {index === shape.curves.length - 1 && (
+                                <Tag small tone="up">
+                                    {t('market.evolution.shape.newest')}
+                                </Tag>
+                            )}
+                        </li>
+                    );
+                })}
+            </ul>
+            <div className="flex flex-wrap items-center gap-3">
+                <Field label={t('market.evolution.shape.preceding')}>
+                    <Select
+                        value={String(preceding)}
+                        onChange={(event) => setPreceding(Number(event.target.value))}
+                    >
+                        {PRECEDING.map((count) => (
+                            <option key={count} value={String(count)}>
+                                {count}
+                            </option>
+                        ))}
+                    </Select>
+                </Field>
+                <p className="text-xs text-ink-faint italic">
+                    {t('market.evolution.shape.legend')}
+                </p>
+            </div>
         </section>
     );
 }
@@ -820,7 +913,10 @@ export function EvolutionPage({ partyId }: { readonly partyId: string }): ReactN
                     ) : evolution.isError ? (
                         <Notice tone="error">{evolution.error.message}</Notice>
                     ) : (
-                        <MatrixPanel evolution={evolution.data} />
+                        <>
+                            <ShapePanel evolution={evolution.data} />
+                            <MatrixPanel evolution={evolution.data} />
+                        </>
                     )}
                     {snapshot.isError ? (
                         <Notice tone="error">{snapshot.error.message}</Notice>

@@ -1,0 +1,107 @@
+:PROPERTIES:
+:ID: BF7F1988-9A5A-407A-A7FA-1B9A4CFD8E1C
+:END:
+#+title: Task: Formalise the blame run
+#+description: Task for: Keep main green
+#+type: task
+#+level: s1
+#+filetags: :keep_main_green:sprint_30:v0:
+#+owner: marco
+#+branch: feature/formalise-the-blame-run
+#+pr: 5297
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+environment: eager_maxwell
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:4FCC628C-551E-4F7C-B1D7-69546174A9CD][Keep main green]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Give the blame a fixed place and shape: a stamped run directory, one report per environment, named for its issue, with a script that files them.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:4FCC628C-551E-4F7C-B1D7-69546174A9CD][Keep main green]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-11-29                               |
+
+* Acceptance
+
+- build/scripts/blame_run.py stamps a run to the second and files a report under an environment's directory.
+- A runbook describes the procedure and a skill points at it.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5297][#5297]] | [agile] Formalise the blame run, and give it a skill |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+A blame now lands in one place with one shape:
+
+#+begin_src text
+build/output/blame/<YYYY-MM-DDTHH:MM:SSZ>/<environment>/<title>.md
+#+end_src
+
+=build/scripts/blame_run.py new= stamps the run to the second, so two on a day do
+not collide; =add <environment> "<title>"= files a report in the newest run,
+named for its issue, and writes the skeleton — the table that names the
+environment, the commit, the pull request and the first red, then what happened,
+the evidence verbatim, and the fixes the owner chooses between.
+
+The procedure is [[id:1A9E9944-B302-477A-A6E6-501223A6747C][Blame a break on main]], a runbook, so the steps and their
+order are written once. [[id:E504E5E1-355E-47C9-8BE2-CE17E7CEBD22][Blame a break]] is the skill that loads it, and it holds
+the three judgements the runbook cannot make: whether the break is a blame at
+all, why a report per environment rather than one table, and why nothing about it
+is committed.
+
+The run of 29 November was moved into the new shape: four reports across the two
+environments they are addressed to, and the flat report deleted.

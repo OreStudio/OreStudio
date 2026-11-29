@@ -1,0 +1,224 @@
+:PROPERTIES:
+:ID: C5EA3F58-9880-527B-AD14-6915011D12FD
+:END:
+#+generated: AUTO-GENERATED FILE - DO NOT EDIT MANUALLY. Template: shell_recipe.org.mustache. To modify, update the template and regenerate.
+#+title: How do I run the ir_vol_surface_blueprints commands from the shell?
+#+description: Every command the ir_vol_surface_blueprints submenu answers, with the script each one exports into the shell's script library.
+#+type: recipe
+#+level: cross
+#+filetags: :recipe:shell:ir_vol_surface_blueprints:
+
+This file documents the ir_vol_surface_blueprints resource at the shell, one section per command. Every command is a subcommand of =ir_vol_surface_blueprints=, and every section exports its own script into =projects/ores.shell/scripts/library/=. Loading a script runs that one command, so a failure names the command it came from.
+
+* Commands
+
+** =list=
+:PROPERTIES:
+:ID: 56711359-E42F-5B1A-A76C-5B11CA00E9C1
+:END:
+
+Reads one page of the collection. Nothing addresses it but the caller's tenant, so it is the read that shows what exists.
+
+
+The command is shaped like this:
+
+#+begin_example
+ir_vol_surface_blueprints list [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =refdata.v1.ir_vol_surface_blueprints.list=.
+
+#+name: ir_vol_surface_blueprints-list
+#+begin_src ores-shell :tangle ir_vol_surface_blueprints-list.ores :exports none
+ir_vol_surface_blueprints list --limit 1
+#+end_src
+
+** =get=
+:PROPERTIES:
+:ID: 1D2CE826-8BE5-5C5D-B0C3-D8044EEA97D6
+:END:
+
+Reads the one row its key addresses. A key states every identifying column, so a partial key is refused rather than answered with an arbitrary row.
+
+
+The command is shaped like this:
+
+#+begin_example
+ir_vol_surface_blueprints get <id>
+#+end_example
+
+It is addressed at =refdata.v1.ir_vol_surface_blueprints.get=.
+
+#+name: ir_vol_surface_blueprints-get
+#+begin_src ores-shell :tangle ir_vol_surface_blueprints-get.ores :exports none
+ir_vol_surface_blueprints get 00000000-0000-0000-0000-000000000000
+#+end_src
+
+** =get-many=
+:PROPERTIES:
+:ID: 03B59292-0E58-5795-AEF8-886B56B53E3C
+:END:
+
+Reads several rows in one request, one key group per row.
+
+
+The command is shaped like this:
+
+#+begin_example
+ir_vol_surface_blueprints get-many <id>
+#+end_example
+
+It is addressed at =refdata.v1.ir_vol_surface_blueprints.get_many=.
+
+#+name: ir_vol_surface_blueprints-get-many
+#+begin_src ores-shell :tangle ir_vol_surface_blueprints-get-many.ores :exports none
+ir_vol_surface_blueprints get-many 00000000-0000-0000-0000-000000000000
+#+end_src
+
+** =add=
+:PROPERTIES:
+:ID: F35E86F6-A9A2-56F1-9AFE-BD9A86A5B7C8
+:END:
+
+Writes a row. The change states that the row must not exist, so a create that collides with an existing row is refused rather than replacing it. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved.
+
+
+The command is shaped like this:
+
+#+begin_example
+ir_vol_surface_blueprints add <output_series_id> <name> <currency_code> <volatility_type> <shift> <smile_model> <expiry_interpolation> <source_series_id> <output_expiries> <output_terms> <output_strike_levels> <reason> <commentary>
+#+end_example
+
+It is addressed at =refdata.v1.ir_vol_surface_blueprints.put=.
+
+#+name: ir_vol_surface_blueprints-add
+#+begin_src ores-shell :tangle ir_vol_surface_blueprints-add.ores :exports none
+ir_vol_surface_blueprints add 00000000-0000-0000-0000-000000000000 __none__ __none__ __none__ 0 __none__ __none__ 00000000-0000-0000-0000-000000000000 __none__ __none__ __none__ system.new_record generated_script
+#+end_src
+
+** =set=
+:PROPERTIES:
+:ID: 7B028EBE-F955-5E34-87C6-76892664BC73
+:END:
+
+Writes a row. The change states no precondition, so it replaces whatever row the key already addresses. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved. Passing --version makes the write conditional on the version the caller last read.
+
+
+The command is shaped like this:
+
+#+begin_example
+ir_vol_surface_blueprints set <id> <output_series_id> <name> <currency_code> <volatility_type> <shift> <smile_model> <expiry_interpolation> <source_series_id> <output_expiries> <output_terms> <output_strike_levels> <reason> <commentary> [--version <n>]
+#+end_example
+
+It is addressed at =refdata.v1.ir_vol_surface_blueprints.put=.
+
+#+name: ir_vol_surface_blueprints-set
+#+begin_src ores-shell :tangle ir_vol_surface_blueprints-set.ores :exports none
+ir_vol_surface_blueprints set 00000000-0000-0000-0000-000000000000 00000000-0000-0000-0000-000000000000 __none__ __none__ __none__ 0 __none__ __none__ 00000000-0000-0000-0000-000000000000 __none__ __none__ __none__ system.new_record generated_script
+#+end_src
+
+** =put-many=
+:PROPERTIES:
+:ID: 9BC30889-4F3F-5F0C-8832-5AE3C2EC931B
+:END:
+
+Writes several rows in one request. The count states how many field groups follow. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved.
+
+
+The command is shaped like this:
+
+#+begin_example
+ir_vol_surface_blueprints put-many --count <n> <id> <output_series_id> <name> <currency_code> <volatility_type> <shift> <smile_model> <expiry_interpolation> <source_series_id> <output_expiries> <output_terms> <output_strike_levels> <reason> <commentary>
+#+end_example
+
+It is addressed at =refdata.v1.ir_vol_surface_blueprints.put_many=.
+
+#+name: ir_vol_surface_blueprints-put-many
+#+begin_src ores-shell :tangle ir_vol_surface_blueprints-put-many.ores :exports none
+ir_vol_surface_blueprints put-many --count 1 00000000-0000-0000-0000-000000000000 00000000-0000-0000-0000-000000000000 __none__ __none__ __none__ 0 __none__ __none__ 00000000-0000-0000-0000-000000000000 __none__ __none__ __none__ system.new_record generated_script
+#+end_src
+
+** =delete=
+:PROPERTIES:
+:ID: 0F09B3A2-599C-5060-8EA4-E63F45D707ED
+:END:
+
+Removes a row. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved. Passing --version makes the write conditional on the version the caller last read.
+
+
+The command is shaped like this:
+
+#+begin_example
+ir_vol_surface_blueprints delete <id> <reason> <commentary> [--version <n>]
+#+end_example
+
+It is addressed at =refdata.v1.ir_vol_surface_blueprints.delete=.
+
+#+name: ir_vol_surface_blueprints-delete
+#+begin_src ores-shell :tangle ir_vol_surface_blueprints-delete.ores :exports none
+ir_vol_surface_blueprints delete 00000000-0000-0000-0000-000000000000 system.new_record generated_script
+#+end_src
+
+** =delete-many=
+:PROPERTIES:
+:ID: CD22C011-FCED-567E-BBB0-034DBEA6E836
+:END:
+
+Removes several rows in one request. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved.
+
+
+The command is shaped like this:
+
+#+begin_example
+ir_vol_surface_blueprints delete-many <id> <reason> <commentary>
+#+end_example
+
+It is addressed at =refdata.v1.ir_vol_surface_blueprints.delete_many=.
+
+#+name: ir_vol_surface_blueprints-delete-many
+#+begin_src ores-shell :tangle ir_vol_surface_blueprints-delete-many.ores :exports none
+ir_vol_surface_blueprints delete-many 00000000-0000-0000-0000-000000000000 system.new_record generated_script
+#+end_src
+
+** =versions=
+:PROPERTIES:
+:ID: DE3FC88C-A3E4-5964-BE3F-B121B78EC6C9
+:END:
+
+Reads the row's recorded history, newest first.
+
+
+The command is shaped like this:
+
+#+begin_example
+ir_vol_surface_blueprints versions <id> [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =refdata.v1.ir_vol_surface_blueprints_versions.list=.
+
+#+name: ir_vol_surface_blueprints-versions
+#+begin_src ores-shell :tangle ir_vol_surface_blueprints-versions.ores :exports none
+ir_vol_surface_blueprints versions 00000000-0000-0000-0000-000000000000 --limit 1
+#+end_src
+
+** =version=
+:PROPERTIES:
+:ID: D976BF15-6B88-5997-B254-3645E4A219B3
+:END:
+
+Reads one recorded version of the row.
+
+
+The command is shaped like this:
+
+#+begin_example
+ir_vol_surface_blueprints version <id> --version <n>
+#+end_example
+
+It is addressed at =refdata.v1.ir_vol_surface_blueprints_versions.get=.
+
+#+name: ir_vol_surface_blueprints-version
+#+begin_src ores-shell :tangle ir_vol_surface_blueprints-version.ores :exports none
+ir_vol_surface_blueprints version 00000000-0000-0000-0000-000000000000 --version 1
+#+end_src
+

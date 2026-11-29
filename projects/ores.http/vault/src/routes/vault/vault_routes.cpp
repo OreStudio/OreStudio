@@ -28,6 +28,7 @@
 #include "ores.vault.api/messaging/secret_operations_protocol.hpp"
 #include "ores.vault.api/messaging/secret_protocol.hpp"
 #include <boost/json.hpp>
+#include <map>
 #include <string>
 #include <utility>
 #include <vector>
@@ -60,6 +61,50 @@ constexpr std::string_view gateway_credential = "gateway.transport.key";
     }
 }
 
+/**
+ * @brief Whether a name is a path the vault and its screens can group.
+ *
+ * A secret is named by a path so that a family of them shares a prefix, as a
+ * key-value store does: =vendor/bloomberg/production/api_key=. Each segment is
+ * lower case letters, digits and the three separators a service name uses, so a
+ * name that predates paths — =db.marketdata_service.password= — is one segment
+ * and still valid.
+ */
+bool is_secret_path(std::string_view name) {
+    if (name.empty() || name.size() > 255 || name.front() == '/' || name.back() == '/')
+        return false;
+    auto segment_length = std::size_t{0};
+    for (const auto c : name) {
+        if (c == '/') {
+            if (segment_length == 0)
+                return false;
+            segment_length = 0;
+            continue;
+        }
+        const auto lower = c >= 'a' && c <= 'z';
+        const auto digit = c >= '0' && c <= '9';
+        if (!lower && !digit && c != '_' && c != '-' && c != '.')
+            return false;
+        ++segment_length;
+    }
+    return segment_length > 0;
+}
+
+/**
+ * @brief Whether a query states a folder to browse.
+ *
+ * A folder's path is every segment of a name and ends in a slash, and the root
+ * is the empty path: =vendor/bloomberg/= is a folder, =vendor/bloomberg= is a
+ * secret's name.
+ */
+bool is_folder_path(std::string_view path) {
+    if (path.empty())
+        return true;
+    if (path.back() != '/')
+        return false;
+    return is_secret_path(path.substr(0, path.size() - 1));
+}
+
 /// Reads one string member of a JSON body, refusing a body that lacks it.
 [[nodiscard]] std::string field(const boost::json::object& body, std::string_view name) {
     const auto found = body.find(name);
@@ -67,6 +112,33 @@ constexpr std::string_view gateway_credential = "gateway.transport.key";
         throw std::runtime_error("The body names no " + std::string(name));
     }
     return std::string(found->value().as_string());
+}
+
+/**
+ * @brief The labels a body states, refusing a body shaped like none.
+ *
+ * The values are not checked here: the vault is the boundary every label
+ * crosses, and it states what a label may be in its own words. This reads the
+ * shape, because a body that is not an object of strings cannot be forwarded at
+ * all.
+ */
+[[nodiscard]] std::map<std::string, std::string> labels_of(const boost::json::object& body) {
+    const auto found = body.find("labels");
+    if (found == body.end()) {
+        return {};
+    }
+    if (!found->value().is_object()) {
+        throw std::runtime_error("The body's labels are not an object of strings");
+    }
+
+    std::map<std::string, std::string> labels;
+    for (const auto& [key, value] : found->value().as_object()) {
+        if (!value.is_string()) {
+            throw std::runtime_error("The label " + std::string(key) + " is not a string");
+        }
+        labels.emplace(std::string(key), std::string(value.as_string()));
+    }
+    return labels;
 }
 
 }
@@ -100,8 +172,11 @@ void vault_routes::register_routes(std::shared_ptr<ores::http::net::router> rout
     registry->register_route(write_built);
 
     auto list_route = router->get("/api/v1/vault/secrets")
-                          .summary("List the secrets")
-                          .description("The secrets this tenant keeps, without their values.")
+                          .summary("Browse one level of the vault")
+                          .description("The folders directly below the path in ?path=, and the "
+                                       "secrets that sit at it, without their values. A secret's "
+                                       "name is a path, so a person walks this door a folder at a "
+                                       "time: no path is the root.")
                           .tags({"vault"})
                           .entity_catalogue("vault", "secrets", "list")
                           .no_body()
@@ -131,9 +206,9 @@ void vault_routes::register_routes(std::shared_ptr<ores::http::net::router> rout
     auto describe_route = router->get("/api/v1/vault/secrets/{name}")
                               .summary("Read one secret's metadata")
                               .description("The record a screen shows: the consumer that owns the "
-                                           "secret, the key version that protects it and when it "
-                                           "was last written. Never its value, which is a separate "
-                                           "ask.")
+                                           "secret, the key version that protects it, the labels "
+                                           "that say what it is and when it was last written. "
+                                           "Never its value, which is a separate ask.")
                               .tags({"vault"})
                               .entity_catalogue("vault", "secrets", "describe")
                               .no_body()
@@ -144,6 +219,22 @@ void vault_routes::register_routes(std::shared_ptr<ores::http::net::router> rout
     const auto describe_built = describe_route.build();
     router->add_route(describe_built);
     registry->register_route(describe_built);
+
+    auto labels_route = router->put("/api/v1/vault/secrets/{name}/labels")
+                            .summary("Replace one secret's labels")
+                            .description("Says what a secret is, without reading or changing its "
+                                         "value. The whole set is replaced, so an empty set clears "
+                                         "every label.")
+                            .tags({"vault"})
+                            .entity_catalogue("vault", "secrets", "label")
+                            .json_body()
+                            .auth_required()
+                            .handler([&session](const ores::http::domain::http_request& req) {
+                                return handle_labels(req, session);
+                            });
+    const auto labels_built = labels_route.build();
+    router->add_route(labels_built);
+    registry->register_route(labels_built);
 
     auto remove_route = router->delete_("/api/v1/vault/secrets/{name}")
                             .summary("Delete one secret")
@@ -190,6 +281,12 @@ vault_routes::handle_write(const ores::http::domain::http_request& req,
         const auto owner = field(body, "owner");
         const auto value = field(body, "value");
 
+        if (!is_secret_path(name)) {
+            co_return ores::http::domain::http_response::bad_request(
+                "A secret's name is a path of lower case segments separated by /, such as "
+                "vendor/bloomberg/production/api_key");
+        }
+
         // The vault publishes the key a caller seals to. A write cannot happen
         // without it, and it is not a secret, so a miss is a bad request and
         // not an authorisation failure.
@@ -231,9 +328,23 @@ vault_routes::handle_list_secrets(const ores::http::domain::http_request& req,
     try {
         ores::http::forwarding::require_permission(
             req, session, "vault::secrets:read", "Listing the secrets");
-        ores::vault::messaging::list_secrets_request request;
-        request.offset = number_param(req, "offset", request.offset);
-        request.limit = number_param(req, "limit", request.limit);
+
+        // A secret's name is a path, so the list is one level of a namespace and
+        // not a page from anywhere: the screen sends the folder it is showing.
+        const auto path = req.get_query_param("path");
+        if (!is_folder_path(path)) {
+            co_return ores::http::domain::http_response::bad_request(
+                "A folder is a path of lower case segments that ends in /, such as "
+                "vendor/bloomberg/, and the root is no path at all");
+        }
+
+        ores::vault::messaging::browse_secrets_request request;
+        request.path = path;
+        request.offset = static_cast<std::int32_t>(number_param(req, "offset", 0));
+        request.limit = static_cast<std::int32_t>(number_param(req, "limit", 100));
+
+        // The browse answers metadata only: a folder is a name the secrets under
+        // it share, and a row carries no ciphertext at all.
         co_return ores::http::forwarding::respond(req, session, request);
     } catch (const ores::http::net::record_routes::refusal& r) {
         co_return ores::http::net::record_routes::answer(r);
@@ -278,6 +389,34 @@ vault_routes::handle_describe(const ores::http::domain::http_request& req,
         co_return ores::http::net::record_routes::answer(r);
     } catch (const std::exception& e) {
         ORES_LOG_SEV(lg(), warn) << "Describe refused: " << e.what();
+        co_return ores::http::domain::http_response::bad_request(e.what());
+    }
+}
+
+boost::asio::awaitable<ores::http::domain::http_response>
+vault_routes::handle_labels(const ores::http::domain::http_request& req,
+                            ores::nats::service::nats_client& session) {
+    try {
+        const auto name = req.get_path_param("name");
+        if (name.empty()) {
+            co_return ores::http::domain::http_response::bad_request("The path names no secret");
+        }
+
+        ores::http::forwarding::require_permission(
+            req, session, "vault::secrets:write", "Labelling a secret");
+
+        const auto body = boost::json::parse(req.body).as_object();
+        ores::vault::messaging::label_secret_request request;
+        request.name = name;
+        request.labels = labels_of(body);
+
+        // The person's own token travels with the request, so the vault checks
+        // the permission they hold and records them as the actor.
+        co_return ores::http::forwarding::respond(req, session, request);
+    } catch (const ores::http::net::record_routes::refusal& r) {
+        co_return ores::http::net::record_routes::answer(r);
+    } catch (const std::exception& e) {
+        ORES_LOG_SEV(lg(), warn) << "Label refused: " << e.what();
         co_return ores::http::domain::http_response::bad_request(e.what());
     }
 }

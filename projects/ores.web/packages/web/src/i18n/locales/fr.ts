@@ -317,7 +317,7 @@ const fr: SourceCatalogue = {
             title: 'Notifications',
             empty: 'Rien à vous signaler.',
             markAll: 'Tout marquer comme lu',
-            more: 'Et {count} autres notifications.',
+            more: 'Et {count} autres lignes.',
         },
         ask: {
             open: 'Demander un rôle',
@@ -560,12 +560,20 @@ const fr: SourceCatalogue = {
 
     'notification.marketdata.curve_published':
         'La courbe {curve} de {party} a été republiée le {published_at}.',
+    'notification.marketdata.curve_published.bulk':
+        'Une passe de publication de {party} a déplacé {count} jeux de courbes le {published_at}.',
     'notification.marketdata.surface_published':
         'La surface {surface} de {party} a été republiée le {published_at}.',
+    'notification.marketdata.surface_published.bulk':
+        'Une passe de publication de {party} a déplacé {count} surfaces le {published_at}.',
     'notification.marketdata.curve_withdrawn':
         'La courbe {curve} de {party} a été retirée le {withdrawn_at}.',
+    'notification.marketdata.curve_withdrawn.bulk':
+        'Une passe de publication de {party} a retiré {count} courbes le {withdrawn_at}.',
     'notification.marketdata.fx_forward_published':
         'L’ensemble de forwards {pair} de {party} a été republié le {published_at}.',
+    'notification.marketdata.fx_forward_published.bulk':
+        'Une passe de publication de {party} a déplacé {count} ensembles de forwards le {published_at}.',
 
     'notification.scenario.to_run': 'Un scénario de test vous attend : « {scenario} ». {reason}',
 
@@ -3042,7 +3050,7 @@ const fr: SourceCatalogue = {
         evolution: {
             title: 'Suivre l’évolution d’une courbe ou d’une surface',
             description:
-                'Nommez un objet et une période. Lisez les instants par nœuds sur la période, et l’objet tel qu’il est maintenant.',
+                'Nommez un objet et une période. Lisez un instant par ligne et un nœud par colonne, la dernière courbe tracée à part, et l’objet tel qu’il est maintenant.',
             reading: 'Lecture de l’objet...',
             form: {
                 title: 'L’objet',
@@ -3073,12 +3081,19 @@ const fr: SourceCatalogue = {
             matrix: {
                 title: 'Sur la période',
                 node: 'Nœud',
-                status: 'Changement',
+                instant: 'Instant',
                 hole: 'Aucun point',
                 noNodes:
                     'Aucune série avec cette identité n’est visible dans la partie pour laquelle vous travaillez. Vérifiez l’identité, ou changez de partie.',
                 noInstants: 'L’objet ne contient aucun instant sur cette période.',
                 neverQuoted: '{count} nœuds n’ont aucune valeur à aucun instant de cette période.',
+            },
+            shape: {
+                title: 'La forme de la dernière courbe',
+                summary: '{count} courbes tracées, de {from} à {to}.',
+                preceding: 'Courbes derrière la dernière',
+                newest: 'Dernière',
+                legend: 'La dernière courbe est tracée en gras et en vert. Celles qui la précèdent s’estompent avec l’âge, la plus ancienne le plus pâle ; une rupture est un tenor pour lequel cette courbe ne donne aucune valeur.',
             },
             status: {
                 persistent: 'Persistant',
@@ -3545,14 +3560,36 @@ const fr: SourceCatalogue = {
                 read: 'Lire le rapport de configuration',
                 dismiss: 'Fermer',
                 title: 'Rapport de configuration',
-                lead: "Ce que la configuration de votre locataire n'a pas terminé. Chaque étape ci-dessous s'est terminée avec des avertissements, et la configuration a continué sans le travail qu'elle nomme.",
+                lead: "L'exécution complète de la configuration de votre tenant, et ce qu'elle a produit, livre par livre.",
                 none: "La configuration de votre locataire n'a aucune étape avec des avertissements.",
                 unavailable:
                     "Le rapport de configuration n'est pas disponible. Seul l'administrateur du locataire peut le lire.",
                 run: "L'exécution complète",
                 rerun: 'Relancer',
                 rerunning: "{step} est relancée. L'exécution ci-dessous montre sa progression.",
+                tally: '{steps} étapes : {done} terminées, {warned} avec des avertissements, {failed} échouées.',
+                started: 'Commencée',
+                finished: 'Terminée',
+                took: 'Durée',
                 populationTitle: 'Ce que le provisionnement a produit',
+                noSteps: "Cette exécution n'a pris aucune étape.",
+                producedNone:
+                    "Aucune étape de cette exécution n'a déclaré ce qu'elle a produit. Une exécution déclare ses livres depuis l'étape qui écrit les trades.",
+                warningCount: { one: '{count} avertissement', other: '{count} avertissements' },
+                populationLeftOutCount: {
+                    one: '{count} type écarté',
+                    other: '{count} types écartés',
+                },
+                stepState: {
+                    pending: 'Non commencée',
+                    inProgress: 'En cours',
+                    completed: 'Terminée',
+                    completedWithWarnings: 'Terminée, avec avertissements',
+                    failed: 'Échouée',
+                    compensating: 'Annulation en cours',
+                    compensated: 'Annulée',
+                    unknown: 'Aucun état déclaré',
+                },
                 populationLead:
                     "Chaque livre que l'exécution a écrit, avec les opérations planifiées, écrites et déjà présentes, et les types de produit non inscrits, avec leur raison.",
                 populationBook:
@@ -5791,7 +5828,6 @@ const fr: SourceCatalogue = {
                 record: 'Registre du calibrage',
             },
         },
-
         publications: {
             title: 'Publications',
             lead: 'Chaque passe de publication : la contrepartie, le compte qui l’a lancée, l’instant de publication et la date de marché de chaque jeu qu’elle a déplacé.',
@@ -8972,6 +9008,7 @@ const fr: SourceCatalogue = {
             tabs: {
                 details: 'Détails',
                 results: 'Résultats',
+                readiness: 'Écartés',
                 log: 'Journal',
                 downloads: 'Téléchargements',
             },
@@ -9077,6 +9114,7 @@ const fr: SourceCatalogue = {
                 noLogChip: 'Aucun journal',
                 chip: '{name} ({count})',
                 everyLog: 'Tous les journaux',
+                everyPhase: 'Toutes les phases',
                 latestTitle: 'Les 5 dernières erreurs',
                 latestCaption: 'Cinq des erreurs enregistrées ; la liste les montre toutes.',
                 latestNone: "Cette exécution n'a enregistré aucune erreur.",
@@ -9100,6 +9138,24 @@ const fr: SourceCatalogue = {
                     warning: 'Avertissements ({count})',
                     info: 'Infos ({count})',
                 },
+            },
+            readiness: {
+                none: "Cette exécution ne déclare aucun livre : elle n'a valorisé aucun trade sous un livre et n'en a écarté aucun.",
+                notYet: "Cette exécution n'a encore rien déclaré. Une exécution déclare ses livres une fois qu'elle a valorisé.",
+                lead: "Chaque livre de cette exécution, avec ce qu'elle a réservé, ce à quoi le marché a répondu et ce qui a été écarté. Un trade auquel le marché ne répond pas est écarté plutôt que valorisé sur une supposition.",
+                clean: 'rien écarté',
+                leftOut: {
+                    one: '{count} trade écarté',
+                    other: '{count} trades écartés',
+                },
+                booked: 'Dans le périmètre',
+                valued: 'Valorisés',
+                notValued: 'Écartés',
+                nothingLeftOut:
+                    "Le marché a répondu à chaque trade de ce livre, donc l'exécution n'en a écarté aucun.",
+                trades: "Trades que l'exécution a écartés",
+                noAddress: "L'exécution n'a enregistré aucune adresse de marché pour ce trade.",
+                unnamed: "L'exécution en déclare {stated} écartés et en nomme {named}.",
             },
         },
         results: {
@@ -9530,15 +9586,28 @@ const fr: SourceCatalogue = {
         secrets: {
             title: 'Secrets',
             lead: 'Les valeurs que cette installation conserve pour son propre usage.',
+            leadFolder: 'Ce qui se trouve sous {path}, et les dossiers en dessous.',
             add: 'Ajouter',
             sealed: "Chaque valeur est scellée. Cette liste montre ce que le coffre détient et jamais une valeur : une valeur ne quitte le coffre que par une demande qu'il enregistre.",
             none: "L'installation ne détient encore aucun secret.",
+            folderNone: 'Ce dossier ne détient aucun secret, et aucun dossier en dessous.',
             name: 'Nom',
             owner: 'Propriétaire',
             description: 'Description',
+            labels: 'Étiquettes',
             keyVersion: 'Clé',
             written: 'Écrit le',
-            showing: 'Secrets {first}-{last} sur {total}',
+            root: 'Racine',
+            folder: 'dossier',
+            folderCount: {
+                one: '{count} secret',
+                other: '{count} secrets',
+            },
+            upOne: 'vers {path}',
+            showing: {
+                one: 'Secrets {first}-{last} sur {total}',
+                other: 'Secrets {first}-{last} sur {total}',
+            },
         },
         secret: {
             lead: 'Une valeur que l’installation conserve, et la demande pour l’obtenir.',
@@ -9558,6 +9627,10 @@ const fr: SourceCatalogue = {
             owner: 'Propriétaire',
             keyVersion: 'Version de clé',
             written: 'Écrit le',
+            labels: 'Étiquettes',
+            labelsTitle: 'Étiquettes',
+            noLabels:
+                'Aucune étiquette encore. Une étiquette dit ce qu’est le secret, comme son fournisseur ou son environnement, et jamais ce qu’il détient.',
             change: 'Modifier',
             delete: 'Supprimer',
             deleted: 'Le secret {name} a été supprimé.',
@@ -9570,7 +9643,8 @@ const fr: SourceCatalogue = {
             addTitle: 'Ajouter un secret',
             changeTitle: 'Modifier le secret',
             name: 'Nom',
-            nameHint: 'Le nom qu’un service demande, par exemple db.marketdata_service.password.',
+            nameHint:
+                'Le chemin qu’un service demande, par exemple vendor/bloomberg/production/api_key.',
             owner: 'Propriétaire',
             ownerHint:
                 'Le consommateur auquel le coffre scelle la valeur. Seul ce consommateur peut la redemander.',
@@ -9582,9 +9656,30 @@ const fr: SourceCatalogue = {
             save: 'Enregistrer',
             written: '{name} enregistré.',
             nameRequired: 'Un secret exige un nom.',
+            nameInvalid:
+                'Un nom est un chemin de segments en minuscules séparés par /, par exemple vendor/bloomberg.',
             ownerRequired: 'Un secret exige un propriétaire.',
             valueRequired: 'Un secret exige une valeur.',
             sealed: 'Le coffre conserve la valeur scellée sous sa propre clé. Ni la liste ni la fiche ne la détiennent.',
+        },
+        labels: {
+            title: 'Ce qu’est le secret',
+            heading: 'Étiquettes',
+            hint: 'Une étiquette dit ce qu’est le secret et jamais ce qu’il détient : son fournisseur, son environnement, son usage.',
+            key: 'Clé',
+            keyPlaceholder: 'environnement',
+            value: 'Valeur',
+            valuePlaceholder: 'production',
+            remove: 'Retirer cette étiquette',
+            add: 'Ajouter une étiquette',
+            save: 'Enregistrer les étiquettes',
+            labeled: '{name} étiqueté.',
+            tooMany: 'Un secret porte au plus {count} étiquettes.',
+            keyInvalid:
+                'La clé « {key} » n’est pas un mot sur lequel le coffre regroupe : utilisez jusqu’à {length} lettres minuscules, chiffres ou _ . -',
+            valueInvalid: 'La valeur de « {key} » exige 1 à {length} caractères de texte.',
+            duplicate: 'Chaque étiquette a sa propre clé.',
+            sealed: 'La valeur reste scellée et non lue. Étiqueter change ce que le secret dit être et rien d’autre.',
         },
         consumers: {
             title: 'Consommateurs',

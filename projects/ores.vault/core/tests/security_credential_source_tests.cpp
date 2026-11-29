@@ -47,7 +47,7 @@ void write_credential(const std::filesystem::path& path, const std::vector<unsig
 }
 
 /// A key of the length a credential holds, with a counter in its bytes.
-std::vector<unsigned char> make_key(unsigned char seed, std::size_t len) {
+std::vector<unsigned char> make_key_of_length(unsigned char seed, std::size_t len) {
     std::vector<unsigned char> key(len);
     for (std::size_t i = 0; i < key.size(); ++i) {
         key[i] = static_cast<unsigned char>(seed + i);
@@ -80,8 +80,8 @@ TEST_CASE("the_vault_reads_its_two_credentials", "[vault][security]") {
 
     scoped_temp_directory directory;
     state_store(directory.path());
-    const auto kek = make_key(0, secret_sealer::KEY_LEN);
-    auto transport = make_key(7, sealed_box::KEY_LEN);
+    const auto kek = make_key_of_length(0, secret_sealer::KEY_LEN);
+    auto transport = make_key_of_length(7, sealed_box::KEY_LEN);
     transport = sealed_box::generate().private_key;
     provision(directory.path(), kek, transport);
 
@@ -97,8 +97,9 @@ TEST_CASE("the_vault_reads_its_two_credentials", "[vault][security]") {
 TEST_CASE("a_missing_credential_is_refused", "[vault][security]") {
     scoped_temp_directory directory;
     state_store(directory.path());
-    provision(
-        directory.path(), make_key(0, secret_sealer::KEY_LEN), sealed_box::generate().private_key);
+    provision(directory.path(),
+              make_key_of_length(0, secret_sealer::KEY_LEN),
+              sealed_box::generate().private_key);
     std::filesystem::remove(directory.path() / credential_source::transport_credential);
 
     CHECK_THROWS_AS(credential_source::load_from_credentials_directory(), std::runtime_error);
@@ -109,9 +110,10 @@ TEST_CASE("a_retained_second_version_is_read", "[vault][security]") {
 
     scoped_temp_directory directory;
     state_store(directory.path());
-    const auto second = make_key(3, secret_sealer::KEY_LEN);
-    provision(
-        directory.path(), make_key(0, secret_sealer::KEY_LEN), sealed_box::generate().private_key);
+    const auto second = make_key_of_length(3, secret_sealer::KEY_LEN);
+    provision(directory.path(),
+              make_key_of_length(0, secret_sealer::KEY_LEN),
+              sealed_box::generate().private_key);
     write_credential(
         directory.path() / (std::string(credential_source::kek_credential_prefix) + "2"), second);
     // A rotation adds the version and moves the stated current one with it.
@@ -122,15 +124,16 @@ TEST_CASE("a_retained_second_version_is_read", "[vault][security]") {
 
     CHECK(keys.key_encryption_keys.size() == 2);
     CHECK(keys.current_version == 2);
-    CHECK(keys.key_of(1) == make_key(0, secret_sealer::KEY_LEN));
+    CHECK(keys.key_of(1) == make_key_of_length(0, secret_sealer::KEY_LEN));
     CHECK(keys.key_of(2) == second);
 }
 
 TEST_CASE("a_version_it_states_and_does_not_hold_is_refused", "[vault][security]") {
     scoped_temp_directory directory;
     state_store(directory.path());
-    provision(
-        directory.path(), make_key(0, secret_sealer::KEY_LEN), sealed_box::generate().private_key);
+    provision(directory.path(),
+              make_key_of_length(0, secret_sealer::KEY_LEN),
+              sealed_box::generate().private_key);
     write_credential(directory.path() / credential_source::kek_version_credential, {'2', '\n'});
 
     CHECK_THROWS_AS(credential_source::load_from_credentials_directory(), std::runtime_error);
@@ -144,7 +147,7 @@ TEST_CASE("a_credential_of_the_wrong_length_is_refused", "[vault][security]") {
     scoped_temp_directory directory;
     state_store(directory.path());
     provision(directory.path(),
-              make_key(0, secret_sealer::KEY_LEN - 1),
+              make_key_of_length(0, secret_sealer::KEY_LEN - 1),
               sealed_box::generate().private_key);
 
     CHECK_THROWS_AS(credential_source::load_from_credentials_directory(), std::runtime_error);

@@ -56,91 +56,89 @@
 
 \echo '--- Fixing Publishers ---'
 
+-- The publishers this catalogue installs, stated once. Every statement below reads this list, so a
+-- publisher is one row here and not a name repeated in six places.
+create temporary table t_fixing_publisher (
+    code text primary key,
+    name text not null,
+    publisher_description text not null,
+    display_order integer not null,
+    asset_class text not null,
+    feed_description text not null
+);
+
+insert into t_fixing_publisher (code, name, publisher_description, display_order,
+    asset_class, feed_description) values
+    ('wmr', 'WM/Reuters FX Benchmarks',
+     'LSEG administers the WM/Reuters FX benchmarks, whose rates are taken at seven cuts a day: the cut codes the reference data holds. The benchmark is licensed, so the run states it from its own market.',
+     50, 'fx', 'The WM/R cuts the simulator states from the run''s own market, at the cut times the reference data holds.'),
+    ('iba', 'ICE Benchmark Administration',
+     'ICE Benchmark Administration set the LIBOR settings until the market retired them between 2021 and 2023. The run publishes them as if the settings continued, because the teaching material uses them.',
+     51, 'ir', 'The LIBOR settings the simulator states, as if the market had not retired them.'),
+    ('emmi', 'European Money Markets Institute',
+     'EMMI administers EURIBOR, the euro interbank offered rate, fixed each TARGET business day.',
+     52, 'ir', 'The EURIBOR settings the simulator states from the run''s own market.'),
+    ('hkab', 'The Hong Kong Association of Banks',
+     'The Hong Kong Association of Banks fixes HIBOR, the Hong Kong interbank offered rate, and HONIA, the Hong Kong dollar overnight index average.',
+     53, 'ir', 'The HIBOR settings and the HONIA overnight rate the simulator states.'),
+    ('gpw', 'GPW Benchmark',
+     'GPW Benchmark administers WIBOR, the Warsaw interbank offered rate, and publishes POLONIA. The run states the WIBOR settings from its own POLONIA curve, so the index the administrator owns is stated under its name.',
+     54, 'ir', 'The WIBOR settings the simulator states from the run''s own POLONIA curve.'),
+    ('banrep', 'Banco de la República',
+     'Banco de la República publishes the IBR, the Colombian reference banking indicator, and its overnight rate.',
+     55, 'ir', 'The IBR the simulator states from the run''s own market.'),
+    ('snb', 'Swiss National Bank',
+     'The Swiss National Bank publishes SARON, the Swiss average rate overnight.',
+     56, 'ir', 'SARON, as the simulator states it.'),
+    ('danmarks-nationalbank', 'Danmarks Nationalbank',
+     'Danmarks Nationalbank publishes DESTR, the Danish short-term rate.',
+     57, 'ir', 'DESTR, as the simulator states it.'),
+    ('mnb', 'Magyar Nemzeti Bank',
+     'The Magyar Nemzeti Bank publishes HUFONIA, the Hungarian overnight index average.',
+     58, 'ir', 'HUFONIA, as the simulator states it.'),
+    ('bok', 'Bank of Korea',
+     'The Bank of Korea publishes KOFR, the Korea overnight risk-free rate.',
+     59, 'ir', 'KOFR, as the simulator states it.'),
+    ('nbp', 'Narodowy Bank Polski',
+     'The Narodowy Bank Polski publishes POLONIA, the Polish overnight index average.',
+     60, 'ir', 'POLONIA, as the simulator states it.'),
+    ('rbnz', 'Reserve Bank of New Zealand',
+     'The Reserve Bank of New Zealand publishes NZONIA, the New Zealand overnight index average.',
+     61, 'ir', 'NZONIA, as the simulator states it.'),
+    ('sarb', 'South African Reserve Bank',
+     'The South African Reserve Bank publishes ZARONIA, the South African rand overnight index average.',
+     62, 'ir', 'ZARONIA, as the simulator states it.'),
+    ('boi', 'Bank of Israel',
+     'The Bank of Israel publishes SHIR, the shekel interbank rate.',
+     63, 'ir', 'SHIR, as the simulator states it.'),
+    ('nifc', 'National Interbank Funding Center',
+     'The National Interbank Funding Center publishes SHIBOR, the Shanghai interbank offered rate.',
+     64, 'ir', 'SHIBOR settings, as the simulator states them.'),
+    ('fbil', 'Financial Benchmarks India',
+     'Financial Benchmarks India publishes MIBOR, the Mumbai interbank offered rate.',
+     65, 'ir', 'MIBOR settings, as the simulator states them.'),
+    ('tba', 'Taiwan Bankers Association',
+     'The Taiwan Bankers Association publishes TAIBOR, the Taipei interbank offered rate.',
+     66, 'ir', 'TAIBOR settings, as the simulator states them.'),
+    ('bist', 'Borsa İstanbul',
+     'Borsa İstanbul publishes TLREF, the Turkish lira reference rate.',
+     67, 'ir', 'TLREF, as the simulator states it.'),
+    ('cme', 'CME Group',
+     'CME Group administers the Term SOFR rates, which it publishes from the overnight SOFR it also administers. The run states the term settings from its own SOFR curve, so the index the administrator owns is stated under its name.',
+     68, 'ir', 'The Term SOFR settings the simulator states from the run''s own SOFR curve.');
+
 insert into ores_marketdata_providers_tbl (
     tenant_id, code, version, name, kind, description, display_order, precedence,
     allows_storage, modified_by, performed_by, change_reason_code, change_commentary
 )
-values
-    (ores_utility_system_tenant_id_fn(), 'wmr', 0, 'WM/Reuters FX Benchmarks', 'reference',
-     'LSEG administers the WM/Reuters FX benchmarks, whose rates are taken at seven cuts a day: the cut codes the reference data holds. The benchmark is licensed, so the run states it from its own market.',
-     50, 50, true, current_user, current_user, 'system.initial_load',
-     'Initial population of the fixing publishers'),
-    (ores_utility_system_tenant_id_fn(), 'iba', 0, 'ICE Benchmark Administration', 'reference',
-     'ICE Benchmark Administration set the LIBOR settings until the market retired them between 2021 and 2023. The run publishes them as if the settings continued, because the teaching material uses them.',
-     51, 51, true, current_user, current_user, 'system.initial_load',
-     'Initial population of the fixing publishers'),
-    (ores_utility_system_tenant_id_fn(), 'emmi', 0, 'European Money Markets Institute', 'reference',
-     'EMMI administers EURIBOR, the euro interbank offered rate, fixed each TARGET business day.',
-     52, 52, true, current_user, current_user, 'system.initial_load',
-     'Initial population of the fixing publishers'),
-    (ores_utility_system_tenant_id_fn(), 'hkab', 0, 'The Hong Kong Association of Banks', 'reference',
-     'The Hong Kong Association of Banks fixes HIBOR, the Hong Kong interbank offered rate, and HONIA, the Hong Kong dollar overnight index average.',
-     53, 53, true, current_user, current_user, 'system.initial_load',
-     'Initial population of the fixing publishers'),
-    (ores_utility_system_tenant_id_fn(), 'gpw', 0, 'GPW Benchmark', 'reference',
-     'GPW Benchmark administers WIBOR, the Warsaw interbank offered rate, and publishes POLONIA. The run states the WIBOR settings from its own POLONIA curve, so the index the administrator owns is stated under its name.',
-     54, 54, true, current_user, current_user, 'system.initial_load',
-     'Initial population of the fixing publishers'),
-    (ores_utility_system_tenant_id_fn(), 'banrep', 0, 'Banco de la República', 'reference',
-     'Banco de la República publishes the IBR, the Colombian reference banking indicator, and its overnight rate.',
-     55, 55, true, current_user, current_user, 'system.initial_load',
-     'Initial population of the fixing publishers'),
-    (ores_utility_system_tenant_id_fn(), 'snb', 0, 'Swiss National Bank', 'reference',
-     'The Swiss National Bank publishes SARON, the Swiss average rate overnight.',
-     56, 56, true, current_user, current_user, 'system.initial_load',
-     'Initial population of the fixing publishers'),
-    (ores_utility_system_tenant_id_fn(), 'danmarks-nationalbank', 0, 'Danmarks Nationalbank', 'reference',
-     'Danmarks Nationalbank publishes DESTR, the Danish short-term rate.',
-     57, 57, true, current_user, current_user, 'system.initial_load',
-     'Initial population of the fixing publishers'),
-    (ores_utility_system_tenant_id_fn(), 'mnb', 0, 'Magyar Nemzeti Bank', 'reference',
-     'The Magyar Nemzeti Bank publishes HUFONIA, the Hungarian overnight index average.',
-     58, 58, true, current_user, current_user, 'system.initial_load',
-     'Initial population of the fixing publishers'),
-    (ores_utility_system_tenant_id_fn(), 'bok', 0, 'Bank of Korea', 'reference',
-     'The Bank of Korea publishes KOFR, the Korea overnight risk-free rate.',
-     59, 59, true, current_user, current_user, 'system.initial_load',
-     'Initial population of the fixing publishers'),
-    (ores_utility_system_tenant_id_fn(), 'nbp', 0, 'Narodowy Bank Polski', 'reference',
-     'The Narodowy Bank Polski publishes POLONIA, the Polish overnight index average.',
-     60, 60, true, current_user, current_user, 'system.initial_load',
-     'Initial population of the fixing publishers'),
-    (ores_utility_system_tenant_id_fn(), 'rbnz', 0, 'Reserve Bank of New Zealand', 'reference',
-     'The Reserve Bank of New Zealand publishes NZONIA, the New Zealand overnight index average.',
-     61, 61, true, current_user, current_user, 'system.initial_load',
-     'Initial population of the fixing publishers'),
-    (ores_utility_system_tenant_id_fn(), 'sarb', 0, 'South African Reserve Bank', 'reference',
-     'The South African Reserve Bank publishes ZARONIA, the South African rand overnight index average.',
-     62, 62, true, current_user, current_user, 'system.initial_load',
-     'Initial population of the fixing publishers'),
-    (ores_utility_system_tenant_id_fn(), 'boi', 0, 'Bank of Israel', 'reference',
-     'The Bank of Israel publishes SHIR, the shekel interbank rate.',
-     63, 63, true, current_user, current_user, 'system.initial_load',
-     'Initial population of the fixing publishers'),
-    (ores_utility_system_tenant_id_fn(), 'nifc', 0, 'National Interbank Funding Center', 'reference',
-     'The National Interbank Funding Center publishes SHIBOR, the Shanghai interbank offered rate.',
-     64, 64, true, current_user, current_user, 'system.initial_load',
-     'Initial population of the fixing publishers'),
-    (ores_utility_system_tenant_id_fn(), 'fbil', 0, 'Financial Benchmarks India', 'reference',
-     'Financial Benchmarks India publishes MIBOR, the Mumbai interbank offered rate.',
-     65, 65, true, current_user, current_user, 'system.initial_load',
-     'Initial population of the fixing publishers'),
-    (ores_utility_system_tenant_id_fn(), 'tba', 0, 'Taiwan Bankers Association', 'reference',
-     'The Taiwan Bankers Association publishes TAIBOR, the Taipei interbank offered rate.',
-     66, 66, true, current_user, current_user, 'system.initial_load',
-     'Initial population of the fixing publishers'),
-    (ores_utility_system_tenant_id_fn(), 'bist', 0, 'Borsa İstanbul', 'reference',
-     'Borsa İstanbul publishes TLREF, the Turkish lira reference rate.',
-     67, 67, true, current_user, current_user, 'system.initial_load',
-     'Initial population of the fixing publishers'),
-    (ores_utility_system_tenant_id_fn(), 'cme', 0, 'CME Group', 'reference',
-     'CME Group administers the Term SOFR rates, which it publishes from the overnight SOFR it also administers. The run states the term settings from its own SOFR curve, so the index the administrator owns is stated under its name.',
-     68, 68, true, current_user, current_user, 'system.initial_load',
-     'Initial population of the fixing publishers')
+select ores_utility_system_tenant_id_fn(), p.code, 0, p.name, 'reference',
+       p.publisher_description, p.display_order, p.display_order, true,
+       current_user, current_user, 'system.initial_load',
+       'Initial population of the fixing publishers'
+from t_fixing_publisher p
 on conflict (tenant_id, code)
 where valid_to = ores_utility_infinity_timestamp_fn()
 do nothing;
-
 \echo '--- Fixing Sources ---'
 
 -- One source for each publisher, on the simulator's session. The source is the publisher's default,
@@ -150,30 +148,10 @@ insert into ores_marketdata_feeds_tbl (
     is_default, description, modified_by, performed_by, change_reason_code, change_commentary
 )
 select gen_random_uuid(), ores_utility_system_tenant_id_fn(), 0,
-       p.code || '-a', p.code, 'synthetic-local', 'end_of_day', '', true, p.description,
+       p.code || '-a', p.code, 'synthetic-local', 'end_of_day', '', true, p.feed_description,
        current_user, current_user, 'system.initial_load',
        'Initial population of the fixing sources'
-from (values
-    ('wmr', 'The WM/R cuts the simulator states from the run''s own market, at the cut times the reference data holds.'),
-    ('iba', 'The LIBOR settings the simulator states, as if the market had not retired them.'),
-    ('emmi', 'The EURIBOR settings the simulator states from the run''s own market.'),
-    ('hkab', 'The HIBOR settings and the HONIA overnight rate the simulator states.'),
-    ('gpw', 'The WIBOR settings the simulator states from the run''s own POLONIA curve.'),
-    ('banrep', 'The IBR the simulator states from the run''s own market.'),
-    ('snb', 'SARON, as the simulator states it.'),
-    ('danmarks-nationalbank', 'DESTR, as the simulator states it.'),
-    ('mnb', 'HUFONIA, as the simulator states it.'),
-    ('bok', 'KOFR, as the simulator states it.'),
-    ('nbp', 'POLONIA, as the simulator states it.'),
-    ('rbnz', 'NZONIA, as the simulator states it.'),
-    ('sarb', 'ZARONIA, as the simulator states it.'),
-    ('boi', 'SHIR, as the simulator states it.'),
-    ('nifc', 'SHIBOR settings, as the simulator states them.'),
-    ('fbil', 'MIBOR settings, as the simulator states them.'),
-    ('tba', 'TAIBOR settings, as the simulator states them.'),
-    ('bist', 'TLREF, as the simulator states it.'),
-    ('cme', 'The Term SOFR settings the simulator states from the run''s own SOFR curve.')
-) as p(code, description)
+from t_fixing_publisher p
 on conflict do nothing;
 
 \echo '--- Fixing Rate Cards ---'
@@ -199,9 +177,7 @@ cross join (values
 where s.tenant_id = ores_utility_system_tenant_id_fn()
   and s.valid_to = ores_utility_infinity_timestamp_fn()
   and s.session_code = 'synthetic-local'
-  and s.name in ('wmr-a', 'iba-a', 'emmi-a', 'hkab-a', 'gpw-a', 'banrep-a', 'snb-a',
-                 'danmarks-nationalbank-a', 'mnb-a', 'bok-a', 'nbp-a', 'rbnz-a', 'sarb-a',
-                 'boi-a', 'nifc-a', 'fbil-a', 'tba-a', 'bist-a', 'cme-a')
+  and s.publisher_code in (select code from t_fixing_publisher)
   and not exists (
       select 1 from ores_marketdata_rate_card_components_tbl x
       where x.tenant_id = ores_utility_system_tenant_id_fn()
@@ -232,9 +208,7 @@ begin
     select gen_random_uuid(), ores_utility_system_tenant_id_fn(), 0, v_party, p.code,
            true, true, false, current_user, current_user, 'system.initial_load',
            'The system party takes the fixings of ' || p.code
-    from (values ('wmr'), ('iba'), ('emmi'), ('hkab'), ('gpw'), ('banrep'), ('snb'),
-                 ('danmarks-nationalbank'), ('mnb'), ('bok'), ('nbp'), ('rbnz'), ('sarb'),
-                 ('boi'), ('nifc'), ('fbil'), ('tba'), ('bist'), ('cme')) as p(code)
+    from t_fixing_publisher p
     on conflict do nothing;
 
     insert into ores_marketdata_routes_tbl (
@@ -244,12 +218,7 @@ begin
     select gen_random_uuid(), ores_utility_system_tenant_id_fn(), 0, v_party, p.code,
            p.asset_class, f.id, current_user, current_user, 'system.initial_load',
            'The system party reads the fixings of ' || p.code || ' through ' || p.code || '-a'
-    from (values
-        ('wmr', 'fx'), ('iba', 'ir'), ('emmi', 'ir'), ('hkab', 'ir'), ('gpw', 'ir'),
-        ('banrep', 'ir'), ('snb', 'ir'), ('danmarks-nationalbank', 'ir'), ('mnb', 'ir'),
-        ('bok', 'ir'), ('nbp', 'ir'), ('rbnz', 'ir'), ('sarb', 'ir'), ('boi', 'ir'),
-        ('nifc', 'ir'), ('fbil', 'ir'), ('tba', 'ir'), ('bist', 'ir'), ('cme', 'ir')
-    ) as p(code, asset_class)
+    from t_fixing_publisher p
     join ores_marketdata_feeds_tbl f
       on f.publisher_code = p.code
      and f.name = p.code || '-a'
@@ -262,24 +231,20 @@ select 'fixing publishers' as entity, count(*) as count
 from ores_marketdata_providers_tbl
 where tenant_id = ores_utility_system_tenant_id_fn()
   and valid_to = ores_utility_infinity_timestamp_fn()
-  and code in ('wmr', 'iba', 'emmi', 'hkab', 'gpw', 'banrep', 'snb', 'danmarks-nationalbank',
-               'mnb', 'bok', 'nbp', 'rbnz', 'sarb', 'boi', 'nifc', 'fbil', 'tba', 'bist',
-               'cme')
+  and code in (select code from t_fixing_publisher)
 union all
 select 'fixing sources', count(*)
 from ores_marketdata_feeds_tbl
 where tenant_id = ores_utility_system_tenant_id_fn()
   and valid_to = ores_utility_infinity_timestamp_fn()
   and session_code = 'synthetic-local'
-  and name in ('wmr-a', 'iba-a', 'emmi-a', 'hkab-a', 'gpw-a', 'banrep-a', 'snb-a',
-               'danmarks-nationalbank-a', 'mnb-a', 'bok-a', 'nbp-a', 'rbnz-a', 'sarb-a',
-               'boi-a', 'nifc-a', 'fbil-a', 'tba-a', 'bist-a', 'cme-a')
+  and publisher_code in (select code from t_fixing_publisher)
 union all
 select 'fixing routes of the system party', count(*)
 from ores_marketdata_routes_tbl
 where tenant_id = ores_utility_system_tenant_id_fn()
   and party_id = ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn())
   and valid_to = ores_utility_infinity_timestamp_fn()
-  and publisher_code in ('wmr', 'iba', 'emmi', 'hkab', 'gpw', 'banrep', 'snb',
-                         'danmarks-nationalbank', 'mnb', 'bok', 'nbp', 'rbnz', 'sarb',
-                         'boi', 'nifc', 'fbil', 'tba', 'bist', 'cme');
+  and publisher_code in (select code from t_fixing_publisher);
+
+drop table if exists t_fixing_publisher;

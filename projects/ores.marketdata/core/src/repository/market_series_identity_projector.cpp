@@ -18,6 +18,7 @@
  *
  */
 #include "ores.marketdata.core/repository/market_series_identity_projector.hpp"
+#include "ores.database/domain/context.hpp"
 #include "ores.logging/logger.hpp"
 #include "ores.marketdata.api/datum/market_datum.hpp"
 #include "ores.marketdata.api/datum/market_index.hpp"

@@ -1,0 +1,80 @@
+:PROPERTIES:
+:ID: E504E5E1-355E-47C9-8BE2-CE17E7CEBD22
+:END:
+#+title: Blame a break
+#+description: File a blame report, one per environment, under a stamped run directory, and hand it to the session that owns the break.
+#+type: skill
+#+level: s1
+#+author: Marco Craveiro
+#+options: <:nil c:nil todo:nil ^:nil d:nil date:nil author:nil toc:t
+#+startup: inlineimages
+#+export_exclude_tags: noexport
+#+filetags: :llm:skill:skills:claude_code:blame:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+
+#+begin_export markdown
+---
+name: compass-code-blame-a-break
+description: File a blame report, one per environment, under a stamped run directory, and hand it to the session that owns the break.
+license: Complete terms in LICENSE.txt
+---
+#+end_export
+
+* When to use this skill
+
+A break is red on main and it belongs to another environment: the user asks who
+broke something, or asks for a report to hand to the session that owns it.
+
+* How to use this skill
+
+The full procedure is in [[id:1A9E9944-B302-477A-A6E6-501223A6747C][Blame a break on main]]: attribute the break, decide the
+disposition, stamp a run, file one report per environment, hand it over. This
+skill holds what that runbook cannot decide for itself.
+
+1. *Decide whether it is a blame at all.* The disposition rule is in
+   [[id:4A37D224-EB5F-41FD-8483-826B4D01A297][compass-code-investigate-trunk-break]]. A break inside this branch's blast
+   radius is fixed here; a break in schema, behaviour or a contract, or in a file
+   another environment's live branch owns, is the owner's.
+2. *Write one report per environment, not one report with a table.* The reader is
+   a session, and a session reads the file addressed to it. The table at the top
+   names the environment, the commit, the pull request, the first red, and the
+   state; the sections below say what happened, show the evidence verbatim, and
+   propose the fixes the owner chooses between.
+3. *Land it.* A blame report is committed to the sprint that found the break, as
+   a =blame_report= document, and merged. The track record is what makes the
+   process improve: a recurring break, or a process that let one through, is only
+   visible if the reports are countable on trunk. Hand over the path.
+4. *Say what is ours too.* A run that finds only other environments' breaks is
+   suspicious: the failures this environment owns are filed under its own
+   environment in the same run, so the next session inherits them.
+
+* Recipes
+
+- [[id:477E9949-CFA4-44D8-A021-D7463BEC4C0D][How do I blame a break on main?]] — the attribution commands.
+
+* Reference
+
+- [[id:1A9E9944-B302-477A-A6E6-501223A6747C][Blame a break on main]] — the runbook this skill loads.
+- =build/scripts/blame_run.py= — the stamped run directory and the report skeleton.
+
+* Artefacts                                                        :noexport:
+
+** Licence
+
+#+BEGIN_SRC fundamental :tangle LICENSE.txt
+This program is free software; you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation; either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program; if not, write to the Free Software
+Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston,
+MA 02110-1301, USA.
+#+END_SRC

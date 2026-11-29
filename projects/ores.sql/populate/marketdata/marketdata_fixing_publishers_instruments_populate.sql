@@ -28,80 +28,98 @@
  * makes the same fixing read as the administrator's rather than as the
  * simulator's.
  *
- * The items come from the instruments the catch-all publisher holds today, so
- * this script reads what is already mapped and writes the administrator beside
- * it. An index whose administrator publishes it already, such as SOFR at the New
- * York Fed, is left alone: its public publisher maps the item, and the
- * simulator's row for it is removed when the one-producer rule is applied.
+ * No id is written by hand. tools/vendor_catalogue writes the block between the
+ * markers below from the staged configs: it names the administrator every fixing
+ * belongs to, calls that administrator's notation to write the id, and reads
+ * every id back, so an id that does not read back stops the generation. An index
+ * whose administrator publishes it through a public adapter, such as SOFR at the
+ * New York Fed, is not in the block: that adapter holds the item.
  *
  * This script is idempotent.
  */
 
 \echo '--- Fixing Publishers: Instruments and Mappings ---'
 
--- The administrator of each rate index the simulator states today. An index
--- whose administrator publishes it through an adapter is not here, because its
--- instrument already exists under that administrator.
-create temporary table t_fixing_publisher_administrator (
-    index_name text primary key,
-    provider_code text not null
-);
-
-insert into t_fixing_publisher_administrator (index_name, provider_code) values
-    ('LIBOR', 'iba'),
-    ('EURIBOR', 'emmi'),
-    ('HIBOR', 'hkab'),
-    ('HONIA', 'hkab'),
-    ('SARON', 'snb'),
-    ('DESTR', 'danmarks-nationalbank'),
-    ('HUFONIA', 'mnb'),
-    ('KOFR', 'bok'),
-    ('POLONIA', 'nbp'),
-    ('NZONIA', 'rbnz'),
-    ('ZARONIA', 'sarb'),
-    ('SHIR', 'boi'),
-    ('SHIBOR', 'nifc'),
-    ('MIBOR', 'fbil'),
-    ('TAIBOR', 'tba'),
-    ('TLREF', 'bist'),
-    ('IBR', 'banrep');
-
--- The items the catch-all publisher states today, split into their notation.
+-- The fixings the simulator states, each under the administrator that publishes
+-- it, in that administrator's notation.
 create temporary table t_fixing_publisher_inventory (
     provider_code text, id_scheme text, external_id text, field text, oresmd_uri text
 );
 
-insert into t_fixing_publisher_inventory (provider_code, id_scheme, external_id, field, oresmd_uri)
-select distinct 'wmr', 'wmr_cut',
-       substring(m.oresmd_uri from 'source=([A-Z0-9]+)') || ' ' ||
-           split_part(split_part(m.oresmd_uri, '?', 1), '/', 4) || substring(m.oresmd_uri from 'ccy=([A-Z]{3})'),
-       'value', m.oresmd_uri
-from ores_marketdata_market_data_mappings_tbl m
-join ores_marketdata_market_data_vendor_instruments_tbl v
-  on v.id = m.vendor_instrument_id
- and v.valid_to = ores_utility_infinity_timestamp_fn()
-where v.provider_code = 'simulated-fixings'
-  and m.valid_to = ores_utility_infinity_timestamp_fn()
-  and m.oresmd_uri like 'oresmd://fx/%'
-  and m.oresmd_uri like '%type=fixing%'
-  and substring(m.oresmd_uri from 'source=([A-Z0-9]+)') is not null
-  and substring(m.oresmd_uri from 'ccy=([A-Z]{3})') is not null
-union
-select distinct a.provider_code, 'setting',
-       split_part(split_part(m.oresmd_uri, '?', 1), '/', 4) || ' ' ||
-           substring(m.oresmd_uri from 'name=([A-Za-z]+)') ||
-           coalesce(' ' || substring(m.oresmd_uri from 'tenor=([0-9A-Z]+)'), ''),
-       'value', m.oresmd_uri
-from ores_marketdata_market_data_mappings_tbl m
-join ores_marketdata_market_data_vendor_instruments_tbl v
-  on v.id = m.vendor_instrument_id
- and v.valid_to = ores_utility_infinity_timestamp_fn()
-join t_fixing_publisher_administrator a
-  on a.index_name = substring(m.oresmd_uri from 'name=([A-Za-z]+)')
-where v.provider_code = 'simulated-fixings'
-  and m.valid_to = ores_utility_infinity_timestamp_fn()
-  and m.oresmd_uri like 'oresmd://ir/%'
-  and m.oresmd_uri like '%type=fixing%';
+-- BEGIN GENERATED fixing ids: tools/vendor_catalogue writes this block, see the header
+    -- 69 fixing(s), each under the administrator that publishes it
+    insert into t_fixing_publisher_inventory (provider_code, id_scheme, external_id,
+        field, oresmd_uri) values
+    ('wmr', 'wmr_cut', 'WMR1000NYC AUDJPY', 'value', 'oresmd://fx/AUD?type=fixing&index=fx&source=WMR1000NYC&ccy=JPY'),
+    ('wmr', 'wmr_cut', 'WMR1000NYC AUDNZD', 'value', 'oresmd://fx/AUD?type=fixing&index=fx&source=WMR1000NYC&ccy=NZD'),
+    ('wmr', 'wmr_cut', 'WMR1000NYC AUDUSD', 'value', 'oresmd://fx/AUD?type=fixing&index=fx&source=WMR1000NYC&ccy=USD'),
+    ('wmr', 'wmr_cut', 'WMR1000NYC CADJPY', 'value', 'oresmd://fx/CAD?type=fixing&index=fx&source=WMR1000NYC&ccy=JPY'),
+    ('wmr', 'wmr_cut', 'WMR1000NYC CHFJPY', 'value', 'oresmd://fx/CHF?type=fixing&index=fx&source=WMR1000NYC&ccy=JPY'),
+    ('wmr', 'wmr_cut', 'WMR1000NYC EURAUD', 'value', 'oresmd://fx/EUR?type=fixing&index=fx&source=WMR1000NYC&ccy=AUD'),
+    ('wmr', 'wmr_cut', 'WMR1000NYC EURCAD', 'value', 'oresmd://fx/EUR?type=fixing&index=fx&source=WMR1000NYC&ccy=CAD'),
+    ('wmr', 'wmr_cut', 'WMR1000NYC EURCHF', 'value', 'oresmd://fx/EUR?type=fixing&index=fx&source=WMR1000NYC&ccy=CHF'),
+    ('wmr', 'wmr_cut', 'WMR1000NYC EURGBP', 'value', 'oresmd://fx/EUR?type=fixing&index=fx&source=WMR1000NYC&ccy=GBP'),
+    ('wmr', 'wmr_cut', 'WMR1000NYC EURJPY', 'value', 'oresmd://fx/EUR?type=fixing&index=fx&source=WMR1000NYC&ccy=JPY'),
+    ('wmr', 'wmr_cut', 'WMR1000NYC EURNOK', 'value', 'oresmd://fx/EUR?type=fixing&index=fx&source=WMR1000NYC&ccy=NOK'),
+    ('wmr', 'wmr_cut', 'WMR1000NYC EURSEK', 'value', 'oresmd://fx/EUR?type=fixing&index=fx&source=WMR1000NYC&ccy=SEK'),
+    ('wmr', 'wmr_cut', 'WMR1000NYC EURUSD', 'value', 'oresmd://fx/EUR?type=fixing&index=fx&source=WMR1000NYC&ccy=USD'),
+    ('wmr', 'wmr_cut', 'WMR1000NYC GBPCHF', 'value', 'oresmd://fx/GBP?type=fixing&index=fx&source=WMR1000NYC&ccy=CHF'),
+    ('wmr', 'wmr_cut', 'WMR1000NYC GBPJPY', 'value', 'oresmd://fx/GBP?type=fixing&index=fx&source=WMR1000NYC&ccy=JPY'),
+    ('wmr', 'wmr_cut', 'WMR1000NYC GBPUSD', 'value', 'oresmd://fx/GBP?type=fixing&index=fx&source=WMR1000NYC&ccy=USD'),
+    ('wmr', 'wmr_cut', 'WMR1000NYC NZDJPY', 'value', 'oresmd://fx/NZD?type=fixing&index=fx&source=WMR1000NYC&ccy=JPY'),
+    ('wmr', 'wmr_cut', 'WMR1000NYC NZDUSD', 'value', 'oresmd://fx/NZD?type=fixing&index=fx&source=WMR1000NYC&ccy=USD'),
+    ('wmr', 'wmr_cut', 'WMR1000NYC USDBRL', 'value', 'oresmd://fx/USD?type=fixing&index=fx&source=WMR1000NYC&ccy=BRL'),
+    ('wmr', 'wmr_cut', 'WMR1000NYC USDCAD', 'value', 'oresmd://fx/USD?type=fixing&index=fx&source=WMR1000NYC&ccy=CAD'),
+    ('wmr', 'wmr_cut', 'WMR1000NYC USDCHF', 'value', 'oresmd://fx/USD?type=fixing&index=fx&source=WMR1000NYC&ccy=CHF'),
+    ('wmr', 'wmr_cut', 'WMR1000NYC USDCLP', 'value', 'oresmd://fx/USD?type=fixing&index=fx&source=WMR1000NYC&ccy=CLP'),
+    ('wmr', 'wmr_cut', 'WMR1000NYC USDCOP', 'value', 'oresmd://fx/USD?type=fixing&index=fx&source=WMR1000NYC&ccy=COP'),
+    ('wmr', 'wmr_cut', 'WMR1000NYC USDCZK', 'value', 'oresmd://fx/USD?type=fixing&index=fx&source=WMR1000NYC&ccy=CZK'),
+    ('wmr', 'wmr_cut', 'WMR1000NYC USDHKD', 'value', 'oresmd://fx/USD?type=fixing&index=fx&source=WMR1000NYC&ccy=HKD'),
+    ('wmr', 'wmr_cut', 'WMR1200BUD USDHUF', 'value', 'oresmd://fx/USD?type=fixing&index=fx&source=WMR1200BUD&ccy=HUF'),
+    ('wmr', 'wmr_cut', 'WMR1000NYC USDILS', 'value', 'oresmd://fx/USD?type=fixing&index=fx&source=WMR1000NYC&ccy=ILS'),
+    ('wmr', 'wmr_cut', 'WMR1000NYC USDINR', 'value', 'oresmd://fx/USD?type=fixing&index=fx&source=WMR1000NYC&ccy=INR'),
+    ('wmr', 'wmr_cut', 'WMR1000NYC USDJPY', 'value', 'oresmd://fx/USD?type=fixing&index=fx&source=WMR1000NYC&ccy=JPY'),
+    ('wmr', 'wmr_cut', 'WMR1000NYC USDKRW', 'value', 'oresmd://fx/USD?type=fixing&index=fx&source=WMR1000NYC&ccy=KRW'),
+    ('wmr', 'wmr_cut', 'WMR1000NYC USDMXN', 'value', 'oresmd://fx/USD?type=fixing&index=fx&source=WMR1000NYC&ccy=MXN'),
+    ('wmr', 'wmr_cut', 'WMR1100WAR USDPLN', 'value', 'oresmd://fx/USD?type=fixing&index=fx&source=WMR1100WAR&ccy=PLN'),
+    ('wmr', 'wmr_cut', 'WMR1000NYC USDSGD', 'value', 'oresmd://fx/USD?type=fixing&index=fx&source=WMR1000NYC&ccy=SGD'),
+    ('wmr', 'wmr_cut', 'WMR1000NYC USDTRY', 'value', 'oresmd://fx/USD?type=fixing&index=fx&source=WMR1000NYC&ccy=TRY'),
+    ('wmr', 'wmr_cut', 'WMR1000NYC USDTWD', 'value', 'oresmd://fx/USD?type=fixing&index=fx&source=WMR1000NYC&ccy=TWD'),
+    ('wmr', 'wmr_cut', 'WMR1000NYC USDZAR', 'value', 'oresmd://fx/USD?type=fixing&index=fx&source=WMR1000NYC&ccy=ZAR'),
+    ('iba', 'setting', 'CHF LIBOR 3M', 'value', 'oresmd://ir/CHF?type=fixing&index=ibor&name=LIBOR&tenor=3M'),
+    ('iba', 'setting', 'CHF LIBOR 6M', 'value', 'oresmd://ir/CHF?type=fixing&index=ibor&name=LIBOR&tenor=6M'),
+    ('snb', 'setting', 'CHF SARON', 'value', 'oresmd://ir/CHF?type=fixing&index=ibor&name=SARON'),
+    ('hkab', 'setting', 'CNH HIBOR', 'value', 'oresmd://ir/CNH?type=fixing&index=ibor&name=HIBOR'),
+    ('nifc', 'setting', 'CNY SHIBOR', 'value', 'oresmd://ir/CNY?type=fixing&index=ibor&name=SHIBOR'),
+    ('banrep', 'setting', 'COP IBR', 'value', 'oresmd://ir/COP?type=fixing&index=ibor&name=IBR'),
+    ('danmarks-nationalbank', 'setting', 'DKK DESTR', 'value', 'oresmd://ir/DKK?type=fixing&index=ibor&name=DESTR'),
+    ('emmi', 'setting', 'EUR EURIBOR 12M', 'value', 'oresmd://ir/EUR?type=fixing&index=ibor&name=EURIBOR&tenor=12M'),
+    ('emmi', 'setting', 'EUR EURIBOR 1M', 'value', 'oresmd://ir/EUR?type=fixing&index=ibor&name=EURIBOR&tenor=1M'),
+    ('emmi', 'setting', 'EUR EURIBOR 1W', 'value', 'oresmd://ir/EUR?type=fixing&index=ibor&name=EURIBOR&tenor=1W'),
+    ('emmi', 'setting', 'EUR EURIBOR 6M', 'value', 'oresmd://ir/EUR?type=fixing&index=ibor&name=EURIBOR&tenor=6M'),
+    ('iba', 'setting', 'GBP LIBOR 12M', 'value', 'oresmd://ir/GBP?type=fixing&index=ibor&name=LIBOR&tenor=12M'),
+    ('iba', 'setting', 'GBP LIBOR 1M', 'value', 'oresmd://ir/GBP?type=fixing&index=ibor&name=LIBOR&tenor=1M'),
+    ('iba', 'setting', 'GBP LIBOR 1W', 'value', 'oresmd://ir/GBP?type=fixing&index=ibor&name=LIBOR&tenor=1W'),
+    ('iba', 'setting', 'GBP LIBOR 3M', 'value', 'oresmd://ir/GBP?type=fixing&index=ibor&name=LIBOR&tenor=3M'),
+    ('iba', 'setting', 'GBP LIBOR 6M', 'value', 'oresmd://ir/GBP?type=fixing&index=ibor&name=LIBOR&tenor=6M'),
+    ('hkab', 'setting', 'HKD HIBOR 1M', 'value', 'oresmd://ir/HKD?type=fixing&index=ibor&name=HIBOR&tenor=1M'),
+    ('hkab', 'setting', 'HKD HIBOR 2W', 'value', 'oresmd://ir/HKD?type=fixing&index=ibor&name=HIBOR&tenor=2W'),
+    ('hkab', 'setting', 'HKD HIBOR 3M', 'value', 'oresmd://ir/HKD?type=fixing&index=ibor&name=HIBOR&tenor=3M'),
+    ('hkab', 'setting', 'HKD HONIA', 'value', 'oresmd://ir/HKD?type=fixing&index=ibor&name=HONIA'),
+    ('mnb', 'setting', 'HUF HUFONIA', 'value', 'oresmd://ir/HUF?type=fixing&index=ibor&name=HUFONIA'),
+    ('boi', 'setting', 'ILS SHIR', 'value', 'oresmd://ir/ILS?type=fixing&index=ibor&name=SHIR'),
+    ('fbil', 'setting', 'INR MIBOR', 'value', 'oresmd://ir/INR?type=fixing&index=ibor&name=MIBOR'),
+    ('iba', 'setting', 'JPY LIBOR 1M', 'value', 'oresmd://ir/JPY?type=fixing&index=ibor&name=LIBOR&tenor=1M'),
+    ('iba', 'setting', 'JPY LIBOR 3M', 'value', 'oresmd://ir/JPY?type=fixing&index=ibor&name=LIBOR&tenor=3M'),
+    ('bok', 'setting', 'KRW KOFR', 'value', 'oresmd://ir/KRW?type=fixing&index=ibor&name=KOFR'),
+    ('rbnz', 'setting', 'NZD NZONIA', 'value', 'oresmd://ir/NZD?type=fixing&index=ibor&name=NZONIA'),
+    ('nbp', 'setting', 'PLN POLONIA', 'value', 'oresmd://ir/PLN?type=fixing&index=ibor&name=POLONIA'),
+    ('bist', 'setting', 'TRY TLREF', 'value', 'oresmd://ir/TRY?type=fixing&index=ibor&name=TLREF'),
+    ('tba', 'setting', 'TWD TAIBOR', 'value', 'oresmd://ir/TWD?type=fixing&index=ibor&name=TAIBOR'),
+    ('iba', 'setting', 'USD LIBOR 1M', 'value', 'oresmd://ir/USD?type=fixing&index=ibor&name=LIBOR&tenor=1M'),
+    ('iba', 'setting', 'USD LIBOR 6M', 'value', 'oresmd://ir/USD?type=fixing&index=ibor&name=LIBOR&tenor=6M'),
+    ('sarb', 'setting', 'ZAR ZARONIA', 'value', 'oresmd://ir/ZAR?type=fixing&index=ibor&name=ZARONIA');
+-- END GENERATED fixing ids
 
 insert into ores_marketdata_market_data_vendor_instruments_tbl (
     id, tenant_id, version, provider_code, id_scheme, external_id, field, minted, deviation_note,
@@ -145,7 +163,6 @@ where not exists (
       and m.valid_to = ores_utility_infinity_timestamp_fn()
 );
 
-drop table if exists t_fixing_publisher_administrator;
 drop table if exists t_fixing_publisher_inventory;
 
 -- Summary

@@ -76,6 +76,7 @@ One row per document type. The scaffold command, where it lands, and the section
 | Type | Scaffold | Lands in | Sections to fill |
 |------+----------+----------+------------------|
 | =archetype= | =compass add archetype= | =--parent-dir= | =Summary=, =The {{slug}} archetype=, =See also= |
+| =blame_report= | =compass add blame_report= | =--parent-dir= | =Status=, =Owner=, =What happened=, =Evidence= |
 | =capture= | =compass add capture= | =doc/agile/product_backlog/inbox= | =What=, =Why=, =References=, =See also= |
 | =component= | =compass add component= | =--parent-dir= | =Diagram=, =Summary=, =Inputs=, =Outputs=, =Entry points=, =Dependencies=, =See also= |
 | =dataset= | =compass add dataset= | =projects/ores.seeder/datasets/<name>/= | =Summary=, =Contents=, =Why this dataset=, =See also= |

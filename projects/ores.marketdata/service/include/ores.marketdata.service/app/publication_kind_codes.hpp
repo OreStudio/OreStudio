@@ -37,6 +37,8 @@ inline constexpr std::string_view curve_publish_kind_code = "marketdata.curve_pu
 inline constexpr std::string_view fx_forward_publish_kind_code = "marketdata.fx_forward_publish";
 inline constexpr std::string_view fx_vol_surface_publish_kind_code =
     "marketdata.fx_vol_surface_publish";
+inline constexpr std::string_view ir_vol_surface_publish_kind_code =
+    "marketdata.ir_vol_surface_publish";
 
 /**
  * @brief The words a publish answers with, in the response's own status field.

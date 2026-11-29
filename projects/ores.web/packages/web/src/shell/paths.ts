@@ -103,6 +103,17 @@ export function secretPath(name: string): string {
     return `${PATHS.secrets}/${encodeURIComponent(name)}`;
 }
 
+/**
+ * The address of one folder of the vault, as the list shows it.
+ *
+ * A secret's name is a path, so the list is a namespace and the folder is the
+ * address: `vendor/bloomberg/` is a folder and `vendor/bloomberg` is a name. The
+ * root is no path at all.
+ */
+export function secretsPath(folder = ''): string {
+    return folder === '' ? PATHS.secrets : `${PATHS.secrets}?path=${encodeURIComponent(folder)}`;
+}
+
 /** The address of one dataset's page, under the coverage area. */
 export function datasetPath(code: string): string {
     return `${PATHS.dataQualityDatasets}/${encodeURIComponent(code)}`;

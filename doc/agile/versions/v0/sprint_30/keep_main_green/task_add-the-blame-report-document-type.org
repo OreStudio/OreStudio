@@ -1,0 +1,104 @@
+:PROPERTIES:
+:ID: C11B3BE6-BDE4-4955-B83D-274D18DFA970
+:END:
+#+title: Task: Add the blame report document type
+#+description: Task for: Keep main green
+#+type: task
+#+level: s1
+#+filetags: :keep_main_green:sprint_30:v0:
+#+owner: marco
+#+branch: feature/add-the-blame-report-document-type
+#+pr: 5301
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+environment: eager_maxwell
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:4FCC628C-551E-4F7C-B1D7-69546174A9CD][Keep main green]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Make a blame a document on trunk: a type of its own, stateful, filed under the sprint that found it, with a Response the owning environment fills in.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:4FCC628C-551E-4F7C-B1D7-69546174A9CD][Keep main green]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-11-29                               |
+
+* Acceptance
+
+- compass add blame_report scaffolds the page, with the owner table, the evidence, the Response and a Status table stating STARTED.
+- The process says to commit and merge the reports, and no document says otherwise.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5301][#5301]] | [codegen] Add the blame report document type |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+=compass add blame_report= now scaffolds a page with the owner table, what
+happened, the evidence verbatim, the proposed fixes, a =* Response= the owning
+environment fills in, and a =* Status= table that states =STARTED= and closes on
+=DONE= or =ABANDONED= — the one vocabulary the rest of the tree uses, so the audit
+greps it.
+
+The type is codegen data: the archetype =ores.doc.agile.blame_report= and its
+tangled =doc_blame_report.org.mustache=, its two rows in =doc_generate.py=, the
+contract page, and its row in the taxonomy and in the agile facet. Nothing in the
+compass CLI changed: =compass add= reads the same maps it read before.
+
+The rule is reversed in the same change. The runbook files each report under the
+sprint that found the break and merges it, and the skill's third judgement says
+why: a report that stays in a conversation is read once, and a record on trunk is
+what makes a recurring break, or a process that let one through, visible.
+
+The five reports of 29 November move into the sprint in the next change.

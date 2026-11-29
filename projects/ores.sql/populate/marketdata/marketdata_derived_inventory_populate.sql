@@ -26,6 +26,10 @@
  * the source serves, so the ladder lives in one place, the blueprint dataset. This runs
  * after the refdata layer, which stages those blueprints.
  *
+ * The instruments are filed under orestudio, the publisher of the platform's own
+ * arithmetic, and they keep the derived source's own id scheme. The scheme names the
+ * notation the source writes in, and the publisher names who owns the item.
+ *
  * This script is idempotent.
  */
 
@@ -50,7 +54,7 @@ join ores_dq_fx_vol_surface_blueprints_artefact_tbl b
   on b.dataset_id = p.dataset_id and b.id = p.blueprint_id
 join ores_dq_fx_vol_surface_pillar_sources_artefact_tbl s
   on s.dataset_id = p.dataset_id and s.pillar_id = p.id
-where s.contributor_code = 'derived';
+where s.contributor_code = 'orestudio';
 
 do $$
 begin
@@ -64,15 +68,15 @@ insert into ores_marketdata_market_data_vendor_instruments_tbl (
     id, tenant_id, version, provider_code, id_scheme, external_id, field, minted, deviation_note,
     modified_by, performed_by, change_reason_code, change_commentary
 )
-select md5('derived|derived_fx_vol|' || t.external_id || '|rate_lnvol')::uuid,
-       ores_utility_system_tenant_id_fn(), 0, 'derived', 'derived_fx_vol', t.external_id,
+select md5('orestudio|derived_fx_vol|' || t.external_id || '|rate_lnvol')::uuid,
+       ores_utility_system_tenant_id_fn(), 0, 'orestudio', 'derived_fx_vol', t.external_id,
        'rate_lnvol', false, '', current_user, current_user, 'system.initial_load',
        'Initial population of the derived source'
 from t_derived_inventory t
 where not exists (
     select 1 from ores_marketdata_market_data_vendor_instruments_tbl v
     where v.tenant_id = ores_utility_system_tenant_id_fn()
-      and v.provider_code = 'derived'
+      and v.provider_code = 'orestudio'
       and v.id_scheme = 'derived_fx_vol'
       and v.external_id = t.external_id
       and v.field = 'rate_lnvol'
@@ -89,7 +93,7 @@ select gen_random_uuid(), ores_utility_system_tenant_id_fn(), 0, v.id, t.oresmd_
 from t_derived_inventory t
 join ores_marketdata_market_data_vendor_instruments_tbl v
   on v.tenant_id = ores_utility_system_tenant_id_fn()
- and v.provider_code = 'derived'
+ and v.provider_code = 'orestudio'
  and v.id_scheme = 'derived_fx_vol'
  and v.external_id = t.external_id
  and v.field = 'rate_lnvol'
@@ -117,7 +121,7 @@ join ores_marketdata_market_data_mappings_tbl m
 -- volatility points are scoped to the source that states them. The provider states no fixing:
 -- a computed fixing belongs to the administrator that owns its index.
 where v.tenant_id = ores_utility_system_tenant_id_fn()
-  and v.provider_code = 'derived'
+  and v.provider_code = 'orestudio'
   and v.id_scheme = 'derived_fx_vol'
   and v.field = 'rate_lnvol'
   and v.valid_to = ores_utility_infinity_timestamp_fn()

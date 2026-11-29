@@ -21,9 +21,9 @@ No store the system keeps grows without bound: each one has a declared policy, h
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | STARTED                              |
+| State         | DONE                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | Nothing. |
+| Now           | DONE: the stores are catalogued, bounded by policies, and the sweep and its report are on main. |
 | Waiting on    | Nothing.                               |
 | Next          | Nothing. |
 | Last touched  | 2026-11-24                               |
@@ -92,6 +92,7 @@ No store the system keeps grows without bound: each one has a declared policy, h
 | [[id:C119BA06-C4B9-4EED-8C5F-571970F722B5][Show the disk over time, and alert on its rate]] | DONE | 2026-11-28 | 2026-11-28 | The capacity panel states three figures at one instant and never draws them, so a person sees a disk that is nearly full but not one that is filling. A system administrator needs the evolution first and the level second: the database's size and the free space as lines over a window, and a dashboard card that raises the rate of change - a database that grew or shrank by a tenth in a day, or a free space that fell by a tenth, is the news, not the absolute figure. |
 | [[id:E439918B-B1C9-495B-A173-55A016912342][Capture the last housekeeping gaps]] | DONE | 2026-11-28 | 2026-11-28 | Three gaps the screens showed while the work was being reviewed: the thresholds are constants, the fastest-growth line can only name one of the five largest tables, and an inbox notification states a raw publication record and cannot be opened through the gateway. Capture each with the measurement behind it, so the work closes with the gaps stated rather than remembered. |
 | [[id:38F62C04-4EE5-4BB2-AEE4-B89DAE4F54EF][Give a tenant its own size on its home]] | ABANDONED | | | The system administrator's home states the installation's size, growth and largest tables. A tenant administrator's home states nothing about its own data, because nothing measures it: the relation list is the installation's and is refused to a tenant, and a table holds every tenant's rows at once, so no table's size is a tenant's size. State the tenant's own footprint on its home - what it holds, how fast it grows, and which of its tables hold most - from a measurement that can honestly attribute bytes to one tenant. |
+| [[id:96BFC911-61A0-4156-9999-0C6194AE7B5F][Key the scheduler sample tables by the tenant]] | DONE | | 2026-11-29 | The three scheduler sample tables are keyed (id, sampled_at) with tenant_id outside the key, so TENANT_002 refuses them: a row can be addressed without saying whose it is. Key them (tenant_id, id, sampled_at), re-key the live tables to match, and answer the blame page that filed it. |
 
 * Result
 

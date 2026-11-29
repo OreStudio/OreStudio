@@ -97,7 +97,7 @@ TEST_CASE("an_fx_fixing_is_the_pairs_spot_at_the_cut", index_fixing_feed_tags) {
                                   "oresmd://fx/EUR?type=fixing&index=fx&source=WMR1000NYC&ccy=USD",
                               .field = "value"},
                        .subject = subject,
-                       .provider_code = "simulated-fixings",
+                       .provider_code = "wmr",
                        .faults = {}},
             .item = "oresmd://fx/EUR?type=fixing&index=fx&source=WMR1000NYC&ccy=USD",
             .level_kind = market_member_kind::spot,
@@ -158,7 +158,7 @@ TEST_CASE("a_starved_node_states_no_fixing_and_makes_up_no_day", index_fixing_fe
                                   "oresmd://fx/EUR?type=fixing&index=fx&source=WMR1000NYC&ccy=USD",
                               .field = "value"},
                        .subject = subject,
-                       .provider_code = "simulated-fixings",
+                       .provider_code = "wmr",
                        .faults = {}},
             .item = "oresmd://fx/EUR?type=fixing&index=fx&source=WMR1000NYC&ccy=USD",
             .level_kind = market_member_kind::spot,
@@ -170,7 +170,10 @@ TEST_CASE("a_starved_node_states_no_fixing_and_makes_up_no_day", index_fixing_fe
                 [](const std::string&, year_month_day) {
                     return std::expected<std::set<year_month_day>, std::string>{};
                 },
-            .starved = [&starved] { return starved; }},
+            .starved =
+                [&starved] {
+                    return starved;
+                }},
         market);
 
     market.values().publish_spot(spot, 1.0842, utc_at(a_cut_friday, 14h));
@@ -231,7 +234,7 @@ TEST_CASE("a_run_that_comes_back_states_no_history_and_fixes_only_the_day_it_lan
                                   "oresmd://fx/EUR?type=fixing&index=fx&source=WMR1000NYC&ccy=USD",
                               .field = "value"},
                        .subject = subject,
-                       .provider_code = "simulated-fixings",
+                       .provider_code = "wmr",
                        .faults = {}},
             .item = "oresmd://fx/EUR?type=fixing&index=fx&source=WMR1000NYC&ccy=USD",
             .level_kind = market_member_kind::spot,
@@ -290,7 +293,7 @@ TEST_CASE("a_run_that_comes_back_states_no_fixing_for_the_day_the_market_holds",
                                   "oresmd://fx/EUR?type=fixing&index=fx&source=WMR1000NYC&ccy=USD",
                               .field = "value"},
                        .subject = subject,
-                       .provider_code = "simulated-fixings",
+                       .provider_code = "wmr",
                        .faults = {}},
             .item = "oresmd://fx/EUR?type=fixing&index=fx&source=WMR1000NYC&ccy=USD",
             .level_kind = market_member_kind::spot,

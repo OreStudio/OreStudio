@@ -319,7 +319,7 @@ export const en: SourceCatalogue = {
             title: 'Notifications',
             empty: 'Nothing to tell you.',
             markAll: 'Mark all read',
-            more: 'And {count} more notifications.',
+            more: 'And {count} more lines.',
         },
         ask: {
             open: 'Ask for a role',
@@ -568,12 +568,20 @@ export const en: SourceCatalogue = {
      */
     'notification.marketdata.curve_published':
         'The {curve} curve of {party} was republished at {published_at}.',
+    'notification.marketdata.curve_published.bulk':
+        'A publication of {party} moved {count} curve sets at {published_at}.',
     'notification.marketdata.surface_published':
         'The {surface} surface of {party} was republished at {published_at}.',
+    'notification.marketdata.surface_published.bulk':
+        'A publication of {party} moved {count} surfaces at {published_at}.',
     'notification.marketdata.curve_withdrawn':
         'The {curve} curve of {party} was withdrawn at {withdrawn_at}.',
+    'notification.marketdata.curve_withdrawn.bulk':
+        'A publication of {party} withdrew {count} curves at {withdrawn_at}.',
     'notification.marketdata.fx_forward_published':
         'The {pair} forward set of {party} was republished at {published_at}.',
+    'notification.marketdata.fx_forward_published.bulk':
+        'A publication of {party} moved {count} forward sets at {published_at}.',
 
     'notification.scenario.to_run': 'A test scenario is ready for you: "{scenario}". {reason}',
 
@@ -3021,7 +3029,7 @@ export const en: SourceCatalogue = {
         evolution: {
             title: 'Watch a curve or surface evolve',
             description:
-                'Name an object and a range. Read the instants by nodes over the range, and the object as it stands now.',
+                'Name an object and a range. Read a timepoint per row and a node per column, the latest curve drawn on its own, and the object as it stands now.',
             reading: 'Reading the object...',
             form: {
                 title: 'The object',
@@ -3052,12 +3060,19 @@ export const en: SourceCatalogue = {
             matrix: {
                 title: 'Over the range',
                 node: 'Node',
-                status: 'Change',
+                instant: 'Timepoint',
                 hole: 'No point',
                 noNodes:
                     'No series with this identity is visible in the party you work for. Check the identity, or switch party.',
                 noInstants: 'The object holds no instant in this range.',
                 neverQuoted: '{count} nodes hold no value at any instant of this range.',
+            },
+            shape: {
+                title: 'The shape of the latest curve',
+                summary: '{count} curves drawn, {from} to {to}.',
+                preceding: 'Curves behind the latest',
+                newest: 'Latest',
+                legend: 'The latest curve is drawn bold and green. The ones behind it fade with age, the oldest the faintest; a gap is a tenor that curve states no value for.',
             },
             status: {
                 persistent: 'Persistent',
@@ -3512,14 +3527,36 @@ export const en: SourceCatalogue = {
                 read: 'Read the setup report',
                 dismiss: 'Dismiss',
                 title: 'Setup report',
-                lead: "What your tenant's setup did not finish. Each step below ended with warnings, and the setup went on without the work it names.",
+                lead: "The whole run of your tenant's setup, and what it produced, book by book.",
                 none: "Your tenant's setup has no step with warnings.",
                 unavailable:
                     "The setup report is not available. Only the tenant's administrator can read it.",
                 run: 'The whole run',
                 rerun: 'Run again',
                 rerunning: 'Running {step} again. The run below shows its progress.',
+                tally: '{steps} steps: {done} done, {warned} with warnings, {failed} failed.',
+                started: 'Started',
+                finished: 'Finished',
+                took: 'Took',
                 populationTitle: 'What the provision produced',
+                noSteps: 'This run took no step.',
+                producedNone:
+                    'No step of this run stated what it produced. A run states its books from the step that writes trades.',
+                warningCount: { one: '{count} warning', other: '{count} warnings' },
+                populationLeftOutCount: {
+                    one: '{count} type left out',
+                    other: '{count} types left out',
+                },
+                stepState: {
+                    pending: 'Not started',
+                    inProgress: 'Running',
+                    completed: 'Done',
+                    completedWithWarnings: 'Done, with warnings',
+                    failed: 'Failed',
+                    compensating: 'Undoing',
+                    compensated: 'Undone',
+                    unknown: 'No state stated',
+                },
                 populationLead:
                     'Each book the run wrote, with the trades it planned, wrote and found already present, and the product types it did not book, with the reason.',
                 populationBook:
@@ -5717,7 +5754,6 @@ export const en: SourceCatalogue = {
                 record: 'Calibration record',
             },
         },
-
         publications: {
             title: 'Publications',
             lead: 'Each act of publishing: the party, the account that ran it, the instant it published at and the market as-of every set it moved.',
@@ -8843,6 +8879,7 @@ export const en: SourceCatalogue = {
             tabs: {
                 details: 'Details',
                 results: 'Results',
+                readiness: 'Left out',
                 log: 'Log',
                 downloads: 'Downloads',
             },
@@ -8948,6 +8985,7 @@ export const en: SourceCatalogue = {
                 noLogChip: 'No log',
                 chip: '{name} ({count})',
                 everyLog: 'Every log',
+                everyPhase: 'Every phase',
                 latestTitle: 'Last 5 errors',
                 latestCaption:
                     'Five of the errors the run logged; the list shows every one of them.',
@@ -8972,6 +9010,24 @@ export const en: SourceCatalogue = {
                     warning: 'Warnings ({count})',
                     info: 'Info ({count})',
                 },
+            },
+            readiness: {
+                none: 'This run states no book, so it valued no trade under a book, and it records no trade it left out.',
+                notYet: 'This run has stated nothing yet. A run states its books once it has priced.',
+                lead: 'Every book of this run, with what it booked, what the market answered and what was left out. A trade the market does not answer is left out of the run rather than priced on a guess.',
+                clean: 'nothing left out',
+                leftOut: {
+                    one: '{count} trade left out',
+                    other: '{count} trades left out',
+                },
+                booked: 'In the scope',
+                valued: 'Valued',
+                notValued: 'Left out',
+                nothingLeftOut:
+                    'The market answered every trade this book holds, so the run left nothing out of it.',
+                trades: 'Trades the run left out',
+                noAddress: 'The run recorded no market address for this trade.',
+                unnamed: 'The run states {stated} left out and names {named} of them.',
             },
         },
         results: {
@@ -9397,15 +9453,28 @@ export const en: SourceCatalogue = {
         secrets: {
             title: 'Secrets',
             lead: 'The values this installation keeps for its own use.',
+            leadFolder: 'What sits under {path}, and the folders below it.',
             add: 'Add',
             sealed: 'Every value is sealed. This list shows what the vault holds and never a value: a value leaves the vault only through an ask it records.',
             none: 'The installation holds no secret yet.',
+            folderNone: 'This folder holds no secret, and no folder below it.',
             name: 'Name',
             owner: 'Owner',
             description: 'Description',
+            labels: 'Labels',
             keyVersion: 'Key',
             written: 'Written',
-            showing: 'Secrets {first}-{last} of {total}',
+            root: 'Root',
+            folder: 'folder',
+            folderCount: {
+                one: '{count} secret',
+                other: '{count} secrets',
+            },
+            upOne: 'up to {path}',
+            showing: {
+                one: 'Secrets {first}-{last} of {total}',
+                other: 'Secrets {first}-{last} of {total}',
+            },
         },
         secret: {
             lead: 'One value the installation keeps, and the ask for it.',
@@ -9425,6 +9494,10 @@ export const en: SourceCatalogue = {
             owner: 'Owner',
             keyVersion: 'Key version',
             written: 'Written',
+            labels: 'Labels',
+            labelsTitle: 'Labels',
+            noLabels:
+                'No labels yet. A label says what the secret is, such as its provider or its environment, and never what it holds.',
             change: 'Change',
             delete: 'Delete',
             deleted: 'The secret {name} was deleted.',
@@ -9437,7 +9510,7 @@ export const en: SourceCatalogue = {
             addTitle: 'Add a secret',
             changeTitle: 'Change the secret',
             name: 'Name',
-            nameHint: 'The name a service asks for, such as db.marketdata_service.password.',
+            nameHint: 'The path a service asks for, such as vendor/bloomberg/production/api_key.',
             owner: 'Owner',
             ownerHint:
                 'The consumer the vault seals the value to. Only that consumer may ask for it back.',
@@ -9448,9 +9521,30 @@ export const en: SourceCatalogue = {
             save: 'Save',
             written: 'Stored {name}.',
             nameRequired: 'A secret needs a name.',
+            nameInvalid:
+                'A name is a path of lower case segments separated by /, such as vendor/bloomberg.',
             ownerRequired: 'A secret needs an owner.',
             valueRequired: 'A secret needs a value.',
             sealed: 'The vault stores the value sealed to its own key. Neither the list nor the record holds it.',
+        },
+        labels: {
+            title: 'What the secret is',
+            heading: 'Labels',
+            hint: 'A label says what the secret is and never what it holds: its provider, its environment, its purpose.',
+            key: 'Key',
+            keyPlaceholder: 'environment',
+            value: 'Value',
+            valuePlaceholder: 'production',
+            remove: 'Remove this label',
+            add: 'Add a label',
+            save: 'Save the labels',
+            labeled: 'Labelled {name}.',
+            tooMany: 'A secret carries at most {count} labels.',
+            keyInvalid:
+                'The key “{key}” is not a word the vault groups on: use up to {length} lower case letters, digits or _ . -',
+            valueInvalid: 'The value of “{key}” needs 1 to {length} characters of text.',
+            duplicate: 'Each label has its own key.',
+            sealed: 'The value stays sealed and unread. Labelling changes what the secret says it is and nothing else.',
         },
         consumers: {
             title: 'Consumers',

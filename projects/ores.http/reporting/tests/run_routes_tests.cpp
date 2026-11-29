@@ -89,6 +89,10 @@ TEST_CASE("reports_refuse_a_run_page_for_an_address_that_is_no_id", "[report]") 
           http_status::bad_gateway);
     CHECK(status("/api/reporting/runs/" + std::string(runs_run) + "/errors",
                  "/api/reporting/runs/{id}/errors") == http_status::bad_gateway);
+    CHECK(status("/api/reporting/runs/not-an-id/readiness", "/api/reporting/runs/{id}/readiness") ==
+          http_status::bad_request);
+    CHECK(status("/api/reporting/runs/" + std::string(runs_run) + "/readiness",
+                 "/api/reporting/runs/{id}/readiness") == http_status::bad_gateway);
 }
 
 TEST_CASE("runs_read_newest_first_and_a_run_with_no_start_last", "[run]") {
@@ -123,4 +127,86 @@ TEST_CASE("runs_read_newest_first_and_a_run_with_no_start_last", "[run]") {
     CHECK(answer.find(R"("state_name":"Succeeded")") != std::string::npos);
     CHECK(answer.find(R"("health":"completed clean")") != std::string::npos);
     CHECK(answer.find(R"("duration_ms":null)") != std::string::npos);
+}
+
+TEST_CASE("what_a_run_left_out_is_stated_book_by_book", "[run]") {
+    auto lg(make_logger(test_suite));
+    ORES_LOG_SEV(lg, info) << "Testing the per-book readiness a run's page states";
+
+    const auto book = [](const char* id,
+                         std::int64_t booked,
+                         std::int64_t valued,
+                         std::vector<ores::reporting::messaging::report_unvalued_trade> lost) {
+        ores::reporting::messaging::report_book_trade_readiness row;
+        row.book_id = id;
+        row.booked = booked;
+        row.valued = valued;
+        row.not_valued = booked - valued;
+        row.unvalued = std::move(lost);
+        return row;
+    };
+    const auto lost =
+        [](const char* trade,
+           std::vector<ores::reporting::messaging::report_unvalued_address> addresses) {
+            ores::reporting::messaging::report_unvalued_trade row;
+            row.trade_id = trade;
+            row.addresses = std::move(addresses);
+            return row;
+        };
+    const auto stopped_by = [](const char* uri, const char* cause) {
+        ores::reporting::messaging::report_unvalued_address row;
+        row.oresmd_uri = uri;
+        row.gap_cause = cause;
+        return row;
+    };
+
+    const auto named = "00000000-0000-0000-0000-0000000000b1";
+    const auto unnamed = "00000000-0000-0000-0000-0000000000b2";
+    ores::refdata::domain::book flow;
+    flow.id = boost::uuids::string_generator()(named);
+    flow.name = "EMEA Rates Flow";
+    const auto answer =
+        run_routes::books_json({book(named,
+                                     3,
+                                     1,
+                                     {lost("00000000-0000-0000-0000-0000000000c1",
+                                           {stopped_by("Yield/USD/USD1D", "no point at the as-of"),
+                                            stopped_by("FX/EUR/USD", "no series")})}),
+                                book(unnamed, 2, 2, {})},
+                               run_routes::names_of({flow}));
+
+    // The book a name could be read for is named, and the book whose name could
+    // not be read keeps its id rather than being left out.
+    CHECK(answer.find(R"("book_name":"EMEA Rates Flow")") != std::string::npos);
+    CHECK(answer.find(R"("book_name":"")") != std::string::npos);
+    CHECK(answer.find(unnamed) != std::string::npos);
+
+    // The counts are the rows copied, so a book that lost nothing states its
+    // figures and no trade beside them. All three are pinned: a mapping that
+    // drops or swaps one of them still satisfies a test of the other two.
+    CHECK(answer.find(R"("booked":3)") != std::string::npos);
+    CHECK(answer.find(R"("valued":1)") != std::string::npos);
+    CHECK(answer.find(R"("not_valued":2)") != std::string::npos);
+    CHECK(answer.find(R"("unvalued":[])") != std::string::npos);
+
+    // The envelope is part of the answer both servers state, so it is pinned with
+    // the rows rather than added by the route around them.
+    CHECK(answer.starts_with(R"({"books":[)"));
+    CHECK(answer.ends_with("]}"));
+
+    // A trade states every address that stopped it, so the reason is whole and
+    // not the first of it.
+    CHECK(answer.find(R"("oresmd_uri":"Yield/USD/USD1D")") != std::string::npos);
+    CHECK(answer.find(R"("gap_cause":"no point at the as-of")") != std::string::npos);
+    CHECK(answer.find(R"("oresmd_uri":"FX/EUR/USD")") != std::string::npos);
+    CHECK(answer.find(R"("gap_cause":"no series")") != std::string::npos);
+
+    // A name read that is refused states no book: the names are empty and the
+    // counts stand exactly as the run stated them, so a member who may read the
+    // run but not the books still sees what the run lost.
+    const auto refused = run_routes::books_json({book(named, 3, 1, {})}, run_routes::names_of({}));
+    CHECK(refused.find(R"("book_name":"")") != std::string::npos);
+    CHECK(refused.find(R"("booked":3)") != std::string::npos);
+    CHECK(refused.find(R"("valued":1)") != std::string::npos);
+    CHECK(refused.find(named) != std::string::npos);
 }

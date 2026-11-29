@@ -65,6 +65,24 @@ inline static std::string_view logger_name = "ores.vault.service.app.provisionin
     return &found->value().as_array();
 }
 
+/// The labels an entry states, or none when it states none.
+[[nodiscard]] std::map<std::string, std::string> labels(const boost::json::object& entry) {
+    std::map<std::string, std::string> answer;
+    const auto found = entry.find("labels");
+    if (found == entry.end())
+        return answer;
+    if (!found->value().is_object()) {
+        throw std::runtime_error("A secret's labels are not an object of strings");
+    }
+    for (const auto& [key, value] : found->value().as_object()) {
+        if (!value.is_string()) {
+            throw std::runtime_error("The label " + std::string(key) + " is not a string");
+        }
+        answer.emplace(std::string(key), std::string(value.as_string()));
+    }
+    return answer;
+}
+
 [[nodiscard]] std::string read_source(const std::string& source) {
     if (source == "-") {
         std::ostringstream buffer;
@@ -113,7 +131,8 @@ provision_document provision_document::read(const std::string_view text) {
             const auto& object = entry.as_object();
             answer.secrets.push_back(provisioned_secret{.name = member(object, "name"),
                                                         .owner = member(object, "owner"),
-                                                        .value = member(object, "value")});
+                                                        .value = member(object, "value"),
+                                                        .labels = labels(object)});
         }
     }
     return answer;
@@ -153,7 +172,8 @@ int provision_from(const ores::database::context& ctx,
     for (const auto& secret : document.secrets)
         report("secret",
                secret.name,
-               custody.provision_secret(ctx.actor(), secret.name, secret.owner, secret.value));
+               custody.provision_secret(
+                   ctx.actor(), secret.name, secret.owner, secret.value, secret.labels));
 
     ORES_LOG_SEV(lg(), info) << "Provisioning wrote "
                              << document.consumers.size() + document.secrets.size() -

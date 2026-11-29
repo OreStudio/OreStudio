@@ -21,13 +21,20 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
-import type { WorkflowProgress } from '@ores/wire-protocol/browser';
+import { useLocation } from 'react-router';
+import {
+    fromWireTimestamp,
+    type WireTimestamp,
+    type WorkflowProgress,
+} from '@ores/wire-protocol/browser';
 import { z } from 'zod';
 import { api } from '../api/client.js';
+import { useActingPartyId } from '../session/SessionProvider.js';
 import { useTranslation } from '../i18n/Provider.js';
-import { RunProgress } from '../journeys/parts.js';
-import { useJourneyServer } from '../journeys/server.js';
-import { Button, LinkButton, Notice, PageHeader } from '../ui/Primitives.js';
+import { useTabs } from '../ui/Tabs.js';
+import { formatDateTime } from '../ui/Time.js';
+import { spanBetween } from '../journeys/parts.js';
+import { Button, Detail, LinkButton, Notice, PageHeader, Tag } from '../ui/Primitives.js';
 
 /** One step of the setup that ended with warnings, and what it warned of. */
 export interface WarnedStep {
@@ -62,6 +69,155 @@ export function warnedSteps(progress: WorkflowProgress): WarnedStep[] {
         }));
 }
 
+/**
+ * One instant the wire states, or nothing when it states none this build can read.
+ *
+ * A step that states no start is a step with no duration, not a fault of the
+ * report: the read is a boundary, so a value the reader cannot take is spent
+ * here rather than thrown at a page.
+ */
+function instantOf(at: string | null): number | null {
+    if (at === null || at === '') {
+        return null;
+    }
+    try {
+        return fromWireTimestamp(at as WireTimestamp).getTime();
+    } catch {
+        return null;
+    }
+}
+
+/** The moment of an instant, or nothing. */
+function dateOf(at: number | null): Date | null {
+    return at === null ? null : new Date(at);
+}
+
+/** One step of a run, as the whole-run tab draws it. */
+export interface RunStep {
+    readonly id: string;
+    /** The name the engine knows the step by, which a re-run names. */
+    readonly name: string;
+    /** Where the step sits in the run, counting from one, as a report numbers it. */
+    readonly index: number;
+    readonly label: string;
+    readonly description: string;
+    readonly status: string;
+    readonly error: string;
+    /** How long the step took, empty until it has started and finished. */
+    readonly took: string;
+    readonly warnings: readonly string[];
+    /**
+     * Whether the page may run this step again.
+     *
+     * A step that ended with warnings is re-run to finish the work it skipped. A
+     * step that failed is re-run to resume the run, which is what the engine
+     * stops on.
+     */
+    readonly rerunnable: boolean;
+}
+
+/**
+ * The steps of a run, in the order the run took them, clean ones included.
+ *
+ * A run a person is reading is stated whole: a step that ended clean is what the
+ * run did, and only the steps that warned are a list of what to re-run. Each
+ * step's warnings are its warn and error lines, once each, in the order logged.
+ */
+export function allSteps(progress: WorkflowProgress): RunStep[] {
+    return [...progress.steps]
+        .sort((a, b) => a.step_index - b.step_index)
+        .map((step, index) => ({
+            id: step.id,
+            name: step.name,
+            index: index + 1,
+            label: step.label !== '' ? step.label : step.name,
+            description: step.description,
+            status: step.status,
+            error: step.error,
+            took: spanBetween(
+                dateOf(instantOf(step.started_at ?? step.created_at)),
+                dateOf(instantOf(step.completed_at)),
+            ),
+            warnings: [
+                ...new Set(
+                    step.log
+                        .filter((entry) => entry.level === 'warn' || entry.level === 'error')
+                        .map((entry) => entry.message),
+                ),
+            ],
+            rerunnable: step.status === 'completed_with_warnings' || step.status === 'failed',
+        }));
+}
+
+/** What a run states about itself, above the steps it took. */
+export interface RunOutcome {
+    /** The state the run reached, in the engine's own words. */
+    readonly status: string;
+    readonly error: string;
+    /** When the run's first step started, empty when no step started. */
+    readonly startedAt: string;
+    /** When the run's last step finished, empty while any step is unfinished. */
+    readonly finishedAt: string;
+    /** How long the run took, empty until it has started and every step is finished. */
+    readonly took: string;
+    readonly done: number;
+    readonly warned: number;
+    readonly failed: number;
+    readonly steps: number;
+}
+
+/** The states a run is still working through, which a page polls while it sees one. */
+const OPEN_RUN = new Set(['', 'pending', 'in_progress', 'compensating']);
+
+/**
+ * The run's own account of itself, read from the steps it took.
+ *
+ * The times are the steps' own: a run starts when its first step does and ends
+ * when its last one does, so a finished run states the time it took rather than
+ * the time since it started.
+ */
+export function outcomeOf(progress: WorkflowProgress): RunOutcome {
+    const instants = (
+        pick: (step: WorkflowProgress['steps'][number]) => string | null,
+    ): { at: number; wire: string }[] =>
+        progress.steps.flatMap((step) => {
+            const wire = pick(step);
+            const at = instantOf(wire);
+            return at === null ? [] : [{ at, wire: wire ?? '' }];
+        });
+    const earliest = (
+        found: { at: number; wire: string }[],
+    ): { at: number; wire: string } | null =>
+        found.length === 0
+            ? null
+            : found.reduce((left, right) => (right.at < left.at ? right : left));
+    const latest = (found: { at: number; wire: string }[]): { at: number; wire: string } | null =>
+        found.length === 0
+            ? null
+            : found.reduce((left, right) => (right.at > left.at ? right : left));
+
+    const first = earliest(instants((step) => step.started_at ?? step.created_at));
+    // A run states its finish only once it has settled: a run still working
+    // through its steps has an end to come, and the last step's end would read
+    // as a run that finished early.
+    const settled = !OPEN_RUN.has(progress.status);
+    const last = settled ? latest(instants((step) => step.completed_at)) : null;
+    return {
+        status: progress.status,
+        error: progress.error,
+        startedAt: first?.wire ?? '',
+        finishedAt: last?.wire ?? '',
+        took: spanBetween(
+            first === null ? null : new Date(first.at),
+            last === null ? null : new Date(last.at),
+        ),
+        done: progress.steps.filter((step) => step.status === 'completed').length,
+        warned: progress.steps.filter((step) => step.status === 'completed_with_warnings').length,
+        failed: progress.steps.filter((step) => step.status === 'failed').length,
+        steps: progress.steps.length,
+    };
+}
+
 /** One product type a step's book was offered and did not book, and why. */
 export interface BookLeftOut {
     readonly type: string;
@@ -70,6 +226,8 @@ export interface BookLeftOut {
 
 /** What one book a step wrote received, and what it was not given. */
 export interface BookPopulation {
+    /** The id the step stated, which is the one thing that tells two books apart. */
+    readonly id: string;
     readonly book: string;
     readonly planned: number;
     readonly written: number;
@@ -135,6 +293,7 @@ export function stepPopulations(progress: WorkflowProgress): StepPopulation[] {
             id: step.id,
             label: step.label !== '' ? step.label : step.name,
             books: stated.data.books.map((book) => ({
+                id: book.book_id,
                 book: book.book !== '' ? book.book : book.book_id,
                 planned: book.planned,
                 written: book.written,
@@ -173,10 +332,17 @@ function writeDismissed(instanceId: string): void {
  * which reads as no report rather than as a failure on every screen.
  */
 function useSetupReport() {
+    /*
+     * The read is made for the party the person acts in, and waits for one: the
+     * deployment answers `unauthorized` to a session that has chosen no party,
+     * and a shell that asks early would carry that refusal for its whole life.
+     */
+    const partyId = useActingPartyId();
     const run = useQuery({
-        queryKey: ['tenant-setup-run'],
+        queryKey: ['tenant-setup-run', partyId ?? ''],
         queryFn: () => api.tenantSetupRun(),
-        retry: false,
+        enabled: partyId !== undefined,
+        retry: 1,
         staleTime: 5 * 60_000,
     });
     const instanceId = run.data?.instanceId ?? '';
@@ -186,13 +352,18 @@ function useSetupReport() {
         enabled: instanceId !== '',
         retry: false,
         staleTime: 5 * 60_000,
+        // A run a person is watching is asked about again until it settles, which
+        // is what the report's own steps and times are read from.
+        refetchInterval: (query) => (OPEN_RUN.has(query.state.data?.status ?? '') ? 3_000 : false),
     });
     return {
         instanceId,
         unavailable: run.isError || progress.isError,
         loading: run.isPending || (instanceId !== '' && progress.isPending),
         steps: progress.data === undefined ? [] : warnedSteps(progress.data),
+        all: progress.data === undefined ? [] : allSteps(progress.data),
         populations: progress.data === undefined ? [] : stepPopulations(progress.data),
+        outcome: progress.data === undefined ? undefined : outcomeOf(progress.data),
     };
 }
 
@@ -202,9 +373,14 @@ function useSetupReport() {
  */
 export function SetupReportNotice(): ReactNode {
     const { t } = useTranslation();
+    const { pathname } = useLocation();
     const report = useSetupReport();
     const [dismissed, setDismissed] = useState(readDismissed);
-    if (report.steps.length === 0 || dismissed === report.instanceId) return null;
+    // The dashboard states the same thing without a dismissal, so the notice
+    // stands aside there and the two do not draw one warning twice.
+    if (pathname === '/' || report.steps.length === 0 || dismissed === report.instanceId) {
+        return null;
+    }
     return (
         <Notice tone="warn">
             <span className="block">
@@ -256,70 +432,276 @@ export function SetupWarningsAlert(): ReactNode {
  * What the setup produced, book by book: the counts each book received, and the
  * product types it was offered and did not book, with the reason.
  *
- * A book that booked nothing is drawn like any other, because the reason it
- * booked nothing is the answer the section exists for.
+ * A book states its counts shut, so a person can read the whole population of
+ * every book without scrolling through the reasons, and opens a book to read why
+ * the rest was not booked. A book that booked nothing is drawn like any other,
+ * because the reason it booked nothing is the answer the tab exists for.
  */
 export function Populations({ populations }: { readonly populations: readonly StepPopulation[] }) {
     const { t, text } = useTranslation();
     return (
-        <div className="card mt-6 p-6">
-            <h2 className="mb-1 text-sm font-semibold">
-                {t('journey.tenantSetup.report.populationTitle')}
-            </h2>
-            <p className="mb-4 text-sm text-ink-muted">
+        <div className="space-y-6">
+            <p className="text-sm text-ink-muted">
                 {t('journey.tenantSetup.report.populationLead')}
             </p>
             {populations.map((step) => (
-                <section key={step.id} className="mb-4 last:mb-0">
-                    <h3 className="mb-2 text-sm font-medium">{text(step.label)}</h3>
-                    <ul className="space-y-3">
-                        {step.books.map((book) => (
-                            <li key={book.book}>
-                                <p className="text-sm">
-                                    {t('journey.tenantSetup.report.populationBook', {
-                                        book: text(book.book),
-                                        written: book.written,
-                                        present: book.alreadyPresent,
-                                        planned: book.planned,
-                                    })}
-                                </p>
-                                {book.leftOut.length > 0 && (
-                                    <ul className="mt-1 space-y-1 pl-4 text-sm text-ink-muted">
-                                        {book.leftOut.map((left) => (
-                                            <li key={left.type} className="break-words">
-                                                {t('journey.tenantSetup.report.populationLeftOut', {
-                                                    type: text(left.type),
-                                                    reason: text(left.reason),
-                                                })}
-                                            </li>
-                                        ))}
-                                    </ul>
-                                )}
-                            </li>
-                        ))}
-                    </ul>
-                </section>
+                <RepeatedBooks step={step} />
             ))}
         </div>
     );
 }
 
+/** One step's books, each told apart from a book of the same name beside it. */
+function RepeatedBooks({ step }: { readonly step: StepPopulation }): ReactNode {
+    const { text } = useTranslation();
+    const named = new Map<string, number>();
+    for (const book of step.books) {
+        named.set(book.book, (named.get(book.book) ?? 0) + 1);
+    }
+    return (
+        <section>
+            <h2 className="mb-2 text-sm font-semibold">{text(step.label)}</h2>
+            <ul className="space-y-2">
+                {step.books.map((book) => (
+                    <li key={book.id}>
+                        <BookProduction book={book} repeated={(named.get(book.book) ?? 0) > 1} />
+                    </li>
+                ))}
+            </ul>
+        </section>
+    );
+}
+
 /**
- * What the tenant's setup did not finish, step by step, then the whole run.
+ * One book of the population, shut on its counts.
  *
- * Each step that ended with warnings can be run again. The run below is then
- * mounted afresh, because it stops asking once a run is settled, and a re-run
- * opens the run again.
+ * A book the run booked everything for has nothing to open, so it states its
+ * counts as a line and draws no fold: a fold that opens on nothing reads as a
+ * fault. A book that lost types opens on them, each with the reason recorded.
+ */
+function BookProduction({
+    book,
+    repeated,
+}: {
+    readonly book: BookPopulation;
+    /** Whether the step wrote another book of the same name, so the id is stated too. */
+    readonly repeated: boolean;
+}): ReactNode {
+    const { t, plural, text } = useTranslation();
+    const counts = t('journey.tenantSetup.report.populationBook', {
+        book: repeated ? `${text(book.book)} · ${book.id.slice(0, 8)}` : text(book.book),
+        written: book.written,
+        present: book.alreadyPresent,
+        planned: book.planned,
+    });
+    if (book.leftOut.length === 0) {
+        return <p className="text-sm">{counts}</p>;
+    }
+    return (
+        <details className="rounded-md border border-line">
+            <summary className="flex cursor-pointer flex-wrap items-center gap-2 px-3 py-2">
+                <span className="text-sm">{counts}</span>
+                <Tag small tone="warn">
+                    {plural(
+                        'journey.tenantSetup.report.populationLeftOutCount',
+                        book.leftOut.length,
+                    )}
+                </Tag>
+            </summary>
+            <ul className="space-y-1 border-t border-line px-3 py-2 text-sm text-ink-muted">
+                {book.leftOut.map((left) => (
+                    <li key={left.type} className="break-words">
+                        {t('journey.tenantSetup.report.populationLeftOut', {
+                            type: text(left.type),
+                            reason: text(left.reason),
+                        })}
+                    </li>
+                ))}
+            </ul>
+        </details>
+    );
+}
+
+/** How a step's state is coloured, so a failed step reads as failed at a glance. */
+const STEP_TONE: Record<string, 'up' | 'warn' | 'down' | 'accent' | 'muted'> = {
+    pending: 'muted',
+    in_progress: 'accent',
+    compensating: 'accent',
+    completed: 'up',
+    completed_with_warnings: 'warn',
+    failed: 'down',
+    compensated: 'muted',
+};
+
+/** The word each state is read as. */
+const STEP_WORD: Record<string, string> = {
+    pending: 'pending',
+    in_progress: 'inProgress',
+    compensating: 'compensating',
+    completed: 'completed',
+    completed_with_warnings: 'completedWithWarnings',
+    failed: 'failed',
+    compensated: 'compensated',
+};
+
+/**
+ * What the run states about itself, above the steps: the state it reached, when
+ * it started and finished, how long it took, and how many steps ended each way.
+ *
+ * This is the run's own account and not a second list of its steps: the numbers
+ * are read from those steps, so the two cannot disagree.
+ */
+export function RunMasthead({ outcome }: { readonly outcome: RunOutcome }): ReactNode {
+    const { t, language, text } = useTranslation();
+    const absent = '—';
+    return (
+        <div className="card p-6">
+            <div className="mb-4 flex flex-wrap items-center gap-3">
+                <Tag tone={STEP_TONE[outcome.status] ?? 'neutral'}>
+                    {t(
+                        `journey.tenantSetup.report.stepState.${
+                            STEP_WORD[outcome.status] ?? 'unknown'
+                        }`,
+                    )}
+                </Tag>
+                <span className="text-sm text-ink-muted">
+                    {t('journey.tenantSetup.report.tally', {
+                        steps: outcome.steps,
+                        done: outcome.done,
+                        warned: outcome.warned,
+                        failed: outcome.failed,
+                    })}
+                </span>
+            </div>
+            <dl className="grid gap-4 sm:grid-cols-3">
+                <Detail
+                    label={t('journey.tenantSetup.report.started')}
+                    value={
+                        outcome.startedAt === ''
+                            ? absent
+                            : formatDateTime(outcome.startedAt, language)
+                    }
+                />
+                <Detail
+                    label={t('journey.tenantSetup.report.finished')}
+                    value={
+                        outcome.finishedAt === ''
+                            ? absent
+                            : formatDateTime(outcome.finishedAt, language)
+                    }
+                />
+                <Detail
+                    label={t('journey.tenantSetup.report.took')}
+                    value={outcome.took === '' ? absent : outcome.took}
+                />
+            </dl>
+            {outcome.error !== '' && (
+                <p className="mt-3 break-words text-sm text-down">{text(outcome.error)}</p>
+            )}
+        </div>
+    );
+}
+
+/**
+ * Every step the run took, in order, with the state each reached.
+ *
+ * A step that ended clean is stated as plainly as one that warned: the tab says
+ * what the run did, and only the steps with remarks open on them. The steps that
+ * ended with warnings are the ones that can be run again, so they are the ones
+ * that carry the action.
+ */
+export function RunSteps({
+    steps,
+    onRerun,
+}: {
+    readonly steps: readonly RunStep[];
+    readonly onRerun: (step: RunStep) => void;
+}): ReactNode {
+    const { t, plural, text } = useTranslation();
+    return (
+        <ul className="card divide-y divide-line p-0">
+            {steps.map((step) => (
+                <li key={step.id} className="p-4">
+                    <div className="flex items-start justify-between gap-4">
+                        <div className="min-w-0">
+                            <h2 className="text-sm font-semibold">
+                                <span className="mr-2 tabular-nums text-ink-faint">
+                                    {step.index}.
+                                </span>
+                                {text(step.label)}
+                                {step.took !== '' && (
+                                    <span className="ml-2 text-xs tabular-nums text-ink-faint">
+                                        {step.took}
+                                    </span>
+                                )}
+                            </h2>
+                            {step.description !== '' && (
+                                <p className="mt-0.5 text-xs text-ink-faint">
+                                    {text(step.description)}
+                                </p>
+                            )}
+                        </div>
+                        <div className="flex shrink-0 items-center gap-2">
+                            <Tag tone={STEP_TONE[step.status] ?? 'neutral'}>
+                                {t(
+                                    `journey.tenantSetup.report.stepState.${STEP_WORD[step.status] ?? 'unknown'}`,
+                                )}
+                            </Tag>
+                            {step.rerunnable && (
+                                <Button size="sm" variant="secondary" onClick={() => onRerun(step)}>
+                                    {t('journey.tenantSetup.report.rerun')}
+                                </Button>
+                            )}
+                        </div>
+                    </div>
+                    {step.error !== '' && (
+                        <p className="mt-2 break-words text-sm text-down">{text(step.error)}</p>
+                    )}
+                    {step.warnings.length > 0 && (
+                        <details className="mt-2 text-sm">
+                            <summary className="cursor-pointer text-ink-muted">
+                                {plural(
+                                    'journey.tenantSetup.report.warningCount',
+                                    step.warnings.length,
+                                )}
+                            </summary>
+                            <ul className="mt-2 space-y-1">
+                                {step.warnings.map((warning, index) => (
+                                    <li key={index} className="break-words">
+                                        {text(warning)}
+                                    </li>
+                                ))}
+                            </ul>
+                        </details>
+                    )}
+                </li>
+            ))}
+        </ul>
+    );
+}
+
+/**
+ * The tenant's setup run as two tabs: the run whole, and what it produced.
+ *
+ * The run tab states every step and then the run itself, which is mounted afresh
+ * after a re-run because it stops asking once a run is settled. The produced tab
+ * states the population each step wrote, book by book, shut on the counts.
  */
 export function SetupReportPage(): ReactNode {
     const { t, text } = useTranslation();
     const report = useSetupReport();
-    const server = useJourneyServer();
     const queryClient = useQueryClient();
-    const [round, setRound] = useState(0);
     const [note, setNote] = useState<string>();
+    const { tab, bar } = useTabs({
+        label: t('journey.tenantSetup.report.title'),
+        tabs: ['run', 'produced'],
+        titleOf: (name) =>
+            name === 'run'
+                ? t('journey.tenantSetup.report.run')
+                : t('journey.tenantSetup.report.populationTitle'),
+    });
 
-    const rerun = async (step: WarnedStep): Promise<void> => {
+    const rerun = async (step: RunStep): Promise<void> => {
         setNote(undefined);
         try {
             const answer = await api.retryProvisionTenant(report.instanceId, step.name);
@@ -329,9 +711,8 @@ export function SetupReportPage(): ReactNode {
                     : answer.message,
             );
             if (answer.success) {
-                setRound((value) => value + 1);
-                // A refresh that fails is not a re-run that failed, so it is
-                // left to the run below rather than to this note.
+                // A refresh that fails is not a re-run that failed, so it is left
+                // to the report rather than to this note.
                 void queryClient.invalidateQueries({ queryKey: ['setup-report'] });
             }
         } catch (error) {
@@ -350,61 +731,27 @@ export function SetupReportPage(): ReactNode {
                     <Notice tone="info">{note}</Notice>
                 </div>
             )}
+            {bar}
             {report.unavailable ? (
                 <Notice tone="info">{t('journey.tenantSetup.report.unavailable')}</Notice>
             ) : report.loading ? (
                 <p className="text-sm text-ink-muted">{t('common.loading')}</p>
-            ) : report.steps.length === 0 ? (
-                <Notice tone="success">{t('journey.tenantSetup.report.none')}</Notice>
-            ) : (
-                <ul className="card divide-y divide-line p-0">
-                    {report.steps.map((step) => (
-                        <li key={step.id} className="p-4">
-                            <div className="flex items-start justify-between gap-4">
-                                <h2 className="text-sm font-semibold text-warn">
-                                    {text(step.label)}
-                                </h2>
-                                <Button
-                                    size="sm"
-                                    variant="secondary"
-                                    onClick={() => void rerun(step)}
-                                >
-                                    {t('journey.tenantSetup.report.rerun')}
-                                </Button>
-                            </div>
-                            {step.warnings.length > 0 && (
-                                <details className="mt-2 text-sm">
-                                    <summary className="cursor-pointer text-ink-muted">
-                                        {step.warnings.length} warning(s)
-                                    </summary>
-                                    <ul className="mt-2 space-y-1">
-                                        {step.warnings.map((warning, index) => (
-                                            <li key={index} className="break-words">
-                                                {text(warning)}
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </details>
-                            )}
-                        </li>
-                    ))}
-                </ul>
-            )}
-            {report.populations.length > 0 && <Populations populations={report.populations} />}
-            {report.instanceId !== '' && (
-                <div className="card mt-6 p-6">
-                    <h2 className="mb-4 text-sm font-semibold">
-                        {t('journey.tenantSetup.report.run')}
-                    </h2>
-                    <RunProgress
-                        key={round}
-                        server={server}
-                        instanceId={report.instanceId}
-                        onCompleted={() =>
-                            void queryClient.invalidateQueries({ queryKey: ['setup-report'] })
-                        }
-                    />
+            ) : tab === 'run' ? (
+                <div className="space-y-6">
+                    {report.outcome !== undefined && <RunMasthead outcome={report.outcome} />}
+                    {report.steps.length === 0 && (
+                        <Notice tone="success">{t('journey.tenantSetup.report.none')}</Notice>
+                    )}
+                    {report.all.length === 0 ? (
+                        <Notice tone="info">{t('journey.tenantSetup.report.noSteps')}</Notice>
+                    ) : (
+                        <RunSteps steps={report.all} onRerun={(step) => void rerun(step)} />
+                    )}
                 </div>
+            ) : report.populations.length === 0 ? (
+                <Notice tone="info">{t('journey.tenantSetup.report.producedNone')}</Notice>
+            ) : (
+                <Populations populations={report.populations} />
             )}
         </div>
     );

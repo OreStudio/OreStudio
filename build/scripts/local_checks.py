@@ -357,6 +357,16 @@ CATALOGUE: tuple[Check, ...] = (
                "projects/ores.sql/utility/generate_script_twins.py"),
         fix="Run python3 projects/ores.sql/utility/generate_script_twins.py and commit the result.",
     ),
+    Check(
+        id="fixing-publishers-table",
+        title="The fixing publishers' compiled table is what the seed states",
+        argv=("python3", "projects/ores.sql/utility/generate_fixing_publishers.py", "--check"),
+        classes=("sql", "cpp"),
+        paths=("projects/ores.sql/populate/marketdata/marketdata_fixing_publishers_catalogue_populate.sql",
+               "projects/ores.marketdata/core/src/vendor/fixing_publishers.hpp",
+               "projects/ores.sql/utility/generate_fixing_publishers.py"),
+        fix="Run python3 projects/ores.sql/utility/generate_fixing_publishers.py and commit the result.",
+    ),
     # The gate is narrow on purpose: it only applies when a file that changes
     # what the benchmark measures changed. A change to the XML sources, or to
     # the benchmark's own harness, owes a measurement; nothing else does.

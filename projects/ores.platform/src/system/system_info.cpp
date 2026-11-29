@@ -69,7 +69,7 @@ std::optional<filesystem_space> get_filesystem_space(const std::string& path) {
     space.total_bytes = total.QuadPart;
     return space;
 #else
-    struct statvfs stats{};
+    struct statvfs stats {};
     if (::statvfs(path.c_str(), &stats) != 0)
         return std::nullopt;
     /*

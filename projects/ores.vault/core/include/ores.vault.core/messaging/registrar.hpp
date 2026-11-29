@@ -34,7 +34,7 @@ namespace ores::vault::messaging {
  * @brief Registers every subject the vault answers.
  *
  * The entities' generated registrars carry their CRUD subjects. This one adds
- * the five custody operations beside them, because those are not CRUD verbs and
+ * the seven custody operations beside them, because those are not CRUD verbs and
  * no model generates them. A service that starts without its keys does not
  * reach this point: the keys are loaded here and the load refuses an absent or
  * malformed credential.

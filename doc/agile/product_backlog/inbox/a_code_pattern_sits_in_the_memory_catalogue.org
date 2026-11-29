@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: A4F00537-5665-4CCA-B9F8-6DEB38189916
+:END:
+#+title: doc/llm/memory/shape_a_doors_answer_when_the_generated_one_l…
+#+description: doc/llm/memory/shape_a_doors_answer_when_the_generated_one_leaks.org states a code pattern, and memory.org's What does NOT go here section says code patterns belong in Knowledge. It is catalogued so the catalogue is complete, but the page should move to doc/knowledge or to a recipe, and be taken out of the catalogue when it does.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

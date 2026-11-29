@@ -1,0 +1,177 @@
+:PROPERTIES:
+:ID: 24AD0D56-1F26-42DA-B062-A961F8986DB4
+:END:
+#+title: Task: Close the blame on the ingest bursts the gate met
+#+description: The two ingest burst cases fail when the machine is loaded: one assumes the loop publishes every tick, the other assumes a burst outruns the worker. Both are repaired to test the promise, not the speed.
+#+type: task
+#+level: s1
+#+filetags: :keep_main_green:sprint_30:v0:
+#+owner: marco
+#+branch: hotfix/close-the-blame-on-the-ingest-bursts
+#+pr: 5306
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:4FCC628C-551E-4F7C-B1D7-69546174A9CD][Keep main green]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Two cases of `ores.marketdata.service.tests` report a break that is not there.
+They fail because the machine that runs them is loaded, and they pass on an idle
+one: =a_failed_copy_loses_no_other_tick_and_stores_none_twice_while_the_next_batch_waits=
+waits for a count of publishes that the loop has no reason to reach, and
+=a_small_batch_does_not_pass_the_batches_that_are_in_the_stages= waits for a
+burst to outrun the worker. Both test the speed of the machine instead of the
+promise of the loop, so a green trunk means nothing while they stay as they are.
+
+* Status
+
+| Field        | Value |
+|--------------+-------|
+| State        | DONE |
+| Parent story | [[id:4FCC628C-551E-4F7C-B1D7-69546174A9CD][Keep main green]] |
+| Now          | The two cases are rewritten and pass at the load that failed them. |
+| Waiting on   | Nothing. |
+| Next         | Nothing. |
+| Last touched | 2026-11-29 |
+
+* Acceptance
+
+- =a_failed_copy_loses_no_other_tick_and_stores_none_twice_while_the_next_batch_waits=
+  passes while the host is loaded, and still fails when a tick is lost in
+  silence: a tick that is neither published, nor dropped as too old, nor aged out
+  before its publish, is a break.
+- =a_small_batch_does_not_pass_the_batches_that_are_in_the_stages= holds the
+  worker at a copy of one tick, so the large batch it needs is there whatever the
+  speed of the machine, and it still fails when a small batch passes the batches
+  in the stages.
+- The whole =[feed_ingest_loop]= tag passes at a load above 50.
+
+* Plan
+
+The two cases waited for counts, and the counts are not what the loop promises.
+
+The failed copy case waited for =published == sent=, on the ground that every
+tick is published once, stored or not. The loop drops a tick that reaches the
+worker older than =adapter_limits::max_tick_age= (five seconds for a live
+source) before it publishes it, and a loaded machine takes longer than five
+seconds to work through a burst of 20000. So the case now reads the ends the
+loop reports. The loop gains one public accessor, =counts()=, which returns the
+drops and the stores it already logged every minute: =stale_dropped=,
+=late_unpublished=, =store_unavailable=, =shutdown_dropped=, =ticks_stored= and
+=batches=. The case waits for =(published + stale_dropped + late_unpublished) ==
+sent=, which is the promise: every tick the loop took ended one of three ways,
+and none was lost in silence.
+
+The small batch case needed a copy of more than =inline_batch_ticks= rows (64) to
+reach the copy stage, and it made one by repeating a burst of 400 until the
+worker fell behind. A loaded machine starves the sender instead, so the worker
+kept up and the 20 attempts ended with no copy held. The fix removes the race
+rather than widening it: the =gated_writer= of the fixture gains
+=hold_small_copy()= and =release_small_copy()=, which hold the next copy of 64
+rows or fewer — the kind the worker writes itself — so holding one stops the
+worker. The case then sends the burst, waits for the loop's own queue to hold it
+through the new =feed_ingest_loop::queued()=, and releases the hold. The copy the
+worker takes next is the burst, and it goes through the stages where the gate
+holds it.
+
+The first cut of that wait used a subscription of the test's own, and a review
+found it unsound: the NATS client gives each asynchronous subscription its own
+delivery thread, so a tick the test's subscription has seen can still be behind
+in the loop's. The queue is the only thing that says the burst has arrived, and
+the case reads it directly.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| The small batch case before the fix | fails =REQUIRE( writer->held() >= 1 )= at =app_feed_ingest_loop_tests.cpp:1332=, no copy held after 20 bursts | =./ores.marketdata.service.tests "a_small_batch_does_not_pass_the_batches_that_are_in_the_stages"= | =cef71f6927= |
+| The load of the host for that run | 53.15, 51.63, 45.20 | =cat /proc/loadavg= | =cef71f6927= |
+| The age limit of a live source | 5000 ms | =adapter_limits::max_tick_age= | =cef71f6927= |
+| =inline_batch_ticks= | 64 rows | =feed_ingest_loop.hpp= | =cef71f6927= |
+| Both cases after the first cut of the fix, twice together | all passed, 1425 and 1504 assertions, load 55 and 56 | =./ores.marketdata.service.tests "a_small_batch_...,a_failed_copy_..."= | =48929046ea= |
+| The =[feed_ingest_loop]= tag after the first cut | all passed, 1694 assertions in 17 cases, load 69 | =./ores.marketdata.service.tests "[feed_ingest_loop]"= | =48929046ea= |
+| Both cases after the queue wait, three times together | all passed, 1468, 1748 and 1469 assertions, load 46 to 56 | =./ores.marketdata.service.tests "a_small_batch_...,a_failed_copy_..."= | =be5e2c16c7= |
+| The =[feed_ingest_loop]= tag after the queue wait | all passed, 1706 assertions in 17 cases, load 51 to 56 | =./ores.marketdata.service.tests "[feed_ingest_loop]"= | =be5e2c16c7= |
+
+* Notes
+
+The blame report of this break is
+[[id:3200EB5C-7B38-47E5-A341-61FF5751D5E5][The ingest bursts fail when the machine is loaded]].
+It names this environment, because =f08c6da161= and =d08bbd8483= are ours, and
+its =* Response= points back here.
+
+The two cases were made independent of the speed of the machine once before, on
+22 October, for four busy processes on eight cores. That margin was the whole of
+the design: nothing stated how the cases behave under a load an order of
+magnitude larger, and the trunk legs of 29 November ran under one.
+
+The gate could not pass without a second repair, on trunk and not this branch.
+=check_unity_collisions.py= found two names two files define: =violation_count_of=
+in the FX and the interest rate publication kinds, and =make_key= in two vault
+core test files. Neither pair breaks a unity build today, because the two files
+of each pair land in different translation units, and the check reports them
+because nothing records that. The interest rate helper is now
+=ir_violation_count_of=, and the vault helper =make_key_of_length=, which is what
+each does rather than a rename in bulk.
+
+The vault pair cannot be recorded instead of renamed: taking
+=security_credential_source_tests.cpp= out of the unity build leaves it without
+the =info= of the file before it, so the record the script writes does not
+compile.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5306][#5306]] | [marketdata] Close the blame on the ingest bursts, and the notice's |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+The two cases report the promise of the loop instead of the speed of the
+machine, and the loop says what it did with the ticks it took.
+
+=a_failed_copy_loses_no_other_tick_and_stores_none_twice_while_the_next_batch_waits=
+counts what it sees against what the loop reports. The new
+=feed_ingest_loop::counts()= returns the drops the loop already kept:
+=stale_dropped= for a tick that was too old to publish, and =late_unpublished=
+for a tick that aged out before its publish whether or not the store took it. The
+case waits for its own publishes plus those two counts to reach the number it
+sent, so a tick that none of them explains still fails the case, which is the
+break the case exists to find.
+
+=a_small_batch_does_not_pass_the_batches_that_are_in_the_stages= stops racing the
+worker. It holds the worker at a copy of one tick, waits for the burst behind it
+to arrive, and releases it, so the large batch the copy stage needs is there
+whatever the machine is doing. The four waits that remain are the loop's own
+behaviour, and the case still fails if a small batch passes the batches in the
+stages.

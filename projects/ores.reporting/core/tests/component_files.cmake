@@ -75,6 +75,7 @@ set(files
     "results_run_output_reader_tests.cpp"
     "run_document_handler_tests.cpp"
     "run_document_service_tests.cpp"
+    "service_book_readiness_read_tests.cpp"
     "service_count_report_definitions_by_health_tests.cpp"
     "service_cut_assembly_tests.cpp"
     "service_cut_authorisation_apply_tests.cpp"

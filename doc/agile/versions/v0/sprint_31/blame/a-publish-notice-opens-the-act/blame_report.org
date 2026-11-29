@@ -1,0 +1,72 @@
+:PROPERTIES:
+:ID: D1573EFD-D34C-47CA-9B7A-52206C5DF4B1
+:END:
+#+title: Blame: a publish notice opens the act and the suite still asserts the record
+#+description: Blame: ores.marketdata.service.tests asserts the notice's old link, on main.
+#+type: blame_report
+#+level: s1
+#+filetags: :blame:agile:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+todo: STARTED BLOCKED | DONE ABANDONED
+
+This page is a [[id:8B29A8D8-E004-4E87-B81D-ABEAF68F2B98][blame report]]: a break on trunk, attributed to the environment that
+caused it. The environment that found it fills the table and the evidence; the
+environment named in =Environment= fills =* Response= and closes the page.
+
+* Status
+
+| Field        | Value |
+|--------------+-------|
+| State        | DONE |
+| Owner        | `solid_dirac` |
+| Found by     | `eager_maxwell` |
+| Commit       | `d3152dbfef`, PR #5282 |
+| First red    | Continuous Linux 2873, 01:45 on 29 November |
+| Last touched | 2026-11-29 |
+
+* Owner
+
+The commit, the pull request, the story and the task the break belongs to are on
+the table above and in the sections below.
+
+* What happened
+
+`curve_notices.cpp` builds a publish notice's link with `act_link_of(published.publication_id, series)`, which answers `market-data/publications/<id>` when the publication has an id, and the record's own address only for a row with no act. `git show --stat d3152dbfef` touches `curve_notices.cpp` and no test, so the suite still asserts the record's address. Every leg fails it: `ores.marketdata.service.tests` is one of the two failures on the nightly and on the continuous build of 29 November.
+
+* Evidence
+
+```
+projects/ores.marketdata/service/tests/app_curve_notices_tests.cpp:244: failed:
+  found->link_route.starts_with("market-data/published-curves/") for: false
+  test cases:  361 |  360 passed | 1 failed
+The following tests FAILED:
+  110 - ores.marketdata.service.tests (Failed)   ores.marketdata.service
+```
+
+* Proposed fixes
+
+- If the act's address is right: move the assertion to `market-data/publications/`, and add the case that says what a publication with no act carries — the record's address, by `act_link_of`'s own rule.
+- If the record's address is right: have `act_link_of` answer `record_link` always, and drop the act's address from the notice.
+
+* Response
+
+The act's address is right, and the assertion was wrong: the notice opens the act
+because that is where the other sets of the same firing are. It is fixed on main
+as =023553b25d=, by another environment before this page reached me: the assertion
+names the act's route exactly, from the publication id the apply wrote, instead of
+a prefix, and the case states why a set with no act keeps the record's address.
+
+Verified here: =ores.marketdata.service.tests= passes, 375 cases, including
+=a_publish_sends_one_notice_that_names_the_subject_and_the_act= and
+=one_firing_publishes_every_set_it_moves_under_one_act=, on a database recreated
+at 15:00 on 29 November.
+
+*What is open.* The path a set with no act takes is stated by the case and
+exercised by nothing: no publisher on main writes a publish without an act, so
+the fallback is only read.
+
+* See also
+
+- [[id:1A9E9944-B302-477A-A6E6-501223A6747C][Blame a break on main]] — the runbook that filed this.
+- [[id:4A37D224-EB5F-41FD-8483-826B4D01A297][compass-code-investigate-trunk-break]] — the report shape.

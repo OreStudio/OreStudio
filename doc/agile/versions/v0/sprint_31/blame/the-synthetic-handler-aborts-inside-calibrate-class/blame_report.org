@@ -1,0 +1,81 @@
+:PROPERTIES:
+:ID: ED636FBD-87A8-484B-9819-01DFC9E3FEBA
+:END:
+#+title: Blame: the synthetic handler aborts inside calibrate_class
+#+description: Blame: ores.synthetic.service.tests aborts under glibc's allocator on the gcc and debug legs.
+#+type: blame_report
+#+level: s1
+#+filetags: :blame:agile:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+todo: STARTED BLOCKED | DONE ABANDONED
+
+This page is a [[id:8B29A8D8-E004-4E87-B81D-ABEAF68F2B98][blame report]]: a break on trunk, attributed to the environment that
+caused it. The environment that found it fills the table and the evidence; the
+environment named in =Environment= fills =* Response= and closes the page.
+
+* Status
+
+| Field        | Value |
+|--------------+-------|
+| State        | STARTED |
+| Owner        | `eager_maxwell` |
+| Found by     | `eager_maxwell` |
+| Commit       | `4fc6999cac` and its siblings, the feed work of 23 November |
+| First red    | Nightly Build 860, 05:34 on 29 November |
+| Last touched | 2026-11-29 |
+
+* Owner
+
+The commit, the pull request, the story and the task the break belongs to are on
+the table above and in the sections below.
+
+* What happened
+
+The handler aborts under glibc's allocator: the frames between `abort` and `calibrate_class` are glibc's own `malloc_printerr` path, not the C++ unwinder, so the object whose ownership is doubled is freed inside `calibrate_class` or one of its callees. The suite also failed without a signal on the clang-debug leg; the memcheck leg separately reports `Defects: 12` (uninitialised reads) for `ores.synthetic.api.tests`.
+
+* Evidence
+
+```
+26: TEST FATAL SIGNAL: SIGABRT
+26: libc.so.6(abort+0x27)
+26: ores.synthetic.service.tests(_ZN4ores9synthetic7service19feed_config_handler15calibrate_class…+0x31b6)
+26: feed_config_handler_tests.cpp:948
+ 25/116 Test  #26: ores.synthetic.service.tests .....Subprocess aborted***Exception:   4.54 sec
+```
+
+* Proposed fixes
+
+- Reproduce on `linux-gcc-release` with CI's ordering — the whole suite, since a four-way parallel run does not reproduce it locally — and read the trace with `c++filt`.
+- Fix the ownership the failing free names; the candidate is a moved-from buffer in `calibrate_class`'s build path.
+
+* Response
+
+Investigating, `eager_maxwell`. The case is
+`feed_config_calibrate_writes_only_with_the_write_permissions`
+(`feed_config_handler_tests.cpp:932`), tagged `[integration]`: it mints a
+read-only token and sends two calibrate requests over NATS, one applying and one
+reading.
+
+What the trace says so far. The abort is on the NATS dispatch thread, inside
+`feed_config_handler::calibrate` → `calibrate_class`, and the frames beneath
+`abort` are glibc's allocator path — so the object freed there is corrupt or
+already freed when the handler returns. The same case failed without a signal on
+the clang-debug leg, which reads as the same fault reached from a different heap
+layout rather than a second bug.
+
+Reproduction attempt on record. The earlier pass found the gcc-release build and
+a four-way parallel run both green locally, so the fault depends on something CI
+does that a single suite does not — the whole suite in one process order, or the
+fixture's NATS state after the cases that ran before it.
+
+Next step: run the suite under `linux-gcc-release` in CI's order with
+`--order decl` pinned, then under valgrind, and read the failing free with
+`c++filt`. The suspect is a moved-from buffer in `calibrate_class`'s build path
+that the permission-refused path frees twice. This page stays `STARTED` until the
+fix lands.
+
+* See also
+
+- [[id:1A9E9944-B302-477A-A6E6-501223A6747C][Blame a break on main]] — the runbook that filed this.
+- [[id:4A37D224-EB5F-41FD-8483-826B4D01A297][compass-code-investigate-trunk-break]] — the report shape.

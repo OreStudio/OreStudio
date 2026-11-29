@@ -27,7 +27,7 @@ namespace ores::vault::service {
 }
 
 note bottom of application
-  The NATS entrypoint: the five operations, the
+  The NATS entrypoint: the seven operations, the
   key it reads from a system credential, and the
   start order. It lands with the service task.
 end note

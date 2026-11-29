@@ -7,13 +7,13 @@
 #+level: s1
 #+filetags: :every_market_data_item_has_one_owner:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/retire-the-instruments-the-retired-fixing-publisher-still-seeds
+#+pr: 5313
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
 #+updated: 2026-11-28
-#+environment:
+#+environment: clever_dijkstra
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:6CABD506-B7F5-4717-9D89-627E90A84D57][Every market data item has one owner]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,11 +26,11 @@ The instruments of the retired fixing publisher are gone from the seed, from the
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:6CABD506-B7F5-4717-9D89-627E90A84D57][Every market data item has one owner]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-11-28                               |
 
 * Acceptance
@@ -40,9 +40,30 @@ The instruments of the retired fixing publisher are gone from the seed, from the
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The capture names three survivors, and the third is why the first two cannot
+simply be deleted: the fixing publishers' instruments seed reads the retired
+publisher's mappings to find each fixing item, and spells the administrator's id
+by regular expression on the item address. So the item list has to move to the
+file that consumes it before the retired rows can go.
+
+1. *Move the list to the file that consumes it.*
+   =marketdata_fixing_publishers_instruments_populate.sql= grows the block that
+   the vendor catalogue tool writes: one row for each fixing the simulator
+   states, carrying the administrator, the id and the item. The tool writes the
+   id by asking that administrator's notation, and reads every id back, so the
+   spelling has one owner and a disagreement stops the generation. The block is
+   written where the rows are used, so nothing reads the retired publisher.
+2. *Name the administrator in the tool, not in the seed.* The map from an index
+   name to the administrator that publishes it moves out of the SQL and into the
+   generator, beside the notations it drives. The two indices a curve states from
+   its own overnight curve, IBR 3M and WIBOR 6M, are left to their own seed, and
+   the tool says which fixings it left out when it runs.
+3. *Delete what the retired publisher left.* The seed file, the notation, its
+   registration, its test, its two component-file entries and the simulator's
+   stale include go with it.
+4. *Refuse the row class, not just the rows.* A new suite refuses a vendor
+   instrument whose provider the catalogue does not hold, which is exactly what
+   the retired seed wrote and what no check saw.
 
 * Measurements
 
@@ -56,9 +77,43 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Vendor instruments naming =simulated-fixings= | 0 | =select count(*) from ores_marketdata_market_data_vendor_instruments_tbl where provider_code='simulated-fixings' and valid_to=ores_utility_infinity_timestamp_fn()= | =0f3b2e12e3= |
+| Fixing publishers' instruments | 71, under 18 administrators | =select provider_code, count(*) from ores_marketdata_market_data_vendor_instruments_tbl where provider_code in (...) and valid_to=...= | =0f3b2e12e3= |
+| Fixings the generated block holds | 69 | =grep -c "^    ('" projects/ores.sql/populate/marketdata/marketdata_fixing_publishers_instruments_populate.sql= | =0f3b2e12e3= |
+| Vendor instruments whose publisher the catalogue does not hold | 0 | =select count(*) ... where not exists (select 1 from ores_marketdata_providers_tbl p where p.code=v.provider_code ...)= | =0f3b2e12e3= |
+| Ids the fixing adapters were offered, and the ingest accepted | =wmr= 36, =iba= 11, =emmi= 4, =hkab= 5, =banrep= 2, each 0 rejected | =compass check --only ticks-smoke=, the adapter lines | =0f3b2e12e3= |
+| The catalogue round-trip test | passes: every installed id reads and writes back through its provider's notation | =compass test run --preset linux-clang-release-ninja -- -R ores.marketdata.core.tests= | =0f3b2e12e3= |
+| Gates run | =lint=, =format=, =cmake-sources=, =build=, =db=, =pgtap=, =ticks-smoke=, all pass; the three C++ suites pass | =compass check --only <id>= | =0f3b2e12e3= |
 
 * Notes
+
+** The tool now writes what the seed consumes
+
+The block that names every fixing moved to the file that writes the rows, so no
+script reads the retired publisher to find an item. The tool names each fixing's
+administrator, asks that administrator's notation to write the id, and reads the
+id back; an id that does not read back stops the generation. The map from an
+index name to its administrator moved out of the SQL and into the tool, beside
+the notations it drives.
+
+Two fixings are not in the block, and the tool says so when it runs. IBR 3M and
+WIBOR 6M are derived indices: a curve states them from its own overnight curve,
+so =synthetic_ir_curve_derived_fixing_instruments_populate.sql= owns them under
+the same administrator. The rest of the unstated ones belong to administrators
+that publish through a public adapter, such as SOFR at the New York Fed.
+
+** Two test fixtures named a provider that no longer exists
+
+The previous task filed the FX volatility quotes under =orestudio= and retired
+=derived=, and two tests still named it: =service_ore_export_tests= wrote a
+surface series under it. It is fixed here, because the suite this task must run
+is the one it fails.
+
+The codec's seed scan reads every =oresmd= literal in the SQL seeds as an id, and
+main's interest rate volatility seed holds a =like= pattern that ends in =%=. A
+pattern is a prefix and not an id, so the scan now skips it. That break is main's,
+from the commit that staged the interest rate surface blueprint, and it is fixed
+here for the same reason.
 
 * Test Scenarios
 
@@ -75,7 +130,8 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5313][#5313]] | [agile] Close the task on the retired publisher's instruments |
+| [[https://github.com/OreStudio/OreStudio/pull/5308][#5308]] | [marketdata] Retire the instruments the retired fixing publisher seeds |
 
 * Review
 
@@ -84,6 +140,27 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The seed, the tool and the notation no longer name the retired publisher. The
+fixing list is generated into the seed that consumes it, every id in it is
+written by the administrator's notation, and the tool reads each one back; the
+catalogue and the runtime cannot drift apart on a fixing id.
+
+Both leftovers the capture named are gone: no id is built by regular expression
+on an item address, and no notation exists for a provider that does not.
+
+The row class is refused by a suite. =
+marketdata_instruments_name_a_publisher_test.sql= fails on a vendor instrument
+whose publisher the catalogue does not hold, which is the class the retired seed
+wrote and no check saw.
+
+On a recreated database: 71 fixing instruments under 18 administrators, none
+naming the retired publisher, and the ingest accepted every fixing id the
+adapters offered (wmr 36, iba 11, emmi 4, hkab 5, banrep 2, none rejected).
+
+The merge landed on fifty-one commits of main the branch had not seen. The merged
+tree was rebuilt and its database recreated, and =build=, =db= and =pgtap= pass on
+it at =a9888b9bc9=.
 
 * Promoted from capture
 

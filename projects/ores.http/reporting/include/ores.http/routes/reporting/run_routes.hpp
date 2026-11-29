@@ -23,8 +23,11 @@
 #include "ores.http.api/net/router.hpp"
 #include "ores.http.api/openapi/endpoint_registry.hpp"
 #include "ores.nats/service/nats_client.hpp"
+#include "ores.refdata.api/domain/book.hpp"
+#include "ores.reporting.api/messaging/report_trade_market_readiness_protocol.hpp"
 #include <boost/uuid/uuid.hpp>
 #include <chrono>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -56,6 +59,25 @@ public:
      * list newest first draws a run the service has not stamped yet.
      */
     static std::string runs_json(std::vector<run_view> runs);
+
+    /**
+     * @brief The books a readiness read found, keyed by the id its rows carry.
+     *
+     * A read that is refused or fails gives no books, and the names go with them.
+     */
+    static std::map<std::string, std::string>
+    names_of(const std::vector<ores::refdata::domain::book>& books);
+
+    /**
+     * @brief What one run left out, book by book: the answer a run's page reads.
+     *
+     * The three counts are the run's own rows copied. The book's name is read
+     * beside them, so a name that cannot be read leaves the book's id standing
+     * rather than leaving out the book.
+     */
+    static std::string
+    books_json(const std::vector<ores::reporting::messaging::report_book_trade_readiness>& books,
+               const std::map<std::string, std::string>& names);
 
     /**
      * @brief Register this unit's routes on the router and the registry.

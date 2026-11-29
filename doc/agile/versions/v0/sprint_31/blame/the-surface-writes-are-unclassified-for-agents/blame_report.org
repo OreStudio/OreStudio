@@ -1,0 +1,73 @@
+:PROPERTIES:
+:ID: 3B03C598-136B-4E3A-9F99-28F4CC29C336
+:END:
+#+title: Blame: the surface's two writes are unclassified for agents
+#+description: Blame: marketdata::ir_vol_surface:calibrate and :publish are seeded writes that no withhold rule and no review covers.
+#+type: blame_report
+#+level: s1
+#+filetags: :blame:agile:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+todo: STARTED BLOCKED | DONE ABANDONED
+
+This page is a [[id:8B29A8D8-E004-4E87-B81D-ABEAF68F2B98][blame report]]: a break on trunk, attributed to the environment that
+caused it. The environment that found it fills the table and the evidence; the
+environment named in =Environment= fills =* Response= and closes the page.
+
+* Status
+
+| Field        | Value |
+|--------------+-------|
+| State        | DONE |
+| Owner        | `bright_faraday` |
+| Found by     | `brave_hopper` |
+| Commit       | 93a650ef70, 6697d289bc (PR #5291, merge 40969a48fe); story 6DA34BE7, task 54228979 |
+| First red    | `ores.iam.core.tests` in the gate of 2026-11-29 13:17 |
+| Last touched | 2026-11-29 |
+
+* Owner
+
+The commit, the pull request, the story and the task the break belongs to are on
+the table above and in the sections below.
+
+* What happened
+
+=projects/ores.sql/populate/iam/iam_permissions_populate.sql= gained
+=marketdata::ir_vol_surface:calibrate= and =marketdata::ir_vol_surface:publish=
+with the surface work, and neither is covered by a withhold rule nor listed in
+=agent_reviewed_writes= of the IAM suite, which is the list that says a write an
+agent may hold was reviewed. The suite that holds every seeded write to that
+list fails, and it fails on any tree that rebases onto the surface work.
+
+* Evidence
+
+```
+ores.iam.core.tests: agent_key_and_permissions_tests.cpp:216: failed:
+unclassified == std::vector<std::string>{} for:
+{ "marketdata::ir_vol_surface:calibrate", "marketdata::ir_vol_surface:publish" }
+1 failed of 1410 assertions
+```
+
+* Proposed fixes
+
+- Add the two codes to =agent_reviewed_writes= in
+  =projects/ores.iam/core/tests/agent_key_and_permissions_tests.cpp= beside the
+  =fx_vol_surface= pair, which is the same shape of write and is already reviewed.
+- Or cover them with a withhold rule, if an agent should not hold them at all.
+
+* Response
+
+Reviewed, and the write is one an agent may make: both codes sit beside
+=fx_vol_surface:calibrate= and =fx_vol_surface:publish= in
+=agent_reviewed_writes=, which is the first of the two proposed fixes. The
+surface is calibrated from the store's own quotes and published through the one
+lifecycle, and an agent holds the same rights over it as over the FX surface; no
+withhold rule applies.
+
+=ores.iam.core.tests= passes the two cases that read the list, 20 assertions.
+
+This is [[id:DA6F310E-7157-445C-BA16-B2B2E2F7F87F][Close the three surface blames the gate filed]].
+* See also
+
+- [[id:1A9E9944-B302-477A-A6E6-501223A6747C][Blame a break on main]] — the runbook that filed this.
+- [[id:4A37D224-EB5F-41FD-8483-826B4D01A297][compass-code-investigate-trunk-break]] — the report shape.

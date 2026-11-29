@@ -25,12 +25,12 @@ of a rule that is filtered away in silence.
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | BACKLOG                              |
+| State         | STARTED                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | Not yet started.                       |
+| Now           | Four of five tasks are done: the one-producer check, the publisher that owns the platform's own quotes, the retired publisher's instruments, and the publisher list. |
 | Waiting on    | Nothing.                               |
-| Next          | Take the FX volatility quotes first: that task decides whether an internal kind is needed at all, and the other four lean on the answer. |
-| Last touched  | 2026-11-28                               |
+| Next          | Take the last task: prove a live source replaces a computed fixing. |
+| Last touched  | 2026-11-29                               |
 
 * Acceptance
 
@@ -49,18 +49,34 @@ of a rule that is filtered away in silence.
 
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
-| [[id:793FC63F-F948-4C3C-A2A9-09EB2E128092][Give the derived FX volatility quotes an owner]] | BACKLOG | | | Thirty-five series and 2,275 instruments still sit under a provider called derived, because no party in the store owns the item: the architecture says such a value is internal and never becomes a series, and the store cannot say that yet. |
-| [[id:BAC69309-F1B7-4DBD-80FB-4817E1DAB27D][Refuse a fixing item that two sources produce]] | BACKLOG | | | The one-producer rule of the architecture is enforced by a silent filter and by the absence of rows, so a second producer of an item would be offered twice and nothing would fail. |
-| [[id:1B2B05B0-2DEA-4389-9523-663E95719037][Retire the instruments the retired fixing publisher still seeds]] | BACKLOG | | | The instruments of simulated-fixings are still written by the seed and the vendor catalogue tool, and the notation that writes them is still registered, after the publisher row was deleted. The seed carries 82 ids with an id and one without. |
-| [[id:420CBCF4-99EF-4844-B8E4-A1AC91A9EC68][Hold one publisher list and one notation prelude]] | BACKLOG | | | Three notations copy the same read-write-compare block and the same scheme and field prelude, and the publisher codes are typed twice in C++ and six times in the SQL seed. |
+| [[id:793FC63F-F948-4C3C-A2A9-09EB2E128092][Give the derived FX volatility quotes an owner]] | DONE | 2026-11-29 | 2026-11-29 | Thirty-five series and 2,275 instruments sat under a provider called derived, which states how the value was made and not who owns it. The seed subscribes parties to it, so the value is external and its publisher is the platform. |
+| [[id:BAC69309-F1B7-4DBD-80FB-4817E1DAB27D][Refuse a fixing item that two sources produce]] | DONE | 2026-11-29 | 2026-11-29 | The one-producer rule of the architecture is enforced by a silent filter and by the absence of rows, so a second producer of an item would be offered twice and nothing would fail. |
+| [[id:1B2B05B0-2DEA-4389-9523-663E95719037][Retire the instruments the retired fixing publisher still seeds]] | DONE | 2026-11-29 | 2026-11-29 | The instruments of simulated-fixings are still written by the seed and the vendor catalogue tool, and the notation that writes them is still registered, after the publisher row was deleted. The seed carries 82 ids with an id and one without. |
+| [[id:420CBCF4-99EF-4844-B8E4-A1AC91A9EC68][Hold one publisher list and one notation prelude]] | DONE | 2026-11-29 | 2026-11-29 | Three notations copy the same read-write-compare block and the same scheme and field prelude, and the publisher codes are typed twice in C++ and six times in the SQL seed. |
 | [[id:7D47D9DD-A33B-4E13-89E5-FB10BE0774AD][Prove a live source replaces a computed fixing]] | BACKLOG | | | A computed fixing is stated by the administrator's simulated source; a live source of the same item should win by the route resolution the store already applies, and nothing proves it for a computed item. |
+| [[id:2E927A92-6712-42AD-BB0E-F329A4A7F299][See the SQL suites on trunk, and guard the volatility family]] | BACKLOG | | | The interest rate volatility source writes an ir series of subclass volatility, no shape states that family, and marketdata_series_identity_shape_test.sql names it unguarded once the services have run. No trunk leg runs the SQL suites, so main can be red there and nothing reports it. |
 
 * Decisions
 
+- *A value a party subscribes to is external, and its provider names who owns
+  it.* The FX volatility quotes were filed under a provider called =derived=,
+  which states how the value was made. They move to =orestudio=, the publisher of
+  the platform's own arithmetic, and the derivation kind keeps stating how. The
+  interest rate volatility quotes follow under the same publisher.
+- *No internal kind is needed for them.* The capture that raised this story
+  called the quotes internal. The seed disproves it: the acme and smokehouse
+  profiles subscribe four parties to the derived source, and provisioning gives
+  each party its own copy of the surface blueprints, which reads the party's
+  series of the same item from the same provider. The system kind keeps its
+  meaning for the =latent= surfaces, which no party ever sees.
+
 * Out of scope
 
-- The internal-value kind's effect on the surfaces that file such values: the FX
-  volatility quotes are the first caller, and bright_faraday's surfaces story
-  names the party that owns them.
+- The internal-value kind itself, and its effect on a surface that files such
+  values: the quotes turned out to be external, so the kind's first caller is the
+  =latent= surface, which
+  [[id:142FDA27-36E6-4C0D-95F2-6FAE223FC5E3][Split the publisher of a market data value from its producer]]
+  owns. bright_faraday's surfaces story names the party that owns a published
+  surface.
 - The correlation and cross-pair derivations, whose series name their own
   owners.

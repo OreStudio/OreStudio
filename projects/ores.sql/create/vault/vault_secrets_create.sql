@@ -33,6 +33,12 @@
  * value by name, and the answer leaves sealed to that consumer's own key, so the
  * value exists in the clear only inside the process that must use it.
  *
+ * A secret also carries labels: key and value pairs of text that say what it is,
+ * such as provider: bloomberg or environment: production. A label is not a
+ * secret and is sealed with nothing, because it is what a person groups and filters
+ * on. The name says where a secret lives and the labels say what it is, so a family
+ * of keys shares a path and a set of labels, and neither is derived from the other.
+ *
  * The sealed value itself is on the generated wire surfaces, because the sealed box
  * hands over one opaque string and the codec carries it as one. That is the
  * baseline and not the contract: describe answers the metadata alone, and only
@@ -55,6 +61,7 @@ create table if not exists "ores_vault_secrets_tbl" (
     "sealed_value" text not null,
     "key_version" integer not null,
     "description" text null,
+    "labels" jsonb not null default '{}'::jsonb,
     "modified_by" text not null,
     "performed_by" text not null,
     "acting_agent" text not null default '',
@@ -68,7 +75,8 @@ create table if not exists "ores_vault_secrets_tbl" (
         id WITH =,
         tstzrange(valid_from, valid_to) WITH &&
     ),
-    check ("valid_from" < "valid_to")
+    check ("valid_from" < "valid_to"),
+    check (jsonb_typeof("labels") = 'object')
 );
 
 -- Unique name for active records

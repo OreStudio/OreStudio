@@ -1,0 +1,135 @@
+:PROPERTIES:
+:ID: 3A05C2C7-E2CE-44FB-9598-41C5B4E57E78
+:END:
+#+title: Test Scenario: See what a run left out, book by book
+#+description: A provisioned tenant whose report run left at least one trade out: open the run and its new tab, and check that every book of the scope is named with its three counts, that each trade the run left out opens its trade, and that each market address that stopped it states the cause.
+#+type: test_scenario
+#+level: s1
+#+filetags: :value-only-the-trades-the-market-answers:sprint_31:v0:
+#+target_dialog:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+environment: jolly_knuth
+#+todo: PENDING | PASSED FAILED
+#+startup: inlineimages
+
+This page documents a test scenario verifying [[id:46FCF6C1-574E-4D85-B860-8B8E447326C6][Show each book what the run left out]] in [[id:8C516DC6-F0BC-43F6-8DF4-4CE64DFCB9BF][Value only the trades the market can answer]]. It is filled in with the target screen and checklist of steps before testing starts; record the outcome by hand in =* Results=.
+
+* Before you start
+
+- The database must be provisioned with the Acme tenant and its report runs, so
+  that at least one run priced with a trade left out. Provision with
+  =compass shell -f projects/ores.shell/scripts/library/provisioning/how_do_i_provision_the_system_with_acme_corporation_holding_group.ores=
+  and confirm from the setup report that the trade generation and report steps
+  completed with no failed step.
+- A run that left nothing out still exercises most of this scenario; the steps
+  say what to expect in that case. A run that left trades out is the one the
+  scenario is written for, and the tab is worth seeing only where the market did
+  not answer some address.
+- The tenant's =tenant_admin= account must exist; its password is printed by the
+  provisioning run.
+
+* Scenario Info
+
+| Field         | Value                                   |
+|---------------+------------------------------------------|
+| Verifies task | [[id:46FCF6C1-574E-4D85-B860-8B8E447326C6][Show each book what the run left out]] |
+| Parent story  | [[id:8C516DC6-F0BC-43F6-8DF4-4CE64DFCB9BF][Value only the trades the market can answer]]   |
+| Target screen | Reporting > a report > a run > the =Left out= tab |
+| Clients       |                                          |
+| State         | PENDING                               |
+
+* Steps
+
+** Log in as the tenant administrator
+
+- Open the deployment's sign-in page.
+- Sign in as =tenant_admin@acme_corporation= with the password the provisioning
+  run printed.
+- Confirm the Home page draws with the Reporting area among its cards.
+
+*** Result
+
+** Open a report whose last run priced
+
+- Follow =Reporting= from the menu.
+- Open the report the provisioning run priced, the one whose last run shows a
+  health word rather than =never run=.
+- Confirm the report page lists that run with its state.
+
+*** Result
+
+** Open the run's Left out tab
+
+- Open the run from the report's list of runs.
+- Confirm the tabs read =Details=, =Results=, =Left out=, =Log=, =Downloads=,
+  in that order, and that =Left out= comes after =Results=.
+- Choose =Left out=.
+- Confirm the tab states a sentence saying what the tab answers, and then one
+  card for every book the report's scope held. A run whose scope held no trade
+  instead says that the run valued nothing, and draws no book.
+
+*** Result
+
+** Check a book's three counts
+
+- Read the header of any book card.
+- Confirm the card names the book, and that the header carries a tag reading
+  =nothing left out= or a count of the trades left out.
+- Confirm the card states three figures beside it: the trades in the scope, the
+  trades valued, and the trades left out.
+- Confirm the third figure is the first less the second.
+
+*** Result
+
+** Open a trade the run left out
+
+- In a book card whose tag states at least one trade left out, find the list of
+  trades the run left out.
+- Choose one of the trades.
+- Confirm the trade's own page opens, and that the trade is the one the tab
+  named.
+
+*** Result
+
+** Read the address that stopped a trade
+
+- Return to the run's =Left out= tab.
+- Under one of the trades the run left out, read the lines that state the market
+  addresses.
+- Confirm each line states a market data address and, after it, the cause the
+  run recorded: that no series carries the address, that no point is stored at
+  the run's as-of, or that a series could not be read.
+- Confirm a trade that named more than one unanswerable address states all of
+  them and not only the first.
+
+*** Result
+
+** Check a book that lost nothing
+
+- Find a book card whose tag reads =nothing left out=.
+- Confirm the card states that the market answered every trade the book holds,
+  and that it lists no trade under it.
+
+*** Result
+
+** Confirm the tab survives a reload
+
+- Reload the page with the =Left out= tab open.
+- Confirm the tab is the one that opens, and that the figures it states are the
+  ones it stated before the reload.
+
+*** Result
+
+* Results
+
+| Field         | Value |
+|---------------+-------|
+| Status        |       |
+| Completed at  |       |
+| Branch        |       |
+| Commit        |       |
+| Worktree      |       |
+
+* Notes
+

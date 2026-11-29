@@ -373,9 +373,15 @@ struct fixing_series_summary {
      */
     std::string source;
     /**
-     * @brief The provider the series belongs to.
+     * @brief The provider the series belongs to, by the code a store and a URL use.
      */
     std::string provider_code;
+    /**
+     * @brief The administrator's own name, which is what a screen shows: "WM/Reuters
+     * FX Benchmarks" rather than =wmr=. Empty for a provider the catalogue does not
+     * hold.
+     */
+    std::string provider_name;
     /**
      * @brief The value of the latest day, as decimal text. Empty for a series that
      * holds no value.
@@ -618,6 +624,7 @@ struct list_fixing_series_summaries_response {
         ::ores::utility::codec::field{"index_label", &fixing_series_summary::index_label},
         ::ores::utility::codec::field{"source", &fixing_series_summary::source},
         ::ores::utility::codec::field{"provider_code", &fixing_series_summary::provider_code},
+        ::ores::utility::codec::field{"provider_name", &fixing_series_summary::provider_name},
         ::ores::utility::codec::field{"latest_value", &fixing_series_summary::latest_value},
         ::ores::utility::codec::field{"latest_date", &fixing_series_summary::latest_date},
         ::ores::utility::codec::field{"days", &fixing_series_summary::days},

@@ -131,6 +131,10 @@ TEST_CASE("ores::trading::messaging::list_book_trade_ids_request", "[codec][roun
     ores::testing::check_wire_roundtrip<ores::trading::messaging::list_book_trade_ids_request>();
 }
 
+TEST_CASE("ores::trading::messaging::book_trade_ids", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::trading::messaging::book_trade_ids>();
+}
+
 TEST_CASE("ores::trading::messaging::list_book_trade_ids_response",
           "[codec][roundtrip][protocol]") {
     ores::testing::check_wire_roundtrip<ores::trading::messaging::list_book_trade_ids_response>();

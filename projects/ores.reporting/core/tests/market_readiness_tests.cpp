@@ -18,6 +18,7 @@
  *
  */
 #include "ores.reporting.core/service/market_readiness.hpp"
+#include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 #include <stdexcept>
 #include <string>
@@ -45,11 +46,43 @@ trade_requirement needs(const std::string& trade_id, std::vector<std::string> ur
     return trade_requirement{.trade_id = trade_id, .oresmd_uris = std::move(uris)};
 }
 
+booked_trade in_book(const std::string& trade_id, const std::string& book_id = "book-a") {
+    return booked_trade{.book_id = book_id, .trade_id = trade_id};
+}
+
+}
+
+TEST_CASE("a_trade_the_run_excluded_is_never_one_it_submits", "[market_readiness]") {
+    const auto readiness = decide_market_readiness(
+        {in_book("trade-1"), in_book("trade-2")},
+        {needs("trade-1", {"EUR-ESTR-6M"}), needs("trade-2", {"USD-SOFR-3M"})},
+        {answered("EUR-ESTR-6M"), missing("USD-SOFR-3M")});
+
+    // Only the survivors are exported, so the engine never sees a trade the
+    // market did not answer, and its log can never name one as an error. The
+    // two readings of the run cannot disagree: what it lost is what it did not
+    // submit.
+    CHECK(readiness.survivors == std::vector<std::string>{"trade-1"});
+    for (const auto& trade_id : readiness.survivors) {
+        const auto submitted =
+            std::ranges::find(readiness.trades, trade_id, &trade_readiness::trade_id);
+        REQUIRE(submitted != readiness.trades.end());
+        CHECK(submitted->complete);
+    }
+
+    // The excluded trade is the one the readiness row states as incomplete, and
+    // the address that stopped it is the gap that says why.
+    const auto excluded =
+        std::ranges::find(readiness.trades, "trade-2", &trade_readiness::trade_id);
+    REQUIRE(excluded != readiness.trades.end());
+    CHECK_FALSE(excluded->complete);
+    CHECK(excluded->gap_count == 1);
+    CHECK(std::ranges::find(readiness.survivors, "trade-2") == readiness.survivors.end());
 }
 
 TEST_CASE("a_trade_the_market_answers_in_full_is_complete", "[market_readiness]") {
     const auto readiness = decide_market_readiness(
-        {"trade-1"}, {needs("trade-1", {"EUR-ESTR-6M"})}, {answered("EUR-ESTR-6M")});
+        {in_book("trade-1")}, {needs("trade-1", {"EUR-ESTR-6M"})}, {answered("EUR-ESTR-6M")});
 
     REQUIRE(readiness.booked == 1);
     REQUIRE(readiness.complete == 1);
@@ -65,7 +98,7 @@ TEST_CASE("a_trade_the_market_answers_in_full_is_complete", "[market_readiness]"
 
 TEST_CASE("a_trade_whose_series_is_absent_is_left_out", "[market_readiness]") {
     const auto readiness = decide_market_readiness(
-        {"trade-1"}, {needs("trade-1", {"EUR-ESTR-6M"})}, {missing("EUR-ESTR-6M")});
+        {in_book("trade-1")}, {needs("trade-1", {"EUR-ESTR-6M"})}, {missing("EUR-ESTR-6M")});
 
     REQUIRE(readiness.complete == 0);
     REQUIRE(readiness.excluded == 1);
@@ -78,7 +111,7 @@ TEST_CASE("a_trade_whose_series_is_absent_is_left_out", "[market_readiness]") {
 
 TEST_CASE("a_series_with_no_point_at_the_as_of_is_a_gap_of_its_own", "[market_readiness]") {
     const auto readiness = decide_market_readiness(
-        {"trade-1"}, {needs("trade-1", {"EUR-ESTR-6M"})}, {no_point("EUR-ESTR-6M")});
+        {in_book("trade-1")}, {needs("trade-1", {"EUR-ESTR-6M"})}, {no_point("EUR-ESTR-6M")});
 
     REQUIRE(readiness.excluded == 1);
     REQUIRE(readiness.addresses.at(0).gap_cause == "no_point");
@@ -87,7 +120,8 @@ TEST_CASE("a_series_with_no_point_at_the_as_of_is_a_gap_of_its_own", "[market_re
 }
 
 TEST_CASE("a_trade_that_names_no_address_is_complete", "[market_readiness]") {
-    const auto readiness = decide_market_readiness({"trade-1"}, {needs("trade-1", {})}, {});
+    const auto readiness =
+        decide_market_readiness({in_book("trade-1")}, {needs("trade-1", {})}, {});
 
     REQUIRE(readiness.complete == 1);
     REQUIRE(readiness.excluded == 0);
@@ -97,7 +131,7 @@ TEST_CASE("a_trade_that_names_no_address_is_complete", "[market_readiness]") {
 
 TEST_CASE("an_incomplete_trade_keeps_the_addresses_its_book_needs", "[market_readiness]") {
     const auto readiness = decide_market_readiness(
-        {"trade-1", "trade-2"},
+        {in_book("trade-1"), in_book("trade-2", "book-b")},
         {needs("trade-1", {"EUR-ESTR-6M", "USD-SOFR-3M"}), needs("trade-2", {"EUR-ESTR-6M"})},
         {answered("EUR-ESTR-6M"), missing("USD-SOFR-3M")});
 
@@ -108,6 +142,11 @@ TEST_CASE("an_incomplete_trade_keeps_the_addresses_its_book_needs", "[market_rea
     REQUIRE(readiness.trades.at(0).trade_id == "trade-1");
     REQUIRE(readiness.trades.at(0).gap_count == 1);
     REQUIRE(readiness.trades.at(1).complete);
+
+    // Each row states the book that holds its trade, so a book's loss is a
+    // grouping of the rows rather than a join made at read time.
+    CHECK(readiness.trades.at(0).book_id == "book-a");
+    CHECK(readiness.trades.at(1).book_id == "book-b");
 
     // The incomplete trade names the address it lost, and nothing else is a gap.
     REQUIRE(readiness.gaps.size() == 1);
@@ -122,8 +161,9 @@ TEST_CASE("an_incomplete_trade_keeps_the_addresses_its_book_needs", "[market_rea
 }
 
 TEST_CASE("a_trade_named_twice_is_counted_once", "[market_readiness]") {
-    const auto readiness = decide_market_readiness(
-        {"trade-1", "trade-1"}, {needs("trade-1", {"EUR-ESTR-6M"})}, {answered("EUR-ESTR-6M")});
+    const auto readiness = decide_market_readiness({in_book("trade-1"), in_book("trade-1")},
+                                                   {needs("trade-1", {"EUR-ESTR-6M"})},
+                                                   {answered("EUR-ESTR-6M")});
 
     REQUIRE(readiness.booked == 1);
     REQUIRE(readiness.complete == 1);
@@ -131,11 +171,12 @@ TEST_CASE("a_trade_named_twice_is_counted_once", "[market_readiness]") {
 }
 
 TEST_CASE("a_trade_the_requirements_do_not_cover_is_refused", "[market_readiness]") {
-    REQUIRE_THROWS_AS(decide_market_readiness({"trade-1"}, {}, {answered("EUR-ESTR-6M")}),
+    REQUIRE_THROWS_AS(decide_market_readiness({in_book("trade-1")}, {}, {answered("EUR-ESTR-6M")}),
                       std::invalid_argument);
 }
 
 TEST_CASE("an_address_the_market_read_does_not_answer_is_refused", "[market_readiness]") {
-    REQUIRE_THROWS_AS(decide_market_readiness({"trade-1"}, {needs("trade-1", {"EUR-ESTR-6M"})}, {}),
-                      std::invalid_argument);
+    REQUIRE_THROWS_AS(
+        decide_market_readiness({in_book("trade-1")}, {needs("trade-1", {"EUR-ESTR-6M"})}, {}),
+        std::invalid_argument);
 }

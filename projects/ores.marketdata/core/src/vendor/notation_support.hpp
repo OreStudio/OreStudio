@@ -20,6 +20,8 @@
 #ifndef ORES_MARKETDATA_CORE_SRC_VENDOR_NOTATION_SUPPORT_HPP
 #define ORES_MARKETDATA_CORE_SRC_VENDOR_NOTATION_SUPPORT_HPP
 
+#include "ores.marketdata.api/datum/market_index.hpp"
+#include "ores.marketdata.api/datum/oresmd_uri_codec.hpp"
 #include "ores.marketdata.core/vendor/provider_notation.hpp"
 #include <boost/spirit/home/x3.hpp>
 #include <algorithm>
@@ -35,6 +37,53 @@ namespace x3 = boost::spirit::x3;
 /// An error of the given kind.
 inline std::unexpected<notation_error> fail(notation_error::kind reason, std::string message) {
     return std::unexpected(notation_error{reason, std::move(message)});
+}
+
+/**
+ * @brief Refuses an id whose scheme or field belongs to another notation, before it is read.
+ *
+ * Every fixing notation opens this way, and an id of another scheme read as one of its own would
+ * name a quote it never stated.
+ */
+inline std::expected<void, notation_error> check_scheme_and_field(const messaging::vendor_id& id,
+                                                                  std::string_view scheme,
+                                                                  std::string_view field) {
+    if (id.id_scheme != scheme)
+        return fail(notation_error::kind::wrong_scheme,
+                    "The scheme '" + id.id_scheme + "' is not '" + std::string(scheme) + "'.");
+    if (id.field != field)
+        return fail(notation_error::kind::wrong_field,
+                    "The field '" + id.field + "' is not '" + std::string(field) + "'.");
+    return {};
+}
+
+/**
+ * @brief The fixing @p item names, in the codec's own spelling, or why it names none.
+ *
+ * @param family The family the notation writes, or nothing when it writes a fixing of any family.
+ * @param noun What the notation calls the fixing, for the message a reader sees.
+ *
+ * The codec writes an address in one spelling, so an item that reads back in another spelling is
+ * refused: two ids would otherwise name one fixing.
+ */
+inline std::expected<datum::market_index, notation_error> canonical_fixing_of(
+    const std::string& item, std::optional<datum::index_family> family, std::string_view noun) {
+    const auto index = datum::oresmd_uri_codec::read_index(item);
+    if (!index)
+        return fail(notation_error::kind::unsupported,
+                    "'" + item + "' names no fixing: " + index.error());
+    if (family && index->family() != *family)
+        return fail(notation_error::kind::unsupported,
+                    "'" + item + "' is not the fixing this notation writes: " + std::string(noun) +
+                        ".");
+    const auto written = datum::oresmd_uri_codec::write_index(*index);
+    if (!written)
+        return fail(notation_error::kind::not_representable,
+                    "'" + item + "' cannot be written back: " + written.error());
+    if (*written != item)
+        return fail(notation_error::kind::malformed,
+                    "'" + item + "' is not written as the codec writes it, '" + *written + "'.");
+    return *index;
 }
 
 /// Whether @p code is a currency code: three upper case ASCII letters.

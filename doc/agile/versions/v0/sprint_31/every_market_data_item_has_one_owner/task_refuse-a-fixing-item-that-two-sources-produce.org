@@ -7,13 +7,13 @@
 #+level: s1
 #+filetags: :every_market_data_item_has_one_owner:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/refuse-a-fixing-item-that-two-sources-produce
+#+pr: 5293
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
 #+updated: 2026-11-28
-#+environment:
+#+environment: clever_dijkstra
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:6CABD506-B7F5-4717-9D89-627E90A84D57][Every market data item has one owner]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,11 +26,11 @@ A second producer of one fixing item is refused where the producer is registered
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:6CABD506-B7F5-4717-9D89-627E90A84D57][Every market data item has one owner]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-11-28                               |
 
 * Acceptance
@@ -56,7 +56,9 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Routed fixing items with two producers | 0 | =ores.sql/test/marketdata_one_producer_per_item_test.sql= | a49d2658b5 |
+| Fixing items held by more than one series | 0 | =ores.sql/test/marketdata_one_producer_per_item_test.sql= | a49d2658b5 |
+| Checks the gate ran on this branch | 3, all passing | =./compass.sh check --only pgtap --only lint= | a49d2658b5 |
 
 * Notes
 
@@ -75,7 +77,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5293][#5293]] | [marketdata] Check that a fixing item has one producer |
 
 * Review
 
@@ -84,6 +86,25 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The one-producer rule has a check where the catalogue is written, so a second
+producer of a fixing item fails a suite instead of being published quietly.
+
+A vendor instrument states the provider that mints it and, for an =oresmd= id, the
+address its value takes, so two providers mapping one address are two producers of
+one item. The new suite refuses that where a route for the publisher exists — the
+moment the item is actually produced — and states the same rule where a reader
+meets it: one item, one series. It reads 0 on the database the gate rebuilt.
+
+What it does not do: it does not refuse the row at write time. A constraint that
+refused the second mapping would have to know the routes, which are the system
+party's, and would refuse a provider that maps an item it is not routed to and so
+does not produce. The check is the honest form of the rule for a catalogue a tool
+writes, and the tool runs the suite.
+
+The simulator's per-adapter dedupe stays where it was: it drops an item one config
+quotes twice, which is not a second producer. With the catalogue checked, no
+adapter is ever handed two producers to choose between.
 
 * Promoted from capture
 

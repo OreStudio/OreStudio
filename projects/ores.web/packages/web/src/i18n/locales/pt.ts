@@ -319,7 +319,7 @@ const pt: SourceCatalogue = {
             title: 'Notificações',
             empty: 'Nada a comunicar.',
             markAll: 'Marcar tudo como lido',
-            more: 'E mais {count} notificações.',
+            more: 'E mais {count} linhas.',
         },
         ask: {
             open: 'Pedir um papel',
@@ -559,12 +559,20 @@ const pt: SourceCatalogue = {
 
     'notification.marketdata.curve_published':
         'A curva {curve} de {party} foi republicada em {published_at}.',
+    'notification.marketdata.curve_published.bulk':
+        'Uma passagem de publicação de {party} deslocou {count} conjuntos de curvas em {published_at}.',
     'notification.marketdata.surface_published':
         'A superfície {surface} de {party} foi republicada em {published_at}.',
+    'notification.marketdata.surface_published.bulk':
+        'Uma passagem de publicação de {party} deslocou {count} superfícies em {published_at}.',
     'notification.marketdata.curve_withdrawn':
         'A curva {curve} de {party} foi retirada em {withdrawn_at}.',
+    'notification.marketdata.curve_withdrawn.bulk':
+        'Uma passagem de publicação de {party} retirou {count} curvas em {withdrawn_at}.',
     'notification.marketdata.fx_forward_published':
         'O conjunto de forwards {pair} de {party} foi republicado em {published_at}.',
+    'notification.marketdata.fx_forward_published.bulk':
+        'Uma passagem de publicação de {party} deslocou {count} conjuntos de forwards em {published_at}.',
 
     'notification.scenario.to_run':
         'Um cenário de teste está pronto para si: « {scenario} ». {reason}',
@@ -3033,7 +3041,7 @@ const pt: SourceCatalogue = {
         evolution: {
             title: 'Acompanhar a evolução de uma curva ou superfície',
             description:
-                'Indique um objeto e um período. Leia os instantes por nós no período e o objeto como está agora.',
+                'Indique um objeto e um período. Leia um instante por linha e um nó por coluna, a curva mais recente traçada à parte, e o objeto como está agora.',
             reading: 'A ler o objeto...',
             form: {
                 title: 'O objeto',
@@ -3064,12 +3072,19 @@ const pt: SourceCatalogue = {
             matrix: {
                 title: 'No período',
                 node: 'Nó',
-                status: 'Mudança',
+                instant: 'Instante',
                 hole: 'Sem ponto',
                 noNodes:
                     'Nenhuma série com esta identidade é visível na parte para a qual trabalha. Verifique a identidade ou mude de parte.',
                 noInstants: 'O objeto não tem nenhum instante neste período.',
                 neverQuoted: '{count} nós não têm valor em nenhum instante deste período.',
+            },
+            shape: {
+                title: 'A forma da curva mais recente',
+                summary: '{count} curvas traçadas, de {from} a {to}.',
+                preceding: 'Curvas atrás da mais recente',
+                newest: 'Mais recente',
+                legend: 'A curva mais recente é traçada a negrito e a verde. As que a antecedem esbatem-se com a idade, a mais antiga a mais pálida; uma falha é um tenor para o qual essa curva não indica valor.',
             },
             status: {
                 persistent: 'Persistente',
@@ -3535,14 +3550,36 @@ const pt: SourceCatalogue = {
                 read: 'Ler o relatório da configuração',
                 dismiss: 'Fechar',
                 title: 'Relatório da configuração',
-                lead: 'O que a configuração do seu inquilino não concluiu. Cada passo abaixo terminou com avisos, e a configuração continuou sem o trabalho que indica.',
+                lead: 'A execução completa da configuração do seu inquilino, e o que ela produziu, livro por livro.',
                 none: 'A configuração do seu inquilino não tem passos com avisos.',
                 unavailable:
                     'O relatório da configuração não está disponível. Só o administrador do inquilino o pode ler.',
                 run: 'A execução completa',
                 rerun: 'Executar de novo',
                 rerunning: 'A executar {step} de novo. A execução abaixo mostra o progresso.',
+                tally: '{steps} passos: {done} concluídos, {warned} com avisos, {failed} falhados.',
+                started: 'Iniciada',
+                finished: 'Terminada',
+                took: 'Duração',
                 populationTitle: 'O que o provisionamento produziu',
+                noSteps: 'Esta execução não teve nenhum passo.',
+                producedNone:
+                    'Nenhum passo desta execução declarou o que produziu. Uma execução declara os seus livros a partir do passo que escreve operações.',
+                warningCount: { one: '{count} aviso', other: '{count} avisos' },
+                populationLeftOutCount: {
+                    one: '{count} tipo deixado de fora',
+                    other: '{count} tipos deixados de fora',
+                },
+                stepState: {
+                    pending: 'Não iniciado',
+                    inProgress: 'Em curso',
+                    completed: 'Concluído',
+                    completedWithWarnings: 'Concluído, com avisos',
+                    failed: 'Falhado',
+                    compensating: 'A desfazer',
+                    compensated: 'Desfeito',
+                    unknown: 'Nenhum estado declarado',
+                },
                 populationLead:
                     'Cada livro que a execução escreveu, com as operações planeadas, escritas e já presentes, e os tipos de produto não inscritos, com a razão.',
                 populationBook:
@@ -5750,7 +5787,6 @@ const pt: SourceCatalogue = {
                 record: 'Registo da calibração',
             },
         },
-
         publications: {
             title: 'Publicações',
             lead: 'Cada passagem de publicação: a contraparte, a conta que a executou, o instante da publicação e a data de mercado de cada conjunto que deslocou.',
@@ -8901,6 +8937,7 @@ const pt: SourceCatalogue = {
             tabs: {
                 details: 'Detalhes',
                 results: 'Resultados',
+                readiness: 'Deixados de fora',
                 log: 'Registo',
                 downloads: 'Transferências',
             },
@@ -9006,6 +9043,7 @@ const pt: SourceCatalogue = {
                 noLogChip: 'Sem registo',
                 chip: '{name} ({count})',
                 everyLog: 'Todos os registos',
+                everyPhase: 'Todas as fases',
                 latestTitle: 'Últimos 5 erros',
                 latestCaption: 'Cinco dos erros registados; a lista mostra todos.',
                 latestNone: 'Esta execução não registou erros.',
@@ -9029,6 +9067,24 @@ const pt: SourceCatalogue = {
                     warning: 'Avisos ({count})',
                     info: 'Informação ({count})',
                 },
+            },
+            readiness: {
+                none: 'Esta execução não declara nenhum livro: não valorizou nenhum trade sob um livro e não deixou nenhum de fora.',
+                notYet: 'Esta execução ainda não declarou nada. Uma execução declara os seus livros depois de valorizar.',
+                lead: 'Cada livro desta execução, com o que reservou, o que o mercado respondeu e o que ficou de fora. Um trade a que o mercado não responde fica de fora em vez de ser valorizado por suposição.',
+                clean: 'nada deixado de fora',
+                leftOut: {
+                    one: '{count} trade deixado de fora',
+                    other: '{count} trades deixados de fora',
+                },
+                booked: 'No âmbito',
+                valued: 'Valorizados',
+                notValued: 'Deixados de fora',
+                nothingLeftOut:
+                    'O mercado respondeu a todos os trades deste livro, por isso nada ficou de fora.',
+                trades: 'Trades que a execução deixou de fora',
+                noAddress: 'A execução não registou nenhum endereço de mercado para este trade.',
+                unnamed: 'A execução declara {stated} deixados de fora e nomeia {named}.',
             },
         },
         results: {
@@ -9455,15 +9511,28 @@ const pt: SourceCatalogue = {
         secrets: {
             title: 'Segredos',
             lead: 'Os valores que esta instalação guarda para seu próprio uso.',
+            leadFolder: 'O que está sob {path}, e as pastas abaixo dele.',
             add: 'Adicionar',
             sealed: 'Cada valor é selado. Esta lista mostra o que o cofre detém e nunca um valor: um valor só sai do cofre por um pedido que ele registra.',
             none: 'A instalação ainda não detém nenhum segredo.',
+            folderNone: 'Esta pasta não detém nenhum segredo, e nenhuma pasta abaixo dela.',
             name: 'Nome',
             owner: 'Proprietário',
             description: 'Descrição',
+            labels: 'Rótulos',
             keyVersion: 'Chave',
             written: 'Escrito em',
-            showing: 'Segredos {first}-{last} de {total}',
+            root: 'Raiz',
+            folder: 'pasta',
+            folderCount: {
+                one: '{count} segredo',
+                other: '{count} segredos',
+            },
+            upOne: 'até {path}',
+            showing: {
+                one: 'Segredos {first}-{last} de {total}',
+                other: 'Segredos {first}-{last} de {total}',
+            },
         },
         secret: {
             lead: 'Um valor que a instalação guarda, e o pedido para o obter.',
@@ -9483,6 +9552,10 @@ const pt: SourceCatalogue = {
             owner: 'Proprietário',
             keyVersion: 'Versão da chave',
             written: 'Escrito em',
+            labels: 'Rótulos',
+            labelsTitle: 'Rótulos',
+            noLabels:
+                'Ainda sem rótulos. Um rótulo diz o que o segredo é, como o seu fornecedor ou o seu ambiente, e nunca o que ele detém.',
             change: 'Alterar',
             delete: 'Eliminar',
             deleted: 'O segredo {name} foi eliminado.',
@@ -9495,7 +9568,7 @@ const pt: SourceCatalogue = {
             addTitle: 'Adicionar um segredo',
             changeTitle: 'Alterar o segredo',
             name: 'Nome',
-            nameHint: 'O nome que um serviço pede, como db.marketdata_service.password.',
+            nameHint: 'O caminho que um serviço pede, como vendor/bloomberg/production/api_key.',
             owner: 'Proprietário',
             ownerHint:
                 'O consumidor a quem o cofre sela o valor. Só esse consumidor o pode pedir de volta.',
@@ -9506,9 +9579,30 @@ const pt: SourceCatalogue = {
             save: 'Guardar',
             written: '{name} guardado.',
             nameRequired: 'Um segredo exige um nome.',
+            nameInvalid:
+                'Um nome é um caminho de segmentos em minúsculas separados por /, como vendor/bloomberg.',
             ownerRequired: 'Um segredo exige um proprietário.',
             valueRequired: 'Um segredo exige um valor.',
             sealed: 'O cofre guarda o valor selado com a sua própria chave. Nem a lista nem o registo o detêm.',
+        },
+        labels: {
+            title: 'O que o segredo é',
+            heading: 'Rótulos',
+            hint: 'Um rótulo diz o que o segredo é e nunca o que ele detém: o seu fornecedor, o seu ambiente, a sua finalidade.',
+            key: 'Chave',
+            keyPlaceholder: 'ambiente',
+            value: 'Valor',
+            valuePlaceholder: 'produção',
+            remove: 'Retirar este rótulo',
+            add: 'Adicionar um rótulo',
+            save: 'Guardar os rótulos',
+            labeled: '{name} rotulado.',
+            tooMany: 'Um segredo leva no máximo {count} rótulos.',
+            keyInvalid:
+                'A chave “{key}” não é uma palavra sobre a qual o cofre agrupa: use até {length} letras minúsculas, dígitos ou _ . -',
+            valueInvalid: 'O valor de “{key}” exige 1 a {length} caracteres de texto.',
+            duplicate: 'Cada rótulo tem a sua própria chave.',
+            sealed: 'O valor fica selado e não lido. Rotular muda o que o segredo diz ser e nada mais.',
         },
         consumers: {
             title: 'Consumidores',

@@ -35,22 +35,7 @@ constexpr std::string_view setting_field = "value";
 
 /// The setting @p item names, in the codec's own spelling, or why it names none.
 std::expected<datum::market_index, notation_error> setting_of(const std::string& item) {
-    using detail::fail;
-    const auto index = datum::oresmd_uri_codec::read_index(item);
-    if (!index)
-        return fail(notation_error::kind::unsupported,
-                    "'" + item + "' names no fixing: " + index.error());
-    if (index->family() != datum::index_family::ibor)
-        return fail(notation_error::kind::unsupported,
-                    "'" + item + "' is not a rate setting: only an ibor family names one.");
-    const auto written = datum::oresmd_uri_codec::write_index(*index);
-    if (!written)
-        return fail(notation_error::kind::not_representable,
-                    "'" + item + "' cannot be written back: " + written.error());
-    if (*written != item)
-        return fail(notation_error::kind::malformed,
-                    "'" + item + "' is not written as the codec writes it, '" + *written + "'.");
-    return *index;
+    return detail::canonical_fixing_of(item, datum::index_family::ibor, "a rate setting");
 }
 
 /// The item a currency, an index name and a tenor name.
@@ -92,13 +77,8 @@ price_side fixing_setting_notation::primary_side() const {
 std::expected<quote_description, notation_error>
 fixing_setting_notation::read(const messaging::vendor_id& id) const {
     using detail::fail;
-    if (id.id_scheme != setting_scheme)
-        return fail(notation_error::kind::wrong_scheme,
-                    "The scheme '" + id.id_scheme + "' is not '" + std::string(setting_scheme) +
-                        "'.");
-    if (id.field != setting_field)
-        return fail(notation_error::kind::wrong_field,
-                    "The field '" + id.field + "' is not '" + std::string(setting_field) + "'.");
+    if (const auto ok = detail::check_scheme_and_field(id, setting_scheme, setting_field); !ok)
+        return std::unexpected(ok.error());
     const auto first = id.external_id.find(' ');
     if (first == std::string::npos)
         return fail(notation_error::kind::malformed,

@@ -50,7 +50,8 @@ constexpr std::size_t k_latest_date = 4;
 constexpr std::size_t k_latest_value = 5;
 constexpr std::size_t k_source = 6;
 constexpr std::size_t k_derivation_kind = 7;
-constexpr std::size_t k_columns = 8;
+constexpr std::size_t k_provider_name = 8;
+constexpr std::size_t k_columns = 9;
 
 std::string text_of(const std::optional<std::string>& value) {
     return value.value_or(std::string{});
@@ -162,15 +163,27 @@ select s.id::text,
        coalesce(max(f.fixing_date)::text, '') as latest_date,
        coalesce((array_agg(f.value order by f.fixing_date desc))[1], '') as latest_value,
        coalesce((array_agg(f.source order by f.fixing_date desc))[1], '') as source,
-       s.derivation_kind
+       s.derivation_kind,
+       coalesce(p.name, '')
 from ores_marketdata_market_series_tbl s
 left join ores_marketdata_market_fixings_tbl f
   on f.series_id = s.id
  and f.valid_to = ores_utility_infinity_timestamp_fn()
+-- The provider catalogue is the installation's, and a tenant may hold a row of
+-- its own over it. The series' own tenant wins when it has one, so the name
+-- shown is the one that tenant reads, and the installation's answers otherwise.
+left join lateral (
+    select p.name
+      from ores_marketdata_providers_tbl p
+     where p.code = s.provider_code
+       and p.valid_to = ores_utility_infinity_timestamp_fn()
+     order by (p.tenant_id = s.tenant_id) desc
+     limit 1
+) p on true
 where s.valid_to = ores_utility_infinity_timestamp_fn()
   and (s.oresmd_uri like 'oresmd://fx/%type=fixing%'
        or s.oresmd_uri like 'oresmd://ir/%type=fixing%')
-group by s.id, s.oresmd_uri, s.provider_code, s.derivation_kind
+group by s.id, s.oresmd_uri, s.provider_code, s.derivation_kind, p.name
 order by s.oresmd_uri)sql",
         fixing_series_summaries_lg(),
         "Reading the fixing series");
@@ -203,6 +216,9 @@ order by s.oresmd_uri)sql",
         summary.index_label = label_of(uri);
         summary.source = source;
         summary.provider_code = text_of(row[k_provider_code]);
+        // The administrator's own name, so a screen shows who states the fixed
+        // value rather than the code a store keys it by.
+        summary.provider_name = text_of(row[k_provider_name]);
         summary.latest_value = text_of(row[k_latest_value]);
         summary.latest_date = read_day(text_of(row[k_latest_date]));
         summary.days = static_cast<std::uint32_t>(std::stoul(text_of(row[k_days])));

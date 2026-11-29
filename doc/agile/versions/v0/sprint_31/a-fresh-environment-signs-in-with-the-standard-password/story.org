@@ -1,0 +1,45 @@
+:PROPERTIES:
+:ID: B6F73E56-7683-402F-8640-8034735EF176
+:END:
+#+title: Story: A fresh environment signs in with the standard password
+#+description: Every provisioning path a developer runs must leave the well-known administrator it creates with the project's standard password, because the recipes and the shell scenarios already state super_admin / Secure-Password-123 / super_admin@localhost.com. The first-run walk that a fresh database is proved with chose its own password and email instead, so a recreated environment answered to credentials nobody wrote down and the standard pair did not exist.
+#+type: story
+#+level: s2
+#+filetags: :sprint_31:v0:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+environment: solid_dirac
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+(Describe the user-visible outcome this story delivers.)
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | DONE                              |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | DONE: the walk provisions the standard administrator, and a recreated database signs in with it. |
+| Waiting on    | Nothing.                               |
+| Next          | Nothing.                               |
+| Last touched  | 2026-11-29                               |
+
+* Acceptance
+
+-
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:3ABBD951-ED61-4AFD-915A-046D4E24BE36][Provision the standard administrator]] | DONE | 2026-11-29 | 2026-11-29 | The first-run walk creates the system administrator with its own password and email: super_admin@localhost with Super-Admin-Pass-1! and the address super_admin@system.ores. The recipes and shell scenarios state the standard pair instead, so a recreated environment refuses the credentials the project documents. Make the walk provision the standard administrator and leave the tenant administrator on the standard password too. |
+
+* Decisions
+
+* Out of scope
+
+-

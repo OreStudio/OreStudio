@@ -77,7 +77,7 @@ TEST_CASE("a_kind_the_declaration_does_not_carry_names_no_implementation",
     // The declaration is the only place a kind is named, so there is no code path
     // that reaches an implementation beside it. Asked for a kind outside the
     // declaration, the lifecycle answers with the declaration and nothing else.
-    CHECK(kind_declarations.size() == 3);
+    CHECK(kind_declarations.size() == 4);
     for (std::size_t i = 0; i < kind_declarations.size(); ++i)
         for (std::size_t j = i + 1; j < kind_declarations.size(); ++j)
             CHECK(kind_declarations[i].kind != kind_declarations[j].kind);

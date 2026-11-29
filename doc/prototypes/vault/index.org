@@ -25,7 +25,7 @@ opens it and says what it argues.
 #+ATTR_HTML: :class hug-leading
 | Prototype | What it argues | Open it | Review |
 |-----------+----------------+---------+--------|
-| Keep the installation's secrets | The vault is read-mostly: a list, one record with its versions, a masked value whose reveal is a recorded ask, the consumers beside it, and the uses last — with Add and Reveal not drawn at all for a person who lacks the permission, rather than drawn disabled. | [[file:keep-the-secrets/][prototype]] | none |
+| Keep the installation's secrets | The vault is read-mostly: a namespace a person walks by path, one record with its versions, a masked value whose reveal is a recorded ask, the consumers beside it, and the uses last — with Add and Reveal not drawn at all for a person who lacks the permission, rather than drawn disabled. | [[file:keep-the-secrets/][prototype]] | none |
 
 * Adding a prototype
 

@@ -195,8 +195,11 @@ ORES_MARKETDATA_SERVICE_EXPORT const publication_kind& curve_publication_kind();
 /// The forward set's implementation of the interface.
 ORES_MARKETDATA_SERVICE_EXPORT const publication_kind& fx_forward_publication_kind();
 
-/// The volatility surface's implementation of the interface.
+/// The FX volatility surface's implementation of the interface.
 ORES_MARKETDATA_SERVICE_EXPORT const publication_kind& fx_vol_surface_publication_kind();
+
+/// The interest rate volatility surface's implementation of the interface.
+ORES_MARKETDATA_SERVICE_EXPORT const publication_kind& ir_vol_surface_publication_kind();
 
 /**
  * @brief The implementation the declaration names, for a kind.

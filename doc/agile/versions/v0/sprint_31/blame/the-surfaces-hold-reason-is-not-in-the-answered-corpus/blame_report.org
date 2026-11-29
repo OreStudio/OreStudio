@@ -1,0 +1,79 @@
+:PROPERTIES:
+:ID: C3D71221-B0AD-498E-B39C-C27A31CC5ED4
+:END:
+#+title: Blame: the surface's hold reason is not in the answered corpus
+#+description: Blame: the gateway answers allowsHoldByKind.marketdata.ir_vol_surface_publish and the recorded BFF corpus names no such member.
+#+type: blame_report
+#+level: s1
+#+filetags: :blame:agile:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+todo: STARTED BLOCKED | DONE ABANDONED
+
+This page is a [[id:8B29A8D8-E004-4E87-B81D-ABEAF68F2B98][blame report]]: a break on trunk, attributed to the environment that
+caused it. The environment that found it fills the table and the evidence; the
+environment named in =Environment= fills =* Response= and closes the page.
+
+* Status
+
+| Field        | Value |
+|--------------+-------|
+| State        | DONE |
+| Owner        | `bright_faraday` |
+| Found by     | `brave_hopper` |
+| Commit       | 6697d289bc (PR #5291, merge 40969a48fe); story 6DA34BE7, task 54228979 |
+| First red    | `answer-shapes` in the gate of 2026-11-29 13:17 |
+| Last touched | 2026-11-29 |
+
+* Owner
+
+The commit, the pull request, the story and the task the break belongs to are on
+the table above and in the sections below.
+
+* What happened
+
+The surface's screens ask =allowsHoldByKind.marketdata.ir_vol_surface_publish=
+of =GET /api/hold-reasons=, and the gateway answers it. The recorded corpus the
+answer-shapes check compares against was captured from the BFF before the surface
+existed, so the pair is unnamed and the check fails rather than passing over a
+member nobody has recorded.
+
+* Evidence
+
+```
+309 pairs; 108 compared, 201 skipped, 15 excused
+  GET /api/hold-reasons at allowsHoldByKind.marketdata.ir_vol_surface_publish:
+  the BFF None, the gateway ['boolean']
+```
+
+* Proposed fixes
+
+- Re-capture the corpus against a BFF that serves the surface, which is the
+  honest fix: the pair then names the member both servers answer.
+- Or record the pair in =build/scripts/answer_shapes_exceptions.json= with the
+  reason it stays, which is what a missing member of the corpus is for.
+
+* Response
+
+Excused rather than recaptured, and the reason is the one the corpus is for: the
+pair names a member the gateway answers and the BFF's saved answer predates it.
+The BFF would answer it too — it builds =allowsHoldByKind= from the inbox
+service's approval kind list, which now holds the surface's kind — but a capture
+needs a BFF serving the surface, and it would rewrite the corpus for all 309
+pairs, most of which have nothing to do with this. The gateway's answer is a
+superset of the BFF's, not a different shape, which is what an excuse is for.
+
+=build/scripts/answer_shapes_exceptions.json= records the pair with that reason,
+and the check no longer fails on it: =GET /api/hold-reasons at
+allowsHoldByKind.marketdata.ir_vol_surface_publish= is gone from its output, and
+the excused count went from 14 to 15 of 309 pairs.
+
+The check still reports other pairs on this host, because its Acme tenant is not
+fully provisioned: =workflow.v1.ops.get_workflow_steps= has no responder, so
+provisioning aborts. None of those pairs is this report's subject.
+
+This is [[id:DA6F310E-7157-445C-BA16-B2B2E2F7F87F][Close the three surface blames the gate filed]].
+* See also
+
+- [[id:1A9E9944-B302-477A-A6E6-501223A6747C][Blame a break on main]] — the runbook that filed this.
+- [[id:4A37D224-EB5F-41FD-8483-826B4D01A297][compass-code-investigate-trunk-break]] — the report shape.

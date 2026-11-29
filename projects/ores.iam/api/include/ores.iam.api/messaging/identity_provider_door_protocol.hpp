@@ -77,8 +77,8 @@ struct identity_providers_by_host_response {
      * Empty when the tenant enables none, which is a deployment with a password
      * alone and not a failure. What travels is the row: the issuer the browser is
      * sent to, the client ORE registered, the scopes it asks for and the name of
-     * the variable that holds the secret. The secret's value is not a column, so
-     * there is nothing else to withhold.
+     * the secret in the vault that holds the client's secret. The value is not a
+     * column, so there is nothing else to withhold.
      */
     std::vector<ores::iam::domain::identity_provider> providers;
 

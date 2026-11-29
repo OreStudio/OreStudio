@@ -163,8 +163,11 @@ std::expected<std::string, std::string> pem_for_kid(std::string_view jwks_json,
     for (const auto& key : *keys)
         if (key.kid == kid)
             return key.pem;
-    if (keys->size() == 1)
-        return keys->front().pem;
+    /*
+     * A set that publishes one key is not the same as a set that publishes the
+     * key the token names: taking the only key would verify a token whose
+     * header names something the provider never published.
+     */
     return std::unexpected("The key set names no key " + std::string(kid) + ".");
 }
 

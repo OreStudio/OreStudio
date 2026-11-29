@@ -37,6 +37,7 @@
 #include "ores.iam.core/repository/account_repository.hpp"
 #include "ores.iam.core/repository/auth_event_log.hpp"
 #include "ores.iam.core/repository/database_info_lookups.hpp"
+#include "ores.iam.core/repository/login_info_repository.hpp"
 #include "ores.iam.core/repository/role_repository.hpp"
 #include "ores.iam.core/repository/session_repository.hpp"
 #include "ores.iam.core/repository/tenant_lookups.hpp"
@@ -76,6 +77,45 @@ namespace {
 inline auto& auth_handler_lg() {
     static auto instance = ores::logging::make_logger("ores.iam.messaging.auth_handler");
     return instance;
+}
+
+/**
+ * @brief Why the account a provider's proof names may not sign in, or nothing.
+ *
+ * The password path states these rules in the account service, which a
+ * provider sign-in never reaches. They are stated here for the same reason
+ * there: a provider is neither a second door into a closed tenant, nor a way
+ * past a lock, nor a way in for an account no person signs in with.
+ *
+ * A read that fails refuses: the deployment cannot say whether the account may
+ * enter, and holding the door is the safer direction.
+ */
+inline std::optional<std::pair<ores::utility::serialization::error_code, std::string>>
+auth_external_account_refusal(const ores::database::context& ctx,
+                              const ores::iam::domain::account& account) {
+    using ores::utility::serialization::error_code;
+    try {
+        const auto system_ctx = ctx.with_tenant(ores::utility::uuid::tenant_id::system(), "");
+        const auto tenants =
+            repository::read_active_tenant_by_id(system_ctx, account.tenant_id.to_uuid());
+        if (tenants.empty() || !repository::admits_sign_in(tenants.front().status))
+            return std::make_pair(error_code::tenant_inactive, std::string("Tenant is not active"));
+        if (account.account_type != "user")
+            return std::make_pair(error_code::invalid_credentials,
+                                  std::string("This account does not sign in through a provider"));
+        repository::login_info_repository tracks;
+        const auto tracking = tracks.read_latest(ctx, boost::uuids::to_string(account.id));
+        if (!tracking.empty() && tracking.front().locked)
+            return std::make_pair(error_code::account_locked,
+                                  std::string("Account is locked due to too many failed attempts"));
+        return std::nullopt;
+    } catch (const std::exception& e) {
+        ORES_LOG_SEV(auth_handler_lg(), error)
+            << "The account's admission could not be read: " << e.what();
+        return std::make_pair(error_code::tenant_inactive,
+                              std::string("This deployment cannot say whether that account may "
+                                          "sign in."));
+    }
 }
 
 /**
@@ -809,6 +849,8 @@ public:
             std::optional<std::chrono::system_clock::time_point> previous_login;
             if (req->provider_subject && !req->provider_subject->empty()) {
                 acct = external_identity_account(login_ctx, *req);
+                if (const auto refusal = auth_external_account_refusal(login_ctx, acct); refusal)
+                    throw service::login_error(refusal->first, refusal->second);
             } else {
                 const auto outcome = svc.login(username, req->password, ip);
                 acct = outcome.account;

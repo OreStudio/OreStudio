@@ -19,82 +19,73 @@
  */
 #include "ores.http.api/oidc/base64url.hpp"
 #include "ores.http.api/oidc/pkce.hpp"
+#include "ores.logging/logger.hpp"
 #include "test_suite.hpp"
 #include <catch2/catch_test_macros.hpp>
 
 namespace {
 
 using namespace ores::http::oidc;
+using namespace ores::logging;
 
 }
 
-SCENARIO("Base64url carries a value without characters a URL would eat", "[oidc][base64url]") {
-    GIVEN("a byte string whose standard base64 has a plus, a slash and padding") {
-        const std::string bytes = "\xfb\xff\xbf";
+TEST_CASE("base64url_writes_the_url_alphabet_without_padding", "[oidc][base64url]") {
+    auto lg(make_logger(test_suite));
+    ORES_LOG_SEV(lg, info) << "Testing the alphabet a URL and a token can both carry";
 
-        WHEN("it is encoded") {
-            const auto encoded = base64url::encode(bytes);
+    const std::string bytes = "\xfb\xff\xbf";
 
-            THEN("the alphabet is the url one and no padding is written") {
-                REQUIRE(encoded == "-_-_");
-            }
+    const auto encoded = base64url::encode(bytes);
 
-            AND_THEN("it decodes to the bytes it started from") {
-                REQUIRE(base64url::decode(encoded) == bytes);
-            }
-        }
-    }
-
-    GIVEN("the encoding of a token's payload, which is never a whole byte string") {
-        const auto encoded = base64url::encode(std::string_view("{\"sub\":\"1\"}"));
-
-        THEN("it decodes to the text a provider wrote") {
-            REQUIRE(base64url::decode(encoded) == "{\"sub\":\"1\"}");
-        }
-    }
-
-    GIVEN("text that is not base64url") {
-        THEN("decoding refuses it rather than dropping the character") {
-            REQUIRE(base64url::decode("not base64url!").empty());
-            REQUIRE(base64url::decode("a").empty());
-        }
-    }
+    REQUIRE(encoded == "-_-_");
+    REQUIRE(base64url::decode(encoded) == bytes);
 }
 
-SCENARIO("PKCE binds a code to the browser that asked for it", "[oidc][pkce]") {
-    GIVEN("the verifier RFC 7636 publishes as its example") {
-        const std::string verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
+TEST_CASE("base64url_decodes_the_payload_a_provider_wrote", "[oidc][base64url]") {
+    auto lg(make_logger(test_suite));
+    ORES_LOG_SEV(lg, info) << "Testing that a payload's encoding is not a whole byte string";
 
-        THEN("its S256 challenge is the one the RFC publishes") {
-            REQUIRE(challenge_of(verifier) == "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM");
-        }
+    const auto encoded = base64url::encode(std::string_view("{\"sub\":\"1\"}"));
 
-        AND_THEN("the verifier is one the RFC allows") {
-            REQUIRE(is_valid_verifier(verifier));
-        }
-    }
+    REQUIRE(base64url::decode(encoded) == "{\"sub\":\"1\"}");
+}
 
-    GIVEN("a verifier and a challenge made by the system") {
-        const auto pair = make_pkce();
+TEST_CASE("base64url_refuses_text_that_is_not_base64url", "[oidc][base64url]") {
+    auto lg(make_logger(test_suite));
+    ORES_LOG_SEV(lg, info) << "Testing that a character outside the alphabet is refused, not "
+                              "dropped";
 
-        THEN("the verifier is the length and shape the standard asks for") {
-            REQUIRE(pair.verifier.size() == 43);
-            REQUIRE(is_valid_verifier(pair.verifier));
-        }
+    REQUIRE(base64url::decode("not base64url!").empty());
+    REQUIRE(base64url::decode("a").empty());
+}
 
-        AND_THEN("the challenge is the verifier's own hash") {
-            REQUIRE(pair.challenge == challenge_of(pair.verifier));
-            REQUIRE(pair.challenge != pair.verifier);
-        }
+TEST_CASE("pkce_challenge_is_the_one_the_standard_publishes", "[oidc][pkce]") {
+    auto lg(make_logger(test_suite));
+    ORES_LOG_SEV(lg, info) << "Testing the S256 challenge of the verifier RFC 7636 publishes";
 
-        AND_THEN("a second pair shares nothing with the first") {
-            REQUIRE(make_pkce().verifier != pair.verifier);
-        }
-    }
+    const std::string verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
 
-    GIVEN("a verifier shorter than the standard allows") {
-        THEN("it is refused") {
-            REQUIRE_FALSE(is_valid_verifier("short"));
-        }
-    }
+    REQUIRE(challenge_of(verifier) == "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM");
+    REQUIRE(is_valid_verifier(verifier));
+}
+
+TEST_CASE("a_pkce_pair_has_the_length_and_shape_the_standard_asks_for", "[oidc][pkce]") {
+    auto lg(make_logger(test_suite));
+    ORES_LOG_SEV(lg, info) << "Testing the verifier and challenge a sign-in mints";
+
+    const auto pair = make_pkce();
+
+    REQUIRE(pair.verifier.size() == 43);
+    REQUIRE(is_valid_verifier(pair.verifier));
+    REQUIRE(pair.challenge == challenge_of(pair.verifier));
+    REQUIRE(pair.challenge != pair.verifier);
+    REQUIRE(make_pkce().verifier != pair.verifier);
+}
+
+TEST_CASE("a_verifier_shorter_than_the_standard_allows_is_refused", "[oidc][pkce]") {
+    auto lg(make_logger(test_suite));
+    ORES_LOG_SEV(lg, info) << "Testing the shortest verifier the standard forbids";
+
+    REQUIRE_FALSE(is_valid_verifier("short"));
 }

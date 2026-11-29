@@ -41,6 +41,7 @@ set(files
     "login_info_routes_tests.cpp"
     "login_routes_tests.cpp"
     "main.cpp"
+    "pending_sign_in_tests.cpp"
     "permission_routes_tests.cpp"
     "profile_routes_tests.cpp"
     "provisioning_routes_tests.cpp"

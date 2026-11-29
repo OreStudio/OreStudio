@@ -130,7 +130,9 @@ std::string token_request_body(std::string_view code,
     body += "&code=" + form_encode(code);
     body += "&redirect_uri=" + form_encode(redirect_uri);
     body += "&client_id=" + form_encode(client_id);
-    body += "&client_secret=" + form_encode(client_secret);
+    // A public client presents no secret, so the pair is absent rather than empty.
+    if (!client_secret.empty())
+        body += "&client_secret=" + form_encode(client_secret);
     body += "&code_verifier=" + form_encode(code_verifier);
     return body;
 }

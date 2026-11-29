@@ -56,11 +56,10 @@ export interface LoginRequest {
     /**
      * @brief The issuer of a provider that has already proved the person.
      *
-     * Absent for a password sign-in, which is what every caller sent before this
-     * field existed, so a client that does not state it still signs in with its
-     * password. Set together with @c provider_subject by the gateway, after it has
-     * validated the provider's ID token, so IAM signs in the account the link names
-     * rather than one a caller claims.
+     * Absent for a password sign-in, so a client that states no provider still
+     * signs in with its password. Set together with @c provider_subject by the
+     * gateway, after it has validated the provider's ID token, so IAM signs in the
+     * account the link names rather than one a caller names.
      *
      * The gateway is the only caller that sets it, and it states only a subject it
      * checked against the provider's published keys. The bus is the trust

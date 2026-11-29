@@ -27,7 +27,9 @@
 #include "ores.iam.api/messaging/login_protocol.hpp"
 #include "ores.utility/codec/json_codec.hpp"
 #include <algorithm>
+#include <cctype>
 #include <expected>
+#include <sstream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -102,30 +104,72 @@ flow_settings(const ores::http::domain::cookie_settings& session) {
 }
 
 /**
- * @brief The address the browser used, as the browser sees it.
+ * @brief The host and port the browser used, as the browser sees them.
  *
- * A deployment ends TLS at a proxy, so the scheme and the host the browser
- * typed are what the proxy says they were. Both are read from the forwarded
- * headers the proxy sets, and the request's own when it sets none, which is
- * what a direct connection to the gateway looks like.
+ * A deployment ends TLS at a proxy, so the authority the browser typed is what
+ * the proxy says it was: the forwarded header when the proxy sets one, and the
+ * request's own when it does not, which is what a direct connection to the
+ * gateway looks like.
  */
+std::string authority_of(const http_request& req) {
+    auto authority = req.get_header("x-forwarded-host");
+    if (authority.empty())
+        authority = req.get_header("host");
+    return authority;
+}
+
+/// The authority without its port, which is what names a tenant.
 std::string host_of(const http_request& req) {
-    auto host = req.get_header("x-forwarded-host");
-    if (host.empty())
-        host = req.get_header("host");
-    if (const auto colon = host.find(':'); colon != std::string::npos)
-        host.erase(colon);
+    auto host = authority_of(req);
+    // An IPv6 literal carries colons of its own inside its brackets, and only
+    // the ones after the closing bracket are the port's.
+    const auto port_from = host.starts_with('[') ? host.find("]:") : host.find(':');
+    if (port_from == std::string::npos)
+        return host;
+    host.erase(host.starts_with('[') ? port_from + 1 : port_from);
     return host;
 }
 
+/// The scheme and authority a redirect comes back to.
 std::string base_url(const http_request& req) {
     auto scheme = req.get_header("x-forwarded-proto");
     if (scheme.empty())
         scheme = "http";
-    auto host = req.get_header("x-forwarded-host");
-    if (host.empty())
-        host = req.get_header("host");
-    return scheme + "://" + host;
+    return scheme + "://" + authority_of(req);
+}
+
+/// @p text in lower case, because a domain's case is not its meaning.
+std::string lowercased(std::string text) {
+    std::ranges::transform(
+        text, text.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    return text;
+}
+
+/**
+ * @brief Why the address a provider stated is not one this tenant accepts, or
+ * nothing when it is.
+ *
+ * The domains a tenant accepts are its own data, and the address is what the
+ * provider verified. An empty list accepts any domain, which is what a
+ * deployment that trusts its provider states; a list refuses every address
+ * outside it, so a workspace that lets its administrator mint addresses cannot
+ * carry one into ORE.
+ */
+std::optional<std::string> domain_refusal(const std::string& accepted, const std::string& address) {
+    if (accepted.empty())
+        return std::nullopt;
+    const auto at = address.rfind('@');
+    if (at == std::string::npos || at + 1 == address.size())
+        return "The provider stated an address with no domain.";
+    const auto stated = lowercased(address.substr(at + 1));
+
+    std::stringstream accepted_list(accepted);
+    std::string entry;
+    while (std::getline(accepted_list, entry, ',')) {
+        if (stated == lowercased(entry))
+            return std::nullopt;
+    }
+    return "The address this provider stated is not at a domain this deployment accepts.";
 }
 
 /// The providers this address offers, read from IAM, or the refusal to return.
@@ -255,7 +299,7 @@ http_response external_sign_in_routes::start(const http_request& req) {
 }
 
 http_response external_sign_in_routes::callback(const http_request& req) {
-    const auto code = req.get_path_param("code");
+    const auto provider_code = req.get_path_param("code");
     const auto state = req.get_query_param("state");
     const auto authorization_code = req.get_query_param("code");
     if (const auto refusal = req.get_query_param("error_description"); !refusal.empty())
@@ -268,7 +312,7 @@ http_response external_sign_in_routes::callback(const http_request& req) {
                            "That sign-in has lapsed or belongs to another browser. Begin again.");
 
     auto flow = pending_.take(state);
-    if (!flow || flow->provider_code != code)
+    if (!flow || flow->provider_code != provider_code)
         return rr::refused(http_status::bad_request,
                            "invalid-state",
                            "That sign-in has lapsed or belongs to another browser. Begin again.");
@@ -280,7 +324,7 @@ http_response external_sign_in_routes::callback(const http_request& req) {
     if (!offered)
         return offered.error();
     const auto found = std::find_if(offered->begin(), offered->end(), [&](const auto& provider) {
-        return provider.code == code && provider.is_enabled;
+        return provider.code == provider_code && provider.is_enabled;
     });
     if (found == offered->end())
         return rr::refused(http_status::not_found,
@@ -363,6 +407,9 @@ http_response external_sign_in_routes::callback(const http_request& req) {
         return rr::refused(http_status::forbidden,
                            "address-unverified",
                            "The provider has not verified the address this account signs in with.");
+    if (const auto refusal = domain_refusal(found->allowed_email_domains, claims->email);
+        refusal.has_value())
+        return rr::refused(http_status::forbidden, "address-not-allowed", *refusal);
 
     /*
      * The principal states the address and no person: the provider proof is

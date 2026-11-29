@@ -20,6 +20,7 @@
 #include "ores.http.api/oidc/id_token.hpp"
 #include "ores.http.api/oidc/base64url.hpp"
 #include "ores.security/jwt/jwt_authenticator.hpp"
+#include "ores.security/jwt/jwt_error.hpp"
 #include <boost/json.hpp>
 
 namespace ores::http::oidc {
@@ -99,8 +100,31 @@ std::expected<id_token_claims, std::string> validate(std::string_view token,
     const auto verifier = ores::security::jwt::jwt_authenticator::create_rs256_verifier(
         std::string(public_key_pem), std::string(issuer), std::string(audience));
     const auto verified = verifier.validate(std::string(token));
-    if (!verified)
-        return std::unexpected("The token's signature, issuer, audience or expiry is not valid.");
+    if (!verified) {
+        /*
+         * Each rule answers its own sentence, because a screen shows which one
+         * stopped the sign-in: a signature that does not match the key held, a
+         * token past its expiry, and a token minted for someone else are three
+         * different faults and not one refusal.
+         */
+        using ores::security::jwt::jwt_error;
+        switch (verified.error()) {
+            case jwt_error::invalid_signature:
+                return std::unexpected(
+                    "The token was not signed by the key the provider publishes for it.");
+            case jwt_error::expired_token:
+                return std::unexpected("The token has expired.");
+            case jwt_error::invalid_issuer:
+                return std::unexpected("The token was minted by another issuer.");
+            case jwt_error::invalid_audience:
+                return std::unexpected("The token was minted for another client.");
+            case jwt_error::missing_claims:
+                return std::unexpected("The token states no subject or audience.");
+            case jwt_error::invalid_token:
+                return std::unexpected("The token could not be read.");
+        }
+        return std::unexpected("The token is not valid.");
+    }
 
     auto claims = read_claims(token);
     if (!claims)

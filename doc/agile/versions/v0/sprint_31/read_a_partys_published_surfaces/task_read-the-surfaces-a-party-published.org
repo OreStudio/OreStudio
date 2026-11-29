@@ -72,15 +72,18 @@ task and name that file in the Command column.
 The service read, both gateway routes and the two screens are built and their
 suites pass: the market data service suite at 377 of 379 (the two failures are
 the pre-existing `derived` provider seeds, not this read), the codec round trip
-the model generated, and the web's 535 cases. What is not done is the browser
-proof, because on 29 November the environment would not come back: after a
-recreate, `compass vault provision` refused the service database secrets with
-`std::bad_alloc`, so the fleet could not start, and three more runs failed the
-same way. What the diagnosis found on a recreated database: the secrets table
-accepts a hand-written insert, so the schema is not the fault; `db.*` secrets
-report written while the table holds none; and the one-shot provisioner run by
-hand with one secret hangs instead of writing it. The write path in
-`custody_service::provision_secret` is where the next round looks.
+the model generated, and the web's 535 cases.
+
+The environment is back. The vault's `std::bad_alloc` was the host running out of
+memory, not a fault in the write path: a probe binary that printed around the seal
+and the write succeeded on the tenth run, once the machine had room, and
+`compass vault provision` then wrote every secret with no failure. The lesson for
+the next time a provision fails this way is to read `free` before the code.
+
+The list screen renders in Chrome at =/market-data/published-surfaces=: its trail,
+its lead, its eight columns and =There are no published surfaces yet.= with the
+pager at =0-0 of 0=. That is the honest proof of the empty case, and the data case
+follows the next task, which gives a fresh tenant published surfaces.
 
 * Test Scenarios
 

@@ -154,13 +154,13 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| The ores.http suite, whole | 103 cases, 751 assertions, all passing | =./publish/bin/ores.http.reporting.tests= | =55ae2c2bb7= |
-| The http suites through the runner | 2 of 2 passed | =./compass.sh test run --preset linux-clang-release-ninja -- -R "ores.http.(reporting\|server).tests"= | =55ae2c2bb7= |
-| The BFF route's suite | 15 cases, 5 of them the readiness route | =npx vitest run src/grid-report-runs.test.ts= (in =packages/bff=) | =8359d922e2= |
-| The panel's suite | 6 cases, all passing | =npx vitest run src/reporting/RunReadiness.test.tsx= (in =packages/web=) | =8359d922e2= |
-| The whole web workspace | 2815 cases, 2814 passing, 1 failing on main | =npm test= (in =projects/ores.web=) | =8359d922e2= |
-| The production bundle | 985 modules transformed, built | =./compass.sh build= | =d8ee829fdf= |
-| The build | all 13 targets, 44s | =./compass.sh build= | =d8ee829fdf= |
+| The ores.http suite, whole | 103 cases, 758 assertions, all passing | =./publish/bin/ores.http.reporting.tests= | =a178656f57= |
+| The http suites through the runner | 2 of 2 passed | =./compass.sh test run --preset linux-clang-release-ninja -- -R "ores.http.(reporting\|server).tests"= | =a178656f57= |
+| The BFF route's suite | 15 cases, 5 of them the readiness route | =npx vitest run src/grid-report-runs.test.ts= (in =packages/bff=) | =5b78d0947f= |
+| The panel's suite | 9 cases, all passing | =npx vitest run src/reporting/RunReadiness.test.tsx= (in =packages/web=) | =5b78d0947f= |
+| The whole web workspace | 2818 cases, 2817 passing, 1 failing on main | =npm test= (in =projects/ores.web=) | =5b78d0947f= |
+| The production bundle | 985 modules transformed, built | =./compass.sh build= | =5b78d0947f= |
+| The build | all 12 targets, 3m02s | =./compass.sh build= | =5b78d0947f= |
 | Reporting routes each server answers | 45 and 45, none undecided | =./compass.sh generate= | =d8ee829fdf= |
 | The codegen ratchet | 0 new diagnostics | =compass-ng check --ratchet 09a3afebae75= | =d8ee829fdf= |
 | clang-format | no violation | =git diff --name-only 09a3afebae75 -- '*.cpp' '*.hpp' \| xargs clang-format --dry-run --Werror= | =d8ee829fdf= |
@@ -223,5 +223,26 @@ on main, where the market data publications card asks
 The click-through on a provisioned tenant is the one thing not done here: it needs a
 tenant whose run left a trade out, and it is written as
 [[id:3A05C2C7-E2CE-44FB-9598-41C5B4E57E78][See what a run left out, book by book]].
+
+* Review
+
+Two reviews of the branch, one against the repository's standards and one against
+this task's acceptance, and what came of each.
+
+| # | Finding | Where | Disposition | Why |
+|---+---------+-------+-------------+-----|
+| 1 | A refused book-name read turned the whole answer into a 403 on ores.http, where the BFF answered every count with the book's id | `run_routes.cpp`, the catch in the book-name read | Accepted, fixed | A refusal is deliberately not a standard exception, so a `catch` of one took none of them, and `Member` holds the readiness read without the books read. The read now catches the refusal by its type, and the names are keyed by the id the rows carry so no uuid is parsed at all. |
+| 2 | The two servers could answer the same request differently and no test said so | `run_routes_tests.cpp` | Accepted, fixed | The tested function now states the whole body, envelope included, and the test pins all three counts, the envelope, and the refused-name case. |
+| 3 | The tab said a run valued nothing about a run that had not priced | `RunReadiness.tsx` | Accepted, fixed | A run in flight has no rows; the panel now takes the health word the page already read and states that the run has stated nothing yet. Found by both reviews. |
+| 4 | Deleting the tab, the body or the read's caller left every web test green | `RunReadiness.test.tsx` | Accepted, fixed | The suite now renders the run page on its `Left out` tab, seeded from the cache, and asserts the three figures and not only their labels. |
+| 5 | The C++ test never asserted `valued`, so a mapping that dropped it passed | `run_routes_tests.cpp` | Accepted, fixed | Pinned with the other two. |
+| 6 | The name read parsed uuids inside `try` and repeated one catch, against the unit's `rr::is_uuid` idiom | `run_routes.cpp` | Accepted, fixed | Keying the names by the id text removes the parse and the second catch entirely. |
+| 7 | A refused name read left no trace on the BFF while its C++ twin logged one | `grid-report-runs.ts` | Accepted, fixed | The BFF now logs it on the request's own logger. |
+| 8 | An address repeated under one trade drew two rows with one key | `RunReadiness.tsx` | Accepted, fixed | The key carries the address and its place. |
+| 9 | The client's comment claimed parity with the errors read, which defaults to none where this one refuses | `client.ts` | Accepted, fixed | The comment now names the difference rather than the likeness. |
+| 10 | The same "the name is a decoration" rationale was restated in five places | the model, the route, the BFF, the view | Partly accepted | Cut to one sentence in three of the five. It stays on the route's own description and the schema, because those are what a reader of the answer sees first, and on the function that decides it. |
+| 11 | `book_name` states an empty string where this same file states an absent string as null | `run_routes.cpp` | Declined, with reason | The emptiness is a stated answer, not an absent one: the screen falls back to the book's id, and a null would push that branch into every reader. The schema states it, so the two servers agree. |
+| 12 | The task's Status table is not column-aligned | this page | Declined | The sibling tasks share the wart and it is invisible in the rendered page. |
+| 13 | Committing the regenerated route inventory page — was it right? | `doc/knowledge/architecture/http_route_inventory.org` | Confirmed right | `compass check` fails when the page differs from generation; the decision itself is hand-maintained data in `compass/checks/route_inventory.org`, which this branch also states. |
 
 * Review

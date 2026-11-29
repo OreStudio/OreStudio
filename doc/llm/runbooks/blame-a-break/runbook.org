@@ -63,13 +63,18 @@ a fixed place, in a fixed shape.
 7. Hand over, one line per environment, with the path of its report:
 
    #+begin_quote
-   Your environment is on a blame report: see
+   a blame report has been created which names you, investigate:
    doc/agile/versions/v0/sprint_<n>/blame/blame_<slug>.org
    #+end_quote
 
-8. Close the report when the owner answers: =DONE= with =* Response= filled, or
-   =ABANDONED= with the reason the break stopped being real. The finding
-   environment closes a =BLOCKED= one when its blockage clears.
+   The sentence is fixed on purpose: it says who is being addressed, what they
+   are asked to do, and where to read it, in that order.
+
+8. The owner investigates, and the investigation goes in =* Response= — what it
+   found, what it changed, and what is still open — before the page is closed.
+   Close it =DONE= when the fix is in or the finding is not the owner's, and
+   =ABANDONED= when the break stopped being real. The finding environment closes
+   a =BLOCKED= one when its blockage clears: =#+blocked_on= says what it waits on.
 
 * Postconditions
 

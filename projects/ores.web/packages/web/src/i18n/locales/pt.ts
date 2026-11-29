@@ -3076,8 +3076,7 @@ const pt: SourceCatalogue = {
                 summary: '{count} curvas traçadas, de {from} a {to}.',
                 preceding: 'Curvas atrás da mais recente',
                 newest: 'Mais recente',
-                legend:
-                    'A curva mais recente é traçada a negrito e a verde. As que a antecedem esbatem-se com a idade, a mais antiga a mais pálida; uma falha é um tenor para o qual essa curva não indica valor.',
+                legend: 'A curva mais recente é traçada a negrito e a verde. As que a antecedem esbatem-se com a idade, a mais antiga a mais pálida; uma falha é um tenor para o qual essa curva não indica valor.',
             },
             status: {
                 persistent: 'Persistente',

@@ -3064,8 +3064,7 @@ export const en: SourceCatalogue = {
                 summary: '{count} curves drawn, {from} to {to}.',
                 preceding: 'Curves behind the latest',
                 newest: 'Latest',
-                legend:
-                    'The latest curve is drawn bold and green. The ones behind it fade with age, the oldest the faintest; a gap is a tenor that curve states no value for.',
+                legend: 'The latest curve is drawn bold and green. The ones behind it fade with age, the oldest the faintest; a gap is a tenor that curve states no value for.',
             },
             status: {
                 persistent: 'Persistent',

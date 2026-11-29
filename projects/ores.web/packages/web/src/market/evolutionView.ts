@@ -165,9 +165,7 @@ export function ladderOrder(nodes: CurveEvolution['nodes']): readonly number[] {
         const rank = tenorRank(nodes[index]?.coordinates[0] ?? '');
         return rank === 999 ? UNRANKED : rank;
     };
-    return nodes
-        .map((_node, index) => index)
-        .sort((left, right) => rankOf(left) - rankOf(right));
+    return nodes.map((_node, index) => index).sort((left, right) => rankOf(left) - rankOf(right));
 }
 
 /**
@@ -246,8 +244,7 @@ export function instantLabel(at: WireTimestamp): string {
  */
 export function isCurve(evolution: CurveEvolution): boolean {
     return (
-        evolution.nodes.length > 0 &&
-        evolution.nodes.every((node) => node.coordinates.length === 1)
+        evolution.nodes.length > 0 && evolution.nodes.every((node) => node.coordinates.length === 1)
     );
 }
 

@@ -215,7 +215,9 @@ describe('matrixOf', () => {
                 { coordinates: ['1Y'], status: 'persistent' },
                 { coordinates: ['SPOT'], status: 'persistent' },
             ],
-            instants: [{ as_of: wireTimestamp('2026-10-01 00:00:00Z'), values: ['d', 'b', 'c', 'a'] }],
+            instants: [
+                { as_of: wireTimestamp('2026-10-01 00:00:00Z'), values: ['d', 'b', 'c', 'a'] },
+            ],
         });
         expect(matrix.columns.map((column) => column.label)).toEqual(['SPOT', '3M', '1Y', '10Y']);
         expect(matrix.rows[0]?.cells).toEqual(['a', 'b', 'c', 'd']);
@@ -271,9 +273,7 @@ describe('isCurve', () => {
                 instants: [],
             }),
         ).toBe(false);
-        expect(
-            isCurve({ coordinate_fields: [], nodes: [], instants: [] }),
-        ).toBe(false);
+        expect(isCurve({ coordinate_fields: [], nodes: [], instants: [] })).toBe(false);
     });
 });
 

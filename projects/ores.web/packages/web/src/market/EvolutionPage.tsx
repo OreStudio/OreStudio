@@ -129,9 +129,7 @@ export function MatrixPanel({ evolution }: { readonly evolution: CurveEvolution 
                     {statusCounts(matrix).map(({ status, count }) => (
                         <li key={status}>
                             <Tag small tone={isStatus(status) ? STATUS_TONE[status] : 'neutral'}>
-                                {isStatus(status)
-                                    ? t(`market.evolution.status.${status}`)
-                                    : status}
+                                {isStatus(status) ? t(`market.evolution.status.${status}`) : status}
                                 {` · ${String(count)}`}
                             </Tag>
                         </li>

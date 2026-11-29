@@ -3085,8 +3085,7 @@ const fr: SourceCatalogue = {
                 summary: '{count} courbes tracées, de {from} à {to}.',
                 preceding: 'Courbes derrière la dernière',
                 newest: 'Dernière',
-                legend:
-                    'La dernière courbe est tracée en gras et en vert. Celles qui la précèdent s’estompent avec l’âge, la plus ancienne le plus pâle ; une rupture est un tenor pour lequel cette courbe ne donne aucune valeur.',
+                legend: 'La dernière courbe est tracée en gras et en vert. Celles qui la précèdent s’estompent avec l’âge, la plus ancienne le plus pâle ; une rupture est un tenor pour lequel cette courbe ne donne aucune valeur.',
             },
             status: {
                 persistent: 'Persistant',

@@ -1,0 +1,100 @@
+:PROPERTIES:
+:ID: 7CF13211-7242-46D3-BB1A-4038382339DE
+:END:
+#+title: Task: Read the errors a report records, end to end
+#+description: Run the scheduled reports of a freshly provisioned Acme tenant and read the errors each records: which phase produced them, which scope they name, and what the run's books state they lost. The purpose is to find what the reports are actually complaining about on a clean provisioning, so the warnings the setup keeps can be told apart from defects.
+#+type: task
+#+level: s1
+#+filetags: :value-only-the-trades-the-market-answers:sprint_31:v0:
+#+owner: marco
+#+branch: feature/read-the-errors-a-report-records
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+environment: jolly_knuth
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:8C516DC6-F0BC-43F6-8DF4-4CE64DFCB9BF][Value only the trades the market can answer]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A provisioning run keeps three steps with warnings — the photographs, the party's
+surface blueprints and the party's volatility surfaces — and the reports it
+schedules then run against that tenant. Nobody has read what those reports record
+as errors on a clean provisioning: which phase produced each, which scope it
+names, and whether the books state trades they could not value.
+
+This task runs them and reads that record, so a warning the setup keeps can be
+told apart from a defect. It changes no behaviour of its own.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | STARTED                              |
+| Parent story | [[id:8C516DC6-F0BC-43F6-8DF4-4CE64DFCB9BF][Value only the trades the market can answer]] |
+| Now          | Provisioning a clean tenant to run the reports against. |
+| Waiting on   | Nothing.                               |
+| Next         | Provision Acme, run the reports, and read what they record. |
+| Last touched | 2026-11-29                               |
+
+* Acceptance
+
+- A freshly provisioned tenant, from a database rebuilt at this branch's schema,
+  runs its scheduled reports and each one settles.
+- Every error the runs record is counted by the phase that produced it and the
+  scope it names, and the counts are stated with the command that produced them.
+- Every trade a book did not value is read with the address and cause that
+  stopped it, and each cause is classified: the tenant lacks the market data, the
+  generator never published it, or the run could not read it.
+- Whatever the reports complain about is either fixed on this branch or captured
+  in the backlog with the evidence that shows it.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

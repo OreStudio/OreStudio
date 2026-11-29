@@ -53,7 +53,7 @@ of a rule that is filtered away in silence.
 | [[id:BAC69309-F1B7-4DBD-80FB-4817E1DAB27D][Refuse a fixing item that two sources produce]] | DONE | 2026-11-29 | 2026-11-29 | The one-producer rule of the architecture is enforced by a silent filter and by the absence of rows, so a second producer of an item would be offered twice and nothing would fail. |
 | [[id:1B2B05B0-2DEA-4389-9523-663E95719037][Retire the instruments the retired fixing publisher still seeds]] | DONE | 2026-11-29 | 2026-11-29 | The instruments of simulated-fixings are still written by the seed and the vendor catalogue tool, and the notation that writes them is still registered, after the publisher row was deleted. The seed carries 82 ids with an id and one without. |
 | [[id:420CBCF4-99EF-4844-B8E4-A1AC91A9EC68][Hold one publisher list and one notation prelude]] | DONE | 2026-11-29 | 2026-11-29 | Three notations copy the same read-write-compare block and the same scheme and field prelude, and the publisher codes are typed twice in C++ and six times in the SQL seed. |
-| [[id:7D47D9DD-A33B-4E13-89E5-FB10BE0774AD][Prove a live source replaces a computed fixing]] | BACKLOG | | | A computed fixing is stated by the administrator's simulated source; a live source of the same item should win by the route resolution the store already applies, and nothing proves it for a computed item. |
+| [[id:7D47D9DD-A33B-4E13-89E5-FB10BE0774AD][Prove a live source replaces a computed fixing]] | DONE | 2026-11-29 | 2026-11-29 | A computed fixing is stated by the administrator's simulated source; a live source of the same item should win by the route resolution the store already applies, and nothing proves it for a computed item. |
 | [[id:2E927A92-6712-42AD-BB0E-F329A4A7F299][See the SQL suites on trunk, and guard the volatility family]] | BACKLOG | | | The interest rate volatility source writes an ir series of subclass volatility, no shape states that family, and marketdata_series_identity_shape_test.sql names it unguarded once the services have run. No trunk leg runs the SQL suites, so main can be red there and nothing reports it. |
 
 * Decisions
@@ -69,6 +69,15 @@ of a rule that is filtered away in silence.
   each party its own copy of the surface blueprints, which reads the party's
   series of the same item from the same provider. The system kind keeps its
   meaning for the =latent= surfaces, which no party ever sees.
+- *A live source of a computed fixing is the same publisher's live feed.* A series
+  is one item of one publisher held by one party, and the source that stated a
+  value is a column of the fixing. So the administrator's own live feed replaces
+  the run's computed value by one new route, with no code change: the test proves
+  the live value lands in the same series and is what a read returns. A different
+  publisher is not a replacement but a second owner, and a fixing read refuses it
+  as ambiguous and names both. The rank rule therefore serves the FX composition,
+  where a party holds several publishers and one rate must pick one, and it does
+  not apply to the fixing path.
 
 * Out of scope
 

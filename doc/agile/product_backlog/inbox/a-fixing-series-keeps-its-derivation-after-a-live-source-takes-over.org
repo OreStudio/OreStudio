@@ -1,0 +1,56 @@
+:PROPERTIES:
+:ID: 8BC47706-D637-46F8-85A3-EBE8304A412A
+:END:
+#+title: A fixing series keeps its derivation after a live source takes over
+#+description: When a party's route moves from the run's simulated source to the administrator's live one, the fixing lands in the same series and replaces the computed value, but the series' derivation kind still says the value is computed.
+#+type: capture
+#+level: cross
+#+filetags: 
+#+created: 2026-11-29
+#+updated: 2026-11-29
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+When a party's route moves from the run's simulated source to the
+administrator's live one, =fixing_store::series_for= finds the series by
+(tenant, party, publisher, item) and writes the value into it. Nothing updates
+the series' =derivation_kind=. The row still says what it said when the series
+was made, for the three term indices =IR_TERM_FIXING=, while every current value
+in it came from the live source.
+
+* Why
+
+The schema says what =derivation_kind= is for: "any published series answers was
+this observed or computed, and by what without guessing from the source tag on
+its observations". After a source switch the answer is wrong for exactly the
+items this story moved from computed to observed. The per-fixing =source= column
+is right; the series-level marker is not.
+
+Nothing measures it, because the ingest reads the derivation only when it creates
+a series. The gap is the vocabulary as much as the write: no row of the catalogue
+says whether a source observes a value or derives it, so the ingest cannot tell
+that the live feed it is writing for is the one that makes the item observed.
+A fix needs one of two things:
+
+- the feed states whether it observes or derives, so a series' derivation follows
+  the source that last stated a value; or
+- the ingest knows which sources are the platform's own arithmetic, which is a
+  list somewhere that must then be kept true.
+
+The first is the shape the rest of the market data tables use: a property of the
+source, read from data, and never a name in code.
+
+* References
+
+- =projects/ores.sql/create/marketdata/marketdata_market_series_create.sql= — the
+  derivation columns and the key that makes a source switch keep one series.
+- =projects/ores.marketdata/service/src/app/fixing_ingest.cpp= — =series_for=,
+  which creates a series or finds it and never updates its derivation.
+- =projects/ores.sql/populate/refdata/refdata_derivation_kinds_populate.sql= —
+  the kinds, including =IR_TERM_FIXING=.
+
+* See also
+
+-

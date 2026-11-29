@@ -8,7 +8,7 @@
 #+filetags: :value-only-the-trades-the-market-answers:sprint_31:v0:
 #+owner: marco
 #+branch: feature/show-each-book-what-the-run-left-out
-#+pr:
+#+pr: 5307
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
@@ -185,7 +185,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5307][#5307]] | [reporting,web] Show each book what a run left out, and read the setup run as a report |
 
 * Result
 

@@ -26,11 +26,11 @@ The gateway answers the same coverage the BFF does, by reading the source the fi
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] |
-| Now          | The scope is fixed and the agreeing test passes. |
+| Now          | DONE. The scope is fixed and the test proves the two reads agree. |
 | Waiting on   | Nothing.                               |
-| Next         | Run the gates and raise the pull request. |
+| Next         | Nothing. PR #5333 delivers it.         |
 | Last touched | 2026-11-29                               |
 
 * Acceptance

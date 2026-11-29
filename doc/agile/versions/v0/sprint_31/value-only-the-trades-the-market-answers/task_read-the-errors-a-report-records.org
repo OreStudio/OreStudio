@@ -58,6 +58,10 @@ told apart from a defect. It changes no behaviour of its own.
 are distilled into the parent story's =* Decisions= at close, but the
 plan itself stays — it is the historical record of what we did.)
 
+The prototype was signed off on 2026-11-29 and its decisions are recorded on the
+journey [[id:B0D00900-1FA3-487A-8A94-5D69577BB310][Find out why trades cannot be valued]]
+and in the story's decisions. The screens are the next task.
+
 * Measurements
 
 Every number this task claims about a tree, with the command that produced it

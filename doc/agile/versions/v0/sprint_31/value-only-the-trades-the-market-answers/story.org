@@ -146,3 +146,10 @@ Settled on 2026-11-25, when the story was formed.
   [[id:03554F8C-7FFF-4735-BC5B-2CA45E58C621][Make the market data connection follow the trades]].
 - Booking real trades. The generator is the only population this story fills,
   although every record it adds is meant for a real one.
+
+13. *A missing market data element is stated as a count, a cause and a remedy.* The
+   readiness of the population is a report of four figures and one row per cause,
+   not a sentence. Each cause names the action that settles it and where it is
+   performed, every address links to its series page whether or not the series
+   exists, and the trade is what the cause opens. Signed off on the prototype at
+   =doc/prototypes/market_data/find-out-why-trades-cannot-be-valued/= on 2026-11-29.

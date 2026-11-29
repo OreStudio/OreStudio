@@ -129,3 +129,20 @@ through two operations and records nothing of its own unless the person asks.
 * See also
 
 - [[id:CA94C762-B0C8-40E7-85CE-D4C6355023CC][The journey contract]], whose =* Prototype= section this page carries.
+
+* Sign off
+
+Judged and signed off by the owner on 2026-11-29, against the prototype at
+=doc/prototypes/market_data/find-out-why-trades-cannot-be-valued/=.
+
+| Question the prototype put | Decision |
+|----------------------------+----------|
+| Is the spine the cause or the trade? | the cause. There are three of them and fifty-seven trades, and a person arrives knowing something is broken and asking where |
+| Is the remedy a code or a sentence? | a code, stated beside the cause and on each element, with the place it is performed |
+| Does the books column carry counts only? | counts only, for now; a per-book cause breakdown is the drill's job |
+| Where does the screen live? | the market data area, and it is called *market data readiness* |
+| Is an address a link? | yes, to its series page, whether or not that series exists: a missing one opens the page that says so and offers the way to make it |
+| Which journey is the trader's? | variant c, the same answer at one trade's grain, on the trade's own page |
+
+No further prototype is required for this topic. The screens it argues are built
+next, then the scenario on a fresh database.

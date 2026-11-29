@@ -69,6 +69,15 @@ task and name that file in the Command column.
 
 * Notes
 
+The service read, both gateway routes and the two screens are built and their
+suites pass: the market data service suite at 377 of 379 (the two failures are
+the pre-existing `derived` provider seeds, not this read), the codec round trip
+the model generated, and the web's 535 cases. What is not done is the browser
+proof, because on 29 November the environment would not come back: after a
+recreate, `compass vault provision` refused the service database secrets with
+`std::bad_alloc`, so the fleet could not start. The repair and the proof are the
+first thing the next round does.
+
 * Test Scenarios
 
 Manual QA scenarios (scaffolded via =compass add test_scenario=)

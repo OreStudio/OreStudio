@@ -1,0 +1,145 @@
+:PROPERTIES:
+:ID: 2E927A92-6712-42AD-BB0E-F329A4A7F299
+:END:
+#+title: Task: See the SQL suites on trunk, and guard the volatility family
+#+description: The interest rate volatility source writes an ir series of subclass volatility, no shape states that family, and marketdata_series_identity_shape_test.sql names it unguarded once the services have run. No trunk leg runs the SQL suites, so main can be red there and nothing reports it.
+#+type: task
+#+level: s1
+#+filetags: :every_market_data_item_has_one_owner:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:6CABD506-B7F5-4717-9D89-627E90A84D57][Every market data item has one owner]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A person can see the SQL suites from trunk, so a red suite on main is reported by
+a workflow instead of by whoever runs the local gate next. The interest rate
+volatility family is guarded like every other family, or listed as unguarded on
+purpose with the reason it is.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:6CABD506-B7F5-4717-9D89-627E90A84D57][Every market data item has one owner]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-11-29                               |
+
+* Acceptance
+
+- A trunk leg runs the SQL suites, so the red this task records is visible on
+  main and can be blamed by the folder that records trunk breaks.
+- The =ir= series of subclass =volatility= states a shape, or is listed in the
+  suite's =t_unguarded_on_purpose= with its reason.
+- =marketdata_series_identity_shape_test.sql= passes after the services have
+  written the interest rate volatility series, and not only on a fresh database.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| pgTAP on a freshly recreated database | all suites pass; the shape suite 16 of 16 | =compass check --only db && compass check --only pgtap= | =13292f0b69= |
+| pgTAP after the services have run | the shape suite fails 3 of 16, tests 6 to 8, "have: ir/volatility/", "want: NULL" | =compass check --only pgtap= | =13292f0b69= |
+| Families in use that no shape states | 1: =ir/volatility/= | the suite's own =unstated_families= view | =13292f0b69= |
+| Series that can put the family in use | 2: =oresmd://ir/USD?type=series&instrument=swaption&quote=rate_nvol= as =IR_VOL_DERIVATION=, and the same URI with =quote_tag=SURFACE-USD= as =IR_VOL_SURFACE_CALIBRATION= | =select s.oresmd_uri, s.derivation_kind from ores_marketdata_market_series_tbl s where s.provider_code='orestudio' and s.series_subclass='volatility' and s.oresmd_uri like 'oresmd://ir/%'= | =13292f0b69= |
+| Identities of those two series, when the suite failed | at least one, so the family was in use | =select count(*) from ores_marketdata_market_series_identity_tbl i join ores_marketdata_market_series_tbl s on s.id=i.series_id and s.tenant_id=i.tenant_id where s.oresmd_uri like 'oresmd://ir/%'= | =13292f0b69= |
+| Identities of those two series, on the database the last recreate left | 0, so the family is not in use and the suite passes | the same select | =13292f0b69= |
+| Shapes the seed states | =ir.index_fixing.ibor=, =ir.index_fixing.swap=, =ir.yield=, =fx.forward=, =fx.index_fixing.fx=, =fx.spot=, =fx.volatility= | =marketdata_series_identity_shapes_populate.sql= and the table it writes | =13292f0b69= |
+| CI legs that run the SQL suites | 0 | =git grep -l "pg_prove\|run_tests.sh" origin/main -- .github= | =13292f0b69= |
+
+* Notes
+
+** What the red is
+
+The interest rate volatility source writes two series under the platform's
+publisher: the currency's swaption quotes, stamped =IR_VOL_DERIVATION=, and the
+surface a calibration fits from them, stamped =IR_VOL_SURFACE_CALIBRATION=. Both
+have asset class =ir= and subclass =volatility=. The shape catalogue states no
+=ir.volatility= family, so once those series exist the suite names the family
+unguarded.
+
+The seed writes the two series, and it writes no identity for them: nothing on
+=ores_marketdata_market_series_tbl= does. The suite scans identities, so it reads
+the family as in use only once something has classified the two series. That is
+why a freshly recreated database passes and a database that has been used fails,
+and it is why the failure depends on what has run rather than on the tree.
+
+** Why nothing blamed it
+
+[[id:2DAFF099-4C46-470A-ACA7-D81FCBBFA757][Attribute a break on main to its owner]]
+defines a blame report as a break on trunk, and no trunk leg runs the SQL
+suites: =.github/workflows/compass-check.yml= runs the released compass for the
+codegen gates, and the continuous and nightly legs run CMake and ctest. A suite
+that is red only in the local gate is never seen by a trunk leg, so the blame
+folder cannot hold it. The first acceptance item is the fix for that; the shape
+is the fix for the red.
+
+** The shape is a decision, not a row
+
+A shape says which fields an identity must and must not carry. For a volatility
+family the identity is read from the oresmd URI, so the shape has to state what a
+volatility identity keys on: the currency, the instrument, the quote and the
+surface tag, and it must forbid the fields that belong to a fixing or a yield
+series. The choice belongs with the interest rate surface work that added the
+family.
+
+* References
+
+- =projects/ores.sql/populate/marketdata/marketdata_series_identity_shapes_populate.sql=
+  — the families the catalogue states.
+- =projects/ores.sql/test/marketdata_series_identity_shape_test.sql= — the suite
+  that names an unguarded family, and its =t_unguarded_on_purpose= table.
+- =projects/ores.sql/populate/marketdata/marketdata_ir_vol_surface_series_populate.sql=
+  — the two series that put the family in use.
+- =.github/workflows/compass-check.yml= — the only trunk leg that runs =compass
+  check=, and it runs the released compass rather than the local gate.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

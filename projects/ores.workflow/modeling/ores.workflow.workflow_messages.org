@@ -683,6 +683,22 @@ so they cross to TypeScript as strings.
 :cpp_type: std::string
 :END:
 
+*** result_json
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The answer the step's own service gave, as the engine stored it.
+ *
+ * What a domain service wrote into step_completed_event.result_json, held as
+ * that service serialised it. The summary carries it and does not read it: the
+ * answer's shape belongs to the step's kind, and a reader that understands a
+ * kind draws it. Empty when the step stated no answer.
+ */
+#+end_src
+
 *** log
 :PROPERTIES:
 :cpp_type: std::vector<step_log_entry>

@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 48A193C5-4C98-4537-995F-36EC569B1381
+:END:
+#+title: A due curve's published_at comes back empty
+#+description: ores.marketdata.service.tests fails on main at messaging_publish_due_curves_tests.cpp:144: the act records a published_at and the live read answers nothing for it. The test was added by the curve publishing work, and the branch that found it touches no marketdata file.
+#+type: capture
+#+level: cross
+#+filetags: :marketdata:curves:test:bug:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

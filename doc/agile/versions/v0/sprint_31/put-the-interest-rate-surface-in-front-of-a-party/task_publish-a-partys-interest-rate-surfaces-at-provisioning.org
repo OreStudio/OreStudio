@@ -94,8 +94,28 @@ calibration and the lifecycle and not the planning code.
 | The derived catalogue, after the feed row | 2 feeds of the orestudio publisher: =derived-fx-vol= and =derived-ir-vol= | =select name from ores_marketdata_feeds_tbl where publisher_code='orestudio'= | the branch of this task |
 | The adapter, after the feed row | =Announced 'derived-ir-vol': 2275 served, 0 unknown=, and =accepted 2275 and rejected 0 of 2275 id(s)= | the synthetic and marketdata logs | the branch of this task |
 | The quotes the party then holds | still 0 | the =rate_nvol= count again | the branch of this task |
+| The derived source's instruments | 2,275, all three-field FX ids, and 0 four-field interest rate ids | =select count(*) from ores_marketdata_market_data_vendor_instruments_tbl where provider_code='orestudio' and external_id like '%/%/%/%'= | the branch of this task |
 
 * Notes
+
+**The naming layer has no interest rate rows, and that is the real gate.** The
+derived source's instruments are the catalogue's =orestudio= rows: 2,275 vendor
+instruments, every one of them a three-field FX id such as =AUDCAD/10Y/10BF=, and
+**no** four-field interest rate id such as =USD/1Y/5Y/ATM=. The interest rate
+adapter announced exactly 2,275 ids, which is that same inventory: it is serving
+its quotes under the FX ids, so they are either dropped for naming or, if they
+ever were stored, they would land on FX volatility points. The inventory must be
+stated for the interest rate ladder before any surface can be calibrated from it.
+
+Where the inventory comes from is the decision this task now owes. The FX one is
+generated in =marketdata_derived_inventory_populate.sql= from the published
+blueprints' pillars: every pillar a blueprint reads from the derived source is a
+quote the source serves. The interest rate blueprint names its ladder the same way,
+so the same shape applies, with one open question: the URI carries a numeric
+=strike_level= and the id carries a label, and the mapping between them lives in
+code (=derived_ir_strike_distance=). The seed must not carry a second copy of that
+mapping, so either the blueprint states the distance beside the label, or the
+instrument rows are written by the service that already knows the mapping.
 
 **Where this stopped.** The catalogue row is enough to make the derived source
 exist: the synthetic service now starts an adapter for it and announces 2,275

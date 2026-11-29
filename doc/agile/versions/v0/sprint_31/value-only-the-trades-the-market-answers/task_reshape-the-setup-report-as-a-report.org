@@ -37,11 +37,11 @@ The screen is now a report of two answers: the run whole, and what it produced.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:8C516DC6-F0BC-43F6-8DF4-4CE64DFCB9BF][Value only the trades the market can answer]] |
-| Now          | Implemented, checked, and walked on the provisioned tenant. |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Review the branch, then merge its pull request. |
+| Next         | Nothing. |
 | Last touched | 2026-11-29                               |
 
 * Acceptance
@@ -105,6 +105,8 @@ that read to a session that has chosen no party, so the shell's early ask was
 refused and, being made without a retry, was never asked again. The read now waits
 for the party the person acts in. The alert itself was written and mounted nowhere;
 the dashboard now draws it, for either home.
+
+Merged as [[https://github.com/OreStudio/OreStudio/pull/5314][#5314]].
 
 * Measurements
 

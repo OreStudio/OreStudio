@@ -215,7 +215,10 @@ cross join (values
     -- because a publish waits for a decider, and the run is its own decider.
     ('empty_operational', 'start_auto_approval', 8, '{}'::jsonb),
     ('empty_operational', 'subscribe_market_data', 45, '{"provider": "orestudio", "source": "derived-fx-vol"}'::jsonb),
-    ('empty_operational', 'give_party_surface_blueprints', 48, '{"pairs": ["EURUSD"]}'::jsonb),
+    -- The pair is one the synthetic feeds publish for a fresh tenant: the latent
+    -- surface feeds quote NZDUSD, AUDUSD and USDZAR, and a step naming a pair no
+    -- feed carries waits out its patience and gives up.
+    ('empty_operational', 'give_party_surface_blueprints', 48, '{"pairs": ["NZDUSD"]}'::jsonb),
     ('empty_operational', 'publish_party_surfaces', 52, '{}'::jsonb),
     ('empty_operational', 'end_auto_approval', 70, '{}'::jsonb),
     ('gleif_entity', 'system_provision', 5, '{}'::jsonb),

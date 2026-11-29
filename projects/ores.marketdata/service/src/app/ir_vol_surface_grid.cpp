@@ -36,12 +36,13 @@ std::optional<std::size_t> index_of(const std::vector<std::string>& axis,
 
 }
 
-std::expected<ir_vol_grid, std::string> ir_vol_surface_grid_of(std::vector<ir_vol_grid_point> points,
-                                                               std::string_view expiries,
-                                                               std::string_view terms,
-                                                               std::string_view levels,
-                                                               const std::string& expiry,
-                                                               const std::string& term) {
+std::expected<ir_vol_grid, std::string>
+ir_vol_surface_grid_of(std::vector<ir_vol_grid_point> points,
+                       std::string_view expiries,
+                       std::string_view terms,
+                       std::string_view levels,
+                       const std::string& expiry,
+                       const std::string& term) {
     const auto expiry_axis = tenor_ladder_from(expiries, "expiry");
     if (!expiry_axis)
         return std::unexpected(expiry_axis.error());

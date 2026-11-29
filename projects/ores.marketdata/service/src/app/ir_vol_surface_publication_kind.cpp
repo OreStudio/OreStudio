@@ -55,24 +55,23 @@ using ores::platform::time::datetime;
 using time_point = std::chrono::system_clock::time_point;
 
 auto& ir_vol_publish_log() {
-    static auto instance = ores::logging::make_logger(
-        "ores.marketdata.service.app.ir_vol_surface_publication_kind");
+    static auto instance =
+        ores::logging::make_logger("ores.marketdata.service.app.ir_vol_surface_publication_kind");
     return instance;
 }
 
-ores::refdata::domain::ir_vol_surface_blueprint ir_vol_blueprint_of(const context& ctx,
-                                                             const std::string& blueprint_id) {
-    const auto rows =
-        ores::refdata::repository::ir_vol_surface_blueprint_repository{}.read_latest(ctx,
-                                                                                     blueprint_id);
+ores::refdata::domain::ir_vol_surface_blueprint
+ir_vol_blueprint_of(const context& ctx, const std::string& blueprint_id) {
+    const auto rows = ores::refdata::repository::ir_vol_surface_blueprint_repository{}.read_latest(
+        ctx, blueprint_id);
     if (rows.empty())
-        throw std::invalid_argument("No interest rate volatility surface blueprint " + blueprint_id +
-                                    " is visible to your party.");
+        throw std::invalid_argument("No interest rate volatility surface blueprint " +
+                                    blueprint_id + " is visible to your party.");
     return rows.front();
 }
 
-std::optional<domain::ir_vol_surface_calibration>
-ir_vol_calibration_of(const context& ctx, const boost::uuids::uuid& blueprint_id, time_point as_of) {
+std::optional<domain::ir_vol_surface_calibration> ir_vol_calibration_of(
+    const context& ctx, const boost::uuids::uuid& blueprint_id, time_point as_of) {
     const auto rows = repository::ir_vol_surface_calibration_repository{}.read_latest(
         ctx, boost::uuids::to_string(ir_vol_calibration_id_of(blueprint_id, as_of)));
     if (rows.empty())
@@ -131,8 +130,9 @@ std::optional<std::string> listed_level(const std::string& text,
 ///
 /// One raise at a time: a second request for the same calibration would publish
 /// it twice, so the second is not raised.
-std::optional<std::string>
-ir_vol_open_raise_refusal(const context& ctx, const boost::uuids::uuid& blueprint_id, time_point as_of) {
+std::optional<std::string> ir_vol_open_raise_refusal(const context& ctx,
+                                                     const boost::uuids::uuid& blueprint_id,
+                                                     time_point as_of) {
     msg::ir_vol_surface_publishes_filter raised_here;
     raised_here.blueprint_id = blueprint_id;
     const auto raises = read_all_pages([&](std::uint32_t offset, std::uint32_t limit) {
@@ -153,8 +153,8 @@ ir_vol_open_raise_refusal(const context& ctx, const boost::uuids::uuid& blueprin
 
 }
 
-std::optional<std::string> ir_vol_blocking_failure_of(
-    const domain::ir_vol_surface_calibration& calibration) {
+std::optional<std::string>
+ir_vol_blocking_failure_of(const domain::ir_vol_surface_calibration& calibration) {
     const auto violations =
         ores::utility::codec::json::read_expected<std::vector<msg::ir_vol_violation>>(
             calibration.violations);
@@ -169,8 +169,9 @@ std::optional<std::string> ir_vol_blocking_failure_of(
     return out;
 }
 
-msg::get_ir_vol_surface_publish_subject_response ir_vol_surface_published_reader::read(
-    const context& ctx, const msg::get_ir_vol_surface_publish_subject_request& req) {
+msg::get_ir_vol_surface_publish_subject_response
+ir_vol_surface_published_reader::read(const context& ctx,
+                                      const msg::get_ir_vol_surface_publish_subject_request& req) {
     msg::get_ir_vol_surface_publish_subject_response out;
     out.approval_request_id = req.approval_request_id;
     try {
@@ -253,8 +254,8 @@ msg::get_published_ir_vol_surface_response ir_vol_surface_published_reader::read
         }
         const auto level_axis = strike_ladder_from(blueprint.output_strike_levels);
         if (!level_axis)
-            throw std::invalid_argument("The grid of " + blueprint.name + " is refused: " +
-                                        level_axis.error() + ".");
+            throw std::invalid_argument("The grid of " + blueprint.name +
+                                        " is refused: " + level_axis.error() + ".");
         std::vector<ir_vol_grid_point> points;
         for (const auto& obs : repository::market_observation_repository{}.read_as_of(
                  ctx, found->output_series_id, found->as_of)) {

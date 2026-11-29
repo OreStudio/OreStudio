@@ -637,7 +637,14 @@ ir_vol_surface_publish_repository::read_published_for_blueprint(
         lg(),
         "Reading the published surfaces of a blueprint.");
     std::erase_if(rows, [](const auto& r) { return !r.published_at.has_value(); });
-    std::ranges::sort(rows, [](const auto& a, const auto& b) { return a.as_of > b.as_of; });
+    // A surface rerun at an as-of it already held and published again leaves two sets at one
+    // as-of, and the one a reader prices from is the later publish. The as-of orders the sets;
+    // the publication instant orders the ones that share it.
+    std::ranges::sort(rows, [](const auto& a, const auto& b) {
+        if (a.as_of != b.as_of)
+            return a.as_of > b.as_of;
+        return a.published_at > b.published_at;
+    });
     return rows;
 }
 

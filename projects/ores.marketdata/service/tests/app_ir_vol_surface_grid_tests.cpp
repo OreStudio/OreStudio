@@ -35,11 +35,12 @@ const std::string levels = "-2,-1,ATM,+1,+2";
 /// the cell and the level, so a point out of order is a point with the wrong number.
 std::vector<ir_vol_grid_point> full_surface() {
     std::vector<ir_vol_grid_point> points;
-    const std::vector<std::string> cells[] = {{"6M", "5Y"}, {"6M", "10Y"},
-                                              {"1Y", "5Y"}, {"1Y", "10Y"}};
+    const std::vector<std::string> cells[] = {
+        {"6M", "5Y"}, {"6M", "10Y"}, {"1Y", "5Y"}, {"1Y", "10Y"}};
     for (const auto& cell : cells)
         for (const auto& level : {"-2", "-1", "ATM", "+1", "+2"})
-            points.push_back({.expiry = cell[0], .term = cell[1], .level = level, .volatility = 0.01});
+            points.push_back(
+                {.expiry = cell[0], .term = cell[1], .level = level, .volatility = 0.01});
     return points;
 }
 
@@ -69,7 +70,8 @@ TEST_CASE("a_surface_is_ordered_on_its_blueprints_grid", "[ir_vol_grid]") {
 }
 
 TEST_CASE("a_slice_keeps_one_expiry_or_one_term_across_the_rest", "[ir_vol_grid]") {
-    const auto by_expiry = ir_vol_surface_grid_of(full_surface(), expiries, terms, levels, "1Y", "");
+    const auto by_expiry =
+        ir_vol_surface_grid_of(full_surface(), expiries, terms, levels, "1Y", "");
     const std::string why = by_expiry.has_value() ? std::string{} : by_expiry.error();
     INFO(why);
     REQUIRE(by_expiry.has_value());

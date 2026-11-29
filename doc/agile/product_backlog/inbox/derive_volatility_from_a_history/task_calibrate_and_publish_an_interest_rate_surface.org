@@ -30,10 +30,10 @@ step of the lifecycle branching on the asset class.
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] |
-| Now          | The blueprint is in: one model writes the table, the domain type, the repository, the protocol, the shell commands and the seeds, and a fresh database has one USD surface to calibrate. |
+| Now          | All four parts are in and proven on a database built from this tree: the surface calibrates from the emitter's quotes, publishes through the lifecycle under its own approval kind, reads back at an as-of, and supersedes the set it replaces. |
 | Waiting on   | Nothing.                               |
-| Next         | The calibration, its record and its checks. |
-| Last touched | 2026-11-28                               |
+| Next         | The story's export task, which reads the published surface into an ORE =SwaptionVolatilities= block. |
+| Last touched | 2026-11-29                               |
 
 * Acceptance
 
@@ -140,6 +140,85 @@ The wide-type check warns that the blueprint holds twenty fields. They are one r
 and what its quotes are, the model and the interpolation, two series, three grid lists, and the
 platform's own audit and temporal columns, which every entity of this shape carries.
 
+* What part two did
+
+The calibration is a table of its own in =ores.marketdata= and not a widening of the FX record,
+because the FX record holds SSVI's three scalars and the forward publish it calibrated against, and
+a grid of cells is neither. =ores_marketdata_ir_vol_surface_calibrations_tbl= keeps the blueprint
+and its version, the as-of, the output series, each cell's level at the money and skew, the largest
+error of each cell's quotes, the conditions the surface breaks, and the cells no contributor
+quoted. The blueprint and the as-of are its natural key, so a rerun writes a new version of one
+record rather than a second record.
+
+The fit is closed form, as the plan said it would be: a cell's smile is linear in the standardised
+distance, so the level is the intercept and the skew the slope of a least squares line through the
+cell's five quotes, and there is nothing to iterate. A cell is fitted when it quotes the money and
+two further levels; an expiry between two fitted ones is stated by the rule the blueprint names --
+total variance linear in time, or the earlier expiry's volatility carried through the interval --
+and one outside the fitted range is recorded as missing rather than extrapolated. The checks are a
+swaption surface's own: total normal variance must not fall as the expiry grows, for every term and
+strike level, and the smile must stay positive one whole distance past its widest quoted wing.
+
+Four things the author decides and the model cannot:
+
+1. *The strike level is a distance, and two spellings name one level.* The derived source writes
+   the wing at =strike_level=1= and the blueprint lists it as =+1=, so the fit works in the distance
+   the two spellings denote and never in the text. A cell the grid does not name is not fitted.
+2. *A cell is fitted or reported, never guessed.* One that quotes less than the money and two
+   further levels is a missing cell with the levels it lacks, and the reply names them, so a thin
+   source is data a reader can act on rather than a smile fitted to two points.
+3. *The interpolation is per strike level, not per smile.* Total variance is interpolated at a
+   fixed distance, which is the measure the rule is stated in, so the interpolated surface is the
+   rule's own values rather than a second fit of a mixed smile.
+4. *The protocol carries the fit, not a summary.* The response holds every cell and every point,
+   so a caller reads the grid it just wrote without a second call; the record holds the same cells
+   as JSON, so a decider reads them without the service.
+
+* What part three did
+
+The fourth row of the kind table is four edits and one implementation, as the plan counted: a
+=derived_kind::ir_vol_surface= enumerator, a declaration naming the subject table and the approval
+kind =marketdata.ir_vol_surface_publish=, the switch in =publication_kind_of=, and an
+implementation of the six acts. No step of the lifecycle branches on the asset class: the acts, the
+raise, the apply, the supersession and the notice are the ones a curve and an FX surface already
+use.
+
+Two things were shared rather than copied. The publisher's notice became one function the FX
+surface now calls, because what differs between two surfaces is the field of the series URI that
+names the surface to a person: =surface_id= for an FX surface, and the =quote_tag= for a currency's
+swaptions, which is what tells the surface from the quotes it was fitted to. The publish record is
+a copy of the FX one, because its keys point into its own subject, but its checks are this
+calibration's: the largest cell error, the cells beyond tolerance, the arbitrage conditions and
+the cells no contributor quoted.
+
+* What part three decided, and what it did not build
+
+A surface leaves use when a successor supersedes it, and that is the only way it leaves use. The
+standalone withdrawal is the curve's own act -- =withdraw_curve= names a
+=marketdata.curve_withdrawal= request and writes four facts on the published record -- and no
+surface kind declares a withdrawal kind, the FX one included. Building one for the interest rate
+surface alone would have made the lifecycle branch on the asset class, which is the one thing this
+task set out to avoid, so the kind declares no withdrawal and a withdrawal of a surface is refused
+at the raise with the words the declaration states. The task's acceptance asks that the withdrawal
+take the set out of use: the supersession does that, and the gap a reader should know about is that
+a surface cannot be taken out of use without publishing another.
+
+* What part four did
+
+The proof ran on a database recreated from this tree, with nothing applied by hand: the schema,
+the seeds, the kinds and the permissions all came from the checkout. The seeded USD blueprint
+calibrated 36 cells into 180 surface points from the emitter's 180 quotes, with no violation and
+no missing cell, and published under request =01a22587-8f5e=. A second calibration at the same
+as-of wrote version 2 of the same record and kept version 1 in its history, and its publish
+superseded the first set. A third calibration at the next day's as-of -- the emitter states one
+day, so the quotes are the same and the case is the lifecycle's -- published a third set and
+superseded the second. Reading back at each as-of returned the newest set at or before it, with the
+superseded ones readable and carrying their supersession instant.
+
+Reading back found one defect and it is fixed: two sets at one as-of were ordered by the as-of
+alone, so which one a reader got depended on the order the store returned. The read now breaks the
+tie on the publication instant, so the later publish of a rerun is the set a reader prices from.
+
 * Measurements
 
 Every number this task claims about a tree, with the command that produced it
@@ -156,6 +235,11 @@ task and name that file in the Command column.
 | The blueprint's own cases | 31 cases, 112 assertions | =.../ores.refdata.api.tests "*ir_vol_surface*"= | =98878cdbbf= |
 | The seeds, run twice in one transaction | two series, one blueprint, nothing written twice | =compass sql -u ddl -- -c "begin" -f <create> -f <series seed> -f <blueprint seed> -f <series seed> -f <blueprint seed> ... -c "rollback"= | =98878cdbbf= |
 | The local gate | 14/14 | =compass check --exclude-heavy= | =98878cdbbf= |
+| The calibration's own cases | 71 assertions in 10 test cases | =.../ores.marketdata.service.tests "[ir_vol_fit]"= | =6ed6f874e3= |
+| The grid and kind cases | 57 assertions in 7 test cases | =.../ores.marketdata.service.tests "[ir_vol_grid],[derived_kind]"= | =a80879584e= |
+| The lifecycle, on a recreated database | 3 calibrations, 3 publishes, 2 supersessions, 2 reads at an as-of | =compass shell -l tmp/ir_vol/part_four.ores= | =a80879584e= |
+| The calibration history | versions 1 and 2 of one record at one as-of, both readable | =compass sql -- -c "select as_of, version from ores_marketdata_ir_vol_surface_calibrations_tbl where id = 'f07d19f8-...'"= | =a80879584e= |
+| The gate at the end of the arc | 14/14 | =compass check --exclude-heavy= | =HEAD= |
 
 * Notes
 
@@ -183,3 +267,40 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The arc is done in four commits on one branch: the plan, the blueprint, the calibration, and the
+kind with its lifecycle. A party calibrates a currency's surface from the quotes its source series
+holds, publishes the set under an approval kind of its own, reads it back at any as-of, and a
+second calibration supersedes what it replaces while the earlier fit stays in the history.
+
+What the last part proved, and what it found:
+
+- 36 cells and 180 surface points from the emitter's 180 quotes, no arbitrage condition broken and
+  no cell missing. The largest cell error is 8.7e-19, and that number says what the source is and
+  not how good the fit is: the derivation states a smile that is exactly linear in the distance, so
+  the least squares recovers it up to floating point. A vendor's quotes would leave a real residual,
+  and the record holds it either way.
+- Three publishes over two as-ofs, with the two earlier sets superseded in order and readable at
+  their own as-of. The publish record carries the calibration it authorises and the version of it,
+  so a calibration rerun after the raise is refused rather than published under a decision nobody
+  made.
+- One defect the proof found: two sets at one as-of were ordered by the as-of alone. The read now
+  breaks the tie on the publication instant.
+
+Accepted, and recorded rather than hidden:
+
+1. *A surface leaves use by supersession only.* The standalone withdrawal is the curve's act, and
+   the FX surface declares no withdrawal kind either. A withdrawal of a surface is refused at the
+   raise, in the declaration's words. Doing better for this one asset class would have made the
+   lifecycle branch on the asset class.
+2. *The wide-type check warns on both records.* The calibration holds twenty fields and the publish
+   record twenty-five, because one is a grid with its checks and the other is a subject with its
+   decision, its publication and its supersession -- the same shape the FX records have, and the
+   same warning the blueprint carries.
+3. *The synthetic service dumps core when it is stopped*, on this tree and on the base commit before
+   any of this work; each recreate and restart of the environment begins after it. It is not this
+   task's defect and it is not fixed here.
+4. *The demonstrations quote one day.* The emitter states the newest day its history reaches, so the
+   second and third calibrations in the proof read the same quotes at a later as-of. The lifecycle
+   behaviour they prove -- versioning, supersession, the as-of rule -- does not depend on the quotes
+   moving, and a second day of history would be a change to the seed rather than to the surface.

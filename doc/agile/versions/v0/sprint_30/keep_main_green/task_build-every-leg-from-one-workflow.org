@@ -8,7 +8,7 @@
 #+filetags: :keep_main_green:sprint_30:v0:
 #+owner: marco
 #+branch: feature/build-every-leg-from-one-workflow
-#+pr: 5239
+#+pr: 5329
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
@@ -26,11 +26,11 @@ Define the steps of a build leg once, so the four build jobs differ only in thei
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:4FCC628C-551E-4F7C-B1D7-69546174A9CD][Keep main green]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-11-28                               |
 
 * Acceptance
@@ -83,6 +83,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5329][#5329]] | [agile] Close the task on the shared build leg |
 | [[https://github.com/OreStudio/OreStudio/pull/5239][#5239]] | [ci] Build every leg from one definition |
 
 * Review
@@ -115,3 +116,17 @@ leg.
 
 What this does not prove: no leg ran before the merge. The dispatch that follows
 on the branch is the first statement about a real one.
+
+The branch was dispatched twice on 29 November, and both runs say the leg works:
+the services come up, vcpkg resolves, the build completes and CTest reports
+=100% tests passed, 0 failed out of 116=. Neither run was green, and neither
+failure was the composite: the first stopped at =Setup Database=, on the
+environment format that stopped requiring service passwords while =db recreate=
+still asked for them, and the second failed inside the pooler suite
+(=pq_layer_tests.cpp=), where a probe table outlived its case on a reused
+connection. Both were fixed on main, in #5235 and #5259.
+
+The task was merged as #5239 on 29 November, 520 commits behind main and with no
+conflict in its twelve files, because the four build workflows had not changed in
+that window. The red the branch carried into main was the marketdata service
+suite, which is not this task's: it is #5328.

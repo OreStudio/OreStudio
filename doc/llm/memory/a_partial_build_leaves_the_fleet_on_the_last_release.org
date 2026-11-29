@@ -8,7 +8,7 @@
 #+level: cross
 #+filetags: :memory:feedback:
 #+created: 2026-10-31
-#+updated: 2026-11-14
+#+updated: 2026-11-29
 
 Building one component after a pull leaves every other service running the previous release's libraries. A failure that names a subject, symbol or message no source in the tree produces is that version skew, not a defect.
 
@@ -31,3 +31,23 @@ tree then accepted the demand and ran its generators.
 type, as version skew and rebuild fully before reading the code. The layout question is
 cheaper to answer than the code: compare the mtimes of the libraries and the headers that
 define the types in the stack.
+
+* A current subject can still go unanswered by a stale binary.
+
+On 2026-11-29 a service was up, healthy, and subscribed to the subject a caller timed out
+on, and the subject exists in the tree — so the grep test above said "live defect". The
+binary was a day older than the checkout: what had moved was the handler's registration and
+the request's shape, not the subject string. Rebuilding that one service made the call
+answer at once. The same day, a vault binary of the same age aborted every secret write of
+`compass vault provision` with `std::bad_alloc`, and a rebuild cleared that too.
+
+*How to apply:* the grep test answers "is this string in the source", which is not the
+question. Compare the binary with the checkout before reading any code:
+
+#+begin_src sh
+ls -la --time-style=+%d-%b\ %H:%M build/output/*/publish/bin/<service>
+git log -1 --format=%cd -- <the service's source directory>
+#+end_src
+
+A service that is up, subscribed, and silent on a subject its source registers is that
+skew, and one rebuild settles it.

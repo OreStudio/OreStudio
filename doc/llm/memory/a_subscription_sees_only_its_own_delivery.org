@@ -1,0 +1,17 @@
+:PROPERTIES:
+:ID: E4F26199-3F3B-4B90-B164-A66E6A539043
+:END:
+#+title: A subscription sees only its own delivery
+#+description: Each asynchronous NATS subscription has its own delivery thread, so a second subscription proves nothing about what a consumer received. Observe the consumer.
+#+type: memory
+#+memory_subtype: feedback
+#+level: cross
+#+filetags: :memory:feedback:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+
+A NATS subscription sees only its own delivery: a test cannot infer that a consumer's queue holds a message because the test's own subscription has seen it.
+
+*Why:* The client creates a delivery thread per asynchronous subscription unless the connection asks for the library-wide one, and this repository's client does not. So two subscriptions on one connection, even on one client, are drained independently and in no fixed order. A review of the ingest loop's burst test caught the test waiting for its own subscription to see 400 ticks and then assuming the loop's queue held them; on a loaded host the loop's thread lags, the worker finds a small batch, and the test times out on a guarantee that does not exist.
+
+*How to apply:* When a test must know that a consumer has received a message, observe the consumer: read its queue depth, its counter, or a value it writes. Never a second subscription to the same subject.

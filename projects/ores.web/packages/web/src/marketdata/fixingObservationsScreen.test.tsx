@@ -19,6 +19,7 @@ const SOFR: FixingObservation = {
     index_label: 'USD SOFR 1M',
     source: 'cme-a',
     provider_code: 'cme',
+    provider_name: 'CME Group',
     latest_value: '0.039436',
     latest_date: '2026-11-26',
     days: 520,
@@ -32,6 +33,7 @@ const EMPTY: FixingObservation = {
     index_label: 'CHF SARON 3M',
     source: 'snb-a',
     provider_code: 'snb',
+    provider_name: 'Swiss National Bank',
     latest_value: '',
     latest_date: null,
     days: 0,
@@ -69,6 +71,10 @@ describe('the fixing observations screen', () => {
     it('says which series the run computed, and which a source stated', () => {
         const html = render([SOFR, EMPTY]);
 
+        // The administrator's name is what a reader is given, and the code a
+        // store keys the row by sits beneath it.
+        expect(html).toContain('CME Group');
+        expect(html).toContain('cme');
         expect(html).toContain('computed: ir curve bootstrap');
         expect(html).not.toContain('computed: observed');
     });

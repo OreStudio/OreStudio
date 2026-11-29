@@ -135,6 +135,9 @@ TEST_CASE("a_series_states_its_latest_day_its_count_and_what_it_fixes", "[app][f
     CHECK(fx_row->asset_class == "fx");
     CHECK(fx_row->index_label == "EUR/USD");
     CHECK(fx_row->provider_code == "bloomberg");
+    // The administrator's own name, which is what a screen shows rather than the
+    // code a store keys it by.
+    CHECK(fx_row->provider_name == "Bloomberg");
     CHECK(fx_row->source == tag);
     CHECK(fx_row->days == 3);
     CHECK(fx_row->latest_value == "1.0901");

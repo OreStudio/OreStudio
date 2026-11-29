@@ -60,7 +60,13 @@ function SeriesRow({ series }: { readonly series: FixingObservation }): ReactNod
             <td className="px-3 py-2">{series.index_label.split(' ')[0] ?? '—'}</td>
             <td className="px-3 py-2">{series.source === '' ? '—' : series.source}</td>
             <td className="px-3 py-2">
-                {series.provider_code}
+                {/* The administrator's own name, with the code a store keys it by beneath
+                    it, so a reader of seventeen publishers can tell them apart and an
+                    operator can still match a row to a record. */}
+                {series.provider_name === '' ? series.provider_code : series.provider_name}
+                {series.provider_name === '' ? null : (
+                    <p className="font-mono text-xs text-ink-faint">{series.provider_code}</p>
+                )}
                 {/* The provider names the administrator; this says the run computed the value. */}
                 {series.derivation_kind === 'OBSERVED' ? null : (
                     <p className="text-xs text-ink-faint">

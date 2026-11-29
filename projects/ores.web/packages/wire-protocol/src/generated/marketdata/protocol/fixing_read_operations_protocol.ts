@@ -298,9 +298,15 @@ export interface FixingSeriesSummary {
      */
     source: string;
     /**
-     * @brief The provider the series belongs to.
+     * @brief The provider the series belongs to, by the code a store and a URL use.
      */
     provider_code: string;
+    /**
+     * @brief The administrator's own name, which is what a screen shows: "WM/Reuters
+     * FX Benchmarks" rather than =wmr=. Empty for a provider the catalogue does not
+     * hold.
+     */
+    provider_name: string;
     /**
      * @brief The value of the latest day, as decimal text. Empty for a series that
      * holds no value.

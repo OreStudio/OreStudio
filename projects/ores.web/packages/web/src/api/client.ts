@@ -5370,6 +5370,7 @@ const fixingObservationSchema = z.object({
     index_label: z.string(),
     source: z.string(),
     provider_code: z.string(),
+    provider_name: z.string().default(''),
     latest_value: z.string(),
     latest_date: z.string().nullable(),
     days: z.number(),

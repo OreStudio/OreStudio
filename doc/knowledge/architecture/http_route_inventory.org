@@ -1017,8 +1017,8 @@ against the answer the BFF gives.
 | resource | tenancy | post | =/api/provision-party= | ores.http | projects/ores.http/iam/src/routes/iam/provisioning_routes.cpp:252 | The starting points a tenant is provisioned from and the two journeys that provision, at the address and in the shape the BFF answered, forwarded as the caller. |
 | resource | tenancy | post | =/api/provision-tenant= | bff | projects/ores.web/packages/bff/src/server.ts:2650 | Provisions one tenant from a starting point and answers the run that does the rest. |
 | resource | tenancy | post | =/api/provision-tenant= | ores.http | projects/ores.http/iam/src/routes/iam/provisioning_routes.cpp:230 | The starting points a tenant is provisioned from and the two journeys that provision, at the address and in the shape the BFF answered, forwarded as the caller. |
-|  |  | get | =/api/publications= | ores.http | projects/ores.http/marketdata/src/routes/marketdata/publication_routes.cpp:126 |  |
-|  |  | get | =/api/publications/{id}= | ores.http | projects/ores.http/marketdata/src/routes/marketdata/publication_routes.cpp:160 |  |
+|  |  | get | =/api/publications= | ores.http | projects/ores.http/marketdata/src/routes/marketdata/publication_routes.cpp:134 |  |
+|  |  | get | =/api/publications/{id}= | ores.http | projects/ores.http/marketdata/src/routes/marketdata/publication_routes.cpp:172 |  |
 | resource | qa | get | =/api/qa/docs/:id= | bff | projects/ores.web/packages/bff/src/qa.ts:163 | One document the scenario store holds, by its identifier. |
 | resource | qa | get | =/api/qa/scenarios= | bff | projects/ores.web/packages/bff/src/qa.ts:151 | The QA scenarios the store holds, one scenario by id, and the image kept beside one of its steps. |
 | resource | qa | get | =/api/qa/scenarios/:id= | bff | projects/ores.web/packages/bff/src/qa.ts:156 | The QA scenarios the store holds, one scenario by id, and the image kept beside one of its steps. |

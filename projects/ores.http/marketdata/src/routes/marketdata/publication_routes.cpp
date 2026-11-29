@@ -56,8 +56,7 @@ namespace acts {
 constexpr std::uint32_t most_acts = 200;
 
 /// What a read states when the address names an instant no act could name.
-constexpr std::string_view malformed_instant =
-    "An instant is written YYYY-MM-DD HH:MM:SSZ.";
+constexpr std::string_view malformed_instant = "An instant is written YYYY-MM-DD HH:MM:SSZ.";
 
 /// What a read states when the address names something that is not an id.
 constexpr std::string_view malformed_id = "The address does not name a publication.";
@@ -121,9 +120,10 @@ std::string act_json(const marketdata_domain::publication& act) {
 
 }
 
-void publication_routes::register_routes(std::shared_ptr<ores::http::net::router> router,
-                                         std::shared_ptr<ores::http::openapi::endpoint_registry> registry,
-                                         nats_client& session) {
+void publication_routes::register_routes(
+    std::shared_ptr<ores::http::net::router> router,
+    std::shared_ptr<ores::http::openapi::endpoint_registry> registry,
+    nats_client& session) {
     using forwarding::guarded;
     const auto add = [&](ores::http::net::route_builder builder) {
         const auto built = builder.tags({"market-data"}).auth_required().build();

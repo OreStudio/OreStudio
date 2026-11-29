@@ -113,3 +113,7 @@
 \ir ./marketdata_publish_from_dq_create.sql
 \ir ./marketdata_requirement_coverage_functions_create.sql
 \ir ./marketdata_curve_quote_coverage_create.sql
+
+-- The derivation a blueprint stamps on its output series, which every writer of a
+-- blueprint reaches.
+\ir ./marketdata_claim_bootstrap_output_fn_create.sql

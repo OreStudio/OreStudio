@@ -26,11 +26,11 @@ Put each break that is not this environment's into the backlog as a blame captur
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:4FCC628C-551E-4F7C-B1D7-69546174A9CD][Keep main green]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-11-29                               |
 
 * Acceptance
@@ -84,3 +84,15 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Two captures in the inbox, each titled =Blame:= and carrying the owner, the
+technical account and the disposition in the shape
+[[id:4A37D224-EB5F-41FD-8483-826B4D01A297][compass-code-investigate-trunk-break]] sets out:
+
+- [[id:E863F56C-A756-40A5-8A65-E68FCD938198][Blame: a publish notice opens the act and the suite still asserts the record]] — =d3152dbfef=, PR #5282, environment =solid_dirac=; first red Continuous Linux 2873, twenty-nine minutes after the merge.
+- [[id:1DA4EB05-BFE0-4BB6-98B8-D9274DE193C1][Blame: the schema gate refuses two new scheduler tables]] — PRs #5243 and #5251, environment =solid_dirac=; first red Continuous Linux 2872, which failed this job and nothing else.
+
+The other failures on 29 November are this environment's and needed no capture:
+=ores.synthetic.service.tests= aborts inside =calibrate_class= on the feed work of
+23 November, and the memcheck leg reports 112 entries because the split reads a
+=Test.xml= that =ctest_memcheck= never writes.

@@ -8,7 +8,7 @@
 #+filetags: :a-fresh-environment-signs-in-with-the-standard-password:sprint_31:v0:
 #+owner: marco
 #+branch: feature/provision-with-the-standard-password
-#+pr:
+#+pr: 5287
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
@@ -76,7 +76,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5287][#5287]] | [web,agile] Provision the standard administrator, one password everywhere |
 
 * Review
 

@@ -100,7 +100,7 @@ export function ReportRunPage(): ReactNode {
                             pricedAt={run.data.priced_at?.slice(0, 10) ?? ''}
                         />
                     )}
-                    {tab === 'readiness' && <RunReadiness runId={id} />}
+                    {tab === 'readiness' && <RunReadiness runId={id} health={run.data.health} />}
                     {tab === 'log' && <RunErrors runId={id} />}
                     {tab === 'downloads' && <RunFilesTable runId={run.data.id} />}
                 </>

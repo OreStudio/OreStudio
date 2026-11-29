@@ -22,7 +22,11 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import type { ReportBookReadinessView, ReportUnvaluedTradeView } from '@ores/wire-protocol/browser';
+import type {
+    ReportBookReadinessView,
+    ReportHealthWord,
+    ReportUnvaluedTradeView,
+} from '@ores/wire-protocol/browser';
 import { api } from '../api/client.js';
 import { useTranslation } from '../i18n/Provider.js';
 import { ReadFailure } from '../operations/GridJobs.js';
@@ -50,7 +54,14 @@ export function useRunReadiness(runId: string) {
  * never derives one from another. Every excluded trade is stated: the list is
  * not capped, because a short list of what a run lost understates the loss.
  */
-export function RunReadiness({ runId }: { readonly runId: string }): ReactNode {
+export function RunReadiness({
+    runId,
+    health,
+}: {
+    readonly runId: string;
+    /** The health word the run page read, which says whether the run finished. */
+    readonly health: ReportHealthWord | null;
+}): ReactNode {
     const { t } = useTranslation();
     const readiness = useRunReadiness(runId);
 
@@ -60,7 +71,12 @@ export function RunReadiness({ runId }: { readonly runId: string }): ReactNode {
     if (readiness.isError) {
         return <ReadFailure error={readiness.error} onRetry={() => void readiness.refetch()} />;
     }
-    return <RunReadinessList books={readiness.data} />;
+    return (
+        <RunReadinessList
+            books={readiness.data}
+            unfinished={health === 'running' || health === null}
+        />
+    );
 }
 
 /**
@@ -72,12 +88,15 @@ export function RunReadiness({ runId }: { readonly runId: string }): ReactNode {
  */
 export function RunReadinessList({
     books,
+    unfinished = false,
 }: {
     readonly books: readonly ReportBookReadinessView[];
+    /** Whether the run has stated nothing because it has not priced, rather than priced nothing. */
+    readonly unfinished?: boolean;
 }): ReactNode {
     const { t } = useTranslation();
     if (books.length === 0) {
-        return <Notice tone="info">{t(`${FIELD}.none`)}</Notice>;
+        return <Notice tone="info">{t(unfinished ? `${FIELD}.notYet` : `${FIELD}.none`)}</Notice>;
     }
     return (
         <section className="space-y-4">
@@ -105,8 +124,8 @@ function Addresses({ trade }: { readonly trade: ReportUnvaluedTradeView }): Reac
     const { t } = useTranslation();
     return (
         <ul className="mt-1 space-y-0.5">
-            {trade.addresses.map((address) => (
-                <li key={address.oresmd_uri} className="text-xs text-ink-muted">
+            {trade.addresses.map((address, index) => (
+                <li key={`${address.oresmd_uri}/${index}`} className="text-xs text-ink-muted">
                     <span className="font-mono">{address.oresmd_uri}</span>
                     <span className="text-ink-faint"> — {address.gap_cause}</span>
                 </li>

@@ -9023,7 +9023,8 @@ const pt: SourceCatalogue = {
                 },
             },
             readiness: {
-                none: 'Esta execução não valorizou nada: nenhum dos trades que recebeu pertencia a um livro do seu âmbito.',
+                none: 'Esta execução não declara nenhum livro: não valorizou nenhum trade sob um livro e não deixou nenhum de fora.',
+                notYet: 'Esta execução ainda não declarou nada. Uma execução declara os seus livros depois de valorizar.',
                 lead: 'Cada livro desta execução, com o que reservou, o que o mercado respondeu e o que ficou de fora. Um trade a que o mercado não responde fica de fora em vez de ser valorizado por suposição.',
                 clean: 'nada deixado de fora',
                 leftOut: {

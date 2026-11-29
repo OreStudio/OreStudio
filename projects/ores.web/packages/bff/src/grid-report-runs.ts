@@ -379,6 +379,7 @@ function unvaluedTradeOf(entry: Record<string, unknown>) {
 async function bookNames(
     session: LiveSession,
     bookIds: readonly string[],
+    log: FastifyBaseLogger,
 ): Promise<ReadonlyMap<string, string>> {
     if (bookIds.length === 0) {
         return new Map<string, string>();
@@ -388,7 +389,10 @@ async function bookNames(
             filter: { id_one_of: [...bookIds] },
         });
         return new Map(books.map((book) => [text(book['id']), text(book['name'])]));
-    } catch {
+    } catch (error) {
+        // The counts are the answer and the names are a decoration, so a member
+        // who may read the run but not the books still sees what the run lost.
+        log.warn({ err: error }, 'the names of the books were not read');
         return new Map<string, string>();
     }
 }
@@ -499,6 +503,7 @@ export function registerGridReportRunRoutes(
             const names = await bookNames(
                 session,
                 reply.books.map((book) => text(book['book_id'])),
+                request.log,
             );
             return {
                 books: reply.books.map((book) =>

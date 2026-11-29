@@ -8966,7 +8966,8 @@ export const en: SourceCatalogue = {
                 },
             },
             readiness: {
-                none: 'This run valued nothing: none of the trades it was given was in a book of its scope.',
+                none: 'This run states no book, so it valued no trade under a book, and it records no trade it left out.',
+                notYet: 'This run has stated nothing yet. A run states its books once it has priced.',
                 lead: 'Every book of this run, with what it booked, what the market answered and what was left out. A trade the market does not answer is left out of the run rather than priced on a guess.',
                 clean: 'nothing left out',
                 leftOut: {

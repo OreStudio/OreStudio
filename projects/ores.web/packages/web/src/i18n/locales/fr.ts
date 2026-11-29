@@ -9093,7 +9093,8 @@ const fr: SourceCatalogue = {
                 },
             },
             readiness: {
-                none: "Cette exécution n'a valorisé aucun trade : aucun de ceux qu'elle a reçus n'appartenait à un livre de son périmètre.",
+                none: "Cette exécution ne déclare aucun livre : elle n'a valorisé aucun trade sous un livre et n'en a écarté aucun.",
+                notYet: "Cette exécution n'a encore rien déclaré. Une exécution déclare ses livres une fois qu'elle a valorisé.",
                 lead: "Chaque livre de cette exécution, avec ce qu'elle a réservé, ce à quoi le marché a répondu et ce qui a été écarté. Un trade auquel le marché ne répond pas est écarté plutôt que valorisé sur une supposition.",
                 clean: 'rien écarté',
                 leftOut: {

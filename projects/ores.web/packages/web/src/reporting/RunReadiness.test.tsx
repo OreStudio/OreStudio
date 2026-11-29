@@ -21,10 +21,12 @@
 
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { MemoryRouter } from 'react-router';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import { TranslationProvider } from '../i18n/Provider.js';
-import type { ReportBookReadinessView } from '@ores/wire-protocol/browser';
-import { RunReadinessList, bookTitleOf } from './RunReadiness.js';
+import type { ReportBookReadinessView, ReportRunDetailView } from '@ores/wire-protocol/browser';
+import { ReportRunPage, reportRunKey } from './ReportRunPage.js';
+import { RunReadinessList, bookTitleOf, runReadinessKey } from './RunReadiness.js';
 
 /**
  * What a run left out, book by book. What is checked is what a reader follows:
@@ -110,11 +112,26 @@ describe('the readiness of a run', () => {
         expect(html).not.toContain('/trading/trades/');
     });
 
-    it('says the run valued nothing when its scope held no trade, rather than drawing every book as clean', () => {
+    it('says the run states no book when its scope held no trade, rather than drawing every book as clean', () => {
         const html = render([]);
 
-        expect(html).toContain('This run valued nothing');
+        expect(html).toContain('This run states no book');
         expect(html).not.toContain('nothing left out');
+    });
+
+    it('says an unfinished run has stated nothing, rather than that it valued nothing', () => {
+        // A run in flight has no book rows yet, and the two answers are different:
+        // one is a run that priced nothing, the other a run that has not priced.
+        const html = renderToStaticMarkup(
+            <TranslationProvider>
+                <MemoryRouter>
+                    <RunReadinessList books={[]} unfinished />
+                </MemoryRouter>
+            </TranslationProvider>,
+        );
+
+        expect(html).toContain('This run has stated nothing yet');
+        expect(html).not.toContain('This run states no book');
     });
 
     it('states how many were left out and named apart when the two differ', () => {
@@ -130,5 +147,77 @@ describe('the readiness of a run', () => {
 
         expect(bookTitleOf(unnamed)).toBe('b1000000');
         expect(render([unnamed])).toContain('b1000000');
+    });
+});
+
+describe("the run page's Left out tab", () => {
+    const RUN = '44444444-4444-4444-8444-444444444444';
+
+    const wireRun = (health: ReportRunDetailView['health']): ReportRunDetailView => ({
+        id: RUN,
+        name: 'nightly_instance',
+        description: 'A nightly run',
+        definition_id: '33333333-3333-4333-8333-333333333333',
+        definition_name: 'NPV',
+        party_id: '55555555-5555-4555-8555-555555555555',
+        party_name: 'Acme',
+        kind: 'production',
+        state_name: 'Succeeded',
+        health,
+        output_message: '',
+        output_storage_key: '',
+        started_at: '2026-10-23 07:00:00.000000Z',
+        completed_at: '2026-10-23 07:05:00.000000Z',
+        duration_ms: 300000,
+        priced_at: '2026-05-05 00:00:00.000000Z',
+        price_note: '',
+        batch_id: null,
+        modified_by: 'scheduler',
+        recorded_at: '2026-10-23 07:00:00.000000Z',
+    });
+
+    /**
+     * The run page on its Left out tab, with the run and the readiness already in
+     * the cache. Rendering the page and not the panel is the point: the tab, the
+     * body and the answer the page hands it are what a reader gets.
+     */
+    function renderRunPage(
+        books: readonly ReportBookReadinessView[],
+        health: ReportRunDetailView['health'] = 'completed clean',
+    ): string {
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+        client.setQueryData(reportRunKey(RUN), wireRun(health));
+        client.setQueryData(runReadinessKey(RUN), books);
+        return renderToStaticMarkup(
+            <QueryClientProvider client={client}>
+                <TranslationProvider>
+                    <MemoryRouter initialEntries={[`/reporting/runs/${RUN}?tab=readiness`]}>
+                        <Routes>
+                            <Route path="/reporting/runs/:id" element={<ReportRunPage />} />
+                        </Routes>
+                    </MemoryRouter>
+                </TranslationProvider>
+            </QueryClientProvider>,
+        );
+    }
+
+    it('carries the tab, and draws each book with the three figures the run states', () => {
+        const html = renderRunPage([book({}), CLEAN]);
+
+        expect(html).toContain('Left out');
+        expect(html).toContain('EMEA Rates Flow');
+        // The numbers, not only the labels: a mapping that draws the labels and
+        // the wrong figure would otherwise pass.
+        expect(html).toContain('>3<');
+        expect(html).toContain('>1<');
+        expect(html).toContain('>2<');
+        expect(html).toContain('2 trades left out');
+    });
+
+    it('says a running run has stated nothing yet, rather than that it valued nothing', () => {
+        const html = renderRunPage([], 'running');
+
+        expect(html).toContain('This run has stated nothing yet');
+        expect(html).not.toContain('This run states no book');
     });
 });

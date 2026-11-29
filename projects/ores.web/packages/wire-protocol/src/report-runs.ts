@@ -231,10 +231,8 @@ export type ReportUnvaluedTradeView = z.infer<typeof reportUnvaluedTradeViewSche
  *
  * The three counts are the run's own rows copied, so they always agree with the
  * record a report states; `unvalued` may state fewer trades than `not_valued`
- * when the run recorded a loss without naming the trades. `book_name` is a
- * decoration read beside the rows: it is empty when the books could not be
- * read, and the book's id is what the record keeps, so a reader is never left
- * without a book to name.
+ * when the run recorded a loss without naming the trades. `book_name` is empty
+ * when the books could not be read; `book_id` is what the record keeps.
  */
 export const reportBookReadinessViewSchema = z.object({
     book_id: z.string(),

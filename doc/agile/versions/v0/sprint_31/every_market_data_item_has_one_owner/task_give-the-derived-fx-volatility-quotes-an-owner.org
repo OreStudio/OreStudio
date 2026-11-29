@@ -2,18 +2,18 @@
 :ID: 793FC63F-F948-4C3C-A2A9-09EB2E128092
 :END:
 #+title: Task: Give the derived FX volatility quotes an owner
-#+description: Thirty-five series and 2,275 instruments still sit under a provider called derived, because no party in the store owns the item: the architecture says such a value is internal and never becomes a series, and the store cannot say that yet.
+#+description: Thirty-five series and 2,275 instruments sat under a provider called derived, which states how the value was made and not who owns it. The seed subscribes parties to it, so the value is external and its publisher is the platform.
 #+type: task
 #+level: s1
 #+filetags: :every_market_data_item_has_one_owner:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/give-the-derived-fx-volatility-quotes-an-owner
 #+pr:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
-#+updated: 2026-11-28
-#+environment:
+#+updated: 2026-11-29
+#+environment: clever_dijkstra
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:6CABD506-B7F5-4717-9D89-627E90A84D57][Every market data item has one owner]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,12 +26,12 @@ The derived FX volatility quotes either name the party that owns them, or the st
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                                 |
 | Parent story | [[id:6CABD506-B7F5-4717-9D89-627E90A84D57][Every market data item has one owner]] |
-| Now          | Not yet started.                       |
+| Now          | Closed.                                |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-28                               |
+| Next         | Nothing: the story's other four tasks carry on from this answer. |
+| Last touched | 2026-11-29                               |
 
 * Acceptance
 
@@ -40,9 +40,45 @@ The derived FX volatility quotes either name the party that owns them, or the st
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The capture says these quotes are internal. The store and the seed say they are
+not, so the first step is to settle that, because the answer decides whether an
+internal kind is needed at all.
+
+1. *Read what the quotes reach.* The capture claims the generators consume them
+   alone. The seed says otherwise: the acme and smokehouse profiles subscribe four
+   parties to the derived source, and the provisioning step
+   =give_party_surface_blueprints= gives each of them its own copy of the surface
+   blueprints, which "reads the volatility quotes its subscription delivers". A
+   value that reaches a party through its subscription is external by the
+   architecture's own rule, so the store needs no internal kind for it. It needs a
+   publisher that names who owns the item.
+
+2. *Re-file under the publisher of the platform's arithmetic.* =orestudio= is
+   already that publisher: it holds the interest rate volatility quotes, and its
+   kind is the standing a value needs. The provider =derived= named how the value
+   was made, which the fixings arc outlawed: the provider names who, and
+   =derivation_kind= names how.
+
+3. *Make the publisher one a party may name.* =orestudio= was seeded as a system
+   provider, which no tenant may name. A party cannot subscribe to it and cannot
+   hold its own series under it, so the party copy of a surface would fail. The
+   kind becomes =reference=, and =latent= keeps the system kind for the values no
+   party ever sees.
+
+4. *Keep the mechanism named for the mechanism.* The supplier, the adapter, the
+   session and the feed keep the name =derived=, because they state how the
+   platform computes the quotes and where it connects for them. Only the provider
+   changes, because only the provider names the owner.
+
+5. *Follow the items to every seed that files them.* The instruments, their
+   mappings and the feed scopes; the surface blueprint's quote series; the staged
+   blueprints' contributor code and its generator; the party subscriptions in the
+   seed profiles; and the synthetic dataset's own list of providers, which no
+   longer stages the old one.
+
+6. *Lock the decision with a check.* A new suite refuses a provider named for a
+   derivation, refuses an FX volatility quote series or instrument filed under
+   anything but the platform's publisher, and proves a party may name it.
 
 * Measurements
 
@@ -56,9 +92,55 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Providers named =derived= | 0 | =select count(*) from ores_marketdata_providers_tbl where code='derived'= | =bb4edf5683= |
+| The platform's publisher | one row: =orestudio=, kind =reference=, precedence 40 | =select code, kind, precedence from ores_marketdata_providers_tbl where code='orestudio'= | =bb4edf5683= |
+| Quote series filed under it | 35, each one URI, all =FX_VOL_DERIVATION= on method =fefdf018= | =select count(*), count(distinct oresmd_uri), count(*) filter (where derivation_kind='FX_VOL_DERIVATION') from ores_marketdata_market_series_tbl where provider_code='orestudio'= | =bb4edf5683= |
+| Instruments filed under it | 2,275 | =select count(*) from ores_marketdata_market_data_vendor_instruments_tbl where provider_code='orestudio'= | =bb4edf5683= |
+| Blueprint pillar sources naming it | 2,275 | =select contributor_code, count(*) from ores_refdata_fx_vol_surface_pillar_sources_tbl group by 1= | =bb4edf5683= |
+| Ids the derived feed offered, accepted by the ingest | 2,275 of 2,275, 0 rejected | =compass check --only ticks-smoke=, the =derived-fx-vol= line | =bb4edf5683= |
+| Series the derived feed announced | =Announced 'derived-fx-vol': 2275 served, 0 unknown= | =ores.synthetic.service= log | =bb4edf5683= |
+| Observations in the quote series | 0 | =select count(*) from ores_marketdata_market_observations_tbl o join ores_marketdata_market_series_tbl s on s.id=o.series_id where s.provider_code='orestudio'= | =bb4edf5683= |
+| pgTAP suites, including the new one | all pass; =marketdata_platform_publisher_test.sql= 4 of 4 | =compass check --only pgtap= | =bb4edf5683= |
+| Gates run | =lint=, =format=, =component-drift=, =codegen-tests=, =build=, =db=, =pgtap=, =ticks-smoke=, all pass | =compass check --only <id>= | =bb4edf5683= |
 
 * Notes
+
+** The capture's premise is false, and the store says so
+
+The capture states that "an internal value is consumed by the generators of the
+synthetic market alone, never becomes a series, and no bill meters it", and that
+these quotes are exactly that. The seed says otherwise. The acme_demo and
+smokehouse profiles subscribe their parties to the derived source, and the
+provisioning step =give_party_surface_blueprints= gives each party its own copy
+of the surface blueprints, "reading the volatility quotes its subscription to the
+derived source delivers". A value a party subscribes to is external by
+[[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]]'s own rule.
+
+[[id:142FDA27-36E6-4C0D-95F2-6FAE223FC5E3][Split the publisher of a market data value from its producer]]
+still needs a standing for the values no party ever sees. Those are the =latent=
+surfaces, which already have the system provider. These quotes do not need it.
+
+** A system publisher cannot hold them
+
+=orestudio= was seeded as a system provider, and a system provider is one no
+tenant may name (=ores_marketdata_validate_provider_fn=). The party copy of a
+surface names the party's series of the same item from the same provider, so a
+system provider would refuse the copy with =23503=. The kind becomes =reference=,
+the kind =composite= and =ore= carry.
+
+The interest rate volatility quotes are filed under the same publisher and
+inherit the change. bright_faraday's IR surface blueprints will be copied to
+parties by the same step, so they need the same standing.
+
+** The quotes are not computed today, and this task did not change that
+
+The derived source announces its 2,275 ids and the ingest accepts all of them,
+but it writes no observation: its read of a pair's levels refuses with
+=fixing_sources_invalid=, because the system party's only fixing publisher, =wmr=,
+quotes against five bases at once. That is the pre-existing bug captured in
+[[id:DD7F623E-7CB3-4C6A-AB99-6C722D14A241][Fix the fixing a party's spot book hides]], recorded before this task, and
+it is not this change's to fix. It is why the quote series hold no observations
+on this environment.
 
 * Test Scenarios
 
@@ -84,6 +166,21 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The FX volatility quotes name the party that owns them: =orestudio=, the
+publisher of the platform's own arithmetic. No series, instrument or seed files a
+value under a provider called =derived= any more. The supplier and the adapter
+keep that name, because they state how the quotes are made.
+
+This task decided the question the story opened with. No internal kind is needed
+for a value a party subscribes to, because the store already states the standing
+that value has: a =reference= publisher a tenant may name. The system kind keeps
+its meaning for the =latent= surfaces, which no party ever sees.
+
+The provisioning path is unchanged and now names a publisher a party may hold: a
+party subscribes to =orestudio=, the quotes its subscription delivers arrive under
+it, and the party's copy of the surface blueprints reads the party's own series
+under the same provider.
 
 * Promoted from capture
 

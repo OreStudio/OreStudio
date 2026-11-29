@@ -157,13 +157,13 @@ task and name that file in the Command column.
 | The ores.http suite, whole | 103 cases, 758 assertions, all passing | =./publish/bin/ores.http.reporting.tests= | =a178656f57= |
 | The http suites through the runner | 2 of 2 passed | =./compass.sh test run --preset linux-clang-release-ninja -- -R "ores.http.(reporting\|server).tests"= | =a178656f57= |
 | The BFF route's suite | 15 cases, 5 of them the readiness route | =npx vitest run src/grid-report-runs.test.ts= (in =packages/bff=) | =5b78d0947f= |
-| The panel's suite | 9 cases, all passing | =npx vitest run src/reporting/RunReadiness.test.tsx= (in =packages/web=) | =5b78d0947f= |
-| The whole web workspace | 2818 cases, 2817 passing, 1 failing on main | =npm test= (in =projects/ores.web=) | =5b78d0947f= |
+| The panel's suite | 10 cases: the list, the run page on its tab, the loading answer and the two empty answers | =npx vitest run src/reporting/RunReadiness.test.tsx= (in =packages/web=) | =aec91d222b= |
+| The whole web workspace | 2819 cases, 2818 passing, 1 failing on main | =npm test= (in =projects/ores.web=) | =5b78d0947f= |
 | The production bundle | 985 modules transformed, built | =./compass.sh build= | =5b78d0947f= |
 | The build | all 12 targets, 3m02s | =./compass.sh build= | =5b78d0947f= |
-| Reporting routes each server answers | 45 and 45, none undecided | =./compass.sh generate= | =d8ee829fdf= |
-| The codegen ratchet | 0 new diagnostics | =compass-ng check --ratchet 09a3afebae75= | =d8ee829fdf= |
-| clang-format | no violation | =git diff --name-only 09a3afebae75 -- '*.cpp' '*.hpp' \| xargs clang-format --dry-run --Werror= | =d8ee829fdf= |
+| Reporting routes each server answers | 45 and 45, none undecided | =./compass.sh generate= | =aec91d222b= |
+| The codegen ratchet | 0 new diagnostics | =compass-ng check --ratchet 09a3afebae75= | =aec91d222b= |
+| clang-format | no violation | =git diff --name-only 09a3afebae75 -- '*.cpp' '*.hpp' \| xargs clang-format --dry-run --Werror= | =aec91d222b= |
 
 * Notes
 

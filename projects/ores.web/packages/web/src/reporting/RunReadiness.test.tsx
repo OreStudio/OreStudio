@@ -214,6 +214,27 @@ describe("the run page's Left out tab", () => {
         expect(html).toContain('2 trades left out');
     });
 
+    it('says it is loading while the answer is not yet in hand', () => {
+        // The run is in the cache and the readiness is not, so the tab is on its
+        // read: a screen that dropped the read would state the empty answer here.
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+        client.setQueryData(reportRunKey(RUN), wireRun('completed clean'));
+        const html = renderToStaticMarkup(
+            <QueryClientProvider client={client}>
+                <TranslationProvider>
+                    <MemoryRouter initialEntries={[`/reporting/runs/${RUN}?tab=readiness`]}>
+                        <Routes>
+                            <Route path="/reporting/runs/:id" element={<ReportRunPage />} />
+                        </Routes>
+                    </MemoryRouter>
+                </TranslationProvider>
+            </QueryClientProvider>,
+        );
+
+        expect(html).toContain('Loading...');
+        expect(html).not.toContain('This run states no book');
+    });
+
     it('says a running run has stated nothing yet, rather than that it valued nothing', () => {
         const html = renderRunPage([], 'running');
 

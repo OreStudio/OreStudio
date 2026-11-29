@@ -21,7 +21,13 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { describeSecret, removeSecret, revealSecret, type SecretReveal } from '../api/vault.js';
+import {
+    describeSecret,
+    removeSecret,
+    revealSecret,
+    secretVersions,
+    type SecretReveal,
+} from '../api/vault.js';
 import { PERMISSION } from '../access/permissions.js';
 import { useHeld } from '../access/holds.js';
 import { useTranslation } from '../i18n/Provider.js';
@@ -68,6 +74,15 @@ export function SecretPage(): ReactNode {
     const secret = useQuery({
         queryKey: ['vault-secret', name],
         queryFn: () => describeSecret(name),
+        enabled: name !== '',
+    });
+
+    // The record's own history, which the record screen standard asks for: every
+    // version with its instant, the key that sealed it and who wrote it. A
+    // version never carries the value, so the read needs only the read.
+    const versions = useQuery({
+        queryKey: ['vault-secret-versions', name],
+        queryFn: () => secretVersions(name),
         enabled: name !== '',
     });
 
@@ -234,6 +249,41 @@ export function SecretPage(): ReactNode {
                         <p className="text-xs text-ink-faint">{t('vault.secret.noLabels')}</p>
                     ) : (
                         <LabelChips labels={facts.labels} />
+                    )}
+                </div>
+            </section>
+
+            <section className="card">
+                <header className="space-y-1 border-b border-line-soft px-4 py-3">
+                    <h2 className="text-sm font-medium">{t('vault.secret.versionsTitle')}</h2>
+                    <p className="text-xs text-ink-faint">{t('vault.secret.versionsLead')}</p>
+                </header>
+                <div className="px-4 py-4">
+                    {versions.isError ? (
+                        <Notice tone="error">{versions.error.message}</Notice>
+                    ) : versions.data === undefined || versions.data.length === 0 ? (
+                        <p className="text-xs text-ink-faint">{t('vault.secret.noVersions')}</p>
+                    ) : (
+                        <ul className="divide-y divide-line-soft">
+                            {versions.data.map((version) => (
+                                <li
+                                    key={version.version}
+                                    className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2 text-sm"
+                                >
+                                    <span className="font-mono text-xs">
+                                        {formatDateTime(version.version, language)}
+                                    </span>
+                                    <Tag>
+                                        {t('vault.secret.versionKey', {
+                                            key: String(version.key_version),
+                                        })}
+                                    </Tag>
+                                    <span className="text-xs text-ink-dim">
+                                        {version.modified_by}
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
                     )}
                 </div>
             </section>

@@ -22,6 +22,7 @@
 #include "ores.nats/service/request_helpers.hpp"
 #include "ores.platform/credentials/credential_store.hpp"
 #include "ores.security/crypto/sealed_box.hpp"
+#include "ores.utility/codec/text_form.hpp"
 #include "ores.utility/convert/base64_converter.hpp"
 #include "ores.vault.api/messaging/consumer_protocol.hpp"
 #include "ores.vault.api/messaging/custody_context.hpp"
@@ -220,6 +221,22 @@ void vault_routes::register_routes(std::shared_ptr<ores::http::net::router> rout
     router->add_route(describe_built);
     registry->register_route(describe_built);
 
+    auto versions_route = router->get("/api/v1/vault/secrets/{name}/versions")
+                              .summary("Read one secret's versions")
+                              .description("The record's own history: when each version was "
+                                           "recorded, which key version sealed it, who wrote it "
+                                           "and what it said it was. Never a value.")
+                              .tags({"vault"})
+                              .entity_catalogue("vault", "secrets", "versions")
+                              .no_body()
+                              .auth_required()
+                              .handler([&session](const ores::http::domain::http_request& req) {
+                                  return handle_versions(req, session);
+                              });
+    const auto versions_built = versions_route.build();
+    router->add_route(versions_built);
+    registry->register_route(versions_built);
+
     auto labels_route = router->put("/api/v1/vault/secrets/{name}/labels")
                             .summary("Replace one secret's labels")
                             .description("Says what a secret is, without reading or changing its "
@@ -389,6 +406,73 @@ vault_routes::handle_describe(const ores::http::domain::http_request& req,
         co_return ores::http::net::record_routes::answer(r);
     } catch (const std::exception& e) {
         ORES_LOG_SEV(lg(), warn) << "Describe refused: " << e.what();
+        co_return ores::http::domain::http_response::bad_request(e.what());
+    }
+}
+
+boost::asio::awaitable<ores::http::domain::http_response>
+vault_routes::handle_versions(const ores::http::domain::http_request& req,
+                              ores::nats::service::nats_client& session) {
+    try {
+        const auto name = req.get_path_param("name");
+        if (name.empty()) {
+            co_return ores::http::domain::http_response::bad_request("The path names no secret");
+        }
+
+        ores::http::forwarding::require_permission(
+            req, session, "vault::secrets:read", "Reading a secret's versions");
+
+        ores::vault::messaging::list_secret_versions_request request;
+        request.key.name = name;
+        request.offset = static_cast<std::uint32_t>(number_param(req, "offset", 0));
+        request.limit = static_cast<std::uint32_t>(number_param(req, "limit", 100));
+
+        const auto answer = ores::nats::service::authenticated_request_and_decode<
+            ores::vault::messaging::list_secret_versions_response>(
+            session, ores::vault::messaging::list_secret_versions_request::nats_subject, request);
+        if (!answer.has_value()) {
+            co_return ores::http::domain::http_response::internal_error(
+                "The vault did not answer for the versions");
+        }
+        if (answer->result.outcome != ores::utility::domain::outcome::ok) {
+            co_return ores::http::domain::http_response::bad_request(answer->result.message);
+        }
+
+        // A version row carries the sealed value, and a screen reads the record:
+        // the answer states when each version was recorded, what sealed it and
+        // who wrote it, and never the ciphertext.
+        boost::json::array versions;
+        for (const auto& row : answer->versions) {
+            boost::json::object version;
+            version["version"] =
+                ores::utility::codec::text_form<std::chrono::system_clock::time_point>::to_text(
+                    row.recorded_at);
+            version["key_version"] = row.key_version;
+            version["modified_by"] = row.modified_by;
+            version["performed_by"] = row.performed_by;
+            version["description"] = row.description;
+            version["change_commentary"] = row.change_commentary;
+            boost::json::object labels;
+            try {
+                if (!row.labels.empty()) {
+                    labels = boost::json::parse(row.labels).as_object();
+                }
+            } catch (const std::exception& e) {
+                ORES_LOG_SEV(lg(), warn)
+                    << "A stored label of " << name << " is not an object: " << e.what();
+            }
+            version["labels"] = std::move(labels);
+            versions.push_back(std::move(version));
+        }
+
+        boost::json::object body;
+        body["versions"] = std::move(versions);
+        body["total"] = answer->total;
+        co_return ores::http::domain::http_response::json(boost::json::serialize(body));
+    } catch (const ores::http::net::record_routes::refusal& r) {
+        co_return ores::http::net::record_routes::answer(r);
+    } catch (const std::exception& e) {
+        ORES_LOG_SEV(lg(), warn) << "Versions refused: " << e.what();
         co_return ores::http::domain::http_response::bad_request(e.what());
     }
 }

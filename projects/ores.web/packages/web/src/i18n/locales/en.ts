@@ -9485,6 +9485,11 @@ export const en: SourceCatalogue = {
             labelsTitle: 'Labels',
             noLabels:
                 'No labels yet. A label says what the secret is, such as its provider or its environment, and never what it holds.',
+            versionsTitle: 'Versions',
+            versionsLead:
+                'Every version of this record: when it was recorded, which key sealed the value and who wrote it. No version carries the value.',
+            noVersions: 'The vault holds one version of this secret.',
+            versionKey: 'key {key}',
             change: 'Change',
             delete: 'Delete',
             deleted: 'The secret {name} was deleted.',

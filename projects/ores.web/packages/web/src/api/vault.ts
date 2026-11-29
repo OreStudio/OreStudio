@@ -222,6 +222,53 @@ export async function describeSecret(name: string): Promise<SecretDescription> {
 }
 
 /**
+ * One version of a secret's record.
+ *
+ * The versions are the record's own history: each says when it was recorded,
+ * which key version sealed the value, who wrote it and what it said it was. A
+ * version never carries the value.
+ */
+export interface VaultSecretVersion {
+    /** When the version was recorded, in the wire's own timestamp. */
+    readonly version: string;
+    readonly key_version: number;
+    readonly modified_by: string;
+    readonly performed_by: string;
+    readonly description: string;
+    readonly change_commentary: string;
+    readonly labels: Labels;
+}
+
+/** The versions of one secret, newest first. */
+export async function secretVersions(
+    name: string,
+    offset = 0,
+    limit = 100,
+): Promise<readonly VaultSecretVersion[]> {
+    const page = await request(
+        `/api/v1/vault/secrets/${encodeURIComponent(name)}/versions?offset=${offset}&limit=${limit}`,
+        { method: 'GET' },
+    );
+    const answer = z
+        .object({
+            versions: z.array(
+                z.object({
+                    version: z.string(),
+                    key_version: z.int(),
+                    modified_by: z.string(),
+                    performed_by: z.string(),
+                    description: z.string(),
+                    change_commentary: z.string(),
+                    labels: labelsSchema,
+                }),
+            ),
+            total: z.int(),
+        })
+        .parse(page);
+    return answer.versions;
+}
+
+/**
  * Ask the vault for one value.
  *
  * The ask is the act the audit records: the gateway resolves as itself because

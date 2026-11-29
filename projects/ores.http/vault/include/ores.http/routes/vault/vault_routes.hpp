@@ -104,6 +104,11 @@ public:
     handle_describe(const ores::http::domain::http_request& req,
                     ores::nats::service::nats_client& session);
 
+    /// GET /api/v1/vault/secrets/{name}/versions — one secret's versions, never their values.
+    static boost::asio::awaitable<ores::http::domain::http_response>
+    handle_versions(const ores::http::domain::http_request& req,
+                    ores::nats::service::nats_client& session);
+
     /// PUT /api/v1/vault/secrets/{name}/labels — replace a secret's labels.
     static boost::asio::awaitable<ores::http::domain::http_response>
     handle_labels(const ores::http::domain::http_request& req,

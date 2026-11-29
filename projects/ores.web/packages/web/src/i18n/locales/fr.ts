@@ -9617,6 +9617,11 @@ const fr: SourceCatalogue = {
             labelsTitle: 'Étiquettes',
             noLabels:
                 'Aucune étiquette encore. Une étiquette dit ce qu’est le secret, comme son fournisseur ou son environnement, et jamais ce qu’il détient.',
+            versionsTitle: 'Versions',
+            versionsLead:
+                'Chaque version de cette fiche : quand elle a été enregistrée, quelle clé a scellé la valeur et qui l’a écrite. Aucune version ne porte la valeur.',
+            noVersions: 'Le coffre détient une seule version de ce secret.',
+            versionKey: 'clé {key}',
             change: 'Modifier',
             delete: 'Supprimer',
             deleted: 'Le secret {name} a été supprimé.',

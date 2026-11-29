@@ -23,7 +23,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
-import type { VaultConsumer, VaultSecret } from '../api/vault.js';
+import type { VaultConsumer, VaultSecret, VaultSecretVersion } from '../api/vault.js';
 import { TranslationProvider } from '../i18n/Provider.js';
 import { ConsumersPage } from './ConsumersPage.js';
 import { SecretPage } from './SecretPage.js';
@@ -113,6 +113,27 @@ const CONSUMERS: readonly VaultConsumer[] = [
     },
 ];
 
+const VERSIONS: readonly VaultSecretVersion[] = [
+    {
+        version: '2026-11-28 09:00:00.000000Z',
+        key_version: 2,
+        modified_by: 'shell@system.ores',
+        performed_by: 'shell@system.ores',
+        description: '',
+        change_commentary: '',
+        labels: { kind: 'database' },
+    },
+    {
+        version: '2026-11-27 09:00:00.000000Z',
+        key_version: 1,
+        modified_by: 'shell@system.ores',
+        performed_by: 'shell@system.ores',
+        description: '',
+        change_commentary: '',
+        labels: {},
+    },
+];
+
 const EVERYTHING = ['*'];
 
 function render(
@@ -130,6 +151,7 @@ function render(
         written_at: '2026-11-28 09:00:00Z',
         labels: { kind: 'database' },
     });
+    client.setQueryData(['vault-secret-versions', 'db.marketdata_service.password'], VERSIONS);
     client.setQueryData(['vault-secrets', '', 0], ROOT_LEVEL);
     client.setQueryData(['vault-secrets', 'vendor/', 0], VENDOR_LEVEL);
     client.setQueryData(['vault-secrets', 'vendor/bloomberg/production/', 0], PRODUCTION_LEVEL);
@@ -295,6 +317,15 @@ describe('a secret record', () => {
         const html = record();
 
         expect(html).toContain('kind: database');
+    });
+
+    it('states every version of the record, with the key that sealed it', () => {
+        const html = record();
+
+        expect(html).toContain('Versions');
+        expect(html).toContain('key 2');
+        expect(html).toContain('key 1');
+        expect(html).toContain('shell@system.ores');
     });
 
     it('draws the labels control for a person who may restate them, and not otherwise', () => {

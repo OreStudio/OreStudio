@@ -9543,6 +9543,11 @@ const pt: SourceCatalogue = {
             labelsTitle: 'Rótulos',
             noLabels:
                 'Ainda sem rótulos. Um rótulo diz o que o segredo é, como o seu fornecedor ou o seu ambiente, e nunca o que ele detém.',
+            versionsTitle: 'Versões',
+            versionsLead:
+                'Cada versão deste registo: quando foi registada, que chave selou o valor e quem a escreveu. Nenhuma versão leva o valor.',
+            noVersions: 'O cofre guarda uma só versão deste segredo.',
+            versionKey: 'chave {key}',
             change: 'Alterar',
             delete: 'Eliminar',
             deleted: 'O segredo {name} foi eliminado.',

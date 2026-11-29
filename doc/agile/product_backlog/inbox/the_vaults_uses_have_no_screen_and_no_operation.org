@@ -1,23 +1,28 @@
 :PROPERTIES:
 :ID: AB30FE64-5790-4942-A1CB-30CB7AE17530
 :END:
-#+title: The vault's uses have no screen and no operation
-#+description: The vault records every resolve, and no operation lists the record and no rule draws the screen that would read it.
+#+title: The vault's uses have no door and no screen
+#+description: The vault records every resolve and serves the record at vault.v1.secret_uses.list; what is missing is a gateway door and the screen that would read it.
 #+type: capture
 #+level: cross
 #+filetags: :vault:secrets:web:tech_debt:capture:
 #+created: 2026-11-28
-#+updated: 2026-11-28
+#+updated: 2026-11-29
 
 This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
 
 * What
 
 The vault keeps a record of every secret it resolves, and a person cannot read
-it. The journey that keeps an installation's secrets names a *Uses* screen as its
-last step, and that step is the only one with no rule behind it and no operation
+it through the gateway. The journey that keeps an installation's secrets names a
+*Uses* screen as its last step, and that step has no rule behind it and no door
 under it: the record screen standard has no shape for a list of events across
-records, and the vault serves no read of the uses.
+records, and the gateway publishes no read of the uses.
+
+The read itself exists. =ores.vault.api/messaging/secret_use_protocol.hpp= states
+=vault.v1.secret_uses.list=, =get= and =get_many=, generated from the entity, so
+the missing half is the door that forwards one of them and the screen that draws
+it.
 
 * Why
 

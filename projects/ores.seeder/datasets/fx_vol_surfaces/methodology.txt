@@ -33,12 +33,13 @@ shows come from the quotes its pillars read.
 
 3. SOURCES
 
-   Each pillar has one source: the pair's fx_option series of the derived
-   source, with contributor "derived" and weight 1. The series holds every
-   quote of the pair, so the pillar's expiry and label find its quote inside
-   it. The staged rows carry no series id. The publish finds the series by its
-   oresmd URI, or creates it with the derived source's own derivation stamp, so
-   the feed writes into it and does not create a second one.
+   Each pillar has one source: the pair's fx_option series that the derived
+   source writes under the publisher orestudio, with contributor "orestudio"
+   and weight 1. The series holds every quote of the pair, so the pillar's
+   expiry and label find its quote inside it. The staged rows carry no series
+   id. The publish finds the series by its oresmd URI, or creates it with the
+   derived source's own derivation stamp, so the feed writes into it and does
+   not create a second one.
 
 4. MODEL
 

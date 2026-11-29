@@ -19,6 +19,9 @@ NAMESPACE = uuid.UUID("3f0c6a52-9d1e-4b7a-8e25-6c4f1d0b9a73")
 NIL = "00000000-0000-0000-0000-000000000000"
 
 DATASET_CODE = "refdata.fx_vol_surface_blueprints"
+# The contributor every pillar reads: orestudio, the publisher of the platform's own arithmetic,
+# because the quotes the pillars read are its computation and not a vendor's.
+CONTRIBUTOR = "orestudio"
 METHODOLOGY = "FX Volatility Surface Blueprint Methodology"
 METHODOLOGY_DESCRIPTION = ("The recipe the system calibrates each FX volatility surface by: "
                            "the pairs, pillars, sources, smile model and output grid, and the "
@@ -110,7 +113,8 @@ def rows():
             for label in LABELS:
                 pillar_id = new_uuid(f"pillar:{name}:{expiry}:{label}")
                 pillars.append((pillar_id, blueprint_id, expiry, label))
-                sources.append((new_uuid(f"source:{name}:{expiry}:{label}:derived"), pillar_id))
+                sources.append((new_uuid(f"source:{name}:{expiry}:{label}:{CONTRIBUTOR}"),
+                                pillar_id))
     return blueprints, pillars, sources
 
 
@@ -135,7 +139,8 @@ def script():
         f"v_dataset_id, v_tenant_id, {q(i)}, 0, {q(NIL)}, {q(blueprint)}, {q(expiry)}, {q(label)}"
         for i, blueprint, expiry, label in pillars]
     source_lines = [
-        f"v_dataset_id, v_tenant_id, {q(i)}, 0, {q(NIL)}, {q(pillar)}, {q(NIL)}, 'derived', 1.0"
+        f"v_dataset_id, v_tenant_id, {q(i)}, 0, {q(NIL)}, {q(pillar)}, {q(NIL)}, "
+        f"{q(CONTRIBUTOR)}, 1.0"
         for i, pillar in sources]
 
     return licence + f"""

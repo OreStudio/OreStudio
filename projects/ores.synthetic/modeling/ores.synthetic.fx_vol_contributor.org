@@ -78,7 +78,7 @@ The provider the contributor publishes as.
 // no_generator_suffix: the column is validated against the provider catalogue, so the row cycles through providers it holds.
 [idx] {
     static constexpr const char* providers[] = {
-        "bloomberg", "lseg", "ice", "tradeweb", "demo", "derived", "ore", "composite"};
+        "bloomberg", "lseg", "ice", "tradeweb", "demo", "orestudio", "ore", "composite"};
     return std::string(providers[idx % std::size(providers)]);
 }()
 #+end_src

@@ -27,12 +27,13 @@
  * series the derived feed already created is the one the blueprint names. A
  * missing series is created:
  *
- *  - The fx_option series carries the derived source's own derivation stamp,
- *    derived_fx_method_id() and derived_fx_method_version of ores.synthetic's
- *    derived_fx_vol, so it reads as the feed's own series. The feed finds a series
- *    by its URI, party and provider, so it writes into this one and does not create
- *    a second. The stamp is copied here, so a change to it there must change it
- *    here too.
+ *  - The fx_option series is filed under orestudio, the publisher of the
+ *    platform's own arithmetic, and it carries the derived source's own
+ *    derivation stamp, derived_fx_method_id() and derived_fx_method_version of
+ *    ores.synthetic's derived_fx_vol, so it reads as the feed's own series. The
+ *    feed finds a series by its URI, party and provider, so it writes into this
+ *    one and does not create a second. The stamp is copied here, so a change to
+ *    it there must change it here too.
  *
  *  - The fx_vol_surface series starts OBSERVED, as a bootstrapped curve's series
  *    does, and the calibration claims it on its first run.
@@ -69,11 +70,12 @@ begin
     where s.tenant_id = p_tenant_id
       and s.party_id = p_party_id
       and s.oresmd_uri = v_quotes_uri
-      and s.provider_code = 'derived'
+      and s.provider_code = 'orestudio'
       and s.valid_to = ores_utility_infinity_timestamp_fn();
 
     if quotes_series_id is null then
-        quotes_series_id := ores_dq_party_uuid_fn(p_party_id, md5('derived|' || v_quotes_uri)::uuid);
+        quotes_series_id := ores_dq_party_uuid_fn(
+            p_party_id, md5('orestudio|' || v_quotes_uri)::uuid);
         insert into ores_marketdata_market_series_tbl (
             id, tenant_id, version, party_id, oresmd_uri, series_subclass,
             provider_code, derivation_kind, derivation_config_id,
@@ -82,7 +84,7 @@ begin
         )
         values (
             quotes_series_id, p_tenant_id, 0, p_party_id, v_quotes_uri, 'volatility',
-            'derived', 'FX_VOL_DERIVATION', 'fefdf018-d882-5c4e-bd27-2aeedfcad9c9'::uuid, 1,
+            'orestudio', 'FX_VOL_DERIVATION', 'fefdf018-d882-5c4e-bd27-2aeedfcad9c9'::uuid, 1,
             coalesce(ores_iam_current_service_fn(), current_user), current_user,
             'system.external_data_import',
             'The ' || p_base || '/' || p_quote || ' quotes the derived source writes, which '

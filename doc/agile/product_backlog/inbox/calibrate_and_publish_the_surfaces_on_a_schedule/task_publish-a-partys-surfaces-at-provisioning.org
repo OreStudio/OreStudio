@@ -29,11 +29,11 @@ proof uncovered.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:AC005F38-9E58-42B8-AC14-B1ABD784B5B4][Calibrate and publish the surfaces on a schedule]] |
-| Now          | Both fixes are in and the fresh run is measured. |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Raise the pull request.                |
+| Next         | Nothing. |
 | Last touched | 2026-11-29                               |
 
 * Acceptance

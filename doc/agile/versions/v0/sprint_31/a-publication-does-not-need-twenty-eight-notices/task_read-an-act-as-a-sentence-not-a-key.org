@@ -8,7 +8,7 @@
 #+filetags: :a-publication-does-not-need-twenty-eight-notices:sprint_31:v0:
 #+owner: marco
 #+branch: fix/the-acts-screen-speaks-the-catalogue
-#+pr:
+#+pr: 5292
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
@@ -75,7 +75,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5292][#5292]] | [web] Read an act as a sentence, not a key |
 
 * Review
 

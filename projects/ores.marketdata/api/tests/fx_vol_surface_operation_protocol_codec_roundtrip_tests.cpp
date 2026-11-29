@@ -83,6 +83,14 @@ TEST_CASE("ores::marketdata::messaging::fx_vol_surface_point", "[codec][roundtri
     ores::testing::check_wire_roundtrip<ores::marketdata::messaging::fx_vol_surface_point>();
 }
 
+TEST_CASE("ores::marketdata::messaging::surface_state", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::marketdata::messaging::surface_state>();
+}
+
+TEST_CASE("ores::marketdata::messaging::surface_grid", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::marketdata::messaging::surface_grid>();
+}
+
 TEST_CASE("ores::marketdata::messaging::get_published_fx_vol_surface_request",
           "[codec][roundtrip][protocol]") {
     ores::testing::check_wire_roundtrip<

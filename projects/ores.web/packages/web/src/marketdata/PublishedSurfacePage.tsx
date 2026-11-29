@@ -41,9 +41,9 @@ import { formatDateTime } from '../ui/Time.js';
 export function gridOf(
     surface: PublishedSurfaceGrid,
 ): readonly (readonly (number | undefined)[])[] {
-    return surface.expiries.map((expiry) =>
-        surface.strikes.map((strike) => {
-            const found = surface.points.find(
+    return surface.grid.expiries.map((expiry) =>
+        surface.grid.strikes.map((strike) => {
+            const found = surface.grid.points.find(
                 (point) => point.expiry === expiry && point.strike === strike,
             );
             return found === undefined ? undefined : found.volatility;
@@ -185,7 +185,7 @@ export function PublishedSurfacePage(): ReactNode {
                     )}
                     {found.delta_type !== '' && <Tag tone="neutral">{found.delta_type}</Tag>}
                     {found.stale && <Tag tone="warn">{t('marketdata.surfaces.stale')}</Tag>}
-                    {found.state_code === 'withdrawn' && (
+                    {found.state.state_code === 'withdrawn' && (
                         <Tag tone="muted">{t('marketdata.surfaces.state.withdrawn')}</Tag>
                     )}
                     {found.superseded_at !== null && (
@@ -209,25 +209,25 @@ export function PublishedSurfacePage(): ReactNode {
                                 : formatDateTime(found.published_at, language)}
                         </dd>
                     </div>
-                    {found.ended_at !== null && (
+                    {found.state.ended_at !== null && (
                         <div className="flex justify-between gap-3">
                             <dt className="text-ink-faint">{t('marketdata.surfaces.endedAt')}</dt>
                             <dd className="font-mono">
-                                {formatDateTime(found.ended_at, language)}
+                                {formatDateTime(found.state.ended_at, language)}
                             </dd>
                         </div>
                     )}
-                    {found.ended_by !== '' && (
+                    {found.state.ended_by !== '' && (
                         <div className="flex justify-between gap-3">
                             <dt className="text-ink-faint">{t('marketdata.surfaces.endedBy')}</dt>
-                            <dd className="font-mono">{found.ended_by}</dd>
+                            <dd className="font-mono">{found.state.ended_by}</dd>
                         </div>
                     )}
                 </dl>
             </section>
 
-            {found.state_code === 'published' && found.publish_id !== '' && (
-                <WithdrawPanel publishId={found.publish_id} />
+            {found.state.state_code === 'published' && found.state.publish_id !== '' && (
+                <WithdrawPanel publishId={found.state.publish_id} />
             )}
 
             <section className="card space-y-4 p-6">
@@ -235,12 +235,12 @@ export function PublishedSurfacePage(): ReactNode {
                     <h2 className="text-lg font-medium">{t('marketdata.surfaces.grid')}</h2>
                     <span className="text-xs text-ink-faint">
                         {t('marketdata.surfaces.gridSummary', {
-                            expiries: found.expiries.length,
-                            strikes: found.strikes.length,
+                            expiries: found.grid.expiries.length,
+                            strikes: found.grid.strikes.length,
                         })}
                     </span>
                 </header>
-                {found.expiries.length === 0 || found.strikes.length === 0 ? (
+                {found.grid.expiries.length === 0 || found.grid.strikes.length === 0 ? (
                     <p className="text-sm text-ink-muted">{t('marketdata.surfaces.noGrid')}</p>
                 ) : (
                     <div className="overflow-x-auto">
@@ -250,7 +250,7 @@ export function PublishedSurfacePage(): ReactNode {
                                     <th className="py-1 pr-4 font-normal">
                                         {t('marketdata.surfaces.expiry')}
                                     </th>
-                                    {found.strikes.map((strike) => (
+                                    {found.grid.strikes.map((strike) => (
                                         <th
                                             key={strike}
                                             className="py-1 pr-4 font-mono font-normal"
@@ -261,14 +261,14 @@ export function PublishedSurfacePage(): ReactNode {
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-line-subtle">
-                                {found.expiries.map((expiry, row) => (
+                                {found.grid.expiries.map((expiry, row) => (
                                     <tr key={expiry}>
                                         <th className="py-2 pr-4 text-left font-mono font-normal">
                                             {expiry}
                                         </th>
                                         {(grid[row] ?? []).map((value, column) => (
                                             <td
-                                                key={`${expiry}-${found.strikes[column] ?? ''}`}
+                                                key={`${expiry}-${found.grid.strikes[column] ?? ''}`}
                                                 className="py-2 pr-4 font-mono"
                                             >
                                                 {value === undefined ? (

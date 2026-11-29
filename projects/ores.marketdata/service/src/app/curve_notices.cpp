@@ -379,17 +379,16 @@ namespace {
  * the same record either way; what the notice adds is the act: when the set
  * left, who took it out and why.
  */
-void announce_surface_withdrawal_of(
-    const ores::database::context& ctx,
-    const boost::uuids::uuid& party_id,
-    const boost::uuids::uuid& output_series_id,
-    datum::field identity,
-    const std::string& published_by,
-    const boost::uuids::uuid& request_id,
-    std::chrono::system_clock::time_point as_of,
-    std::chrono::system_clock::time_point withdrawn_at,
-    const std::string& withdrawn_by,
-    const std::string& reason) {
+void announce_surface_withdrawal_of(const ores::database::context& ctx,
+                                    const boost::uuids::uuid& party_id,
+                                    const boost::uuids::uuid& output_series_id,
+                                    datum::field identity,
+                                    const std::string& published_by,
+                                    const boost::uuids::uuid& request_id,
+                                    std::chrono::system_clock::time_point as_of,
+                                    std::chrono::system_clock::time_point withdrawn_at,
+                                    const std::string& withdrawn_by,
+                                    const std::string& reason) {
     repository::market_series_repository repo;
     const auto series = repo.read_latest(ctx, boost::uuids::to_string(output_series_id));
     const auto uri = series.empty() ? "series " + boost::uuids::to_string(output_series_id) :

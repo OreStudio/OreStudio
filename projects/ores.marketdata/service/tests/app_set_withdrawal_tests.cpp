@@ -17,9 +17,9 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
-#include "published_surface_fixture.hpp"
 #include "ores.marketdata.core/repository/fx_vol_surface_publish_repository.hpp"
 #include "ores.marketdata.service/app/set_withdrawal.hpp"
+#include "published_surface_fixture.hpp"
 #include <catch2/catch_test_macros.hpp>
 
 using ores::marketdata::service::app::set_kind;

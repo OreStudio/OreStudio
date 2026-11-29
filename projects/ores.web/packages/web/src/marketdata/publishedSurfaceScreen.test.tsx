@@ -42,16 +42,20 @@ const surface: PublishedSurfaceGrid = {
     published_at: '2026-11-09 16:01:38Z',
     published_by: 'henry.jones',
     superseded_at: null,
-    publish_id: 'b8b1f2c4-1a2b-4c3d-8e9f-0a1b2c3d4e5f',
-    state_code: 'published',
-    ended_at: null,
-    ended_by: '',
-    expiries: ['1M'],
-    strikes: ['25R', 'ATM'],
-    points: [
-        { expiry: '1M', strike: '25R', volatility: 0.0812 },
-        { expiry: '1M', strike: 'ATM', volatility: 0.0755 },
-    ],
+    state: {
+        publish_id: 'b8b1f2c4-1a2b-4c3d-8e9f-0a1b2c3d4e5f',
+        state_code: 'published',
+        ended_at: null,
+        ended_by: '',
+    },
+    grid: {
+        expiries: ['1M'],
+        strikes: ['25R', 'ATM'],
+        points: [
+            { expiry: '1M', strike: '25R', volatility: 0.0812 },
+            { expiry: '1M', strike: 'ATM', volatility: 0.0755 },
+        ],
+    },
 };
 
 function draw(set: PublishedSurfaceGrid = surface): string {
@@ -98,9 +102,12 @@ describe('the published surface page', () => {
     it('offers no act for a set that already left use, and states when and by whom', () => {
         const page = draw({
             ...surface,
-            state_code: 'withdrawn',
-            ended_at: '2026-11-09 18:00:00Z',
-            ended_by: 'a.silva',
+            state: {
+                ...surface.state,
+                state_code: 'withdrawn',
+                ended_at: '2026-11-09 18:00:00Z',
+                ended_by: 'a.silva',
+            },
         });
         expect(page).not.toContain('Take this set out of use');
         expect(page).toContain('Out of use');

@@ -51,9 +51,8 @@ namespace {
  * questions, so the rule is written once and each kind's record answers it.
  */
 template <typename Record>
-[[nodiscard]] std::string refusal_to_withdraw(const Record& record,
-                                              const std::string& reason,
-                                              std::string_view what) {
+[[nodiscard]] std::string
+refusal_to_withdraw(const Record& record, const std::string& reason, std::string_view what) {
     if (!record.published_at) {
         return "That " + std::string(what) +
                " has not been published, and a candidate is not in use.";
@@ -64,7 +63,8 @@ template <typename Record>
     }
     if (record.superseded_at) {
         return "That " + std::string(what) + " was superseded at " +
-               instant_of(*record.superseded_at) + " by a later publish, so it is not the set in use.";
+               instant_of(*record.superseded_at) +
+               " by a later publish, so it is not the set in use.";
     }
     return {};
 }
@@ -112,7 +112,8 @@ std::optional<set_kind> set_kind_of(std::string_view name) {
 }
 
 std::string_view publish_kind_of(set_kind kind) {
-    return kind == set_kind::forward ? fx_forward_publish_kind_code : fx_vol_surface_publish_kind_code;
+    return kind == set_kind::forward ? fx_forward_publish_kind_code :
+                                       fx_vol_surface_publish_kind_code;
 }
 
 set_withdrawal_result withdraw_set(const ores::database::context& ctx,
@@ -129,7 +130,8 @@ set_withdrawal_result withdraw_set(const ores::database::context& ctx,
         return result;
     }
     if (reason_code.empty()) {
-        result.message = "Say why the set leaves use, so the record keeps a reason against the act.";
+        result.message =
+            "Say why the set leaves use, so the record keeps a reason against the act.";
         return result;
     }
 

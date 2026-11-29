@@ -18,9 +18,9 @@
  *
  */
 #include "ores.marketdata.service/app/published_surface_reader.hpp"
-#include "ores.marketdata.service/app/set_withdrawal.hpp"
 #include "ores.database/query_builder/execute.hpp"
 #include "ores.logging/logger.hpp"
+#include "ores.marketdata.service/app/set_withdrawal.hpp"
 #include "ores.platform/time/datetime.hpp"
 #include "ores.refdata.core/repository/party_repository.hpp"
 #include <boost/uuid/uuid_io.hpp>
@@ -73,8 +73,6 @@ constexpr std::size_t col_superseded_at = 20;
 constexpr std::size_t col_superseded_by_request = 21;
 constexpr std::size_t col_superseded_as_of = 22;
 constexpr std::size_t col_change_reason = 23;
-constexpr std::size_t col_modified_by = 24;
-constexpr std::size_t col_recorded_at = 25;
 
 /**
  * @brief The publish record's facts, with the blueprint and its series joined.
@@ -92,7 +90,7 @@ constexpr const char* surface_columns =
     " sp.max_abs_error::text, sp.pillars_beyond_tolerance::text, sp.violation_count::text,"
     " sp.as_of::text, sp.published_by, sp.published_at::text, sp.superseded_at::text,"
     " coalesce(sp.superseded_by_request_id::text, ''), sp.superseded_as_of::text,"
-    " sp.change_reason_code, sp.modified_by, sp.valid_from::text";
+    " sp.change_reason_code";
 
 constexpr const char* surface_from = " from ores_marketdata_fx_vol_surface_publishes_tbl sp"
                                      " left join ores_refdata_fx_vol_surface_blueprints_tbl b"
@@ -182,12 +180,6 @@ messaging::published_fx_vol_surface surface_of(const row& r) {
     surface.superseded_at = instant_at(r, col_superseded_at);
     surface.superseded_by_request_id = text_at(r, col_superseded_by_request);
     surface.superseded_as_of = instant_at(r, col_superseded_as_of);
-    if (surface.state_code == "withdrawn") {
-        surface.ended_at = instant_at(r, col_recorded_at);
-        surface.ended_by = text_at(r, col_modified_by);
-    } else if (surface.state_code == "superseded") {
-        surface.ended_at = surface.superseded_at;
-    }
     return surface;
 }
 

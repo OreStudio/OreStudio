@@ -429,6 +429,21 @@ const publishedSurfacePointSchema = z.object({
 
 export type PublishedSurfacePoint = z.infer<typeof publishedSurfacePointSchema>;
 
+/** The state of the publish record a surface was read from. */
+const publishedSurfaceStateSchema = z.object({
+    publish_id: z.string().default(''),
+    state_code: z.string().default(''),
+    ended_at: nullableWireTimestampSchema,
+    ended_by: z.string().default(''),
+});
+
+/** The expiries, the strikes and the points of one published surface. */
+const publishedSurfaceGridOfSchema = z.object({
+    expiries: z.array(z.string()).default([]),
+    strikes: z.array(z.string()).default([]),
+    points: z.array(publishedSurfacePointSchema).default([]),
+});
+
 /** One surface read exactly as it was published, with the grid it was fitted on. */
 const publishedSurfaceGridSchema = z.object({
     blueprint_name: z.string().default(''),
@@ -442,13 +457,17 @@ const publishedSurfaceGridSchema = z.object({
     published_at: nullableWireTimestampSchema,
     published_by: z.string().default(''),
     superseded_at: nullableWireTimestampSchema,
-    publish_id: z.string().default(''),
-    state_code: z.string().default(''),
-    ended_at: nullableWireTimestampSchema,
-    ended_by: z.string().default(''),
-    expiries: z.array(z.string()).default([]),
-    strikes: z.array(z.string()).default([]),
-    points: z.array(publishedSurfacePointSchema).default([]),
+    state: publishedSurfaceStateSchema.optional().default({
+        publish_id: '',
+        state_code: '',
+        ended_at: null,
+        ended_by: '',
+    }),
+    grid: publishedSurfaceGridOfSchema.optional().default({
+        expiries: [],
+        strikes: [],
+        points: [],
+    }),
 });
 
 export type PublishedSurfaceGrid = z.infer<typeof publishedSurfaceGridSchema>;

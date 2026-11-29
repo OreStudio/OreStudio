@@ -72,7 +72,6 @@
 #include "ores.marketdata.service/messaging/provisioning_step_registrar.hpp"
 #include "ores.marketdata.service/messaging/publish_due_curves_handler.hpp"
 #include "ores.marketdata.service/messaging/published_curves_handler.hpp"
-#include "ores.marketdata.service/messaging/set_withdrawal_handler.hpp"
 #include "ores.marketdata.service/messaging/rate_card_component_event_registrar.hpp"
 #include "ores.marketdata.service/messaging/rate_ladder_handler.hpp"
 #include "ores.marketdata.service/messaging/route_event_registrar.hpp"
@@ -80,6 +79,7 @@
 #include "ores.marketdata.service/messaging/series_identity_shape_entry_event_registrar.hpp"
 #include "ores.marketdata.service/messaging/series_identity_shape_event_registrar.hpp"
 #include "ores.marketdata.service/messaging/session_event_registrar.hpp"
+#include "ores.marketdata.service/messaging/set_withdrawal_handler.hpp"
 #include "ores.marketdata.service/messaging/subscription_event_registrar.hpp"
 #include "ores.marketdata.service/messaging/subscription_interval_event_registrar.hpp"
 #include "ores.marketdata.service/messaging/supplier_event_registrar.hpp"
@@ -495,13 +495,12 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
                     mm::fx_vol_surface_operations_handler h(n, c, v);
                     h.list_published(std::move(msg));
                 }));
-            subs.push_back(n.queue_subscribe(
-                std::string(mm::withdraw_set_request::nats_subject),
-                queue,
-                [&n, c, v](ores::nats::message msg) mutable {
-                    mm::set_withdrawal_handler h(n, c, v);
-                    h.withdraw(std::move(msg));
-                }));
+            subs.push_back(n.queue_subscribe(std::string(mm::withdraw_set_request::nats_subject),
+                                             queue,
+                                             [&n, c, v](ores::nats::message msg) mutable {
+                                                 mm::set_withdrawal_handler h(n, c, v);
+                                                 h.withdraw(std::move(msg));
+                                             }));
             subs.push_back(n.queue_subscribe(std::string(mm::publish_curve_request::nats_subject),
                                              queue,
                                              [&n, c, v](ores::nats::message msg) mutable {

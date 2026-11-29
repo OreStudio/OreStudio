@@ -246,6 +246,57 @@ struct fx_vol_surface_point {
 };
 
 /**
+ * @brief The state of the publish record the answer was read from.
+ */
+struct surface_state {
+    /**
+     * @brief The publish record the surface was read from.
+     */
+    std::string publish_id;
+    /**
+     * @brief `published`, `withdrawn` or `superseded`.
+     *
+     * The state is read from the record's own facts rather than stored beside them,
+     * so the two cannot disagree. A withdrawn set is still the set the as-of
+     * resolves, which is why the grid is answered and the state says it left use.
+     */
+    std::string state_code;
+    /**
+     * @brief The instant the set left use, or nothing while it is in use.
+     */
+    std::optional<std::chrono::system_clock::time_point> ended_at;
+    /**
+     * @brief The account that took the set out of use, or empty while it is in use.
+     *
+     * A supersession is written by the successor's publish and not by a person, so
+     * the account is stated for a withdrawal and left empty for a supersession.
+     */
+    std::string ended_by = "";
+
+    friend bool operator==(const surface_state&, const surface_state&) = default;
+};
+
+/**
+ * @brief The expiries, the strikes and the points of one published surface.
+ */
+struct surface_grid {
+    /**
+     * @brief The expiries the answer holds, shortest first.
+     */
+    std::vector<std::string> expiries;
+    /**
+     * @brief The strikes the answer holds, in the blueprint's order.
+     */
+    std::vector<std::string> strikes;
+    /**
+     * @brief The points, expiry by expiry, each expiry's strikes in order.
+     */
+    std::vector<fx_vol_surface_point> points;
+
+    friend bool operator==(const surface_grid&, const surface_grid&) = default;
+};
+
+/**
  * @brief Reads the published surface of a blueprint of the caller's party: the newest published set
  * at or before the as-of, exactly as it was published. Naming an expiry reads that expiry across
  * the strikes; naming a strike reads that strike across the expiries. A candidate is never read.
@@ -316,43 +367,17 @@ struct get_published_fx_vol_surface_response {
     std::string published_by;
     std::optional<std::chrono::system_clock::time_point> superseded_at;
     /**
-     * @brief The publish record the surface was read from.
+     * @brief The record the grid was read from, and whether it is still in use.
      *
-     * The record is what a screen names when it takes the set out of use, and the
-     * grid is answered from one record, so the record's own id travels with it.
+     * The grid answers from one record and the record is what a screen names when
+     * it takes the set out of use, so the record's own id and its state travel
+     * together and not as four loose members.
      */
-    std::string publish_id;
+    surface_state state;
     /**
-     * @brief The state the record is in: `published`, `withdrawn` or `superseded`.
-     *
-     * The state is read from the record's own facts rather than stored beside them,
-     * so the two cannot disagree. A withdrawn set is still the set the as-of
-     * resolves, which is why the grid is answered and the state says it left use.
+     * @brief The expiries, the strikes and the fitted volatility at each.
      */
-    std::string state_code;
-    /**
-     * @brief The instant the set left use, or nothing while it is in use.
-     */
-    std::optional<std::chrono::system_clock::time_point> ended_at;
-    /**
-     * @brief The account that took the set out of use, or empty while it is in use.
-     *
-     * A supersession is written by the successor's publish and not by a person, so
-     * the account is stated for a withdrawal and left empty for a supersession.
-     */
-    std::string ended_by;
-    /**
-     * @brief The expiries the answer holds, shortest first.
-     */
-    std::vector<std::string> expiries;
-    /**
-     * @brief The strikes the answer holds, in the blueprint's order.
-     */
-    std::vector<std::string> strikes;
-    /**
-     * @brief The points, expiry by expiry, each expiry's strikes in order.
-     */
-    std::vector<fx_vol_surface_point> points;
+    surface_grid grid;
 
     friend bool operator==(const get_published_fx_vol_surface_response&,
                            const get_published_fx_vol_surface_response&) = default;
@@ -414,17 +439,6 @@ struct published_fx_vol_surface {
     std::optional<std::chrono::system_clock::time_point> superseded_at;
     std::string superseded_by_request_id = "";
     std::optional<std::chrono::system_clock::time_point> superseded_as_of;
-    /**
-     * @brief The instant the set left use, or nothing while it is in use.
-     */
-    std::optional<std::chrono::system_clock::time_point> ended_at;
-    /**
-     * @brief The account that took the set out of use, or empty while it is in use.
-     *
-     * A supersession is written by the successor's publish and not by a person, so
-     * the account is stated for a withdrawal and left empty for a supersession.
-     */
-    std::string ended_by = "";
 
     friend bool operator==(const published_fx_vol_surface&,
                            const published_fx_vol_surface&) = default;
@@ -735,6 +749,39 @@ wire_fields(std::type_identity<get_fx_vol_surface_publish_subject_response>) {
 }
 
 /**
+ * @brief The members of surface_state, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<surface_state>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"publish_id", &surface_state::publish_id},
+        ::ores::utility::codec::field{"state_code", &surface_state::state_code},
+        ::ores::utility::codec::field{"ended_at", &surface_state::ended_at},
+        ::ores::utility::codec::field{"ended_by", &surface_state::ended_by},
+    };
+}
+
+/**
+ * @brief The members of surface_grid, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<surface_grid>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"expiries", &surface_grid::expiries},
+        ::ores::utility::codec::field{"strikes", &surface_grid::strikes},
+        ::ores::utility::codec::field{"points", &surface_grid::points},
+    };
+}
+
+/**
  * @brief The members of get_published_fx_vol_surface_request, named as the wire names them and in
  * the order the type declares them.
  *
@@ -784,15 +831,8 @@ wire_fields(std::type_identity<get_published_fx_vol_surface_response>) {
                                       &get_published_fx_vol_surface_response::published_by},
         ::ores::utility::codec::field{"superseded_at",
                                       &get_published_fx_vol_surface_response::superseded_at},
-        ::ores::utility::codec::field{"publish_id",
-                                      &get_published_fx_vol_surface_response::publish_id},
-        ::ores::utility::codec::field{"state_code",
-                                      &get_published_fx_vol_surface_response::state_code},
-        ::ores::utility::codec::field{"ended_at", &get_published_fx_vol_surface_response::ended_at},
-        ::ores::utility::codec::field{"ended_by", &get_published_fx_vol_surface_response::ended_by},
-        ::ores::utility::codec::field{"expiries", &get_published_fx_vol_surface_response::expiries},
-        ::ores::utility::codec::field{"strikes", &get_published_fx_vol_surface_response::strikes},
-        ::ores::utility::codec::field{"points", &get_published_fx_vol_surface_response::points},
+        ::ores::utility::codec::field{"state", &get_published_fx_vol_surface_response::state},
+        ::ores::utility::codec::field{"grid", &get_published_fx_vol_surface_response::grid},
     };
 }
 
@@ -839,8 +879,6 @@ wire_fields(std::type_identity<get_published_fx_vol_surface_response>) {
                                       &published_fx_vol_surface::superseded_by_request_id},
         ::ores::utility::codec::field{"superseded_as_of",
                                       &published_fx_vol_surface::superseded_as_of},
-        ::ores::utility::codec::field{"ended_at", &published_fx_vol_surface::ended_at},
-        ::ores::utility::codec::field{"ended_by", &published_fx_vol_surface::ended_by},
     };
 }
 
@@ -1022,6 +1060,24 @@ struct ORES_MARKETDATA_API_EXPORT wire_traits<ores::marketdata::messaging::fx_vo
     static std::string write_msgpack(const ores::marketdata::messaging::fx_vol_surface_point& v);
     static ores::marketdata::messaging::fx_vol_surface_point
     read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT wire_traits<ores::marketdata::messaging::surface_state> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::marketdata::messaging::surface_state& v);
+    static ores::marketdata::messaging::surface_state read_json(std::string_view text);
+    static std::string write_msgpack(const ores::marketdata::messaging::surface_state& v);
+    static ores::marketdata::messaging::surface_state read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT wire_traits<ores::marketdata::messaging::surface_grid> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::marketdata::messaging::surface_grid& v);
+    static ores::marketdata::messaging::surface_grid read_json(std::string_view text);
+    static std::string write_msgpack(const ores::marketdata::messaging::surface_grid& v);
+    static ores::marketdata::messaging::surface_grid read_msgpack(std::span<const std::byte> data);
 };
 template <>
 struct ORES_MARKETDATA_API_EXPORT

@@ -97,12 +97,13 @@ TEST_CASE("the_published_surface_states_its_model_its_convention_and_its_grid",
     CHECK(resp.published_by.empty() == false);
     CHECK(resp.stale == false);
 
-    CHECK(resp.expiries == std::vector<std::string>{"1W", "1M"});
-    CHECK(resp.strikes == std::vector<std::string>{"DEL/Spot/Put/25", "ATM", "DEL/Spot/Call/25"});
-    REQUIRE(resp.points.size() == 6);
-    CHECK(resp.points.front().expiry == "1W");
-    CHECK(resp.points.front().strike == "DEL/Spot/Put/25");
-    CHECK(resp.points.front().volatility == 0.095);
+    CHECK(resp.grid.expiries == std::vector<std::string>{"1W", "1M"});
+    CHECK(resp.grid.strikes ==
+          std::vector<std::string>{"DEL/Spot/Put/25", "ATM", "DEL/Spot/Call/25"});
+    REQUIRE(resp.grid.points.size() == 6);
+    CHECK(resp.grid.points.front().expiry == "1W");
+    CHECK(resp.grid.points.front().strike == "DEL/Spot/Put/25");
+    CHECK(resp.grid.points.front().volatility == 0.095);
 }
 
 TEST_CASE("a_convention_that_does_not_resolve_states_absolute_strikes", published_surface_tags) {
@@ -117,7 +118,7 @@ TEST_CASE("a_convention_that_does_not_resolve_states_absolute_strikes", publishe
     // The blueprint names a convention by a soft reference and this one does not
     // resolve, so its strikes are levels and the read must not invent a delta type.
     CHECK(resp.strike_convention == "absolute");
-    CHECK(resp.strikes == std::vector<std::string>{"1.05", "1.10", "1.15"});
+    CHECK(resp.grid.strikes == std::vector<std::string>{"1.05", "1.10", "1.15"});
 }
 
 TEST_CASE("the_stale_verdict_is_the_server_threshold_and_not_the_age_alone",
@@ -143,7 +144,7 @@ TEST_CASE("an_as_of_before_the_publication_finds_no_surface_and_says_so", publis
 
     CHECK(resp.success == false);
     CHECK(resp.message.empty() == false);
-    CHECK(resp.points.empty());
+    CHECK(resp.grid.points.empty());
 }
 
 TEST_CASE("a_slice_for_one_expiry_holds_the_numbers_that_row_of_the_grid_holds",
@@ -164,16 +165,16 @@ TEST_CASE("a_slice_for_one_expiry_holds_the_numbers_that_row_of_the_grid_holds",
     REQUIRE(slice.success);
     // The slice is a fact about the same surface, not a second read of it: one expiry,
     // every strike, and the same numbers the grid states for them.
-    CHECK(slice.expiries == std::vector<std::string>{"1W"});
+    CHECK(slice.grid.expiries == std::vector<std::string>{"1W"});
     // The answer names the series it read, so a caller can ask for the same surface again.
     CHECK(slice.series_id == grid.series_id);
     CHECK(slice.series_id.empty() == false);
-    CHECK(slice.strikes == grid.strikes);
-    REQUIRE(slice.points.size() == 3);
-    for (std::size_t i = 0; i < slice.points.size(); ++i) {
-        CHECK(slice.points[i].expiry == "1W");
-        CHECK(slice.points[i].strike == grid.strikes[i]);
-        CHECK(slice.points[i].volatility == grid.points[i].volatility);
+    CHECK(slice.grid.strikes == grid.grid.strikes);
+    REQUIRE(slice.grid.points.size() == 3);
+    for (std::size_t i = 0; i < slice.grid.points.size(); ++i) {
+        CHECK(slice.grid.points[i].expiry == "1W");
+        CHECK(slice.grid.points[i].strike == grid.grid.strikes[i]);
+        CHECK(slice.grid.points[i].volatility == grid.grid.points[i].volatility);
     }
 }
 
@@ -192,16 +193,17 @@ TEST_CASE("a_slice_for_one_strike_holds_the_numbers_that_column_holds", publishe
 
     INFO("message: " << slice.message);
     REQUIRE(slice.success);
-    CHECK(slice.strikes == std::vector<std::string>{"ATM"});
-    REQUIRE(slice.points.size() == 2);
+    CHECK(slice.grid.strikes == std::vector<std::string>{"ATM"});
+    REQUIRE(slice.grid.points.size() == 2);
     // Each expiry's ATM point, checked against the grid's own point for that pair.
     const auto volatility_at = [&](const std::string& expiry) {
-        const auto point = std::ranges::find_if(
-            grid.points, [&](const auto& p) { return p.expiry == expiry && p.strike == "ATM"; });
-        REQUIRE(point != grid.points.end());
+        const auto point = std::ranges::find_if(grid.grid.points, [&](const auto& p) {
+            return p.expiry == expiry && p.strike == "ATM";
+        });
+        REQUIRE(point != grid.grid.points.end());
         return point->volatility;
     };
-    for (const auto& point : slice.points) {
+    for (const auto& point : slice.grid.points) {
         CHECK(point.strike == "ATM");
         CHECK(point.volatility == volatility_at(point.expiry));
     }
@@ -220,5 +222,5 @@ TEST_CASE("a_slice_the_surface_does_not_hold_is_refused_in_words", published_sur
 
     CHECK(resp.success == false);
     CHECK(resp.message.find("no expiry") != std::string::npos);
-    CHECK(resp.points.empty());
+    CHECK(resp.grid.points.empty());
 }

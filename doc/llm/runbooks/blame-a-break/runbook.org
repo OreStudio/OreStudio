@@ -33,48 +33,52 @@ a fixed place, in a fixed shape.
    checker finding that names a path, a line and a codec rule takes the short
    way: =compass-ng blame <path>:<line>:<codec>/<rule>=.
 2. Decide the disposition with [[id:4A37D224-EB5F-41FD-8483-826B4D01A297][compass-code-investigate-trunk-break]]. A change
-   that sits in this branch's blast radius is fixed here and is not a blame; only
-   the ones handed to another environment are filed.
-3. Stamp the run. The directory is ISO 8601 to the second, so two runs on one day
-   never collide:
+   inside this branch's blast radius is fixed here; only the ones handed to
+   another environment become a blame report.
+3. Stamp the run, so the reports of one sweep share a directory and two sweeps on
+   one day never collide:
 
    #+begin_src sh :results verbatim
    python3 build/scripts/blame_run.py new
    #+end_src
 
-   It prints =build/output/blame/<YYYY-MM-DDTHH:MM:SSZ>=. Every report of this
-   blame goes under it.
-4. File one report per issue, in the subdirectory of the environment it is
-   addressed to. The file name is the title, so a reader sees the issue before
-   opening it:
+4. Write one report per issue, in the subdirectory of the environment it is
+   addressed to:
 
    #+begin_src sh :results verbatim
    python3 build/scripts/blame_run.py add solid_dirac "a publish notice opens the act"
    #+end_src
 
-   It prints the path and writes the report's skeleton. Fill the table, the one
-   line that states the issue, =## What happened=, =## Evidence= with the command
-   and its output verbatim, and =## Proposed fixes= with the options the owner
-   chooses between.
-5. Hand over, one line per environment, with the path the step above printed:
+   It prints the path and writes the skeleton. Fill the table, =* What happened=,
+   =* Evidence= with the command and its output verbatim, and =* Proposed fixes=
+   with the options the owner chooses between.
+5. File each report in the sprint that found the break, as
+   =blame/blame_<slug>.org= of the blame_report type, with the finding
+   environment in =Found by= and the owner in =Environment=. The =* Response=
+   section is left empty: it belongs to the environment that owns the break.
+6. Raise a pull request with the reports and merge it. The track record is the
+   point: the next environment rebases onto it, reads what is already known to be
+   red, and does not re-attribute the same break. A blame that stays in a
+   conversation is read once.
+7. Hand over, one line per environment, with the path of its report:
 
    #+begin_quote
    Your environment is on a blame report: see
-   /…/build/output/blame/<run>/<environment>/<title>.md
+   doc/agile/versions/v0/sprint_<n>/blame/blame_<slug>.org
    #+end_quote
 
-   The report is text for a conversation. It is never committed: =build/output=
-   is ignored by the tree, and a copy in the backlog becomes a second place the
-   same finding is written down.
+8. Close the report when the owner answers: =DONE= with =* Response= filled, or
+   =ABANDONED= with the reason the break stopped being real. The finding
+   environment closes a =BLOCKED= one when its blockage clears.
 
 * Postconditions
 
-- Each environment that owns a break has one report, under the run directory of
-  this blame, naming its commit, its pull request, its first red, and the fixes
-  it may choose between.
-- Nothing about the blame is in the tree: =git status= is as clean as it was
-  before the run, apart from the fix this branch owes its own break.
-- The owner has the path, quoted in full in the handover message.
+- Each environment that owns a break has one blame report on trunk, under the
+  sprint that found it, naming its commit, its pull request, its first red, and
+  the fixes it may choose between.
+- The report is merged, so every environment that rebases sees it.
+- The environment that owns the break has the path, quoted in full in the
+  handover message.
 
 * References
 

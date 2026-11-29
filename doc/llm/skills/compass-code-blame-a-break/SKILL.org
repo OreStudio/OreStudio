@@ -41,9 +41,10 @@ skill holds what that runbook cannot decide for itself.
    names the environment, the commit, the pull request, the first red, and the
    state; the sections below say what happened, show the evidence verbatim, and
    propose the fixes the owner chooses between.
-3. *Keep it out of the tree.* The reports live under =build/output/blame/=, which
-   git ignores. Hand over the path, in full, and do not file a capture for the
-   same finding: a second record is one more place to keep in step with the code.
+3. *Land it.* A blame report is committed to the sprint that found the break, as
+   a =blame_report= document, and merged. The track record is what makes the
+   process improve: a recurring break, or a process that let one through, is only
+   visible if the reports are countable on trunk. Hand over the path.
 4. *Say what is ours too.* A run that finds only other environments' breaks is
    suspicious: the failures this environment owns are filed under its own
    environment in the same run, so the next session inherits them.

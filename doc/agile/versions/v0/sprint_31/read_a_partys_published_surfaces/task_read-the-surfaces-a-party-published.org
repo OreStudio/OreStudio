@@ -8,7 +8,7 @@
 #+filetags: :read_a_partys_published_surfaces:sprint_31:v0:
 #+owner: marco
 #+branch: feature/read-the-surfaces-a-party-published
-#+pr:
+#+pr: 5320
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
@@ -100,7 +100,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5320][#5320]] | [marketdata,web] Read the surfaces a party published |
 
 * Review
 

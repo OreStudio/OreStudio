@@ -35,11 +35,11 @@ publish-facing facts and nothing else.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] |
-| Now          | Built on the branch: the joined read, the Details cards and the Provenance tab, with their tests. |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Raise the PR, and record it here.      |
+| Next         | Nothing. |
 | Last touched | 2026-11-28                               |
 
 * Acceptance
@@ -176,3 +176,47 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The dataset's page now draws the dataset and not only the roster member.
+
+- *The read.* =dq.v1.ops.dataset_profile= over =dq::datasets:read=, served at
+  =GET /api/v1/dq/dataset_profile?dataset_code=…=. One statement over
+  =ores_dq_datasets_tbl= and =ores_dq_methodologies_tbl=, grouped into the record,
+  the classification, the provenance, the audit and the methodology, preferring the
+  caller's own row when a code sits in its tenant and in the system tenant, and
+  refusing an unknown dataset by name.
+- *The screen.* Details draws the Qt dialog's cards and ends with the shared
+  last-changed line. A Provenance tab reads the methodology as the record it is —
+  name, version, logic reference, description and the steps it states — beside the
+  source, the lineage metrics and the audit. The three classifications are painted
+  with =CodedValue= from the label catalogue, so the page holds no vocabulary of its
+  own.
+- *The boundary.* The first cut took the screen down with "Cannot read properties of
+  undefined (reading 'change_reason_code')": the parser named only part of the answer,
+  and a zod object drops the keys it does not name. The schema now states the whole
+  answer, and an answer that is missing a group is refused rather than read through.
+  Three cases drive =fetch= to cover it, because the page's own suite seeds the answer
+  and never crosses the parser.
+- *The page's two reads.* The roster still answers the facts a publish owns — the
+  staged count, the readiness, the artefact table — and the four states of that read
+  stay apart, so the Publish card never claims that no bundle carries the dataset
+  while the roster is still loading.
+
+Tests: six handler cases over the bus (a seeded row, the audit trail, the
+methodology and its steps, the empty upstream a depth of zero answers, the refusal,
+the read the verb asks for), three read-boundary cases, and thirteen page tests.
+
+Gate, on the merged tree: the build succeeded; =ores.dq.*= and =ores.http.*= passed
+21 of 21 suites; the web prepare (typecheck, formatting, 2,806 tests) passed; =format=
+and =lint= passed. The SQL checks, pgtap and the smoke checks were not run: the branch
+carries no SQL change of its own, and the schema delta came from main.
+
+Not done, and stated rather than hidden: no seeded dataset declares an upstream
+derivation (0 of 206 at =ec97e9785b=), so the lineage join's non-empty branch is
+unexercised; and the Publish card's artefact table still prints the family's text
+instead of naming a table.
+
+Carried for the gate: main's publications translations sat under
+=marketdata.calibration= while the card and both screens name
+=marketdata.publications.*=, and the market data menu entry did not ask for
+=marketdata::publications:read=. Two lines and a dedent, committed on their own.

@@ -23,7 +23,7 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { WorkflowProgress } from '@ores/wire-protocol/browser';
 import { TranslationProvider } from '../i18n/Provider.js';
-import { Populations, stepPopulations, warnedSteps } from './SetupReport.js';
+import { allSteps, Populations, RunSteps, stepPopulations, warnedSteps } from './SetupReport.js';
 
 type Step = WorkflowProgress['steps'][number];
 
@@ -211,7 +211,9 @@ describe('the setup report draws what the provision produced', () => {
 
         const html = renderPopulations(stepPopulations(run([answeringStep(0, answer)])));
 
-        expect(html).toContain('What the provision produced');
+        // The tab names this answer now, so the section states the books and not
+        // a second copy of the title.
+        expect(html).not.toContain('What the provision produced');
         expect(html).toContain('IR_EUR_01: 6 written, 2 already present, of 8 planned.');
         // A type the book did not book states its own reason, not a bare count.
         expect(html).toContain('Swaption: the book permits no swaption');
@@ -243,5 +245,182 @@ describe('the setup report draws what the provision produced', () => {
 
         expect(html).toContain('IR_EUR_02: 0 written, 0 already present, of 0 planned.');
         expect(html).toContain('Swap: the party permits no swap');
+    });
+});
+
+describe('a book folds shut on its counts, and opens on the types it did not book', () => {
+    const answer = (books: readonly unknown[]) => JSON.stringify({ books });
+
+    it('keeps the counts readable and the reasons behind a fold', () => {
+        const html = renderPopulations(
+            stepPopulations(
+                run([
+                    answeringStep(
+                        0,
+                        answer([
+                            {
+                                book_id: 'b1',
+                                book: 'IR_EUR_01',
+                                planned: 8,
+                                written: 6,
+                                already_present: 2,
+                                types: [
+                                    {
+                                        trade_type_code: 'Swaption',
+                                        planned: 0,
+                                        reason: 'the book permits no swaption',
+                                    },
+                                ],
+                            },
+                        ]),
+                    ),
+                ]),
+            ),
+        );
+
+        // The fold is the whole point: the counts stand shut, the reason waits
+        // inside, and the summary states how much is inside it.
+        expect(html).toContain('<details');
+        expect(html).toContain('<summary');
+        expect(html).toContain('1 type left out');
+        const summary = html.slice(html.indexOf('<summary'), html.indexOf('</summary>'));
+        expect(summary).toContain('IR_EUR_01: 6 written, 2 already present, of 8 planned.');
+        expect(summary).not.toContain('the book permits no swaption');
+        expect(html).toContain('Swaption: the book permits no swaption');
+    });
+
+    it('draws a book that lost nothing as a line, because a fold on nothing reads as a fault', () => {
+        const html = renderPopulations(
+            stepPopulations(
+                run([
+                    answeringStep(
+                        0,
+                        answer([
+                            {
+                                book_id: 'b1',
+                                book: 'IR_EUR_01',
+                                planned: 8,
+                                written: 8,
+                                already_present: 0,
+                                types: [{ trade_type_code: 'Swap', planned: 8, reason: '' }],
+                            },
+                        ]),
+                    ),
+                ]),
+            ),
+        );
+
+        expect(html).toContain('IR_EUR_01: 8 written, 0 already present, of 8 planned.');
+        expect(html).not.toContain('<details');
+    });
+});
+
+describe('two books of one name are told apart', () => {
+    it('names each of them by its id, because a party holds a book of the same name as another', () => {
+        const answer = JSON.stringify({
+            books: [
+                {
+                    book_id: '07fdf420-0000-4000-8000-000000000001',
+                    book: 'Liquidity Buffer Bonds',
+                    planned: 11,
+                    written: 11,
+                    already_present: 0,
+                    types: [],
+                },
+                {
+                    book_id: 'b1000000-0000-4000-8000-000000000002',
+                    book: 'Liquidity Buffer Bonds',
+                    planned: 4,
+                    written: 4,
+                    already_present: 0,
+                    types: [],
+                },
+            ],
+        });
+
+        const html = renderPopulations(stepPopulations(run([answeringStep(0, answer)])));
+
+        expect(html).toContain('Liquidity Buffer Bonds · 07fdf420');
+        expect(html).toContain('Liquidity Buffer Bonds · b1000000');
+    });
+
+    it('leaves the name alone when no other book of the step shares it', () => {
+        const answer = JSON.stringify({
+            books: [
+                {
+                    book_id: '07fdf420-0000-4000-8000-000000000001',
+                    book: 'Liquidity Buffer Bonds',
+                    planned: 11,
+                    written: 11,
+                    already_present: 0,
+                    types: [],
+                },
+            ],
+        });
+
+        const html = renderPopulations(stepPopulations(run([answeringStep(0, answer)])));
+
+        expect(html).toContain(
+            'Liquidity Buffer Bonds: 11 written, 0 already present, of 11 planned.',
+        );
+        expect(html).not.toContain('·');
+    });
+});
+
+describe('the whole run states every step, not only the ones that warned', () => {
+    function renderSteps(steps: ReturnType<typeof allSteps>): string {
+        return renderToStaticMarkup(
+            <TranslationProvider>
+                <RunSteps steps={steps} onRerun={() => undefined} />
+            </TranslationProvider>,
+        );
+    }
+
+    it('states a step that ended clean as well as one that warned, in run order', () => {
+        const steps = allSteps(
+            run([
+                step(2, 'completed', [], 'Publish the curves'),
+                step(0, 'completed', [], 'Publish the bundle'),
+                step(
+                    1,
+                    'completed_with_warnings',
+                    [{ level: 'warn', message: 'no photos' }] as Step['log'],
+                    'Attach the photos',
+                ),
+            ]),
+        );
+
+        expect(steps.map((one) => one.label)).toEqual([
+            'Publish the bundle',
+            'Attach the photos',
+            'Publish the curves',
+        ]);
+        // Only a step with warnings can be run again.
+        expect(steps.map((one) => one.rerunnable)).toEqual([false, true, false]);
+        expect(steps[1]?.warnings).toEqual(['no photos']);
+
+        const html = renderSteps(steps);
+        expect(html).toContain('Publish the bundle');
+        expect(html).toContain('Done');
+        expect(html).toContain('Done, with warnings');
+        expect(html).toContain('1 warning');
+        // The action stands beside the step that can be re-run, and only there.
+        expect(html.match(/Run again/g)?.length).toBe(1);
+    });
+
+    it('states why a step failed, and offers no re-run for it', () => {
+        const steps = allSteps(
+            run([
+                {
+                    ...step(0, 'failed', [], 'Write the trades'),
+                    error: 'the storage refused the write',
+                },
+            ]),
+        );
+
+        const html = renderSteps(steps);
+        expect(html).toContain('Failed');
+        expect(html).toContain('the storage refused the write');
+        expect(html).not.toContain('Run again');
     });
 });

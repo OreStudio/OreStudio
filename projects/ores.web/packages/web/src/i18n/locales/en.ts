@@ -3527,7 +3527,7 @@ export const en: SourceCatalogue = {
                 read: 'Read the setup report',
                 dismiss: 'Dismiss',
                 title: 'Setup report',
-                lead: "What your tenant's setup did not finish. Each step below ended with warnings, and the setup went on without the work it names.",
+                lead: "The whole run of your tenant's setup, and what it produced, book by book.",
                 none: "Your tenant's setup has no step with warnings.",
                 unavailable:
                     "The setup report is not available. Only the tenant's administrator can read it.",
@@ -3535,6 +3535,24 @@ export const en: SourceCatalogue = {
                 rerun: 'Run again',
                 rerunning: 'Running {step} again. The run below shows its progress.',
                 populationTitle: 'What the provision produced',
+                noSteps: 'This run took no step.',
+                producedNone:
+                    'No step of this run stated what it produced. A run states its books from the step that writes trades.',
+                warningCount: { one: '{count} warning', other: '{count} warnings' },
+                populationLeftOutCount: {
+                    one: '{count} type left out',
+                    other: '{count} types left out',
+                },
+                stepState: {
+                    pending: 'Not started',
+                    inProgress: 'Running',
+                    completed: 'Done',
+                    completedWithWarnings: 'Done, with warnings',
+                    failed: 'Failed',
+                    compensating: 'Undoing',
+                    compensated: 'Undone',
+                    unknown: 'No state stated',
+                },
                 populationLead:
                     'Each book the run wrote, with the trades it planned, wrote and found already present, and the product types it did not book, with the reason.',
                 populationBook:

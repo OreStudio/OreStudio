@@ -25,9 +25,10 @@ import type { WorkflowProgress } from '@ores/wire-protocol/browser';
 import { z } from 'zod';
 import { api } from '../api/client.js';
 import { useTranslation } from '../i18n/Provider.js';
+import { useTabs } from '../ui/Tabs.js';
 import { RunProgress } from '../journeys/parts.js';
 import { useJourneyServer } from '../journeys/server.js';
-import { Button, LinkButton, Notice, PageHeader } from '../ui/Primitives.js';
+import { Button, LinkButton, Notice, PageHeader, Tag } from '../ui/Primitives.js';
 
 /** One step of the setup that ended with warnings, and what it warned of. */
 export interface WarnedStep {
@@ -62,6 +63,48 @@ export function warnedSteps(progress: WorkflowProgress): WarnedStep[] {
         }));
 }
 
+/** One step of a run, as the whole-run tab draws it. */
+export interface RunStep {
+    readonly id: string;
+    /** The name the engine knows the step by, which a re-run names. */
+    readonly name: string;
+    readonly label: string;
+    readonly description: string;
+    readonly status: string;
+    readonly error: string;
+    readonly warnings: readonly string[];
+    /** Whether the page may run this step again, which only a warned step may. */
+    readonly rerunnable: boolean;
+}
+
+/**
+ * The steps of a run, in the order the run took them, clean ones included.
+ *
+ * A run a person is reading is stated whole: a step that ended clean is what the
+ * run did, and only the steps that warned are a list of what to re-run. Each
+ * step's warnings are its warn and error lines, once each, in the order logged.
+ */
+export function allSteps(progress: WorkflowProgress): RunStep[] {
+    return [...progress.steps]
+        .sort((a, b) => a.step_index - b.step_index)
+        .map((step) => ({
+            id: step.id,
+            name: step.name,
+            label: step.label !== '' ? step.label : step.name,
+            description: step.description,
+            status: step.status,
+            error: step.error,
+            warnings: [
+                ...new Set(
+                    step.log
+                        .filter((entry) => entry.level === 'warn' || entry.level === 'error')
+                        .map((entry) => entry.message),
+                ),
+            ],
+            rerunnable: step.status === 'completed_with_warnings',
+        }));
+}
+
 /** One product type a step's book was offered and did not book, and why. */
 export interface BookLeftOut {
     readonly type: string;
@@ -70,6 +113,8 @@ export interface BookLeftOut {
 
 /** What one book a step wrote received, and what it was not given. */
 export interface BookPopulation {
+    /** The id the step stated, which is the one thing that tells two books apart. */
+    readonly id: string;
     readonly book: string;
     readonly planned: number;
     readonly written: number;
@@ -135,6 +180,7 @@ export function stepPopulations(progress: WorkflowProgress): StepPopulation[] {
             id: step.id,
             label: step.label !== '' ? step.label : step.name,
             books: stated.data.books.map((book) => ({
+                id: book.book_id,
                 book: book.book !== '' ? book.book : book.book_id,
                 planned: book.planned,
                 written: book.written,
@@ -192,6 +238,7 @@ function useSetupReport() {
         unavailable: run.isError || progress.isError,
         loading: run.isPending || (instanceId !== '' && progress.isPending),
         steps: progress.data === undefined ? [] : warnedSteps(progress.data),
+        all: progress.data === undefined ? [] : allSteps(progress.data),
         populations: progress.data === undefined ? [] : stepPopulations(progress.data),
     };
 }
@@ -256,60 +303,192 @@ export function SetupWarningsAlert(): ReactNode {
  * What the setup produced, book by book: the counts each book received, and the
  * product types it was offered and did not book, with the reason.
  *
- * A book that booked nothing is drawn like any other, because the reason it
- * booked nothing is the answer the section exists for.
+ * A book states its counts shut, so a person can read the whole population of
+ * every book without scrolling through the reasons, and opens a book to read why
+ * the rest was not booked. A book that booked nothing is drawn like any other,
+ * because the reason it booked nothing is the answer the tab exists for.
  */
 export function Populations({ populations }: { readonly populations: readonly StepPopulation[] }) {
     const { t, text } = useTranslation();
     return (
-        <div className="card mt-6 p-6">
-            <h2 className="mb-1 text-sm font-semibold">
-                {t('journey.tenantSetup.report.populationTitle')}
-            </h2>
-            <p className="mb-4 text-sm text-ink-muted">
+        <div className="space-y-6">
+            <p className="text-sm text-ink-muted">
                 {t('journey.tenantSetup.report.populationLead')}
             </p>
             {populations.map((step) => (
-                <section key={step.id} className="mb-4 last:mb-0">
-                    <h3 className="mb-2 text-sm font-medium">{text(step.label)}</h3>
-                    <ul className="space-y-3">
-                        {step.books.map((book) => (
-                            <li key={book.book}>
-                                <p className="text-sm">
-                                    {t('journey.tenantSetup.report.populationBook', {
-                                        book: text(book.book),
-                                        written: book.written,
-                                        present: book.alreadyPresent,
-                                        planned: book.planned,
-                                    })}
-                                </p>
-                                {book.leftOut.length > 0 && (
-                                    <ul className="mt-1 space-y-1 pl-4 text-sm text-ink-muted">
-                                        {book.leftOut.map((left) => (
-                                            <li key={left.type} className="break-words">
-                                                {t('journey.tenantSetup.report.populationLeftOut', {
-                                                    type: text(left.type),
-                                                    reason: text(left.reason),
-                                                })}
-                                            </li>
-                                        ))}
-                                    </ul>
-                                )}
-                            </li>
-                        ))}
-                    </ul>
-                </section>
+                <RepeatedBooks step={step} />
             ))}
         </div>
     );
 }
 
+/** One step's books, each told apart from a book of the same name beside it. */
+function RepeatedBooks({ step }: { readonly step: StepPopulation }): ReactNode {
+    const { text } = useTranslation();
+    const named = new Map<string, number>();
+    for (const book of step.books) {
+        named.set(book.book, (named.get(book.book) ?? 0) + 1);
+    }
+    return (
+        <section>
+            <h2 className="mb-2 text-sm font-semibold">{text(step.label)}</h2>
+            <ul className="space-y-2">
+                {step.books.map((book) => (
+                    <li key={book.id}>
+                        <BookProduction book={book} repeated={(named.get(book.book) ?? 0) > 1} />
+                    </li>
+                ))}
+            </ul>
+        </section>
+    );
+}
+
 /**
- * What the tenant's setup did not finish, step by step, then the whole run.
+ * One book of the population, shut on its counts.
  *
- * Each step that ended with warnings can be run again. The run below is then
- * mounted afresh, because it stops asking once a run is settled, and a re-run
- * opens the run again.
+ * A book the run booked everything for has nothing to open, so it states its
+ * counts as a line and draws no fold: a fold that opens on nothing reads as a
+ * fault. A book that lost types opens on them, each with the reason recorded.
+ */
+function BookProduction({
+    book,
+    repeated,
+}: {
+    readonly book: BookPopulation;
+    /** Whether the step wrote another book of the same name, so the id is stated too. */
+    readonly repeated: boolean;
+}): ReactNode {
+    const { t, plural, text } = useTranslation();
+    const counts = t('journey.tenantSetup.report.populationBook', {
+        book: repeated ? `${text(book.book)} · ${book.id.slice(0, 8)}` : text(book.book),
+        written: book.written,
+        present: book.alreadyPresent,
+        planned: book.planned,
+    });
+    if (book.leftOut.length === 0) {
+        return <p className="text-sm">{counts}</p>;
+    }
+    return (
+        <details className="rounded-md border border-line">
+            <summary className="flex cursor-pointer flex-wrap items-center gap-2 px-3 py-2">
+                <span className="text-sm">{counts}</span>
+                <Tag small tone="warn">
+                    {plural(
+                        'journey.tenantSetup.report.populationLeftOutCount',
+                        book.leftOut.length,
+                    )}
+                </Tag>
+            </summary>
+            <ul className="space-y-1 border-t border-line px-3 py-2 text-sm text-ink-muted">
+                {book.leftOut.map((left) => (
+                    <li key={left.type} className="break-words">
+                        {t('journey.tenantSetup.report.populationLeftOut', {
+                            type: text(left.type),
+                            reason: text(left.reason),
+                        })}
+                    </li>
+                ))}
+            </ul>
+        </details>
+    );
+}
+
+/** How a step's state is coloured, so a failed step reads as failed at a glance. */
+const STEP_TONE: Record<string, 'up' | 'warn' | 'down' | 'accent' | 'muted'> = {
+    pending: 'muted',
+    in_progress: 'accent',
+    compensating: 'accent',
+    completed: 'up',
+    completed_with_warnings: 'warn',
+    failed: 'down',
+    compensated: 'muted',
+};
+
+/** The word each state is read as. */
+const STEP_WORD: Record<string, string> = {
+    pending: 'pending',
+    in_progress: 'inProgress',
+    compensating: 'compensating',
+    completed: 'completed',
+    completed_with_warnings: 'completedWithWarnings',
+    failed: 'failed',
+    compensated: 'compensated',
+};
+
+/**
+ * Every step the run took, in order, with the state each reached.
+ *
+ * A step that ended clean is stated as plainly as one that warned: the tab says
+ * what the run did, and only the steps with remarks open on them. The steps that
+ * ended with warnings are the ones that can be run again, so they are the ones
+ * that carry the action.
+ */
+export function RunSteps({
+    steps,
+    onRerun,
+}: {
+    readonly steps: readonly RunStep[];
+    readonly onRerun: (step: RunStep) => void;
+}): ReactNode {
+    const { t, plural, text } = useTranslation();
+    return (
+        <ul className="card divide-y divide-line p-0">
+            {steps.map((step) => (
+                <li key={step.id} className="p-4">
+                    <div className="flex items-start justify-between gap-4">
+                        <div className="min-w-0">
+                            <h2 className="text-sm font-semibold">{text(step.label)}</h2>
+                            {step.description !== '' && (
+                                <p className="mt-0.5 text-xs text-ink-faint">
+                                    {text(step.description)}
+                                </p>
+                            )}
+                        </div>
+                        <div className="flex shrink-0 items-center gap-2">
+                            <Tag tone={STEP_TONE[step.status] ?? 'neutral'}>
+                                {t(
+                                    `journey.tenantSetup.report.stepState.${STEP_WORD[step.status] ?? 'unknown'}`,
+                                )}
+                            </Tag>
+                            {step.rerunnable && (
+                                <Button size="sm" variant="secondary" onClick={() => onRerun(step)}>
+                                    {t('journey.tenantSetup.report.rerun')}
+                                </Button>
+                            )}
+                        </div>
+                    </div>
+                    {step.error !== '' && (
+                        <p className="mt-2 break-words text-sm text-down">{text(step.error)}</p>
+                    )}
+                    {step.warnings.length > 0 && (
+                        <details className="mt-2 text-sm">
+                            <summary className="cursor-pointer text-ink-muted">
+                                {plural(
+                                    'journey.tenantSetup.report.warningCount',
+                                    step.warnings.length,
+                                )}
+                            </summary>
+                            <ul className="mt-2 space-y-1">
+                                {step.warnings.map((warning, index) => (
+                                    <li key={index} className="break-words">
+                                        {text(warning)}
+                                    </li>
+                                ))}
+                            </ul>
+                        </details>
+                    )}
+                </li>
+            ))}
+        </ul>
+    );
+}
+
+/**
+ * The tenant's setup run as two tabs: the run whole, and what it produced.
+ *
+ * The run tab states every step and then the run itself, which is mounted afresh
+ * after a re-run because it stops asking once a run is settled. The produced tab
+ * states the population each step wrote, book by book, shut on the counts.
  */
 export function SetupReportPage(): ReactNode {
     const { t, text } = useTranslation();
@@ -318,8 +497,16 @@ export function SetupReportPage(): ReactNode {
     const queryClient = useQueryClient();
     const [round, setRound] = useState(0);
     const [note, setNote] = useState<string>();
+    const { tab, bar } = useTabs({
+        label: t('journey.tenantSetup.report.title'),
+        tabs: ['run', 'produced'],
+        titleOf: (name) =>
+            name === 'run'
+                ? t('journey.tenantSetup.report.run')
+                : t('journey.tenantSetup.report.populationTitle'),
+    });
 
-    const rerun = async (step: WarnedStep): Promise<void> => {
+    const rerun = async (step: RunStep): Promise<void> => {
         setNote(undefined);
         try {
             const answer = await api.retryProvisionTenant(report.instanceId, step.name);
@@ -350,61 +537,40 @@ export function SetupReportPage(): ReactNode {
                     <Notice tone="info">{note}</Notice>
                 </div>
             )}
+            {bar}
             {report.unavailable ? (
                 <Notice tone="info">{t('journey.tenantSetup.report.unavailable')}</Notice>
             ) : report.loading ? (
                 <p className="text-sm text-ink-muted">{t('common.loading')}</p>
-            ) : report.steps.length === 0 ? (
-                <Notice tone="success">{t('journey.tenantSetup.report.none')}</Notice>
-            ) : (
-                <ul className="card divide-y divide-line p-0">
-                    {report.steps.map((step) => (
-                        <li key={step.id} className="p-4">
-                            <div className="flex items-start justify-between gap-4">
-                                <h2 className="text-sm font-semibold text-warn">
-                                    {text(step.label)}
-                                </h2>
-                                <Button
-                                    size="sm"
-                                    variant="secondary"
-                                    onClick={() => void rerun(step)}
-                                >
-                                    {t('journey.tenantSetup.report.rerun')}
-                                </Button>
-                            </div>
-                            {step.warnings.length > 0 && (
-                                <details className="mt-2 text-sm">
-                                    <summary className="cursor-pointer text-ink-muted">
-                                        {step.warnings.length} warning(s)
-                                    </summary>
-                                    <ul className="mt-2 space-y-1">
-                                        {step.warnings.map((warning, index) => (
-                                            <li key={index} className="break-words">
-                                                {text(warning)}
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </details>
-                            )}
-                        </li>
-                    ))}
-                </ul>
-            )}
-            {report.populations.length > 0 && <Populations populations={report.populations} />}
-            {report.instanceId !== '' && (
-                <div className="card mt-6 p-6">
-                    <h2 className="mb-4 text-sm font-semibold">
-                        {t('journey.tenantSetup.report.run')}
-                    </h2>
-                    <RunProgress
-                        key={round}
-                        server={server}
-                        instanceId={report.instanceId}
-                        onCompleted={() =>
-                            void queryClient.invalidateQueries({ queryKey: ['setup-report'] })
-                        }
-                    />
+            ) : tab === 'run' ? (
+                <div className="space-y-6">
+                    {report.steps.length === 0 && (
+                        <Notice tone="success">{t('journey.tenantSetup.report.none')}</Notice>
+                    )}
+                    {report.all.length === 0 ? (
+                        <Notice tone="info">{t('journey.tenantSetup.report.noSteps')}</Notice>
+                    ) : (
+                        <RunSteps steps={report.all} onRerun={(step) => void rerun(step)} />
+                    )}
+                    {report.instanceId !== '' && (
+                        <div className="card p-6">
+                            <RunProgress
+                                key={round}
+                                server={server}
+                                instanceId={report.instanceId}
+                                onCompleted={() =>
+                                    void queryClient.invalidateQueries({
+                                        queryKey: ['setup-report'],
+                                    })
+                                }
+                            />
+                        </div>
+                    )}
                 </div>
+            ) : report.populations.length === 0 ? (
+                <Notice tone="info">{t('journey.tenantSetup.report.producedNone')}</Notice>
+            ) : (
+                <Populations populations={report.populations} />
             )}
         </div>
     );

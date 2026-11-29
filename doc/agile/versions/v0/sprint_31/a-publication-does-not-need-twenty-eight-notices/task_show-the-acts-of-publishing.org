@@ -26,11 +26,11 @@ A person reads the acts of publishing, opens one and sees every set it moved; an
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:DDBE1DFA-76AA-4399-AF1C-022B08356BD4][A publication does not need twenty-eight notices]] |
-| Now          | Implemented and proved against a live firing. |
+| Now          | DONE in PR #5282, and proved again on a recreated database. |
 | Waiting on   | Nothing.                               |
-| Next         | Raise the PR.                          |
+| Next         | Nothing. |
 | Last touched | 2026-11-28                               |
 
 * Acceptance
@@ -118,3 +118,16 @@ instants was an inference.
 shows 38 lines that all open the same act. That is the bell task and not this one:
 it groups by the act, counts acts instead of rows, and reads the whole act on one
 click.
+
+* Recreated
+
+The database was dropped and recreated from the generated scripts, the vault was
+provisioned, the fleet started, and the first run walked against the app origin.
+The fresh environment answered =/api/publications= (a page of acts), opened one
+act with its set, and a bell click landed on the act it names. The walk found one
+gap that the fix in PR #5284 closes: a Node client states no origin, and the app
+origin refuses a session request without one.
+
+The fresh database holds 38 acts — the provisioning published each system curve by
+hand, one act each — so the acts screen is populated from the first minute rather
+than after the first scheduled firing.

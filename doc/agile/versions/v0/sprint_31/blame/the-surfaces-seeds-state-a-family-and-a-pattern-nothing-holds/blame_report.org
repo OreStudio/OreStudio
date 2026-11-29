@@ -1,0 +1,80 @@
+:PROPERTIES:
+:ID: 7C5570AC-D77C-475C-8BD2-3FE0AAD77595
+:END:
+#+title: Blame: the surface's seeds state a family and a pattern nothing holds
+#+description: Blame: the ir volatility series has no identity shape, and a LIKE pattern in the seeds is read as a series name.
+#+type: blame_report
+#+level: s1
+#+filetags: :blame:agile:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+todo: STARTED BLOCKED | DONE ABANDONED
+
+This page is a [[id:8B29A8D8-E004-4E87-B81D-ABEAF68F2B98][blame report]]: a break on trunk, attributed to the environment that
+caused it. The environment that found it fills the table and the evidence; the
+environment named in =Environment= fills =* Response= and closes the page.
+
+* Status
+
+| Field        | Value |
+|--------------+-------|
+| State        | STARTED |
+| Owner        | `bright_faraday` |
+| Found by     | `brave_hopper` |
+| Commit       | 0ad97cf413 (PR #5291, merge 40969a48fe); story 6DA34BE7, task 54228979 |
+| First red    | `ctest` and `pgtap` in the gate of 2026-11-29 13:17 |
+| Last touched | 2026-11-29 |
+
+* Owner
+
+The commit, the pull request, the story and the task the break belongs to are on
+the table above and in the sections below.
+
+* What happened
+
+Two seeds of the surface work state facts the rest of the tree does not
+hold. =marketdata_ir_vol_surface_series_populate.sql= writes series of a family,
+=ir/volatility=, that no row of
+=marketdata_series_identity_shapes_populate.sql= states, so the identity of those
+series is a bag of columns and the pgTAP suite names the family as unstated. The
+same file reaches its rows with =oresmd_uri like '...quote=rate_nvol%'=, and the
+codec suite reads every ='oresmd://...'= literal in the populate scripts as a
+name, so it parses a LIKE pattern and reports it.
+
+* Evidence
+
+```
+# from the pgTAP suite, marketdata_series_identity_shape_test.sql
+Failed test 6: "every family in use has a shape or is unguarded on purpose"
+        have: ir/volatility/
+        want: NULL
+Failed test 7: "a family in use whose shape is taken away is named"
+        have: fx/index_fixing/fx, ir/volatility/
+Looks like you failed 3 tests of 16
+
+# from ores.marketdata.core.tests
+datum_oresmd_uri_codec_tests.cpp:431: failed: d for: {?} with 1 message:
+'marketdata_ir_vol_surface_series_populate.sql:
+oresmd://ir/USD?type=series&instrument=swaption&quote=rate_nvol%'
+```
+
+* Proposed fixes
+
+- State the family: one row in
+  =marketdata_series_identity_shapes_populate.sql= (asset class =ir=, subclass
+  =volatility=, no index family) and its entries in
+  =marketdata_series_identity_shape_entries_populate.sql= (currency, instrument
+  and quote required; unit currency forbidden). The live rows carry
+  =ccy=USD=, =instrument_type=swaption=, =quote_type=rate_nvol= and no unit
+  currency, so those entries hold.
+- Separate a pattern from a name: the codec suite skips a URI literal that holds
+  a =%=, because a seed reaches a family with =like= and a wildcard is not a
+  name. Fixing the seed instead would mean an equality per row, which the seed
+  deliberately avoids.
+
+* Response
+
+* See also
+
+- [[id:1A9E9944-B302-477A-A6E6-501223A6747C][Blame a break on main]] — the runbook that filed this.
+- [[id:4A37D224-EB5F-41FD-8483-826B4D01A297][compass-code-investigate-trunk-break]] — the report shape.

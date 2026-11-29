@@ -26,11 +26,11 @@ A curve raise that refuses states the candidate it refused and the rule that ref
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] |
-| Now          | The vocabulary and the page are done; the gates are next. |
+| Now          | DONE. The words and the page are delivered; PR #5331. |
 | Waiting on   | Nothing.                               |
-| Next         | Run the gates and raise the pull request. |
+| Next         | Nothing.                                |
 | Last touched | 2026-11-29                               |
 
 * Acceptance

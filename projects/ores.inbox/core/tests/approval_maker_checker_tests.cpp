@@ -145,8 +145,19 @@ TEST_CASE("the_queue_is_filtered_by_the_kinds_decide_permission", "[approval][ma
     approval_lifecycle as_decider(holding(h, {market_risk_decision}));
     const auto scope = as_decider.decidable_by_role();
     CHECK(std::ranges::find(scope.kind_codes, curve_publish_kind) != scope.kind_codes.end());
-    const auto page = as_decider.queue(scope, decider.id, 0, 100);
-    CHECK(std::ranges::any_of(page.requests, [&](const auto& r) { return r.id == raised.id; }));
+    // The queue is read until the request is found rather than off one page: the
+    // tenant's other requests are the suite's own, and a page is not a place to
+    // look for one row among them.
+    bool found = false;
+    for (int offset = 0; !found;) {
+        const auto page = as_decider.queue(scope, decider.id, offset, 100);
+        found =
+            std::ranges::any_of(page.requests, [&](const auto& r) { return r.id == raised.id; });
+        offset += static_cast<int>(page.requests.size());
+        if (!found && (page.requests.empty() || offset >= page.total))
+            break;
+    }
+    CHECK(found);
 
     // A person holding the maker's code and not the decider's finds nothing: the
     // queue is the checker's, and the maker's half does not open it.

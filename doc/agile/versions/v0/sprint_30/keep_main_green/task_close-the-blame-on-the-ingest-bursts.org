@@ -111,6 +111,20 @@ The two cases were made independent of the speed of the machine once before, on
 the design: nothing stated how the cases behave under a load an order of
 magnitude larger, and the trunk legs of 29 November ran under one.
 
+The gate could not pass without a second repair, on trunk and not this branch.
+=check_unity_collisions.py= found two names two files define: =violation_count_of=
+in the FX and the interest rate publication kinds, and =make_key= in two vault
+core test files. Neither pair breaks a unity build today, because the two files
+of each pair land in different translation units, and the check reports them
+because nothing records that. The interest rate helper is now
+=ir_violation_count_of=, and the vault helper =make_key_of_length=, which is what
+each does rather than a rename in bulk.
+
+The vault pair cannot be recorded instead of renamed: taking
+=security_credential_source_tests.cpp= out of the unity build leaves it without
+the =info= of the file before it, so the record the script writes does not
+compile.
+
 * Test Scenarios
 
 Manual QA scenarios (scaffolded via =compass add test_scenario=)

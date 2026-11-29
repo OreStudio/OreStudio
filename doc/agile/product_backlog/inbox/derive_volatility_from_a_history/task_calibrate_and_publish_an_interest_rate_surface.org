@@ -8,7 +8,7 @@
 #+filetags: :derive_volatility_from_a_history:inbox:product_backlog:
 #+owner: marco
 #+branch: feature/calibrate-and-publish-an-interest-rate-surface
-#+pr:
+#+pr: 5291
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
@@ -258,7 +258,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5291][#5291]] | [marketdata] Calibrate and publish an interest rate volatility surface |
 
 * Review
 

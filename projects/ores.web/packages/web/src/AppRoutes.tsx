@@ -56,6 +56,7 @@ import { AuditPage } from './pages/AuditPage.js';
 import { AgentGrantsAdminPage } from './access/AgentGrantsAdminPage.js';
 import { HomePage } from './pages/HomePage.js';
 import { DevelopmentArea } from './development/DevelopmentArea.js';
+import { MarketDataHealth } from './prototype/MarketDataHealth.js';
 import { DocPage } from './development/DocPage.js';
 import { ScenarioPage } from './development/ScenarioPage.js';
 import { OperationsArea } from './operations/OperationsArea.js';
@@ -582,6 +583,18 @@ export function AppRoutes({
                     shell,
                     () => (
                         <ScenarioPage />
+                    ),
+                    'workspace',
+                )}
+            />
+            <Route
+                path="/prototype/market-data-health"
+                element={signedIn(
+                    gate.version,
+                    session,
+                    shell,
+                    () => (
+                        <MarketDataHealth />
                     ),
                     'workspace',
                 )}

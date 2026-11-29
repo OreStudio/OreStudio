@@ -28,9 +28,9 @@ A withdrawal of a forward set or of a surface records the withdrawing account, t
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:A3C64267-3320-4CD1-944E-EB2CB79E43A1][Withdraw a published set of any kind]] |
-| Now          | Design decided; the model regeneration is blocked, so the act is written through the audit columns. |
+| Now          | The apply, the reason codes and four cases pass. The route, the notice and the control remain. |
 | Waiting on   | Nothing.                               |
-| Next         | Write the apply, its refusal and its notice, then the control on the set's screen. |
+| Next         | Carry the act over HTTP, write its notice in the same transaction, and put the control on the set's screen. |
 | Last touched | 2026-11-24                               |
 
 * Acceptance
@@ -76,6 +76,20 @@ task and name that file in the Command column.
 |      |       |         |        |
 
 * Notes
+
+Done: `withdraw_set` in =set_withdrawal.{hpp,cpp}= writes a new version of the
+forward or surface publish record whose =change_reason_code= is
+=system.forward_withdrawn= or =system.surface_withdrawn=, whose =modified_by= is
+the withdrawing account and whose commentary names the request; it refuses an
+empty set or reason, an unknown set, one never published, one already withdrawn
+and one superseded. The two reasons are seeded. Four cases in
+=app_set_withdrawal_tests.cpp= pass, and the suite is 383 of 384 with the one
+failure being the intermittent =messaging_publish_due_curves_tests.cpp:144=.
+
+Left: a request and response pair for the act and the route that carries it; a
+notice kind and message for a withdrawal (the seeding task is still BACKLOG, so
+the act tells nobody yet); the control on the surface record page; the Chrome
+proof; the gate and the PR.
 
 * Test Scenarios
 

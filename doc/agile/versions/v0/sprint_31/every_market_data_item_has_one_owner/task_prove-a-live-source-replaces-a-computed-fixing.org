@@ -8,7 +8,7 @@
 #+filetags: :every_market_data_item_has_one_owner:sprint_31:v0:
 #+owner: marco
 #+branch: feature/prove-a-live-source-replaces-a-computed-fixing
-#+pr: 5322
+#+pr: 5326
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
@@ -109,6 +109,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5326][#5326]] | [agile] Close the story that gave every market data item one owner |
 | [[https://github.com/OreStudio/OreStudio/pull/5322][#5322]] | [marketdata] Prove a live source replaces a computed fixing |
 
 * Review

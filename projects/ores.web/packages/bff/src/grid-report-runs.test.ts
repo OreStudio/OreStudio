@@ -383,3 +383,133 @@ describe('GET /api/reporting/runs/:id/errors', () => {
         expect(response.statusCode).toBe(403);
     });
 });
+
+const URL_OF_READINESS = `${URL_OF_RUN}/readiness`;
+
+const BOOK = '88888888-8888-4888-8888-888888888888';
+const CLEAN_BOOK = '99999999-9999-4999-8999-999999999999';
+const TRADE = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+
+/** One book as the reporting service states it, before the route decorates it. */
+const wireBook = (over: Record<string, unknown> = {}) => ({
+    book_id: BOOK,
+    booked: 3,
+    valued: 1,
+    not_valued: 2,
+    unvalued: [
+        {
+            trade_id: TRADE,
+            addresses: [
+                { oresmd_uri: 'Yield/USD/USD1D', gap_cause: 'no point at the as-of' },
+                { oresmd_uri: 'FX/EUR/USD', gap_cause: 'no series' },
+            ],
+        },
+    ],
+    ...over,
+});
+
+const READY_ANSWERS: Answers = {
+    ...ANSWERS,
+    'reporting.v1.ops.get_report_book_readiness': {
+        result: OK,
+        books: [
+            wireBook({}),
+            wireBook({ book_id: CLEAN_BOOK, booked: 2, valued: 2, not_valued: 0, unvalued: [] }),
+        ],
+    },
+    'refdata.v1.books.list': {
+        result: OK,
+        total: 2,
+        books: [
+            { id: BOOK, name: 'EMEA Rates Flow' },
+            { id: CLEAN_BOOK, name: 'Equity Derivatives' },
+        ],
+    },
+};
+
+describe('GET /api/reporting/runs/:id/readiness', () => {
+    it('states every book of the run with its counts and the addresses that stopped each trade', async () => {
+        const { response, calls } = await get('application', URL_OF_READINESS, READY_ANSWERS);
+
+        expect(response.statusCode).toBe(200);
+        expect(response.json()).toEqual({
+            books: [
+                {
+                    book_id: BOOK,
+                    book_name: 'EMEA Rates Flow',
+                    booked: 3,
+                    valued: 1,
+                    not_valued: 2,
+                    unvalued: [
+                        {
+                            trade_id: TRADE,
+                            addresses: [
+                                {
+                                    oresmd_uri: 'Yield/USD/USD1D',
+                                    gap_cause: 'no point at the as-of',
+                                },
+                                { oresmd_uri: 'FX/EUR/USD', gap_cause: 'no series' },
+                            ],
+                        },
+                    ],
+                },
+                {
+                    book_id: CLEAN_BOOK,
+                    book_name: 'Equity Derivatives',
+                    booked: 2,
+                    valued: 2,
+                    not_valued: 0,
+                    unvalued: [],
+                },
+            ],
+        });
+        // The run is named and nothing else, so the read answers about the run
+        // the address names and the session scopes the rest.
+        expect(calls[0]).toEqual({
+            subject: 'reporting.v1.ops.get_report_book_readiness',
+            body: { report_instance_id: RUN },
+        });
+    });
+
+    it('leaves the book names empty when the books cannot be read, and keeps every count', async () => {
+        const answers = {
+            ...READY_ANSWERS,
+            'refdata.v1.books.list': { result: { ...OK, outcome: 'denied' }, books: [], total: 0 },
+        };
+        const { response } = await get('application', URL_OF_READINESS, answers);
+
+        // A decoration that fails costs the names and not the answer: the record
+        // keeps the book's id, so a reader still has a book to point at.
+        expect(response.statusCode).toBe(200);
+        const books = response.json<{ books: { book_name: string; booked: number }[] }>().books;
+        expect(books.map((book) => book.book_name)).toEqual(['', '']);
+        expect(books.map((book) => book.booked)).toEqual([3, 2]);
+    });
+
+    it('states no book for a run whose scope held no trade', async () => {
+        const { response } = await get('application', URL_OF_READINESS, {
+            ...READY_ANSWERS,
+            'reporting.v1.ops.get_report_book_readiness': { result: OK, books: [] },
+        });
+
+        expect(response.json()).toEqual({ books: [] });
+    });
+
+    it('passes a refusal through rather than calling it a bad request', async () => {
+        const { response } = await get('application', URL_OF_READINESS, {
+            ...READY_ANSWERS,
+            'reporting.v1.ops.get_report_book_readiness': {
+                result: { ...OK, outcome: 'denied' },
+                books: [],
+            },
+        });
+
+        expect(response.statusCode).toBe(403);
+    });
+
+    it('refuses an address that names no uuid', async () => {
+        const { response } = await get('application', `/api/reporting/runs/nope/readiness`);
+
+        expect(response.statusCode).toBe(400);
+    });
+});

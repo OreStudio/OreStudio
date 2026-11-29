@@ -124,6 +124,7 @@ import {
     gridUsageViewSchema,
     gridViewSchema,
     appVersionPageViewSchema,
+    reportBookReadinessViewSchema,
     reportRunDetailViewSchema,
     reportRunErrorViewSchema,
     reportRunFileInfoViewSchema,
@@ -164,6 +165,7 @@ import {
     type GridSeriesView,
     type GridUsageView,
     type AppVersionPageView,
+    type ReportBookReadinessView,
     type ReportRunDetailView,
     type ReportRunErrorView,
     type ReportRunFileInfoView,
@@ -4616,6 +4618,21 @@ export const api = {
             method: 'GET',
         })) as { errors?: readonly unknown[] };
         return (reply.errors ?? []).map((one) => reportRunErrorViewSchema.parse(one));
+    },
+
+    /**
+     * What a run lost, book by book: the trades it booked, valued and left out,
+     * and the trades it left out with the addresses that stopped them.
+     */
+    async reportRunReadiness(id: string): Promise<readonly ReportBookReadinessView[]> {
+        // A stated member, not an array: an answer that leaves the books out is
+        // a fault and not an empty run, so it is parsed and not defaulted.
+        const reply = z.object({ books: z.array(z.unknown()) }).parse(
+            await request(`/api/reporting/runs/${encodeURIComponent(id)}/readiness`, {
+                method: 'GET',
+            }),
+        );
+        return reply.books.map((one) => reportBookReadinessViewSchema.parse(one));
     },
 
     /** One app version with its packages and the other versions of its app. */

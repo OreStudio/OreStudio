@@ -320,6 +320,9 @@ export {
     reportRunFileViewSchema,
     reportRunFilesViewSchema,
     reportRunRowViewSchema,
+    reportBookReadinessViewSchema,
+    reportUnvaluedAddressViewSchema,
+    reportUnvaluedTradeViewSchema,
 } from './report-runs.js';
 export type {
     ReportRunDetailView,
@@ -331,6 +334,9 @@ export type {
     ReportRunFileView,
     ReportRunFilesView,
     ReportRunRowView,
+    ReportBookReadinessView,
+    ReportUnvaluedAddressView,
+    ReportUnvaluedTradeView,
 } from './report-runs.js';
 
 // The message bus the operations screen reads, as the BFF serves it: the NATS

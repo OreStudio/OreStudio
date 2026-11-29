@@ -751,6 +751,9 @@ export {
     reportRunFileViewSchema,
     reportRunFilesViewSchema,
     reportRunRowViewSchema,
+    reportBookReadinessViewSchema,
+    reportUnvaluedAddressViewSchema,
+    reportUnvaluedTradeViewSchema,
 } from './report-runs.js';
 export type {
     ReportRunDetailView,
@@ -762,5 +765,8 @@ export type {
     ReportRunFileView,
     ReportRunFilesView,
     ReportRunRowView,
+    ReportBookReadinessView,
+    ReportUnvaluedAddressView,
+    ReportUnvaluedTradeView,
 } from './report-runs.js';
 export { reportHealthWordSchema } from './reporting.js';

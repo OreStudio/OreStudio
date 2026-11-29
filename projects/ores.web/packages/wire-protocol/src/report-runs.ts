@@ -200,6 +200,53 @@ export const oreFileParameterViewSchema = z.object({
 export type OreFileParameterView = z.infer<typeof oreFileParameterViewSchema>;
 
 /**
+ * One market address a trade named that the market did not answer, and why.
+ *
+ * `gap_cause` is the market data component's own word for the gap: no series
+ * carries the address, no point is stored at the run's as-of, or a series the
+ * run could not read. The reporting service records it and does not decide it,
+ * so the screen states the cause as the record gives it.
+ */
+export const reportUnvaluedAddressViewSchema = z.object({
+    oresmd_uri: z.string(),
+    gap_cause: z.string(),
+});
+export type ReportUnvaluedAddressView = z.infer<typeof reportUnvaluedAddressViewSchema>;
+
+/**
+ * One trade a run left out, with every address that stopped it.
+ *
+ * A trade is left out for each address it named that the market did not answer,
+ * so `addresses` states the whole reason and not the first of it.
+ */
+export const reportUnvaluedTradeViewSchema = z.object({
+    trade_id: z.string(),
+    addresses: z.array(reportUnvaluedAddressViewSchema),
+});
+export type ReportUnvaluedTradeView = z.infer<typeof reportUnvaluedTradeViewSchema>;
+
+/**
+ * One book of one run: how much of it the run booked, valued and left out, and
+ * the trades it left out.
+ *
+ * The three counts are the run's own rows copied, so they always agree with the
+ * record a report states; `unvalued` may state fewer trades than `not_valued`
+ * when the run recorded a loss without naming the trades. `book_name` is a
+ * decoration read beside the rows: it is empty when the books could not be
+ * read, and the book's id is what the record keeps, so a reader is never left
+ * without a book to name.
+ */
+export const reportBookReadinessViewSchema = z.object({
+    book_id: z.string(),
+    book_name: z.string(),
+    booked: z.number(),
+    valued: z.number(),
+    not_valued: z.number(),
+    unvalued: z.array(reportUnvaluedTradeViewSchema),
+});
+export type ReportBookReadinessView = z.infer<typeof reportBookReadinessViewSchema>;
+
+/**
  * One file of a run with everything a person needs to understand it: the file
  * as the run holds it, the ORE file it is, and the parameters that can name it.
  * `ore_file` is null for a name no ORE file recognises. `engine_version` is the

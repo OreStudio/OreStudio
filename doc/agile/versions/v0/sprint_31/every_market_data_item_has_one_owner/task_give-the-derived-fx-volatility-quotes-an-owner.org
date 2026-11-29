@@ -142,6 +142,13 @@ quotes against five bases at once. That is the pre-existing bug captured in
 it is not this change's to fix. It is why the quote series hold no observations
 on this environment.
 
+** A database that already holds the old rows is recreated
+
+The seed scripts insert on conflict and never delete, so a database populated
+before this change keeps the provider =derived= and keeps =orestudio= at the
+system kind. A recreate is what makes the change take effect; this environment
+was recreated, and the measurements above are a fresh provision's answer.
+
 * Test Scenarios
 
 Manual QA scenarios (scaffolded via =compass add test_scenario=)

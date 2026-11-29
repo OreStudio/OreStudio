@@ -1,0 +1,124 @@
+:PROPERTIES:
+:ID: 7F4FE43B-D8FC-4C9C-801F-618F99E45CD3
+:END:
+#+title: Task: Read the surfaces a party published
+#+description: A party's published volatility surfaces have no read: the shell can fetch one surface for one blueprint and as-of, and no screen lists them, so an act that moved surfaces shows no set. Add a list read of a party's published surfaces and of the surfaces an act moved, a gateway route for it, and the list and record screens, and let an act page draw the surface sets beside the curve sets.
+#+type: task
+#+level: s1
+#+filetags: :read_a_partys_published_surfaces:sprint_31:v0:
+#+owner: marco
+#+branch: feature/read-the-surfaces-a-party-published
+#+pr: 5320
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+environment: solid_dirac
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:58E7AD14-ED53-478B-AA37-34FE6607E794][Read a party's published surfaces]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+(Describe what user-visible-or-internal change this task produces.)
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:58E7AD14-ED53-478B-AA37-34FE6607E794][Read a party's published surfaces]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-11-29                               |
+
+* Acceptance
+
+-
+
+* Plan
+
+- A list read of the publish records, with the blueprint joined and the party
+  named by the read: =list_published_fx_vol_surfaces=, filtered by party, by text
+  on the blueprint's name, by whether a superseded set is drawn, and by the act
+  it belongs to, so the list screen and the act page make one read between them.
+- Two gateway routes, =POST /api/fx-vol-surfaces/published= and
+  =POST /api/fx-vol-surfaces/published-surface=, so a screen reads both the page
+  and one surface's grid without the shell.
+- The list and the record in =ores.web=, on the records list the other market
+  data screens use, and the act page draws the surface sets it moved beside the
+  curve sets.
+- The service's own helpers live in a named namespace: the service's units build
+  into one translation unit, and a column index in an anonymous namespace
+  collides with the published curves reader's.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+The service read, both gateway routes and the two screens are built and their
+suites pass: the market data service suite at 377 of 379 (the two failures are
+the pre-existing `derived` provider seeds, not this read), the codec round trip
+the model generated, and the web's 535 cases.
+
+The environment is back. The vault's `std::bad_alloc` was the host running out of
+memory, not a fault in the write path: a probe binary that printed around the seal
+and the write succeeded on the tenth run, once the machine had room, and
+`compass vault provision` then wrote every secret with no failure. The lesson for
+the next time a provision fails this way is to read `free` before the code.
+
+The list screen renders in Chrome at =/market-data/published-surfaces=: its trail,
+its lead, its eight columns and =There are no published surfaces yet.= with the
+pager at =0-0 of 0=. That is the honest proof of the empty case, and the data case
+follows the next task, which gives a fresh tenant published surfaces.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5320][#5320]] | [marketdata,web] Read the surfaces a party published |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+A party's published surfaces are a read now. The list answers the publish records
+with the blueprint joined and the party named, filtered by party, by text on the
+blueprint's name, by whether a superseded set is drawn, and by the act it belongs
+to; one surface opens with the grid it was fitted on and the convention its
+strikes are read under. The acts screen draws the surface sets an act moved beside
+its curve sets.
+
+*What is not proven here.* The list renders with no rows, because the default
+starting point publishes no party surfaces: the data case arrives with the task
+that puts the surface steps on the starting point. The empty case is proven in
+Chrome, and the read's own tests cover the filters, the page past the end, the
+search and the act filter.

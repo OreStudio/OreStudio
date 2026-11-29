@@ -330,4 +330,78 @@ wire_traits<ores::marketdata::messaging::get_published_fx_vol_surface_response>:
         data);
 }
 
+std::string wire_traits<ores::marketdata::messaging::published_fx_vol_surface>::write_json(
+    const ores::marketdata::messaging::published_fx_vol_surface& v) {
+    return object::write_json(v);
+}
+
+ores::marketdata::messaging::published_fx_vol_surface
+wire_traits<ores::marketdata::messaging::published_fx_vol_surface>::read_json(
+    std::string_view text) {
+    return object::read_json<ores::marketdata::messaging::published_fx_vol_surface>(text);
+}
+
+std::string wire_traits<ores::marketdata::messaging::published_fx_vol_surface>::write_msgpack(
+    const ores::marketdata::messaging::published_fx_vol_surface& v) {
+    return object::write_msgpack(v);
+}
+
+ores::marketdata::messaging::published_fx_vol_surface
+wire_traits<ores::marketdata::messaging::published_fx_vol_surface>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::marketdata::messaging::published_fx_vol_surface>(data);
+}
+
+std::string
+wire_traits<ores::marketdata::messaging::list_published_fx_vol_surfaces_request>::write_json(
+    const ores::marketdata::messaging::list_published_fx_vol_surfaces_request& v) {
+    return object::write_json(v);
+}
+
+ores::marketdata::messaging::list_published_fx_vol_surfaces_request
+wire_traits<ores::marketdata::messaging::list_published_fx_vol_surfaces_request>::read_json(
+    std::string_view text) {
+    return object::read_json<ores::marketdata::messaging::list_published_fx_vol_surfaces_request>(
+        text);
+}
+
+std::string
+wire_traits<ores::marketdata::messaging::list_published_fx_vol_surfaces_request>::write_msgpack(
+    const ores::marketdata::messaging::list_published_fx_vol_surfaces_request& v) {
+    return object::write_msgpack(v);
+}
+
+ores::marketdata::messaging::list_published_fx_vol_surfaces_request
+wire_traits<ores::marketdata::messaging::list_published_fx_vol_surfaces_request>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<
+        ores::marketdata::messaging::list_published_fx_vol_surfaces_request>(data);
+}
+
+std::string
+wire_traits<ores::marketdata::messaging::list_published_fx_vol_surfaces_response>::write_json(
+    const ores::marketdata::messaging::list_published_fx_vol_surfaces_response& v) {
+    return object::write_json(v);
+}
+
+ores::marketdata::messaging::list_published_fx_vol_surfaces_response
+wire_traits<ores::marketdata::messaging::list_published_fx_vol_surfaces_response>::read_json(
+    std::string_view text) {
+    return object::read_json<ores::marketdata::messaging::list_published_fx_vol_surfaces_response>(
+        text);
+}
+
+std::string
+wire_traits<ores::marketdata::messaging::list_published_fx_vol_surfaces_response>::write_msgpack(
+    const ores::marketdata::messaging::list_published_fx_vol_surfaces_response& v) {
+    return object::write_msgpack(v);
+}
+
+ores::marketdata::messaging::list_published_fx_vol_surfaces_response
+wire_traits<ores::marketdata::messaging::list_published_fx_vol_surfaces_response>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<
+        ores::marketdata::messaging::list_published_fx_vol_surfaces_response>(data);
+}
+
 }

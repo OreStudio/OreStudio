@@ -1810,6 +1810,11 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         filter: [],
         rows: ['sets'],
     },
+    'marketdata.v1.ops.list_published_fx_vol_surfaces': {
+        asOf: false,
+        filter: [],
+        rows: ['surfaces'],
+    },
     'marketdata.v1.ops.list_series_identities': {
         asOf: false,
         filter: [],

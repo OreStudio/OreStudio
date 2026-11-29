@@ -127,6 +127,10 @@ public:
         return read(published_at_);
     }
 
+    [[nodiscard]] std::string party_id() const {
+        return boost::uuids::to_string(party_id_);
+    }
+
     [[nodiscard]] std::string blueprint_id() const {
         return boost::uuids::to_string(blueprint_id_);
     }

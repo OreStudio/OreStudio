@@ -305,6 +305,14 @@ export const CARDS = {
         permission: 'marketdata::publications:read',
         screenTitleKey: 'marketdata.publications.title',
     },
+    publishedSurfaces: {
+        titleKey: 'marketdata.surfaces.title',
+        bodyKey: 'marketdata.surfaces.lead',
+        to: PATHS.publishedSurfaces,
+        icon: 'chart',
+        permission: 'marketdata::fx_vol_surface_publishes:read',
+        screenTitleKey: 'marketdata.surfaces.title',
+    },
     fxForwards: {
         titleKey: 'marketdata.fxForwards.title',
         bodyKey: 'marketdata.fxForwards.lead',
@@ -571,6 +579,7 @@ export const AREA_CARDS = {
         'calibration',
         'publishedCurves',
         'publications',
+        'publishedSurfaces',
         'fxForwards',
         'curveEvolution',
     ],

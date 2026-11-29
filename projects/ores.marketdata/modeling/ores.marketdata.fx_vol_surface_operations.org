@@ -696,3 +696,304 @@ refusal is a reply with =success= false and a message that names what failed.
  * @brief The points, expiry by expiry, each expiry's strikes in order.
  */
 #+end_src
+
+** published_fx_vol_surface
+
+#+begin_src cpp :name comment
+/**
+ * @brief One published surface as the list draws it: what it was fitted to, when
+ * it was published, by whom, and the state it is in.
+ *
+ * The state is read from the record's own facts and is not stored: a surface
+ * ends by being superseded, so an instant with the request that replaced it is
+ * what says a set is no longer the one in use.
+ */
+#+end_src
+
+*** publish_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** request_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The approval request whose subject this surface is.
+ */
+#+end_src
+
+*** publication_id
+:PROPERTIES:
+:cpp_type: std::string
+:default:  ""
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The act of publishing the set belongs to, or empty for a set published
+ * before an act was recorded.
+ */
+#+end_src
+
+*** party_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** party
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The party's short code, so a row names its party rather than its id.
+ */
+#+end_src
+
+*** blueprint_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** blueprint_name
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** base_currency_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** quote_currency_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** smile_model
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** output_series_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** series_uri
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The series the surface was published into, which is the key its points
+ * are read back under.
+ */
+#+end_src
+
+*** calibration_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** calibration_version
+:PROPERTIES:
+:cpp_type: std::uint32_t
+:default: 0
+:END:
+
+*** converged
+:PROPERTIES:
+:cpp_type: bool
+:default: false
+:END:
+
+*** max_abs_error
+:PROPERTIES:
+:cpp_type: double
+:default: 0.0
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The largest absolute error of the fit, so a row states how well the
+ * surface fits the quotes it was built from.
+ */
+#+end_src
+
+*** pillars_beyond_tolerance
+:PROPERTIES:
+:cpp_type: std::uint32_t
+:default: 0
+:END:
+
+*** violation_count
+:PROPERTIES:
+:cpp_type: std::uint32_t
+:default: 0
+:END:
+
+*** as_of
+:PROPERTIES:
+:cpp_type: std::chrono::system_clock::time_point
+:END:
+
+*** published_by
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** published_at
+:PROPERTIES:
+:cpp_type: std::chrono::system_clock::time_point
+:END:
+
+*** state_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief `published` while the set is the one in use, `superseded` once a later
+ * set of the same series replaced it.
+ */
+#+end_src
+
+*** superseded_at
+:PROPERTIES:
+:cpp_type: std::optional<std::chrono::system_clock::time_point>
+:END:
+
+*** superseded_by_request_id
+:PROPERTIES:
+:cpp_type: std::string
+:default:  ""
+:END:
+
+*** superseded_as_of
+:PROPERTIES:
+:cpp_type: std::optional<std::chrono::system_clock::time_point>
+:END:
+
+** list_published_fx_vol_surfaces_request
+:PROPERTIES:
+:subject:  marketdata.v1.ops.list_published_fx_vol_surfaces
+:response: list_published_fx_vol_surfaces_response
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The published surfaces the filters select, newest first.
+ *
+ * The total is the size of the whole filtered set and not of the page, so a
+ * screen can page without a second read.
+ */
+#+end_src
+
+*** party_id
+:PROPERTIES:
+:cpp_type: std::string
+:default:  ""
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The party whose surfaces are wanted. Empty asks across the parties the
+ * caller can see.
+ */
+#+end_src
+
+*** search
+:PROPERTIES:
+:cpp_type: std::string
+:default:  ""
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Text the blueprint's name must hold, matched without case. Empty
+ * matches every surface.
+ */
+#+end_src
+
+*** include_ended
+:PROPERTIES:
+:cpp_type: bool
+:default: false
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Whether a superseded surface is drawn beside the one in use.
+ */
+#+end_src
+
+*** publication_id
+:PROPERTIES:
+:cpp_type: std::string
+:default:  ""
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The act of publishing whose surfaces are wanted. Empty asks for the
+ * surfaces of every act, so an act page reads the surface sets it moved in one
+ * call.
+ */
+#+end_src
+
+*** offset
+:PROPERTIES:
+:cpp_type: std::uint32_t
+:default: 0
+:END:
+
+*** limit
+:PROPERTIES:
+:cpp_type: std::uint32_t
+:default: 50
+:END:
+
+** list_published_fx_vol_surfaces_response
+
+#+begin_src cpp :name comment
+/**
+ * @brief The rows of the published surface list, the one in use first and
+ * newest published instant first within each state.
+ */
+#+end_src
+
+*** surfaces
+:PROPERTIES:
+:cpp_type: std::vector<published_fx_vol_surface>
+:END:
+
+*** total
+:PROPERTIES:
+:cpp_type: std::uint32_t
+:default: 0
+:END:
+
+*** success
+:PROPERTIES:
+:cpp_type: bool
+:default: false
+:END:
+
+*** message
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The reason a read was refused. Empty on success.
+ */
+#+end_src

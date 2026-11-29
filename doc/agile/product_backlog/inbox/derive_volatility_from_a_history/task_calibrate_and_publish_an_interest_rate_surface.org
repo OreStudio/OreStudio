@@ -28,11 +28,11 @@ step of the lifecycle branching on the asset class.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] |
-| Now          | All four parts are in and proven on a database built from this tree: the surface calibrates from the emitter's quotes, publishes through the lifecycle under its own approval kind, reads back at an as-of, and supersedes the set it replaces. |
+| Now          | All four parts are DONE and proven on a database built from this tree: the surface calibrates from the emitter's quotes, publishes under its own approval kind, reads back at an as-of, and supersedes the set it replaces. |
 | Waiting on   | Nothing.                               |
-| Next         | The story's export task, which reads the published surface into an ORE =SwaptionVolatilities= block. |
+| Next         | Nothing on this task. The story's export task reads the published surface into an ORE =SwaptionVolatilities= block. |
 | Last touched | 2026-11-29                               |
 
 * Acceptance

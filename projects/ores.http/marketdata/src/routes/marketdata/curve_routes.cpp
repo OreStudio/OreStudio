@@ -165,6 +165,7 @@ struct published_list_body {
     std::vector<std::string> request_id_one_of;
     std::optional<std::string> published_from;
     std::optional<std::string> published_to;
+    std::string publication_id;
     int offset{};
     int limit{50};
 };
@@ -271,6 +272,7 @@ struct withdraw_body {
         field{"request_id_one_of", &published_list_body::request_id_one_of},
         field{"published_from", &published_list_body::published_from},
         field{"published_to", &published_list_body::published_to},
+        field{"publication_id", &published_list_body::publication_id},
         field{"offset", &published_list_body::offset},
         field{"limit", &published_list_body::limit}};
 }
@@ -635,6 +637,7 @@ void curve_routes::register_routes(std::shared_ptr<ores::http::net::router> rout
                                                                   "request_id_one_of",
                                                                   "published_from",
                                                                   "published_to",
+                                                                  "publication_id",
                                                                   "offset",
                                                                   "limit"},
                                                                  std::string(malformed));
@@ -659,6 +662,10 @@ void curve_routes::register_routes(std::shared_ptr<ores::http::net::router> rout
                     if (msg.published_from && msg.published_to &&
                         *msg.published_to < *msg.published_from)
                         rr::invalid(std::string(window_backwards));
+                    // The act whose sets are wanted: one row, so its sets are a
+                    // join and not a window of instants.
+                    if (!body.publication_id.empty())
+                        msg.publication_id = uuid_of(body.publication_id);
                     if (body.offset < 0 || body.limit < 1 || body.limit > 200)
                         rr::invalid(std::string(malformed));
                     msg.offset = static_cast<std::uint32_t>(body.offset);

@@ -101,6 +101,20 @@ std::string record_link(const std::string& curve_name) {
 }
 
 /**
+ * @brief Where a notice about a moved set points: the act that moved it.
+ *
+ * A notice says one curve moved, and the act is what the reader needs next: the
+ * other sets the same firing published, the account that ran it and the instant.
+ * A set with no act — a row published before the act was modelled — keeps the
+ * record's own address, which is the best that can be said of it.
+ */
+std::string act_link_of(const boost::uuids::uuid& publication_id, const std::string& curve_name) {
+    return publication_id.is_nil() ?
+               record_link(curve_name) :
+               "market-data/publications/" + boost::uuids::to_string(publication_id);
+}
+
+/**
  * @brief The name a person reads for the series @p uri names.
  *
  * A curve is the curve id the URI carries and a surface is its surface id, so a
@@ -248,7 +262,7 @@ void announce_publish(const ores::database::context& ctx,
          {.name = "publisher", .value = published.published_by},
          {.name = "request", .value = boost::uuids::to_string(published.request_id)},
          {.name = "previous_as_of", .value = instant_of(previous_as_of)}},
-        record_link(series));
+        act_link_of(published.publication_id, series));
 }
 
 void announce_withdrawal(const ores::database::context& ctx,

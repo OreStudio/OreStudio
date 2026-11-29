@@ -297,6 +297,14 @@ export const CARDS = {
         permission: 'marketdata::curve_snapshots:read',
         screenTitleKey: 'marketdata.published.title',
     },
+    publications: {
+        titleKey: 'marketdata.publications.title',
+        bodyKey: 'marketdata.publications.lead',
+        to: PATHS.publications,
+        icon: 'chart',
+        permission: 'marketdata::publications:read',
+        screenTitleKey: 'marketdata.publications.title',
+    },
     fxForwards: {
         titleKey: 'marketdata.fxForwards.title',
         bodyKey: 'marketdata.fxForwards.lead',
@@ -562,6 +570,7 @@ export const AREA_CARDS = {
         'publicRates',
         'calibration',
         'publishedCurves',
+        'publications',
         'fxForwards',
         'curveEvolution',
     ],

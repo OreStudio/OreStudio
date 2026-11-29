@@ -26,11 +26,11 @@ A fresh database provisioned by the first-run walk signs in with super_admin@loc
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:B6F73E56-7683-402F-8640-8034735EF176][A fresh environment signs in with the standard password]] |
-| Now          | DONE: a recreated database signs in with the standard pair. |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Raise the PR.                          |
+| Next         | Nothing. |
 | Last touched | 2026-11-29                               |
 
 * Acceptance

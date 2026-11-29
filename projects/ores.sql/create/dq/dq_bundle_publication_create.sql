@@ -395,6 +395,14 @@ $$ language plpgsql set search_path = public, pg_temp;
  * refused with an exception rather than an error object: the answer is either a
  * page or a refusal, and a caller that has to inspect the answer to learn which
  * one it got is a caller that will get it wrong.
+ *
+ * A column states the kind of value it holds, and an image column holds an
+ * image's code rather than the uuid the artefact table stores. The join to the
+ * image costs what the page costs because it is per row of one page, and it
+ * turns a reference a screen would have to resolve into the one thing a screen
+ * can draw with: the code its route takes. Only a column called image_id is
+ * treated this way, because the name is the only statement the store makes about
+ * what a reference points at.
  */
 create or replace function ores_dq_dataset_rows_fn(
     p_dataset_code text,
@@ -407,6 +415,10 @@ declare
     v_dataset_id uuid;
     v_allowed boolean := false;
     v_table text;
+    v_has_image boolean := false;
+    v_row_expression text;
+    v_row_select text;
+    v_row_source text;
     v_columns jsonb;
     v_rows jsonb;
     v_total bigint;
@@ -441,11 +453,19 @@ begin
 
     select coalesce(jsonb_agg(jsonb_build_object(
                'name', c.column_name,
-               'type', c.data_type) order by c.ordinal_position), '[]'::jsonb)
+               'type', c.data_type,
+               'kind', case when c.column_name = 'image_id' then 'image' else 'text' end)
+             order by c.ordinal_position), '[]'::jsonb)
       into v_columns
       from information_schema.columns c
      where c.table_schema = 'public' and c.table_name = p_table_name
        and c.column_name not in ('dataset_id', 'tenant_id', 'version');
+
+    select exists (
+        select 1 from information_schema.columns c
+         where c.table_schema = 'public' and c.table_name = p_table_name
+           and c.column_name = 'image_id')
+      into v_has_image;
 
     execute format(
         'select count(*) from %I where dataset_id = $1'
@@ -460,15 +480,30 @@ begin
     -- ctid is the order because an artefact table has no key a reader can name,
     -- and a page needs a total order: without one, LIMIT and OFFSET may repeat a
     -- row on one page and skip it on the next.
+    if v_has_image then
+        v_row_expression :=
+            'jsonb_set(to_jsonb(t) - ''dataset_id'' - ''tenant_id'' - ''version'' - ''image_code'', '
+            '          ''{image_id}'', coalesce(to_jsonb(t.image_code), ''null''::jsonb))';
+        v_row_select := 'r.*, i.code as image_code';
+        v_row_source := format(
+            'from %I r left join ores_assets_images_tbl i'
+            '  on i.id = r.image_id'
+            ' and i.valid_to = ores_utility_infinity_timestamp_fn()', p_table_name);
+    else
+        v_row_expression :=
+            'to_jsonb(t) - ''dataset_id'' - ''tenant_id'' - ''version''';
+        v_row_select := 'r.*';
+        v_row_source := format('from %I r', p_table_name);
+    end if;
+
     execute format(
-        'select coalesce(jsonb_agg(to_jsonb(t) - ''dataset_id'' - ''tenant_id'' - ''version''), '
-        '                ''[]''::jsonb) '
+        'select coalesce(jsonb_agg(%s), ''[]''::jsonb) '
         'from ('
-        '  select * from %I where dataset_id = $1'
-        '    and tenant_id in (ores_iam_current_tenant_id_fn(),'
-        '                      ores_utility_system_tenant_id_fn())'
-        '  order by ctid limit $2 offset $3'
-        ') t', p_table_name)
+        '  select %s %s where r.dataset_id = $1'
+        '    and r.tenant_id in (ores_iam_current_tenant_id_fn(),'
+        '                        ores_utility_system_tenant_id_fn())'
+        '  order by r.ctid limit $2 offset $3'
+        ') t', v_row_expression, v_row_select, v_row_source)
         into v_rows using v_dataset_id, greatest(1, least(coalesce(p_limit, 15), 1000)),
                            greatest(0, coalesce(p_offset, 0));
 

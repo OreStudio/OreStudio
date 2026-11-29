@@ -207,6 +207,46 @@ That last one was a defect the run found and the task fixed. A cache keyed by
 the key set's address and the =kid= holds material a rotation leaves behind, so
 the door now reads the set once more before it refuses a token.
 
+** What the review changed
+
+The review of the pull request found six things the live run had not exercised,
+and all six were fixed before the merge:
+
+- The address domains a tenant accepts were data nothing read. The callback now
+  refuses an address outside them with =address-not-allowed=, and an empty list
+  still accepts any domain, which is what a deployment that trusts its provider
+  states.
+- A provider sign-in reached the session without the rules the password path
+  gets from the account service: the tenant must admit people, the account must
+  be one a person signs in with, and it must not be locked. A provider is
+  neither a second door into a closed tenant nor a way past a lock.
+- The refusals named one rule for four faults. A signature, an expiry, another
+  issuer and another client now answer four sentences, so a screen shows which
+  one stopped the sign-in.
+- A key set that publishes one key answered any =kid=, so a token naming a key
+  the provider never published verified. It is refused now.
+- The token request wrote =client_secret== even when there was none. A public
+  client presents no secret at all.
+- Two comments stated the old rule and the old shape, one of them in a model
+  that renders to both C++ and TypeScript.
+
+** What this task does not do
+
+- The session and the authentication event still record =protocol = http= and
+  =login_success=, not how the person signed in. The story's acceptance asks for
+  the method, and the decision names =amr= and =idp=; the screens story reads
+  them, so they belong with it rather than half-built here.
+- The gateway resolves any =identity_providers/<name>= its own account owns, so
+  a person who may write provider rows in a tenant can aim one at a server they
+  control and name a secret a provider already uses. It is captured, not fixed:
+  [[id:29704258-C5AC-4DA4-8751-706D3BF1EE68][A provider row names a vault secret,
+  and the gateway resolves it]].
+- The Google recording and the recipe a person follows stay with
+  [[id:F0098AC4-46BA-4F10-97AA-DACD382D93CB][Prove the flow against Google and a
+  test provider]]. The provider this task proved the flow against is the
+  instrument of its own proof, and the task that records Google owns the
+  recipe.
+
 What the flow still refuses by design, and the next two tasks own: a provider
 account with no link is refused rather than registered or attached, and a person
 who has never signed in has no link to present. Until

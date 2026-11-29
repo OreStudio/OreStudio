@@ -8,7 +8,7 @@
 #+filetags: :a-fresh-environment-signs-in-with-the-standard-password:sprint_31:v0:
 #+owner: marco
 #+branch: feature/provision-with-the-standard-password
-#+pr: 5287
+#+pr: 5288
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
@@ -26,11 +26,11 @@ A fresh database provisioned by the first-run walk signs in with super_admin@loc
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:B6F73E56-7683-402F-8640-8034735EF176][A fresh environment signs in with the standard password]] |
-| Now          | DONE: a recreated database signs in with the standard pair. |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Raise the PR.                          |
+| Next         | Nothing. |
 | Last touched | 2026-11-29                               |
 
 * Acceptance
@@ -76,6 +76,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5288][#5288]] | [agile] Close the standard password story |
 | [[https://github.com/OreStudio/OreStudio/pull/5287][#5287]] | [web,agile] Provision the standard administrator, one password everywhere |
 
 * Review

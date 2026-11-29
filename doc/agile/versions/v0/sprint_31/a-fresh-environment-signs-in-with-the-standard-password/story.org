@@ -23,9 +23,9 @@ This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id
 |---------------+----------------------------------------|
 | State         | STARTED                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | Not yet started.                       |
+| Now           | DONE: the walk provisions the standard administrator, and a recreated database signs in with it. |
 | Waiting on    | Nothing.                               |
-| Next          | Break the story into tasks.            |
+| Next          | Nothing.                               |
 | Last touched  | 2026-11-29                               |
 
 * Acceptance
@@ -36,7 +36,7 @@ This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id
 
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
-| [[id:3ABBD951-ED61-4AFD-915A-046D4E24BE36][Provision the standard administrator]] | STARTED | 2026-11-29 | | The first-run walk creates the system administrator with its own password and email: super_admin@localhost with Super-Admin-Pass-1! and the address super_admin@system.ores. The recipes and shell scenarios state the standard pair instead, so a recreated environment refuses the credentials the project documents. Make the walk provision the standard administrator and leave the tenant administrator on the standard password too. |
+| [[id:3ABBD951-ED61-4AFD-915A-046D4E24BE36][Provision the standard administrator]] | DONE | 2026-11-29 | 2026-11-29 | The first-run walk creates the system administrator with its own password and email: super_admin@localhost with Super-Admin-Pass-1! and the address super_admin@system.ores. The recipes and shell scenarios state the standard pair instead, so a recreated environment refuses the credentials the project documents. Make the walk provision the standard administrator and leave the tenant administrator on the standard password too. |
 
 * Decisions
 

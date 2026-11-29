@@ -327,7 +327,7 @@ TEST_CASE("the_list_answers_the_sets_a_publication_run_published", published_cur
     const auto maker = seed_person(f.h);
     const auto decider = seed_person(f.h);
 
-    const auto published = publish_curve_set(f, maker, decider);
+    publish_curve_set(f, maker, decider);
     const auto listed = list_of(f, decider.ctx);
     REQUIRE(listed.total == 1);
     REQUIRE(listed.sets.front().published_at.has_value());

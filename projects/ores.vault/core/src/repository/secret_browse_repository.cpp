@@ -74,8 +74,8 @@ std::vector<folder_summary> secret_browse_repository::read_child_folders(const c
         // screen cannot walk into, and a listing that hides it silently is worse
         // than one that says so.
         if (row.size() < 2 || !row[0] || !row[1]) {
-            ORES_LOG_SEV(lg(), error) << "Leaving out a folder below " << path
-                                      << ": its path or count came back empty";
+            ORES_LOG_SEV(lg(), error)
+                << "Leaving out a folder below " << path << ": its path or count came back empty";
             continue;
         }
         folders.push_back(folder_summary{.path = *row[0], .secrets = std::stoi(*row[1])});

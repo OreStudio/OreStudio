@@ -1,0 +1,116 @@
+:PROPERTIES:
+:ID: 9220B01D-AEE9-41E5-B6DD-160D62A31B73
+:END:
+#+title: Task: Publish a party's surfaces at provisioning
+#+description: The provisioning run already orders the surface steps and publishes nothing: the party holds no volatility quote, and the step reports success without saying so. Make the absence legible, and put the interest rate kind on the same step.
+#+type: task
+#+level: s1
+#+filetags: :calibrate_and_publish_the_surfaces_on_a_schedule:inbox:product_backlog:
+#+owner: marco
+#+branch: feature/calibrate-in-the-provisioning-run
+#+pr: 5330
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:AC005F38-9E58-42B8-AC14-B1ABD784B5B4][Calibrate and publish the surfaces on a schedule]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A party's surfaces reach it at provisioning, and a run that publishes none says so.
+The provisioning profile already orders the surface steps; this task makes the
+step state the absence when it publishes nothing, and repairs the reset that the
+proof uncovered.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:AC005F38-9E58-42B8-AC14-B1ABD784B5B4][Calibrate and publish the surfaces on a schedule]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-11-29                               |
+
+* Acceptance
+
+- A =publish_party_surfaces= step whose party holds blueprints and no quote ends
+  =completed_with_warnings=, naming the party and the count, instead of completed.
+- =compass db reset-system= keeps every service account's party and role grants,
+  and retires the user accounts' own.
+- The fresh provisioning's counts are measured and recorded.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| The profile's surface steps | =subscribe_market_data= 60, =publish_party_curves= 65, =give_party_surface_blueprints= 66, =publish_party_forwards= 67, =publish_party_surfaces= 68 | the acme_demo rows of =iam_seed_profiles_populate.sql= | =326531d63c= |
+| What a fresh provisioning publishes, measured after the fleet was rebuilt | 224 fx surface, 494 curve, 312 forward publishes, 20,425 volatility point observations | =select count(*) from ores_marketdata_fx_vol_surface_publishes_tbl= and the three beside it | =326531d63c= |
+| What the same measurement read before the rebuild | 0 surfaces, 0 forwards, 0 volatility points | the same selects | the database of 18:05, provisioned at 18:40 |
+| The interest rate publishes at provisioning | 0, because the step raises only =derived_kind::fx_vol_surface= | the same select on =ores_marketdata_ir_vol_surface_publishes_tbl= | =326531d63c= |
+| Service-account role grants across a reset, before the fix | closed by step 3, which scoped neither the parties nor the roles to the accounts it retires | =compass db reset-system= then =ores.inbox.service= fails: reading a setting needs =variability::system_settings:read= | =326531d63c= |
+| The same, after the fix, inside a rolled-back transaction | 38 service role rows before and after; the user accounts' rows go to 0 | =begin; select ores_iam_reset_system_fn(); ... rollback;= | =326531d63c= |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5330][#5330]] | [marketdata] State the surfaces a provisioning run did not publish |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+Two changes, and one correction to the record.
+
+=publish_party_surfaces= now ends =completed_with_warnings=, with the party and
+the count in its log, when a party that holds surface blueprints produced no
+outcome at all: no surface published, held back or refused, which is what a party
+with no volatility quote looks like. The run no longer reads as one that published
+surfaces it did not.
+
+=compass db reset-system= scoped its account cleanup to the accounts it retires.
+It closed the party and role grants of every account of the system tenant,
+including the service accounts, so a reset left a fleet running without the
+permissions it started with: =ores.inbox.service= would not start, because reading
+a setting needs =variability::system_settings:read=. The grants now survive
+(38 rows before and after), and the user accounts' own are still retired.
+
+*The correction.* This task was opened on a reading of 0 surface publishes, which
+was real but was the fleet's and not the step's: the surface binary was a day older
+than the checkout. After a rebuild, a fresh provisioning publishes 224 FX surfaces,
+494 curves and 312 forwards, so "a fresh install holds no published surface" was
+false. What is true is that the step knows only =fx_vol_surface=: the interest rate
+kind is not on it, so the arc's IR surface never reaches a party. That is the next
+task, and it is a feature rather than a fix: it needs the IR blueprints copied to
+each party and the IR calibration and publish path on the step.

@@ -140,6 +140,10 @@ struct provision_step_result {
     std::vector<std::string> surfaces_already_published;
     std::vector<std::string> surfaces_held_back;
     std::vector<std::string> surfaces_not_published;
+    /// The parties that hold surface blueprints and no volatility quote to
+    /// calibrate any of them from, which is the absence a run states rather
+    /// than passing over.
+    std::vector<std::string> surfaces_without_quotes;
 };
 
 /**
@@ -159,7 +163,8 @@ struct provision_step_result {
         field{"surfaces", &provision_step_result::surfaces},
         field{"surfaces_already_published", &provision_step_result::surfaces_already_published},
         field{"surfaces_held_back", &provision_step_result::surfaces_held_back},
-        field{"surfaces_not_published", &provision_step_result::surfaces_not_published}};
+        field{"surfaces_not_published", &provision_step_result::surfaces_not_published},
+        field{"surfaces_without_quotes", &provision_step_result::surfaces_without_quotes}};
 }
 
 static_assert(::ores::utility::codec::names_every_member<provision_step_result>(),
@@ -1958,6 +1963,19 @@ private:
                 << recipes.size() << " surface(s)";
             wf.record(party_name + ": published " + std::to_string(published) + " of " +
                       std::to_string(recipes.size()) + " surface(s)");
+            if (outcomes.empty()) {
+                // The party holds blueprints and the step found nothing to say about any of
+                // them, which is the case of a party with no volatility quote: the plan is
+                // empty, so no surface is published, held back or refused. A run that stays
+                // silent here reads as one that published, and the party's read is empty with
+                // no statement of why.
+                const auto line = party_name + ": 0 of " + std::to_string(recipes.size()) +
+                                  " surface(s) published: the party holds no volatility quote";
+                result.surfaces_without_quotes.push_back(line);
+                step_log.push_back({.level = ores::workflow::messaging::step_log_level::warn,
+                                    .message = line,
+                                    .context = {}});
+            }
         }
 
         for (const auto& held : result.surfaces_held_back)
@@ -1977,7 +1995,13 @@ private:
             wf.fail(reason, step_log);
             return;
         }
-        wf.complete(ores::utility::codec::json::write(result), step_log);
+        // A party with blueprints and no quote is not a failure of the step: a profile may
+        // publish the surfaces only after the feeds that write their quotes have run. It is
+        // a warning, because the run must not read as one that published them.
+        if (!result.surfaces_without_quotes.empty())
+            wf.warn(ores::utility::codec::json::write(result), step_log);
+        else
+            wf.complete(ores::utility::codec::json::write(result), step_log);
     }
 
     ores::nats::service::client& nats_;

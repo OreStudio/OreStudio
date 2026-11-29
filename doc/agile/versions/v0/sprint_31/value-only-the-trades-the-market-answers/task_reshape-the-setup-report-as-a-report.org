@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :value-only-the-trades-the-market-answers:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/reshape-the-setup-report-as-a-report
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -39,9 +39,9 @@ The screen is now a report of two answers: the run whole, and what it produced.
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:8C516DC6-F0BC-43F6-8DF4-4CE64DFCB9BF][Value only the trades the market can answer]] |
-| Now          | Implemented on the branch that states what a run left out. |
+| Now          | Implemented, checked, and walked on the provisioned tenant. |
 | Waiting on   | Nothing.                               |
-| Next         | Review the branch, and raise its pull request with that work. |
+| Next         | Review the branch, then merge its pull request. |
 | Last touched | 2026-11-29                               |
 
 * Acceptance
@@ -99,6 +99,13 @@ Measured on the deployment's own setup run, 17 steps and 16 books: the masthead
 reads 14 done, 3 with warnings, 0 failed, and a book of 33 unbought types folds
 shut on its counts.
 
+The warning the screen owed the person was drawn nowhere. The shell's notice and
+the dashboard's alert both read the tenant's setup run, and the deployment refuses
+that read to a session that has chosen no party, so the shell's early ask was
+refused and, being made without a retry, was never asked again. The read now waits
+for the party the person acts in. The alert itself was written and mounted nowhere;
+the dashboard now draws it, for either home.
+
 * Measurements
 
 Every number this task claims about a tree, with the command that produced it
@@ -111,8 +118,8 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| The setup report's suite | 16 cases: the steps, the masthead, the two empty answers, the folds and the repeated names | =npx vitest run src/shell/SetupReport.test.tsx= (in =packages/web=) | =9a59c5619a= |
-| The whole web workspace | 2828 cases, 2827 passing, 1 failing on main | =npm test= (in =projects/ores.web=) | =9a59c5619a= |
+| The setup report's suite | 19 cases: the steps, the masthead, the notice and the alert, the folds and the repeated names | =npx vitest run src/shell/SetupReport.test.tsx= (in =packages/web=) | =9a59c5619a= |
+| The whole web workspace | 2831 cases, 2830 passing, 1 failing on main | =npm test= (in =projects/ores.web=) | =9a59c5619a= |
 | The production bundle | built and served | =./compass.sh build= | =9a59c5619a= |
 
 * Notes

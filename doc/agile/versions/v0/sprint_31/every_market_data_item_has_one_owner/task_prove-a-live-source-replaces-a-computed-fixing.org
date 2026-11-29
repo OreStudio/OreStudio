@@ -26,11 +26,11 @@ A test proves that a live source of an item the run computes takes precedence, s
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:6CABD506-B7F5-4717-9D89-627E90A84D57][Every market data item has one owner]] |
-| Now          | The test is written and passing.       |
+| Now          | DONE. The test passes and the gates are green. |
 | Waiting on   | Nothing.                               |
-| Next         | Run the gates and raise the pull request. |
+| Next         | Nothing. PR #5322 delivers it.         |
 | Last touched | 2026-11-29                               |
 
 * Acceptance
@@ -75,8 +75,8 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| Assertions in the new test | 11, all passed | =ores.marketdata.service.tests "a_live_source_replaces_the_runs_computed_fixing_on_the_one_series"= | faaafa6af7 |
-| The service suite | 85.19 s, 1 of 1 passed | =compass test run -- -R "^ores\\.marketdata\\.service\\.tests$"= | faaafa6af7 |
+| Assertions in the new test | 11, all passed | =ores.marketdata.service.tests "a_live_source_replaces_the_runs_computed_fixing_on_the_one_series"= | b4bc63c45c |
+| The service suite | 95.28 s, 1 of 1 passed | =compass test run -- -R "^ores\\.marketdata\\.service\\.tests$"= | b4bc63c45c |
 | The same test with the two values swapped in the working tree | 2 of 11 assertions failed, both on the value read back | the same single-test command | the same test before the rebase onto ac275eff3d |
 
 * Notes

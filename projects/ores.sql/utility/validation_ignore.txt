@@ -296,6 +296,18 @@ TEMPORAL_006 ores_marketdata_market_fixings_tbl
 TENANT_002 ores_marketdata_market_observations_tbl
 TENANT_002 ores_marketdata_market_fixings_tbl
 
+# =============================================================================
+# The scheduler's sample of a retained store is generated from the
+# readonly-timeseries profile, which keys a series (id, partition column) for
+# every table it renders. The tenant is a column of every row and the row level
+# security policy scopes it, so no reader addresses another tenant's sample;
+# putting the tenant into this key means changing the profile, which every
+# timeseries table shares, and that is a change to the generator and not to this
+# table. The two sample tables beside it are hand-written and are keyed
+# (tenant_id, id, sampled_at).
+# =============================================================================
+TENANT_002 ores_scheduler_retained_store_samples_tbl
+
 # The market state a run priced against -- a hypertable on the observation date,
 # written once per run, with no audit columns for the same reason the result
 # tables have none.

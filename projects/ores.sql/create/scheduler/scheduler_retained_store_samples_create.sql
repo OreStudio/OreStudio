@@ -45,7 +45,7 @@ create table if not exists "ores_scheduler_retained_store_samples_tbl" (
     "store_code" text not null,
     "size_bytes" bigint not null default 0,
     "measure_count" bigint not null default 0,
-    primary key (tenant_id, id, sampled_at)
+    primary key (id, sampled_at)
 );
 
 

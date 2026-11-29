@@ -43,11 +43,15 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
   key two tenants could share is how a row becomes another tenant's. The sampler
   already writes an =id=, so the tenant joins the key rather than replacing it:
   =(tenant_id, id, sampled_at)=.
-- The third table of the same shape is re-keyed in the same change, because the
-  next run of the rule would file it.
-- The live database is re-keyed with three =alter table= statements, so the
-  schema the environment runs is the one the files state, and no recreate is
-  needed to prove it.
+- The third table of the same shape is generated from the
+  =readonly-timeseries= profile, which keys every table it renders =(id, partition
+  column)=. The generator cannot state a tenant-first key for that profile, so
+  editing the file only makes it drift. It is exempted in the validation ignore
+  list with the reason and with what it would take, and the decision about the
+  profile is left to the generator's owner.
+- The live database is re-keyed with two =alter table= statements, so the schema
+  the environment runs is the one the files state, and no recreate is needed to
+  prove it.
 
 * Measurements
 
@@ -63,7 +67,7 @@ task and name that file in the Command column.
 |------+-------+---------+--------|
 | TENANT_002 findings | 0 | =compass-ng check= | =eb0b494e79= |
 | The scheduler suites | 3 of 3 passed | =compass test run -- -R '^ores\.scheduler\.'= | =eb0b494e79= |
-| The live keys | 3 tables keyed =(tenant_id, id, sampled_at)= | =select conname, pg_get_constraintdef(oid) ... contype='p'= | =eb0b494e79= |
+| The live keys | 2 tables keyed =(tenant_id, id, sampled_at)=, the generated one following its profile | =select conname, pg_get_constraintdef(oid) ... contype='p'= | =eb0b494e79= |
 
 * Notes
 
@@ -92,10 +96,16 @@ via its "Verifies task" field.
 
 * Result
 
-The three sample tables name their tenant in the key, so a row can no longer be
-addressed without saying whose it is, and the schema gate stops refusing them.
-The live database is re-keyed to match, so the sampler writes under the key the
-files state, and the scheduler's own suites pass.
+The two hand-written sample tables name their tenant in the key, so a row can no
+longer be addressed without saying whose it is, and the schema gate stops refusing
+them. The live database is re-keyed to match, so the sampler writes under the key
+the files state, and the scheduler's own suites pass.
 
-*What is open.* Nothing in this task. The tables are still bounded by nothing,
-which is the story's own work and not this break.
+The third table is generated. Its key comes from the =readonly-timeseries=
+profile, which says a series is keyed by its id and its partition column; the
+generator computes whether the tenant joins the key, so a tenant-first key for
+this table is a change to the generator. It is exempted with that reason rather
+than edited, because an edited generated file is drift the next check reports.
+
+*What is open.* The profile, for its owner. And the tables are still bounded by
+nothing, which is the story's own work.

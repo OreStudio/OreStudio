@@ -47,10 +47,10 @@ end note
 '
 package "scheduler" #F1F8E9 {
     entity ores_scheduler_capacity_samples_tbl  #F7E5FF {
+        * tenant_id : uuid <<PK, FK>>
         * id : uuid <<PK>>
         * sampled_at : timestamptz <<PK>>
         --
-        * tenant_id : uuid <<FK>>
         * database_name : text
         * host_name : text
         * measured_path : text
@@ -152,10 +152,10 @@ package "scheduler" #F1F8E9 {
     end note
 
     entity ores_scheduler_relation_sizes_tbl  #F7E5FF {
+        * tenant_id : uuid <<PK, FK>>
         * id : uuid <<PK>>
         * sampled_at : timestamptz <<PK>>
         --
-        * tenant_id : uuid <<FK>>
         * relation_name : text
         * size_bytes : bigint
     }

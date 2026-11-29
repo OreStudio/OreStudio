@@ -1,0 +1,133 @@
+:PROPERTIES:
+:ID: A5805F81-0F31-468F-8142-1AD216201007
+:END:
+#+title: Task: Reset the system, and blame the readiness pair
+#+description: The reset command could not run on any system that holds a tenant, because it altered a table it was reading. Fix it, capture the missing test, and hand the unnamed readiness pair to the environment that added the route.
+#+type: task
+#+level: s1
+#+filetags: :keep_main_green:sprint_30:v0:
+#+owner: marco
+#+branch: hotfix/reset-the-system-and-blame-the-readiness-pair
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:4FCC628C-551E-4F7C-B1D7-69546174A9CD][Keep main green]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+=compass db reset-system= returns the system to its pre-bootstrap state, and it is
+the only way back from a bootstrap that aborted halfway. It could not run at all
+on a system that holds a tenant, which is the only state it is ever run in, and no
+suite called it, so nothing said so. Make it run, capture the test that would have
+caught it, and hand the one unnamed answer-shape pair on trunk to the environment
+that added the route.
+
+* Status
+
+| Field        | Value |
+|--------------+-------|
+| State        | STARTED |
+| Parent story | [[id:4FCC628C-551E-4F7C-B1D7-69546174A9CD][Keep main green]] |
+| Now          | The reset runs, proved against a system with two tenants and rolled back. |
+| Waiting on   | Nothing. |
+| Next         | Raise the pull request and read the legs. |
+| Last touched | 2026-11-29 |
+
+* Acceptance
+
+- =ores_iam_reset_system_fn()= completes on a system that holds a non-system
+  tenant, purges every one of them, re-enables =system.bootstrap_mode=, retires
+  the system tenant's user accounts, and keeps its service accounts and the seeded
+  roles and permissions.
+- A probe that runs it inside a transaction and rolls back leaves the database as
+  it found it, so the proof costs no tenant.
+- A capture in the inbox states the suite that would have caught the break and
+  how to run it without destroying the tenant.
+- A blame report names the environment that added the readiness pair without its
+  answer shape.
+
+* Plan
+
+The reset walked a cursor over =ores_iam_tenants_tbl= and, inside the loop,
+=ores_iam_purge_tenant_fn= altered the soft-delete rule of the same table. A
+session may not alter a table it holds a query open on, so every call ended with
+=cannot ALTER TABLE ... because it is being used by active queries in this
+session=, and the empty case — no tenant to purge, no loop body — was the only one
+that ever passed.
+
+The fix collects the ids into the array the function already declared for them and
+loops that, so the cursor is closed before the first purge. The tenant's code is
+not lost: the purge names the tenant it removes.
+
+The test is captured rather than written here, because it belongs in the SQL
+suites with the other IAM cases and needs a decision about where a suite may
+destroy a tenant. The capture states the shape that proved the fix: run the reset
+inside a transaction, read the four promises, roll back.
+
+The readiness pair is a blame, because the route landed on trunk from one
+environment's two commits and the check is red for everyone who rebases past them.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| The reset before the fix, on a system with tenants | fails, =cannot ALTER TABLE "ores_iam_tenants_tbl" because it is being used by active queries in this session= | =compass db reset-system= | =5eed0e1e9a= |
+| The mechanism, reproduced | the same error from an =alter table= inside a cursor over the table | =do $$ ... for t in select ... loop execute 'alter table ...' ...$$= | =5eed0e1e9a= |
+| The mechanism, fixed | the same =alter table= passes once the ids are collected first | =do $$ ... select array_agg(id) into ids ... $$= | =5eed0e1e9a= |
+| The reset after the fix | completes; 0 non-system tenants, bootstrap =true=, 0 live admin accounts, then the rollback restores 2 | =begin; select ores_iam_reset_system_fn(); ... rollback;= | =5eed0e1e9a= |
+| The unnamed pair on trunk | 310 pairs; 108 compared, 201 skipped, 16 excused; the readiness pair unnamed | =python3 build/scripts/check_answer_shapes.py .= | =5eed0e1e9a= |
+
+* Notes
+
+The break was found while answering three surface blames: each provisioning run
+aborted, each abort left an admin account and a tenant row behind, and neither
+=db reset-tenant= (which keeps the tenant row) nor =db reset-system= (which could
+not run) could clear them. Recovery was hand SQL on the tenants, the accounts and
+the bootstrap flag, and then a run that completed.
+
+The provisioning abort itself was not a defect: the deployment's
+=ores.workflow.service= binary predated the checkout by a day, so
+=workflow.v1.ops.get_workflow_steps= had no responder until it was rebuilt. That
+is worth a memory of its own: rebuild the fleet before calling a red a defect.
+
+The capture is
+[[id:8A70C632-E05E-4A2B-8E31-883ECF317CE3][Test the system reset on a system that holds a tenant]].
+The blame is
+[[id:74B03C06-6EA3-4EB6-9CD2-9F557CEB4616][The readiness pair is not in the answered corpus]].
+
+* Test Scenarios
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+=ores_iam_reset_system_fn= collects the tenants' ids before it purges any of them,
+so it no longer alters a table it is reading. Proved on a system holding two
+non-system tenants: the call completes, no tenant is left, bootstrap mode is true
+again, no live admin account remains, and a rollback returns the database to the
+state the probe found.
+
+The missing suite is captured with the shape that proved the fix. The readiness
+pair is handed to =jolly_knuth= with the evidence and the two fixes.

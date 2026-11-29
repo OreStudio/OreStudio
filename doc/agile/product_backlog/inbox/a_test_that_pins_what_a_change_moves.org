@@ -1,0 +1,36 @@
+:PROPERTIES:
+:ID: 0021895C-33BF-4EAB-88EE-74D464D2005D
+:END:
+#+title: While repairing main's reds, three of them turned out to be …
+#+description: While repairing main's reds, three of them turned out to be the same shape: a change that was correct in itself moved a value another file still pinned, so the failing assertion lived somewhere the change never touched. All three were fixed by updating the pin, none by changing behaviour.
+
+1. d3152dbfef (solid dirac, Story DDBE1DFA) made a published set's notice open the act that published it instead of the set's own page. app_curve_notices_tests.cpp:244 still expected market-data/published-curves/. Repaired in PR #5300.
+2. The same commit added a card asking marketdata::publications:read to packages/web/src/shell/cards.ts and did not add it to the area's menu entry, so src/shell/menu.test.ts failed on the drift between two lists. Repaired on main by 0c0fc66e44.
+3. The same work's publication translations sat under marketdata.calibration.publications while cards.ts and both screens name marketdata.publications.*; carried on swift curie's branch.
+
+What a blame report has to be able to say about one of these: the commit that moved the value and its task, the file that still pins it and the commit that last touched *that* file (often unrelated), the assertion text, and whether the pin was ever asked to move. Two of the three were invisible to the author because the pin was in another component or another language: a C++ notice assertion for a web-and-marketdata commit, and a TypeScript menu list for a C++ card change. So the useful unit is not the failing test but the pair: value moved here, pin held there, and the distance between them.
+
+The cheapest structural fix is a check that, for a commit, names the files it changed and every file whose tests pin a value it defines — the same adjacency the gate already computes for codegen drift.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

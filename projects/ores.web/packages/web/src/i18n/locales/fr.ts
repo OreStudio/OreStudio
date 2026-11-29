@@ -5667,29 +5667,6 @@ const fr: SourceCatalogue = {
                 restart: 'Redémarrer {count} flux en cours pour appliquer',
                 restarted: 'Les flux en cours ont redémarré avec la nouvelle calibration.',
             },
-            publications: {
-                title: 'Publications',
-                lead: 'Chaque passe de publication : la contrepartie, le compte qui l’a lancée, l’instant de publication et la date de marché de chaque jeu qu’elle a déplacé.',
-                readOnly:
-                    'Une passe est un enregistrement : le chemin de publication l’écrit et aucun écran ne le fait. Ses jeux sont les courbes publiées qui la nomment.',
-                one: 'Passe de publication',
-                oneLead: 'Publiée le {at} par {by}.',
-                party: 'Contrepartie',
-                sets: 'Jeux déplacés par cette passe',
-                setCount: '({count})',
-                noSets: 'Cette passe n’a déplacé aucun jeu. Une passe dont toutes les courbes ont été reportées ou ont échoué n’écrit rien, donc cette ligne reste seule.',
-                origin: {
-                    scheduled: 'Planifiée',
-                    manual: 'Manuelle',
-                },
-                columns: {
-                    publishedAt: 'Publiée',
-                    party: 'Contrepartie',
-                    publishedBy: 'Publiée par',
-                    asOf: 'Date de marché',
-                    origin: 'Origine',
-                },
-            },
             feed: {
                 title: 'Flux',
                 tabs: 'Calibrage du flux',
@@ -6695,6 +6672,29 @@ const fr: SourceCatalogue = {
                 spot: 'depuis le comptant',
                 today: "depuis aujourd'hui",
                 tomorrow: 'depuis demain',
+            },
+        },
+        publications: {
+            title: 'Publications',
+            lead: 'Chaque passe de publication : la contrepartie, le compte qui l’a lancée, l’instant de publication et la date de marché de chaque jeu qu’elle a déplacé.',
+            readOnly:
+                'Une passe est un enregistrement : le chemin de publication l’écrit et aucun écran ne le fait. Ses jeux sont les courbes publiées qui la nomment.',
+            one: 'Passe de publication',
+            oneLead: 'Publiée le {at} par {by}.',
+            party: 'Contrepartie',
+            sets: 'Jeux déplacés par cette passe',
+            setCount: '({count})',
+            noSets: 'Cette passe n’a déplacé aucun jeu. Une passe dont toutes les courbes ont été reportées ou ont échoué n’écrit rien, donc cette ligne reste seule.',
+            origin: {
+                scheduled: 'Planifiée',
+                manual: 'Manuelle',
+            },
+            columns: {
+                publishedAt: 'Publiée',
+                party: 'Contrepartie',
+                publishedBy: 'Publiée par',
+                asOf: 'Date de marché',
+                origin: 'Origine',
             },
         },
         published: {

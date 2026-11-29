@@ -36,22 +36,7 @@ constexpr std::string_view wmr_field = "value";
 
 /// The fx fixing @p item names, in the codec's own spelling, or why it names none.
 std::expected<datum::market_index, notation_error> fixing_of(const std::string& item) {
-    using detail::fail;
-    const auto index = datum::oresmd_uri_codec::read_index(item);
-    if (!index)
-        return fail(notation_error::kind::unsupported,
-                    "'" + item + "' names no fixing: " + index.error());
-    if (index->family() != datum::index_family::fx)
-        return fail(notation_error::kind::unsupported,
-                    "'" + item + "' is not an fx fixing: only the fx family names a cut.");
-    const auto written = datum::oresmd_uri_codec::write_index(*index);
-    if (!written)
-        return fail(notation_error::kind::not_representable,
-                    "'" + item + "' cannot be written back: " + written.error());
-    if (*written != item)
-        return fail(notation_error::kind::malformed,
-                    "'" + item + "' is not written as the codec writes it, '" + *written + "'.");
-    return *index;
+    return detail::canonical_fixing_of(item, datum::index_family::fx, "an fx fixing");
 }
 
 /// The item a cut, a base currency and a quote currency name.
@@ -89,12 +74,8 @@ price_side wmr_cut_notation::primary_side() const {
 std::expected<quote_description, notation_error>
 wmr_cut_notation::read(const messaging::vendor_id& id) const {
     using detail::fail;
-    if (id.id_scheme != wmr_scheme)
-        return fail(notation_error::kind::wrong_scheme,
-                    "The scheme '" + id.id_scheme + "' is not '" + std::string(wmr_scheme) + "'.");
-    if (id.field != wmr_field)
-        return fail(notation_error::kind::wrong_field,
-                    "The field '" + id.field + "' is not '" + std::string(wmr_field) + "'.");
+    if (const auto ok = detail::check_scheme_and_field(id, wmr_scheme, wmr_field); !ok)
+        return std::unexpected(ok.error());
     const auto space = id.external_id.find(' ');
     if (space == std::string::npos || space == 0)
         return fail(notation_error::kind::malformed,

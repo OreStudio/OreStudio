@@ -18,6 +18,7 @@
  *
  */
 #include "ores.marketdata.core/vendor/provider_notation.hpp"
+#include "fixing_publishers.hpp"
 #include "ores.marketdata.core/vendor/bloomberg_notation.hpp"
 #include "ores.marketdata.core/vendor/demo_notation.hpp"
 #include "ores.marketdata.core/vendor/derived_notation.hpp"
@@ -26,10 +27,16 @@
 #include "ores.marketdata.core/vendor/lseg_notation.hpp"
 #include "ores.marketdata.core/vendor/tradeweb_notation.hpp"
 #include "ores.marketdata.core/vendor/wmr_cut_notation.hpp"
+#include <algorithm>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 namespace ores::marketdata::vendor {
 
 const provider_notation* notation_of(std::string_view provider) {
+    // The notations of the vendors and of the platform's own values are one class each.
     static const bloomberg_notation bloomberg;
     static const lseg_notation lseg;
     static const ice_notation ice;
@@ -37,52 +44,44 @@ const provider_notation* notation_of(std::string_view provider) {
     static const demo_notation demo;
     static const derived_notation derived;
     static const wmr_cut_notation wmr;
-    static const fixing_setting_notation iba{"iba"};
-    static const fixing_setting_notation emmi{"emmi"};
-    static const fixing_setting_notation hkab{"hkab"};
-    static const fixing_setting_notation gpw{"gpw"};
-    static const fixing_setting_notation banrep{"banrep"};
-    static const fixing_setting_notation snb{"snb"};
-    static const fixing_setting_notation danmarks_nationalbank{"danmarks-nationalbank"};
-    static const fixing_setting_notation mnb{"mnb"};
-    static const fixing_setting_notation bok{"bok"};
-    static const fixing_setting_notation nbp{"nbp"};
-    static const fixing_setting_notation rbnz{"rbnz"};
-    static const fixing_setting_notation sarb{"sarb"};
-    static const fixing_setting_notation boi{"boi"};
-    static const fixing_setting_notation nifc{"nifc"};
-    static const fixing_setting_notation fbil{"fbil"};
-    static const fixing_setting_notation tba{"tba"};
-    static const fixing_setting_notation bist{"bist"};
-    static const fixing_setting_notation cme{"cme"};
-    for (const provider_notation* candidate :
-         {static_cast<const provider_notation*>(&bloomberg),
-          static_cast<const provider_notation*>(&lseg),
-          static_cast<const provider_notation*>(&ice),
-          static_cast<const provider_notation*>(&tradeweb),
-          static_cast<const provider_notation*>(&demo),
-          static_cast<const provider_notation*>(&derived),
-          static_cast<const provider_notation*>(&wmr),
-          static_cast<const provider_notation*>(&iba),
-          static_cast<const provider_notation*>(&emmi),
-          static_cast<const provider_notation*>(&hkab),
-          static_cast<const provider_notation*>(&gpw),
-          static_cast<const provider_notation*>(&banrep),
-          static_cast<const provider_notation*>(&snb),
-          static_cast<const provider_notation*>(&danmarks_nationalbank),
-          static_cast<const provider_notation*>(&mnb),
-          static_cast<const provider_notation*>(&bok),
-          static_cast<const provider_notation*>(&nbp),
-          static_cast<const provider_notation*>(&rbnz),
-          static_cast<const provider_notation*>(&sarb),
-          static_cast<const provider_notation*>(&boi),
-          static_cast<const provider_notation*>(&nifc),
-          static_cast<const provider_notation*>(&fbil),
-          static_cast<const provider_notation*>(&tba),
-          static_cast<const provider_notation*>(&bist),
-          static_cast<const provider_notation*>(&cme)})
-        if (candidate->provider() == provider)
-            return candidate;
+
+    // A fixing publisher is a row of the seed's list, and the header is generated from it, so no
+    // publisher is named here. The setting notations hold their code, and the vector is reserved
+    // before it is filled, so the addresses the table holds do not move.
+    static const std::vector<fixing_setting_notation> settings = [] {
+        std::vector<fixing_setting_notation> out;
+        out.reserve(fixing_publishers.size());
+        for (const auto& publisher : fixing_publishers)
+            if (publisher.notation == "setting")
+                out.emplace_back(std::string(publisher.code));
+        return out;
+    }();
+
+    static const std::vector<std::pair<std::string_view, const provider_notation*>> notations = [] {
+        std::vector<std::pair<std::string_view, const provider_notation*>> out{
+            {bloomberg.provider(), &bloomberg},
+            {lseg.provider(), &lseg},
+            {ice.provider(), &ice},
+            {tradeweb.provider(), &tradeweb},
+            {demo.provider(), &demo},
+            {derived.provider(), &derived}};
+        for (const auto& publisher : fixing_publishers) {
+            if (publisher.notation == "wmr_cut") {
+                out.emplace_back(publisher.code, &wmr);
+                continue;
+            }
+            const auto found = std::ranges::find_if(settings, [&publisher](const auto& notation) {
+                return notation.provider() == publisher.code;
+            });
+            if (found != settings.end())
+                out.emplace_back(publisher.code, &*found);
+        }
+        return out;
+    }();
+
+    for (const auto& [code, notation] : notations)
+        if (code == provider)
+            return notation;
     return nullptr;
 }
 

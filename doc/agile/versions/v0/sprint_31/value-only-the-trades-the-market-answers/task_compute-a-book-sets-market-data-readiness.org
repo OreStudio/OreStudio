@@ -82,6 +82,8 @@ task and name that file in the Command column.
 | The readiness decision and summary | 153 assertions in 21 cases | =ores.reporting.core.tests "[market_readiness],[market_readiness_summary]"= | ac1317dd51 |
 | The live read, two books of ACME Corporation UK plc | 165 booked, 154 complete, 11 excluded; =extend_series= frees 10 and =fix_reference_data= none | =GET /api/reporting/market-readiness= (see Result) | ac1317dd51 |
 | The refactored run step, on a live run | 234 booked, 223 complete, 11 excluded, then the engine | run =8a31e64d-4362-4e9a-9b83-da0b7d1bd07f= | ac1317dd51 |
+| The HTTP route's tests | 45 assertions in 4 cases | =ores.http.reporting.tests "[run]"= | f07d6b5d5a |
+| The read at the app's own address | The same three counts, breaks and books as the BFF states | =GET http://localhost:20801/api/reporting/market-readiness= | f07d6b5d5a |
 
 * Notes
 
@@ -150,7 +152,15 @@ through the refactored step recorded 234 booked, 223 complete and 11 excluded, a
 reached the engine, where it failed for the tenant's own missing surface blueprint
 — the condition the investigation recorded, not a defect of this change.
 
+The browser asks =/api= of the C++ server and the read was served by the BFF alone,
+so the app's own front door answered 404 for it. The route now answers there too,
+in the same shape, from the same operation, and the two servers were asked the same
+question of the same two books: they state the same three counts, the same two
+breaks and the same books. The route inventory pairs the two routes and classifies
+the pair as a composed view in the reporting area, because two owners' reads and
+one decision are woven into one answer.
+
 What this does not do: the read takes the books it judges from its caller, because
 which books a party holds is a reference data question; the screen that asks for
-the whole population resolves them and is the next task. The BFF route is served
-but no screen calls it yet.
+the whole population resolves them and is the next task. The route is served by
+both servers but no screen calls it yet, and the inventory says so.

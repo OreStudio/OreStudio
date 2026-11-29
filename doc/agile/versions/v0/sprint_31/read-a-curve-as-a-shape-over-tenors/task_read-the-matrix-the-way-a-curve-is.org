@@ -8,7 +8,7 @@
 #+filetags: :read-a-curve-as-a-shape-over-tenors:sprint_31:v0:
 #+owner: marco
 #+branch: feature/read-a-curve-as-a-shape-over-tenors
-#+pr: 5295
+#+pr: 5310
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
@@ -93,6 +93,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5310][#5310]] | [agile] Close the run view task and the shape story |
 | [[https://github.com/OreStudio/OreStudio/pull/5295][#5295]] | [web] Read a curve as a shape over tenors and time |
 
 * Review

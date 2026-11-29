@@ -6667,29 +6667,6 @@ const pt: SourceCatalogue = {
                 tomorrow: 'desde amanhã',
             },
         },
-        publications: {
-            title: 'Publicações',
-            lead: 'Cada passagem de publicação: a contraparte, a conta que a executou, o instante da publicação e a data de mercado de cada conjunto que deslocou.',
-            readOnly:
-                'Uma passagem é um registo: o caminho de publicação escreve-a e nenhum ecrã o faz. Os seus conjuntos são as curvas publicadas que a nomeiam.',
-            one: 'Passagem de publicação',
-            oneLead: 'Publicada em {at} por {by}.',
-            party: 'Contraparte',
-            sets: 'Conjuntos deslocados por esta passagem',
-            setCount: '({count})',
-            noSets: 'Esta passagem não deslocou nenhum conjunto. Uma passagem cujas curvas foram todas adiadas ou falharam não escreve nada, por isso esta linha fica sozinha.',
-            origin: {
-                scheduled: 'Agendada',
-                manual: 'Manual',
-            },
-            columns: {
-                publishedAt: 'Publicada',
-                party: 'Contraparte',
-                publishedBy: 'Publicada por',
-                asOf: 'Data de mercado',
-                origin: 'Origem',
-            },
-        },
         published: {
             title: 'Curvas publicadas',
             plural: 'curvas publicadas',

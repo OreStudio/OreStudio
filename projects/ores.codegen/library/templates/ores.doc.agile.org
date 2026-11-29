@@ -50,6 +50,7 @@ empty.
 
 | Archetype | Description |
 |-----------+-------------|
+| [[id:7C4F1A2E-9B3D-4E58-A1C6-2D8F0B5E7A93][ores.doc.agile.blame_report]] | Blame report: the owner, what happened, the evidence, the response and the status. |
 | [[id:9FAAF3AA-F80C-441C-A22C-81428879CD69][ores.doc.agile.sprint]] | Sprint page: Mission, Status table (state =STARTED=), themed =* Stories= tables. |
 | [[id:EBA39080-4092-428B-B49E-A6B3711E3A7B][ores.doc.agile.story]] | Story page: Goal, Status table, Acceptance, =* Tasks= table compass wires rows into, Decisions, Out of scope. |
 | [[id:21B1EA52-9B33-402F-8CD9-D604FBF41A04][ores.doc.agile.task]] | Task page: Goal, Status, Acceptance, transient Plan, Notes, =* Test Scenarios=, =* PRs= and =* Review= tables, Result. =#+branch:= / =#+pr:= drive compass pr matching. |

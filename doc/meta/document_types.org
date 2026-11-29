@@ -317,6 +317,7 @@ Each type's contract lives on its own page:
 - [[id:20EA2CBD-994C-4D82-86E9-469C609A8464][sprint]]
 - [[id:88EF99D4-970D-4EFF-9A0C-1A747F42B245][version]]
 - [[id:4C1CF390-5CF1-4896-8F15-36FFB23641B6][capture]]
+- [[id:5B2E8C41-7D6A-4F39-B0E1-3A9C8D2F6B74][blame_report]]
 - [[id:FC7CE460-131C-40BA-B46A-2D64525C6789][memory]]
 - [[id:2C35C57A-147A-40EB-86CE-A5815B214662][product_identity]]
 - [[id:8A027686-5D1E-40E1-85BC-B328A9B3E7EC][system]]

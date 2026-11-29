@@ -8,7 +8,7 @@
 #+filetags: :keep_main_green:sprint_30:v0:
 #+owner: marco
 #+branch: hotfix/reset-the-system-and-blame-the-readiness-pair
-#+pr:
+#+pr: 5325
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
@@ -113,7 +113,7 @@ The blame is
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5325][#5325]] | [iam] Reset the system, and hand the readiness pair to its owner |
 
 * Review
 

@@ -53,7 +53,11 @@ is a journey of its own.
    system lists the bundles with their level, grouped by level, and says for
    each whether it was published, is partly published, or was never published.
    A platform or world bundle is read where it lies in the system tenant, so the
-   screen says so rather than showing it as absent from the tenant.
+   screen says so rather than showing it as absent from the tenant. What the
+   tenant itself holds — the datasets that wrote rows into it, and how many — is
+   not drawn anywhere yet, because the catalogue is system-level and only the
+   publication log joins a dataset to a tenant; see
+   [[id:F57A5648-44A5-46E1-B509-D284F607E4F1][the holdings task]].
 
 2. *Read the members of one bundle.* The person selects a bundle. The system
    lists its members in display order with, for each: the dataset code and name,

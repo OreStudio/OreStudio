@@ -1,0 +1,199 @@
+:PROPERTIES:
+:ID: F57A5648-44A5-46E1-B509-D284F607E4F1
+:END:
+#+title: Task: See the datasets a tenant holds
+#+description: The tenant's own view of the reference data it holds: which datasets wrote rows into it, how many, and when, on the coverage screen's own level structure.
+#+type: task
+#+level: s1
+#+filetags: :dq:web:coverage:sprint_31:v0:show_and_drive_the_dq_pipeline:
+#+owner: marco
+#+branch:
++#+pr:
++#+blocked_on:
++#+blocked_since:
++#+created: 2026-11-28
++#+updated: 2026-11-28
++#+environment: swift_curie
++#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A tenant can see the reference data it holds, dataset by dataset: which
+datasets wrote rows into it, how many rows it holds from each, when the last
+publish ran and who ran it — and, beside that, which datasets it reads where
+they lie instead of holding a copy.
+
+Today the answer exists nowhere. The coverage screen lists the bundles and their
+members from the system's side: it states what a bundle carries, never what a
+tenant received. A dataset's own page states its publications, one dataset at a
+time. Nothing states the tenant's holdings as a whole, which is the question a
+person asks first: *what data does this tenant have, and where did it come from?*
+
+The structure that would carry it is missing rather than hidden. A dataset is a
+system-level definition: all 206 of them live in the system tenant, and a tenant
+owns no dataset row. A tenant owns *rows*, written into its own tables by a
+publish. The only record that joins the two is the publication log, which does
+state the tenant, the dataset, the target table and the counts of each run, and
+which no read aggregates per tenant.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] |
+| Now          | Analysed on 2026-11-28 against the ACME provision; nothing built. |
+| Waiting on   | A prototype of the arrangement, signed off before the screen. |
+| Next         | Draw the prototype: the holdings by level, and the duplicate it exposes. |
+| Last touched | 2026-11-28                               |
+
+* Acceptance
+
+- The coverage area states, for the tenant in view, the datasets it holds rows
+  from, grouped by the level of the bundle that carried them, each with the number
+  of rows it holds, when it was last published and by whom.
+- A platform or world dataset the tenant holds a copy of is stated as a
+  duplicate and not as one of its own: the level says which tenant the rows
+  belong in, and a copy of a world dataset is the failure this view exists to
+  show.
+- A dataset the tenant holds no rows from is stated as absent, and no row count
+  is drawn for it. Nothing is listed that no publish ever wrote.
+- The read is one operation scoped to the caller's tenant, and it answers the
+  level from the bundle membership rather than from a second read per dataset.
+- The screen states what it cannot answer: a target row carries no dataset id, so
+  a holding is stated per dataset and table, and never per row.
+
+* Plan
+
+Not started. The two candidate shapes, for the prototype to settle:
+
+1. *Log only.* Group the publication log by dataset for the tenant: what was
+   published, when, how many rows each run wrote and its outcome. Cheap, exact,
+   and already stored. It answers "what produced my data" and not "what do I hold
+   now", because a later run may have deleted rows a previous run wrote.
+2. *Log and counts.* Take the log's dataset-to-target-table mapping and count each
+   target table for the tenant. It answers "what do I hold now" at the cost of one
+   count per table, which is 30-odd tables for the ACME tenant and would belong
+   behind the bundle rather than on every row of a list.
+
+The two differ in what the page claims, not in what it costs, so the prototype
+must state which claim it makes.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Datasets the store defines | 206 | =select count(*) from ores_dq_datasets_tbl where valid_to=ores_utility_infinity_timestamp_fn()= | b58c614873 |
+| Tenants that hold a dataset row | 1 (system) | the same, grouped by =tenant_id= | b58c614873 |
+| Bundles by level | 1 platform, 2 world, 29 tenant | =select level, count(*) from ores_dq_dataset_bundles_tbl ... group by 1= | b58c614873 |
+| Distinct datasets the ACME tenant published into itself | 97 | =select count(distinct dataset_code) from ores_dq_dataset_publications_tbl where tenant_id = (acme)= | b58c614873 |
+| Publish runs ACME's provision recorded | 197 | the same, =count(*)= | b58c614873 |
+| Tenant-level bundle members, and how many ACME published | 130, of which 92 | bundle members joined to the ACME log | b58c614873 |
+| Non-tenant datasets ACME holds a copy of | 6 | bundle members at platform or world level that appear in the ACME log | b58c614873 |
+| Currencies in the system tenant, and in ACME | 170, 160 | =select t.code, count(*) from ores_refdata_currencies_tbl ... group by 1= | b58c614873 |
+| Books staged in the system artefact table, and held by ACME | 80, 42 | =ores_dq_books_artefact_tbl= against =ores_refdata_books_tbl= | b58c614873 |
+| Tables that carry a =dataset_id= | 193 | =information_schema.columns= where the column name is =dataset_id= | b58c614873 |
+
+The six non-tenant datasets ACME holds a copy of are =iso.currencies=,
+=refdata.conventions=, =iso.coding_schemes=, =fpml.business_center=,
+=assets.country_flags= and =assets.system_avatars=. A dataset may sit in bundles at
+more than one level, so the level here is the level of a membership that carries
+it.
+
+* Notes
+
+** How the ACME tenant is built
+
+The tenant is built by the =acme_demo= starting point, which is an ordered list of
+steps held as rows rather than code
+([[id:6014CFE1-D978-4ABA-BBA9-D87040FE44BA][the acme_demo seed profile]]). Four of
+its steps publish data, and the difference between them is the whole point of
+this task:
+
+- =publish_bundle= publishes the bundles a tenant reads as the system's overlay:
+  =world=, =tenant_defaults=, the market data reference vintage and the GLEIF
+  counterparty set. These are definitions every tenant reads, and the data they
+  publish belongs to the system tenant.
+- =system_provision= publishes the system's own datasets into the system tenant
+  before the tenant exists.
+- =provision_party= and =load_staff= publish =party_essentials= and the staff
+  bundles (=acme_group=, =acme_uk=, =acme_us=, =acme_hk=, =ore_samples=) for each
+  party. These are tenant-level: the rows are written into the tenant that asked.
+- =publish_party_curves=, =give_party_surface_blueprints=,
+  =publish_party_forwards= and =publish_party_surfaces= publish market data as
+  each party, which is the tenant's own data in the same sense.
+
+So the tenant's holdings come from two different levels, and a page that drew
+them without saying which is which would answer the question wrongly.
+
+** The two axes the model keeps apart
+
+Definitions are grouped by *level*: a bundle is platform, world or tenant, and the
+level decides which tenant the published rows belong in. Rows are grouped by
+*tenant*: every artefact and target table carries a tenant id, and the read policy
+admits the caller's tenant and the system's.
+
+There is no third axis for "the dataset definitions this tenant owns", because a
+tenant owns none. That is not an omission in the store; it is the model. The gap
+is that nothing draws the join between the two axes that do exist.
+
+** What the log can and cannot say
+
+=ores_dq_dataset_publications_tbl= states, per run: the tenant, the dataset's id
+and code, the mode, the target table, the four counts, who ran it, the outcome,
+the messages and when. That is everything the first shape above needs.
+
+It cannot say what the tenant holds *now*: a later run can delete rows, a table can
+be emptied by hand, and a target row carries no dataset id, so nothing attributes
+a row to the dataset that wrote it. Of the 193 tables that carry a =dataset_id=,
+every one is a staging table; no published table carries one. Attributing a
+published row is
+[[id:B6239647-6FC1-43CB-9F04-538FDA1F6314][the trace task's]] subject, and this
+task must not claim it.
+
+** The duplicate the view would expose
+
+Publishing a world dataset into a tenant duplicates rows that the model says are
+read where they lie. ACME holds 160 currencies beside the system tenant's 170, and
+the six datasets listed under Measurements are copies rather than the tenant's own
+data. That gap is recorded as a capture of its own
+([[id:A8DF818F-6CC3-40A0-9D1D-B5B2839D8EFD][the publish scope the model does not
+enforce]]), and a holdings view is where it becomes visible rather than inferred.
+
+Asked for on 2026-11-28, on review of the provenance work: the dataset's own page
+states everything about one dataset, and nothing states the tenant.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

@@ -73,6 +73,7 @@ from the shared parts rather than from the prototype markup.
 | [[id:C764076D-053A-4980-95D2-EC74639C7954][Show a dataset's own row, its provenance and its methodology]] | STARTED | 2026-11-28 | | The dataset page reads the dataset row itself, not only its roster member: description, context, classifications, domain and catalog on Details; provenance fields and the methodology its values are derived under on a Provenance tab. |
 | [[id:D1B5FAF4-BD7A-4740-AC52-A980A0FFE901][Show an artefact row's image, not its id]] | BACKLOG | | | The contents read states an image column's kind and answers the image's code, and a route serves the stored image at its own content type, so a screen draws the flag instead of the uuid. |
 | [[id:92A4AB23-EC6B-4BD4-B617-B2E31F3D1E2C][Plot the size of every bundle, and of the datasets in it]] | BACKLOG | | | A pie of how the staged data divides between bundles on the coverage page, and, for the bundle a person selects, its total size and a bar chart of the datasets in it, measured the way housekeeping already measures a store. |
+| [[id:F57A5648-44A5-46E1-B509-D284F607E4F1][See the datasets a tenant holds]] | BACKLOG | | | The tenant's own view of the reference data it holds: which datasets wrote rows into it, how many, and when, on the coverage screen's own level structure. |
 
 * Decisions
 

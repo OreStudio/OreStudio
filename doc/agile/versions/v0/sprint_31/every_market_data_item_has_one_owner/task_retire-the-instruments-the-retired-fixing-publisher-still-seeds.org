@@ -8,7 +8,7 @@
 #+filetags: :every_market_data_item_has_one_owner:sprint_31:v0:
 #+owner: marco
 #+branch: feature/retire-the-instruments-the-retired-fixing-publisher-still-seeds
-#+pr: 5308
+#+pr: 5313
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
@@ -130,6 +130,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5313][#5313]] | [agile] Close the task on the retired publisher's instruments |
 | [[https://github.com/OreStudio/OreStudio/pull/5308][#5308]] | [marketdata] Retire the instruments the retired fixing publisher seeds |
 
 * Review

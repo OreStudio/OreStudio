@@ -40,9 +40,9 @@ first acceptance of [[id:110CE18D-C64C-4C40-8E8E-D0664176707C][Name the trades a
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:8C516DC6-F0BC-43F6-8DF4-4CE64DFCB9BF][Value only the trades the market can answer]] |
-| Now          | Implemented; the branch is checked and ready for review. |
+| Now          | Implemented, reviewed, and green on every check it classifies into. |
 | Waiting on   | Nothing.                               |
-| Next         | Review the branch, then raise its pull request. |
+| Next         | Raise the pull request when asked; run the click-through on a provisioned tenant. |
 | Last touched | 2026-11-29                               |
 
 * Acceptance

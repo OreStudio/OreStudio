@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :sign_a_person_up_and_in_through_an_external_identity_provider:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/serve-the-external-sign-in-and-carry-the-session
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,12 +26,12 @@ Serve the OpenID Connect authorization code flow in ores.http, so a browser that
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
-| Now          | Not yet started.                       |
+| Now          | The flow is served and proven live against a provider the fleet runs. The client secret now comes from the vault. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-25                               |
+| Next         | The gate, the suites and the PR, then the link and the registration. |
+| Last touched | 2026-11-29                               |
 
 * Acceptance
 
@@ -40,12 +40,6 @@ Serve the OpenID Connect authorization code flow in ores.http, so a browser that
 - The provider's keys are fetched once and cached, with a refresh when the provider rotates them, and the fetch has a time budget.
 - Each refusal has a distinct shape, and the screen shows which rule stopped it.
 - The route declares its catalogue place and permission as every other ores.http route does, and the gate passes.
-
-* Plan
-
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
 
 * Measurements
 
@@ -59,9 +53,94 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| The door read, live | ={"providers":[]}= for a tenant that enables none, =404 no_tenant= for an unknown address, and the registered provider's code and name after a row was added | =curl -H 'Host: acme_corporation' http://127.0.0.1:20401/api/auth/providers= | 903f4a68f2 |
+| The whole sign-in, live | door lists the provider; start answers 302 to it; the provider returns a code; the callback answers 302 to =/= with a session cookie; =GET /api/session= answers as =tenant_admin= once the party is chosen | =curl= against the fleet, with =build/scripts/test_oidc_provider.py= as the provider | 3f06823aa2 |
+| Suites carrying the protocol module | =ores.http.api.tests=, 5.83s, the four =oidc_*= suites included | =compass test run -- -R ores.http.api.tests= | 6ca5dbee61 |
+
+* Plan
+
+Four slices, each one verifiable on its own.
+
+1. *The protocol, with no fleet in the loop*: discovery, PKCE, state and nonce,
+   the provider's published keys, the token exchange and the ID token's
+   validation, all as pure functions in =ores.http.api/oidc=.
+2. *The door's read*: =iam.v1.ops.identity_providers_by_host= answered without a
+   session, and =GET /api/auth/providers= in the gateway.
+3. *The flow itself*: =GET /api/auth/{code}/start= and =.../callback=, which
+   hold the sign-in between the two requests, read the provider's discovery and
+   keys through =ores.http.client::beast_transport=, and hand the proven identity
+   to IAM, which answers a session exactly as a password sign-in does.
+4. *The secret, from the vault*: the provider row names a vault secret and the
+   gateway resolves it as the consumer its deployment registered, so no client
+   secret is read from an environment variable, a file or a table.
+
+Slices one to three were built on 2026-11-26 and proven live. Slice four
+replaces the environment variable those slices read, and closes the one place
+where the flow held a secret the deployment could not keep anywhere: the
+[[id:9D20C630-1504-4E5C-9110-C83D00DB03A1][vault]] this sprint built is that
+home, and the provider row now names a secret in it.
+
+** The two halves of one session
+
+The flow does not mint a session of its own. IAM's =iam.v1.ops.login= takes an
+account proven either way — a password, or a provider's issuer and subject that
+the gateway checked — and everything after the proof is one path: the pending
+and party checks, the session row, the claims, the token and the answer. The
+gateway then keeps the token and sets the cookie through the same record every
+password sign-in sets. A second door, not a second session.
 
 * Notes
+
+** What the environment taught
+
+The database was rebuilt for this work. The first two provisions stalled for
+twenty minutes with no error, because the running scheduler predated the
+publish-from-DQ route the rebuilt schema expects; a rebuild of the fleet and a
+fresh provision then completed every step. Captured at
+[[id:DCA92C9B-510F-445F-8151-0DC35EE3B76B][a tenant provision stalls for
+twenty minutes when the fleet is older than the schema]].
+
+** The secret travels in the form, not in a Basic header
+
+The decision states =client_secret_basic=, and the exchange sends the secret as
+the =client_secret= form field instead. The reason is the seam that carries it:
+=ores.http.client::transport= takes a URL, a content type and a body, and no
+headers, so a Basic pair has nowhere to go without widening an interface the
+market data adapter also uses. Both forms keep the secret out of the query string
+and out of a URL's log; the difference is which part of the request a proxy
+records.
+
+The deviation is recorded rather than silently kept: when the transport grows a
+header seam, the exchange presents Basic and this note goes.
+
+** The vault holds the client's secret
+
+The provider row's =client_secret_ref= is the name of a secret in the vault,
+such as =identity_providers/google=. The gateway is a vault consumer — registered
+as =http_gateway= and acting for =http_user@system.ores= — so it resolves that
+name at the token exchange through the same challenge and sealed delivery the
+market data adapter reads a publisher's key through. The vault answers only a
+secret owned by the account the gateway acts for, so naming another unit's
+secret buys nothing.
+
+What that costs, and what it buys:
+
+| Home | Cost | What it gives |
+|------+------+---------------|
+| An environment variable | one line, and every process inherits it | the secret is in the environment file, in every dump of it, and in any backup of the checkout |
+| An encrypted column in IAM | a key to keep, and a decrypt path | the value is out of the file; the key is the next problem |
+| A secret in the vault | one provisioning step and a consumer registration | the value is sealed under the vault's key, delivered sealed, and every use is recorded |
+
+The third is what the deployment does now, and the vault story's own registers
+already do the same for a publisher's key.
+
+** The arrival of a sign-in needs a store, not a cache
+
+The state, nonce and PKCE verifier live between two browser requests, so the
+gateway needs a short-lived store of pending sign-ins, keyed by state, with an
+expiry. It is not the session store: nothing has signed in yet, and a flow that
+fails leaves nothing behind but a row that expires.
+
 
 * Test Scenarios
 
@@ -87,3 +166,19 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The door is served. A browser asks which providers this address offers, is sent
+to one with a state, a nonce and a PKCE challenge, comes back, and the gateway
+exchanges the code, validates the ID token against the provider's published
+keys, and asks IAM for the session a password sign-in would open. The cookie it
+sets is the same cookie.
+
+Four rules are enforced where they are cheap: an unknown or replayed state is
+refused before the provider is asked anything, an unverified address is refused,
+an issuer or audience that is not the row's is refused, and a provider that
+issues public clients presents no secret while a confidential one presents the
+vault's.
+
+The client's secret comes from the vault. The provider names it, the gateway
+resolves it as the consumer its deployment registered, and nothing in the flow
+reads an environment variable for a value.

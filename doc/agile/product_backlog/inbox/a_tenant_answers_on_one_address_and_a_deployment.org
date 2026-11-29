@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: BA53759C-8426-4484-BE10-65781FF28945
+:END:
+#+title: A tenant answers on one address, and a deployment has severa…
+#+description: A tenant answers on one address, and a deployment has several. The door that signs a person in through a provider resolves the tenant from the address the browser used, and ores_iam_tenants_tbl.hostname holds a single value. So a tenant can be reached at orestudio.eu or at localhost, not both, and a deployment that also answers on www.orestudio.eu sends a third address that names no tenant. The same gap reaches sign-in by password: the principal is name@hostname, so the address a person signs in at decides which tenant their account is looked up in. Local testing against Google needs localhost while the deployment needs the public name, and today one of them must win. Addresses want to be their own rows, a tenant holding many, with the one it prefers for links and redirect addresses named beside them.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-11-26
+#+updated: 2026-11-26
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

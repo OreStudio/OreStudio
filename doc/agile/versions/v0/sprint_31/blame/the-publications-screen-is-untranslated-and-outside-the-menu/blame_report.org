@@ -18,7 +18,7 @@ environment named in =Environment= fills =* Response= and closes the page.
 
 | Field        | Value |
 |--------------+-------|
-| State        | STARTED |
+| State        | DONE |
 | Owner        | `solid_dirac` |
 | Found by     | `eager_maxwell` |
 | Commit       | the publication work of 28-29 November, PR #5282 and #5292 |
@@ -50,7 +50,24 @@ the table above and in the sections below.
 
 * Response
 
-In hand in `solid_dirac`, per the user, at the time this page was filed.
+Both halves are fixed on main.
+
+- The words: the publications block was written one level too deep in the three
+  catalogues, under the calibration screen's namespace, so the card asked for keys
+  that no language held. =#5292= moves the block under =marketdata= and the card's
+  two keys, =marketdata.publications.title= and =marketdata.publications.lead=,
+  are in en, fr and pt beside the =marketdata.published.*= pair.
+- The menu: =marketdata::publications:read= is now on the marketdata area's
+  permission list, in =#5295=, so the area and its cards ask for the same reads.
+  An area is offered for any of the reads it names, so the entry hides the screen
+  from nobody who already holds another of them.
+
+Verified here: the three shell cases that walk every screen pass, and
+=registry.menu.test.ts= agrees with the cards, in =compass check='s web step,
+which runs the whole =@ores/web= suite.
+
+*What is open.* Nothing: the screen draws its title and its line in every
+language and its card is inside Market data.
 
 * See also
 

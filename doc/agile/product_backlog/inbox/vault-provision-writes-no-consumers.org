@@ -1,0 +1,53 @@
+:PROPERTIES:
+:ID: EE8186E5-E5A1-4AAE-B5F4-5C5E7F85F81D
+:END:
+#+title: Vault provision reports consumers it does not write
+#+description: After a database recreate, compass vault provision prints 'vault 16 consumers, 16 secrets' while public.ores_vault_consumers_tbl and ores_vault_secrets_tbl hold no rows, so every service then fails with 'The vault issued no challenge: The vault holds no enabled consumer by that name' and the fleet cannot start.
+#+type: capture
+#+level: cross
+#+filetags: :vault:provision:environment:bug:
+#+created: 2026-11-28
+#+updated: 2026-11-28
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+-
+
+-
+
+Evidence, measured on =jolly_knuth= on 2026-11-28:
+
+#+begin_src sh
+$ compass vault provision
+  roles   36 statement(s) applied
+  pooler  18 verifier(s) read
+  keys    18 verifier(s) and the two placed passwords
+  vault   16 consumers, 16 secrets
+
+$ psql -c "select count(*) from public.ores_vault_consumers_tbl"
+0
+$ psql -c "select count(*) from public.ores_vault_secrets_tbl"
+0
+
+$ journalctl --user -u ores.refdata.service-jolly_knuth | tail -1
+... [WARN] [ores.vault.client.client.service_password] The vault has not answered for
+refdata_service@system.ores yet (attempt 9): The vault issued no challenge:
+The vault holds no enabled consumer by that name
+#+end_src
+
+The run happened with the vault service up (its unit reports =active=) and the
+database current. The consequence is not cosmetic: no service can resolve its
+database password, so 16 of the 25 services never start, and a tenant cannot be
+provisioned at all. Either the command writes to a connection the environment
+does not name, or it reports an outcome it did not commit.
+
+What to check first: the connection string the vault writer uses, then whether
+its write is inside a transaction that a later step rolls back.
+

@@ -53,6 +53,7 @@ A report values the trades whose market data the system can answer, and states p
 | [[id:110CE18D-C64C-4C40-8E8E-D0664176707C][Name the trades a book did not value]] | BACKLOG | | | A report states, for each of its books, the trades that were left out and the cause of each, and shows the run's errors by the phase that produced them. |
 | [[id:2AF1ED6D-FD86-48FF-B194-B00E108C08ED][Narrow the approval at the desk]] | DONE | 2026-11-25 | 2026-11-26 | The chain gains the business unit between the party and the book: a desk states a set equal to or narrower than its party's, a book narrows its desk's, and the triggers hold both links. |
 | [[id:6EF48536-68CE-43B7-B629-7EC4D679C602][Group the approval state of a party and a desk]] | DONE | 2026-11-28 | 2026-11-28 | The approval flag pushed four types past their recorded ceiling. Every codegen mechanism that brings them back costs more than the count, so the growth is allowed and the wide types are decided from data by a story of their own. |
+| [[id:29C687DC-5050-4C9E-9D16-36B755BAAC84][State each book's population in the setup report]] | DONE | 2026-11-28 | 2026-11-28 | The setup report shows only warnings and errors, so a step that ended clean states nothing about what it did. The generation step states, per book, the trades it booked and the reason each other product type was not booked. |
 
 * Decisions
 

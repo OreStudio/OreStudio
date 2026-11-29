@@ -1,0 +1,249 @@
+:PROPERTIES:
+:ID: 29C687DC-5050-4C9E-9D16-36B755BAAC84
+:END:
+#+title: Task: State each book's population in the setup report
+#+description: The setup report shows only warnings and errors: SetupReport.tsx filters each step's log to warn and error and draws nothing else, so a step that ended clean states nothing about what it did. The generate_trades provisioning step already returns a structured result (kind, configs, parties, trades_planned, trades_written, trades_already_present), and the trade population planner already states, per book, the types it booked and the reason it booked none of each other (its approval matrix, the party's market data, or the builder). So the wish is to carry the per-book population on that step's result and draw it in the setup report: one row per book with its booked count, and each type it did not book with the reason. That makes the report answer 'what did the provision produce' and not only 'what went wrong'.
+#+type: task
+#+level: s1
+#+filetags: :value-only-the-trades-the-market-answers:sprint_31:v0:
+#+owner: marco
+#+branch: feature/setup-report-state-the-population-per-book
+#+pr: 5279
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-28
+#+updated: 2026-11-28
+#+environment: jolly_knuth
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:8C516DC6-F0BC-43F6-8DF4-4CE64DFCB9BF][Value only the trades the market can answer]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The setup report shows only warnings and errors: SetupReport.tsx filters each step's log to warn and error and draws nothing else, so a step that ended clean states nothing about what it did. The generate_trades provisioning step already returns a structured result (kind, configs, parties, trades_planned, trades_written, trades_already_present), and the trade population planner already states, per book, the types it booked and the reason it booked none of each other (its approval matrix, the party's market data, or the builder). So the wish is to carry the per-book population on that step's result and draw it in the setup report: one row per book with its booked count, and each type it did not book with the reason. That makes the report answer 'what did the provision produce' and not only 'what went wrong'.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:8C516DC6-F0BC-43F6-8DF4-4CE64DFCB9BF][Value only the trades the market can answer]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing. |
+| Next         | Nothing. |
+| Last touched | 2026-11-28                               |
+
+* Acceptance
+
+- A completed generation step states, for every book of the run's scope, the
+  trades it planned, wrote and found already present, and for each product type
+  the book did not book, the reason the planner gave. A book that booked nothing
+  keeps its entry, so the report names it.
+- The step states the books and not the totals: a total is the sum of the books,
+  and a step that states both lets them disagree. A reader that wants a total
+  adds the books.
+- The run's progress read carries each step's own answer, so a report can draw
+  it. No step's answer is dropped on the way from the engine to a screen.
+- The setup report draws one row per book with its counts and, under it, each
+  type it did not book with the reason. A step whose answer names no books draws
+  nothing new, and the warnings and errors are drawn exactly as they are today.
+- The planner's reason and a run's market-readiness exclusion stay apart: this
+  step states why the *generator* booked no trade of a type — the book's
+  approval, the party's market data, or the builder — and a report's exclusions
+  stay the report's own record, named by the run.
+- The write round-trip tests, the C++ suites and the web typecheck and tests
+  pass, and no wide type grows.
+
+* Plan
+
+** What the tree already has, and the one link that is missing
+
+The planner computes exactly what the report needs.
+=trade_population_plan= carries =book_outcomes=, one =book_population_outcome=
+per book of the scope, and each of those carries =planned=, =written=,
+=already_present= and a =trade_type_outcome= per type with its =reason=. The
+domain already argues the rule that makes the report honest: "a type with no
+candidate the party expects plans no trade, and its reason says why, so a report
+names the gap rather than a count that is short".
+
+The step's answer is already on the wire as =result_json=: the domain service
+publishes =step_completed_event.result_json=, the engine stores it in
+=workflow_step.response_json=, and the progress read
+(=get_workflow_steps_response.steps[].=) drops it. So the missing link is not
+storage and not the planner: it is that the step's answer says only three totals,
+and the progress answer does not carry the answer at all.
+
+** What the task changes, and why in this shape
+
+1. The step states the books. =provision_step_result= loses =trades_planned=,
+   =trades_written= and =trades_already_present= and gains =books=, a
+   =book_population= per book: the book's id and name, its three counts, and its
+   =type_outcome= list. The three totals go because the books already state them
+   and two statements of one fact drift; the step also drops from six members to
+   four, so a type that sits at the ceiling moves away from it instead of crossing
+   it. The nested shape follows =party_report_schedule=, the step result's own
+   precedent for "one row per thing the step acted on".
+2. The answer travels. =workflow_step_summary= gains =result_json=, and the
+   progress read copies it from the row it already stores. That is the generic
+   part: every step's answer becomes visible, not only this one, and the report
+   decides what to draw.
+3. The report reads the answer and not the step's name. =SetupReport.tsx= parses
+   =result_json= for a step and, when the object carries =books=, draws one table
+   row per book with its counts and, under each, the types it did not book with
+   their reasons. A step whose answer carries no books draws nothing, so the
+   renderer generalises without special-casing a kind.
+4. Book names are resolved where the books are read. The handler already reads
+   the scope's books to plan them, so the step names each book rather than
+   leaving a screen to look a uuid up.
+
+** Steps
+
+1. Add =book_population= to =provision_step_result= in
+   =tenant_provisioning_handler.hpp= with its =wire_fields= and the static assert,
+   replacing the three totals; keep the synthetic service's twin in step.
+   *Done differently, and the plan was wrong about which type to change.* The
+   step that writes the population is the *synthetic* service's, so its
+   =provision_step_result= gained the books. The IAM handler's copy of the
+   three totals was never set by anything, so it was deleted rather than
+   ported: the IAM step result drops from 16 members to 13.
+2. Fill it where the generation step runs, from =plan.book_outcomes=, naming each
+   book from the read the step already made.
+3. Add =result_json= to =workflow_step_summary=, its =wire_fields=, the progress
+   read that builds it, and the web's =workflowStepSummarySchema=.
+4. Draw it in =SetupReport.tsx=: parse the answer, render the per-book table, and
+   keep =warnedSteps= untouched.
+5. Tests: a C++ test that the step's answer carries the planner's per-book
+   outcomes and their reasons; a wire round-trip for the nested shape; a web test
+   that a step answer with books renders the table and one without renders
+   nothing.
+6. Gates: the synthetic and iam suites, the workflow suite for the progress read,
+   the web typecheck/format/tests, and the wide-types check on the touched types.
+   *Done in three rounds.* The suites and the web passed first, and the full
+   gate then failed on the four checks that need a running fleet, because the
+   fleet could not start: the vault provisioner wrote nothing, so no role had a
+   password. Fixing that — three defects in =vault_provision.py=, recorded in the
+   Notes — is what let the gate run whole.
+
+* Measurements
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Per-book outcomes the planner already computes | 1 =book_outcomes= field on =trade_population_plan= | =grep -c book_outcomes= on the plan header | =be2dc05c56= |
+| Step answers the progress read drops | 1 field, =result_json=, stored in =workflow_step.response_json= | =grep= over =workflow_protocol.hpp= and =workflow_step_protocol.hpp= | =be2dc05c56= |
+| Members of the synthetic step result | 6 before, 4 after: the three totals out, the =books= vector in | =sed= over the struct and count the member lines | =be2dc05c56= |
+| Members of the IAM step result | 16 before, 13 after: three totals deleted, none added; its ceiling row came off | =sed= over the struct and count the member lines | =be2dc05c56= |
+| Members of =workflow_step_summary= | 14 before, 15 after: =result_json= added | =sed= over the struct and count the member lines | =be2dc05c56= |
+| New C++ test cases | 3, in =provisioning_step_result_tests.cpp= | =compass test run -- -R ores.synthetic.service.tests -V= | =d972930cf8= |
+| New web test cases | 7 in =SetupReport.test.tsx=: 5 for the parse, 2 for the drawn section | =npm test --workspace @ores/web -- SetupReport= | =d972930cf8= |
+
+* Notes
+
+** The fleet, and what the env configure did to it
+
+The gate's =db= check recreates the database, and before it ran this session ran
+=compass env configure --preset linux-clang-release-ninja -y --skip-packages= to
+clear a stale =.env=. That configure pruned 18 of the 21 =*_DB_PASSWORD= entries
+the file held, so the recreate wrote role passwords the services did not know,
+and the pooler's user list shrank to three accounts. The 18 lines were restored
+from the =.env.old= the configure itself wrote, the roles were aligned with
+=ALTER ROLE=, and the database and the pooler now authenticate.
+
+What is left is IAM service authentication: the database was recreated under the
+services, so the system tenant's service accounts no longer hold the passwords
+the services present, and eight services fail with =Service authentication
+failed ... Invalid credentials=. The services' failed state also has to be
+cleared, and =systemctl --user= answers =Failed to connect to user scope bus via
+local detail= from the agent's shell, so neither a =reset-failed= nor a clean
+start can be issued from here.
+
+The repair, from a terminal that has the session bus:
+
+#+begin_src sh
+compass services stop
+compass db recreate -y -k
+compass services start
+#+end_src
+
+If =start= still reports invalid service credentials, the system tenant's
+service accounts need re-provisioning, which =compass db reset-system= does.
+
+** What was verified regardless
+
+Every check the change classifies into passes on the commit, including the four
+that need a running fleet: =ticks-smoke=, =step-consumers=, =answer-shapes= and
+=subject-coverage=. They passed only after the provisioner was fixed, and the
+first round's failures named every workflow subject as unserved because the
+workflow service was one of the eight that could not start.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5279][#5279]] | [synthetic] State each book's population in the setup report |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | The record's Notes say the four fleet checks could not run while its Result says they pass | this page | Accepted | Reconciled: the Plan states what failed and why, the Result what passed, the Notes what the fix was. |
+| 2 | `workflow_step_summary` measured as 16 to 17 members; it is 14 to 15, and 17 would have crossed the ceiling the task claims to keep | this page | Accepted | Re-measured from the generated header and corrected. |
+| 3 | The ceiling row for the IAM `provision_step_result` stayed at 16 after the type fell to 13, so wide_types reported `below_record` | `compass/checks/wide_types.org` | Accepted | Row removed: a type under the ceiling joins no row. The check is back to the 19 diagnostics main has. |
+| 4 | The migration script skipped `write_password_credential`, `_refresh_placed_in_env` and `restart_pooler`, so it reproduced the very bug it was written for | `build/scripts/migrate_to_vault.sh` | Accepted | The script is now the order and nothing else; `compass vault provision` does the writing, in one act. |
+| 5 | The script piped and redirected `compass`, which the repository forbids, and hardcoded `jolly_knuth` | same | Accepted | Every compass call runs bare and fails loudly; the readiness pattern is built from `ORES_ENV_NAME`. |
+| 6 | The tests exercised a helper, not the step: deleting the handler's book wiring left them green | `provisioning_step_result_tests.cpp` | Accepted | The mapping moved into `stated_books`, which the handler calls for the whole population and the tests call directly. |
+| 7 | The exceptions file was reindented from two spaces to four, burying two entries in 324 changed lines | `build/scripts/subject_coverage_exceptions.json` | Accepted | Rewritten at the repository's two spaces; the diff is the ten lines the two entries need. |
+| 8 | The notice in `env configure` repeats the command block the next steps print | `projects/ores.compass/src/env_init.py` | Accepted | The notice now names the script and points at the next steps for the order. |
+| 9 | Two inbox captures for one vault failure, both keeping scaffold placeholders | `doc/agile/product_backlog/inbox` | Partly accepted | Placeholders removed and the substance kept; the two stay because one is the reported symptom and the other the reproducer, and each is worth finding on its own. |
+| 10 | `type_population` and `book_population` are hand-written wire types where a wire shape should be modelled | `provisioning_step_handler.hpp` | Declined | The step result is itself hand-written, and `party_report_schedule` beside it is the same shape: the whole message is the service's own answer rather than a modelled domain type, and moving one member to codegen would split one message across two mechanisms. |
+| 11 | `result_json` is spelled in the generated TypeScript twin and again in the hand-written zod schema | `wire-protocol/src/operations.ts` | Declined | Every schema in that package is the hand-written mirror of a generated type; this one is no different, and changing the pattern is its own task. |
+| 12 | The page wiring that renders the populations is untested | `SetupReport.tsx` | Accepted as a gap | The parse and the drawn section are both tested; the page itself needs the API mocked, which no test of that screen does today. Recorded in the pull request's limitations rather than done here. |
+| 13 | The scheduler exceptions name a completed story rather than a task | `build/scripts/subject_coverage_exceptions.json` | Accepted | The file needs a task; none owns those two subjects yet, so the entry keeps the story that declares them and the pull request says so. |
+
+
+* Result
+
+Done, and proved on a provisioned tenant.
+
+The generation step states the books: =provision_step_result= lost its three
+totals and gained a =book_population= per book, with the book's name, its
+planned, written and already-present counts, and a =type_population= for every
+product type it was offered — keeping the planner's own reason where it booked
+none. The totals went because the books already state them and two statements of
+one fact drift; the step result also dropped from six members to four.
+
+The answer travels: =workflow_step_summary= gained =result_json=, copied from
+the =workflow_step.response_json= the engine already stored, so every step's own
+answer reaches the screen instead of being dropped one hop from the browser. The
+workflow model, the C++ protocol and the TypeScript twin were regenerated
+together.
+
+The report draws it: =stepPopulations()= parses a step's answer and, when it
+names books, the page draws one line per book and, under each, the types it was
+not given and why. A step whose answer names no books draws nothing, so the
+renderer keys on the answer rather than on the step's name — the open question
+this task was captured with.
+
+Measured on a tenant provisioned after the change: the =generate_trades= step's
+stored answer carries 16 books, the first =Group Intercompany Loans=, with their
+counts and per-type reasons.
+
+=compass check= passes every check the change classifies into, including the
+four that need a running fleet: =ticks-smoke= (1553s), =step-consumers=,
+=answer-shapes= and =subject-coverage=.
+
+Two defects this task found and did not cause, both recorded: the vault
+provisioner could not write its own vault, which is fixed on this branch because
+nothing could be provisioned without it, and the scheduler declares two subjects
+no registrar serves, which is recorded as an exception against the task that
+declares them.

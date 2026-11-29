@@ -156,6 +156,28 @@ def build_document(services, keys_dir: Path, announce) -> tuple[dict, list[dict]
     return {"consumers": consumers, "secrets": secrets}, roles
 
 
+
+def _refresh_placed_in_env(env_file, keys_dir) -> None:
+    """Writes the two placed passwords into the environment file.
+
+    The units read them from there and from their credential files; the run has
+    just invented both, so a copy the file still carries is the previous one.
+    """
+    import re
+    if env_file is None or not env_file.is_file():
+        return
+    text = env_file.read_text(encoding="utf-8")
+    for key, name in (("ORES_IAM_SERVICE_DB_PASSWORD", "iam_service"),
+                      ("ORES_VAULT_SERVICE_DB_PASSWORD", "vault_service")):
+        placed = keys_dir / f"{name}.db-password"
+        if not placed.is_file():
+            continue
+        value = placed.read_text(encoding="utf-8").strip()
+        text = re.sub(rf"^{key}=.*$", f"{key}={value}", text, count=1, flags=re.M)
+    env_file.write_text(text, encoding="utf-8")
+    env_file.chmod(0o600)
+
+
 def apply_roles(env: dict, roles: list[dict]) -> None:
     """Puts one value into every place that checks it, for every role.
 
@@ -248,9 +270,22 @@ def _child_environment(env: dict, keys_dir: Path) -> dict:
     # file the deployment places, and the unit reads it as a credential. This
     # invocation is not the unit, so it is handed the same value the way the
     # option mapper reads it.
+    # The file, and not the environment file, because a run has just invented this
+    # value: a copy the environment file still carries is the password the role
+    # held before the run, and presenting it is a refused login.
     own = keys_dir / "vault_service.db-password"
-    if own.is_file() and not child.get("ORES_VAULT_SERVICE_DB_PASSWORD"):
+    if own.is_file():
         child["ORES_VAULT_SERVICE_DB_PASSWORD"] = own.read_text(encoding="utf-8").strip()
+
+    # The vault reads its own password as the credential the unit places under
+    # the name `db-password` (LoadCredential=db-password:<file>). This run is not
+    # the unit, so it places the same value under the same name; without it the
+    # verb exits non-zero having written nothing, and the roles it already
+    # rewrote are left holding a password the vault never received.
+    named = keys_dir / "db-password"
+    if own.is_file() and child.get("ORES_VAULT_SERVICE_DB_PASSWORD"):
+        named.write_text(child["ORES_VAULT_SERVICE_DB_PASSWORD"], encoding="utf-8")
+        named.chmod(0o600)
     return child
 
 
@@ -356,6 +391,12 @@ def run(argv, project_root: Path, env_file: Path | None = None) -> int:
             path = keys_dir / f"{role['psql_var']}.{VERIFIER_SUFFIX}"
             path.write_text(verifiers[user], encoding="utf-8")
             path.chmod(0o600)
+
+    # The two placed passwords have just been rewritten, and the units for iam
+    # and the vault read them from the environment file as well as from their
+    # credential files. Leaving the file behind is a fleet that presents the
+    # password the roles held before this run.
+    _refresh_placed_in_env(env_file or (project_root / ".env"), keys_dir)
 
     print(f"  keys    {len(verifiers)} verifier(s) and the two placed passwords")
     print(f"  vault   {len(document['consumers'])} consumers, "

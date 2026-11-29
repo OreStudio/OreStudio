@@ -382,6 +382,15 @@ struct workflow_step_summary {
     std::optional<std::string> started_at;
     std::optional<std::string> completed_at;
     std::string error;
+    /**
+     * @brief The answer the step's own service gave, as the engine stored it.
+     *
+     * What a domain service wrote into step_completed_event.result_json, held as
+     * that service serialised it. The summary carries it and does not read it: the
+     * answer's shape belongs to the step's kind, and a reader that understands a
+     * kind draws it. Empty when the step stated no answer.
+     */
+    std::string result_json;
     std::vector<step_log_entry> log;
     /**
      * @brief The progress a running step last reported: what it is doing, and how
@@ -749,6 +758,7 @@ wire_fields(std::type_identity<list_workflow_instance_summaries_response>) {
         ::ores::utility::codec::field{"started_at", &workflow_step_summary::started_at},
         ::ores::utility::codec::field{"completed_at", &workflow_step_summary::completed_at},
         ::ores::utility::codec::field{"error", &workflow_step_summary::error},
+        ::ores::utility::codec::field{"result_json", &workflow_step_summary::result_json},
         ::ores::utility::codec::field{"log", &workflow_step_summary::log},
         ::ores::utility::codec::field{"progress", &workflow_step_summary::progress},
         ::ores::utility::codec::field{"progress_done", &workflow_step_summary::progress_done},

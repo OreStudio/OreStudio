@@ -3552,6 +3552,12 @@ const fr: SourceCatalogue = {
                 run: "L'exécution complète",
                 rerun: 'Relancer',
                 rerunning: "{step} est relancée. L'exécution ci-dessous montre sa progression.",
+                populationTitle: 'Ce que le provisionnement a produit',
+                populationLead:
+                    "Chaque livre que l'exécution a écrit, avec les opérations planifiées, écrites et déjà présentes, et les types de produit non inscrits, avec leur raison.",
+                populationBook:
+                    '{book} : {written} écrites, {present} déjà présentes, sur {planned} planifiées.',
+                populationLeftOut: '{type} : {reason}',
             },
         },
 

@@ -1,0 +1,155 @@
+:PROPERTIES:
+:ID: 06E60606-9A5C-40A7-8956-309A513B15AB
+:END:
+#+title: Task: Green the two defects the CDash run shows
+#+description: Task for: Keep main green
+#+type: task
+#+level: s1
+#+filetags: :keep_main_green:sprint_30:v0:
+#+owner: marco
+#+branch: feature/green-the-two-defects-the-cdash-run-shows
+#+pr: 5328
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+environment: eager_maxwell
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:4FCC628C-551E-4F7C-B1D7-69546174A9CD][Keep main green]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Return main to green after the interest rate surface work left two defects: a
+slice of the vol surface grid reads past its own axes, and one published-curve
+test publishes a set it never reads.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:4FCC628C-551E-4F7C-B1D7-69546174A9CD][Keep main green]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-11-29                               |
+
+* Acceptance
+
+- A slice of a vol surface reports the axis value at each of its points, and the slice test passes in a build with the standard library assertions on.
+- The marketdata service tests compile with no warning under clang.
+
+* Plan
+
+Fix each defect where it is, and make the tests state the property that was
+missing rather than only the count of points it produced.
+
+The grid narrowed its expiry and term axes to the slice asked for, then used
+the position of a point on the blueprint's grid to index those narrowed axes.
+The points are now named from the whole axes, and the axes are narrowed after.
+
+The published-curve test called the publisher and threw the result away. The
+call states the act; it no longer binds a name nothing reads.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Slice cases that pass, and the assertions they make | 3 cases, 58 assertions | =ores.marketdata.service.tests "[ir_vol_grid]"= | the fix commit |
+| Warning rebuilt from the file that raised it | 0 | =compass build ores.marketdata.service.tests= | the fix commit |
+| Cases in the marketdata service suite, and how many fail | 380, 53 | the suite binary, run with the CTest environment | the fix commit |
+
+The 53 failures are the local environment, not this tree: every one reports
+=column "publication_id" does not exist= against the database this worktree
+holds, which bearings reports as out of sync with the checkout. The case that
+was red on CI, =a_slice_keeps_one_expiry_or_one_term_across_the_rest=, is not
+among them.
+
+* Notes
+
+The two defects come from one run: CDash build 4657891, =linux-clang-debug-ninja=,
+Continuous, 2026-11-29 19:47 GMT, the run of =7d9aa595d3b7=. Its children state
+where each sits.
+
+=ores.marketdata.service=, one test failed:
+
+#+begin_example
+ores.marketdata.service.tests.a_slice_keeps_one_expiry_or_one_term_across_the_rest
+/__w/OreStudio/OreStudio/projects/ores.marketdata/service/tests/app_ir_vol_surface_grid_tests.cpp:72:
+FatalErrorCondition: SIGABRT - Abort (abnormal termination) signal
+#+end_example
+
+The abort is the hardening of =std::vector::operator[]= in the debug build, and
+the out-of-range read is in =ir_vol_surface_grid_of=: the expiry axis is narrowed
+to the one expiry the slice keeps, and the loop after it indexes that axis with
+the point's position on the blueprint's grid.
+
+=ores.workflow.service=, one warning:
+
+#+begin_example
+projects/ores.marketdata/service/tests/app_published_curves_tests.cpp:330:16:
+warning: unused variable 'published' [-Wunused-variable]
+#+end_example
+
+That child is labelled with another component while carrying a marketdata
+compile log, so the label says nothing about where the warning sits: the file
+path in the text does.
+
+Neither defect is in the workflow change merged the same hour. The grid and its
+test come from the interest rate surface commits of 2026-11-29 04:08 and 04:29;
+the unused binding comes from =3f3ccf536e= of 2026-11-28 21:00, which added the
+publish window and left one test publishing a set it does not read.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5328][#5328]] | [marketdata] Green the two defects the CDash run shows |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+The slice of a vol surface no longer reads past its axes. The function narrowed
+the expiry and term axes to the values a slice keeps and then indexed them with
+each point's position on the blueprint's grid, so a slice of the second expiry
+of two asked a one-entry vector for its second entry. The debug build aborted on
+the hardened =operator[]=; the release build read whatever the vector's storage
+held. The points are now named from the whole axes, and the axes are narrowed
+after them.
+
+The slice tests state the coordinate of every point, not the size of the vector
+alone: the property a slice promises is where its points stand. Three cases and
+58 assertions pass, and the case that was red on CI is one of them.
+
+The one warning the marketdata service tests compiled came from a test that
+published a set and read the list instead of the set. The call stays and no
+longer binds a name nothing reads; the target now builds with no warning.
+
+What this does not prove: the suite on this worktree is 53 cases red for a
+database that predates the checkout, so the green statement about the other 327
+cases is CI's to make, not this environment's.

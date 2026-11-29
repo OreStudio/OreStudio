@@ -93,17 +93,20 @@ ir_vol_surface_grid_of(std::vector<ir_vol_grid_point> points,
         return a.level < b.level;
     });
 
-    // The axes are the blueprint's, and a slice names the values it holds: an
-    // expiry slice holds every term, and every strike level of each.
-    if (!expiry.empty())
-        out.expiries = {expiry};
-    if (!term.empty())
-        out.terms = {term};
     for (const auto& point : kept)
         out.points.push_back({.expiry = out.expiries[point.expiry],
                               .term = out.terms[point.term],
                               .level = out.levels[point.level],
                               .volatility = point.volatility});
+
+    // The axes are the blueprint's, and a slice names the values it holds: an
+    // expiry slice holds every term, and every strike level of each. The
+    // points are named from the whole axes first, because an index in a point
+    // is a position on the blueprint's grid, not on the narrowed one.
+    if (!expiry.empty())
+        out.expiries = {expiry};
+    if (!term.empty())
+        out.terms = {term};
     return out;
 }
 

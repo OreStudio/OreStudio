@@ -3534,6 +3534,10 @@ export const en: SourceCatalogue = {
                 run: 'The whole run',
                 rerun: 'Run again',
                 rerunning: 'Running {step} again. The run below shows its progress.',
+                tally: '{steps} steps: {done} done, {warned} with warnings, {failed} failed.',
+                started: 'Started',
+                finished: 'Finished',
+                took: 'Took',
                 populationTitle: 'What the provision produced',
                 noSteps: 'This run took no step.',
                 producedNone:

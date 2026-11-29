@@ -21,14 +21,18 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
-import type { WorkflowProgress } from '@ores/wire-protocol/browser';
+import {
+    fromWireTimestamp,
+    type WireTimestamp,
+    type WorkflowProgress,
+} from '@ores/wire-protocol/browser';
 import { z } from 'zod';
 import { api } from '../api/client.js';
 import { useTranslation } from '../i18n/Provider.js';
 import { useTabs } from '../ui/Tabs.js';
-import { RunProgress } from '../journeys/parts.js';
-import { useJourneyServer } from '../journeys/server.js';
-import { Button, LinkButton, Notice, PageHeader, Tag } from '../ui/Primitives.js';
+import { formatDateTime } from '../ui/Time.js';
+import { spanBetween } from '../journeys/parts.js';
+import { Button, Detail, LinkButton, Notice, PageHeader, Tag } from '../ui/Primitives.js';
 
 /** One step of the setup that ended with warnings, and what it warned of. */
 export interface WarnedStep {
@@ -63,17 +67,50 @@ export function warnedSteps(progress: WorkflowProgress): WarnedStep[] {
         }));
 }
 
+/**
+ * One instant the wire states, or nothing when it states none this build can read.
+ *
+ * A step that states no start is a step with no duration, not a fault of the
+ * report: the read is a boundary, so a value the reader cannot take is spent
+ * here rather than thrown at a page.
+ */
+function instantOf(at: string | null): number | null {
+    if (at === null || at === '') {
+        return null;
+    }
+    try {
+        return fromWireTimestamp(at as WireTimestamp).getTime();
+    } catch {
+        return null;
+    }
+}
+
+/** The moment of an instant, or nothing. */
+function dateOf(at: number | null): Date | null {
+    return at === null ? null : new Date(at);
+}
+
 /** One step of a run, as the whole-run tab draws it. */
 export interface RunStep {
     readonly id: string;
     /** The name the engine knows the step by, which a re-run names. */
     readonly name: string;
+    /** Where the step sits in the run, counting from one, as a report numbers it. */
+    readonly index: number;
     readonly label: string;
     readonly description: string;
     readonly status: string;
     readonly error: string;
+    /** How long the step took, empty until it has started and finished. */
+    readonly took: string;
     readonly warnings: readonly string[];
-    /** Whether the page may run this step again, which only a warned step may. */
+    /**
+     * Whether the page may run this step again.
+     *
+     * A step that ended with warnings is re-run to finish the work it skipped. A
+     * step that failed is re-run to resume the run, which is what the engine
+     * stops on.
+     */
     readonly rerunnable: boolean;
 }
 
@@ -87,13 +124,18 @@ export interface RunStep {
 export function allSteps(progress: WorkflowProgress): RunStep[] {
     return [...progress.steps]
         .sort((a, b) => a.step_index - b.step_index)
-        .map((step) => ({
+        .map((step, index) => ({
             id: step.id,
             name: step.name,
+            index: index + 1,
             label: step.label !== '' ? step.label : step.name,
             description: step.description,
             status: step.status,
             error: step.error,
+            took: spanBetween(
+                dateOf(instantOf(step.started_at ?? step.created_at)),
+                dateOf(instantOf(step.completed_at)),
+            ),
             warnings: [
                 ...new Set(
                     step.log
@@ -101,8 +143,77 @@ export function allSteps(progress: WorkflowProgress): RunStep[] {
                         .map((entry) => entry.message),
                 ),
             ],
-            rerunnable: step.status === 'completed_with_warnings',
+            rerunnable: step.status === 'completed_with_warnings' || step.status === 'failed',
         }));
+}
+
+/** What a run states about itself, above the steps it took. */
+export interface RunOutcome {
+    /** The state the run reached, in the engine's own words. */
+    readonly status: string;
+    readonly error: string;
+    /** When the run's first step started, empty when no step started. */
+    readonly startedAt: string;
+    /** When the run's last step finished, empty while any step is unfinished. */
+    readonly finishedAt: string;
+    /** How long the run took, empty until it has started and every step is finished. */
+    readonly took: string;
+    readonly done: number;
+    readonly warned: number;
+    readonly failed: number;
+    readonly steps: number;
+}
+
+/** The states a run is still working through, which a page polls while it sees one. */
+const OPEN_RUN = new Set(['', 'pending', 'in_progress', 'compensating']);
+
+/**
+ * The run's own account of itself, read from the steps it took.
+ *
+ * The times are the steps' own: a run starts when its first step does and ends
+ * when its last one does, so a finished run states the time it took rather than
+ * the time since it started.
+ */
+export function outcomeOf(progress: WorkflowProgress): RunOutcome {
+    const instants = (
+        pick: (step: WorkflowProgress['steps'][number]) => string | null,
+    ): { at: number; wire: string }[] =>
+        progress.steps.flatMap((step) => {
+            const wire = pick(step);
+            const at = instantOf(wire);
+            return at === null ? [] : [{ at, wire: wire ?? '' }];
+        });
+    const earliest = (
+        found: { at: number; wire: string }[],
+    ): { at: number; wire: string } | null =>
+        found.length === 0
+            ? null
+            : found.reduce((left, right) => (right.at < left.at ? right : left));
+    const latest = (found: { at: number; wire: string }[]): { at: number; wire: string } | null =>
+        found.length === 0
+            ? null
+            : found.reduce((left, right) => (right.at > left.at ? right : left));
+
+    const first = earliest(instants((step) => step.started_at ?? step.created_at));
+    // A run states its finish only once it has settled: a run still working
+    // through its steps has an end to come, and the last step's end would read
+    // as a run that finished early.
+    const settled = !OPEN_RUN.has(progress.status);
+    const last = settled ? latest(instants((step) => step.completed_at)) : null;
+    return {
+        status: progress.status,
+        error: progress.error,
+        startedAt: first?.wire ?? '',
+        finishedAt: last?.wire ?? '',
+        took: spanBetween(
+            first === null ? null : new Date(first.at),
+            last === null ? null : new Date(last.at),
+        ),
+        done: progress.steps.filter((step) => step.status === 'completed').length,
+        warned: progress.steps.filter((step) => step.status === 'completed_with_warnings').length,
+        failed: progress.steps.filter((step) => step.status === 'failed').length,
+        steps: progress.steps.length,
+    };
 }
 
 /** One product type a step's book was offered and did not book, and why. */
@@ -232,6 +343,9 @@ function useSetupReport() {
         enabled: instanceId !== '',
         retry: false,
         staleTime: 5 * 60_000,
+        // A run a person is watching is asked about again until it settles, which
+        // is what the report's own steps and times are read from.
+        refetchInterval: (query) => (OPEN_RUN.has(query.state.data?.status ?? '') ? 3_000 : false),
     });
     return {
         instanceId,
@@ -240,6 +354,7 @@ function useSetupReport() {
         steps: progress.data === undefined ? [] : warnedSteps(progress.data),
         all: progress.data === undefined ? [] : allSteps(progress.data),
         populations: progress.data === undefined ? [] : stepPopulations(progress.data),
+        outcome: progress.data === undefined ? undefined : outcomeOf(progress.data),
     };
 }
 
@@ -416,6 +531,64 @@ const STEP_WORD: Record<string, string> = {
 };
 
 /**
+ * What the run states about itself, above the steps: the state it reached, when
+ * it started and finished, how long it took, and how many steps ended each way.
+ *
+ * This is the run's own account and not a second list of its steps: the numbers
+ * are read from those steps, so the two cannot disagree.
+ */
+export function RunMasthead({ outcome }: { readonly outcome: RunOutcome }): ReactNode {
+    const { t, language, text } = useTranslation();
+    const absent = '—';
+    return (
+        <div className="card p-6">
+            <div className="mb-4 flex flex-wrap items-center gap-3">
+                <Tag tone={STEP_TONE[outcome.status] ?? 'neutral'}>
+                    {t(
+                        `journey.tenantSetup.report.stepState.${
+                            STEP_WORD[outcome.status] ?? 'unknown'
+                        }`,
+                    )}
+                </Tag>
+                <span className="text-sm text-ink-muted">
+                    {t('journey.tenantSetup.report.tally', {
+                        steps: outcome.steps,
+                        done: outcome.done,
+                        warned: outcome.warned,
+                        failed: outcome.failed,
+                    })}
+                </span>
+            </div>
+            <dl className="grid gap-4 sm:grid-cols-3">
+                <Detail
+                    label={t('journey.tenantSetup.report.started')}
+                    value={
+                        outcome.startedAt === ''
+                            ? absent
+                            : formatDateTime(outcome.startedAt, language)
+                    }
+                />
+                <Detail
+                    label={t('journey.tenantSetup.report.finished')}
+                    value={
+                        outcome.finishedAt === ''
+                            ? absent
+                            : formatDateTime(outcome.finishedAt, language)
+                    }
+                />
+                <Detail
+                    label={t('journey.tenantSetup.report.took')}
+                    value={outcome.took === '' ? absent : outcome.took}
+                />
+            </dl>
+            {outcome.error !== '' && (
+                <p className="mt-3 break-words text-sm text-down">{text(outcome.error)}</p>
+            )}
+        </div>
+    );
+}
+
+/**
  * Every step the run took, in order, with the state each reached.
  *
  * A step that ended clean is stated as plainly as one that warned: the tab says
@@ -437,7 +610,17 @@ export function RunSteps({
                 <li key={step.id} className="p-4">
                     <div className="flex items-start justify-between gap-4">
                         <div className="min-w-0">
-                            <h2 className="text-sm font-semibold">{text(step.label)}</h2>
+                            <h2 className="text-sm font-semibold">
+                                <span className="mr-2 tabular-nums text-ink-faint">
+                                    {step.index}.
+                                </span>
+                                {text(step.label)}
+                                {step.took !== '' && (
+                                    <span className="ml-2 text-xs tabular-nums text-ink-faint">
+                                        {step.took}
+                                    </span>
+                                )}
+                            </h2>
                             {step.description !== '' && (
                                 <p className="mt-0.5 text-xs text-ink-faint">
                                     {text(step.description)}
@@ -493,9 +676,7 @@ export function RunSteps({
 export function SetupReportPage(): ReactNode {
     const { t, text } = useTranslation();
     const report = useSetupReport();
-    const server = useJourneyServer();
     const queryClient = useQueryClient();
-    const [round, setRound] = useState(0);
     const [note, setNote] = useState<string>();
     const { tab, bar } = useTabs({
         label: t('journey.tenantSetup.report.title'),
@@ -516,9 +697,8 @@ export function SetupReportPage(): ReactNode {
                     : answer.message,
             );
             if (answer.success) {
-                setRound((value) => value + 1);
-                // A refresh that fails is not a re-run that failed, so it is
-                // left to the run below rather than to this note.
+                // A refresh that fails is not a re-run that failed, so it is left
+                // to the report rather than to this note.
                 void queryClient.invalidateQueries({ queryKey: ['setup-report'] });
             }
         } catch (error) {
@@ -544,6 +724,7 @@ export function SetupReportPage(): ReactNode {
                 <p className="text-sm text-ink-muted">{t('common.loading')}</p>
             ) : tab === 'run' ? (
                 <div className="space-y-6">
+                    {report.outcome !== undefined && <RunMasthead outcome={report.outcome} />}
                     {report.steps.length === 0 && (
                         <Notice tone="success">{t('journey.tenantSetup.report.none')}</Notice>
                     )}
@@ -551,20 +732,6 @@ export function SetupReportPage(): ReactNode {
                         <Notice tone="info">{t('journey.tenantSetup.report.noSteps')}</Notice>
                     ) : (
                         <RunSteps steps={report.all} onRerun={(step) => void rerun(step)} />
-                    )}
-                    {report.instanceId !== '' && (
-                        <div className="card p-6">
-                            <RunProgress
-                                key={round}
-                                server={server}
-                                instanceId={report.instanceId}
-                                onCompleted={() =>
-                                    void queryClient.invalidateQueries({
-                                        queryKey: ['setup-report'],
-                                    })
-                                }
-                            />
-                        </div>
                     )}
                 </div>
             ) : report.populations.length === 0 ? (

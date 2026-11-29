@@ -3567,6 +3567,10 @@ const fr: SourceCatalogue = {
                 run: "L'exécution complète",
                 rerun: 'Relancer',
                 rerunning: "{step} est relancée. L'exécution ci-dessous montre sa progression.",
+                tally: '{steps} étapes : {done} terminées, {warned} avec des avertissements, {failed} échouées.',
+                started: 'Commencée',
+                finished: 'Terminée',
+                took: 'Durée',
                 populationTitle: 'Ce que le provisionnement a produit',
                 noSteps: "Cette exécution n'a pris aucune étape.",
                 producedNone:

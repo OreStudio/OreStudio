@@ -635,7 +635,13 @@ const FINISHED_STEP = new Set(['completed', 'completed_with_warnings']);
  * no clock it has no end to measure to. Either way the answer is nothing rather
  * than a zero.
  */
-function spanBetween(start: Date | null, end: Date | null): string {
+/**
+ * How long a span took, formatted for a person to read.
+ *
+ * Exported because a report states the same spans the rail does, and a second
+ * copy of the formatting is how the two drift.
+ */
+export function spanBetween(start: Date | null, end: Date | null): string {
     if (start === null || end === null) {
         return '';
     }

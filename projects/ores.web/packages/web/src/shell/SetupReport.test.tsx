@@ -23,7 +23,15 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { WorkflowProgress } from '@ores/wire-protocol/browser';
 import { TranslationProvider } from '../i18n/Provider.js';
-import { allSteps, Populations, RunSteps, stepPopulations, warnedSteps } from './SetupReport.js';
+import {
+    allSteps,
+    outcomeOf,
+    Populations,
+    RunMasthead,
+    RunSteps,
+    stepPopulations,
+    warnedSteps,
+} from './SetupReport.js';
 
 type Step = WorkflowProgress['steps'][number];
 
@@ -408,7 +416,15 @@ describe('the whole run states every step, not only the ones that warned', () =>
         expect(html.match(/Run again/g)?.length).toBe(1);
     });
 
-    it('states why a step failed, and offers no re-run for it', () => {
+    it('states no duration for a step that states no start, rather than breaking the report', () => {
+        const steps = allSteps(run([step(0, 'pending', [], 'Hand the tenant over')]));
+
+        expect(steps[0]?.took).toBe('');
+        const html = renderSteps(steps);
+        expect(html).toContain('Hand the tenant over');
+    });
+
+    it('states why a step failed, and offers to resume it, because that is where the run stopped', () => {
         const steps = allSteps(
             run([
                 {
@@ -421,6 +437,70 @@ describe('the whole run states every step, not only the ones that warned', () =>
         const html = renderSteps(steps);
         expect(html).toContain('Failed');
         expect(html).toContain('the storage refused the write');
-        expect(html).not.toContain('Run again');
+        expect(html).toContain('Run again');
+    });
+});
+
+describe('the report states the run above the steps it took', () => {
+    it('states the state, the tallies and the time the run took', () => {
+        const outcome = outcomeOf(
+            run([
+                {
+                    ...step(0, 'completed', [], 'Publish the reference data'),
+                    created_at: '2026-11-29 12:40:00.000000Z',
+                    started_at: '2026-11-29 12:40:00.000000Z',
+                    completed_at: '2026-11-29 12:40:30.000000Z',
+                },
+                {
+                    ...step(1, 'completed_with_warnings', [], 'Attach the photographs'),
+                    created_at: '2026-11-29 12:40:30.000000Z',
+                    started_at: '2026-11-29 12:40:30.000000Z',
+                    completed_at: '2026-11-29 12:41:30.000000Z',
+                },
+                {
+                    ...step(2, 'failed', [], 'Write the trades'),
+                    created_at: '2026-11-29 12:41:30.000000Z',
+                    started_at: '2026-11-29 12:41:30.000000Z',
+                },
+            ]),
+        );
+
+        expect(outcome.took).toBe('1m 30s');
+        expect([outcome.done, outcome.warned, outcome.failed]).toEqual([1, 1, 1]);
+        // The wire's own timestamp, so the masthead formats it as every screen does.
+        expect(outcome.finishedAt).toBe('2026-11-29 12:41:30.000000Z');
+
+        const html = renderToStaticMarkup(
+            <TranslationProvider>
+                <RunMasthead outcome={outcome} />
+            </TranslationProvider>,
+        );
+        expect(html).toContain('3 steps: 1 done, 1 with warnings, 1 failed.');
+        expect(html).toContain('Started');
+        expect(html).toContain('Finished');
+        expect(html).toContain('Took');
+        expect(html).toContain('1m 30s');
+    });
+
+    it('states no finish for a run still working through its steps', () => {
+        const outcome = outcomeOf({
+            ...run([
+                {
+                    ...step(0, 'completed', [], 'Publish the reference data'),
+                    created_at: '2026-11-29 12:40:00.000000Z',
+                    started_at: '2026-11-29 12:40:00.000000Z',
+                    completed_at: '2026-11-29 12:40:30.000000Z',
+                },
+                {
+                    ...step(1, 'in_progress', [], 'Import the legal entities'),
+                    created_at: '2026-11-29 12:40:30.000000Z',
+                    started_at: '2026-11-29 12:40:30.000000Z',
+                },
+            ]),
+            status: 'in_progress',
+        });
+
+        expect(outcome.finishedAt).toBe('');
+        expect(outcome.took).toBe('');
     });
 });

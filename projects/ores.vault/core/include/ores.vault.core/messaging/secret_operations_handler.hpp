@@ -57,7 +57,7 @@ using ores::service::messaging::reply;
 using namespace ores::logging;
 
 /**
- * @brief Answers the six custody operations and the public key a caller seals
+ * @brief Answers the seven custody operations and the public key a caller seals
  * to.
  *
  * Every one of them reads the caller's verified context first: the tenant comes

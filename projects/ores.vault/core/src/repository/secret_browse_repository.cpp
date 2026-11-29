@@ -70,8 +70,14 @@ std::vector<folder_summary> secret_browse_repository::read_child_folders(const c
     std::vector<folder_summary> folders;
     folders.reserve(rows.size());
     for (const auto& row : rows) {
-        if (row.size() < 2 || !row[0] || !row[1])
+        // A folder whose path or count the statement could not answer is one the
+        // screen cannot walk into, and a listing that hides it silently is worse
+        // than one that says so.
+        if (row.size() < 2 || !row[0] || !row[1]) {
+            ORES_LOG_SEV(lg(), error) << "Leaving out a folder below " << path
+                                      << ": its path or count came back empty";
             continue;
+        }
         folders.push_back(folder_summary{.path = *row[0], .secrets = std::stoi(*row[1])});
     }
     return folders;
@@ -117,8 +123,11 @@ std::vector<browsed_secret> secret_browse_repository::read_secrets_at(const cont
     secrets.reserve(rows.size());
     for (const auto& row : rows) {
         if (row.size() < 8 || !row[0] || !row[1] || !row[2] || !row[4] || !row[5] || !row[6] ||
-            !row[7])
+            !row[7]) {
+            ORES_LOG_SEV(lg(), error) << "Leaving a secret out of the listing of " << path
+                                      << ": a column it answers with came back empty";
             continue;
+        }
         secrets.push_back(browsed_secret{.id = *row[0],
                                          .name = *row[1],
                                          .owner = *row[2],

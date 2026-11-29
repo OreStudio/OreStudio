@@ -34,7 +34,7 @@ namespace ores::vault::service {
 /**
  * @brief One folder of the namespace, as a browse answers it.
  */
-struct browsed_folder {
+struct browsed_folder final {
     /// The folder's path from the root, ending in a slash.
     std::string path;
 
@@ -45,7 +45,7 @@ struct browsed_folder {
 /**
  * @brief One secret at a level, as a browse answers it: metadata and no value.
  */
-struct browsed_secret {
+struct browsed_secret final {
     std::string id;
     std::string name;
     std::string owner;

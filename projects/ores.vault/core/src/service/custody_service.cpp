@@ -160,6 +160,10 @@ std::map<std::string, std::string> labels_from_json(std::string_view text) {
         throw std::runtime_error("A secret's stored labels are not an object");
     }
     for (const auto& [key, value] : parsed.as_object()) {
+        if (!value.is_string()) {
+            throw std::runtime_error("A secret's stored label '" + std::string(key) +
+                                     "' is not text");
+        }
         labels.emplace(std::string(key), std::string(value.as_string()));
     }
     return labels;
@@ -354,14 +358,24 @@ custody_service::browse(const std::string& path, std::int32_t offset, std::int32
         }
 
         for (const auto& row : repo.read_secrets_at(ctx_, path, offset, limit)) {
-            answer.secrets.push_back(browsed_secret{.id = row.id,
-                                                    .name = row.name,
-                                                    .owner = row.owner,
-                                                    .description = row.description,
-                                                    .key_version = row.key_version,
-                                                    .modified_by = row.modified_by,
-                                                    .written_at = row.written_at,
-                                                    .labels = labels_from_json(row.labels)});
+            browsed_secret secret{.id = row.id,
+                                  .name = row.name,
+                                  .owner = row.owner,
+                                  .description = row.description,
+                                  .key_version = row.key_version,
+                                  .modified_by = row.modified_by,
+                                  .written_at = row.written_at};
+            // A level answers the rows it can read: one row whose stored labels
+            // are not text is reported and left out, because a level nobody can
+            // list hides the secrets beside it too.
+            try {
+                secret.labels = labels_from_json(row.labels);
+            } catch (const std::exception& e) {
+                ORES_LOG_SEV(lg(), error) << "Leaving " << row.name << " out of the listing of "
+                                          << path << ": " << e.what();
+                continue;
+            }
+            answer.secrets.push_back(std::move(secret));
         }
         answer.total = repo.count_secrets_at(ctx_, path);
         answer.success = true;

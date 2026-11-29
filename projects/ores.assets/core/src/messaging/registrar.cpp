@@ -67,6 +67,10 @@ registrar::register_handlers(ores::nats::service::client& nats,
             ensure_image_request::nats_subject,
             "ores.assets.service",
             [ioh](ores::nats::message msg) { ioh->ensure_image(std::move(msg)); }));
+        subs.push_back(nats.queue_subscribe(
+            get_image_by_code_request::nats_subject,
+            "ores.assets.service",
+            [ioh](ores::nats::message msg) { ioh->get_image_by_code(std::move(msg)); }));
     }
 
     // ----------------------------------------------------------------

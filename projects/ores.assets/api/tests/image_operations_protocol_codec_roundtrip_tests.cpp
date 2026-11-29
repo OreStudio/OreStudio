@@ -53,3 +53,11 @@ TEST_CASE("ores::assets::messaging::ensure_image_request", "[codec][roundtrip][p
 TEST_CASE("ores::assets::messaging::ensure_image_response", "[codec][roundtrip][protocol]") {
     ores::testing::check_wire_roundtrip<ores::assets::messaging::ensure_image_response>();
 }
+
+TEST_CASE("ores::assets::messaging::get_image_by_code_request", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::assets::messaging::get_image_by_code_request>();
+}
+
+TEST_CASE("ores::assets::messaging::get_image_by_code_response", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::assets::messaging::get_image_by_code_response>();
+}

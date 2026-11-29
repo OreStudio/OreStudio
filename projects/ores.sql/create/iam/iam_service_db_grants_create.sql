@@ -214,6 +214,7 @@ select _ores_grant_execute_fn('ores_assets_get_template_image_', :'refdata_servi
 -- dq_service: Data Quality domain service
 -- ---------------------------------------------------------------------------
 select _ores_grant_dml_fn('ores_dq_', :'dq_service_user');
+select _ores_grant_select_fn('ores_assets_images_', :'dq_service_user');
 
 -- ---------------------------------------------------------------------------
 -- variability_service: Variability domain service

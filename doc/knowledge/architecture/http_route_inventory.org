@@ -67,7 +67,7 @@ an API publishes no area, so it is counted under =(none)=.
 | access | iam, server | 109 | composed view 2, resource 107 |
 | agile | agile-routes | 6 | composed view 2, resource 4 |
 | analytics | analytics, sensitivity-templates | 12 | resource 12 |
-| assets | assets, server | 39 | composed view 2, resource 37 |
+| assets | assets, server | 40 | composed view 2, resource 38 |
 | auth | audit, iam, server | 65 | resource 60, transport capability 5 |
 | changes | core, server | 5 | transport capability 5 |
 | dq | dq | 43 | resource 43 |
@@ -520,7 +520,7 @@ against the answer the BFF gives.
 
 * The inventory
 
-1559 routes: 349 answered by the BFF and 1210 by ores.http.
+1560 routes: 349 answered by the BFF and 1211 by ores.http.
 
 | Kind | Area | Method | Path | Server | Where | Note |
 |------+------+--------+------+--------+-------+------|
@@ -855,12 +855,13 @@ against the answer the BFF gives.
 | composed view | assets | get | =/api/image-map= | bff | projects/ores.web/packages/bff/src/server.ts:2850 | Which image every flagged record uses, weaving currencies, countries, calendars and business centres into one code to image map, five reads, with a calendar and a business centre falling back to their country's flag and a placeholder for a code that has none. |
 | composed view | assets | get | =/api/image-map= | ores.http | projects/ores.http/assets/src/routes/assets/image_screen_routes.cpp:205 | Which image every flagged record uses, answered by ores.http from four reference data lists and one image search, at the address and in the shape the BFF answered. |
 | resource | assets | get | =/api/image-upload-policy= | bff | projects/ores.web/packages/bff/src/server.ts:2839 | The rule an uploaded image must satisfy, read from the validator that enforces it rather than copied into a picker. |
-| resource | assets | get | =/api/image-upload-policy= | ores.http | projects/ores.http/assets/src/routes/assets/image_screen_routes.cpp:308 | An image screen's read or upload at the address and in the shape the BFF answered, forwarded to the assets service as the caller. |
+| resource | assets | get | =/api/image-upload-policy= | ores.http | projects/ores.http/assets/src/routes/assets/image_screen_routes.cpp:333 | An image screen's read or upload at the address and in the shape the BFF answered, forwarded to the assets service as the caller. |
 | resource | assets | get | =/api/images= | bff | projects/ores.web/packages/bff/src/server.ts:2861 | The tenant's image catalogue: a page of the chooser's rows, an upload that answers the identifier, and one image's bytes. |
 | resource | assets | get | =/api/images= | ores.http | projects/ores.http/assets/src/routes/assets/image_screen_routes.cpp:254 | An image screen's read or upload at the address and in the shape the BFF answered, forwarded to the assets service as the caller. |
 | resource | assets | post | =/api/images= | bff | projects/ores.web/packages/bff/src/server.ts:2824 | The tenant's image catalogue: a page of the chooser's rows, an upload that answers the identifier, and one image's bytes. |
-| resource | assets | post | =/api/images= | ores.http | projects/ores.http/assets/src/routes/assets/image_screen_routes.cpp:324 | An image screen's read or upload at the address and in the shape the BFF answered, forwarded to the assets service as the caller. |
+| resource | assets | post | =/api/images= | ores.http | projects/ores.http/assets/src/routes/assets/image_screen_routes.cpp:349 | An image screen's read or upload at the address and in the shape the BFF answered, forwarded to the assets service as the caller. |
 | resource | assets | get | =/api/images/:id= | bff | projects/ores.web/packages/bff/src/server.ts:2882 | The tenant's image catalogue: a page of the chooser's rows, an upload that answers the identifier, and one image's bytes. |
+| resource | assets | get | =/api/images/by-code/{code}= | ores.http | projects/ores.http/assets/src/routes/assets/image_screen_routes.cpp:308 | An image screen's read or upload at the address and in the shape the BFF answered, forwarded to the assets service as the caller. |
 | resource | assets | get | =/api/images/{id}= | ores.http | projects/ores.http/assets/src/routes/assets/image_screen_routes.cpp:284 | An image screen's read or upload at the address and in the shape the BFF answered, forwarded to the assets service as the caller. |
 | not an API | (none) | get | =/api/labels= | bff | projects/ores.web/packages/bff/src/classifications.ts:260 | Every label and the labels each code domain uses: translated copy for display, which the design puts in the client. |
 | not an API | (none) | get | =/api/labels= | ores.http | projects/ores.http/refdata/src/routes/refdata/classification_routes.cpp:366 | The label catalogue the BFF answered, kept so the screens draw their codes when the BFF goes. |

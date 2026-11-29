@@ -56,9 +56,9 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| Routed fixing items with two producers | 0 | =ores.sql/test/marketdata_one_producer_per_item_test.sql= | PENDING |
-| Fixing items held by more than one series | 0 | =ores.sql/test/marketdata_one_producer_per_item_test.sql= | PENDING |
-| Checks the gate ran on this branch | 3, all passing | =./compass.sh check --only pgtap --only lint= | PENDING |
+| Routed fixing items with two producers | 0 | =ores.sql/test/marketdata_one_producer_per_item_test.sql= | a49d2658b5 |
+| Fixing items held by more than one series | 0 | =ores.sql/test/marketdata_one_producer_per_item_test.sql= | a49d2658b5 |
+| Checks the gate ran on this branch | 3, all passing | =./compass.sh check --only pgtap --only lint= | a49d2658b5 |
 
 * Notes
 

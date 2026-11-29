@@ -45,6 +45,7 @@
 #include "ores.marketdata.core/repository/market_observation_repository.hpp"
 #include "ores.marketdata.core/repository/market_series_repository.hpp"
 #include "ores.marketdata.service/app/fx_vol_surface_publication_kind.hpp"
+#include "ores.marketdata.service/app/publication_kind_codes.hpp"
 #include "ores.refdata.api/domain/fx_option_convention.hpp"
 #include "ores.refdata.api/domain/fx_vol_surface_blueprint.hpp"
 #include "ores.refdata.api/generators/party_generator.hpp"
@@ -125,6 +126,10 @@ public:
     /// @brief The read for the publication the fixture wrote.
     ores::marketdata::messaging::get_published_fx_vol_surface_response read() const {
         return read(published_at_);
+    }
+
+    [[nodiscard]] std::string publish_id() const {
+        return boost::uuids::to_string(publish_id_);
     }
 
     [[nodiscard]] std::string party_id() const {
@@ -256,7 +261,7 @@ private:
 
     void write_publish() {
         ores::marketdata::domain::fx_vol_surface_publish r;
-        r.id = uuid_gen();
+        r.id = publish_id_ = uuid_gen();
         r.request_id = request_id_;
         r.party_id = party_id_;
         r.blueprint_id = blueprint_id_;
@@ -352,6 +357,8 @@ private:
     std::chrono::system_clock::time_point published_at_;
     boost::uuids::uuid party_id_;
     boost::uuids::uuid series_id_;
+    /// The publish row the fixture wrote, which a withdrawal ends.
+    boost::uuids::uuid publish_id_;
     boost::uuids::uuid blueprint_id_;
     boost::uuids::uuid request_id_;
     std::string account_username_;

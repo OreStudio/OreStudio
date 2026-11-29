@@ -52,6 +52,7 @@ set(files
     "app_published_surface_reader_tests.cpp"
     "app_published_surface_tests.cpp"
     "app_routed_asset_classes_tests.cpp"
+    "app_set_withdrawal_tests.cpp"
     "app_staleness_policy_tests.cpp"
     "app_tick_batch_tests.cpp"
     "app_tick_plan_tests.cpp"

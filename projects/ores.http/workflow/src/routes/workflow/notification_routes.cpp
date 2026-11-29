@@ -116,13 +116,20 @@ notice_page notice_page_of(const http_request& req) {
     return out;
 }
 
-/// One notice as the bell draws it.
+/// One line of notices as the bell draws it.
 std::string notification_json(const inbox_messaging::inbox_notification& notice) {
     std::vector<std::string> written;
     written.reserve(notice.arguments.size());
     for (const auto& argument : notice.arguments)
         written.push_back("{\"name\":" + json::write(argument.name) +
                           ",\"value\":" + json::write(argument.value) + "}");
+
+    // The ids are the notices a click marks read: a firing that publishes
+    // thirty-eight sets is one line, and reading it reads all thirty-eight.
+    std::vector<std::string> members;
+    members.reserve(notice.ids.size());
+    for (const auto& id : notice.ids)
+        members.push_back(json::write(id));
 
     return "{\"id\":" + json::write(notice.id) + ",\"kindCode\":" + json::write(notice.kind_code) +
            ",\"messageKey\":" + json::write(notice.message_key) +
@@ -131,7 +138,9 @@ std::string notification_json(const inbox_messaging::inbox_notification& notice)
            ",\"linkRoute\":" + json::write(notice.link_route) +
            ",\"linkId\":" + json::write(notice.link_id) +
            ",\"arguments\":" + rr::array_of(written) +
-           ",\"readAt\":" + json::write(notice.read_at) + "}";
+           ",\"readAt\":" + json::write(notice.read_at) +
+           ",\"count\":" + std::to_string(notice.count) + ",\"ids\":" + rr::array_of(members) +
+           "}";
 }
 
 /// The notices a write names, refused when a member is not the shape it takes.

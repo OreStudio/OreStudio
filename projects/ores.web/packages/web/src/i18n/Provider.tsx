@@ -52,6 +52,8 @@ interface TranslationContextValue {
     readonly text: (sentence: string) => string;
     readonly t: (key: string, values?: InterpolationValues) => string;
     readonly plural: (key: string, count: number, values?: InterpolationValues) => string;
+    /** Whether the catalogue holds a message, so a screen can offer a case. */
+    readonly has: (key: string) => boolean;
 }
 
 const TranslationContext = createContext<TranslationContextValue | undefined>(undefined);
@@ -127,6 +129,7 @@ export function TranslationProvider({ children }: { readonly children: ReactNode
             languages: LANGUAGES,
             t: translator.t,
             plural: translator.plural,
+            has: translator.has,
             text: translator.serverText,
         }),
         [language, setLanguage, translator],

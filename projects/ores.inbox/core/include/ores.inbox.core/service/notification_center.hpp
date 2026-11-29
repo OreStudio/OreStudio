@@ -88,14 +88,20 @@ public:
                        const boost::uuids::uuid& raised_by);
 
     /**
-     * @brief A person's notifications that they have not cleared, newest
-     * first.
+     * @brief A person's notifications that they have not cleared, one line per
+     * place a notice opens, newest first.
+     *
+     * A line of several notices states how many it stands for in @c count and
+     * names them all in @c ids, so a click on one line reads the whole line.
      */
     notification_page
     mine(const boost::uuids::uuid& account_id, bool unread_only, int offset, int limit);
 
     /**
-     * @brief How many of a person's notifications are unread.
+     * @brief How many lines of a person's notifications hold an unread notice.
+     *
+     * The badge on the bell counts lines, because that is what the bell draws
+     * and what a person can act on.
      */
     int unread(const boost::uuids::uuid& account_id);
 

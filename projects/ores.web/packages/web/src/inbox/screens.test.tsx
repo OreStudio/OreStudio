@@ -29,7 +29,7 @@ import { TranslationProvider } from '../i18n/Provider.js';
 import { MyAccessPage } from '../access/MyAccessPage.js';
 import { AppShell } from '../components/AppShell.js';
 import { AskForRoleDialog } from './AskForRoleDialog.js';
-import { NotificationBell, notificationRoute } from './NotificationBell.js';
+import { NotificationBell, idsToRead, notificationRoute } from './NotificationBell.js';
 import { RequestPage } from './RequestPage.js';
 import { RequestStoryPage } from './RequestStoryPage.js';
 import { RequestsPage } from './RequestsPage.js';
@@ -94,6 +94,8 @@ function notification(overrides: Partial<InboxNotificationView> = {}): InboxNoti
             { name: 'reason', value: 'I price the FX book.' },
         ],
         readAt: null,
+        count: 1,
+        ids: ['cccccccc-cccc-4ccc-8ccc-cccccccccccc'],
         ...overrides,
     } as unknown as InboxNotificationView;
 }
@@ -467,7 +469,7 @@ describe('the notification bell', () => {
         expect(html).toContain('I price the FX book 0.');
         expect(html).toContain('I price the FX book 4.');
         expect(html).not.toContain('I price the FX book 5.');
-        expect(html).toContain('And 2 more notifications.');
+        expect(html).toContain('And 2 more lines.');
     });
 
     it('states a curve notice in one sentence and places the moment it names', () => {
@@ -506,6 +508,51 @@ describe('the notification bell', () => {
         // The moment is drawn as the reader places it, not as the wire wrote it.
         expect(html).not.toContain('17:00:23.000000Z');
         expect(html).toContain('2026');
+    });
+
+    it('states a run once, with how many notices it stands for', () => {
+        const run = notification({
+            id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+            kindCode: 'marketdata.curve_published',
+            messageKey: 'notification.marketdata.curve_published',
+            linkRoute: 'market-data/publications/459add7c-0000-4000-8000-000000000000',
+            linkId: '',
+            count: 38,
+            ids: ['dddddddd-dddd-4ddd-8ddd-dddddddddddd'],
+            arguments: [
+                { name: 'curve', value: 'JPY-LIBOR-3M' },
+                { name: 'party', value: 'ACME' },
+                { name: 'published_at', value: '2026-11-28 17:00:23.000000Z' },
+            ],
+        });
+        const html = render(
+            (client) => {
+                client.setQueryData(['unread-notifications'], 1);
+                client.setQueryData(['notifications'], { items: [run], total: 1 });
+            },
+            <NotificationBell />,
+            '/',
+        );
+
+        expect(html).toContain('A publication of ACME moved 38 curve sets at');
+        expect(html).not.toContain('The JPY-LIBOR-3M curve of ACME');
+    });
+
+    it('reads every notice of a line in one click, and a notice of one as itself', () => {
+        expect(
+            idsToRead(
+                notification({
+                    count: 2,
+                    ids: [
+                        'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+                        'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+                    ],
+                }),
+            ),
+        ).toEqual(['aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb']);
+        expect(idsToRead(notification({ ids: [] }))).toEqual([
+            'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+        ]);
     });
 
     it('says there is nothing to read rather than drawing an empty list', () => {

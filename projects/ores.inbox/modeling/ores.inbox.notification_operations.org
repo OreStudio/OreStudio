@@ -139,6 +139,36 @@ units.
  */
 #+end_src
 
+*** count
+:PROPERTIES:
+:cpp_type: int
+:default:  1
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief How many notices this line stands for.
+ *
+ * One, unless several notices of the kind open the same place: a firing that
+ * publishes thirty-eight sets raises thirty-eight notices that all open the act,
+ * and the bell reads them as one line that says thirty-eight.
+ */
+#+end_src
+
+*** ids
+:PROPERTIES:
+:cpp_type: std::vector<std::string>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Every notice the line stands for, newest first.
+ *
+ * The line is named by its newest notice, and these are the notices a click
+ * marks read, so a line is read whole and never one notice at a time.
+ */
+#+end_src
+
 
 ** raise_notification_request
 :PROPERTIES:

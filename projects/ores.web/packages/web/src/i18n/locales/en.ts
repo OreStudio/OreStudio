@@ -319,7 +319,7 @@ export const en: SourceCatalogue = {
             title: 'Notifications',
             empty: 'Nothing to tell you.',
             markAll: 'Mark all read',
-            more: 'And {count} more notifications.',
+            more: 'And {count} more lines.',
         },
         ask: {
             open: 'Ask for a role',
@@ -568,12 +568,20 @@ export const en: SourceCatalogue = {
      */
     'notification.marketdata.curve_published':
         'The {curve} curve of {party} was republished at {published_at}.',
+    'notification.marketdata.curve_published.bulk':
+        'A publication of {party} moved {count} curve sets at {published_at}.',
     'notification.marketdata.surface_published':
         'The {surface} surface of {party} was republished at {published_at}.',
+    'notification.marketdata.surface_published.bulk':
+        'A publication of {party} moved {count} surfaces at {published_at}.',
     'notification.marketdata.curve_withdrawn':
         'The {curve} curve of {party} was withdrawn at {withdrawn_at}.',
+    'notification.marketdata.curve_withdrawn.bulk':
+        'A publication of {party} withdrew {count} curves at {withdrawn_at}.',
     'notification.marketdata.fx_forward_published':
         'The {pair} forward set of {party} was republished at {published_at}.',
+    'notification.marketdata.fx_forward_published.bulk':
+        'A publication of {party} moved {count} forward sets at {published_at}.',
 
     'notification.scenario.to_run': 'A test scenario is ready for you: "{scenario}". {reason}',
 

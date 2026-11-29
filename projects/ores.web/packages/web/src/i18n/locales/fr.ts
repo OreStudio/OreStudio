@@ -317,7 +317,7 @@ const fr: SourceCatalogue = {
             title: 'Notifications',
             empty: 'Rien à vous signaler.',
             markAll: 'Tout marquer comme lu',
-            more: 'Et {count} autres notifications.',
+            more: 'Et {count} autres lignes.',
         },
         ask: {
             open: 'Demander un rôle',
@@ -560,12 +560,20 @@ const fr: SourceCatalogue = {
 
     'notification.marketdata.curve_published':
         'La courbe {curve} de {party} a été republiée le {published_at}.',
+    'notification.marketdata.curve_published.bulk':
+        'Une passe de publication de {party} a déplacé {count} jeux de courbes le {published_at}.',
     'notification.marketdata.surface_published':
         'La surface {surface} de {party} a été republiée le {published_at}.',
+    'notification.marketdata.surface_published.bulk':
+        'Une passe de publication de {party} a déplacé {count} surfaces le {published_at}.',
     'notification.marketdata.curve_withdrawn':
         'La courbe {curve} de {party} a été retirée le {withdrawn_at}.',
+    'notification.marketdata.curve_withdrawn.bulk':
+        'Une passe de publication de {party} a retiré {count} courbes le {withdrawn_at}.',
     'notification.marketdata.fx_forward_published':
         'L’ensemble de forwards {pair} de {party} a été republié le {published_at}.',
+    'notification.marketdata.fx_forward_published.bulk':
+        'Une passe de publication de {party} a déplacé {count} ensembles de forwards le {published_at}.',
 
     'notification.scenario.to_run': 'Un scénario de test vous attend : « {scenario} ». {reason}',
 

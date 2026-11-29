@@ -1,0 +1,60 @@
+:PROPERTIES:
+:ID: 79C3FED6-3BC2-409C-9FA0-4F14EB467DD3
+:END:
+#+title: Blame: the schema gate refuses two new scheduler tables
+#+description: Blame: TENANT_002 on the two new scheduler tables, on main.
+#+type: blame_report
+#+level: s1
+#+filetags: :blame:agile:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+todo: STARTED BLOCKED | DONE ABANDONED
+
+This page is a [[id:8B29A8D8-E004-4E87-B81D-ABEAF68F2B98][blame report]]: a break on trunk, attributed to the environment that
+caused it. The environment that found it fills the table and the evidence; the
+environment named in =Environment= fills =* Response= and closes the page.
+
+* Status
+
+| Field        | Value |
+|--------------+-------|
+| State        | STARTED |
+| Owner        | `solid_dirac` |
+| Found by     | `eager_maxwell` |
+| Commit       | `ad2ed8f7cd` (PR #5243), `b0ca4d9372` (PR #5251) |
+| First red    | Continuous Linux 2872, 18:18 on 28 November |
+| Last touched | 2026-11-29 |
+
+* Owner
+
+The commit, the pull request, the story and the task the break belongs to are on
+the table above and in the sections below.
+
+* What happened
+
+`scheduler_relation_sizes_create.sql:38` keys `("id", "sampled_at")` and `scheduler_capacity_samples_create.sql:41` the same, with `"tenant_id" uuid not null` in both. `TENANT_002` wants the key to name the tenant, so no row can be addressed as another tenant's. The job needs no compiler and no database, runs in five minutes, and has been red on every continuous run since the first of the two merges.
+
+* Evidence
+
+```
+WARNING [TENANT_002] create/scheduler/scheduler_capacity_samples_create.sql:41
+  Table 'ores_scheduler_capacity_samples_tbl' missing 'tenant_id' in primary key
+WARNING [TENANT_002] create/scheduler/scheduler_relation_sizes_create.sql:38
+  Table 'ores_scheduler_relation_sizes_tbl' missing 'tenant_id' in primary key
+##[error]Process completed with exit code 1.
+```
+
+* Proposed fixes
+
+- Key `(tenant_id, id, sampled_at)` and keep `id` as the row identity.
+- Or key `(tenant_id, sampled_at)` alone if the series, not the row, is the identity.
+- Either way the tenant can also arrive through a foreign key to the store the series belongs to. All three rekey rows and need a recreate.
+
+* Response
+
+Left for the environment that owns the break.
+
+* See also
+
+- [[id:1A9E9944-B302-477A-A6E6-501223A6747C][Blame a break on main]] — the runbook that filed this.
+- [[id:4A37D224-EB5F-41FD-8483-826B4D01A297][compass-code-investigate-trunk-break]] — the report shape.

@@ -1,0 +1,60 @@
+:PROPERTIES:
+:ID: EF702A6C-54E1-4147-8886-C851342C3FD3
+:END:
+#+title: Blame: the memcheck leg reports 112 entries not its cases
+#+description: Blame: the split reads a Test.xml that ctest_memcheck never writes.
+#+type: blame_report
+#+level: s1
+#+filetags: :blame:agile:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+todo: STARTED BLOCKED | DONE ABANDONED
+
+This page is a [[id:8B29A8D8-E004-4E87-B81D-ABEAF68F2B98][blame report]]: a break on trunk, attributed to the environment that
+caused it. The environment that found it fills the table and the evidence; the
+environment named in =Environment= fills =* Response= and closes the page.
+
+* Status
+
+| Field        | Value |
+|--------------+-------|
+| State        | STARTED |
+| Owner        | `eager_maxwell` |
+| Found by     | `eager_maxwell` |
+| Commit       | the split of 27 November and its cap of 28 November, PRs #5199 and #5227 |
+| First red    | Nightly Build 859, 27 November |
+| Last touched | 2026-11-29 |
+
+* Owner
+
+The commit, the pull request, the story and the task the break belongs to are on
+the table above and in the sections below.
+
+* What happened
+
+`CTest.cmake:438-443` calls `ctest_memcheck()` on a memcheck leg and `ctest_test()` otherwise. Only `ctest_test()` stores results in `Test.xml`; the memcheck step stores them in `DynamicAnalysis-Test.xml`. The split therefore finds no file, warns, and the leg submits its suite-level entries: CDash shows 112 rows where the other legs show their ~38k cases, and the debug leg's per-case failures are invisible.
+
+* Evidence
+
+```
+CMake Warning at CTest.cmake:481 (message):
+##[warning]  No Python or no
+  /__w/OreStudio/OreStudio/build/output/linux-clang-debug-ninja/Testing/20261129-0000/Test.xml;
+  CDash shows one entry per suite.
+```
+
+The leg's uploads confirm it: `DynamicAnalysis-Test.xml` (3,146,793 bytes) and no `Test.xml`.
+
+* Proposed fixes
+
+- Feed the split from the per-suite Catch2 XMLs the suites already write (`publish/bin/test-results-<suite>.xml`, valgrind run included), keeping the rule that a suite whose cases pass but whose valgrind log reports defects stays one entry.
+- Do not add a second `ctest_test` pass to the memcheck leg: that re-runs the slowest suite we have and gives CDash a second, conflicting set of results.
+
+* Response
+
+Left for the environment that owns the break.
+
+* See also
+
+- [[id:1A9E9944-B302-477A-A6E6-501223A6747C][Blame a break on main]] — the runbook that filed this.
+- [[id:4A37D224-EB5F-41FD-8483-826B4D01A297][compass-code-investigate-trunk-break]] — the report shape.

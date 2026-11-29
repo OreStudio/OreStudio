@@ -25,7 +25,7 @@ of a rule that is filtered away in silence.
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | BACKLOG                              |
+| State         | STARTED                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
 | Now           | Not yet started.                       |
 | Waiting on    | Nothing.                               |
@@ -50,7 +50,7 @@ of a rule that is filtered away in silence.
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
 | [[id:793FC63F-F948-4C3C-A2A9-09EB2E128092][Give the derived FX volatility quotes an owner]] | BACKLOG | | | Thirty-five series and 2,275 instruments still sit under a provider called derived, because no party in the store owns the item: the architecture says such a value is internal and never becomes a series, and the store cannot say that yet. |
-| [[id:BAC69309-F1B7-4DBD-80FB-4817E1DAB27D][Refuse a fixing item that two sources produce]] | BACKLOG | | | The one-producer rule of the architecture is enforced by a silent filter and by the absence of rows, so a second producer of an item would be offered twice and nothing would fail. |
+| [[id:BAC69309-F1B7-4DBD-80FB-4817E1DAB27D][Refuse a fixing item that two sources produce]] | STARTED | 2026-11-29 | | The one-producer rule of the architecture is enforced by a silent filter and by the absence of rows, so a second producer of an item would be offered twice and nothing would fail. |
 | [[id:1B2B05B0-2DEA-4389-9523-663E95719037][Retire the instruments the retired fixing publisher still seeds]] | BACKLOG | | | The instruments of simulated-fixings are still written by the seed and the vendor catalogue tool, and the notation that writes them is still registered, after the publisher row was deleted. The seed carries 82 ids with an id and one without. |
 | [[id:420CBCF4-99EF-4844-B8E4-A1AC91A9EC68][Hold one publisher list and one notation prelude]] | BACKLOG | | | Three notations copy the same read-write-compare block and the same scheme and field prelude, and the publisher codes are typed twice in C++ and six times in the SQL seed. |
 | [[id:7D47D9DD-A33B-4E13-89E5-FB10BE0774AD][Prove a live source replaces a computed fixing]] | BACKLOG | | | A computed fixing is stated by the administrator's simulated source; a live source of the same item should win by the route resolution the store already applies, and nothing proves it for a computed item. |

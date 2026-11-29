@@ -687,7 +687,20 @@ two items. The values stay decimal text, as they are stored.
 
 #+begin_src cpp :name comment
 /**
- * @brief The provider the series belongs to.
+ * @brief The provider the series belongs to, by the code a store and a URL use.
+ */
+#+end_src
+
+*** provider_name
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The administrator's own name, which is what a screen shows: "WM/Reuters
+ * FX Benchmarks" rather than =wmr=. Empty for a provider the catalogue does not
+ * hold.
  */
 #+end_src
 

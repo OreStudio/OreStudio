@@ -7,13 +7,13 @@
 #+level: s1
 #+filetags: :clear_the_market_data_snags:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/state-a-fixings-publisher-by-name-and-benchmark
+#+pr: 5289
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
 #+updated: 2026-11-28
-#+environment:
+#+environment: clever_dijkstra
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,11 +26,11 @@ A person reading the fixings list can tell the administrator and the benchmark f
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-11-28                               |
 
 * Acceptance
@@ -56,7 +56,9 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Fixing series whose publisher the catalogue names | 217 of 217 | =select count(*), count(*) filter (where exists (select 1 from ores_marketdata_providers_tbl p where p.code = s.provider_code and p.valid_to = ores_utility_infinity_timestamp_fn())) from ores_marketdata_market_series_tbl s where s.valid_to = ores_utility_infinity_timestamp_fn() and (s.oresmd_uri like 'oresmd://fx/%type=fixing%' or s.oresmd_uri like 'oresmd://ir/%type=fixing%');= | ff19e52ac2 |
+| Checks the gate ran on this branch | 19 of 20, the twentieth proven alone | =./compass.sh check= then =./compass.sh check --only web= | ff19e52ac2 |
+| Rules the summary and screen suites assert | 6, all passing | =ores.marketdata.service.tests=, =fixingObservationsScreen.test.tsx= | ff19e52ac2 |
 
 * Notes
 
@@ -75,7 +77,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5289][#5289]] | [marketdata] State a fixing's publisher by name on the list |
 
 * Review
 
@@ -84,6 +86,27 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+A person reading the fixings list is given the administrator's own name, and the
+code a store keys the row by beneath it: "ICE Benchmark Administration" over
+=iba=, "Magyar Nemzeti Bank" over =mnb=. Seventeen publishers are told apart by
+what they are called rather than by three letters a reader has to decode.
+
+The name is the series summary's own field now. The wire carries =provider_name=
+beside =provider_code=, and the service fills it from the provider catalogue: a
+tenant's own row wins when it holds one, and the installation's answers
+otherwise, so a name shown is the name that tenant reads. The catalogue is the
+same one the series page already printed, so the list and the page cannot
+disagree.
+
+The benchmark was already on the row: the list's first column states the index a
+fixing belongs to, so a reader can tell a SOFR row from a SARON one. What was
+missing was who stated it.
+
+Three rules hold it: the summary's suite asserts the name a series with a
+catalogue row carries; the screen's suite asserts the name is what it prints and
+the code sits beneath it; and a series whose provider the catalogue does not hold
+falls back to the code rather than to an empty cell.
 
 * Promoted from capture
 

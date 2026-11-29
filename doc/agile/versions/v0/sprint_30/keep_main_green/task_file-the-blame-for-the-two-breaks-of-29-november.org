@@ -85,14 +85,18 @@ via its "Verifies task" field.
 
 * Result
 
-Two captures in the inbox, each titled =Blame:= and carrying the owner, the
-technical account and the disposition in the shape
+Two blame reports were written, each carrying the owner, the technical account
+and the disposition in the shape
 [[id:4A37D224-EB5F-41FD-8483-826B4D01A297][compass-code-investigate-trunk-break]] sets out:
 
-- [[id:E863F56C-A756-40A5-8A65-E68FCD938198][Blame: a publish notice opens the act and the suite still asserts the record]] — =d3152dbfef=, PR #5282, environment =solid_dirac=; first red Continuous Linux 2873, twenty-nine minutes after the merge.
-- [[id:1DA4EB05-BFE0-4BB6-98B8-D9274DE193C1][Blame: the schema gate refuses two new scheduler tables]] — PRs #5243 and #5251, environment =solid_dirac=; first red Continuous Linux 2872, which failed this job and nothing else.
+- =Blame: a publish notice opens the act and the suite still asserts the record= — =d3152dbfef=, PR #5282, environment =solid_dirac=; first red Continuous Linux 2873, twenty-nine minutes after the merge.
+- =Blame: the schema gate refuses two new scheduler tables= — PRs #5243 and #5251, environment =solid_dirac=; first red Continuous Linux 2872, which failed this job and nothing else.
 
-The other failures on 29 November are this environment's and needed no capture:
+They were filed as captures first and taken back out by the task that follows:
+a blame is text handed to the owning session, not a record trunk keeps. The
+handover now lives under =build/output/=, which the tree ignores.
+
+The other failures on 29 November are this environment's and needed no handover:
 =ores.synthetic.service.tests= aborts inside =calibrate_class= on the feed work of
 23 November, and the memcheck leg reports 112 entries because the split reads a
 =Test.xml= that =ctest_memcheck= never writes.

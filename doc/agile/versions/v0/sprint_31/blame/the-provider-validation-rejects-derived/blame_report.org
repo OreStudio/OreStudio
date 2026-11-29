@@ -18,10 +18,10 @@ environment named in =Environment= fills =* Response= and closes the page.
 
 | Field        | Value |
 |--------------+-------|
-| State        | STARTED |
-| Owner        | `eager_maxwell` |
+| State        | DONE |
+| Owner        | `clever_dijkstra` |
 | Found by     | `brave_hopper` |
-| Commit       | deaa5d7920, the provider validation |
+| Commit       | 338aa19349, PR #5299, which retired the provider `derived`; the validation of deaa5d7920 exposed it |
 | First red    | `ores.marketdata.service.tests` in the gate of 2026-11-29 17:30 |
 | Last touched | 2026-11-29 |
 
@@ -42,6 +42,12 @@ before it asserts anything.
 
 The suite is main's own and no branch touched it, so the break reaches every tree
 that rebases onto the provider validation.
+
+The attribution this report first carried was wrong, and the response corrects
+it. The fixture was valid when it was written: `derived` was a provider row, and
+PR #5299 retired it, moving the platform's own quotes to `orestudio`. The
+validation that deaa5d7920 added is right, and it named a fixture that no longer
+held. The proposed fix that seeds `derived` as a provider would undo #5299.
 
 * Evidence
 
@@ -66,6 +72,26 @@ PL/pgSQL function ores_marketdata_market_series_insert_fn() line 12
   keep =derived= a supplier only.
 
 * Response
+
+The fixture moves to `nyfed`, the administrator of SOFR, which is the index the
+URI names. Both series the suite seeds write it now, and the suite passes.
+
+```
+1/1 Test #110: ores.marketdata.service.tests ....   Passed   75.45 sec
+100% tests passed, 0 tests failed out of 1
+```
+
+Two other fixtures named the retired provider and were fixed in the pull request
+that retired it: the ORE export suite, and the notation registry's own test that
+the previous task deleted with the notation. The provider is not seeded again:
+#5299 retired it deliberately, and the platform's own quotes are `orestudio`.
+
+One loose end is left for the notation registry: =derived_notation= still states
+the provider =derived=, which no catalogue row carries, so =notation_of("derived")=
+answers a notation for a provider that does not exist. Nothing reads it today,
+because the instruments the derived source writes are filed under =orestudio= and
+that provider has no notation. It is captured as
+[[id:0FAB65A7-07ED-409B-A979-E5AD552026FA][The derived notation names a provider the catalogue retired]].
 
 * See also
 

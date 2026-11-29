@@ -54,6 +54,7 @@ Continued from: [[id:95541791-E25C-44A5-9625-C8A1E44976D7][Support volatility su
 | [[id:28B21DE8-6352-4121-95CE-0473144061D1][Show the run's market board on the Market tab]] | BLOCKED | | | A read answers with every member the run's board holds, its values and when it was last published, and a view on the synthetic Market tab draws them beside the arrivals dashboard, in three languages, after a prototype is signed off. |
 | [[id:813D806C-D1C5-4406-8AF1-1259C39E221A][Release the synthetic feeds after calibration]] | BACKLOG | | | The synthetic adapters serve no demand for an asset class until it is released, so every feed starts once, from its calibrated level, and the recorded spots have no jump. |
 | [[id:A0A98F65-9E6B-4AD0-9AB8-3FF9C21CAE4C][Take a new calibration at the market day roll]] | BACKLOG | | | A running feed whose pair has a newly approved calibration, or whose spread was recalibrated, takes it at its next market day roll without a restart. |
+| [[id:9220B01D-AEE9-41E5-B6DD-160D62A31B73][Publish a party's surfaces at provisioning]] | BACKLOG | | | The provisioning run already orders the surface steps and publishes nothing: the party holds no volatility quote, and the step reports success without saying so. Make the absence legible, and put the interest rate kind on the same step. |
 
 * Decisions
 

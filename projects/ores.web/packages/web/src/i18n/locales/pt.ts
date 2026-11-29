@@ -8891,6 +8891,7 @@ const pt: SourceCatalogue = {
             tabs: {
                 details: 'Detalhes',
                 results: 'Resultados',
+                readiness: 'Deixados de fora',
                 log: 'Registo',
                 downloads: 'Transferências',
             },
@@ -9020,6 +9021,24 @@ const pt: SourceCatalogue = {
                     warning: 'Avisos ({count})',
                     info: 'Informação ({count})',
                 },
+            },
+            readiness: {
+                none: 'Esta execução não declara nenhum livro: não valorizou nenhum trade sob um livro e não deixou nenhum de fora.',
+                notYet: 'Esta execução ainda não declarou nada. Uma execução declara os seus livros depois de valorizar.',
+                lead: 'Cada livro desta execução, com o que reservou, o que o mercado respondeu e o que ficou de fora. Um trade a que o mercado não responde fica de fora em vez de ser valorizado por suposição.',
+                clean: 'nada deixado de fora',
+                leftOut: {
+                    one: '{count} trade deixado de fora',
+                    other: '{count} trades deixados de fora',
+                },
+                booked: 'No âmbito',
+                valued: 'Valorizados',
+                notValued: 'Deixados de fora',
+                nothingLeftOut:
+                    'O mercado respondeu a todos os trades deste livro, por isso nada ficou de fora.',
+                trades: 'Trades que a execução deixou de fora',
+                noAddress: 'A execução não registou nenhum endereço de mercado para este trade.',
+                unnamed: 'A execução declara {stated} deixados de fora e nomeia {named}.',
             },
         },
         results: {

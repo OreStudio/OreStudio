@@ -8833,6 +8833,7 @@ export const en: SourceCatalogue = {
             tabs: {
                 details: 'Details',
                 results: 'Results',
+                readiness: 'Left out',
                 log: 'Log',
                 downloads: 'Downloads',
             },
@@ -8963,6 +8964,24 @@ export const en: SourceCatalogue = {
                     warning: 'Warnings ({count})',
                     info: 'Info ({count})',
                 },
+            },
+            readiness: {
+                none: 'This run states no book, so it valued no trade under a book, and it records no trade it left out.',
+                notYet: 'This run has stated nothing yet. A run states its books once it has priced.',
+                lead: 'Every book of this run, with what it booked, what the market answered and what was left out. A trade the market does not answer is left out of the run rather than priced on a guess.',
+                clean: 'nothing left out',
+                leftOut: {
+                    one: '{count} trade left out',
+                    other: '{count} trades left out',
+                },
+                booked: 'In the scope',
+                valued: 'Valued',
+                notValued: 'Left out',
+                nothingLeftOut:
+                    'The market answered every trade this book holds, so the run left nothing out of it.',
+                trades: 'Trades the run left out',
+                noAddress: 'The run recorded no market address for this trade.',
+                unnamed: 'The run states {stated} left out and names {named} of them.',
             },
         },
         results: {

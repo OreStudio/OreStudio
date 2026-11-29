@@ -23,10 +23,12 @@ import type { FastifyBaseLogger, FastifyInstance, FastifyRequest } from 'fastify
 import { z } from 'zod';
 import {
     readBatches,
+    reportBookReadinessViewSchema,
     reportHealthWordSchema,
     reportRunErrorViewSchema,
     reportRunRowViewSchema,
     reportRunDetailViewSchema,
+    type ReportBookReadinessView,
     type ReportRunErrorView,
     type ReportRunRowView,
     type ReportRunDetailView,
@@ -36,8 +38,10 @@ import { subjects as instanceSubjects } from '@ores/wire-protocol/generated/repo
 import { subjects as errorSubjects } from '@ores/wire-protocol/generated/reporting/protocol/report_error_event_protocol';
 import { subjects as operationsSubjects } from '@ores/wire-protocol/generated/reporting/protocol/report_operations_protocol';
 import type { TriggerReportInstanceRequest } from '@ores/wire-protocol/generated/reporting/protocol/report_operations_protocol';
+import { subjects as readinessSubjects } from '@ores/wire-protocol/generated/reporting/protocol/report_trade_market_readiness_protocol';
+import { subjects as bookSubjects } from '@ores/wire-protocol/generated/refdata/protocol/book_protocol';
 import { invalidRequest, notFound } from './errors.js';
-import { NO_ORDER, refusal, resultSchema, row, text } from './refdata-calls.js';
+import { NO_ORDER, readAll, refusal, resultSchema, row, text } from './refdata-calls.js';
 import type { LiveSession } from './sessions.js';
 
 /**
@@ -349,6 +353,50 @@ function aboutOf(entry: Record<string, unknown>): string {
 /** How many of a report's runs a page asks for. */
 const RUNS_OF_REPORT_LIMIT = 200;
 
+/** One trade a run left out, with the addresses that stopped it. */
+function unvaluedTradeOf(entry: Record<string, unknown>) {
+    return {
+        trade_id: text(entry['trade_id']),
+        addresses: z
+            .array(row)
+            .parse(entry['addresses'] ?? [])
+            .map((address) => ({
+                oresmd_uri: text(address['oresmd_uri']),
+                gap_cause: text(address['gap_cause']),
+            })),
+    };
+}
+
+/**
+ * The names of the books behind the ids the readiness rows carry.
+ *
+ * A read that fails leaves every name empty rather than failing the counts. The
+ * record keeps the book's id, so a book is still named by its id when its name
+ * cannot be read, and a decoration never costs a reader the answer. The read
+ * asks for the run's own books and not every book of the tenant, so its cost is
+ * the run's.
+ */
+async function bookNames(
+    session: LiveSession,
+    bookIds: readonly string[],
+    log: FastifyBaseLogger,
+): Promise<ReadonlyMap<string, string>> {
+    if (bookIds.length === 0) {
+        return new Map<string, string>();
+    }
+    try {
+        const books = await readAll(session, bookSubjects.list_books_request, 'books', {
+            filter: { id_one_of: [...bookIds] },
+        });
+        return new Map(books.map((book) => [text(book['id']), text(book['name'])]));
+    } catch (error) {
+        // The counts are the answer and the names are a decoration, so a member
+        // who may read the run but not the books still sees what the run lost.
+        log.warn({ err: error }, 'the names of the books were not read');
+        return new Map<string, string>();
+    }
+}
+
 export function registerGridReportRunRoutes(
     server: FastifyInstance,
     requireSession: (request: FastifyRequest) => LiveSession,
@@ -422,6 +470,53 @@ export function registerGridReportRunRoutes(
                         time: text(entry['event_time']),
                         location: nullableText(entry['location']),
                         filename: nullableText(entry['filename']),
+                    }),
+                ),
+            };
+        },
+    );
+    /**
+     * What one run lost, book by book: the trades it booked, valued and left
+     * out, and the trades it left out with the addresses that stopped them.
+     *
+     * The three counts are the run's own rows copied, so the screen cannot make
+     * them disagree with the record a report states. Every excluded trade is
+     * stated: a capped list would answer "what did this run lose" with a number
+     * that is too small.
+     */
+    server.get(
+        '/api/reporting/runs/:id/readiness',
+        async (request): Promise<{ books: readonly ReportBookReadinessView[] }> => {
+            const session = requireSession(request);
+            const parsed = idParamsSchema.safeParse(request.params);
+            if (!parsed.success) {
+                throw invalidRequest('The address names an id that is not a uuid.');
+            }
+            const reply = await session.client.callAuthenticated(
+                readinessSubjects.get_report_book_readiness_request,
+                { report_instance_id: parsed.data.id },
+                z.looseObject({ result: resultSchema, books: z.array(row).default([]) }),
+            );
+            if (reply.result.outcome !== 'ok') {
+                throw refusal(reply.result);
+            }
+            const names = await bookNames(
+                session,
+                reply.books.map((book) => text(book['book_id'])),
+                request.log,
+            );
+            return {
+                books: reply.books.map((book) =>
+                    reportBookReadinessViewSchema.parse({
+                        book_id: text(book['book_id']),
+                        book_name: names.get(text(book['book_id'])) ?? '',
+                        booked: Number(book['booked'] ?? 0),
+                        valued: Number(book['valued'] ?? 0),
+                        not_valued: Number(book['not_valued'] ?? 0),
+                        unvalued: z
+                            .array(row)
+                            .parse(book['unvalued'] ?? [])
+                            .map(unvaluedTradeOf),
                     }),
                 ),
             };

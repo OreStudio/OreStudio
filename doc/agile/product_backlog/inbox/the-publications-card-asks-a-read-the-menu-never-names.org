@@ -1,0 +1,42 @@
+:PROPERTIES:
+:ID: 1554EF8F-E3B0-444F-99A9-01AF6520F6FF
+:END:
+#+title: The publications card asks a read the menu never names
+#+description: cards.ts gives the market data publications card the read marketdata::publications:read, and menu.ts does not name it. The menu test that asks of every area the reads its cards ask therefore fails on main: 2814 of 2815 web tests pass and the one that fails is this mismatch. A person whose role holds the menu's reads but not this one sees a card they cannot open, and the gate that would catch it is red on main, so any branch touching web inherits a failing suite.
+#+type: capture
+#+level: cross
+#+filetags: :web:menu:permissions:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+=cards.ts= gives the market data publications card the read
+=marketdata::publications:read=. =menu.ts= names neither it nor the card's other
+reads for the market data area. The web test that asks of every area the reads
+its cards ask therefore fails: the menu asks eight market data reads and the
+cards ask nine.
+
+* Why
+
+A person whose role holds the reads the menu asks but not this one is shown a
+card their own menu never admitted, and the screen refuses when they open it. The
+worse half is the gate: =npm test= is red on main, so every branch that touches
+=web= inherits a failing suite and has to explain it or be blamed for it.
+
+The card came in with the publishing acts screen, commit =d3152dbfef=, merged in
+#5292; the menu was not extended beside it.
+
+* References
+
+- =projects/ores.web/packages/web/src/shell/cards.ts=, the card that asks it.
+- =projects/ores.web/packages/web/src/shell/menu.ts=, the menu that names the
+  area's reads.
+- =projects/ores.web/packages/web/src/shell/menu.test.ts=, the case that fails.
+
+* See also
+
+- [[id:8D2AD473-21AE-4999-A6D0-BBF31BEE4E6F][Housekeeping: bound every store the system keeps]] is where the web suite's
+  health is already owned, if this is to be fixed with the other web failures.

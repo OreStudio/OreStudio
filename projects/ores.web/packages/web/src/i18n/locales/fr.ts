@@ -8961,6 +8961,7 @@ const fr: SourceCatalogue = {
             tabs: {
                 details: 'Détails',
                 results: 'Résultats',
+                readiness: 'Écartés',
                 log: 'Journal',
                 downloads: 'Téléchargements',
             },
@@ -9090,6 +9091,24 @@ const fr: SourceCatalogue = {
                     warning: 'Avertissements ({count})',
                     info: 'Infos ({count})',
                 },
+            },
+            readiness: {
+                none: "Cette exécution ne déclare aucun livre : elle n'a valorisé aucun trade sous un livre et n'en a écarté aucun.",
+                notYet: "Cette exécution n'a encore rien déclaré. Une exécution déclare ses livres une fois qu'elle a valorisé.",
+                lead: "Chaque livre de cette exécution, avec ce qu'elle a réservé, ce à quoi le marché a répondu et ce qui a été écarté. Un trade auquel le marché ne répond pas est écarté plutôt que valorisé sur une supposition.",
+                clean: 'rien écarté',
+                leftOut: {
+                    one: '{count} trade écarté',
+                    other: '{count} trades écartés',
+                },
+                booked: 'Dans le périmètre',
+                valued: 'Valorisés',
+                notValued: 'Écartés',
+                nothingLeftOut:
+                    "Le marché a répondu à chaque trade de ce livre, donc l'exécution n'en a écarté aucun.",
+                trades: "Trades que l'exécution a écartés",
+                noAddress: "L'exécution n'a enregistré aucune adresse de marché pour ce trade.",
+                unnamed: "L'exécution en déclare {stated} écartés et en nomme {named}.",
             },
         },
         results: {

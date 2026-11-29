@@ -1,0 +1,252 @@
+:PROPERTIES:
+:ID: 46FCF6C1-574E-4D85-B860-8B8E447326C6
+:END:
+#+title: Task: Show each book what the run left out
+#+description: A run records, per book, the trades it valued and the trades it left out with the address and cause that stopped each one, and the read that states it is served over NATS behind a permission the Member role already holds. Nothing calls it: the run page's tabs are details, results, log and downloads, so a person cannot see which trades of a book the run left out or why. The wish is a run page tab that states, per book, the three counts and, under each book, the trades left out with the market addresses that stopped them.
+#+type: task
+#+level: s1
+#+filetags: :value-only-the-trades-the-market-answers:sprint_31:v0:
+#+owner: marco
+#+branch: feature/show-each-book-what-the-run-left-out
+#+pr: 5307
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+environment: jolly_knuth
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:8C516DC6-F0BC-43F6-8DF4-4CE64DFCB9BF][Value only the trades the market can answer]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A run records, per book, the trades it valued and the trades it left out, with
+the market address and the cause that stopped each one. The read that states it
+is modelled, generated, handled and tested, and it is behind a permission the
+=Member= role already holds.
+
+Nothing calls it. The run page's tabs are details, results, log and downloads,
+so the answer a run records about its books reaches nobody. This task gives it a
+caller and a screen: a tab on the run page that states, for every book of the
+run's scope, what it booked, what it valued and what it left out, and under each
+book that lost trades, one entry per trade with the addresses that stopped it.
+
+This is the screen that [[id:3F8A0BAB-51AC-4269-AA38-57B4ED24A395][Show each book what a run valued]] captured, and the
+first acceptance of [[id:110CE18D-C64C-4C40-8E8E-D0664176707C][Name the trades a book did not value]] met in full.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:8C516DC6-F0BC-43F6-8DF4-4CE64DFCB9BF][Value only the trades the market can answer]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-11-29                               |
+
+* Acceptance
+
+- The read has a caller on both servers that serve the screen: ores.http and the
+  BFF each answer =GET /api/reporting/runs/{id}/readiness= with the same JSON, so
+  the screen does not learn which one answered and the BFF can be decommissioned
+  under it.
+- The route states, for every book of the run's scope, the trades booked, the
+  trades valued and the trades left out, as the run's rows state them. The
+  screen neither adds nor subtracts them, so the three figures cannot disagree
+  with the record they come from.
+- Under each book that left trades out, one entry per trade — opening the trade
+  — with every market address that stopped it and the cause the record gives. A
+  book that left none out keeps its entry and says so, so every book the scope
+  held is named and an absent row is never read as an absent book.
+- A run whose scope held no trade has no book entry, and the screen says the run
+  valued nothing rather than painting every book as having lost nothing.
+- The book is named: the record keeps the book's id, so the route adds the book's
+  own name beside it. A failed name read costs the names and not the counts, and
+  the screen then states the id shortened, so a book is never hidden by a
+  decoration that failed.
+- The screen states every trade a book left out. No cap truncates the list,
+  because a short list of what a run lost understates the loss, and this is the
+  screen whose whole purpose is to be complete.
+- The route's mapping and the panel's rendering are covered by tests — the
+  nested addresses, a clean book beside a book that lost trades, and a failed
+  name read — and the C++ suites, the BFF tests, the web typecheck, formatting
+  and tests pass. No wide type grows.
+
+* Plan
+
+** What the tree already has, and the one link that is missing
+
+The record states everything the screen needs. =report_book_trade_readiness=
+carries =book_id=, =booked=, =valued=, =not_valued= and =unvalued=, one
+=report_unvalued_trade= per trade the run left out, and each of those the
+=report_unvalued_address= rows that stopped it — the market address and the
+cause the market data component recorded.
+
+The read exists on the wire as =get_report_book_readiness_request= on
+=reporting.v1.ops.get_report_book_readiness=, and its handler requires
+=reporting::report_trade_market_readinesses:read=. Measured on the deployment:
+both =Member= and =AgentReader= hold that permission, so no permission work is
+needed for a member to see their own runs.
+
+The generated TypeScript twin already exists at
+=wire-protocol/src/generated/reporting/protocol/report_trade_market_readiness_protocol.ts=:
+=GetReportBookReadinessRequest=, =GetReportBookReadinessResponse=,
+=ReportBookTradeReadiness= and =subjects.get_report_book_readiness_request=.
+No hand-written code imports any of them.
+
+** The four layers this task adds
+
+1. The route, twice. ores.http =run_routes.cpp= gains the route in its own
+   idiom — =rr::is_uuid=, =rr::refuse_unknown_params=, =forwarding::forward= and
+   =rr::require_done= — and registers it in the route catalogue beside the errors
+   route, because the fleet is moving off the BFF. =grid-report-runs.ts= gains
+   the same path, calling =subjects.get_report_book_readiness_request= and
+   mapping through the hand-written view. The two state the same JSON.
+2. The view. =wire-protocol/src/report-runs.ts= gains
+   =reportUnvaluedAddressViewSchema=, =reportUnvaluedTradeViewSchema= and
+   =reportBookReadinessViewSchema=, each stating what a person reads rather than
+   what the engine stores: =book_id= and =book_name= beside the three counts, and
+   the addresses with their causes. Both barrels re-export them.
+3. The client. =api/client.ts= gains =reportRunReadiness(id)=, parsed the way the
+   run's own reads are: a stated member that is missing is a fault, not an empty
+   list.
+4. The screen. A fifth tab on =ReportRunPage.tsx=, drawn by a new
+   =RunReadiness.tsx=.
+
+** Decisions
+
+- The tab is titled by the question a person asks — what this run left out — and
+  not by the record's own vocabulary. It sits after =Results=, because it answers
+  what the figures do not: which trades are missing from them.
+- The counts are the record's. The route copies =booked=, =valued= and
+  =not_valued= and the screen draws them. Deriving, say, =not_valued= from the
+  length of the list would make the figure disagree with the record the moment
+  the two are written by different statements.
+- The book name is a decoration. It comes from the books read, the same way the
+  results tab names the books behind its rows: best effort, empty on failure,
+  never a failed page. The screen falls back to the id's first eight characters,
+  so a book is always somewhere a reader can point at.
+- Every excluded trade, no cap. The rows are bounded by the run's own scope, and
+  a capped list would answer "what did this run lose" with a number that is too
+  small.
+- Nothing here filters by cause. The screen states the whole reason a trade was
+  left out; narrowing by cause is a reader's next question, not this task's.
+
+** What this task does not do
+
+- It does not cross-check an engine error row against an exclusion. A trade the
+  engine refused and a trade the market never answered are separate records, and
+  the test that pins the difference is
+  [[id:407B4941-3781-4F9B-BC83-C1F764C8F74E][Pin what the readiness branch claims]].
+- It does not add the read to the shell. The shell has reporting commands, and a
+  reader who lives in a terminal is a separate caller from this screen.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| The ores.http suite, whole | 103 cases, 758 assertions, all passing | =./publish/bin/ores.http.reporting.tests= | =a178656f57= |
+| The http suites through the runner | 2 of 2 passed | =./compass.sh test run --preset linux-clang-release-ninja -- -R "ores.http.(reporting\|server).tests"= | =a178656f57= |
+| The BFF route's suite | 15 cases, 5 of them the readiness route | =npx vitest run src/grid-report-runs.test.ts= (in =packages/bff=) | =5b78d0947f= |
+| The panel's suite | 10 cases: the list, the run page on its tab, the loading answer and the two empty answers | =npx vitest run src/reporting/RunReadiness.test.tsx= (in =packages/web=) | =aec91d222b= |
+| The whole web workspace | 2819 cases, 2818 passing, 1 failing on main | =npm test= (in =projects/ores.web=) | =5b78d0947f= |
+| The production bundle | 985 modules transformed, built | =./compass.sh build= | =5b78d0947f= |
+| The build | all 12 targets, 3m02s | =./compass.sh build= | =5b78d0947f= |
+| Reporting routes each server answers | 45 and 45, none undecided | =./compass.sh generate= | =aec91d222b= |
+| The codegen ratchet | 0 new diagnostics | =compass-ng check --ratchet 09a3afebae75= | =aec91d222b= |
+| clang-format | no violation | =git diff --name-only 09a3afebae75 -- '*.cpp' '*.hpp' \| xargs clang-format --dry-run --Werror= | =aec91d222b= |
+
+* Notes
+
+The capture this task came from is
+[[id:3F8A0BAB-51AC-4269-AA38-57B4ED24A395][Show each book what a run valued]].
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+| [[id:3A05C2C7-E2CE-44FB-9598-41C5B4E57E78][See what a run left out, book by book]] | PENDING | The click-through, on a provisioned tenant whose run left a trade out. |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5307][#5307]] | [reporting,web] Show each book what a run left out, and read the setup run as a report |
+
+* Result
+
+The read has a caller on both servers and a screen that draws it.
+
+=GET /api/reporting/runs/{id}/readiness= is answered by ores.http, in the unit's own
+idiom beside the errors route, and by the BFF at the same address, so the screen
+does not learn which server answered and the BFF can be decommissioned under it.
+Both state one JSON: for every book of the run's scope, the trades booked, valued
+and left out, and under each book the trades it left out with every market address
+that stopped them, each with the cause the record gives.
+
+The run page gained a fifth tab, =Left out=, drawn by =RunReadiness.tsx=. It states
+the three figures per book exactly as the run's rows state them, links each trade
+the run left out to that trade, and names the book. A book that lost nothing keeps
+its entry and says so; a run whose scope held no trade says the run valued nothing
+rather than painting every book as clean.
+
+Two decisions worth stating. The book's name is a decoration: the record keeps the
+book's id, so the route reads the name for the run's own books — not every book of
+the tenant — leaves it empty when that read fails, and the screen then names the
+book by its id. And the excluded list is not capped: a short list of what a run
+lost would understate the loss on the one screen that exists to be complete.
+
+The route inventory had to be told about the route, which is how the check caught
+it: a route no decision names appears with three empty cells. The decision is now
+data in =compass/checks/route_inventory.org= beside the run's page, with the port's
+pair, and reporting stands at 45 routes on each server with none undecided.
+
+One defect this branch did not cause: =npm test= in the web workspace fails one case
+on main, where the market data publications card asks
+=marketdata::publications:read= and the menu does not name it. It is captured as
+[[id:1554EF8F-E3B0-444F-99A9-01AF6520F6FF][The publications card asks a read the menu never names]].
+
+The click-through on a provisioned tenant is the one thing not done here: it needs a
+tenant whose run left a trade out, and it is written as
+[[id:3A05C2C7-E2CE-44FB-9598-41C5B4E57E78][See what a run left out, book by book]].
+
+The branch was split before merging, because it had grown to carry a second task's
+work: the setup report's reshape travels as [[https://github.com/OreStudio/OreStudio/pull/5314][#5314]], and this task's work as
+[[https://github.com/OreStudio/OreStudio/pull/5307][#5307]].
+
+* Review
+
+Two reviews of the branch, one against the repository's standards and one against
+this task's acceptance, and what came of each.
+
+| # | Finding | Where | Disposition | Why |
+|---+---------+-------+-------------+-----|
+| 1 | A refused book-name read turned the whole answer into a 403 on ores.http, where the BFF answered every count with the book's id | `run_routes.cpp`, the catch in the book-name read | Accepted, fixed | A refusal is deliberately not a standard exception, so a `catch` of one took none of them, and `Member` holds the readiness read without the books read. The read now catches the refusal by its type, and the names are keyed by the id the rows carry so no uuid is parsed at all. |
+| 2 | The two servers could answer the same request differently and no test said so | `run_routes_tests.cpp` | Accepted, fixed | The tested function now states the whole body, envelope included, and the test pins all three counts, the envelope, and the refused-name case. |
+| 3 | The tab said a run valued nothing about a run that had not priced | `RunReadiness.tsx` | Accepted, fixed | A run in flight has no rows; the panel now takes the health word the page already read and states that the run has stated nothing yet. Found by both reviews. |
+| 4 | Deleting the tab, the body or the read's caller left every web test green | `RunReadiness.test.tsx` | Accepted, fixed | The suite now renders the run page on its `Left out` tab, seeded from the cache, and asserts the three figures and not only their labels. |
+| 5 | The C++ test never asserted `valued`, so a mapping that dropped it passed | `run_routes_tests.cpp` | Accepted, fixed | Pinned with the other two. |
+| 6 | The name read parsed uuids inside `try` and repeated one catch, against the unit's `rr::is_uuid` idiom | `run_routes.cpp` | Accepted, fixed | Keying the names by the id text removes the parse and the second catch entirely. |
+| 7 | A refused name read left no trace on the BFF while its C++ twin logged one | `grid-report-runs.ts` | Accepted, fixed | The BFF now logs it on the request's own logger. |
+| 8 | An address repeated under one trade drew two rows with one key | `RunReadiness.tsx` | Accepted, fixed | The key carries the address and its place. |
+| 9 | The client's comment claimed parity with the errors read, which defaults to none where this one refuses | `client.ts` | Accepted, fixed | The comment now names the difference rather than the likeness. |
+| 10 | The same "the name is a decoration" rationale was restated in five places | the model, the route, the BFF, the view | Partly accepted | Cut to one sentence in three of the five. It stays on the route's own description and the schema, because those are what a reader of the answer sees first, and on the function that decides it. |
+| 11 | `book_name` states an empty string where this same file states an absent string as null | `run_routes.cpp` | Declined, with reason | The emptiness is a stated answer, not an absent one: the screen falls back to the book's id, and a null would push that branch into every reader. The schema states it, so the two servers agree. |
+| 12 | The task's Status table is not column-aligned | this page | Declined | The sibling tasks share the wart and it is invisible in the rendered page. |
+| 13 | Committing the regenerated route inventory page — was it right? | `doc/knowledge/architecture/http_route_inventory.org` | Confirmed right | `compass check` fails when the page differs from generation; the decision itself is hand-maintained data in `compass/checks/route_inventory.org`, which this branch also states. |
+
+* Review

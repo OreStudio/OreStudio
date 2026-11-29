@@ -165,6 +165,32 @@ public:
     [[nodiscard]] std::map<std::string, adapter_health> health() const;
 
     /**
+     * @brief What the loop has done with the ticks it received, since start().
+     *
+     * Every tick the loop takes has one of three ends: it is published on its feed, it is
+     * dropped as too old to publish, or it is dropped because the loop is stopping. A tick that
+     * the store did not answer for is published, so it is counted there and not here. A test
+     * that sends a burst reads these to account for the ticks that the loop dropped, instead
+     * of assuming that the machine delivered the burst fast enough for none to age out.
+     */
+    struct ingest_counts {
+        /// Ticks that were older than the age limit of their source when the loop took them.
+        std::uint64_t stale_dropped = 0;
+        /// Ticks that were stored, then aged out while their batch was written.
+        std::uint64_t late_unpublished = 0;
+        /// Ticks that the store did not answer for, and that the loop republished.
+        std::uint64_t store_unavailable = 0;
+        /// Ticks a shutdown left in the queue.
+        std::uint64_t shutdown_dropped = 0;
+        /// Ticks of this loop that the store holds.
+        std::uint64_t ticks_stored = 0;
+        /// Batches the loop worked through.
+        std::uint64_t batches = 0;
+    };
+
+    [[nodiscard]] ingest_counts counts() const;
+
+    /**
      * @brief The translator of the ticks of adapters, as the last refresh() built it.
      *
      * Its counts say how many ticks of each adapter were dropped, for each reason.

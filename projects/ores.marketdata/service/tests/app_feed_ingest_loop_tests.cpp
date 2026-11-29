@@ -1136,6 +1136,17 @@ TEST_CASE("a_failed_copy_loses_no_other_tick_and_stores_none_twice_while_the_nex
         return done();
     };
 
+    // A tick the loop takes ends one of three ways: it is published on its feed, it is dropped
+    // as older than the age limit of its source, or it is stored and ages out while its batch is
+    // written. The age limit of a live source is five seconds, and a burst of 20000 takes longer
+    // than that to reach the worker on a loaded machine, so the publishes alone are short by
+    // the ticks that aged out. The design promises that no tick is lost in silence, not that
+    // every tick is published, so the count of the ends is what the test waits for.
+    const auto accounted = [&] {
+        const auto c = loop.counts();
+        return published.load() + c.stale_dropped + c.late_unpublished;
+    };
+
     const auto base = std::chrono::system_clock::now();
     std::vector<std::string> streams;
     {
@@ -1171,7 +1182,7 @@ TEST_CASE("a_failed_copy_loses_no_other_tick_and_stores_none_twice_while_the_nex
     // burst stores nothing however long it takes to publish.
     writer->take_down();
     send(20000);
-    REQUIRE(wait_until([&] { return published.load() == sent; }));
+    REQUIRE(wait_until([&] { return accounted() == sent; }));
     CHECK(reader.count_since(streams, base) == stored_before);
 
     // The store comes up. The loop tries it again only when its wait has ended, so a single tick is
@@ -1186,7 +1197,7 @@ TEST_CASE("a_failed_copy_loses_no_other_tick_and_stores_none_twice_while_the_nex
         std::this_thread::sleep_for(std::chrono::milliseconds(200));
         return false;
     }));
-    REQUIRE(wait_until([&] { return published.load() == sent; }));
+    REQUIRE(wait_until([&] { return accounted() == sent; }));
     const auto recovered = reader.count_since(streams, base);
     CHECK(recovered > stored_before);
     CHECK(recovered <= stored_before + probes);
@@ -1194,18 +1205,20 @@ TEST_CASE("a_failed_copy_loses_no_other_tick_and_stores_none_twice_while_the_nex
     // The store is up and takes the next burst, and takes each tick once.
     send(part);
     REQUIRE(wait_until([&] { return reader.has(streams[last_datum], last_ts); }));
-    REQUIRE(wait_until([&] { return published.load() == sent; }));
+    REQUIRE(wait_until([&] { return accounted() == sent; }));
 
     CHECK(reader.count_since(streams, base) == recovered + part);
     CHECK(writer->written() == recovered + part);
-    CHECK(published.load() == sent);
+    CHECK(accounted() == sent);
 }
 
 namespace {
 
-/// The writer of the environment that holds every copy of more than inline_batch_ticks rows while
-/// its gate is closed. A copy of fewer rows goes through at once. It records the thread of each
-/// kind of copy, so a test can tell whether the worker or the copy stage wrote a batch.
+/// The writer of the environment that holds the copies the test asks it to hold. A copy of more
+/// than inline_batch_ticks rows is held while the gate is closed. A copy of inline_batch_ticks
+/// rows or fewer is the worker's own to write, so holding one stops the worker and leaves the
+/// ticks that arrive behind it in the queue. It records the thread of each kind of copy, so a
+/// test can tell whether the worker or the copy stage wrote a batch.
 class gated_writer final : public ores::marketdata::service::app::tick_writer {
 public:
     using tick_writer::tick_writer;
@@ -1219,6 +1232,22 @@ public:
         {
             std::lock_guard lock(mu_);
             open_ = true;
+            hold_small_ = false;
+        }
+        opened_.notify_all();
+    }
+
+    /// Holds the next copy of inline_batch_ticks rows or fewer, whatever the gate says.
+    void hold_small_copy() {
+        std::lock_guard lock(mu_);
+        hold_small_ = true;
+    }
+
+    /// Releases the copy that hold_small_copy() held, and leaves the gate as it is.
+    void release_small_copy() {
+        {
+            std::lock_guard lock(mu_);
+            hold_small_ = false;
         }
         opened_.notify_all();
     }
@@ -1242,12 +1271,13 @@ public:
     void write(std::span<const ores::marketdata::service::app::tick_row> rows) override {
         {
             std::unique_lock lock(mu_);
-            if (rows.size() <= feed_ingest_loop::inline_batch_ticks) {
+            const bool small = rows.size() <= feed_ingest_loop::inline_batch_ticks;
+            if (small)
                 small_threads_.insert(std::this_thread::get_id());
-            } else if (!open_) {
+            if (small ? hold_small_ : !open_) {
                 ++held_;
                 held_thread_ = std::this_thread::get_id();
-                opened_.wait(lock, [this] { return open_; });
+                opened_.wait(lock, [this, small] { return small ? !hold_small_ : open_; });
             }
         }
         tick_writer::write(rows);
@@ -1257,6 +1287,7 @@ private:
     mutable std::mutex mu_;
     std::condition_variable opened_;
     bool open_ = true;
+    bool hold_small_ = false;
     std::size_t held_ = 0;
     std::set<std::thread::id> small_threads_;
     std::thread::id held_thread_;
@@ -1311,9 +1342,12 @@ TEST_CASE("a_small_batch_does_not_pass_the_batches_that_are_in_the_stages",
     REQUIRE(wait_until([&] { return tap.count() == sent; }));
     REQUIRE(writer->small_threads().size() == 1);
 
-    // A burst makes a large batch, which goes through the stages. The gate holds its copy, so
-    // the batch stays in the copy stage. Whether a burst makes a large batch depends on how fast
-    // the worker takes the ticks as they arrive, so the burst is repeated until a copy is held.
+    // The worker writes a small batch itself, so holding its copy stops the worker and leaves
+    // the ticks that arrive behind it in the queue. The copy the worker takes next is then large
+    // whatever the speed of the machine, and it goes through the stages, where the gate holds it.
+    writer->hold_small_copy();
+    send(1, std::chrono::milliseconds(0));
+    REQUIRE(wait_until([&] { return writer->held() == 1; }));
     writer->close_gate();
     // Declared after the loop, so the gate opens before the loop stops: a held copy
     // would otherwise keep the loop's stage waiting when a check fails.
@@ -1323,13 +1357,16 @@ TEST_CASE("a_small_batch_does_not_pass_the_batches_that_are_in_the_stages",
             writer.open_gate();
         }
     } reopen{*writer};
-    for (int attempt = 0; attempt < 20 && writer->held() == 0; ++attempt) {
-        send(400, std::chrono::milliseconds(0));
-        const auto give_up = burst_clock::now() + std::chrono::milliseconds(500);
-        while (writer->held() == 0 && burst_clock::now() < give_up)
-            std::this_thread::sleep_for(std::chrono::milliseconds(10));
-    }
-    REQUIRE(writer->held() >= 1);
+
+    // The loop's subscription and this one run on the same delivery thread, in order, so a tick
+    // this one has seen is in the loop's queue.
+    const auto held_from = sent;
+    std::atomic<std::size_t> arrived{0};
+    const auto tick_sub = f.nats.subscribe(subject, [&](ores::nats::message) { ++arrived; });
+    send(400, std::chrono::milliseconds(0));
+    REQUIRE(wait_until([&] { return arrived.load() == sent - held_from; }));
+    writer->release_small_copy();
+    REQUIRE(wait_until([&] { return writer->held() == 2; }));
     CHECK(writer->held_thread() != *writer->small_threads().begin());
 
     // A tick that arrives now is a small batch. It must wait behind the batch in the copy stage.

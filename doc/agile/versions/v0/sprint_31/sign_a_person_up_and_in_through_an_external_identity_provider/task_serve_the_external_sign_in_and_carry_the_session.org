@@ -53,9 +53,13 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| The door read, live | ={"providers":[]}= for a tenant that enables none, =404 no_tenant= for an unknown address, and the registered provider's code and name after a row was added | =curl -H 'Host: acme_corporation' http://127.0.0.1:20401/api/auth/providers= | 903f4a68f2 |
-| The whole sign-in, live | door lists the provider; start answers 302 to it; the provider returns a code; the callback answers 302 to =/= with a session cookie; =GET /api/session= answers as =tenant_admin= once the party is chosen | =curl= against the fleet, with =build/scripts/test_oidc_provider.py= as the provider | 3f06823aa2 |
-| Suites carrying the protocol module | =ores.http.api.tests=, 5.83s, the four =oidc_*= suites included | =compass test run -- -R ores.http.api.tests= | 6ca5dbee61 |
+| The door read, live | ={"providers":[{"code":"test","display_name":"Test provider"}]}= for =Host: localhost:20401= | =curl -H 'Host: localhost:20401' http://127.0.0.1:20401/api/auth/providers= | 505821f23d |
+| The whole sign-in, live | start answers 302 to the provider with state, nonce and an S256 challenge; the provider answers 302 with a code; the callback answers 302 to =/= with =ores_web_session=; =GET /api/v1/auth/sessions/me= answers =ores_brave_hopper_shell_user= in the system tenant on the System Party | =curl -s -L -b jar -c jar -H 'Host: localhost:20401' http://127.0.0.1:20401/api/auth/test/start= against the fleet, with =build/scripts/test_oidc_provider.py= as the provider | c2db2f25b6 |
+| The secret came from the vault | the same flow signs in when the provider expects the value the vault holds, and answers =401 token-refused= when the provider expects another one, so the value presented came from the vault and not from the environment | =test_oidc_provider.py --client-secret <value>= restarted with a different value, then the same =curl= | c2db2f25b6 |
+| The state is bound to the browser | the callback with the state in the address and no flow cookie answers =400 invalid-state= | =curl -H 'Host: localhost:20401' "http://127.0.0.1:20401/api/auth/test/callback?code=abc&state=<state>"= | c2db2f25b6 |
+| A rotated key is read again | the provider restarted with a new RSA key under the same =kid= signs in on the second read of its key set, where the first read fails the signature | the same =curl= after restarting the provider | this tree |
+| The suites | =ores.http.api.tests=, =ores.http.iam.tests=, =ores.http.server.tests=, =ores.iam.api.tests= and =ores.iam.core.tests= all pass | =ctest -R "ores\.(http\.api\|http\.iam\|http\.server\|iam\.api\|iam\.core)\.tests"= | c2db2f25b6 |
+| The gate | 15 of 15 quick checks pass | =compass check --exclude-heavy= | c2db2f25b6 |
 
 * Plan
 
@@ -133,6 +137,15 @@ What that costs, and what it buys:
 
 The third is what the deployment does now, and the vault story's own registers
 already do the same for a publisher's key.
+
+** A provider may rotate a key behind the kid it keeps
+
+The live proof found this: the provider was restarted, its key set changed, and
+the token it signed carried the same =kid= as before. A cache keyed by
+=jwks_uri= and =kid= then holds the old material, refuses a good token, and
+nothing in the flow ever reads the set again. The door now reads the set once
+more before refusing, and only then refuses, which covers a rotation that keeps
+the name and a key that was never held.
 
 ** The arrival of a sign-in needs a store, not a cache
 

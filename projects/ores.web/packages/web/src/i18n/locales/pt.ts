@@ -3550,14 +3550,36 @@ const pt: SourceCatalogue = {
                 read: 'Ler o relatório da configuração',
                 dismiss: 'Fechar',
                 title: 'Relatório da configuração',
-                lead: 'O que a configuração do seu inquilino não concluiu. Cada passo abaixo terminou com avisos, e a configuração continuou sem o trabalho que indica.',
+                lead: 'A execução completa da configuração do seu inquilino, e o que ela produziu, livro por livro.',
                 none: 'A configuração do seu inquilino não tem passos com avisos.',
                 unavailable:
                     'O relatório da configuração não está disponível. Só o administrador do inquilino o pode ler.',
                 run: 'A execução completa',
                 rerun: 'Executar de novo',
                 rerunning: 'A executar {step} de novo. A execução abaixo mostra o progresso.',
+                tally: '{steps} passos: {done} concluídos, {warned} com avisos, {failed} falhados.',
+                started: 'Iniciada',
+                finished: 'Terminada',
+                took: 'Duração',
                 populationTitle: 'O que o provisionamento produziu',
+                noSteps: 'Esta execução não teve nenhum passo.',
+                producedNone:
+                    'Nenhum passo desta execução declarou o que produziu. Uma execução declara os seus livros a partir do passo que escreve operações.',
+                warningCount: { one: '{count} aviso', other: '{count} avisos' },
+                populationLeftOutCount: {
+                    one: '{count} tipo deixado de fora',
+                    other: '{count} tipos deixados de fora',
+                },
+                stepState: {
+                    pending: 'Não iniciado',
+                    inProgress: 'Em curso',
+                    completed: 'Concluído',
+                    completedWithWarnings: 'Concluído, com avisos',
+                    failed: 'Falhado',
+                    compensating: 'A desfazer',
+                    compensated: 'Desfeito',
+                    unknown: 'Nenhum estado declarado',
+                },
                 populationLead:
                     'Cada livro que a execução escreveu, com as operações planeadas, escritas e já presentes, e os tipos de produto não inscritos, com a razão.',
                 populationBook:

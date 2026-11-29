@@ -3560,14 +3560,36 @@ const fr: SourceCatalogue = {
                 read: 'Lire le rapport de configuration',
                 dismiss: 'Fermer',
                 title: 'Rapport de configuration',
-                lead: "Ce que la configuration de votre locataire n'a pas terminé. Chaque étape ci-dessous s'est terminée avec des avertissements, et la configuration a continué sans le travail qu'elle nomme.",
+                lead: "L'exécution complète de la configuration de votre tenant, et ce qu'elle a produit, livre par livre.",
                 none: "La configuration de votre locataire n'a aucune étape avec des avertissements.",
                 unavailable:
                     "Le rapport de configuration n'est pas disponible. Seul l'administrateur du locataire peut le lire.",
                 run: "L'exécution complète",
                 rerun: 'Relancer',
                 rerunning: "{step} est relancée. L'exécution ci-dessous montre sa progression.",
+                tally: '{steps} étapes : {done} terminées, {warned} avec des avertissements, {failed} échouées.',
+                started: 'Commencée',
+                finished: 'Terminée',
+                took: 'Durée',
                 populationTitle: 'Ce que le provisionnement a produit',
+                noSteps: "Cette exécution n'a pris aucune étape.",
+                producedNone:
+                    "Aucune étape de cette exécution n'a déclaré ce qu'elle a produit. Une exécution déclare ses livres depuis l'étape qui écrit les trades.",
+                warningCount: { one: '{count} avertissement', other: '{count} avertissements' },
+                populationLeftOutCount: {
+                    one: '{count} type écarté',
+                    other: '{count} types écartés',
+                },
+                stepState: {
+                    pending: 'Non commencée',
+                    inProgress: 'En cours',
+                    completed: 'Terminée',
+                    completedWithWarnings: 'Terminée, avec avertissements',
+                    failed: 'Échouée',
+                    compensating: 'Annulation en cours',
+                    compensated: 'Annulée',
+                    unknown: 'Aucun état déclaré',
+                },
                 populationLead:
                     "Chaque livre que l'exécution a écrit, avec les opérations planifiées, écrites et déjà présentes, et les types de produit non inscrits, avec leur raison.",
                 populationBook:

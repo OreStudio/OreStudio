@@ -1,0 +1,47 @@
+:PROPERTIES:
+:ID: E10DB085-9187-45CF-9F6E-2F0769CB2D25
+:END:
+#+title: Story: Put the interest rate surface in front of a party
+#+description: The interest rate surface kind calibrates, publishes and notifies, and no party ever sees one: the provisioning run publishes only the FX kind, and the delivery read knows no IR surface. Three tasks: publish the party's IR surfaces at provisioning, read them at the party, and prove it on a fresh provisioning.
+#+type: story
+#+level: s2
+#+filetags: :sprint_31:v0:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+environment: bright_faraday
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+(Describe the user-visible outcome this story delivers.)
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | STARTED                              |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | Not yet started.                       |
+| Waiting on    | Nothing.                               |
+| Next          | Break the story into tasks.            |
+| Last touched  | 2026-11-29                               |
+
+* Acceptance
+
+-
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:BC5069D0-90D0-4241-A3CC-EE6E038AA879][Publish a party's interest rate surfaces at provisioning]] | STARTED | 2026-11-29 | | The provisioning run publishes only the FX surface kind. Add the interest rate derived source to the catalogue, copy the system's IR blueprint to each party, and calibrate and publish through the same lifecycle. |
+| [[id:4C675F63-43D4-46BC-8D76-86E8742BC111][Read a party's interest rate surfaces]] | BACKLOG | | | The delivery read knows no interest rate surface: the list, the surface page with its grid and the acts screen are wired for the FX kind only. |
+| [[id:ED3F02E6-909D-4F24-8EDE-F8172A6FD211][Prove the two surface kinds on a fresh provisioning]] | BACKLOG | | | One recreate, one provision, and a party's read shows both an FX and an interest rate surface, with the acts screen naming each. |
+
+* Decisions
+
+* Out of scope
+
+-

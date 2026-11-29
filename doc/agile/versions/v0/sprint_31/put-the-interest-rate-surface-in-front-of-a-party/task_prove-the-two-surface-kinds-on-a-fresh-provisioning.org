@@ -1,0 +1,71 @@
+:PROPERTIES:
+:ID: ED3F02E6-909D-4F24-8EDE-F8172A6FD211
+:END:
+#+title: Task: Prove the two surface kinds on a fresh provisioning
+#+description: One recreate, one provision, and a party's read shows both an FX and an interest rate surface, with the acts screen naming each.
+#+type: task
+#+level: s1
+#+filetags: :put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
+#+owner: marco
+#+branch: feature/publish-the-ir-surfaces-at-provisioning
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+One recreate and one provisioning of the demonstration profile ends with a party
+that holds both an FX and an interest rate surface, and its read shows both.
+
+* Status
+
+| Field        | Value |
+|--------------+-------|
+| State        | BACKLOG |
+| Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
+| Now          | Not yet started. |
+| Waiting on   | the two tasks above |
+| Next         | Nothing until they land. |
+| Last touched | 2026-11-29 |
+
+* Acceptance
+
+- =ores_marketdata_fx_vol_surface_publishes_tbl= and
+  =ores_marketdata_ir_vol_surface_publishes_tbl= each hold rows for the party.
+- The party's published surfaces list answers both, and the surface page opens the
+  interest rate grid.
+- The provisioning run is green, or states its warnings, and the counts are
+  recorded on this task with the commit they were measured at.
+
+* Plan
+
+The measurement is the deliverable: a recreate, the vault provisioning, the fleet
+start and the profile run, then the two counts and the read. The trace of an
+earlier attempt belongs here too, because a zero measured on a stale fleet is what
+sent this story down a wrong path once: rebuild before reading a zero.
+
+* Test Scenarios
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

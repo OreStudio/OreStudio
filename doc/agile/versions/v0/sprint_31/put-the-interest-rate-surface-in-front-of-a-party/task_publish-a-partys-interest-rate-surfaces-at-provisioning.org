@@ -1,0 +1,119 @@
+:PROPERTIES:
+:ID: BC5069D0-90D0-4241-A3CC-EE6E038AA879
+:END:
+#+title: Task: Publish a party's interest rate surfaces at provisioning
+#+description: The provisioning run publishes only the FX surface kind. Add the interest rate derived source to the catalogue, copy the system's IR blueprint to each party, and calibrate and publish through the same lifecycle.
+#+type: task
+#+level: s1
+#+filetags: :put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
+#+owner: marco
+#+branch: feature/publish-the-ir-surfaces-at-provisioning
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A party provisioned with the demonstration profile holds a published interest rate
+surface, the way it already holds published FX surfaces. The step that publishes a
+party's surfaces knows one kind today and raises `derived_kind::fx_vol_surface`
+alone, so the interest rate work calibrates, publishes and notifies in the service
+and never reaches a party.
+
+* Status
+
+| Field        | Value |
+|--------------+-------|
+| State        | STARTED |
+| Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
+| Now          | The prerequisite is found and the seed is the first step. |
+| Waiting on   | Nothing. |
+| Next         | State the interest rate derived source in the catalogue, then wire the step. |
+| Last touched | 2026-11-29 |
+
+* Acceptance
+
+- The catalogue states an interest rate derived source, and a party provisioned
+  with the demonstration profile is routed to the class it carries.
+- The party holds interest rate volatility quotes after the provisioning run.
+- A provisioning step copies the system's interest rate blueprint to the party,
+  calibrates it from the party's quotes and publishes it through the one
+  lifecycle, so `ores_marketdata_ir_vol_surface_publishes_tbl` holds a row for the
+  party.
+- A run whose party holds no quote states the absence as a warning, which
+  `publish_party_surfaces` already does for its own kind.
+
+* Plan
+
+The prerequisite is the part that is easy to miss. The derived catalogue states
+one feed of the `orestudio` publisher, `derived-fx-vol`, and the profile
+subscribes the parties to it. The synthetic service carries an interest rate
+volatility feed beside the FX one (`projects/ores.synthetic/api/src/feeds/derived_ir_vol_feed.cpp`,
+registered in its `application.cpp`), and **no catalogue row names it**, so no
+route delivers its quotes to a party. The measurement that says so is on the tree
+of `1e92a9474e`: a provisioned Acme holds 20,425 volatility point observations and
+**0** whose URI holds `rate_nvol`.
+
+So the order is:
+
+1. A `derived-ir-vol` feed row in
+   `projects/ores.sql/populate/marketdata/marketdata_derived_catalogue_populate.sql`,
+   beside `derived-fx-vol`, and the system party's route to it for the `ir` class.
+2. The profile's `subscribe_market_data` list naming it for the demonstration
+   parties, so the route is written for each.
+3. Prove the quotes arrive: a fresh provisioning where the party's observations
+   include `rate_nvol`, before any step is written. A step wired against quotes
+   that never arrive cannot be told from a step that is wrong.
+4. The step: in `publish_party_surfaces` or a step of its own, read the system's
+   interest rate blueprint from
+   `ores::refdata::repository::ir_vol_surface_blueprint_repository`, copy it to the
+   party, calibrate through
+   `ir_vol_surface_calibration_service`, and publish through
+   `raise_publication(party_ctx, derived_kind::ir_vol_surface, ...)` — the same two
+   calls the FX path makes, with the kind that already exists.
+5. The profile orders it after the forwards, which the calibration reads.
+
+The FX path's helpers are FX-shaped at every level (pillars, pillar sources, a
+blueprint plan written through refdata), so the interest rate path reuses the
+calibration and the lifecycle and not the planning code.
+
+* Measurements
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| The catalogue's derived feeds | 1, =derived-fx-vol= | =select name from ores_marketdata_feeds_tbl where publisher_code='orestudio'= | =1e92a9474e= |
+| A provisioned party's volatility points | 20,425 | =select count(*) from ores_marketdata_market_observations_tbl where oresmd_uri like '%expiry=%' and oresmd_uri like '%strike%'= | =1e92a9474e= |
+| The same party's interest rate volatility quotes | 0 | the same select with =oresmd_uri like '%rate_nvol%'= | =1e92a9474e= |
+| Interest rate surface publishes at provisioning | 0 | =select count(*) from ores_marketdata_ir_vol_surface_publishes_tbl= | =1e92a9474e= |
+
+* Notes
+
+The synthetic feed exists and is registered; what is missing is the catalogue row
+and the route, which is the shape the FX kind already has. That is why this task
+starts in a seed and ends in the step rather than the other way round.
+
+* Test Scenarios
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

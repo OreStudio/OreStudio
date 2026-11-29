@@ -1,0 +1,82 @@
+:PROPERTIES:
+:ID: 4C675F63-43D4-46BC-8D76-86E8742BC111
+:END:
+#+title: Task: Read a party's interest rate surfaces
+#+description: The delivery read knows no interest rate surface: the list, the surface page with its grid and the acts screen are wired for the FX kind only.
+#+type: task
+#+level: s1
+#+filetags: :put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
+#+owner: marco
+#+branch: feature/publish-the-ir-surfaces-at-provisioning
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A person reads a party's published interest rate surfaces the way they read its FX
+ones: the list, the surface page with its grid, and the acts screen naming the set
+an act moved.
+
+* Status
+
+| Field        | Value |
+|--------------+-------|
+| State        | BACKLOG |
+| Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
+| Now          | Not yet started: the publish path comes first. |
+| Waiting on   | [[id:BC5069D0-90D0-4241-A3CC-EE6E038AA879][Publish a party's interest rate surfaces at provisioning]] |
+| Next         | Read what the delivery layers do with a kind. |
+| Last touched | 2026-11-29 |
+
+* Acceptance
+
+- The published surfaces list answers an interest rate publish record, with its
+  blueprint joined and its party named.
+- The surface page draws the grid the calibration fitted.
+- The acts screen names an interest rate set beside the curve and FX sets.
+
+* Plan
+
+The service knows the kind; the delivery layers do not. On the tree of
+`1e92a9474e`, `ir_vol_surface` appears in the marketdata service's sources and in
+no file of `projects/ores.http`, `projects/ores.web/packages/bff` or
+`projects/ores.web/packages/web`, so the read that landed for FX has no branch for
+it.
+
+The read is likely one path over publish records with a kind-tolerant shape, so
+this begins by reading how the FX list and page pick their kind: if they branch on
+it, the branch is what to add; if they do not, what is missing is only the grid and
+the blueprint join.
+
+* Measurements
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Files outside the service that name the kind | 0 | =grep -rl ir_vol_surface projects/ores.http projects/ores.web/packages/bff projects/ores.web/packages/web= | =1e92a9474e= |
+
+* Test Scenarios
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

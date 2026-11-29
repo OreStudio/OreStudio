@@ -35,9 +35,9 @@ shows four flags where it showed four uuids.
 |--------------+----------------------------------------|
 | State        | DONE                              |
 | Parent story | [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] |
-| Now          | Drawn and proved against the running environment on 2026-11-29. |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Nothing.                               |
+| Next         | Nothing. |
 | Last touched | 2026-11-29                               |
 
 * Acceptance

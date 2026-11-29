@@ -64,7 +64,15 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Slice cases that pass, and the assertions they make | 3 cases, 58 assertions | =ores.marketdata.service.tests "[ir_vol_grid]"= | the fix commit |
+| Warning rebuilt from the file that raised it | 0 | =compass build ores.marketdata.service.tests= | the fix commit |
+| Cases in the marketdata service suite, and how many fail | 380, 53 | the suite binary, run with the CTest environment | the fix commit |
+
+The 53 failures are the local environment, not this tree: every one reports
+=column "publication_id" does not exist= against the database this worktree
+holds, which bearings reports as out of sync with the checkout. The case that
+was red on CI, =a_slice_keeps_one_expiry_or_one_term_across_the_rest=, is not
+among them.
 
 * Notes
 
@@ -125,3 +133,23 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The slice of a vol surface no longer reads past its axes. The function narrowed
+the expiry and term axes to the values a slice keeps and then indexed them with
+each point's position on the blueprint's grid, so a slice of the second expiry
+of two asked a one-entry vector for its second entry. The debug build aborted on
+the hardened =operator[]=; the release build read whatever the vector's storage
+held. The points are now named from the whole axes, and the axes are narrowed
+after them.
+
+The slice tests state the coordinate of every point, not the size of the vector
+alone: the property a slice promises is where its points stand. Three cases and
+58 assertions pass, and the case that was red on CI is one of them.
+
+The one warning the marketdata service tests compiled came from a test that
+published a set and read the list instead of the set. The call stays and no
+longer binds a name nothing reads; the target now builds with no warning.
+
+What this does not prove: the suite on this worktree is 53 cases red for a
+database that predates the checkout, so the green statement about the other 327
+cases is CI's to make, not this environment's.

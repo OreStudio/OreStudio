@@ -28,9 +28,9 @@ A person can ask the server whether the trades of a book set can be valued at a 
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:8C516DC6-F0BC-43F6-8DF4-4CE64DFCB9BF][Value only the trades the market can answer]] |
-| Now          | The market data vocabulary and its remedy, with tests. |
+| Now          | Built, tested and exercised on the fleet; no PR raised yet. |
 | Waiting on   | Nothing.                               |
-| Next         | The readiness summary in reporting.    |
+| Next         | Raise the PR when asked, then build the screen on this read. |
 | Last touched | 2026-11-29                               |
 
 * Acceptance
@@ -56,10 +56,11 @@ Three units, each built and tested before the next.
    affects and the trades its remedy would free; the books by their counts; and
    each trade's missing addresses with their cause and remedy. Pure, and tested
    against populations where the two readings of a count can differ.
-3. *The read that answers it.* =check_market_readiness= takes a book set and an
-   as-of, resolves the trades' requirements through trading and their coverage
-   through market data, and replies with the summary. It writes nothing, so it is
-   the question a run asks before it decides, asked by a person at any time.
+3. *The read that answers it.* =reporting.v1.ops.get_market_readiness= takes a
+   book set and an as-of, resolves the trades' requirements through trading and
+   their coverage through market data, and replies with the breaks, the books and
+   the trades. It writes nothing, so it is the question a run asks before it
+   decides, asked by a person at any time.
 
 The run's own record keeps its counts; the read derives its counts from the same
 decision function, so the two cannot disagree about a population they both saw.
@@ -76,7 +77,11 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| New ratchet diagnostics | 0 | =compass-ng check --ratchet origin/main= | ac1317dd51 |
+| The remedy vocabulary's assertions | 36 in 10 cases | =ores.marketdata.core.tests "[market_gap]"= | ac1317dd51 |
+| The readiness decision and summary | 153 assertions in 21 cases | =ores.reporting.core.tests "[market_readiness],[market_readiness_summary]"= | ac1317dd51 |
+| The live read, two books of ACME Corporation UK plc | 165 booked, 154 complete, 11 excluded; =extend_series= frees 10 and =fix_reference_data= none | =GET /api/reporting/market-readiness= (see Result) | ac1317dd51 |
+| The refactored run step, on a live run | 234 booked, 223 complete, 11 excluded, then the engine | run =8a31e64d-4362-4e9a-9b83-da0b7d1bd07f= | ac1317dd51 |
 
 * Notes
 
@@ -104,3 +109,48 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The market's coverage answer now states the remedy a gap implies, and the remedy
+is decided from what the address names: a curve or surface is built, an observed
+series or a published rate is subscribed, a reference instrument's own fixing row
+is completed, and a missing or old point is an extension of the series. The three
+addresses a provisioned tenant's run left unanswered — =GBP1D= with no point, an
+IBOR fixing, and a bond fixing — decide that mapping in the tests.
+
+The readiness is stated as the breaks that caused it, with the addresses, trades
+and books each cause holds up, the remedy, and the trades that remedy alone would
+free. One read answers it for a book set and a date and writes nothing, so it can
+be asked again after any publication.
+
+The read was exercised against the running fleet, on two books of ACME Corporation
+UK plc:
+
+#+begin_example
+GET /api/reporting/market-readiness?books=af706f11…,07fdf420…
+{
+  "booked": 165, "complete": 154, "excluded": 11,
+  "breaks": [
+    { "gap_cause": "no_point",  "remedy_code": "extend_series",      "addresses": 1,
+      "trades": 11, "books": 1, "trades_freed": 10 },
+    { "gap_cause": "no_series", "remedy_code": "fix_reference_data", "addresses": 1,
+      "trades": 1,  "books": 1, "trades_freed": 0 } ],
+  "books": [ … "Liquidity Buffer Bonds" 11/0/11, "GBP Vanilla Swaps" 154/154/0 ]
+}
+#+end_example
+
+The arithmetic holds on the data: one trade of the eleven is stopped by both
+causes, so it is freed by neither and the two breaks sum to ten of the eleven. The
+failure the investigation found — the empty cause read as "unknown" — cannot
+recur: =answered= is a named case, and an unknown cause is refused rather than
+counted as answered.
+
+The run's own step now performs its three reads through the same service, so the
+answer a person checks and the answer a run acts on are one code path. A live run
+through the refactored step recorded 234 booked, 223 complete and 11 excluded, and
+reached the engine, where it failed for the tenant's own missing surface blueprint
+— the condition the investigation recorded, not a defect of this change.
+
+What this does not do: the read takes the books it judges from its caller, because
+which books a party holds is a reference data question; the screen that asks for
+the whole population resolves them and is the next task. The BFF route is served
+but no screen calls it yet.

@@ -42,6 +42,8 @@ set(files
     "app_fx_vol_surface_publish_check_tests.cpp"
     "app_instrument_catalogue_read_tests.cpp"
     "app_instrument_catalogue_tests.cpp"
+    "app_ir_vol_surface_calibration_fit_tests.cpp"
+    "app_ir_vol_surface_grid_tests.cpp"
     "app_live_tenants_tests.cpp"
     "app_named_by_tests.cpp"
     "app_pair_levels_tests.cpp"

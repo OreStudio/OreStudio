@@ -1,0 +1,140 @@
+:PROPERTIES:
+:ID: 9EB7E68B-7BC1-5956-92C0-2C6242FBA4BE
+:END:
+#+generated: AUTO-GENERATED FILE - DO NOT EDIT MANUALLY. Template: shell_recipe.org.mustache. To modify, update the template and regenerate.
+#+title: How do I run the ir_vol_surface_publishes commands from the shell?
+#+description: Every command the ir_vol_surface_publishes submenu answers, with the script each one exports into the shell's script library.
+#+type: recipe
+#+level: cross
+#+filetags: :recipe:shell:ir_vol_surface_publishes:
+
+This file documents the ir_vol_surface_publishes resource at the shell, one section per command. Every command is a subcommand of =ir_vol_surface_publishes=, and every section exports its own script into =projects/ores.shell/scripts/library/=. Loading a script runs that one command, so a failure names the command it came from.
+
+* Commands
+
+** =list=
+:PROPERTIES:
+:ID: BD2F6C8D-5C7D-5E6E-B0AE-592AAAC477C6
+:END:
+
+Reads one page of the collection. Nothing addresses it but the caller's tenant, so it is the read that shows what exists.
+
+
+The command is shaped like this:
+
+#+begin_example
+ir_vol_surface_publishes list [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =marketdata.v1.ir_vol_surface_publishes.list=.
+
+#+name: ir_vol_surface_publishes-list
+#+begin_src ores-shell :tangle ir_vol_surface_publishes-list.ores :exports none
+ir_vol_surface_publishes list --limit 1
+#+end_src
+
+** =get=
+:PROPERTIES:
+:ID: F1D35906-CE7B-586E-84EE-372025B354D0
+:END:
+
+Reads the one row its key addresses. A key states every identifying column, so a partial key is refused rather than answered with an arbitrary row.
+
+
+The command is shaped like this:
+
+#+begin_example
+ir_vol_surface_publishes get <id>
+#+end_example
+
+It is addressed at =marketdata.v1.ir_vol_surface_publishes.get=.
+
+#+name: ir_vol_surface_publishes-get
+#+begin_src ores-shell :tangle ir_vol_surface_publishes-get.ores :exports none
+ir_vol_surface_publishes get 00000000-0000-0000-0000-000000000000
+#+end_src
+
+** =get-many=
+:PROPERTIES:
+:ID: 6DA3FB36-C103-5A68-9812-BBE9FBB854FC
+:END:
+
+Reads several rows in one request, one key group per row.
+
+
+The command is shaped like this:
+
+#+begin_example
+ir_vol_surface_publishes get-many <id>
+#+end_example
+
+It is addressed at =marketdata.v1.ir_vol_surface_publishes.get_many=.
+
+#+name: ir_vol_surface_publishes-get-many
+#+begin_src ores-shell :tangle ir_vol_surface_publishes-get-many.ores :exports none
+ir_vol_surface_publishes get-many 00000000-0000-0000-0000-000000000000
+#+end_src
+
+** =by-request-id=
+:PROPERTIES:
+:ID: 547ABA02-3EE5-5A19-9DAB-851D2F6AB124
+:END:
+
+Reads one page of the rows that share a relation value. The relation is part of the address rather than a filter applied after the read.
+
+
+The command is shaped like this:
+
+#+begin_example
+ir_vol_surface_publishes by-request-id <request_id> [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =marketdata.v1.ir_vol_surface_publishes.list_by_request_id=.
+
+#+name: ir_vol_surface_publishes-by-request-id
+#+begin_src ores-shell :tangle ir_vol_surface_publishes-by-request-id.ores :exports none
+ir_vol_surface_publishes by-request-id 00000000-0000-0000-0000-000000000000 --limit 1
+#+end_src
+
+** =versions=
+:PROPERTIES:
+:ID: FBB9C233-06EA-567A-AC10-CFF97EBDCFEE
+:END:
+
+Reads the row's recorded history, newest first.
+
+
+The command is shaped like this:
+
+#+begin_example
+ir_vol_surface_publishes versions <id> [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =marketdata.v1.ir_vol_surface_publishes_versions.list=.
+
+#+name: ir_vol_surface_publishes-versions
+#+begin_src ores-shell :tangle ir_vol_surface_publishes-versions.ores :exports none
+ir_vol_surface_publishes versions 00000000-0000-0000-0000-000000000000 --limit 1
+#+end_src
+
+** =version=
+:PROPERTIES:
+:ID: 215A5F64-D985-55BF-8554-3262D24F921F
+:END:
+
+Reads one recorded version of the row.
+
+
+The command is shaped like this:
+
+#+begin_example
+ir_vol_surface_publishes version <id> --version <n>
+#+end_example
+
+It is addressed at =marketdata.v1.ir_vol_surface_publishes_versions.get=.
+
+#+name: ir_vol_surface_publishes-version
+#+begin_src ores-shell :tangle ir_vol_surface_publishes-version.ores :exports none
+ir_vol_surface_publishes version 00000000-0000-0000-0000-000000000000 --version 1
+#+end_src
+

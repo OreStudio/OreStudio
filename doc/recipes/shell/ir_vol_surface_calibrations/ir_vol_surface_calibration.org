@@ -1,0 +1,119 @@
+:PROPERTIES:
+:ID: A2B67849-AE30-5F56-8F1B-0AFA82E0C6D5
+:END:
+#+generated: AUTO-GENERATED FILE - DO NOT EDIT MANUALLY. Template: shell_recipe.org.mustache. To modify, update the template and regenerate.
+#+title: How do I run the ir_vol_surface_calibrations commands from the shell?
+#+description: Every command the ir_vol_surface_calibrations submenu answers, with the script each one exports into the shell's script library.
+#+type: recipe
+#+level: cross
+#+filetags: :recipe:shell:ir_vol_surface_calibrations:
+
+This file documents the ir_vol_surface_calibrations resource at the shell, one section per command. Every command is a subcommand of =ir_vol_surface_calibrations=, and every section exports its own script into =projects/ores.shell/scripts/library/=. Loading a script runs that one command, so a failure names the command it came from.
+
+* Commands
+
+** =list=
+:PROPERTIES:
+:ID: 75652A3F-AEAD-5CCD-9108-823209A50F71
+:END:
+
+Reads one page of the collection. Nothing addresses it but the caller's tenant, so it is the read that shows what exists.
+
+
+The command is shaped like this:
+
+#+begin_example
+ir_vol_surface_calibrations list [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =marketdata.v1.ir_vol_surface_calibrations.list=.
+
+#+name: ir_vol_surface_calibrations-list
+#+begin_src ores-shell :tangle ir_vol_surface_calibrations-list.ores :exports none
+ir_vol_surface_calibrations list --limit 1
+#+end_src
+
+** =get=
+:PROPERTIES:
+:ID: 92D09FB1-FBE4-5DA7-84C4-0B7A5D0041CF
+:END:
+
+Reads the one row its key addresses. A key states every identifying column, so a partial key is refused rather than answered with an arbitrary row.
+
+
+The command is shaped like this:
+
+#+begin_example
+ir_vol_surface_calibrations get <id>
+#+end_example
+
+It is addressed at =marketdata.v1.ir_vol_surface_calibrations.get=.
+
+#+name: ir_vol_surface_calibrations-get
+#+begin_src ores-shell :tangle ir_vol_surface_calibrations-get.ores :exports none
+ir_vol_surface_calibrations get 00000000-0000-0000-0000-000000000000
+#+end_src
+
+** =get-many=
+:PROPERTIES:
+:ID: 1696287C-41F1-51D9-A654-3F9FF268A6C1
+:END:
+
+Reads several rows in one request, one key group per row.
+
+
+The command is shaped like this:
+
+#+begin_example
+ir_vol_surface_calibrations get-many <id>
+#+end_example
+
+It is addressed at =marketdata.v1.ir_vol_surface_calibrations.get_many=.
+
+#+name: ir_vol_surface_calibrations-get-many
+#+begin_src ores-shell :tangle ir_vol_surface_calibrations-get-many.ores :exports none
+ir_vol_surface_calibrations get-many 00000000-0000-0000-0000-000000000000
+#+end_src
+
+** =versions=
+:PROPERTIES:
+:ID: F4F0C5F8-E415-58A8-920B-442D9233E414
+:END:
+
+Reads the row's recorded history, newest first.
+
+
+The command is shaped like this:
+
+#+begin_example
+ir_vol_surface_calibrations versions <id> [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =marketdata.v1.ir_vol_surface_calibrations_versions.list=.
+
+#+name: ir_vol_surface_calibrations-versions
+#+begin_src ores-shell :tangle ir_vol_surface_calibrations-versions.ores :exports none
+ir_vol_surface_calibrations versions 00000000-0000-0000-0000-000000000000 --limit 1
+#+end_src
+
+** =version=
+:PROPERTIES:
+:ID: 27DD1493-6CD9-5AE9-9F62-7BCD55AC0309
+:END:
+
+Reads one recorded version of the row.
+
+
+The command is shaped like this:
+
+#+begin_example
+ir_vol_surface_calibrations version <id> --version <n>
+#+end_example
+
+It is addressed at =marketdata.v1.ir_vol_surface_calibrations_versions.get=.
+
+#+name: ir_vol_surface_calibrations-version
+#+begin_src ores-shell :tangle ir_vol_surface_calibrations-version.ores :exports none
+ir_vol_surface_calibrations version 00000000-0000-0000-0000-000000000000 --version 1
+#+end_src
+

@@ -1,0 +1,17 @@
+:PROPERTIES:
+:ID: 36BF642C-95B7-4665-87FC-19CFFB8759FE
+:END:
+#+title: Rebuild the database rather than grant by hand
+#+description: A table added to a model after a recreate carries no privileges, so the fix is a recreate and not a grant
+#+type: memory
+#+memory_subtype: feedback
+#+level: cross
+#+filetags: :sql:grants:recreate:database:memory:feedback:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+
+A table added to a model after the database was built has no privileges for the service that reads it: the per-service grants run once, at recreate, from the _ores_grant_dml_fn prefix rules. The symptom is a service error naming the table with 'permission denied', and a hand GRANT hides the real state, because a recreate grants the table with no help and the tree was never the problem.
+
+*Why:* Adding the interest rate surface's publish record, the table was applied to a live database with psql instead of recreating, and the publish then failed with 'permission denied for table ores_marketdata_ir_vol_surface_publishes_tbl'. The hand grant that fixed it left the environment holding a privilege no checkout states; the recreate afterwards granted it on its own.
+
+*How to apply:* When a model gains a table on a live environment, recreate the database before proving anything against it, rather than applying the create script and a GRANT by hand. When a service answers 'permission denied for table' on a table the tree defines, the environment is stale, not misconfigured.

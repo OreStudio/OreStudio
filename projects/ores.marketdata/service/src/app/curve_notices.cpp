@@ -285,27 +285,73 @@ void announce_withdrawal(const ores::database::context& ctx,
         record_link(series));
 }
 
+namespace {
+
+/**
+ * @brief Tells the readers of a published set of a surface that a new version is live.
+ *
+ * A surface is a published set whichever asset class it is a surface of, so the notice and the
+ * link are one act: what differs between two surfaces is the field of the series URI that names
+ * the surface to a person, and the caller says which that is.
+ */
+void announce_surface_set(const ores::database::context& ctx,
+                          const boost::uuids::uuid& party_id,
+                          const boost::uuids::uuid& output_series_id,
+                          datum::field identity,
+                          const boost::uuids::uuid& request_id,
+                          std::chrono::system_clock::time_point as_of,
+                          std::optional<std::chrono::system_clock::time_point> published_at,
+                          const std::string& published_by,
+                          std::optional<std::chrono::system_clock::time_point> previous_as_of) {
+    repository::market_series_repository repo;
+    const auto series = repo.read_latest(ctx, boost::uuids::to_string(output_series_id));
+    const auto uri = series.empty() ? "series " + boost::uuids::to_string(output_series_id) :
+                                      series.front().oresmd_uri;
+    raise_notice(ctx,
+                 surface_published_kind_code,
+                 party_id,
+                 {{.name = "surface", .value = series_display_name_of(uri, identity)},
+                  {.name = "series", .value = uri},
+                  {.name = "party", .value = party_name_of(ctx, party_id)},
+                  {.name = "as_of", .value = instant_of(as_of)},
+                  {.name = "published_at", .value = instant_of(published_at)},
+                  {.name = "publisher", .value = published_by},
+                  {.name = "request", .value = boost::uuids::to_string(request_id)},
+                  {.name = "previous_as_of", .value = instant_of(previous_as_of)}},
+                 "market-data/published-surfaces/" + escape_path(uri));
+}
+
+}
+
 void announce_surface_publish(const ores::database::context& ctx,
                               const domain::fx_vol_surface_publish& published,
                               std::optional<std::chrono::system_clock::time_point> previous_as_of) {
-    repository::market_series_repository repo;
-    const auto series = repo.read_latest(ctx, boost::uuids::to_string(published.output_series_id));
-    const auto uri = series.empty() ?
-                         "series " + boost::uuids::to_string(published.output_series_id) :
-                         series.front().oresmd_uri;
-    raise_notice(
-        ctx,
-        surface_published_kind_code,
-        published.party_id,
-        {{.name = "surface", .value = series_display_name_of(uri, datum::field::surface_id)},
-         {.name = "series", .value = uri},
-         {.name = "party", .value = party_name_of(ctx, published.party_id)},
-         {.name = "as_of", .value = instant_of(published.as_of)},
-         {.name = "published_at", .value = instant_of(published.published_at)},
-         {.name = "publisher", .value = published.published_by},
-         {.name = "request", .value = boost::uuids::to_string(published.request_id)},
-         {.name = "previous_as_of", .value = instant_of(previous_as_of)}},
-        "market-data/published-surfaces/" + escape_path(uri));
+    announce_surface_set(ctx,
+                         published.party_id,
+                         published.output_series_id,
+                         datum::field::surface_id,
+                         published.request_id,
+                         published.as_of,
+                         published.published_at,
+                         published.published_by,
+                         previous_as_of);
+}
+
+void announce_ir_vol_surface_publish(
+    const ores::database::context& ctx,
+    const domain::ir_vol_surface_publish& published,
+    std::optional<std::chrono::system_clock::time_point> previous_as_of) {
+    // An interest rate surface is the currency's swaptions on a calibrated grid, so the tag that
+    // tells it from the quotes it was fitted to is what names it to a person.
+    announce_surface_set(ctx,
+                         published.party_id,
+                         published.output_series_id,
+                         datum::field::quote_tag,
+                         published.request_id,
+                         published.as_of,
+                         published.published_at,
+                         published.published_by,
+                         previous_as_of);
 }
 
 void announce_forward_publish(const ores::database::context& ctx,

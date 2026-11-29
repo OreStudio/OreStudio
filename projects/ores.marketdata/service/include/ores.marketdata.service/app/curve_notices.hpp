@@ -24,6 +24,7 @@
 #include "ores.marketdata.api/domain/curve_publish.hpp"
 #include "ores.marketdata.api/domain/fx_forward_publish.hpp"
 #include "ores.marketdata.api/domain/fx_vol_surface_publish.hpp"
+#include "ores.marketdata.api/domain/ir_vol_surface_publish.hpp"
 #include "ores.marketdata.service/export.hpp"
 #include <chrono>
 #include <optional>
@@ -100,6 +101,22 @@ ORES_MARKETDATA_SERVICE_EXPORT void
 announce_surface_publish(const ores::database::context& ctx,
                          const domain::fx_vol_surface_publish& published,
                          std::optional<std::chrono::system_clock::time_point> previous_as_of);
+
+/**
+ * @brief Tells the readers of an interest rate volatility surface that a new version is live.
+ *
+ * The same notice as an FX surface's, at the same moment and to the same readers: the surface is a
+ * published set, and its publish moves it once. The subject is the surface's output series, and
+ * the tag it carries is what names it, because an interest rate surface is the currency's
+ * swaptions on a calibrated grid and the series is what tells it from the quotes it was fitted to.
+ *
+ * @param previous_as_of The as-of of the surface this one replaced, or nothing when it is the
+ * first the series ever had.
+ */
+ORES_MARKETDATA_SERVICE_EXPORT void announce_ir_vol_surface_publish(
+    const ores::database::context& ctx,
+    const domain::ir_vol_surface_publish& published,
+    std::optional<std::chrono::system_clock::time_point> previous_as_of);
 
 /**
  * @brief Tells the readers of a forward set that a new version is live.

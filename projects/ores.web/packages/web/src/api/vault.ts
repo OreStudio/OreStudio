@@ -336,6 +336,11 @@ export function keyFingerprint(publicKey: string): string {
     return publicKey.length <= 12 ? publicKey : `${publicKey.slice(0, 12)}…`;
 }
 
+/** The bytes a string takes, which is the length the vault checks. */
+function byteLength(value: string): number {
+    return new TextEncoder().encode(value).length;
+}
+
 /** The most labels one secret carries, which is the vault's own limit. */
 export const MAX_LABELS = 32;
 
@@ -364,5 +369,9 @@ export function isLabelKey(key: string): boolean {
  * printable text and not a document.
  */
 export function isLabelValue(value: string): boolean {
-    return value !== '' && value.length <= MAX_LABEL_VALUE && !/[\u0000-\u001f\u007f]/.test(value);
+    // A non-ASCII value takes more bytes than characters, and the vault counts
+    // bytes: a dialog that counted characters would accept what the vault refuses.
+    return (
+        value !== '' && byteLength(value) <= MAX_LABEL_VALUE && !/[\u0000-\u001f\u007f]/.test(value)
+    );
 }

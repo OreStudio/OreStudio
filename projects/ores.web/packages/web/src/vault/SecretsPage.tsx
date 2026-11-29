@@ -96,6 +96,15 @@ export function SecretsPage(): ReactNode {
     const [writing, setWriting] = useState(false);
 
     const folder = folderOf(query);
+
+    // A folder is walked from its first page: an offset carried across a move
+    // asks for the hundredth secret of a folder the person has just entered.
+    const [shown, setShown] = useState(folder);
+    if (shown !== folder) {
+        setShown(folder);
+        setOffset(0);
+    }
+
     const level = useQuery({
         queryKey: ['vault-secrets', folder, offset],
         queryFn: () => browseSecrets(folder, offset, DEFAULT_PAGE_SIZE),

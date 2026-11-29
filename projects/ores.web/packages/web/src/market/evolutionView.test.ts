@@ -28,12 +28,18 @@ import {
     formFrom,
     formatAge,
     identityOf,
+    instantLabel,
+    isCurve,
+    ladderOrder,
     matrixOf,
     neverQuoted,
     nodeLabel,
     nowRowsOf,
     rangeOf,
+    shapeOf,
+    shapeStyle,
     startOfDay,
+    statusCounts,
 } from './evolutionView.js';
 
 const FORM = {
@@ -185,12 +191,34 @@ describe('matrixOf', () => {
         ],
     };
 
-    it('lays a row per node and a cell per instant', () => {
+    it('lays a row per timepoint and a column per node', () => {
         const matrix = matrixOf(evolution);
-        expect(matrix.columns).toEqual(['2026-10-01 00:00:00Z', '2026-10-02 00:00:00Z']);
-        expect(matrix.rows.map((row) => row.label)).toEqual(['1Y / ATM', '1Y / 25RR', '2Y / ATM']);
-        expect(matrix.rows[1]?.cells).toEqual(['', '0.011']);
-        expect(matrix.rows[1]?.status).toBe('added');
+        expect(matrix.columns.map((column) => column.label)).toEqual([
+            '1Y / ATM',
+            '1Y / 25RR',
+            '2Y / ATM',
+        ]);
+        expect(matrix.rows.map((row) => instantLabel(row.as_of))).toEqual([
+            '2026-10-01 00:00',
+            '2026-10-02 00:00',
+        ]);
+        expect(matrix.rows[1]?.cells).toEqual(['0.081', '0.011', '']);
+        expect(matrix.columns[1]?.status).toBe('added');
+    });
+
+    it('runs the tenors short end first, as a person reads a curve', () => {
+        const matrix = matrixOf({
+            coordinate_fields: ['term'],
+            nodes: [
+                { coordinates: ['10Y'], status: 'persistent' },
+                { coordinates: ['3M'], status: 'persistent' },
+                { coordinates: ['1Y'], status: 'persistent' },
+                { coordinates: ['SPOT'], status: 'persistent' },
+            ],
+            instants: [{ as_of: wireTimestamp('2026-10-01 00:00:00Z'), values: ['d', 'b', 'c', 'a'] }],
+        });
+        expect(matrix.columns.map((column) => column.label)).toEqual(['SPOT', '3M', '1Y', '10Y']);
+        expect(matrix.rows[0]?.cells).toEqual(['a', 'b', 'c', 'd']);
     });
 
     it('leaves a missing value as a hole and never as zero', () => {
@@ -198,11 +226,142 @@ describe('matrixOf', () => {
             ...evolution,
             instants: [{ as_of: wireTimestamp('2026-10-01 00:00:00Z'), values: ['0.080'] }],
         });
-        expect(short.rows[2]?.cells).toEqual(['']);
+        expect(short.rows[0]?.cells).toEqual(['0.080', '', '']);
     });
 
     it('counts the nodes that hold a value at no instant', () => {
         expect(neverQuoted(matrixOf(evolution))).toBe(1);
+    });
+});
+
+describe('ladderOrder', () => {
+    it('reads a node that names no tenor after every tenor', () => {
+        const order = ladderOrder([
+            { coordinates: ['ZZZ'], status: '' },
+            { coordinates: ['2Y'], status: '' },
+            { coordinates: ['AAA'], status: '' },
+            { coordinates: ['1M'], status: '' },
+        ]);
+        expect(order).toEqual([3, 1, 0, 2]);
+    });
+
+    it('keeps the order the shape declares within one first coordinate', () => {
+        const order = ladderOrder([
+            { coordinates: ['1Y', '25RR'], status: '' },
+            { coordinates: ['2Y', 'ATM'], status: '' },
+            { coordinates: ['1Y', 'ATM'], status: '' },
+        ]);
+        expect(order).toEqual([0, 2, 1]);
+    });
+});
+
+describe('isCurve', () => {
+    it('is true only when every node names one coordinate', () => {
+        expect(
+            isCurve({
+                coordinate_fields: ['term'],
+                nodes: [{ coordinates: ['1Y'], status: '' }],
+                instants: [],
+            }),
+        ).toBe(true);
+        expect(
+            isCurve({
+                coordinate_fields: ['expiry', 'strike_label'],
+                nodes: [{ coordinates: ['1Y', 'ATM'], status: '' }],
+                instants: [],
+            }),
+        ).toBe(false);
+        expect(
+            isCurve({ coordinate_fields: [], nodes: [], instants: [] }),
+        ).toBe(false);
+    });
+});
+
+describe('statusCounts', () => {
+    it('counts the nodes that carry each status, in the order the statuses are read', () => {
+        const counts = statusCounts(
+            matrixOf({
+                coordinate_fields: ['term'],
+                nodes: [
+                    { coordinates: ['1Y'], status: 'added' },
+                    { coordinates: ['2Y'], status: 'persistent' },
+                    { coordinates: ['3Y'], status: 'persistent' },
+                ],
+                instants: [],
+            }),
+        );
+        expect(counts).toEqual([
+            { status: 'persistent', count: 2 },
+            { status: 'added', count: 1 },
+        ]);
+    });
+
+    it('does not count a node the server gave no status for', () => {
+        expect(
+            statusCounts(
+                matrixOf({
+                    coordinate_fields: ['term'],
+                    nodes: [{ coordinates: ['1Y'], status: '' }],
+                    instants: [],
+                }),
+            ),
+        ).toEqual([]);
+    });
+});
+
+describe('shapeStyle', () => {
+    it('draws the latest curve bold and green and fades every one behind it', () => {
+        const latest = shapeStyle(4, 5);
+        expect(latest.opacity).toBe(1);
+        expect(latest.width).toBeGreaterThan(1);
+        const behind = [0, 1, 2, 3].map((index) => shapeStyle(index, 5).opacity);
+        expect(behind.every((opacity) => opacity < 1)).toBe(true);
+    });
+
+    it('makes every curve behind the latest fainter than the one after it', () => {
+        const tones = [0, 1, 2, 3, 4, 5, 6].map((index) => shapeStyle(index, 7).opacity);
+        expect(tones).toEqual([...tones].sort((left, right) => left - right));
+        expect(new Set(tones).size).toBe(7);
+    });
+});
+
+describe('shapeOf', () => {
+    const matrix = matrixOf({
+        coordinate_fields: ['term'],
+        nodes: [
+            { coordinates: ['2Y'], status: 'persistent' },
+            { coordinates: ['1Y'], status: 'persistent' },
+        ],
+        instants: [
+            { as_of: wireTimestamp('2026-10-01 00:00:00Z'), values: ['a0', 'b0'] },
+            { as_of: wireTimestamp('2026-10-02 00:00:00Z'), values: ['a1', 'b1'] },
+            { as_of: wireTimestamp('2026-10-03 00:00:00Z'), values: ['a2', 'b2'] },
+        ],
+    });
+
+    it('draws the latest curves, the latest last, against the tenors short end first', () => {
+        const shape = shapeOf(matrix, 2);
+        expect(shape.categories).toEqual(['1Y', '2Y']);
+        expect(shape.curves.map((curve) => curve.as_of)).toEqual([
+            '2026-10-02 00:00:00Z',
+            '2026-10-03 00:00:00Z',
+        ]);
+    });
+
+    it('draws the curves it has when fewer are asked for than the range holds', () => {
+        expect(shapeOf(matrix, 10).curves.length).toBe(3);
+    });
+
+    it('breaks the line at a hole and never draws a zero', () => {
+        const holed = matrixOf({
+            coordinate_fields: ['term'],
+            nodes: [
+                { coordinates: ['1Y'], status: '' },
+                { coordinates: ['2Y'], status: '' },
+            ],
+            instants: [{ as_of: wireTimestamp('2026-10-01 00:00:00Z'), values: ['0.1', ''] }],
+        });
+        expect(shapeOf(holed, 5).curves[0]?.points).toEqual([0.1, null]);
     });
 });
 

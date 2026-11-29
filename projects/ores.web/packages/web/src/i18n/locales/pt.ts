@@ -3033,7 +3033,7 @@ const pt: SourceCatalogue = {
         evolution: {
             title: 'Acompanhar a evolução de uma curva ou superfície',
             description:
-                'Indique um objeto e um período. Leia os instantes por nós no período e o objeto como está agora.',
+                'Indique um objeto e um período. Leia um instante por linha e um nó por coluna, a curva mais recente traçada à parte, e o objeto como está agora.',
             reading: 'A ler o objeto...',
             form: {
                 title: 'O objeto',
@@ -3064,12 +3064,20 @@ const pt: SourceCatalogue = {
             matrix: {
                 title: 'No período',
                 node: 'Nó',
-                status: 'Mudança',
+                instant: 'Instante',
                 hole: 'Sem ponto',
                 noNodes:
                     'Nenhuma série com esta identidade é visível na parte para a qual trabalha. Verifique a identidade ou mude de parte.',
                 noInstants: 'O objeto não tem nenhum instante neste período.',
                 neverQuoted: '{count} nós não têm valor em nenhum instante deste período.',
+            },
+            shape: {
+                title: 'A forma da curva mais recente',
+                summary: '{count} curvas traçadas, de {from} a {to}.',
+                preceding: 'Curvas atrás da mais recente',
+                newest: 'Mais recente',
+                legend:
+                    'A curva mais recente é traçada a negrito e a verde. As que a antecedem esbatem-se com a idade, a mais antiga a mais pálida; uma falha é um tenor para o qual essa curva não indica valor.',
             },
             status: {
                 persistent: 'Persistente',

@@ -61,6 +61,7 @@ export const PATHS = {
     authorisationQueue: '/operations/authorisation-queue',
     synthetic: '/market-data/synthetic',
     publishedCurves: '/market-data/published-curves',
+    publications: '/market-data/publications',
     fxForwards: '/market-data/fx-forwards',
     curveBlueprints: '/market-data/curve-blueprints',
     subscriptions: '/market-data/subscriptions',
@@ -159,6 +160,14 @@ export function conventionDocumentPath(family: string, id: string, party?: strin
  * curves. The tab and the as-of are the page's own parameters, so leaving them
  * out opens the record on its details.
  */
+/**
+ * The address of one act of publishing: the row a firing wrote, which names every
+ * set it moved.
+ */
+export function publicationPath(id: string): string {
+    return `${PATHS.publications}/${encodeURIComponent(id)}`;
+}
+
 export function publishedCurvePath(curve: string, party?: string): string {
     const query = party === undefined || party === '' ? '' : `?party=${encodeURIComponent(party)}`;
     return `${PATHS.publishedCurves}/${encodeURIComponent(curve)}${query}`;

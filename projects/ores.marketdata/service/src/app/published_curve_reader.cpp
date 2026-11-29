@@ -308,6 +308,9 @@ list_published_curves(const ores::database::context& ctx,
         request.published_to ?
             std::optional{ores::platform::time::datetime::to_db_string(*request.published_to)} :
             std::nullopt;
+    // The act whose sets are wanted, or null for every act.
+    const std::optional<std::string> publication =
+        request.publication_id.empty() ? std::nullopt : std::optional{request.publication_id};
 
     const auto filter =
         " where cp.tenant_id = $1::uuid"
@@ -318,7 +321,8 @@ list_published_curves(const ores::database::context& ctx,
         "   and ($5::boolean or (cp.withdrawn_at is null and cp.superseded_at is null))"
         "   and (cardinality($6::uuid[]) = 0 or cp.request_id = any($6::uuid[]))"
         "   and ($7::timestamptz is null or cp.published_at >= $7::timestamptz)"
-        "   and ($8::timestamptz is null or cp.published_at < $8::timestamptz)";
+        "   and ($8::timestamptz is null or cp.published_at < $8::timestamptz)"
+        "   and ($9::uuid is null or cp.publication_id = $9::uuid)";
     const std::vector<std::optional<std::string>> filter_params{
         tenant,
         party,
@@ -327,12 +331,13 @@ list_published_curves(const ores::database::context& ctx,
         request.include_ended ? "true" : "false",
         request_ids,
         published_from,
-        published_to};
+        published_to,
+        publication};
 
     const auto page_sql = std::string("select") + set_columns + set_from + filter +
                           " order by (cp.published_at is null), cp.published_at desc nulls last,"
                           " cp.as_of desc, coalesce(s.oresmd_uri, '')"
-                          " offset $9::bigint limit $10::bigint";
+                          " offset $10::bigint limit $11::bigint";
     auto page_params = filter_params;
     page_params.push_back(std::to_string(request.offset));
     page_params.push_back(std::to_string(std::max(1U, request.limit)));

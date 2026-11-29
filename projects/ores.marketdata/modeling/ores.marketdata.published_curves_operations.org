@@ -378,6 +378,16 @@ Whether the withdrawn and superseded sets are drawn.
 The requests whose subjects are wanted, so a screen that holds a page of
 requests reads their subjects in one call. Empty asks for every set.
 
+*** publication_id
+:PROPERTIES:
+:cpp_type: std::string
+:default:  ""
+:END:
+
+The act of publishing whose sets are wanted. Empty asks for the sets of every
+act. A publication is one row, so the sets it moved are a join and not a window
+of instants: two acts in the same minute never share a set.
+
 *** published_from
 :PROPERTIES:
 :cpp_type: std::optional<std::chrono::system_clock::time_point>

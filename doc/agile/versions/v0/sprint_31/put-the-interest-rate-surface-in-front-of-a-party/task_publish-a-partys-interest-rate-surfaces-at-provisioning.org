@@ -93,7 +93,16 @@ hold no point that names a term); read 74 series, 0 point(s) in 20.2s
 
 It reads 74 swap rate series over 20 currencies and every one of them is empty. The
 swap rates are vendor market data, and no simulated feed delivers them during the
-provisioning run, so the derivation has nothing to measure. That is the missing
+provisioning run, so the derivation has nothing to measure. The architecture states
+the same of a curve's inputs: "In the target state a pillar names the market series
+its quote comes from... At an as-of, the compute reads the observation of each named
+series at that instant", and "a missing observation is a refusal, not a zero"
+([[id:446F28DF-155A-47EC-8D66-FDB90A8FBFA7][Bootstrapping a curve: from quotes to a published set]]).
+What the store holds is the curve's **output** — 35 discount points on every one of
+the system tenant's curve series — and the fixings the bootstrap read, which are not
+the observed quote series the target state names.
+
+That is the missing
 "start the feeds" step of the story this task belongs to
 ([[id:AC005F38-9E58-42B8-AC14-B1ABD784B5B4][Calibrate and publish the surfaces on a schedule]]),
 and it is a precondition: a calibration step written now would read an empty series

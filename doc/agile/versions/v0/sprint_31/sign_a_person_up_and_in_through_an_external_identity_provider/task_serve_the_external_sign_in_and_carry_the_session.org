@@ -8,7 +8,7 @@
 #+filetags: :sign_a_person_up_and_in_through_an_external_identity_provider:sprint_31:v0:
 #+owner: marco
 #+branch: feature/serve-the-external-sign-in-and-carry-the-session
-#+pr:
+#+pr: 5334
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-25
@@ -170,7 +170,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5334][#5334]] | [http] Sign a person in through the identity provider their account lives at |
 
 * Review
 

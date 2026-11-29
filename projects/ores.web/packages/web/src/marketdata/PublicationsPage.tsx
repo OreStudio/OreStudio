@@ -19,6 +19,7 @@
  *
  */
 
+import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { api, type PublicationAct } from '../api/client.js';
@@ -48,6 +49,19 @@ import { formatDateTime } from '../ui/Time.js';
  * items.
  */
 
+/**
+ * The party an act names, as a person reads it.
+ *
+ * An act states the party's id, which is what the publish wrote. The shell already
+ * reads the signed-in person's parties for its own menu, so the name is read from
+ * that answer rather than a read of its own per row; a party the answer does not
+ * hold stays as its id, because a wrong name is worse than a key.
+ */
+export function usePartyName(): (id: string) => string {
+    const parties = useQuery({ queryKey: ['my-parties'], queryFn: api.myParties });
+    return (id: string) => parties.data?.parties.find((one) => one.partyId === id)?.name ?? id;
+}
+
 /** How the cause of an act reads. */
 export function originLabelKey(originCode: string): string {
     return originCode === 'scheduled'
@@ -55,7 +69,11 @@ export function originLabelKey(originCode: string): string {
         : 'marketdata.publications.origin.manual';
 }
 
-function columnsOf(t: Translate, language: string): readonly ListColumn<PublicationAct>[] {
+function columnsOf(
+    t: Translate,
+    language: string,
+    partyName: (id: string) => string,
+): readonly ListColumn<PublicationAct>[] {
     return [
         {
             id: 'publishedAt',
@@ -69,7 +87,7 @@ function columnsOf(t: Translate, language: string): readonly ListColumn<Publicat
         {
             id: 'party',
             header: t('marketdata.publications.columns.party'),
-            cell: (row) => row.partyId,
+            cell: (row) => partyName(row.partyId),
         },
         {
             id: 'publishedBy',
@@ -116,6 +134,7 @@ function sourceOf(t: Translate): ListSource<PublicationAct> {
 
 export function PublicationsPage(): ReactNode {
     const { t, language } = useTranslation();
+    const partyName = usePartyName();
     const trail = [...useAreaRoot('marketdata'), { label: t('marketdata.publications.title') }];
     return (
         <RecordList
@@ -123,7 +142,7 @@ export function PublicationsPage(): ReactNode {
             title={t('marketdata.publications.title')}
             lead={t('marketdata.publications.lead')}
             crumbs={trail}
-            columns={columnsOf(t, language)}
+            columns={columnsOf(t, language, partyName)}
             notes={notesOf(t)}
             pathOf={(row) => publicationPath(row.id)}
         />

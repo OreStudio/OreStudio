@@ -28,7 +28,7 @@ import { AreaTrail, useAreaRoot } from '../shell/AreaTrail.js';
 import { publishedCurvePath } from '../shell/paths.js';
 import { Notice, PageHeader, Tag } from '../ui/Primitives.js';
 import { formatDateTime } from '../ui/Time.js';
-import { originLabelKey } from './PublicationsPage.js';
+import { originLabelKey, usePartyName } from './PublicationsPage.js';
 import { stateOf } from './publishedCurves.js';
 
 /**
@@ -45,6 +45,7 @@ import { stateOf } from './publishedCurves.js';
 export function PublicationPage(): ReactNode {
     const { t, language } = useTranslation();
     const { id = '' } = useParams();
+    const partyName = usePartyName();
 
     const act = useQuery({
         queryKey: ['publication', id],
@@ -86,7 +87,7 @@ export function PublicationPage(): ReactNode {
                     {t(originLabelKey(found.originCode))}
                 </Tag>
                 <span className="text-sm text-ink-muted">
-                    {t('marketdata.publications.party')}: {found.partyId}
+                    {t('marketdata.publications.party')}: {partyName(found.partyId)}
                 </span>
                 <span className="text-sm text-ink-muted">
                     {t('marketdata.publications.columns.asOf')}:{' '}

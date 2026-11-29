@@ -90,12 +90,8 @@ function WithdrawPanel({ publishId }: { readonly publishId: string }): ReactNode
             <h2 className="mb-1 text-xs font-semibold tracking-wide uppercase">
                 {t('marketdata.surfaces.withdraw.title')}
             </h2>
-            <p className="mb-3 text-sm text-ink-muted">
-                {t('marketdata.surfaces.withdraw.lead')}
-            </p>
-            {withdraw.isError && (
-                <Notice tone="error">{withdraw.error.message}</Notice>
-            )}
+            <p className="mb-3 text-sm text-ink-muted">{t('marketdata.surfaces.withdraw.lead')}</p>
+            {withdraw.isError && <Notice tone="error">{withdraw.error.message}</Notice>}
             <div className="grid gap-3 sm:grid-cols-2">
                 <label className="flex flex-col gap-1 text-sm">
                     <span className="text-ink-faint">

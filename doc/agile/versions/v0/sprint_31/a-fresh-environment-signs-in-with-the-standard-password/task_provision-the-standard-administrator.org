@@ -1,0 +1,114 @@
+:PROPERTIES:
+:ID: 3ABBD951-ED61-4AFD-915A-046D4E24BE36
+:END:
+#+title: Task: Provision the standard administrator
+#+description: The first-run walk creates the system administrator with its own password and email: super_admin@localhost with Super-Admin-Pass-1! and the address super_admin@system.ores. The recipes and shell scenarios state the standard pair instead, so a recreated environment refuses the credentials the project documents. Make the walk provision the standard administrator and leave the tenant administrator on the standard password too.
+#+type: task
+#+level: s1
+#+filetags: :a-fresh-environment-signs-in-with-the-standard-password:sprint_31:v0:
+#+owner: marco
+#+branch: feature/provision-with-the-standard-password
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+environment: solid_dirac
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:B6F73E56-7683-402F-8640-8034735EF176][A fresh environment signs in with the standard password]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A fresh database provisioned by the first-run walk signs in with super_admin@localhost.com and Secure-Password-123, and the walk still proves the password-change flow.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | STARTED                              |
+| Parent story | [[id:B6F73E56-7683-402F-8640-8034735EF176][A fresh environment signs in with the standard password]] |
+| Now          | DONE: a recreated database signs in with the standard pair. |
+| Waiting on   | Nothing.                               |
+| Next         | Raise the PR.                          |
+| Last touched | 2026-11-29                               |
+
+* Acceptance
+
+- The first-run walk creates the system administrator with the standard address and the standard password
+- The tenant administrator the walk creates ends on the standard password, and the walk still proves the change happened
+- A recreated database signs in with the standard pair, and the standard is written where the next person looks
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+The first-run walk now provisions the project's standard administrator, and a
+recreated database answers to it:
+
+#+begin_example
+200  super_admin@localhost.com  / Secure-Password-123
+200  super_admin               / Secure-Password-123
+200  super_admin@localhost     / Secure-Password-123
+account  super_admin  email super_admin@localhost.com
+#+end_example
+
+The walk states one password for every account it creates: the system
+administrator, the tenant administrator's temporary password and the password it
+changes to. Its step 13 therefore proves what it can observe — that the change is
+taken and the reset flag cleared — and says so, instead of implying a second
+password exists when the project has one. The administrator's address is the one
+the recipes state, =super_admin@localhost.com=, rather than the walk's own
+=super_admin@system.ores=.
+
+*Where the standard lives now.* A memory records it: [[id:16F70E0A-76AD-4FC6-B6D2-51902FA8BDF0][The standard
+password is Secure-Password-123]], so a seed, a script or a scenario that invents
+its own password is going against a written rule rather than an assumption.
+
+*The walk's one failing check is not this.* It reports "the run executed the
+starting point's own steps, in the order it states" as failed, and it did so
+before this change as well: it reads the starting point's step machinery, not the
+credentials, and it is left to the story that owns the setup report.

@@ -91,8 +91,30 @@ calibration and the lifecycle and not the planning code.
 | A provisioned party's volatility points | 20,425 | =select count(*) from ores_marketdata_market_observations_tbl where oresmd_uri like '%expiry=%' and oresmd_uri like '%strike%'= | =1e92a9474e= |
 | The same party's interest rate volatility quotes | 0 | the same select with =oresmd_uri like '%rate_nvol%'= | =1e92a9474e= |
 | Interest rate surface publishes at provisioning | 0 | =select count(*) from ores_marketdata_ir_vol_surface_publishes_tbl= | =1e92a9474e= |
+| The derived catalogue, after the feed row | 2 feeds of the orestudio publisher: =derived-fx-vol= and =derived-ir-vol= | =select name from ores_marketdata_feeds_tbl where publisher_code='orestudio'= | the branch of this task |
+| The adapter, after the feed row | =Announced 'derived-ir-vol': 2275 served, 0 unknown=, and =accepted 2275 and rejected 0 of 2275 id(s)= | the synthetic and marketdata logs | the branch of this task |
+| The quotes the party then holds | still 0 | the =rate_nvol= count again | the branch of this task |
 
 * Notes
+
+**Where this stopped.** The catalogue row is enough to make the derived source
+exist: the synthetic service now starts an adapter for it and announces 2,275
+quotes, and the marketdata service accepts every id. The quotes still do not reach
+an observation, so the handoff from that adapter to the ingest is the next thing to
+trace, and the notes below are the suspicions to check in order.
+
+- The feed row states =is_default = false=, and =derived-fx-vol= states =true=. The
+  ingest resolves a source to a feed, and a publisher's default feed is the one a
+  source that names none lands on. If the input resolves the adapter by publisher
+  rather than by name, the interest rate ticks are being matched to the FX feed.
+- The adapter is one per feed of the =derived-local= session, and it is the FX
+  adapter class serving both, so its announce names the feed it serves. The ingest
+  reads the source from the adapter's subject, which is the adapter id.
+- Nothing in the marketdata log names the source as unknown, unnamed or stale, and
+  the run's counters read =stale=, which means the ticks are being dropped for age
+  rather than for naming. The age limit a source carries comes from the feed's
+  service column, which this row states as =end_of_day= exactly as the FX one does.
+  That is the contradiction to resolve first.
 
 The synthetic feed exists and is registered; what is missing is the catalogue row
 and the route, which is the shape the FX kind already has. That is why this task

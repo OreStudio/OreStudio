@@ -28,9 +28,9 @@ A withdrawal of a forward set or of a surface records the withdrawing account, t
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:A3C64267-3320-4CD1-944E-EB2CB79E43A1][Withdraw a published set of any kind]] |
-| Now          | Not yet started.                       |
+| Now          | Design decided; the model regeneration is blocked, so the act is written through the audit columns. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Write the apply, its refusal and its notice, then the control on the set's screen. |
 | Last touched | 2026-11-24                               |
 
 * Acceptance
@@ -41,9 +41,25 @@ A withdrawal of a forward set or of a surface records the withdrawing account, t
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+- *No new columns.* Curves carry four withdrawal columns, and the generator
+  cannot be made to add them to the forward and surface publish models right now:
+  `compass generate` parses the models, reports the pending-model codec, and
+  writes nothing, and `compass-ng sync` refuses for want of a database. The two
+  rows are already bitemporal and already carry the four facts the acceptance
+  asks for — `modified_by` is the withdrawing account, the new version's instant
+  is the withdrawal, `change_reason_code` is the reason and `change_commentary`
+  carries the request — and supersession on these very tables is already marked
+  by a reason code, `system.surface_superseded`. The withdrawal follows that
+  pattern: a new version whose reason is `system.surface_withdrawn` or
+  `system.forward_withdrawn`, whose commentary names the request, and whose
+  state a reader reads from the reason.
+- One apply serves both kinds, beside the one that supersedes them, so a
+  withdrawal of either is the same act the curve withdrawal is.
+- The refusal names which of the two cases it found: a set already withdrawn, or
+  one whose withdrawal request is still open.
+- The notice is written in the transaction that writes the version, as the
+  publisher's notice is.
+- The control lives on the screen that shows a published set, and is live.
 
 * Measurements
 

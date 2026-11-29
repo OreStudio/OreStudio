@@ -19,10 +19,17 @@
  *
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router';
 import type { WorkflowProgress } from '@ores/wire-protocol/browser';
 import { TranslationProvider } from '../i18n/Provider.js';
+import { SetupReportNotice, SetupWarningsAlert } from './SetupReport.js';
+
+// A signed-in person acting in a party, which is what the deployment's own read
+// waits for: it answers `unauthorized` to a session that has chosen none.
+vi.mock('../session/SessionProvider.js', () => ({ useActingPartyId: () => 'party-1' }));
 import {
     allSteps,
     outcomeOf,
@@ -502,5 +509,65 @@ describe('the report states the run above the steps it took', () => {
 
         expect(outcome.finishedAt).toBe('');
         expect(outcome.took).toBe('');
+    });
+});
+
+describe("the shell says the tenant's setup left work undone", () => {
+    const INSTANCE = '86d37103-7cce-4d4b-abd7-bb6aee1aa190';
+
+    /** The two answers the setup report's own read makes, in the cache. */
+    function client(): QueryClient {
+        const seeded = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+        seeded.setQueryData(['tenant-setup-run', 'party-1'], {
+            instanceId: INSTANCE,
+            status: 'completed',
+            error: '',
+        });
+        seeded.setQueryData(['setup-report', INSTANCE], {
+            ...run([
+                step(
+                    0,
+                    'completed_with_warnings',
+                    [{ level: 'warn', message: 'no photos' }] as Step['log'],
+                    'Attach the photographs',
+                ),
+                step(1, 'completed', [], 'Publish the reference data'),
+                step(2, 'completed_with_warnings', [], "Publish each party's volatility surfaces"),
+            ]),
+            status: 'completed',
+        });
+        return seeded;
+    }
+
+    function renderAt(path: string, node: React.ReactNode): string {
+        return renderToStaticMarkup(
+            <QueryClientProvider client={client()}>
+                <TranslationProvider>
+                    <MemoryRouter initialEntries={[path]}>{node}</MemoryRouter>
+                </TranslationProvider>
+            </QueryClientProvider>,
+        );
+    }
+
+    it('warns on every screen that the setup ended with warnings, naming how many', () => {
+        const html = renderAt('/trading/trades', <SetupReportNotice />);
+
+        expect(html).toContain('2 step(s) ended with warnings');
+        expect(html).toContain('Read the setup report');
+        expect(html).toContain('Dismiss');
+    });
+
+    it('stands aside on the dashboard, where the alert states the same thing', () => {
+        // Two amber boxes saying one warning is what the dashboard drew before
+        // the two were told apart.
+        expect(renderAt('/', <SetupReportNotice />)).toBe('');
+    });
+
+    it('states it on the dashboard without a dismissal, so it goes only when the work is done', () => {
+        const html = renderAt('/', <SetupWarningsAlert />);
+
+        expect(html).toContain('2 step(s) of your tenant&#x27;s setup ended with warnings');
+        expect(html).toContain('Read the setup report');
+        expect(html).not.toContain('Dismiss');
     });
 });

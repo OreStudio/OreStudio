@@ -24,6 +24,7 @@ import type { ReactNode } from 'react';
 import type { Account, SessionMode } from '@ores/wire-protocol/browser';
 import { ApplicationHome } from './ApplicationHome.js';
 import { SystemHome } from './SystemHome.js';
+import { SetupWarningsAlert } from '../shell/SetupReport.js';
 
 /**
  * Where a signed-in person lands.
@@ -54,8 +55,19 @@ export interface HomePageProps {
 
 export function HomePage({ username, partyName, mode, self }: HomePageProps): ReactNode {
     const name = displayName(self, username);
-    if (mode === 'system-administration') {
-        return <SystemHome name={name} />;
-    }
-    return <ApplicationHome name={name} partyName={partyName} />;
+    return (
+        <>
+            {/*
+             * The dashboard states what the setup left undone without a
+             * dismissal, for either home: a system administrator's dashboard is
+             * a dashboard too, and the shell's notice stands aside here for it.
+             */}
+            <SetupWarningsAlert />
+            {mode === 'system-administration' ? (
+                <SystemHome name={name} />
+            ) : (
+                <ApplicationHome name={name} partyName={partyName} />
+            )}
+        </>
+    );
 }

@@ -21,6 +21,7 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
+import { useLocation } from 'react-router';
 import {
     fromWireTimestamp,
     type WireTimestamp,
@@ -28,6 +29,7 @@ import {
 } from '@ores/wire-protocol/browser';
 import { z } from 'zod';
 import { api } from '../api/client.js';
+import { useActingPartyId } from '../session/SessionProvider.js';
 import { useTranslation } from '../i18n/Provider.js';
 import { useTabs } from '../ui/Tabs.js';
 import { formatDateTime } from '../ui/Time.js';
@@ -330,10 +332,17 @@ function writeDismissed(instanceId: string): void {
  * which reads as no report rather than as a failure on every screen.
  */
 function useSetupReport() {
+    /*
+     * The read is made for the party the person acts in, and waits for one: the
+     * deployment answers `unauthorized` to a session that has chosen no party,
+     * and a shell that asks early would carry that refusal for its whole life.
+     */
+    const partyId = useActingPartyId();
     const run = useQuery({
-        queryKey: ['tenant-setup-run'],
+        queryKey: ['tenant-setup-run', partyId ?? ''],
         queryFn: () => api.tenantSetupRun(),
-        retry: false,
+        enabled: partyId !== undefined,
+        retry: 1,
         staleTime: 5 * 60_000,
     });
     const instanceId = run.data?.instanceId ?? '';
@@ -364,9 +373,14 @@ function useSetupReport() {
  */
 export function SetupReportNotice(): ReactNode {
     const { t } = useTranslation();
+    const { pathname } = useLocation();
     const report = useSetupReport();
     const [dismissed, setDismissed] = useState(readDismissed);
-    if (report.steps.length === 0 || dismissed === report.instanceId) return null;
+    // The dashboard states the same thing without a dismissal, so the notice
+    // stands aside there and the two do not draw one warning twice.
+    if (pathname === '/' || report.steps.length === 0 || dismissed === report.instanceId) {
+        return null;
+    }
     return (
         <Notice tone="warn">
             <span className="block">

@@ -22,9 +22,8 @@
 
 namespace ores::marketdata::official::domain {
 
-std::expected<std::string, std::string> resolve_secret(std::string_view ref,
-                                                       const environment_lookup& lookup,
-                                                       const vault_lookup& vault) {
+std::expected<std::string, std::string>
+resolve_secret(std::string_view ref, const environment_lookup& lookup, const vault_lookup& vault) {
     constexpr std::string_view env_prefix = "env:";
     constexpr std::string_view vault_prefix = "vault:";
 
@@ -50,7 +49,11 @@ std::expected<std::string, std::string> resolve_secret(std::string_view ref,
                                    "consumer key to ask for it");
         }
         try {
-            return vault(ref.substr(vault_prefix.size()));
+            auto answer = vault(ref.substr(vault_prefix.size()));
+            if (answer)
+                return answer;
+            return std::unexpected("the vault refused '" + std::string(ref) +
+                                   "': " + answer.error());
         } catch (const std::exception& e) {
             return std::unexpected("the vault refused '" + std::string(ref) + "': " + e.what());
         }

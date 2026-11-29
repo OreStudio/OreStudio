@@ -67,8 +67,8 @@ service maps and stores what it sends.
 - =riksbank_fetcher=, the fetcher that reads a series of the Riksbank's SWESTR API, such as SWESTR.
 - =rba_fetcher=, the fetcher that reads a series of an RBA statistical table, such as AONIA.
 - =bcb_fetcher=, the fetcher that reads a series of the Banco Central do Brasil's SGS API, such as the annualised CDI.
-- =banxico_fetcher=, the fetcher that reads a series of Banco de Mexico's SIE API, such as the TIIE de Fondeo, with a token from the environment.
-- =bcch_fetcher=, the fetcher that reads a series of the Banco Central de Chile's BDE web service, such as the average overnight interbank rate, with an account from the environment.
+- =banxico_fetcher=, the fetcher that reads a series of Banco de Mexico's SIE API, such as the TIIE de Fondeo, with a token from the vault.
+- =bcch_fetcher=, the fetcher that reads a series of the Banco Central de Chile's BDE web service, such as the average overnight interbank rate, with an account from the vault.
 - =cnb_fetcher=, the fetcher that reads CZEONIA from the yearly files of the Czech National Bank, one year a request, with no key.
 - =mas_fetcher=, the fetcher that reads SORA from the domestic interest rates page of the Monetary Authority of Singapore, by posting the page's download form back to it.
 - =published_text=, the date, number and HTTP helpers that every fetcher shares.
@@ -101,6 +101,9 @@ target_link_libraries(${lib_target_name}
         ores.nats.lib
         ores.service.lib
         ores.utility.lib
+        # A publisher's key is sealed to the account this unit acts for, and the
+        # exchange that opens it is the client's, not this component's.
+        ores.vault.client.lib
         Boost::json
         Boost::program_options)
 #+end_src

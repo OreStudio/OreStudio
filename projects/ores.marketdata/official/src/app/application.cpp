@@ -36,11 +36,16 @@
 #include "ores.marketdata.official/domain/riksbank.hpp"
 #include "ores.marketdata.official/domain/secret.hpp"
 #include "ores.nats/service/client.hpp"
+#include "ores.platform/environment/real_environment_provider.hpp"
 #include "ores.service/service/domain_service_runner.hpp"
 #include "ores.service/service/heartbeat_publisher.hpp"
 #include "ores.utility/version/version.hpp"
+#include "ores.vault.client/client/service_password.hpp"
 #include <boost/asio/co_spawn.hpp>
 #include <boost/asio/detached.hpp>
+#include <optional>
+#include <string>
+#include <string_view>
 #include <utility>
 
 namespace ores::marketdata::official::app {
@@ -52,12 +57,55 @@ namespace {
 constexpr std::string_view service_name = "ores.marketdata.official";
 constexpr std::string_view service_version = ORES_VERSION;
 
-/// The account the BCCH adapter signs in with, read from the environment.
-std::expected<domain::bcch_account, std::string> read_bcch_account() {
-    auto user = domain::resolve_secret("env:ORES_MARKETDATA_BCCH_USER");
+/**
+ * The process environment, which a ref of the =env:= form reads.
+ *
+ * Every publisher that needs a key names a vault secret today. This stands for
+ * the publisher whose key no vault holds, and for a checkout that states it in
+ * the environment file.
+ */
+domain::environment_lookup process_environment() {
+    return [](const char* name) {
+        return ores::platform::environment::real_environment_provider().get(name);
+    };
+}
+
+/**
+ * How this unit asks the vault for a publisher's key.
+ *
+ * The deployment places a key pair for the consumer the unit runs as, and the
+ * keys are sealed to the account that consumer acts for. A checkout places no
+ * key pair, and then every ref that names the vault reports that rather than
+ * reading a variable of the same name.
+ */
+std::optional<domain::vault_lookup>
+vault_from_placed_key(const ores::nats::config::nats_options& nats) {
+    const auto consumer = ores::vault::client::consumer_from_environment();
+    if (!consumer)
+        return std::nullopt;
+
+    return [&nats, consumer = *consumer](
+               std::string_view name) -> std::expected<std::string, std::string> {
+        try {
+            const auto value = ores::vault::client::resolve_placed_secret(nats, consumer, name);
+            if (!value)
+                return std::unexpected("the platform placed no key pair for " + consumer +
+                                       ", so no secret can be asked for");
+            return *value;
+        } catch (const std::exception& e) {
+            return std::unexpected(e.what());
+        }
+    };
+}
+
+/// The account the BCCH adapter signs in with.
+std::expected<domain::bcch_account, std::string>
+read_bcch_account(const domain::vault_lookup& vault) {
+    auto user = domain::resolve_secret("vault:publishers/bcch_user", process_environment(), vault);
     if (!user)
         return std::unexpected(user.error());
-    auto password = domain::resolve_secret("env:ORES_MARKETDATA_BCCH_PASSWORD");
+    auto password =
+        domain::resolve_secret("vault:publishers/bcch_password", process_environment(), vault);
     if (!password)
         return std::unexpected(password.error());
     return domain::bcch_account{std::move(*user), std::move(*password)};
@@ -90,6 +138,12 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
     ores::nats::service::client nats(cfg.nats);
     nats.connect();
 
+    // The keys a public publisher asks for live in the vault, sealed to the
+    // account this unit acts for. The keys go to the fetchers and never to the
+    // log: a refusal names the ref, and a resolved key is not printed at all.
+    const auto placed_vault = vault_from_placed_key(cfg.nats);
+    const domain::vault_lookup vault = placed_vault ? *placed_vault : domain::vault_lookup{};
+
     http::client::net::beast_transport transport;
     domain::frankfurter_fetcher frankfurter(transport, cfg.frankfurter_url);
     domain::nyfed_fetcher nyfed(transport, cfg.nyfed_url);
@@ -98,7 +152,8 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
     domain::boc_fetcher boc(transport, cfg.boc_url);
     domain::boj_fetcher boj(transport, cfg.boj_url);
     domain::norges_bank_fetcher norges_bank(transport, cfg.norges_bank_url);
-    auto riksbank_key = domain::resolve_secret("env:ORES_MARKETDATA_RIKSBANK_API_KEY");
+    auto riksbank_key =
+        domain::resolve_secret("vault:publishers/riksbank_api_key", process_environment(), vault);
     if (!riksbank_key)
         ORES_LOG_SEV(lg(), info) << "The Riksbank is read without a key, at its lower quota: "
                                  << riksbank_key.error();
@@ -109,8 +164,10 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
     domain::rba_fetcher rba(transport, cfg.rba_url);
     domain::bcb_fetcher bcb(transport, cfg.bcb_url);
     domain::banxico_fetcher banxico(
-        transport, cfg.banxico_url, domain::resolve_secret("env:ORES_MARKETDATA_BANXICO_API_KEY"));
-    domain::bcch_fetcher bcch(transport, cfg.bcch_url, read_bcch_account());
+        transport,
+        cfg.banxico_url,
+        domain::resolve_secret("vault:publishers/banxico_api_key", process_environment(), vault));
+    domain::bcch_fetcher bcch(transport, cfg.bcch_url, read_bcch_account(vault));
     domain::cnb_fetcher cnb(transport, cfg.cnb_url);
     domain::mas_fetcher mas(transport, cfg.mas_url);
     adapter_timing timing;

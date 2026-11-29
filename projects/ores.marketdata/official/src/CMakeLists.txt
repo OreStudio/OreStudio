@@ -60,6 +60,9 @@ target_link_libraries(${lib_target_name}
         ores.nats.lib
         ores.service.lib
         ores.utility.lib
+        # A publisher's key is sealed to the account this unit acts for, and the
+        # exchange that opens it is the client's, not this component's.
+        ores.vault.client.lib
         Boost::json
         Boost::program_options)
 

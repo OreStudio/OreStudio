@@ -36,5 +36,6 @@ set(files
     "domain_nyfed_tests.cpp"
     "domain_rba_tests.cpp"
     "domain_riksbank_tests.cpp"
+    "domain_secret_tests.cpp"
     "main.cpp"
 )

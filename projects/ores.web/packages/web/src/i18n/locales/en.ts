@@ -3021,7 +3021,7 @@ export const en: SourceCatalogue = {
         evolution: {
             title: 'Watch a curve or surface evolve',
             description:
-                'Name an object and a range. Read the instants by nodes over the range, and the object as it stands now.',
+                'Name an object and a range. Read a timepoint per row and a node per column, the latest curve drawn on its own, and the object as it stands now.',
             reading: 'Reading the object...',
             form: {
                 title: 'The object',
@@ -3052,12 +3052,19 @@ export const en: SourceCatalogue = {
             matrix: {
                 title: 'Over the range',
                 node: 'Node',
-                status: 'Change',
+                instant: 'Timepoint',
                 hole: 'No point',
                 noNodes:
                     'No series with this identity is visible in the party you work for. Check the identity, or switch party.',
                 noInstants: 'The object holds no instant in this range.',
                 neverQuoted: '{count} nodes hold no value at any instant of this range.',
+            },
+            shape: {
+                title: 'The shape of the latest curve',
+                summary: '{count} curves drawn, {from} to {to}.',
+                preceding: 'Curves behind the latest',
+                newest: 'Latest',
+                legend: 'The latest curve is drawn bold and green. The ones behind it fade with age, the oldest the faintest; a gap is a tenor that curve states no value for.',
             },
             status: {
                 persistent: 'Persistent',

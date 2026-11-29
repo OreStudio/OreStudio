@@ -3042,7 +3042,7 @@ const fr: SourceCatalogue = {
         evolution: {
             title: 'Suivre l’évolution d’une courbe ou d’une surface',
             description:
-                'Nommez un objet et une période. Lisez les instants par nœuds sur la période, et l’objet tel qu’il est maintenant.',
+                'Nommez un objet et une période. Lisez un instant par ligne et un nœud par colonne, la dernière courbe tracée à part, et l’objet tel qu’il est maintenant.',
             reading: 'Lecture de l’objet...',
             form: {
                 title: 'L’objet',
@@ -3073,12 +3073,19 @@ const fr: SourceCatalogue = {
             matrix: {
                 title: 'Sur la période',
                 node: 'Nœud',
-                status: 'Changement',
+                instant: 'Instant',
                 hole: 'Aucun point',
                 noNodes:
                     'Aucune série avec cette identité n’est visible dans la partie pour laquelle vous travaillez. Vérifiez l’identité, ou changez de partie.',
                 noInstants: 'L’objet ne contient aucun instant sur cette période.',
                 neverQuoted: '{count} nœuds n’ont aucune valeur à aucun instant de cette période.',
+            },
+            shape: {
+                title: 'La forme de la dernière courbe',
+                summary: '{count} courbes tracées, de {from} à {to}.',
+                preceding: 'Courbes derrière la dernière',
+                newest: 'Dernière',
+                legend: 'La dernière courbe est tracée en gras et en vert. Celles qui la précèdent s’estompent avec l’âge, la plus ancienne le plus pâle ; une rupture est un tenor pour lequel cette courbe ne donne aucune valeur.',
             },
             status: {
                 persistent: 'Persistant',

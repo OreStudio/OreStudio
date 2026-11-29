@@ -60,6 +60,7 @@
 #include "ores.marketdata.service/messaging/fx_montage_handler.hpp"
 #include "ores.marketdata.service/messaging/fx_vol_surface_operations_handler.hpp"
 #include "ores.marketdata.service/messaging/instrument_catalogue_handler.hpp"
+#include "ores.marketdata.service/messaging/ir_vol_surface_operations_handler.hpp"
 #include "ores.marketdata.service/messaging/market_data_mapping_event_registrar.hpp"
 #include "ores.marketdata.service/messaging/market_data_vendor_instrument_event_registrar.hpp"
 #include "ores.marketdata.service/messaging/market_fixing_event_registrar.hpp"
@@ -428,6 +429,13 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
                                   queue,
                                   [&n, c, v](ores::nats::message msg) mutable {
                                       mm::fx_vol_surface_operations_handler h(n, c, v);
+                                      h.calibrate(std::move(msg));
+                                  }));
+            subs.push_back(
+                n.queue_subscribe(std::string(mm::calibrate_ir_vol_surface_request::nats_subject),
+                                  queue,
+                                  [&n, c, v](ores::nats::message msg) mutable {
+                                      mm::ir_vol_surface_operations_handler h(n, c, v);
                                       h.calibrate(std::move(msg));
                                   }));
             subs.push_back(

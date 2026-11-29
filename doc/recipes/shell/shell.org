@@ -2337,3 +2337,11 @@ tangled into the runnable script library
 * Ir Vol Surface Blueprints
 
 - [[id:C5EA3F58-9880-527B-AD14-6915011D12FD][How do I run the ir_vol_surface_blueprints commands from the shell?]]
+
+* Ir Vol Surface Calibrations
+
+- [[id:A2B67849-AE30-5F56-8F1B-0AFA82E0C6D5][How do I run the ir_vol_surface_calibrations commands from the shell?]]
+
+* Ir Vol Surface Operation
+
+- [[id:098C47A2-762F-5798-ADCD-EF6829881119][How do I run the ir_vol_surface_operation commands from the shell?]]

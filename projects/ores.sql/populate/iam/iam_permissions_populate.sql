@@ -2138,6 +2138,8 @@ BEGIN
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'marketdata::fx_vol_surface:publish',             'Ask for a calibrated FX volatility surface to be published, and publish an approved one');
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'marketdata::fx_vol_surface_publishes:read',       'View the subject an FX volatility surface publish request names, and the record of its publication');
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'marketdata::fx_vol_surface_calibrations:read',     'View the candidate an FX volatility surface calibration wrote and its checks');
+    PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'marketdata::ir_vol_surface:calibrate',            'Calibrate an interest rate volatility surface blueprint and store its candidate');
+    PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'marketdata::ir_vol_surface_calibrations:read',     'View the candidate an interest rate volatility surface calibration wrote and its checks');
     PERFORM ores_iam_permissions_upsert_fn(ores_utility_system_tenant_id_fn(), 'marketdata::*', 'Full access to all market data operations');
 
     -- =============================================================================

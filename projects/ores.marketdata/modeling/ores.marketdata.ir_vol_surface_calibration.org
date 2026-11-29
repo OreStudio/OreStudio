@@ -1,0 +1,307 @@
+:PROPERTIES:
+:ID: 7C1E4B62-5D93-4A6E-8F2B-9E51C7A3D40F
+:ores.cpp.wire-codec.enabled: true
+:END:
+#+title: ores.marketdata.ir_vol_surface_calibration
+#+description: The candidate one calibration of an interest rate volatility surface blueprint wrote at an as-of: the fitted level and skew of each expiry and term, the error of each cell, the arbitrage the surface admits and the cells no contributor quoted.
+#+type: ores.codegen.entity
+#+component: marketdata
+#+filetags:
+#+entity_singular: ir_vol_surface_calibration
+#+entity_plural: ir_vol_surface_calibrations
+#+entity_title: Ir Vol Surface Calibration
+#+brief: The candidate of one interest rate volatility surface calibration and its checks.
+#+created: 2026-11-28
+#+updated: 2026-11-28
+
+A calibration fits a blueprint's smile model to the quotes its grid reads at an as-of,
+and writes the surface as observations of the blueprint's output series. Those
+observations are the candidate's grid. This record is what the calibration found
+beside them: the level at the money and the skew of each cell, how far each cell's
+quotes are from the smile, the arbitrage the surface admits, and the cells no
+contributor quoted. They belong to one calibration, not to the blueprint, so they
+are held here, against the candidate, and the publish of the candidate reads them.
+
+The blueprint and the as-of are the natural key. A calibration of the same
+blueprint at the same as-of writes a new version of this record, so a rerun
+converges on one candidate and its history keeps the earlier fits.
+
+The three JSON arrays are the checks, in the shapes the calibrate reply uses.
+=cell_fits= has one entry for each cell that had a full set of quotes, naming its
+expiry, its term, its level at the money, its skew, the largest error of its
+quotes and whether that error is beyond the tolerance. =violations= names each
+arbitrage condition the surface breaks, by kind, cell and expiry. =missing_cells=
+names each cell no contributor quoted, with the strike levels it lacks. The source
+series of each grid point is in the point's =observation_lineage=.
+
+This is a record of its own and not a widening of =fx_vol_surface_calibration=:
+that record holds the three scalars of an SSVI fit and the forward publish it read,
+and a grid of cells is neither.
+
+* Flags
+:PROPERTIES:
+:schema:        public
+:product:       ores
+:component:     marketdata
+:profile:       uuid-identified-lookup
+:client_read_only: true
+:END:
+
+* Columns
+
+** id
+:PROPERTIES:
+:type:     uuid
+:cpp_type: boost::uuids::uuid
+:primary_key: true
+:END:
+
+Surrogate UUID identifying this record, derived from the blueprint and the as-of so a rerun names the same record.
+
+** blueprint_id
+:PROPERTIES:
+:type:     uuid
+:cpp_type: boost::uuids::uuid
+:natural_key: true
+:END:
+
+The =ir_vol_surface_blueprint= (in ores.refdata) the calibration followed.
+
+#+begin_src cpp :name generator
+ctx.generate_uuid()
+#+end_src
+
+** as_of
+:PROPERTIES:
+:type:     timestamp with time zone
+:cpp_type: std::chrono::system_clock::time_point
+:natural_key: true
+:sortable: true
+:END:
+
+The instant the calibration read its quotes at, and the instant its grid is dated.
+
+#+begin_src cpp :name generator
+ctx.past_timepoint()
+#+end_src
+
+** party_id
+:PROPERTIES:
+:type:     uuid
+:cpp_type: boost::uuids::uuid
+:nullable: false
+:filterable: true
+:END:
+
+The party that owns the blueprint, and so the surface.
+
+#+begin_src cpp :name generator
+ctx.generate_uuid()
+#+end_src
+
+** blueprint_version
+:PROPERTIES:
+:type:     integer
+:cpp_type: int
+:nullable: false
+:END:
+
+The version of the blueprint the calibration followed.
+
+#+begin_src cpp :name generator
+1
+#+end_src
+
+** output_series_id
+:PROPERTIES:
+:type:     uuid
+:cpp_type: boost::uuids::uuid
+:nullable: false
+:END:
+
+The =market_series= the grid was written to, as observations at the as-of.
+
+#+begin_src cpp :name generator
+ctx.generate_uuid()
+#+end_src
+
+** smile_model
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:END:
+
+The model fitted at each cell, such as =normal_skew=.
+
+#+begin_src cpp :name generator
+std::string("normal_skew")
+#+end_src
+
+** expiry_interpolation
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:END:
+
+The rule the blueprint names for joining two fitted expiries, such as =linear_total_variance=.
+
+#+begin_src cpp :name generator
+std::string("linear_total_variance")
+#+end_src
+
+** max_cell_error
+:PROPERTIES:
+:type:     double precision
+:cpp_type: double
+:nullable: false
+:END:
+
+The largest absolute error of a quote of a cell, in volatility.
+
+#+begin_src cpp :name generator
+0.0001
+#+end_src
+
+** cells_beyond_tolerance
+:PROPERTIES:
+:type:     integer
+:cpp_type: int
+:nullable: false
+:END:
+
+How many cells hold a quote further from the smile than the tolerance.
+
+#+begin_src cpp :name generator
+0
+#+end_src
+
+** cell_fits
+:PROPERTIES:
+:type:     jsonb
+:cpp_type: std::string
+:nullable: false
+:END:
+
+Serialised JSON array: for each fitted cell its expiry, term, level at the money, skew, largest quote error and whether that error is beyond the tolerance.
+
+#+begin_src cpp :name generator
+std::string("[]")
+#+end_src
+
+** violations
+:PROPERTIES:
+:type:     jsonb
+:cpp_type: std::string
+:nullable: false
+:END:
+
+Serialised JSON array of the arbitrage conditions the surface breaks, each a kind (calendar or wing), a cell, an expiry and a description. Empty for a surface free of arbitrage.
+
+#+begin_src cpp :name generator
+std::string("[]")
+#+end_src
+
+** missing_cells
+:PROPERTIES:
+:type:     jsonb
+:cpp_type: std::string
+:nullable: false
+:END:
+
+Serialised JSON array of the cells no contributor quoted at the as-of, each its expiry, its term and the strike levels its series lacks.
+
+#+begin_src cpp :name generator
+std::string("[]")
+#+end_src
+
+* SQL
+
+** Flags
+:PROPERTIES:
+:tablename:            ores_marketdata_ir_vol_surface_calibrations_tbl
+:rls_tenant_isolation: true
+:rls_party_isolation:  true
+:END:
+
+The record is party-scoped, as the output series it describes is.
+
+** Checks
+
+| expression                                                   |
+|--------------------------------------------------------------|
+| "as_of" > '1970-01-01 00:00:00+00'::timestamp with time zone |
+| "smile_model" <> ''                                          |
+| "expiry_interpolation" <> ''                                 |
+| "max_cell_error" >= 0                                        |
+| "cells_beyond_tolerance" >= 0                                |
+| jsonb_typeof("cell_fits") = 'array'                          |
+| jsonb_typeof("violations") = 'array'                         |
+| jsonb_typeof("missing_cells") = 'array'                      |
+
+** Indexes
+
+| name                                  | columns                             | unique | current_only |
+|---------------------------------------+-------------------------------------+--------+--------------|
+| ir_vol_surface_calibrations_blueprint | tenant_id, blueprint_id, as_of desc | false  | true         |
+
+* Foreign keys
+
+** party_id
+:PROPERTIES:
+:table:          ores_refdata_parties_tbl
+:parent_entity:  party
+:reuse_existing: true
+:nullable:       false
+:error_message:  Invalid party_id: %. No active party with this id.
+:END:
+
+* C++
+
+** Flags
+:PROPERTIES:
+:subcomponent: api
+:END:
+
+** Repository
+:PROPERTIES:
+:entity_singular_short: calibration
+:entity_plural_short:   calibrations
+:entity_singular_words: interest rate volatility surface calibration
+:entity_plural_words:   interest rate volatility surface calibrations
+:END:
+
+** Domain includes
+
+#+begin_src cpp :name includes
+#include <chrono>
+#include <string>
+#include <boost/uuid/uuid.hpp>
+#+end_src
+
+** Entity includes
+
+#+begin_src cpp :name includes
+#include <string>
+#+end_src
+
+** Conventions
+:PROPERTIES:
+:iterator_var: c
+:END:
+
+** Table display
+
+| column                  | header        |
+|-------------------------+---------------|
+| as_of                   | As Of         |
+| smile_model             | Model         |
+| max_cell_error          | Max Error     |
+| cells_beyond_tolerance  | Beyond        |
+
+* See also
+
+- [[id:42F656BC-E0FE-4265-AF29-EF6B20781570][ores.refdata.ir_vol_surface_blueprint]] -- the recipe a calibration follows.
+- [[id:54228979-C84A-4ED2-B6C2-BA370FD943D8][Task: Calibrate and publish an interest rate surface]] -- the work this record serves.
+- [[id:53D14F31-EE32-493E-BBEB-140AA4906BE4][Constructing a volatility surface: from quotes to a published set]] -- the design this record serves.

@@ -75,9 +75,24 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Assertions in the new test | 11, all passed | =ores.marketdata.service.tests "a_live_source_replaces_the_runs_computed_fixing_on_the_one_series"= | faaafa6af7 |
+| The service suite | 85.19 s, 1 of 1 passed | =compass test run -- -R "^ores\\.marketdata\\.service\\.tests$"= | faaafa6af7 |
+| The same test with the two values swapped in the working tree | 2 of 11 assertions failed, both on the value read back | the same single-test command | the same test before the rebase onto ac275eff3d |
 
 * Notes
+
+The rule the test relies on is the schema's, not the code's: a series is one item
+of one publisher held by one party, so a party that switches the source of a
+publisher keeps one series and one history, and the source that stated a value is
+a column of the fixing and never part of the key.
+
+One thing the test shows about the rank rule the capture expected. A fixing read
+does not rank publishers: =resolve_series= refuses an item that more than one
+publisher carries as ambiguous, and names the publishers. That is right, because
+two publishers are two owners and the item is not one value. So the live source
+that replaces a computed fixing is the *same* publisher's live feed, reached by
+one new route, and the rank rule serves the FX composition instead, where a party
+holds several publishers and one rate must pick one of them.
 
 * Test Scenarios
 
@@ -103,6 +118,24 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The service's fixing ingest suite now proves that the administrator's live fixing
+replaces the run's computed one for the same item, in the same series and with no
+code change: the party's route is what moves, and the series is looked up by
+publisher rather than by source.
+
+The test states the item's derivation first, through a series another party
+already reads under the same publisher, so the series it makes is the run's
+computed one. It then writes the date from the simulator, moves the party's route
+to the live source, writes the same date again, and reads the series back: one
+series, one current value, the live one, and its source named. Two of its eleven
+assertions fail when the two values are swapped, so it binds the value the read
+returns to the live write and not to a run that happens to pass.
+
+The series' derivation kind is not part of this: it keeps =IR_TERM_FIXING= after
+the live source takes over, and the decision that would fix it is captured rather
+than taken here. Captured in
+[[id:8BC47706-D637-46F8-85A3-EBE8304A412A][A fixing series keeps its derivation after a live source takes over]].
 
 * Promoted from capture
 

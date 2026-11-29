@@ -1518,7 +1518,6 @@ private:
 
         const auto arguments =
             ores::iam::workflow::parse_surface_blueprint_arguments(command.arguments_json);
-        const auto& parties = arguments.parties;
 
         // The step acts in the tenant as its own service account, and then in
         // each party it names.
@@ -1526,6 +1525,7 @@ private:
             ores::database::service::tenant_context::with_tenant(ctx_, command.tenant_id);
         const auto service_ctx =
             tenant_ctx.with_tenant(tenant_ctx.tenant_id(), ctx_.service_account());
+        const auto parties = parties_of(service_ctx, arguments.parties);
 
         auto catalogue = read_surface_catalogue();
         if (catalogue.blueprints.empty()) {
@@ -2264,6 +2264,35 @@ private:
     }
 
     /**
+     * @brief The parties a step names, or every party of the tenant when it names
+     * none.
+     *
+     * A starting point that is not one tenant's demonstration cannot name a
+     * party: the party is minted from the tenant's own code, so the same profile
+     * serves any tenant only if it can say "the tenant's own". An empty list is
+     * that sentence, and a step that names parties still means exactly them.
+     *
+     * The names are the parties' full names, which is the name the step resolves
+     * a party by.
+     */
+    std::vector<std::string> parties_of(const ores::database::context& ctx,
+                                        std::vector<std::string> named) {
+        if (!named.empty())
+            return named;
+
+        constexpr std::uint32_t page_size = 1000;
+        std::vector<std::string> names;
+        for (std::uint32_t offset = 0;; offset += page_size) {
+            const auto page =
+                ores::refdata::repository::party_repository{}.read_latest(ctx, offset, page_size);
+            for (const auto& party : page)
+                names.push_back(party.full_name);
+            if (page.size() < page_size)
+                return names;
+        }
+    }
+
+    /**
      * @brief Calibrates and publishes each party's volatility surfaces, of both kinds.
      *
      * A surface is derived data, so it belongs to the party whose blueprint, quotes and forward
@@ -2278,15 +2307,14 @@ private:
      */
     void publish_party_surfaces(ores::service::messaging::workflow_step_context& wf,
                                 const ores::iam::workflow::provision_tenant_step_command& command) {
-        const auto parties =
-            ores::iam::workflow::parse_party_surfaces_arguments(command.arguments_json);
-
         // The step acts in the tenant as its own service account, and then in
         // each party it names.
         const auto tenant_ctx =
             ores::database::service::tenant_context::with_tenant(ctx_, command.tenant_id);
         const auto service_ctx =
             tenant_ctx.with_tenant(tenant_ctx.tenant_id(), ctx_.service_account());
+        const auto parties = parties_of(
+            service_ctx, ores::iam::workflow::parse_party_surfaces_arguments(command.arguments_json));
 
         // The installation states its interest rate blueprint once, so the catalogue is read
         // once for the run and every party copies from it.

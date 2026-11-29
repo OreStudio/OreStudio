@@ -1,0 +1,84 @@
+:PROPERTIES:
+:ID: 1A9E9944-B302-477A-A6E6-501223A6747C
+:END:
+#+title: Blame a break on main
+#+description: Run a blame, file one report per environment under a stamped directory, and hand it over.
+#+type: runbook
+#+level: cross
+#+filetags: :runbook:blame:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+
+This page documents a [[id:B555D2A6-10CA-4A93-973E-F2AF4E1D7E55][runbook]] — a named, repeatable composition of [[id:0C57932D-D13A-480F-B426-49525AA8BA3D][recipes]] and [[id:6054CC20-5F41-482F-A587-759512577B1D][skills]] for a complete multi-step procedure. Each step references a recipe or skill by id-link.
+
+* Goal
+
+A break is red on main for a reason that is not this branch's, and the
+environment that owns it is told where to read the whole of it — from a file, in
+a fixed place, in a fixed shape.
+
+* Preconditions
+
+- The gate rung, and the red is reproducible: run the failing check alone, and
+  each failing suite alone. A red that goes green alone is a race and leaves the
+  procedure here.
+- `origin/main` is fetched, so the commit trailers are the ones main holds.
+- The tree is on a branch: the run directory is untracked, so nothing lands from
+  the blame itself.
+
+* Steps
+
+1. Attribute the break to the commit, the pull request, the story, the task and
+   the environment, by the procedure in [[id:477E9949-CFA4-44D8-A021-D7463BEC4C0D][How do I blame a break on main?]]. A
+   checker finding that names a path, a line and a codec rule takes the short
+   way: =compass-ng blame <path>:<line>:<codec>/<rule>=.
+2. Decide the disposition with [[id:4A37D224-EB5F-41FD-8483-826B4D01A297][compass-code-investigate-trunk-break]]. A change
+   that sits in this branch's blast radius is fixed here and is not a blame; only
+   the ones handed to another environment are filed.
+3. Stamp the run. The directory is ISO 8601 to the second, so two runs on one day
+   never collide:
+
+   #+begin_src sh :results verbatim
+   python3 build/scripts/blame_run.py new
+   #+end_src
+
+   It prints =build/output/blame/<YYYY-MM-DDTHH:MM:SSZ>=. Every report of this
+   blame goes under it.
+4. File one report per issue, in the subdirectory of the environment it is
+   addressed to. The file name is the title, so a reader sees the issue before
+   opening it:
+
+   #+begin_src sh :results verbatim
+   python3 build/scripts/blame_run.py add solid_dirac "a publish notice opens the act"
+   #+end_src
+
+   It prints the path and writes the report's skeleton. Fill the table, the one
+   line that states the issue, =## What happened=, =## Evidence= with the command
+   and its output verbatim, and =## Proposed fixes= with the options the owner
+   chooses between.
+5. Hand over, one line per environment, with the path the step above printed:
+
+   #+begin_quote
+   Your environment is on a blame report: see
+   /…/build/output/blame/<run>/<environment>/<title>.md
+   #+end_quote
+
+   The report is text for a conversation. It is never committed: =build/output=
+   is ignored by the tree, and a copy in the backlog becomes a second place the
+   same finding is written down.
+
+* Postconditions
+
+- Each environment that owns a break has one report, under the run directory of
+  this blame, naming its commit, its pull request, its first red, and the fixes
+  it may choose between.
+- Nothing about the blame is in the tree: =git status= is as clean as it was
+  before the run, apart from the fix this branch owes its own break.
+- The owner has the path, quoted in full in the handover message.
+
+* References
+
+- [[id:477E9949-CFA4-44D8-A021-D7463BEC4C0D][How do I blame a break on main?]] — the attribution commands.
+- [[id:4A37D224-EB5F-41FD-8483-826B4D01A297][compass-code-investigate-trunk-break]] — the disposition rule and the report's fields.
+- [[id:E504E5E1-355E-47C9-8BE2-CE17E7CEBD22][Blame a break]] — the skill that loads this runbook.
+- =build/scripts/blame_run.py= — the stamped run and the per-environment files.

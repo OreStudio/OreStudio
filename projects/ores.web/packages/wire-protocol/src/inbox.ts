@@ -183,6 +183,8 @@ const wireNotificationSchema = z.object({
     link_id: z.string().default(''),
     arguments: z.array(wireNotificationArgumentSchema).default([]),
     read_at: nullableWireTimestampSchema,
+    count: z.int().nonnegative().default(1),
+    ids: z.array(z.string()).default([]),
 });
 
 const wireRoleGrantRequestSchema = z.object({
@@ -511,6 +513,8 @@ export const inboxNotificationViewSchema = z.object({
     linkId: z.string().default(''),
     arguments: z.array(wireNotificationArgumentSchema).default([]),
     readAt: nullableWireTimestampSchema,
+    count: z.int().nonnegative().default(1),
+    ids: z.array(z.string()).default([]),
 });
 
 /** One page of anything, with the size of the whole so a screen can page. */
@@ -915,6 +919,8 @@ function toNotificationView(wire: z.infer<typeof wireNotificationSchema>): Inbox
         linkId: wire.link_id,
         arguments: wire.arguments,
         readAt: wire.read_at,
+        count: wire.count,
+        ids: wire.ids,
     };
 }
 

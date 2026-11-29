@@ -2,49 +2,66 @@
 :ID: AAEA12C0-FDD9-479A-8579-307966754260
 :END:
 #+title: Task: State a publication run once in the bell
-#+description: The bell draws five lines that differ only in the middle word, so a click is invisible: the notice that replaces the clicked one states the same instant in the same words. Give a notification kind a run window, have the read group a run into one line that states how many notices it stands for, count the badge in lines, and let the line open the run and be read whole.
+#+description: Every set a firing publishes raises its own notification, so one republication of thirty-eight sets puts thirty-eight lines in the bell, the unread badge counts them and a click marks one of them. The act each notice already links to identifies the run: have the read state one line per place a notice opens, state how many notices the line stands for, count the badge in lines, and read a whole line with one click.
 #+type: task
 #+level: s1
 #+filetags: :a-publication-does-not-need-twenty-eight-notices:sprint_31:v0:
 #+owner: marco
 #+branch: feature/state-a-publication-run-once-in-the-bell
-#+pr:
+#+pr: 5298
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
 #+updated: 2026-11-28
-#+environment:
+#+environment: solid_dirac
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:DDBE1DFA-76AA-4399-AF1C-022B08356BD4][A publication does not need twenty-eight notices]] story. It captures the goal, current status, acceptance, and any notes or results.
 
 * Goal
 
-A person reads one line per publication run, knows how many notices it stands for, opens it to see every set it published, and reads it whole with one click.
+A person reads one line per act of publishing, knows how many notices it stands
+for, opens the act to see every set it published, and reads the whole line with
+one click.
 
 * Status
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:DDBE1DFA-76AA-4399-AF1C-022B08356BD4][A publication does not need twenty-eight notices]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-11-28                               |
 
 * Acceptance
 
-- A kind states the window in which its notices are one event, and a kind that states none is drawn notice by notice
-- The bell draws one line per run, stating how many notices it stands for, and the unread count counts lines
-- A line opens the published curve list at the run it names, and marking it read reads every notice it stands for
-- The grouping is proved by a test that raises several notices of one kind and reads them back as one line
+- The read states one line per place a notice opens, and how many notices the line stands for
+- A notice that opens a place of its own is a line of one, and is drawn exactly as it is drawn now
+- The unread count counts lines, so the badge says how many lines the bell holds
+- Clicking a line marks every notice it stands for read, and opens the place
+- The grouping is proved by a test that raises several notices at one place and reads them back as one line
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+- *The place a notice opens is the identity of the run.* A publish notice already
+  links to its act, and the read already returns =link_route=. Grouping by the
+  window of the clock was the plan while a run had no row; now every notice of a
+  firing states the same act, so the read groups on =kind_code= and the place,
+  and a kind that fires once per place groups into lines of one.
+- *The grouping is in the read and not in the raiser.* Each set keeps its own
+  notice, so the record still says which set was announced when, and a firing
+  that crashed halfway keeps the notices of the sets it did publish.
+- *A line states the notices it stands for.* The notification gains =count= and
+  =ids=: the read and the clear operations take ids, so the bell marks a line
+  read by naming every notice in it, and no new operation is needed.
+- *The badge counts lines*, because a badge that counts notices tells a person
+  how many rows the database holds, and the bell tells them what to look at.
+- *A line of more than one notice states the count in words.* The sentence of one
+  curve names one curve, so a kind that fires in bulk also carries a =bulk=
+  message that names the count and the party, and the bell uses it where it
+  exists.
 
 * Measurements
 
@@ -58,7 +75,15 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Unread notices before the change | 1,407 notices over 76 lines | =select count(*), count(distinct (kind_code, link_route, link_id)) ...= | =00e4dfcca4= |
+| The badge in Chrome | =Notifications, 76 unread= | Playwright probe of the bell, signed in as =super_admin= | =a416d04293= |
+| A line of a firing | =count= 38, =ids= 38 | =GET /api/me/notifications?unreadOnly=true&limit=100= | =a416d04293= |
+| One click on that line | ={"marked":38}=, unread 77 → 76 | =POST /api/me/notifications/read= with the line's ids | =a416d04293= |
+| The bell's words | =A publication of system_party moved 38 curve sets at ...= | Playwright probe of the bell | =a416d04293= |
+| The click's door | =/market-data/publications/cd09c276-...=, headed =Act of publishing= | Playwright probe | =a416d04293= |
+| Inbox core suite | 32 cases passed in 31.09 s | =compass test run -- -R '^ores\.inbox\.core\.tests$'= | =a416d04293= |
+| Inbox api and HTTP workflow suites | passed | =compass test run -- -R '^ores\.(inbox\.api|http\.workflow)\.tests$'= | =a416d04293= |
+| The bell's tests | 10 passed | =npx vitest run packages/web/src/inbox/screens.test.tsx -t "the notification bell"= | =a416d04293= |
 
 * Notes
 
@@ -77,7 +102,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5298][#5298]] | [inbox,web] Read one line per place a notice opens |
 
 * Review
 
@@ -86,3 +111,19 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The bell now draws one line per act. A firing that published thirty-eight sets is
+one line that says so, and the badge counts lines: on the database this was built
+against, 1,407 unread notices over seventy-six places became seventy-six lines,
+and the badge drew seventy-six.
+
+A click reads the whole line. The read names every notice a line stands for, the
+bell marks them all, and the count drops by one because the line is one line. The
+line opens the act, which is where the sets it moved are listed.
+
+*What is not here.* The notices are grouped when they are read, so the rows the
+database holds are still one per set: a person who clears the bell keeps the
+record of which set was announced when, and a firing that stopped halfway keeps
+the notices of the sets it did publish. The badge counts lines, and
+=And N more lines= counts them too, so nobody reads a number that no screen can
+show.

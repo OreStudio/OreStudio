@@ -319,7 +319,7 @@ const pt: SourceCatalogue = {
             title: 'Notificações',
             empty: 'Nada a comunicar.',
             markAll: 'Marcar tudo como lido',
-            more: 'E mais {count} notificações.',
+            more: 'E mais {count} linhas.',
         },
         ask: {
             open: 'Pedir um papel',
@@ -559,12 +559,20 @@ const pt: SourceCatalogue = {
 
     'notification.marketdata.curve_published':
         'A curva {curve} de {party} foi republicada em {published_at}.',
+    'notification.marketdata.curve_published.bulk':
+        'Uma passagem de publicação de {party} deslocou {count} conjuntos de curvas em {published_at}.',
     'notification.marketdata.surface_published':
         'A superfície {surface} de {party} foi republicada em {published_at}.',
+    'notification.marketdata.surface_published.bulk':
+        'Uma passagem de publicação de {party} deslocou {count} superfícies em {published_at}.',
     'notification.marketdata.curve_withdrawn':
         'A curva {curve} de {party} foi retirada em {withdrawn_at}.',
+    'notification.marketdata.curve_withdrawn.bulk':
+        'Uma passagem de publicação de {party} retirou {count} curvas em {withdrawn_at}.',
     'notification.marketdata.fx_forward_published':
         'O conjunto de forwards {pair} de {party} foi republicado em {published_at}.',
+    'notification.marketdata.fx_forward_published.bulk':
+        'Uma passagem de publicação de {party} deslocou {count} conjuntos de forwards em {published_at}.',
 
     'notification.scenario.to_run':
         'Um cenário de teste está pronto para si: « {scenario} ». {reason}',

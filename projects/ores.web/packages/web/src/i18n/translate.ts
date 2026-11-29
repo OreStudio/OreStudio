@@ -113,6 +113,12 @@ export interface Translator {
     /** The message for a count, choosing between singular and plural forms. */
     readonly plural: (key: string, count: number, values?: InterpolationValues) => string;
     /**
+     * Whether a message exists, so a screen can ask for the wording of a case
+     * that only some messages have, such as the wording of a line that stands
+     * for several notices.
+     */
+    readonly has: (key: string) => boolean;
+    /**
      * Translates a sentence the server sent.
      *
      * The exact sentence is the key, because that is all the server states: a
@@ -158,6 +164,7 @@ export function createTranslator(
             const message = lookup(key) ?? key;
             return values === undefined ? message : interpolate(message, values);
         },
+        has: (key) => lookup(key) !== undefined,
         serverText: (sentence) => lookup(SERVER_TEXT_PREFIX + sentence) ?? sentence,
         plural: (key, count, values) => {
             const chosen =

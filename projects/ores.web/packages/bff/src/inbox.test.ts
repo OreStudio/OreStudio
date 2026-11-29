@@ -809,6 +809,8 @@ describe('inbox routes', () => {
                     linkId: REQUEST,
                     arguments: [{ name: 'role', value: 'Trading' }],
                     readAt: null,
+                    count: 1,
+                    ids: [],
                 },
             ],
             total: 1,

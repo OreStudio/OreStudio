@@ -118,16 +118,16 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| The setup report's suite | 19 cases: the steps, the masthead, the notice and the alert, the folds and the repeated names | =npx vitest run src/shell/SetupReport.test.tsx= (in =packages/web=) | =9a59c5619a= |
-| The whole web workspace | 2831 cases, 2830 passing, 1 failing on main | =npm test= (in =projects/ores.web=) | =9a59c5619a= |
-| The production bundle | built and served | =./compass.sh build= | =9a59c5619a= |
+| The setup report's suite | 19 cases: the steps, the masthead, the notice and the alert, the folds and the repeated names | =npx vitest run src/shell/SetupReport.test.tsx= (in =packages/web=) | =1926e3a02b= |
+| The whole web workspace | 2831 cases, 2830 passing, 1 failing on main | =npm test= (in =projects/ores.web=) | =1926e3a02b= |
+| The production bundle | built and served | =./compass.sh build= | =1926e3a02b= |
 
 * Notes
 
-The click-through of both tabs is
-[[id:3A05C2C7-E2CE-44FB-9598-41C5B4E57E78][See what a run left out, book by book]]'s
-sibling work: this tab set was walked on the provisioned Acme tenant while the
-masthead was being drawn.
+Both tabs were walked on the provisioned Acme tenant while the masthead was being
+drawn: 17 steps, 3 of them with warnings, and 16 books of which one left 33 product
+types unbooked. The click-through that signs the screen off is the scenario the task
+that states what a run left out carries, since that is the screen it walks.
 
 * Test Scenarios
 

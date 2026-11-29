@@ -237,7 +237,7 @@ task and name that file in the Command column.
 | The local gate | 14/14 | =compass check --exclude-heavy= | =98878cdbbf= |
 | The calibration's own cases | 71 assertions in 10 test cases | =.../ores.marketdata.service.tests "[ir_vol_fit]"= | =6ed6f874e3= |
 | The grid and kind cases | 57 assertions in 7 test cases | =.../ores.marketdata.service.tests "[ir_vol_grid],[derived_kind]"= | =a80879584e= |
-| The lifecycle, on a recreated database | 3 calibrations, 3 publishes, 2 supersessions, 2 reads at an as-of | =compass shell -l tmp/ir_vol/part_four.ores= | =a80879584e= |
+| The lifecycle, on a recreated database | 3 calibrations, 3 publishes, 2 supersessions, 2 reads at an as-of | =compass shell --no-login -l evidence/ir_vol_surface_lifecycle.ores= | =a80879584e= |
 | The calibration history | versions 1 and 2 of one record at one as-of, both readable | =compass sql -- -c "select as_of, version from ores_marketdata_ir_vol_surface_calibrations_tbl where id = 'f07d19f8-...'"= | =a80879584e= |
 | The gate at the end of the arc | 14/14 | =compass check --exclude-heavy= | =HEAD= |
 

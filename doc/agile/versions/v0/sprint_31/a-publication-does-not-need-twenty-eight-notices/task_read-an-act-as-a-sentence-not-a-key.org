@@ -26,11 +26,11 @@ The acts screens read in a person's language and name the party, because a scree
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:DDBE1DFA-76AA-4399-AF1C-022B08356BD4][A publication does not need twenty-eight notices]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-11-29                               |
 
 * Acceptance
@@ -84,3 +84,27 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+* Result
+
+Both defects are gone from the running application:
+
+#+begin_example
+raw keys on list: 0
+first row: Nov 29, 2026, 9:30 AM | System Party | ores_solid_dirac_scheduler_service
+           | Nov 29, 2026, 9:30 AM | Scheduled
+raw keys on act: 0
+act: Act of publishing — Published Nov 29, 2026, 9:30 AM by
+     ores_solid_dirac_scheduler_service. Party: System Party
+sets drawn: 38
+#+end_example
+
+*The cause of the keys was a misplaced block.* The words were correct; they were
+written at the indentation of another screen's namespace, so they answered to
+=marketdata.calibration.publications.* while the screens asked for
+=marketdata.publications.*. The catalogue's own test compares the key *set* of
+each language, so three catalogues that agreed on the misplaced block passed.
+
+*The party needed a reader, not a writer.* An act states the party's id, which is
+what the publish wrote; the name is read from the parties the shell already loads
+for its menu, and a party that answer does not hold stays as its id.

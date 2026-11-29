@@ -1,8 +1,8 @@
 :PROPERTIES:
 :ID: 764583E1-7EDF-4988-B2D2-70DEA549D225
 :END:
-#+title: Find out why trades cannot be valued prototype
-#+description: A person reads the health of a deployment's trading and market data: which trades cannot be valued, what each is missing, and what would settle it.
+#+title: Market data readiness prototype
+#+description: A person reads the readiness of a deployment's market data: which trades cannot be valued, what each is missing, and what would settle it.
 #+type: knowledge
 #+level: cross
 #+filetags: :prototype:ui:market_data:trading:

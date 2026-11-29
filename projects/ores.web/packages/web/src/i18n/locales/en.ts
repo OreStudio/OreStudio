@@ -5597,29 +5597,6 @@ export const en: SourceCatalogue = {
                 restart: 'Restart {count} running feed(s) to apply',
                 restarted: 'The running feeds restarted with the new calibration.',
             },
-            publications: {
-                title: 'Publications',
-                lead: 'Each act of publishing: the party, the account that ran it, the instant it published at and the market as-of every set it moved.',
-                readOnly:
-                    'An act is a record: the publish path writes it and no screen does. Its sets are the published curves that name it.',
-                one: 'Act of publishing',
-                oneLead: 'Published {at} by {by}.',
-                party: 'Party',
-                sets: 'Sets this act moved',
-                setCount: '({count})',
-                noSets: 'This act moved no set. A firing whose curves all deferred or failed writes no act, so this row stands alone.',
-                origin: {
-                    scheduled: 'Scheduled',
-                    manual: 'By hand',
-                },
-                columns: {
-                    publishedAt: 'Published',
-                    party: 'Party',
-                    publishedBy: 'Published by',
-                    asOf: 'Market as-of',
-                    origin: 'Began by',
-                },
-            },
             feed: {
                 title: 'Feed',
                 tabs: 'Feed calibration',
@@ -5738,6 +5715,30 @@ export const en: SourceCatalogue = {
                     reaction: 'Lowest reaction, alpha (α) + gamma (γ) / 2',
                 },
                 record: 'Calibration record',
+            },
+        },
+
+        publications: {
+            title: 'Publications',
+            lead: 'Each act of publishing: the party, the account that ran it, the instant it published at and the market as-of every set it moved.',
+            readOnly:
+                'An act is a record: the publish path writes it and no screen does. Its sets are the published curves that name it.',
+            one: 'Act of publishing',
+            oneLead: 'Published {at} by {by}.',
+            party: 'Party',
+            sets: 'Sets this act moved',
+            setCount: '({count})',
+            noSets: 'This act moved no set. A firing whose curves all deferred or failed writes no act, so this row stands alone.',
+            origin: {
+                scheduled: 'Scheduled',
+                manual: 'By hand',
+            },
+            columns: {
+                publishedAt: 'Published',
+                party: 'Party',
+                publishedBy: 'Published by',
+                asOf: 'Market as-of',
+                origin: 'Began by',
             },
         },
         publicRates: {

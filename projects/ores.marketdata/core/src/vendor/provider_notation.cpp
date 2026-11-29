@@ -24,7 +24,6 @@
 #include "ores.marketdata.core/vendor/fixing_setting_notation.hpp"
 #include "ores.marketdata.core/vendor/ice_notation.hpp"
 #include "ores.marketdata.core/vendor/lseg_notation.hpp"
-#include "ores.marketdata.core/vendor/simulated_fixing_notation.hpp"
 #include "ores.marketdata.core/vendor/tradeweb_notation.hpp"
 #include "ores.marketdata.core/vendor/wmr_cut_notation.hpp"
 
@@ -36,7 +35,6 @@ const provider_notation* notation_of(std::string_view provider) {
     static const ice_notation ice;
     static const tradeweb_notation tradeweb;
     static const demo_notation demo;
-    static const simulated_fixing_notation simulated_fixings;
     static const derived_notation derived;
     static const wmr_cut_notation wmr;
     static const fixing_setting_notation iba{"iba"};
@@ -63,7 +61,6 @@ const provider_notation* notation_of(std::string_view provider) {
           static_cast<const provider_notation*>(&ice),
           static_cast<const provider_notation*>(&tradeweb),
           static_cast<const provider_notation*>(&demo),
-          static_cast<const provider_notation*>(&simulated_fixings),
           static_cast<const provider_notation*>(&derived),
           static_cast<const provider_notation*>(&wmr),
           static_cast<const provider_notation*>(&iba),

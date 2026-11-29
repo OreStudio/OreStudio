@@ -416,6 +416,10 @@ TEST_CASE("every_quote_uri_the_sql_seeds_hold_is_the_codecs_spelling",
             const auto uri = text.substr(start + 1, end - start - 1);
             if (!uri.contains('?'))
                 continue;
+            // A LIKE pattern is a prefix and not an id: a seed matches a series whose URI
+            // carries more fields than the pattern states.
+            if (uri.contains('%'))
+                continue;
             INFO(entry.path().filename().string() << ": " << uri);
             // A fixing URI is not a quote URI. The convention seed writes the
             // index URI of a convention that names an index, and the index

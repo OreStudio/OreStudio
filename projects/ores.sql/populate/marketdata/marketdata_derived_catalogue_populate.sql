@@ -68,13 +68,6 @@ values
     ('afd34349-1c6c-56b2-a686-97b623ee051a', ores_utility_system_tenant_id_fn(), 0,
      'derived-fx-vol', 'orestudio', 'derived-local', 'end_of_day', '', true,
      'The FX volatility quotes the derived source infers once a day, after the day''s fixings.',
-     current_user, current_user, 'system.initial_load', 'Initial population of the derived source'),
-    -- The interest rate volatility quotes: the swaption ladder of a currency, from the same
-    -- source and session as the FX ones. A party takes them under a route of its own, and the
-    -- interest rate surface is calibrated from them.
-    ('4a0c84bd-16c9-4e0e-bfcf-ede67bc9c345', ores_utility_system_tenant_id_fn(), 0,
-     'derived-ir-vol', 'orestudio', 'derived-local', 'end_of_day', '', false,
-     'The interest rate volatility quotes the derived source infers once a day, after the day''s fixings.',
      current_user, current_user, 'system.initial_load', 'Initial population of the derived source')
 on conflict (tenant_id, id)
 where valid_to = ores_utility_infinity_timestamp_fn()
@@ -107,14 +100,5 @@ begin
         'orestudio', 'fx', 'afd34349-1c6c-56b2-a686-97b623ee051a',
         current_user, current_user, 'system.initial_load',
         'The system party reads the derived FX volatility quotes through the derived source'
-    ) on conflict do nothing;
-    insert into ores_marketdata_routes_tbl (
-        id, tenant_id, version, party_id, publisher_code, asset_class, feed_id,
-        modified_by, performed_by, change_reason_code, change_commentary
-    ) values (
-        'a5fd4b84-c945-420a-8914-dc43f5413dbd', ores_utility_system_tenant_id_fn(), 0, v_party,
-        'orestudio', 'ir', '4a0c84bd-16c9-4e0e-bfcf-ede67bc9c345',
-        current_user, current_user, 'system.initial_load',
-        'The system party reads the derived interest rate volatility quotes through the derived source'
     ) on conflict do nothing;
 end $$;

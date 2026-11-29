@@ -38,6 +38,15 @@ VAULT = {
     "env_key": "VAULT_SERVICE",
     "email": "vault_service@system.ores",
 }
+# The adapter that reads the public publishers holds no database. It still is a
+# consumer, because a publisher's key is sealed to the account it acts for.
+OFFICIAL = {
+    "name": "ores.marketdata.official",
+    "email": "marketdata_service@system.ores",
+    "vault_consumer": "marketdata_official",
+}
+
+
 def build(services, tmp_path, environment="development"):
     return vault_provision.build_document(services, tmp_path,
                                           announce=lambda _: None,
@@ -143,3 +152,25 @@ def test_a_key_pair_is_written_once_and_identifies_the_consumer(tmp_path):
     assert private.stat().st_mode & 0o777 == 0o600
     assert public.stat().st_mode & 0o777 == 0o644
     assert len(private.read_bytes()) == KEY_LEN
+
+
+def test_a_unit_that_holds_no_database_is_a_consumer_and_nothing_else(tmp_path):
+    document, roles = build([OFFICIAL], tmp_path)
+
+    assert [c["name"] for c in document["consumers"]] == ["marketdata_official"]
+    # The account it acts for owns the publisher keys, so the unit proves itself
+    # under a name of its own and the vault answers what that account owns.
+    assert document["consumers"][0]["actor"] == "marketdata_service@system.ores"
+    assert document["secrets"] == []
+    assert roles == []
+
+    private, public = vault_provision.consumer_key_paths(tmp_path, "marketdata_official")
+    assert private.exists() and public.exists()
+    assert len(base64.b64decode(document["consumers"][0]["public_key"])) == KEY_LEN
+
+
+def test_a_unit_the_registry_does_not_name_is_left_alone(tmp_path):
+    document, roles = build([{"name": "ores.telemetry"}], tmp_path)
+
+    assert document == {"consumers": [], "secrets": []}
+    assert roles == []

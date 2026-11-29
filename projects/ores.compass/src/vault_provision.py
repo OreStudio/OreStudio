@@ -108,10 +108,14 @@ def build_document(services, keys_dir: Path, announce,
                    environment: str = "development") -> tuple[dict, list[dict]]:
     """The document the vault writes, and the roles it belongs with.
 
-    Each service gets a fresh password, so a run rotates them all. Rotation and
-    provisioning are one act on purpose: two steps would leave the vault, the
-    role and the IAM credential disagreeing if one of them failed, and the next
-    run is what repairs any of them.
+    Each database service gets a fresh password, so a run rotates them all.
+    Rotation and provisioning are one act on purpose: two steps would leave the
+    vault, the role and the IAM credential disagreeing if one of them failed, and
+    the next run is what repairs any of them.
+
+    A unit that holds no database gets no password and no role, and still gets a
+    consumer: the adapter that reads the public publishers opens a key sealed to
+    the account it acts for, and the vault answers a consumer, never a name.
 
     A secret is named by a short path: services/<psql_var>_password, one folder
     and the key under it, because a screen walks a folder at a time and a
@@ -129,30 +133,41 @@ def build_document(services, keys_dir: Path, announce,
         psql_var = service.get("psql_var", "")
         env_key = service.get("env_key", "")
         account = service.get("email", "")
-        if not psql_var or not env_key or not account:
+        # A unit that holds a database runs as the account named for it, and a
+        # unit that holds none is still a consumer when it names one.
+        consumer = service.get("vault_consumer", "") or account
+        if not consumer:
             continue
 
-        password = invent_password()
-        roles.append({
-            "name": account,
-            "psql_var": psql_var,
-            "user": f"{{ORES_{env_key}_DB_USER}}",
-            "username": f"{{ORES_{env_key}_DB_USER}}",
-            "value": password,
-        })
+        holds_database = bool(psql_var and env_key)
+        if holds_database:
+            password = invent_password()
+            roles.append({
+                "name": account,
+                "psql_var": psql_var,
+                "user": f"{{ORES_{env_key}_DB_USER}}",
+                "username": f"{{ORES_{env_key}_DB_USER}}",
+                "value": password,
+            })
 
-        if psql_var in SELF_PROVISIONING:
-            # A service that cannot ask the vault still needs a value, and the
-            # environment file no longer carries one. It goes where the
-            # deployment places credentials, by the name the runner looks for.
-            continue
+            if psql_var in SELF_PROVISIONING:
+                # A service that cannot ask the vault still needs a value, and
+                # the environment file no longer carries one. It goes where the
+                # deployment places credentials, by the name the runner looks
+                # for.
+                continue
 
-        public = ensure_consumer_key(keys_dir, psql_var, announce)
+        # The adapter that reads a public publisher holds no database and still
+        # needs a key pair: the publisher's key is sealed to the account the
+        # unit acts for.
+        public = ensure_consumer_key(keys_dir, psql_var or consumer.split("@")[0], announce)
         consumers.append({
-            "name": account,
+            "name": consumer,
             "actor": account,
             "public_key": base64.b64encode(public.read_bytes()).decode("ascii"),
         })
+        if not holds_database:
+            continue
         secrets.append({
             "name": f"services/{psql_var}_password",
             "owner": account,

@@ -200,6 +200,35 @@ published row is
 [[id:B6239647-6FC1-43CB-9F04-538FDA1F6314][the trace task's]] subject, and this
 task must not claim it.
 
+** What a person can see today
+
+The coverage screen already draws the groupings. Its left column groups the
+bundles by level, and the tenant-level ones include =acme_uk=, =acme_us=,
+=acme_hk= and =acme_group= with 18 members each; selecting one lists its datasets
+with their staged counts. What the screen does not draw is the party: the entry
+reads =acme_uk / ACME Corporation UK= because the bundle's code and name say so,
+and the group it sits in is *TENANT*, whose note is "written into the tenant that
+asked". Nothing on the screen says which party the bundle is for, because nothing
+in the store does.
+
+Of the 32 bundle rows the table holds, the screen lists 22. The other ten are
+=CD_bundle-*= rows whose tenant no longer exists: the read policy hides them and
+nothing removes them.
+
+** The Qt client did not show it either
+
+The Data Librarian's navigator had five roots — All Datasets, Domains (domain,
+subject area, catalog), Catalogs, =Bundles= and Dimensions — and the Bundles
+branch was a flat list of bundle names: no level, no members as children, no
+party. Selecting one filtered the dataset table, which is what the coverage
+screen does today with more beside it. Its publication surface was the bundle and
+dataset wizards and a =PublicationAuditDialog= listing publish events, which was
+always empty because nothing wrote the run log.
+
+So the grouping was visible under its name then as it is now, and the recipient
+was as absent then as it is today: this is not a regression the web client
+introduced.
+
 ** The duplicate the view would expose
 
 Publishing a world dataset into a tenant duplicates rows that the model says are

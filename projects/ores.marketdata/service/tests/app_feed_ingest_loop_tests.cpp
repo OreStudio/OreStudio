@@ -1136,12 +1136,13 @@ TEST_CASE("a_failed_copy_loses_no_other_tick_and_stores_none_twice_while_the_nex
         return done();
     };
 
-    // A tick the loop takes ends one of three ways: it is published on its feed, it is dropped
-    // as older than the age limit of its source, or it is stored and ages out while its batch is
-    // written. The age limit of a live source is five seconds, and a burst of 20000 takes longer
-    // than that to reach the worker on a loaded machine, so the publishes alone are short by
-    // the ticks that aged out. The design promises that no tick is lost in silence, not that
-    // every tick is published, so the count of the ends is what the test waits for.
+    // While this case runs, a tick the loop takes ends one of three ways: it is published on its
+    // feed, it is dropped as older than the age limit of its source, or it is stored and ages
+    // out while its batch is written. The age limit of a live source is five seconds, and a
+    // burst of 20000 takes longer than that to reach the worker on a loaded machine, so the
+    // publishes alone are short by the ticks that aged out. The design promises that no tick is
+    // lost in silence, not that every tick is published, so the count of the ends is what the
+    // test waits for.
     const auto accounted = [&] {
         const auto c = loop.counts();
         return published.load() + c.stale_dropped + c.late_unpublished;
@@ -1358,13 +1359,12 @@ TEST_CASE("a_small_batch_does_not_pass_the_batches_that_are_in_the_stages",
         }
     } reopen{*writer};
 
-    // The loop's subscription and this one run on the same delivery thread, in order, so a tick
-    // this one has seen is in the loop's queue.
+    // Wait for the burst to be in the loop's own queue. A subscription of the test's own does
+    // not say that: the client gives each subscription its own delivery thread, so the loop's
+    // thread can still be behind the test's.
     const auto held_from = sent;
-    std::atomic<std::size_t> arrived{0};
-    const auto tick_sub = f.nats.subscribe(subject, [&](ores::nats::message) { ++arrived; });
     send(400, std::chrono::milliseconds(0));
-    REQUIRE(wait_until([&] { return arrived.load() == sent - held_from; }));
+    REQUIRE(wait_until([&] { return loop.queued() >= sent - held_from; }));
     writer->release_small_copy();
     REQUIRE(wait_until([&] { return writer->held() == 2; }));
     CHECK(writer->held_thread() != *writer->small_threads().begin());

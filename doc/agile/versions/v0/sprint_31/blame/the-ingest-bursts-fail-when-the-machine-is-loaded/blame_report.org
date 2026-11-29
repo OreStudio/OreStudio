@@ -31,7 +31,7 @@ environment named in =Environment= fills =* Response= and closes the page.
 | Environment  | `bright_faraday` |
 | Agent        | DeepSeek Flash |
 | Person       | marco |
-| Commit       | `f08c6da161`, the burst that keeps the store down, and `d08bbd8483`, the wait on the publish |
+| Commit       | `7ef79538e03` and `f08c6da161`, the gate and the bursts of 22 October, and `d08bbd8483`, the wait on the publish |
 | Pull request | the two commits' own, not recorded here |
 | Story        | [[id:3D27C8F8-317E-41BC-8F1B-6FBD12836820][See and change everything a report runs]] |
 | Task         | [[id:24AD0D56-1F26-42DA-B062-A961F8986DB4][Close the blame on the ingest bursts the gate met]] |
@@ -46,7 +46,7 @@ publishes 20000 ticks while the store is down and then waits for
 `published == sent`, on the stated ground that every tick is published once,
 stored or not. The loop drops a tick that reaches the worker older than the age
 limit of its source — `adapter_limits::max_tick_age`, five seconds, at
-`projects/ores.marketdata/api/include/ores.marketdata.api/domain/adapter_limits.hpp:41`
+`projects/ores.marketdata/api/include/ores.marketdata.api/domain/adapter_limits.hpp:40`
 — at `feed_ingest_loop.cpp:368`, and such a tick is never published. A loaded
 machine takes longer than five seconds to work through the tail of the burst, so
 `published` stops short of `sent` and the 60 second wait expires.
@@ -97,10 +97,11 @@ The two waits the trunk legs reported, `app_feed_ingest_loop_tests.cpp:1174` and
 1345:    REQUIRE(wait_until([&] { return tap.count() == sent; }));
 ```
 
-Both assertions were written by this environment: `f08c6da161` of 22 October
+Both assertions were written by this environment: `7ef79538e03` of 22 October
+made the small batch case wait for `tap.count()`, `f08c6da161` of the same day
 made the two cases independent of speed, and `d08bbd8483` of 19 November moved
-the wait. The margin that change measured was four busy processes on eight
-cores, and the host now carries a load of 53 to 69.
+the wait on the publish. The margin `f08c6da161` measured was four busy processes
+on eight cores, and the host now carries a load of 53 to 69.
 
 * Proposed fixes
 
@@ -121,27 +122,35 @@ above, in [[id:24AD0D56-1F26-42DA-B062-A961F8986DB4][Close the blame on the inge
 
 What the investigation found. The loop's promise is that no tick is lost in
 silence, not that every tick is published, so the failed copy case was asserting
-more than the loop offers. The new `feed_ingest_loop::counts()` reports the three
-ends of a tick the loop takes: published, dropped as too old, and stored then
-aged out before its publish. The case now waits for the sum of the three.
+more than the loop offers. The loop already counted the ticks it drops, and
+`feed_ingest_loop::counts()` now returns those counts: `stale_dropped`, the ticks
+that were too old to publish, and `late_unpublished`, the ticks that aged out
+before their publish whether or not the store took them. The case counts the
+publishes it sees on the feed, and waits for those plus the two counts to reach
+the number it sent.
 
 The small batch case was racing the queue, and the fix removes the race instead
 of widening it. The case holds the worker at a copy of one tick — a batch of
-`inline_batch_ticks` rows or fewer is the worker's own to write — subscribes to
-the tick subject to know that the burst has arrived, and releases the hold. The
-loop's delivery thread serves both subscriptions in order, so a tick this one has
-seen is in the loop's queue; the next copy the worker takes is the burst, and it
-is large.
+`inline_batch_ticks` rows or fewer is the worker's own to write — sends the
+burst, waits for the loop's own queue to hold it through the new
+`feed_ingest_loop::queued()`, and releases the hold. The next copy the worker
+takes is the burst, and it is large.
 
-Proved at load 55 to 69, where the old cases failed:
+A subscription of the test's own does not prove that, and the first cut of this
+fix used one. The NATS client gives each asynchronous subscription its own
+delivery thread, so a tick the test's subscription has seen may still be behind
+in the loop's. The queue is the only thing that says the burst has arrived.
+
+Proved at load 46 to 69, where the old cases failed:
 
 ```
 $ ./ores.marketdata.service.tests "a_small_batch_...,a_failed_copy_..."
-All tests passed (1425 assertions in 2 test cases)
-All tests passed (1504 assertions in 2 test cases)
+All tests passed (1468 assertions in 2 test cases)
+All tests passed (1748 assertions in 2 test cases)
+All tests passed (1469 assertions in 2 test cases)
 
 $ ./ores.marketdata.service.tests "[feed_ingest_loop]"
-All tests passed (1694 assertions in 17 test cases)
+All tests passed (1706 assertions in 17 test cases)
 ```
 
 * See also

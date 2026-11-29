@@ -165,20 +165,25 @@ public:
     [[nodiscard]] std::map<std::string, adapter_health> health() const;
 
     /**
-     * @brief What the loop has done with the ticks it received, since start().
+     * @brief What the loop has done with the ticks it took, since start().
      *
-     * Every tick the loop takes has one of three ends: it is published on its feed, it is
-     * dropped as too old to publish, or it is dropped because the loop is stopping. A tick that
-     * the store did not answer for is published, so it is counted there and not here. A test
-     * that sends a burst reads these to account for the ticks that the loop dropped, instead
-     * of assuming that the machine delivered the burst fast enough for none to age out.
+     * A tick the loop takes ends as one of four: it is published on its feed, it is dropped as
+     * older than the age limit of its source, it is stored and ages out before its publish, or
+     * it is dropped because the loop is stopping. A tick the store did not answer for is
+     * published, so it ends in the first of those.
+     *
+     * These are the ends a reader can sum. A tick the loop never took is not here: a queue that
+     * overflows drops its oldest entry, a tick whose plan names no source, no datum or no number
+     * is dropped with a warning, and a batch whose prepare throws is lost. A test that sends a
+     * burst uses these to account for the ticks the loop dropped, instead of assuming that the
+     * machine delivered the burst fast enough for none to age out.
      */
     struct ingest_counts {
         /// Ticks that were older than the age limit of their source when the loop took them.
         std::uint64_t stale_dropped = 0;
-        /// Ticks that were stored, then aged out while their batch was written.
+        /// Ticks that aged out before their publish, whether or not the store took them.
         std::uint64_t late_unpublished = 0;
-        /// Ticks that the store did not answer for, and that the loop republished.
+        /// Items of ticks that the store did not answer for, one per consumer of a tick.
         std::uint64_t store_unavailable = 0;
         /// Ticks a shutdown left in the queue.
         std::uint64_t shutdown_dropped = 0;
@@ -189,6 +194,9 @@ public:
     };
 
     [[nodiscard]] ingest_counts counts() const;
+
+    /// The ticks that have arrived and wait for the worker.
+    [[nodiscard]] std::size_t queued() const;
 
     /**
      * @brief The translator of the ticks of adapters, as the last refresh() built it.

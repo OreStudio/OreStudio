@@ -316,6 +316,10 @@ feed_ingest_loop::ingest_counts feed_ingest_loop::counts() const {
     return out;
 }
 
+std::size_t feed_ingest_loop::queued() const {
+    return queue_.size();
+}
+
 void feed_ingest_loop::on_adapter_tick(const ores::nats::message& msg) {
     // The subject carries the environment prefix in front of the ingress base.
     const auto base = std::string(domain::adapter_ingress_subject_base) + ".";

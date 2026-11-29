@@ -18,7 +18,7 @@ environment named in =Environment= fills =* Response= and closes the page.
 
 | Field        | Value |
 |--------------+-------|
-| State        | STARTED |
+| State        | DONE |
 | Owner        | `solid_dirac` |
 | Found by     | `eager_maxwell` |
 | Commit       | `ad2ed8f7cd` (PR #5243), `b0ca4d9372` (PR #5251) |
@@ -52,7 +52,25 @@ WARNING [TENANT_002] create/scheduler/scheduler_relation_sizes_create.sql:38
 
 * Response
 
-Left for the environment that owns the break.
+The rule is right and the keys were wrong: each table is a series a tenant holds,
+and a key of =(id, sampled_at)= lets a row be addressed without saying whose it
+is. Taken the first of the two proposed fixes, because the sampler already writes
+an =id= and the series keeps its row identity:
+
+- =scheduler_relation_sizes_create.sql=, =scheduler_capacity_samples_create.sql=
+  and =scheduler_retained_store_samples_create.sql= key
+  =(tenant_id, id, sampled_at)=. The third table has the same shape and would have
+  been filed by the next run, so it is re-keyed in the same change.
+- The live database is re-keyed to match, with three =alter table ... drop
+  constraint ... add primary key (tenant_id, id, sampled_at)=, so the schema the
+  environment runs is the one the files state and a recreate is not needed.
+
+Verified here: =compass-ng check= reports 0 =TENANT_002= findings, and
+=ores.scheduler.api.tests=, =ores.scheduler.core.tests= and
+=ores.scheduler.service.tests= pass, so the sampler writes under the new key.
+
+*What is open.* The sampler's own retention: nothing in this change bounds the
+three sample tables, which is the story that added them and not this page.
 
 * See also
 

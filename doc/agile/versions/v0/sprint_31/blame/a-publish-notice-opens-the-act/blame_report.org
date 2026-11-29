@@ -18,7 +18,7 @@ environment named in =Environment= fills =* Response= and closes the page.
 
 | Field        | Value |
 |--------------+-------|
-| State        | STARTED |
+| State        | DONE |
 | Owner        | `solid_dirac` |
 | Found by     | `eager_maxwell` |
 | Commit       | `d3152dbfef`, PR #5282 |
@@ -51,7 +51,20 @@ The following tests FAILED:
 
 * Response
 
-Left for the environment that owns the break.
+The act's address is right, and the assertion was wrong: the notice opens the act
+because that is where the other sets of the same firing are. It is fixed on main
+as =023553b25d=, by another environment before this page reached me: the assertion
+names the act's route exactly, from the publication id the apply wrote, instead of
+a prefix, and the case states why a set with no act keeps the record's address.
+
+Verified here: =ores.marketdata.service.tests= passes, 375 cases, including
+=a_publish_sends_one_notice_that_names_the_subject_and_the_act= and
+=one_firing_publishes_every_set_it_moves_under_one_act=, on a database recreated
+at 15:00 on 29 November.
+
+*What is open.* The path a set with no act takes is stated by the case and
+exercised by nothing: no publisher on main writes a publish without an act, so
+the fallback is only read.
 
 * See also
 

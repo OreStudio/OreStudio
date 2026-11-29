@@ -49,7 +49,7 @@ create table if not exists "ores_scheduler_capacity_samples_tbl" (
     "disk_free_bytes" bigint null,
     "disk_total_bytes" bigint null,
     "note" text not null default '',
-    primary key (id, sampled_at),
+    primary key (tenant_id, id, sampled_at),
     check ("database_name" <> ''),
     check ("host_name" <> ''),
     check ("measured_path" <> ''),

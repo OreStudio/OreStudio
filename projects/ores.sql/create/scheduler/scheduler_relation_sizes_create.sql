@@ -41,7 +41,7 @@ create table if not exists "ores_scheduler_relation_sizes_tbl" (
     "tenant_id" uuid not null,
     "relation_name" text not null,
     "size_bytes" bigint not null default 0,
-    primary key (id, sampled_at),
+    primary key (tenant_id, id, sampled_at),
     check ("relation_name" <> ''),
     check ("size_bytes" >= 0)
 );

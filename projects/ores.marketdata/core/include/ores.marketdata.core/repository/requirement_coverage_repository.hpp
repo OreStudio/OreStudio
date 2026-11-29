@@ -31,22 +31,6 @@
 namespace ores::marketdata::repository {
 
 /**
- * @brief Why the market does not answer an address.
- *
- * They are different purchases, so the read keeps them apart and a reader that
- * acts on the answer can tell which one it is buying. The vocabulary grows when
- * a read can establish more; a cause no read can state is not invented.
- */
-namespace gap_cause {
-/// Nothing holds the address: no series of the party, and no fixing of the system tenant.
-inline constexpr std::string_view no_series = "no_series";
-/// A series holds the address but carries no point at or before the as-of.
-inline constexpr std::string_view no_point = "no_point";
-/// The latest point is older than the age limit a run accepts, so the value is stale.
-inline constexpr std::string_view stale = "stale";
-}
-
-/**
  * @brief One oresmd address a run needs, and whether the market answers it.
  *
  * The answer mirrors what a run's export writes: the party's own series with the
@@ -67,8 +51,13 @@ struct requirement_coverage final {
     std::string oresmd_uri;
     /// The series that answers the address, absent when the market holds none.
     std::optional<std::string> series_id;
-    /// Why the market does not answer the address, empty when it does.
+    /// Why the market does not answer the address, empty when it does. The
+    /// vocabulary is the one =domain::gap_cause= states.
     std::string gap_cause;
+    /// What would settle the gap, which is =none= when the market answers the
+    /// address. Decided here rather than by the caller, because the address and
+    /// the cause are both this read's to state.
+    std::string remedy_code;
 
     /// Whether the run can value a trade off this address.
     [[nodiscard]] bool answered() const {

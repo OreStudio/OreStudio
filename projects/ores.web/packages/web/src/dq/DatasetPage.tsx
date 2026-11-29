@@ -548,12 +548,12 @@ function MethodologySteps({
             )}
             {stepsOf(methodology.implementation_details).map((step, i) =>
                 step.heading ? (
-                    <h4
+                    <h3
                         key={`step-${i}`}
                         className="pt-2 text-xs font-semibold tracking-wide text-ink-muted uppercase"
                     >
                         {step.text}
-                    </h4>
+                    </h3>
                 ) : (
                     <p key={`step-${i}`} className="text-sm">
                         {step.text}

@@ -26,12 +26,12 @@ A public publisher's credential_ref can name a secret in the vault, the official
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                                |
 | Parent story | [[id:7AB2C9A4-BFFF-4206-90A5-CA275EF8B1C2][Govern the public feeds]] |
-| Now          | Not yet started.                       |
+| Now          | The adapter resolves its three publishers' keys as its own consumer. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-28                               |
+| Next         | Provision, restart, and watch the three publishers publish. |
+| Last touched | 2026-11-29                             |
 
 * Acceptance
 
@@ -42,9 +42,26 @@ A public publisher's credential_ref can name a secret in the vault, the official
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. *The ref form.* =domain::resolve_secret= reads =env:NAME= and =vault:NAME=,
+   the second through a callback the application supplies, so this component
+   never links the vault. A process holding no callback says the ref needs the
+   vault rather than reading a variable of the same name, and every refusal
+   names the ref and never a value. (=8e67fc9574=.)
+2. *A unit that holds no database.* The official adapter has no role, no
+   password and no pool, so =compass vault provision= skipped it entirely. It
+   becomes a consumer and nothing else: the registry states =:email:= for the
+   account it acts for and =:vault_consumer:= for the name it proves itself
+   under, the key pair is filed under the consumer's name, and the unit states
+   =ORES_VAULT_CONSUMER= with no =ORES_VAULT_PASSWORD_SECRET=.
+3. *The client.* =consumer_from_environment= reads the name alone, and
+   =resolve_placed_secret= runs the password exchange for any secret of the
+   account, because a publisher's key is sealed the same way a password is.
+4. *The adapter.* The application builds the vault callback from the placed key
+   pair and the three refs become =vault:publishers/= ones; the keys go to the
+   fetchers and never to the log.
+5. *The catalogue.* The provider rows state the same refs, and the SQL test
+   that held them to the =env:= form accepts both forms, because the form says
+   where a value lives and not which service reads it.
 
 * Measurements
 

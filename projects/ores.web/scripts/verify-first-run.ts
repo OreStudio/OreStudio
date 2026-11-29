@@ -131,10 +131,11 @@ function setting(name: string): string | undefined {
 /**
  * The browser's transport, in Node.
  *
- * The client sends relative paths and expects the session cookie to ride along.
- * That is the browser's job in a browser, so it is this script's job here:
- * resolve the path against the deployment, keep what the deployment set, and
- * send it back. Nothing else about a request is touched.
+ * The client sends relative paths and expects the session cookie to ride along,
+ * and the app origin refuses a session request that states no origin. Both are
+ * the browser's job in a browser, so they are this script's job here: resolve the
+ * path against the deployment, state the origin, keep what the deployment set,
+ * and send it back. Nothing else about a request is touched.
  */
 function installBrowserFetch(): void {
     const nativeFetch = globalThis.fetch;
@@ -143,6 +144,9 @@ function installBrowserFetch(): void {
     globalThis.fetch = async (input, init) => {
         const target = typeof input === 'string' ? new URL(input, BASE_URL) : input;
         const headers = new Headers(init?.headers);
+        if (!headers.has('origin')) {
+            headers.set('origin', BASE_URL);
+        }
         if (cookies.size > 0) {
             const jar = [...cookies].map(([name, value]) => `${name}=${value}`).join('; ');
             headers.set('cookie', jar);

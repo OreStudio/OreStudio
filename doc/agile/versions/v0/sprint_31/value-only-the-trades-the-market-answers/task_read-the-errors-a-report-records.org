@@ -8,7 +8,7 @@
 #+filetags: :value-only-the-trades-the-market-answers:sprint_31:v0:
 #+owner: marco
 #+branch: feature/read-the-errors-a-report-records
-#+pr:
+#+pr: 5335
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
@@ -93,7 +93,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5335][#5335]] | [prototype] Draw the market data readiness screen, and the journey that asks for it |
 
 * Review
 

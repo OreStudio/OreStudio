@@ -26,10 +26,12 @@
 #include "ores.http/routes/reporting/report_health.hpp"
 #include "ores.iam.api/messaging/account_operations_protocol.hpp"
 #include "ores.logging/logger.hpp"
+#include "ores.refdata.api/messaging/book_protocol.hpp"
 #include "ores.reporting.api/messaging/report_definition_protocol.hpp"
 #include "ores.reporting.api/messaging/report_error_event_protocol.hpp"
 #include "ores.reporting.api/messaging/report_instance_protocol.hpp"
 #include "ores.reporting.api/messaging/report_operations_protocol.hpp"
+#include "ores.reporting.api/messaging/report_trade_market_readiness_protocol.hpp"
 #include "ores.utility/codec/json_codec.hpp"
 #include <boost/asio/awaitable.hpp>
 #include <boost/uuid/string_generator.hpp>
@@ -37,6 +39,7 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -53,6 +56,7 @@ namespace iam_messaging = ores::iam::messaging;
 namespace reporting_domain = ores::reporting::domain;
 namespace reporting_messaging = ores::reporting::messaging;
 namespace compute_messaging = ores::compute::messaging;
+namespace refdata_messaging = ores::refdata::messaging;
 
 using ores::http::domain::http_request;
 using ores::http::domain::http_response;
@@ -319,6 +323,57 @@ std::string run_error_json(const reporting_domain::report_error_event& event) {
            (event.filename.empty() ? std::string("null") : json::write(event.filename)) + "}";
 }
 
+/// One address that stopped a trade, and the cause the market recorded.
+std::string unvalued_address_json(const reporting_messaging::report_unvalued_address& address) {
+    return "{\"oresmd_uri\":" + json::write(address.oresmd_uri) +
+           ",\"gap_cause\":" + json::write(address.gap_cause) + "}";
+}
+
+/// One trade a run left out, with every address that stopped it.
+std::string unvalued_trade_json(const reporting_messaging::report_unvalued_trade& trade) {
+    std::vector<std::string> addresses;
+    for (const auto& address : trade.addresses)
+        addresses.push_back(unvalued_address_json(address));
+    return "{\"trade_id\":" + json::write(trade.trade_id) +
+           ",\"addresses\":" + rr::array_of(addresses) + "}";
+}
+
+/// The name of each book the run names, and no name for one that cannot be read.
+///
+/// The name decorates the counts, so a read of it that fails names no book rather
+/// than failing the answer: the record keeps the book's id, and a reader is then
+/// given the id instead of nothing. The read asks for the run's own books and not
+/// every book of the tenant, so its cost is the run's.
+std::map<boost::uuids::uuid, std::string>
+book_names(const http_request& req,
+           nats_client& session,
+           const std::vector<reporting_messaging::report_book_trade_readiness>& books) {
+    std::map<boost::uuids::uuid, std::string> names;
+    std::vector<boost::uuids::uuid> ids;
+    for (const auto& book : books) {
+        try {
+            ids.push_back(boost::uuids::string_generator()(book.book_id));
+        } catch (const std::exception&) {
+            // A book id that is not a uuid names no book, and its id still stands.
+        }
+    }
+    if (ids.empty())
+        return names;
+    try {
+        refdata_messaging::list_books_request msg;
+        msg.filter.emplace();
+        msg.filter->id_one_of = ids;
+        const auto found = forwarding::forward_all(
+            req, session, msg, &refdata_messaging::list_books_response::books);
+        for (const auto& book : found)
+            names.emplace(book.id, book.name);
+    } catch (const std::exception& e) {
+        ORES_LOG_SEV(run_lg(), ores::logging::warn)
+            << "The names of the books were not read: " << e.what();
+    }
+    return names;
+}
+
 }
 
 }
@@ -332,6 +387,31 @@ std::string run_routes::runs_json(std::vector<run_view> runs) {
     std::vector<std::string> written;
     for (const auto& run : runs)
         written.push_back(runs::run_json(run));
+    return rr::array_of(written);
+}
+
+std::string
+run_routes::books_json(const std::vector<reporting_messaging::report_book_trade_readiness>& books,
+                       const std::map<boost::uuids::uuid, std::string>& names) {
+    std::vector<std::string> written;
+    for (const auto& book : books) {
+        std::string name;
+        try {
+            if (const auto found = names.find(boost::uuids::string_generator()(book.book_id));
+                found != names.end())
+                name = found->second;
+        } catch (const std::exception&) {
+            // A book id that is not a uuid names no book, and its id still stands.
+        }
+        std::vector<std::string> unvalued;
+        for (const auto& trade : book.unvalued)
+            unvalued.push_back(runs::unvalued_trade_json(trade));
+        written.push_back(
+            "{\"book_id\":" + json::write(book.book_id) + ",\"book_name\":" + json::write(name) +
+            ",\"booked\":" + json::write(book.booked) + ",\"valued\":" + json::write(book.valued) +
+            ",\"not_valued\":" + json::write(book.not_valued) +
+            ",\"unvalued\":" + rr::array_of(unvalued) + "}");
+    }
     return rr::array_of(written);
 }
 
@@ -418,6 +498,28 @@ void run_routes::register_routes(std::shared_ptr<ores::http::net::router> router
                         detail.health = report_health::word_of(stated->health);
                     }
                     return http_response::json(run_detail_json(detail));
+                });
+            }));
+
+    add(router->get("/api/reporting/runs/{id}/readiness")
+            .catalogue("web_get_reporting_runs_id_readiness", "reporting", "runs", false)
+            .summary("What one run lost, book by book, and the addresses that stopped each trade")
+            .description("The counts are the run's own rows copied, and every trade it left out "
+                         "is stated with the market addresses the run could not answer. The book "
+                         "name is read beside them, so a name that cannot be read leaves the id.")
+            .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
+                co_return guarded<reporting_messaging::get_report_book_readiness_request>([&] {
+                    const auto raw = req.get_path_param("id");
+                    if (!rr::is_uuid(raw))
+                        rr::invalid("The address names an id that is not a uuid.");
+                    rr::refuse_unknown_params(req, {});
+                    reporting_messaging::get_report_book_readiness_request msg;
+                    msg.report_instance_id = raw;
+                    const auto reply = forwarding::forward(req, session, msg);
+                    rr::require_done(reply.result);
+                    const auto names = book_names(req, session, reply.books);
+                    return http_response::json("{\"books\":" + books_json(reply.books, names) +
+                                               "}");
                 });
             }));
 

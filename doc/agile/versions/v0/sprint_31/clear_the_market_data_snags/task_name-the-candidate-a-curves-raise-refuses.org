@@ -7,13 +7,13 @@
 #+level: s1
 #+filetags: :clear_the_market_data_snags:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/name-the-candidate-a-curves-raise-refuses
 #+pr:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
 #+updated: 2026-11-28
-#+environment:
+#+environment: clever_dijkstra
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,12 +26,12 @@ A curve raise that refuses states the candidate it refused and the rule that ref
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] |
-| Now          | Not yet started.                       |
+| Now          | The vocabulary and the page are done; the gates are next. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-28                               |
+| Next         | Run the gates and raise the pull request. |
+| Last touched | 2026-11-29                               |
 
 * Acceptance
 
@@ -40,9 +40,21 @@ A curve raise that refuses states the candidate it refused and the rule that ref
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The capture framed a fork and the owner took it on 2026-11-29: state the words
+and the page, and add no check.
+
+- One vocabulary, =publication_refusals=, builds the candidate's name
+  ("<what> of <subject> as of <as-of>") and one sentence per check, so a check
+  reads one way whichever kind answers it.
+- The two volatility surface kinds move onto it: the party refusal, no candidate,
+  the blocking check and the second open request. Their duplicated sentences are
+  deleted, and so are the two copies of the open-request scan's words.
+- The curve moves its party refusal onto it.
+- The forward and the curve answer no candidate check, because neither has a
+  candidate before its raise. The page states that per kind, with the words, and
+  a test pins the departure so moving a compute before its raise changes both.
+- The page also stops claiming a check nobody makes: a candidate older than the
+  live set. That is captured, not answered here.
 
 * Measurements
 
@@ -56,7 +68,11 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| The refusal vocabulary | 4 sentences and the candidate's name, in one header | =projects/ores.marketdata.service/include/ores.marketdata.service/app/publication_refusals.hpp= | 3105bc3402 |
+| The sentences and the kinds' answers | 19 assertions in 4 cases, all passed | =ores.marketdata.service.tests "[publication_refusals]"= | 3105bc3402 |
+| The service suite, first full run | 383 of 384 cases passed; one case failed, and its cause is captured | =compass test run -- -R "^ores\.marketdata\.service\.tests$"= | 3105bc3402 |
+| The service suite, re-run | 101.95 s, 1 of 1 passed | the same command | 3105bc3402 |
+| Kinds whose raise refusals come from the vocabulary | 3 of 4: both volatility surfaces and the curve | =publication_refusals::= in the three files | 3105bc3402 |
 
 * Notes
 
@@ -84,6 +100,33 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The raise states one vocabulary and the page states what each kind answers with
+it. The fork the capture recorded was taken with the owner: state the words and
+the page, and add no check.
+
+- =publication_refusals= names the candidate ("<kind's word> of <subject> as of
+  <as-of>") and states each check's sentence once. The two volatility surface
+  kinds moved onto it for the party refusal, no candidate, the blocking check and
+  the second open request; the curve moved its party refusal onto it. The
+  duplicated sentences and the two copies of the open-request scan's words are
+  gone.
+- The page now states the sentences, a table of which kind answers which check,
+  and why the curve and the forward answer none of the candidate checks: their
+  candidate is computed in the raise's own transaction, so there is no stored
+  version to check.
+- The tests pin the four sentences and the two surfaces' answers, and a case
+  records the departure, so moving a compute before its raise changes the test
+  and the page together.
+
+Two things were found and captured rather than answered here:
+
+- [[id:BA15CC77-8756-4D36-8CBB-58DD1CC5847A][No kind refuses a candidate older than the live set]] — the page used to
+  state the check, and no kind makes it; the apply supersedes the newer set with
+  the older one.
+- [[id:5FD71841-7BB7-472D-8BDA-E4DC4F8864D3][A sweep stamps each set with its own instant]] — the first full run of the
+  suite failed a case that compares a sweep's act with its sets, which is a real
+  two-instant defect the load exposed.
 
 * Promoted from capture
 

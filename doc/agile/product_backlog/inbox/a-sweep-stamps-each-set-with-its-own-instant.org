@@ -1,0 +1,57 @@
+:PROPERTIES:
+:ID: 5FD71841-7BB7-472D-8BDA-E4DC4F8864D3
+:END:
+#+title: A sweep stamps each set with its own instant, and its act with the first
+#+description: One publication act states one published_at, but a sweep that publishes several sets takes a fresh now() for each, so a set published a second after its act carries a different instant and the suite's equality assertion fails under load.
+#+type: capture
+#+level: cross
+#+filetags: 
+#+created: 2026-11-29
+#+updated: 2026-11-29
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+A publication act "states one instant and one as-of for every set it moved", as
+=publish_due_curves= reads it. The act keeps the instant its first set took, and
+every later set in the same sweep takes a fresh =now()=, floored to the second.
+A sweep whose second set lands in the next second therefore records two instants:
+one on the act and one on the set.
+
+The suite asserts they are equal:
+=messaging_publish_due_curves_tests.cpp:144=, =act.front().published_at ==
+live[0].published_at=. It failed once in a full run of the marketdata service
+suite under load, with the act at =2026-11-29T21:28:57Z=, and it passed in
+isolation three times and in a full run afterwards.
+
+* Why
+
+A publication sweep is one act that moves many sets, and its readers are told
+of one move. Two instants let a reader of the act and a reader of the set disagree
+about when the market moved, and the disagreement only appears when the sweep is
+slow, which is to say when the machine is loaded — the case nobody reproduces by
+hand.
+
+The cause is in =apply_publication=: the instant is taken once per call
+(=facts.published_at = floor<seconds>(now())), and a sweep that publishes several
+subjects calls it once per subject, reusing only the act. The fix is to take the
+instant once per act and pass it to every set the act moves, or to have the sweep
+state it.
+
+Found while making the raise's refusals name the candidate:
+[[id:5041D73E-B440-40B2-9F45-99AF6BC6B87E][Name the candidate a curve's raise refuses]],
+whose full-suite run hit it and whose own tests were unaffected.
+
+* References
+
+- =projects/ores.marketdata/service/src/app/publication_lifecycle.cpp= —
+  =apply_publication=, which takes the instant, and the act it writes.
+- =projects/ores.marketdata/service/tests/messaging_publish_due_curves_tests.cpp= —
+  =one_firing_publishes_every_set_it_moves_under_one_act=, the assertion.
+- =projects/ores.marketdata/service/src/app/publish_due_curves.cpp= — the sweep
+  that applies each subject.
+
+* See also
+
+-

@@ -1,0 +1,106 @@
+:PROPERTIES:
+:ID: 1EAEC079-AEC8-4604-B701-3964D1348336
+:END:
+#+title: Task: Compute a book set's market data readiness, on the server
+#+description: Task for: Value only the trades the market can answer
+#+type: task
+#+level: s1
+#+filetags: :value-only-the-trades-the-market-answers:sprint_31:v0:
+#+owner: marco
+#+branch: feature/compute-a-book-sets-market-data-readiness
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+environment: jolly_knuth
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:8C516DC6-F0BC-43F6-8DF4-4CE64DFCB9BF][Value only the trades the market can answer]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A person can ask the server whether the trades of a book set can be valued at a date, and get the cause, the remedy and the trades each remedy would free, without running a report and without a browser deriving any of the numbers.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | STARTED                              |
+| Parent story | [[id:8C516DC6-F0BC-43F6-8DF4-4CE64DFCB9BF][Value only the trades the market can answer]] |
+| Now          | The market data vocabulary and its remedy, with tests. |
+| Waiting on   | Nothing.                               |
+| Next         | The readiness summary in reporting.    |
+| Last touched | 2026-11-29                               |
+
+* Acceptance
+
+- The market's coverage answer names the remedy each gap implies, with the page that settles it.
+- The readiness calculation states the breaks by cause with the trades and books each affects, and the trades each remedy would free.
+- One read answers the question for a book set and a date, with no run and no record written.
+- Each calculation is a pure function with unit tests.
+
+* Plan
+
+Three units, each built and tested before the next.
+
+1. *What a gap costs to fix, in market data.* The cause vocabulary gains a named
+   =answered= case, and each gap gains the remedy it implies, decided from what
+   the address names: a curve or surface is built, an observed series or a
+   published rate is subscribed, an instrument's own fixing row is completed, and
+   a missing or old point is an extension of the series. Pure functions under
+   =ores.marketdata.core/domain=, and the coverage answer carries the remedy
+   beside the cause so that no caller derives it again.
+2. *What the breaks are, in reporting.* One function over the decided
+   readiness: the breaks by cause, with the addresses, trades and books each
+   affects and the trades its remedy would free; the books by their counts; and
+   each trade's missing addresses with their cause and remedy. Pure, and tested
+   against populations where the two readings of a count can differ.
+3. *The read that answers it.* =check_market_readiness= takes a book set and an
+   as-of, resolves the trades' requirements through trading and their coverage
+   through market data, and replies with the summary. It writes nothing, so it is
+   the question a run asks before it decides, asked by a person at any time.
+
+The run's own record keeps its counts; the read derives its counts from the same
+decision function, so the two cannot disagree about a population they both saw.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

@@ -1491,13 +1491,18 @@ private:
      * The party copies every blueprint the catalogue holds, and each pillar
      * source reads the party's own series of the same item from the same
      * provider, which its subscription to the derived source fills. The step
-     * waits up to three minutes for those series, writes the rows, and fails
-     * naming each blueprint still waiting. A second run writes no row twice.
+     * waits up to fifteen minutes in all for those series, writes the rows, and
+     * fails naming each blueprint still waiting. A second run writes no row twice.
+     *
+     * The deadline is the step's and not each party's: what every party waits
+     * for is the derived source's first send, which follows the public FX
+     * backfill, a fetch whose length the network sets. The first party named
+     * bears that wait, and the parties after it find their series filled.
      */
     void give_party_surface_blueprints(
         ores::service::messaging::workflow_step_context& wf,
         const ores::iam::workflow::provision_tenant_step_command& command) {
-        constexpr auto quote_patience = std::chrono::minutes{3};
+        constexpr auto quote_patience = std::chrono::minutes{15};
         constexpr auto retry_interval = std::chrono::seconds{10};
 
         const auto arguments =
@@ -1526,6 +1531,7 @@ private:
         result.kind = command.kind;
         std::vector<ores::workflow::messaging::step_log_entry> step_log;
         std::vector<std::string> waiting;
+        const auto deadline = std::chrono::steady_clock::now() + quote_patience;
         for (const auto& party_name : parties) {
             const auto party = read_party_named(service_ctx, party_name);
             if (!party)
@@ -1541,11 +1547,9 @@ private:
                                                                 party_text));
             const auto party_ctx = context_for_party(service_ctx, party->id);
 
-            const auto started = std::chrono::steady_clock::now();
             auto plan = ores::marketdata::messaging::plan_party_surfaces(
                 catalogue, read_party_surface_holdings(party_ctx, party->id));
-            while (!plan.waiting.empty() &&
-                   std::chrono::steady_clock::now() < started + quote_patience) {
+            while (!plan.waiting.empty() && std::chrono::steady_clock::now() < deadline) {
                 const auto line = party_name + ": " + std::to_string(plan.waiting.size()) +
                                   " surface blueprint(s) wait for their quotes, asking again in " +
                                   std::to_string(retry_interval.count()) + "s";

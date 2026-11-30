@@ -8,7 +8,7 @@
 #+filetags: :keep_main_green:sprint_30:v0:
 #+owner: marco
 #+branch: feature/measure-free-space-with-the-platforms-own-call
-#+pr:
+#+pr: 5353
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-30
@@ -90,7 +90,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5353][#5353]] | [platform] Measure a filesystem with the call the platform has |
 
 * Review
 

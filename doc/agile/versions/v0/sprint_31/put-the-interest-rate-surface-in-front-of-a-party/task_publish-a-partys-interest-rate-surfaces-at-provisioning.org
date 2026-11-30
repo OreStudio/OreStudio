@@ -32,9 +32,9 @@ and never reaches a party.
 |--------------+-------|
 | State        | STARTED |
 | Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
-| Now          | The store model is checked against the docs and the FX path, and the derivation asks for a series the store cannot hold. |
-| Waiting on   | Nothing. |
-| Next         | Decide the measured series: the index fixing projected by the model, or the published curve history. |
+| Now          | The store model is checked against the docs and the FX path, and the data is measured: the term structure of rate volatility has no source. |
+| Waiting on   | The decision the investigation states: a bought surface or a model-implied one. |
+| Next         | Take that decision, then build the step against the quotes its standing allows. |
 | Last touched | 2026-11-29 |
 
 * Acceptance
@@ -152,8 +152,15 @@ one series per term — can only be satisfied by quotes, and the architecture st
 quotes in a window of a week. No populate file, import or adapter can close that: a
 quote that is a week old does not exist, by design.
 
-**The two shapes that do follow the architecture.** Each keeps the derivation on a
-durable series and leaves the tick store to the live stream:
+The two shapes that do follow the architecture are weighed in
+[[id:51A8996C-246F-475F-ACBB-3E2C65976C8B][What the synthetic generators can be calibrated from]],
+which measures what the store holds and finds that the term structure of rate volatility is
+not identifiable from it. Its recommendation is a third shape: the surface is either bought
+or implied by a calibrated model, and the platform's own calibration subsystem — built,
+wired, and never applied — is the path to the second.
+
+Each of the two store shapes keeps the derivation on a durable series and leaves the tick
+store to the live stream:
 
 - **The index fixing is the measured series, and the terms are projected.** One series
   per currency — the overnight or term index fixing that already holds a decade — and

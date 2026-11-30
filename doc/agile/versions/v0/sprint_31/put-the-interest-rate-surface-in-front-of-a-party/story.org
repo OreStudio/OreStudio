@@ -15,7 +15,10 @@ This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id
 
 * Goal
 
-(Describe the user-visible outcome this story delivers.)
+A party provisioned with the demonstration profile holds a published interest rate
+volatility surface beside its FX ones: the provisioning run calibrates and publishes it,
+the party reads it as a grid, the acts screen names each publish, and a fresh provisioning
+shows both kinds without any hand-written step.
 
 * Status
 
@@ -23,14 +26,22 @@ This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id
 |---------------+----------------------------------------|
 | State         | STARTED                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | Not yet started.                       |
-| Waiting on    | Nothing.                               |
-| Next          | Break the story into tasks.            |
-| Last touched  | 2026-11-29                               |
+| Now           | The store model and the data are measured, and one decision is open. |
+| Waiting on    | The surface's standing: a bought dataset or a model-implied surface. |
+| Next          | Take that decision, then wire the provisioning step against it. |
+| Last touched  | 2026-11-30                               |
 
 * Acceptance
 
--
+- A party provisioned with the demonstration profile holds an approved interest rate
+  volatility surface at its blueprint's grid, and =ores_marketdata_ir_vol_surface_publishes_tbl=
+  holds a row for it.
+- The party reads that surface through the same calls that answer an FX surface, with the
+  same grid, the same as-of rule and the same acts screen.
+- A run whose party holds no interest rate quote states the absence as a warning and
+  publishes nothing, as the FX step does for its own kind.
+- One recreate and one provisioning show both a published FX surface and a published
+  interest rate surface at the same party.
 
 * Tasks
 
@@ -41,6 +52,23 @@ This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id
 | [[id:ED3F02E6-909D-4F24-8EDE-F8172A6FD211][Prove the two surface kinds on a fresh provisioning]] | BACKLOG | | | One recreate, one provision, and a party's read shows both an FX and an interest rate surface, with the acts screen naming each. |
 
 * Decisions
+
+- **A quote belongs to the installation, a published surface belongs to the party.** The
+  documentation states it and the store agrees: the quotes are held once, under the system
+  party, and a party reads them as shared reference. So the interest rate derived source is
+  one instance for the installation, not one for each party. See the task's section on the
+  architecture.
+- **The surface kind is not the gate.** =derived_kind::ir_vol_surface=, the calibration
+  service and the publication exist and work: they calibrated 36 cells with a largest error
+  of 8.7e-19 and published, on quotes the derivation wrote.
+- **A durable per-term rate history cannot exist in this store model**, and the term
+  structure of rate volatility is not identifiable from what the platform holds. Measured in
+  [[id:51A8996C-246F-475F-ACBB-3E2C65976C8B][What the synthetic generators can be calibrated from]].
+- (open) **The standing of the interest rate volatility surface.** The platform holds no
+  swaption quote and no swap rate history. The surface is therefore either bought as a
+  licensed dataset, ingested as its own asset class, or implied by a model calibrated from
+  the central-bank fixings. The derivation's input, the step, the screens and the release
+  notes all follow from which. This decision is the story's next act.
 
 * Out of scope
 

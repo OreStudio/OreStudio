@@ -13,10 +13,16 @@ This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbo
 
 * What
 
-The derived interest rate source refuses every currency on a fresh installation, and the
-reason is not a feed that never ran and not a seed that was forgotten. It asks the store
-for one measured history **per swap term**, and no store in the platform's model can hold
-a per-term swap rate durably.
+This capture is superseded by
+[[id:51A8996C-246F-475F-ACBB-3E2C65976C8B][What the synthetic generators can be calibrated from]],
+which answers the question it raises: the per-term rate history the derivation needs cannot
+exist in the store model, and a volatility surface with no quote source anywhere is either
+bought or model-implied.
+
+The finding it recorded still stands. The derived interest rate source refuses every
+currency on a fresh installation, and the reason is not a feed that never ran and not a seed
+that was forgotten. It asks the store for one measured history **per swap term**, and no
+store in the platform's model can hold a per-term swap rate durably.
 
 The platform has three stores, and each one is stated before it is used:
 
@@ -79,6 +85,7 @@ stream:
 
 * References
 
+- [[id:51A8996C-246F-475F-ACBB-3E2C65976C8B][What the synthetic generators can be calibrated from]] — the investigation that supersedes this capture, with the measurements of what the store holds.
 - [[id:BC5069D0-90D0-4241-A3CC-EE6E038AA879][Publish a party's interest rate surfaces at provisioning]] — the task that found it, with the measurements, the store model and the by-hand proof.
 - [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] — the story that carries the work.
 - [[file:doc/agile/product_backlog/inbox/derive_volatility_from_a_history/evidence/ir_swap_history.py][=ir_swap_history.py=]] — the generator that produced the history used for the proof.

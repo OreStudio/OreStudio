@@ -102,6 +102,14 @@ export interface ListExternalLinksRequest {}
 export interface ListExternalLinksResponse {
     success: boolean;
     message: string;
+    /**
+     * @brief The stable code a client branches on, empty when the links were read.
+     *
+     * @c unauthorized says the session this read travelled with is no longer one
+     * IAM accepts, which is a different answer from a read that failed: the gateway
+     * tells the browser to sign in again rather than that its links are unreadable.
+     */
+    error_code: string;
     links: ExternalLink[];
 }
 

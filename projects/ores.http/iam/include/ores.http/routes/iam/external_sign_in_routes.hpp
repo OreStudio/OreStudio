@@ -95,6 +95,41 @@ private:
         return instance;
     }
 
+    /**
+     * @brief Runs one route's work and answers with the refusal it raises.
+     *
+     * A route that forwards to a service does not get a refusal back: the
+     * forward throws it, and it is deliberately not a standard exception. A
+     * route that leaves it uncaught gives the browser no answer at all, so
+     * every handler here is entered through this call and a refusal becomes the
+     * status and sentence it states.
+     */
+    http::domain::http_response answered(const std::function<http::domain::http_response()>& work);
+
+    /**
+     * @brief Runs the provider's return and answers a refusal at the screen.
+     *
+     * The return address is reached by a browser, so its refusals are a
+     * redirect to the screen that began the flow, with the reason in the
+     * address, and never a page of JSON in somebody's tab.
+     */
+    http::domain::http_response
+    answered_at_the_screen(const http::domain::http_request& req,
+                           const std::function<http::domain::http_response()>& work);
+
+    /**
+     * @brief Answers the browser that came back from a provider with the reason
+     * it was refused.
+     *
+     * The return address is reached by a browser, so a refusal there is a
+     * redirect to the screen that began the flow, with the code in the address,
+     * and never a page of JSON in somebody's tab. The sentence stays in
+     * the log, where an operator reads it.
+     */
+    http::domain::http_response back_to_the_screen(const http::domain::http_request& req,
+                                                   std::string_view code,
+                                                   std::string_view sentence);
+
     http::domain::http_response providers(const http::domain::http_request& req);
     http::domain::http_response start(const http::domain::http_request& req);
     http::domain::http_response callback(const http::domain::http_request& req);

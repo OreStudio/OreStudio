@@ -222,6 +222,21 @@ proof, whose subject is the caller by definition.
 :cpp_type: std::string
 :END:
 
+*** error_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The stable code a client branches on, empty when the links were read.
+ *
+ * @c unauthorized says the session this read travelled with is no longer one
+ * IAM accepts, which is a different answer from a read that failed: the gateway
+ * tells the browser to sign in again rather than that its links are unreadable.
+ */
+#+end_src
+
 *** links
 :PROPERTIES:
 :cpp_type: std::vector<external_link>

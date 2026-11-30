@@ -162,6 +162,14 @@ struct list_external_links_request {
 struct list_external_links_response {
     bool success = false;
     std::string message;
+    /**
+     * @brief The stable code a client branches on, empty when the links were read.
+     *
+     * @c unauthorized says the session this read travelled with is no longer one
+     * IAM accepts, which is a different answer from a read that failed: the gateway
+     * tells the browser to sign in again rather than that its links are unreadable.
+     */
+    std::string error_code;
     std::vector<external_link> links;
 
     friend bool operator==(const list_external_links_response&,
@@ -316,6 +324,7 @@ struct unlink_external_account_response {
     return ::ores::utility::codec::field_list{
         ::ores::utility::codec::field{"success", &list_external_links_response::success},
         ::ores::utility::codec::field{"message", &list_external_links_response::message},
+        ::ores::utility::codec::field{"error_code", &list_external_links_response::error_code},
         ::ores::utility::codec::field{"links", &list_external_links_response::links},
     };
 }

@@ -48,41 +48,16 @@ namespace rr = ores::http::net::record_routes;
 
 namespace {
 
-std::string escaped(std::string_view text) {
-    static constexpr char hex[] = "0123456789abcdef";
-    std::string out;
-    out.reserve(text.size());
-    for (const auto c : text) {
-        const auto byte = static_cast<unsigned char>(c);
-        if (c == '"' || c == '\\') {
-            out.push_back('\\');
-            out.push_back(c);
-        } else if (byte < 0x20) {
-            out += "\\u00";
-            out.push_back(hex[byte >> 4]);
-            out.push_back(hex[byte & 0x0F]);
-        } else {
-            out.push_back(c);
-        }
-    }
-    return out;
-}
-
 /// The answer as the screen reads it: a name and the code its route carries.
 std::string door_json(const std::vector<ores::iam::domain::identity_provider>& providers) {
-    std::string body = "{\"providers\":[";
-    bool first = true;
+    boost::json::array offered;
     for (const auto& provider : providers) {
         if (!provider.is_enabled)
             continue;
-        if (!first)
-            body += ",";
-        first = false;
-        body += "{\"code\":\"" + escaped(provider.code) + "\",\"display_name\":\"" +
-                escaped(provider.display_name) + "\"}";
+        offered.push_back(
+            boost::json::object{{"code", provider.code}, {"display_name", provider.display_name}});
     }
-    body += "]}";
-    return body;
+    return boost::json::serialize(boost::json::object{{"providers", std::move(offered)}});
 }
 
 /// The provider asked the browser to come back to this address and no other.
@@ -176,22 +151,53 @@ std::optional<std::string> domain_refusal(const std::string& accepted, const std
 
 /// The caller's links as the screen reads them.
 std::string links_json(const std::vector<messaging::external_link>& links) {
-    std::string body = "{\"links\":[";
-    bool first = true;
+    boost::json::array held;
     for (const auto& link : links) {
-        if (!first)
-            body += ",";
-        first = false;
-        body += "{\"id\":\"" + escaped(link.id) + "\",\"provider_code\":\"" +
-                escaped(link.provider_code) + "\",\"issuer\":\"" + escaped(link.issuer) +
-                "\",\"email\":\"" + escaped(link.email) + "\",\"linked_at\":\"" +
-                escaped(link.linked_at) + "\",\"last_used_at\":\"" + escaped(link.last_used_at) +
-                "\"}";
+        held.push_back(boost::json::object{{"id", link.id},
+                                           {"provider_code", link.provider_code},
+                                           {"issuer", link.issuer},
+                                           {"email", link.email},
+                                           {"linked_at", link.linked_at},
+                                           {"last_used_at", link.last_used_at}});
     }
-    body += "]}";
-    return body;
+    return boost::json::serialize(boost::json::object{{"links", std::move(held)}});
 }
 
+/**
+ * @brief The status a service's own refusal code states.
+ *
+ * A service states a refusal in two shapes: as a reply header, which the
+ * forward raises before this route sees the answer, and inside the answer
+ * itself, which is what a business rule states. Both name a code, and the
+ * status reads from the code rather than being guessed at each call site: a
+ * person who is not signed in is told 401, not that a service broke, and a
+ * service that answers in a shape this build cannot read is 502, not a
+ * conflict between two states of a record.
+ */
+http_status status_of(std::string_view code) {
+    if (code == "unauthorized" || code == "not-signed-in" || code == "session_expired")
+        return http_status::unauthorized;
+    if (code == "forbidden" || code == "another_account" || code == "address_not_allowed" ||
+        code == "account_locked" || code == "password_refused")
+        return http_status::forbidden;
+    if (code == "not_found")
+        return http_status::not_found;
+    if (code == "already_linked" || code == "last_way_in" || code == "conflict")
+        return http_status::conflict;
+    if (code == "bad_request" || code == "invalid-request")
+        return http_status::bad_request;
+    return http_status::bad_gateway;
+}
+
+/**
+ * @brief Sends the browser that came back from a provider to the screen that
+ * began the flow, with the reason in the address.
+ *
+ * The provider's return address is reached by a browser, so a refusal here is a
+ * page of JSON in somebody's tab instead of the screen they came from. The
+ * sentence stays in the log, where an operator reads it; the screen reads the
+ * code and says it in its own words.
+ */
 /// The providers this address offers, read from IAM, or the refusal to return.
 std::expected<std::vector<ores::iam::domain::identity_provider>, http_response> providers_for(
     const http_request& req, ores::nats::service::nats_client& session, const std::string& host) {
@@ -203,7 +209,7 @@ std::expected<std::vector<ores::iam::domain::identity_provider>, http_response> 
             answer.error_code.empty() ? std::string("providers-unavailable") : answer.error_code;
         const auto words =
             answer.message.empty() ? "This deployment cannot say how to sign in." : answer.message;
-        return std::unexpected(rr::refused(http_status::not_found, code, words));
+        return std::unexpected(rr::refused(status_of(code), code, words));
     }
     return answer.providers;
 }
@@ -224,6 +230,42 @@ external_sign_in_routes::external_sign_in_routes(
     , transport_(transport)
     , resolve_secret_(std::move(resolve_secret)) {}
 
+http_response external_sign_in_routes::answered(const std::function<http_response()>& work) {
+    try {
+        return work();
+    } catch (const rr::refusal& refusal) {
+        return rr::answer(refusal);
+    } catch (const std::exception& e) {
+        ORES_LOG_SEV(lg(), ores::logging::error) << "The door could not answer: " << e.what();
+        return http_response::api_error(
+            http_status::bad_gateway, "upstream-unavailable", std::string(rr::unanswered));
+    }
+}
+
+http_response external_sign_in_routes::back_to_the_screen(const http_request& req,
+                                                          std::string_view code,
+                                                          std::string_view sentence) {
+    ORES_LOG_SEV(lg(), ores::logging::info) << "The provider's return to " << host_of(req)
+                                            << " was refused as " << code << ": " << sentence;
+    http_response response;
+    response.status = http_status::found;
+    response.set_header("Location", "/?auth=" + std::string(code));
+    return response;
+}
+
+http_response
+external_sign_in_routes::answered_at_the_screen(const http_request& req,
+                                                const std::function<http_response()>& work) {
+    try {
+        return work();
+    } catch (const rr::refusal& refusal) {
+        return back_to_the_screen(req, refusal.code, refusal.message);
+    } catch (const std::exception& e) {
+        ORES_LOG_SEV(lg(), ores::logging::error) << "The door could not answer: " << e.what();
+        return back_to_the_screen(req, "upstream-unavailable", rr::unanswered);
+    }
+}
+
 void external_sign_in_routes::register_routes(
     std::shared_ptr<http::net::router> router,
     std::shared_ptr<http::openapi::endpoint_registry> registry) {
@@ -234,7 +276,7 @@ void external_sign_in_routes::register_routes(
             .tags({"auth"})
             .auth_optional()
             .handler([this](const http_request& req) -> boost::asio::awaitable<http_response> {
-                co_return providers(req);
+                co_return answered([this, &req] { return providers(req); });
             })
             .build();
     router->add_route(providers_route);
@@ -247,7 +289,7 @@ void external_sign_in_routes::register_routes(
             .tags({"auth"})
             .auth_optional()
             .handler([this](const http_request& req) -> boost::asio::awaitable<http_response> {
-                co_return start(req);
+                co_return answered([this, &req] { return start(req); });
             })
             .build();
     router->add_route(start_route);
@@ -260,7 +302,7 @@ void external_sign_in_routes::register_routes(
             .tags({"auth"})
             .auth_optional()
             .handler([this](const http_request& req) -> boost::asio::awaitable<http_response> {
-                co_return callback(req);
+                co_return answered_at_the_screen(req, [this, &req] { return callback(req); });
             })
             .build();
     router->add_route(callback_route);
@@ -275,7 +317,7 @@ void external_sign_in_routes::register_routes(
             .rate_limit("credential")
             .json_body()
             .handler([this](const http_request& req) -> boost::asio::awaitable<http_response> {
-                co_return link_start(req);
+                co_return answered([this, &req] { return link_start(req); });
             })
             .build();
     router->add_route(link_route);
@@ -288,7 +330,7 @@ void external_sign_in_routes::register_routes(
             .tags({"auth"})
             .auth_required()
             .handler([this](const http_request& req) -> boost::asio::awaitable<http_response> {
-                co_return links(req);
+                co_return answered([this, &req] { return links(req); });
             })
             .build();
     router->add_route(links_route);
@@ -302,7 +344,7 @@ void external_sign_in_routes::register_routes(
             .auth_required()
             .no_body()
             .handler([this](const http_request& req) -> boost::asio::awaitable<http_response> {
-                co_return unlink(req);
+                co_return answered([this, &req] { return unlink(req); });
             })
             .build();
     router->add_route(unlink_route);
@@ -400,12 +442,20 @@ http_response external_sign_in_routes::link_start(const http_request& req) {
     messaging::verify_my_password_request verify;
     verify.password = password;
     const auto proven = ores::http::forwarding::forward(req, session_, verify);
-    if (!proven.success)
-        return rr::refused(http_status::forbidden,
-                           proven.error_code.empty() ? "password-refused" : proven.error_code,
+    if (!proven.success) {
+        const auto code =
+            proven.error_code.empty() ? std::string("password-refused") : proven.error_code;
+        /*
+         * A wrong password and a locked account are both refusals of what the
+         * person did, and a check that could not be made is not: the first two
+         * are 403, the last is the service not answering.
+         */
+        return rr::refused(status_of(code),
+                           code,
                            proven.message.empty() ?
                                "That password is not the one this account signs in with." :
                                proven.message);
+    }
 
     return begin_at_provider(
         req, req.get_path_param("code"), pending_intent::link, req.authenticated_user->subject);
@@ -418,11 +468,14 @@ http_response external_sign_in_routes::links(const http_request& req) {
 
     messaging::list_external_links_request request;
     const auto answer = ores::http::forwarding::forward(req, session_, request);
-    if (!answer.success)
-        return rr::refused(http_status::bad_gateway,
-                           "links-unavailable",
+    if (!answer.success) {
+        const auto code =
+            answer.error_code.empty() ? std::string("links-unavailable") : answer.error_code;
+        return rr::refused(status_of(code),
+                           code,
                            answer.message.empty() ? "The links could not be read." :
                                                     answer.message);
+    }
     return http_response::json(links_json(answer.links));
 }
 
@@ -440,8 +493,7 @@ http_response external_sign_in_routes::unlink(const http_request& req) {
     if (!answer.success) {
         const auto code =
             answer.error_code.empty() ? std::string("unlink-refused") : answer.error_code;
-        const auto status = code == "not_found" ? http_status::not_found : http_status::conflict;
-        return rr::refused(status,
+        return rr::refused(status_of(code),
                            code,
                            answer.message.empty() ? "The link could not be removed." :
                                                     answer.message);
@@ -454,22 +506,19 @@ http_response external_sign_in_routes::callback(const http_request& req) {
     const auto state = req.get_query_param("state");
     const auto authorization_code = req.get_query_param("code");
     if (const auto refusal = req.get_query_param("error_description"); !refusal.empty())
-        return rr::refused(http_status::unauthorized, "provider-refused", refusal);
+        return back_to_the_screen(req, "provider-refused", refusal);
 
     const auto bound = session_cookie::read(req.get_header("cookie"), flow_settings(cookie_));
     if (!bound || *bound != state)
-        return rr::refused(http_status::bad_request,
-                           "invalid-state",
-                           "That sign-in has lapsed or belongs to another browser. Begin again.");
+        return back_to_the_screen(
+            req, "invalid-state", "That sign-in has lapsed or belongs to another browser.");
 
     auto flow = pending_.take(state);
     if (!flow || flow->provider_code != provider_code)
-        return rr::refused(http_status::bad_request,
-                           "invalid-state",
-                           "That sign-in has lapsed or belongs to another browser. Begin again.");
+        return back_to_the_screen(
+            req, "invalid-state", "That sign-in has lapsed or belongs to another browser.");
     if (authorization_code.empty())
-        return rr::refused(
-            http_status::bad_request, "invalid-request", "The provider returned no code.");
+        return back_to_the_screen(req, "invalid-request", "The provider returned no code.");
 
     auto offered = providers_for(req, session_, host_of(req));
     if (!offered)
@@ -478,15 +527,13 @@ http_response external_sign_in_routes::callback(const http_request& req) {
         return provider.code == provider_code && provider.is_enabled;
     });
     if (found == offered->end())
-        return rr::refused(http_status::not_found,
-                           "provider-not-offered",
-                           "This deployment does not offer that way of signing in.");
+        return back_to_the_screen(
+            req, "provider-not-offered", "This deployment does not offer that way of signing in.");
 
     const auto metadata = metadata_of(found->issuer);
     if (!metadata)
-        return rr::refused(http_status::bad_gateway,
-                           "provider-unreachable",
-                           "The provider could not be reached to finish a sign-in.");
+        return back_to_the_screen(
+            req, "provider-unreachable", "The provider could not be reached to finish a sign-in.");
 
     /*
      * The client's secret is the one value a sign-in must hold and must not
@@ -500,18 +547,18 @@ http_response external_sign_in_routes::callback(const http_request& req) {
             const auto resolved =
                 resolve_secret_ ? resolve_secret_(found->client_secret_ref) : std::nullopt;
             if (!resolved)
-                return rr::refused(http_status::bad_gateway,
-                                   "secret-unavailable",
-                                   "This deployment cannot read the provider's client secret.");
+                return back_to_the_screen(
+                    req,
+                    "secret-unavailable",
+                    "This deployment cannot read the provider's client secret.");
             secret = *resolved;
         } catch (const std::exception& e) {
             // The vault's refusal is logged without the value, which is the
             // whole point of keeping it out of this process until now.
             ORES_LOG_SEV(lg(), ores::logging::error)
                 << "The vault refused " << found->client_secret_ref << ": " << e.what();
-            return rr::refused(http_status::bad_gateway,
-                               "secret-unavailable",
-                               "The provider's client secret could not be read.");
+            return back_to_the_screen(
+                req, "secret-unavailable", "The provider's client secret could not be read.");
         }
     }
     const auto exchanged = transport_.post(
@@ -520,22 +567,20 @@ http_response external_sign_in_routes::callback(const http_request& req) {
         oidc::token_request_body(
             authorization_code, flow->redirect_uri, found->client_id, secret, flow->code_verifier));
     if (!exchanged || exchanged->status != 200)
-        return rr::refused(http_status::unauthorized,
-                           "token-refused",
-                           "The provider would not exchange the code for a token.");
+        return back_to_the_screen(
+            req, "token-refused", "The provider would not exchange the code for a token.");
 
     const auto id_token = oidc::id_token_of(exchanged->body);
     if (!id_token)
-        return rr::refused(http_status::unauthorized, "token-refused", id_token.error());
+        return back_to_the_screen(req, "token-refused", id_token.error());
 
     const auto kid = oidc::kid_of_token(*id_token);
     if (!kid)
-        return rr::refused(http_status::unauthorized, "token-refused", kid.error());
+        return back_to_the_screen(req, "token-refused", kid.error());
     const auto key = key_of(metadata->jwks_uri, *kid);
     if (!key)
-        return rr::refused(http_status::bad_gateway,
-                           "provider-unreachable",
-                           "The provider's key could not be read.");
+        return back_to_the_screen(
+            req, "provider-unreachable", "The provider's key could not be read.");
 
     auto claims = oidc::validate(*id_token, *key, found->issuer, found->client_id, flow->nonce);
     if (!claims) {
@@ -553,14 +598,12 @@ http_response external_sign_in_routes::callback(const http_request& req) {
                 oidc::validate(*id_token, *refreshed, found->issuer, found->client_id, flow->nonce);
     }
     if (!claims)
-        return rr::refused(http_status::unauthorized, "token-refused", claims.error());
+        return back_to_the_screen(req, "token-refused", claims.error());
     if (!claims->email_verified)
-        return rr::refused(http_status::forbidden,
-                           "address-unverified",
-                           "The provider has not verified the address this account signs in with.");
-    if (const auto refusal = domain_refusal(found->allowed_email_domains, claims->email);
-        refusal.has_value())
-        return rr::refused(http_status::forbidden, "address-not-allowed", *refusal);
+        return back_to_the_screen(
+            req,
+            "address-unverified",
+            "The provider has not verified the address this account signs in with.");
 
     /*
      * A link is not a sign-in: the person is already signed in, proved their
@@ -569,11 +612,19 @@ http_response external_sign_in_routes::callback(const http_request& req) {
      * was begun for is checked against the session that came back.
      */
     if (flow->intent == pending_intent::link) {
-        if (!req.authenticated_user || req.authenticated_user->subject != flow->account_id)
-            return rr::refused(
-                http_status::forbidden,
-                "another-account",
-                "That sign-in belongs to another account. Begin again from your own.");
+        /*
+         * A session that ended while the browser was at the provider is not a
+         * link that belongs to somebody else: the person is told to sign in
+         * again, not that their account is not theirs.
+         */
+        if (!req.authenticated_user)
+            return back_to_the_screen(
+                req,
+                "sign-in-lapsed",
+                "The session that began the link ended while the browser was away.");
+        if (req.authenticated_user->subject != flow->account_id)
+            return back_to_the_screen(
+                req, "another-account", "That sign-in belongs to another account.");
 
         messaging::link_external_account_request link;
         link.issuer = found->issuer;
@@ -582,16 +633,25 @@ http_response external_sign_in_routes::callback(const http_request& req) {
         link.email_verified = claims->email_verified;
         const auto answer = ores::http::forwarding::forward(req, session_, link);
         if (!answer.success)
-            return rr::refused(http_status::conflict,
-                               answer.error_code.empty() ? "link-refused" : answer.error_code,
-                               answer.message.empty() ? "The link could not be made." :
-                                                        answer.message);
+            return back_to_the_screen(
+                req,
+                answer.error_code.empty() ? "link-refused" : answer.error_code,
+                answer.message.empty() ? "The link could not be made." : answer.message);
 
         http_response linked;
         linked.status = http_status::found;
         linked.set_header("Location", "/");
         return linked;
     }
+
+    /*
+     * The domains a tenant accepts are the list it admits people from, and a
+     * person is admitted here, not when an account they already hold is
+     * attached to theirs. The list is read at the sign-in and nowhere else.
+     */
+    if (const auto refusal = domain_refusal(found->allowed_email_domains, claims->email);
+        refusal.has_value())
+        return back_to_the_screen(req, "address-not-allowed", *refusal);
 
     /*
      * The principal states the address and no person: the provider proof is
@@ -604,9 +664,10 @@ http_response external_sign_in_routes::callback(const http_request& req) {
     login.provider_subject = claims->subject;
     const auto answer = ores::http::forwarding::forward(req, session_, login);
     if (!answer.success || answer.token.empty())
-        return rr::refused(http_status::unauthorized,
-                           answer.error_code.empty() ? "sign-in-refused" : answer.error_code,
-                           answer.message.empty() ? "The sign-in was refused." : answer.message);
+        return back_to_the_screen(req,
+                                  answer.error_code.empty() ? "sign-in-refused" : answer.error_code,
+                                  answer.message.empty() ? "The sign-in was refused." :
+                                                           answer.message);
 
     const auto verifier = find_verifier_ ? find_verifier_() : nullptr;
     if (!verifier || !verifier->is_configured())

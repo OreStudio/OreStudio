@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :dq:server:coverage:sprint_31:v0:show_and_drive_the_dq_pipeline:
 #+owner: marco
-#+branch:
+#+branch: feature/count-the-rows-a-dataset-published
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -31,14 +31,14 @@ from its members' metadata alone, never from a run.
 
 * Status
 
-| Field        | Value                                                                                   |
-|--------------+-----------------------------------------------------------------------------------------|
-| State        | BACKLOG                                                                                 |
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | STARTED                              |
 | Parent story | [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] |
-| Now          | Specified on 2026-11-29 against the run log and the coverage screen.                    |
-| Waiting on   | Nothing.                                                                                |
-| Next         | Record the run's instance on each log row, then serve the last run per dataset.         |
-| Last touched | 2026-11-29                                                                              |
+| Now          | Built and being proved on 2026-11-30. The log names its run and the roster answers each member's newest one. |
+| Waiting on   | Nothing.                               |
+| Next         | Prove the two screens, then close.     |
+| Last touched | 2026-11-30                               |
 
 * Acceptance
 
@@ -64,19 +64,31 @@ from its members' metadata alone, never from a run.
 
 * Plan
 
-1. The column. =ores_dq_dataset_publications_tbl= gains =instance_id=, and
-   =ores_dq_record_publication_fn= writes the instance it already receives.
-2. The read. =ores_dq_dataset_last_runs_fn(p_dataset_codes text[])= answers one row
-   per code named, however many runs each has, taking =distinct on (dataset_code)=
-   ordered by =published_at desc= so the last run is the one answer. It answers a
-   code that has never run as =never= rather than leaving it out, because a caller
-   cannot tell an absent dataset from an absent run.
-3. The operation and the route, beside the roster's, so the coverage screen reads
-   the last runs of the bundle in view in one call.
-4. The screen: the published cell becomes the count, the badge the outcome, and the
-   set of datapoints the task's Measurements record.
-5. Tests: a pgTAP suite for the read (two runs, a never-published dataset), and the
-   coverage page's test for the cell and for a member that never ran.
+Written on 2026-11-30, when the work started. The plan above the line is the sketch
+this replaced: a new read of its own, served by a new operation and a new route. The
+work is smaller and lands closer to the screen, because the coverage list already
+reads the roster and the roster already answers one bundle's members with what each
+has staged.
+
+1. The column. =ores_dq_dataset_publications_tbl= gains =instance_id=, stated on the
+   model, and =ores_dq_record_publication_fn= writes the instance it already
+   received. The column is nullable because a row written before it names no
+   instance, and a nil id would name one that never ran.
+2. The read. =ores_dq_bundle_datasets_list_fn= answers the newest recorded run of
+   each member beside its staged count: whether it ran at all, when, by whom, its
+   outcome, its four counts and its instance. It is one lookup per member against the
+   log's dataset-code index, taken only for the bundle a caller names, as the staged
+   count already is.
+3. The answer. =bundle_roster_member= carries that run as one nested message,
+   =roster_member_last_run=, rather than as nine more members: the member is already
+   eleven fields, and the roster's own limit is fifteen.
+4. The screens. The coverage list draws the rows that landed — inserted and updated —
+   with the run's outcome beside them, a dash for a member the tenant never ran, and
+   the run's time and person in the title. A dataset's page draws the same count
+   where it drew a dash, and keeps the words for a dataset no run has written.
+5. Tests: the roster handler's suite records two runs of different sizes and asserts
+   the newest one answers, and that a member never run states none; the two screens'
+   suites assert the count, the outcome and the dash.
 
 * Measurements
 
@@ -87,7 +99,8 @@ from its members' metadata alone, never from a run.
 | Runs the ACME tenant holds, over how many datasets | 197 over 97 | =select count(*), count(distinct dataset_code) from ores_dq_dataset_publications_tbl where tenant_id = (acme)= | 678b5c8824 |
 | Runs the system tenant holds                       | 25          | the same count for the system tenant                                                                           | 678b5c8824 |
 | Columns the log states                             | 14          | =information_schema.columns= on =ores_dq_dataset_publications_tbl=                                             | 678b5c8824 |
-| Columns of the log that name the run               | none        | the same list: it names the dataset, the mode, the target and the counts                                       | 678b5c8824 |
+| Columns of the log that name the run | 1 after this task: =instance_id= | the same list | 678b5c8824 |
+| Runs the coverage list reads per member | 1, the newest | =order by published_at desc limit 1= against the log's =dataset_id= index | 678b5c8824 |
 
 * Notes
 

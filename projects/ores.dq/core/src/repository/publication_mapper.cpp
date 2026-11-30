@@ -32,6 +32,7 @@
 #include <boost/uuid/uuid.hpp>
 #include <boost/uuid/uuid_io.hpp>
 #include <chrono>
+#include <optional>
 #include <string_view>
 #include <vector>
 
@@ -48,6 +49,7 @@ domain::publication publication_mapper::map(const publication_entity& v) {
     r.id = v.id;
     r.dataset_id = v.dataset_id;
     r.dataset_code = v.dataset_code;
+    r.instance_id = v.instance_id;
     r.mode = v.mode;
     r.target_table = v.target_table;
     r.records_inserted = v.records_inserted;
@@ -71,6 +73,7 @@ publication_entity publication_mapper::map(const domain::publication& v) {
     r.tenant_id = v.tenant_id;
     r.dataset_id = v.dataset_id;
     r.dataset_code = v.dataset_code;
+    r.instance_id = v.instance_id;
     r.mode = v.mode;
     r.target_table = v.target_table;
     r.records_inserted = v.records_inserted;

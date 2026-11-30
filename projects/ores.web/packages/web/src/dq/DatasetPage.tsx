@@ -38,6 +38,7 @@ import {
 } from '../api/dq.js';
 import type { DatasetProfileResponse } from '@ores/wire-protocol/generated/dq/protocol/dataset_profile_protocol';
 import type { DatasetTable } from '@ores/wire-protocol/generated/dq/protocol/dataset_contents_protocol';
+import { outcomeLabel } from './outcome.js';
 import { OWNER_KEY, REASON_KEY } from './readiness.js';
 import { useTranslation } from '../i18n/Provider.js';
 import { useAreaRoot } from '../shell/AreaTrail.js';
@@ -290,7 +291,19 @@ function Details({
                                         member.staged_count.toLocaleString(),
                                         t('dq.dataset.stagedHint'),
                                     ],
-                                    [t('dq.dataset.published'), '—', t('dq.dataset.notServed')],
+                                    [
+                                        t('dq.dataset.published'),
+                                        member.last_run.has_run ? (
+                                            (
+                                                member.last_run.inserted + member.last_run.updated
+                                            ).toLocaleString()
+                                        ) : (
+                                            <Dash />
+                                        ),
+                                        member.last_run.has_run
+                                            ? t('dq.dataset.publishedHint')
+                                            : t('dq.dataset.neverPublished'),
+                                    ],
                                     [
                                         t('dq.dataset.optional'),
                                         member.optional ? t('common.yes') : t('common.no'),
@@ -785,16 +798,6 @@ function Publications({
 }
 
 /** The words a run's outcome is drawn in. */
-function outcomeLabel(t: (key: string) => string, outcome: string): string {
-    if (outcome === 'failed') {
-        return t('dq.dataset.outcome.failed');
-    }
-    if (outcome === 'published_with_warnings') {
-        return t('dq.dataset.outcome.warnings');
-    }
-    return t('dq.dataset.outcome.published');
-}
-
 /** What a run said, one sentence per message. */
 function messagesOf(run: DatasetPublication): readonly string[] {
     try {

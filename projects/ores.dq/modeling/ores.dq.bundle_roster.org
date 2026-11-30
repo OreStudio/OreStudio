@@ -77,6 +77,123 @@ bundle a caller names and never for every bundle on the roster.
  */
 #+end_src
 
+** roster_member_last_run
+:PROPERTIES:
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief What the member's newest run wrote, or nothing where it never ran.
+ */
+#+end_src
+
+*** has_run
+:PROPERTIES:
+:cpp_type: bool
+:default:  false
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Whether the tenant has ever recorded a run of this member.
+ */
+#+end_src
+
+*** published_at
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief When that run was recorded, as the store states it, or empty.
+ */
+#+end_src
+
+*** published_by
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The person the run was made for.
+ */
+#+end_src
+
+*** outcome
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief What the run did: published, published_with_warnings or failed.
+ */
+#+end_src
+
+*** inserted
+:PROPERTIES:
+:cpp_type: std::int64_t
+:default:  0
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief How many rows the run inserted.
+ */
+#+end_src
+
+*** updated
+:PROPERTIES:
+:cpp_type: std::int64_t
+:default:  0
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief How many rows the run updated.
+ */
+#+end_src
+
+*** skipped
+:PROPERTIES:
+:cpp_type: std::int64_t
+:default:  0
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief How many rows the run chose not to write.
+ */
+#+end_src
+
+*** deleted
+:PROPERTIES:
+:cpp_type: std::int64_t
+:default:  0
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief How many rows the run deleted.
+ */
+#+end_src
+
+*** instance_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The workflow instance the run ran under, or empty.
+ *
+ * The receipt of a run is the log rows that carry this instance, so a screen that
+ * shows a run's counts reads them by it rather than by a window of time.
+ */
+#+end_src
+
 ** bundle_roster_member
 :PROPERTIES:
 :END:
@@ -211,6 +328,17 @@ bundle a caller names and never for every bundle on the roster.
 #+begin_src cpp :name comment
 /**
  * @brief Whether the member publishes only when a caller opts in.
+ */
+#+end_src
+
+*** last_run
+:PROPERTIES:
+:cpp_type: roster_member_last_run
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief What the newest recorded run of this member wrote, if any.
  */
 #+end_src
 

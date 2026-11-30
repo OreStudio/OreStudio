@@ -44,6 +44,7 @@ create table if not exists "ores_dq_dataset_publications_tbl" (
     "tenant_id" uuid not null,
     "dataset_id" uuid not null,
     "dataset_code" text not null,
+    "instance_id" uuid null,
     "mode" text not null,
     "target_table" text not null,
     "records_inserted" bigint not null default 0,

@@ -36,6 +36,7 @@ export interface PublicationWrite {
     id: string;
     dataset_id: string;
     dataset_code: string;
+    instance_id: string | null;
     mode: string;
     target_table: string;
     records_inserted: number;

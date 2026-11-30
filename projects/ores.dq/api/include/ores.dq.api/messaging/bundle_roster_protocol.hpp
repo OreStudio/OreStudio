@@ -69,6 +69,53 @@ struct bundle_roster_request {
 };
 
 /**
+ * @brief What the member's newest run wrote, or nothing where it never ran.
+ */
+struct roster_member_last_run {
+    /**
+     * @brief Whether the tenant has ever recorded a run of this member.
+     */
+    bool has_run = false;
+    /**
+     * @brief When that run was recorded, as the store states it, or empty.
+     */
+    std::string published_at;
+    /**
+     * @brief The person the run was made for.
+     */
+    std::string published_by;
+    /**
+     * @brief What the run did: published, published_with_warnings or failed.
+     */
+    std::string outcome;
+    /**
+     * @brief How many rows the run inserted.
+     */
+    std::int64_t inserted = 0;
+    /**
+     * @brief How many rows the run updated.
+     */
+    std::int64_t updated = 0;
+    /**
+     * @brief How many rows the run chose not to write.
+     */
+    std::int64_t skipped = 0;
+    /**
+     * @brief How many rows the run deleted.
+     */
+    std::int64_t deleted = 0;
+    /**
+     * @brief The workflow instance the run ran under, or empty.
+     *
+     * The receipt of a run is the log rows that carry this instance, so a screen that
+     * shows a run's counts reads them by it rather than by a window of time.
+     */
+    std::string instance_id;
+
+    friend bool operator==(const roster_member_last_run&, const roster_member_last_run&) = default;
+};
+
+/**
  * @brief One dataset a bundle carries, and what its artefact table holds.
  */
 struct bundle_roster_member {
@@ -116,6 +163,10 @@ struct bundle_roster_member {
      * @brief Whether the member publishes only when a caller opts in.
      */
     bool optional = false;
+    /**
+     * @brief What the newest recorded run of this member wrote, if any.
+     */
+    roster_member_last_run last_run;
 
     friend bool operator==(const bundle_roster_member&, const bundle_roster_member&) = default;
 };
@@ -188,6 +239,28 @@ struct bundle_roster_response {
 }
 
 /**
+ * @brief The members of roster_member_last_run, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<roster_member_last_run>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"has_run", &roster_member_last_run::has_run},
+        ::ores::utility::codec::field{"published_at", &roster_member_last_run::published_at},
+        ::ores::utility::codec::field{"published_by", &roster_member_last_run::published_by},
+        ::ores::utility::codec::field{"outcome", &roster_member_last_run::outcome},
+        ::ores::utility::codec::field{"inserted", &roster_member_last_run::inserted},
+        ::ores::utility::codec::field{"updated", &roster_member_last_run::updated},
+        ::ores::utility::codec::field{"skipped", &roster_member_last_run::skipped},
+        ::ores::utility::codec::field{"deleted", &roster_member_last_run::deleted},
+        ::ores::utility::codec::field{"instance_id", &roster_member_last_run::instance_id},
+    };
+}
+
+/**
  * @brief The members of bundle_roster_member, named as the wire names them and in the order
  * the type declares them.
  *
@@ -209,6 +282,7 @@ struct bundle_roster_response {
         ::ores::utility::codec::field{"staged_count", &bundle_roster_member::staged_count},
         ::ores::utility::codec::field{"is_publishable", &bundle_roster_member::is_publishable},
         ::ores::utility::codec::field{"optional", &bundle_roster_member::optional},
+        ::ores::utility::codec::field{"last_run", &bundle_roster_member::last_run},
     };
 }
 
@@ -258,6 +332,16 @@ struct ORES_DQ_API_EXPORT wire_traits<ores::dq::messaging::bundle_roster_request
     static ores::dq::messaging::bundle_roster_request read_json(std::string_view text);
     static std::string write_msgpack(const ores::dq::messaging::bundle_roster_request& v);
     static ores::dq::messaging::bundle_roster_request read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_DQ_API_EXPORT wire_traits<ores::dq::messaging::roster_member_last_run> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::dq::messaging::roster_member_last_run& v);
+    static ores::dq::messaging::roster_member_last_run read_json(std::string_view text);
+    static std::string write_msgpack(const ores::dq::messaging::roster_member_last_run& v);
+    static ores::dq::messaging::roster_member_last_run
+    read_msgpack(std::span<const std::byte> data);
 };
 template <>
 struct ORES_DQ_API_EXPORT wire_traits<ores::dq::messaging::bundle_roster_member> {

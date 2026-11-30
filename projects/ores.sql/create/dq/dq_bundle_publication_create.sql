@@ -102,10 +102,20 @@ returns table (
     has_artefact_type boolean,
     is_publishable boolean,
     optional boolean,
-    staged_count bigint
+    staged_count bigint,
+    has_run boolean,
+    last_published_at text,
+    last_published_by text,
+    last_outcome text,
+    last_inserted bigint,
+    last_updated bigint,
+    last_skipped bigint,
+    last_deleted bigint,
+    last_instance_id text
 ) as $$
 declare
     v_member record;
+    v_last record;
     v_staged bigint;
     v_table text;
     v_rows bigint;
@@ -167,6 +177,47 @@ begin
         is_publishable := v_member.is_publishable;
         optional := v_member.optional;
         staged_count := v_staged;
+
+        -- The last run the caller's tenant recorded for this dataset, and nothing
+        -- older: a member shows what its newest run wrote, which is the answer to
+        -- "is this published?" and not to "what does the target table hold?". The
+        -- log is the only place a run is stated, and it names the whole run now
+        -- through the instance, so a receipt reads the same rows by instance.
+        select p.published_at,
+               p.published_by,
+               p.outcome,
+               p.records_inserted,
+               p.records_updated,
+               p.records_skipped,
+               p.records_deleted,
+               p.instance_id
+          into v_last
+          from ores_dq_dataset_publications_tbl p
+         where p.dataset_code = v_member.dataset_code
+           and p.tenant_id = ores_iam_current_tenant_id_fn()
+         order by p.published_at desc
+         limit 1;
+
+        has_run := found;
+        last_published_at := null;
+        last_published_by := null;
+        last_outcome := null;
+        last_inserted := 0;
+        last_updated := 0;
+        last_skipped := 0;
+        last_deleted := 0;
+        last_instance_id := null;
+        if has_run then
+            last_published_at := to_char(v_last.published_at at time zone 'UTC',
+                                         'YYYY-MM-DD HH24:MI:SS.MS"Z"');
+            last_published_by := coalesce(v_last.published_by, '');
+            last_outcome := coalesce(v_last.outcome, '');
+            last_inserted := coalesce(v_last.records_inserted, 0);
+            last_updated := coalesce(v_last.records_updated, 0);
+            last_skipped := coalesce(v_last.records_skipped, 0);
+            last_deleted := coalesce(v_last.records_deleted, 0);
+            last_instance_id := coalesce(v_last.instance_id::text, '');
+        end if;
         return next;
     end loop;
 end;
@@ -227,7 +278,9 @@ $$ language plpgsql;
  * The run log is written by every target service, and none of them holds a grant
  * on the DQ tables it would need to read the dataset's code, its target table or
  * the person who asked. This function reads them once and appends the row, so the
- * caller passes what only it knows: what the run wrote and what it said.
+ * caller passes what only it knows: the instance it ran under, what the run wrote
+ * and what it said. The instance is recorded, not only read for the publisher: it
+ * is what makes one run's rows answerable as one run.
  *
  * A run is recorded whatever its outcome, because a log of the successes alone
  * answers "when was this last published?" with an older run that did write
@@ -272,12 +325,12 @@ begin
     end if;
 
     insert into ores_dq_dataset_publications_tbl (
-        tenant_id, dataset_id, dataset_code, mode, target_table,
+        tenant_id, dataset_id, dataset_code, instance_id, mode, target_table,
         records_inserted, records_updated, records_skipped, records_deleted,
         published_by, outcome, messages)
     values (
-        ores_iam_current_tenant_id_fn(), p_dataset_id, v_code, p_mode, v_target_table,
-        p_inserted, p_updated, p_skipped, p_deleted,
+        ores_iam_current_tenant_id_fn(), p_dataset_id, v_code, p_instance_id, p_mode,
+        v_target_table, p_inserted, p_updated, p_skipped, p_deleted,
         v_published_by, p_outcome, p_messages);
 end;
 $$ language plpgsql security definer set search_path = public, pg_temp;

@@ -49,6 +49,27 @@ wire_traits<ores::dq::messaging::bundle_roster_request>::read_msgpack(
     return object::read_msgpack<ores::dq::messaging::bundle_roster_request>(data);
 }
 
+std::string wire_traits<ores::dq::messaging::roster_member_last_run>::write_json(
+    const ores::dq::messaging::roster_member_last_run& v) {
+    return object::write_json(v);
+}
+
+ores::dq::messaging::roster_member_last_run
+wire_traits<ores::dq::messaging::roster_member_last_run>::read_json(std::string_view text) {
+    return object::read_json<ores::dq::messaging::roster_member_last_run>(text);
+}
+
+std::string wire_traits<ores::dq::messaging::roster_member_last_run>::write_msgpack(
+    const ores::dq::messaging::roster_member_last_run& v) {
+    return object::write_msgpack(v);
+}
+
+ores::dq::messaging::roster_member_last_run
+wire_traits<ores::dq::messaging::roster_member_last_run>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::dq::messaging::roster_member_last_run>(data);
+}
+
 std::string wire_traits<ores::dq::messaging::bundle_roster_member>::write_json(
     const ores::dq::messaging::bundle_roster_member& v) {
     return object::write_json(v);

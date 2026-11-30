@@ -8834,8 +8834,9 @@ const pt: SourceCatalogue = {
             staged: 'Em espera',
             stagedHint: 'Linhas na tabela de artefacto',
             published: 'Publicado',
-            notServed:
-                'Ainda não servido: nenhuma operação conta as linhas publicadas por um conjunto de dados.',
+            neverPublished:
+                'Nunca publicado: não está registada nenhuma execução deste conjunto de dados.',
+            publishedHint: 'Linhas escritas pela execução mais recente.',
             optional: 'Opcional',
             optionalHint: 'Só é publicado quando quem chama o pede',
             readiness: 'Prontidão',
@@ -8925,8 +8926,8 @@ const pt: SourceCatalogue = {
                 'Esta base de dados ainda não contém nenhum conjunto. Uma recriação semeia-os; uma base nova parece-se com isto antes da primeira publicação.',
             noMembers: 'Este conjunto não transporta nenhum conjunto de dados.',
             noLevel: 'Nenhum nível indicado',
-            notServed:
-                'Ainda não servido: nenhuma operação conta as linhas publicadas por um conjunto de dados.',
+            neverPublished: 'Nunca publicado aqui',
+            publishedHint: 'Linhas escritas pela execução mais recente, a {when}, por {by}',
             dataset: 'Conjunto de dados',
             datasets: 'Conjuntos de dados',
             artefactType: 'Tipo de artefacto',

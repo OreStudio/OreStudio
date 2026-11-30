@@ -13,6 +13,11 @@ This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbo
 
 * What
 
+Resolved by [[id:D2E8CC05-A420-453E-BB95-4F259BF0433B][Declare the tick store's retention window once]]: the tick model no
+longer states a retention interval, so the table creates no policy of its own, and
+=ticks_90d= is the one declaration. The text below is kept as written.
+
+
 Two declarations bound the tick table. =marketdata_ticks_create.sql= adds a TimescaleDB
 retention policy of seven days, and only under the Timescale licence; the community and Apache
 editions get none. The scheduler's retained-store seed declares =marketdata.ticks= with a

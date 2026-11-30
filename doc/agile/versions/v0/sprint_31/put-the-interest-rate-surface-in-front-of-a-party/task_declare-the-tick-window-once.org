@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :marketdata:ticks:retention:scheduler:put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/declare-the-tick-window-once
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ One declaration sets the tick store's window on every edition.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-11-30                               |
 
 * Acceptance
@@ -95,3 +95,20 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The tick store's window is declared once. The tick model no longer states
+=:hypertable_retention_interval:=, so the generated =marketdata_ticks_create.sql= creates no
+TimescaleDB policy of its own, and the scheduler's =ticks_90d= is the one declaration; its sweep
+drops chunks on every edition. The retained-store seed no longer says the ticks are compressed.
+The two tick pages state one window of ninety days, and the size section says that ninety days
+is about thirteen times the week the store's budget was set for.
+
+The window kept is ninety days, the one that applies on this installation today and the one
+the housekeeping seed states a reason for. Checked on 30 November: the run ledger shows
+=ticks_90d= applied at 03:00 on the Apache edition, so the ticks stay bounded without the
+table's own policy. The generated SQL, its header and the schema diagram's note were
+regenerated from the model.
+
+Listing every table that creates its own policy found thirteen hypertables with no
+housekeeping policy at all, which no edition but the Timescale licence bounds; the capture
+"Thirteen hypertables are unbounded on the Apache edition" records them.

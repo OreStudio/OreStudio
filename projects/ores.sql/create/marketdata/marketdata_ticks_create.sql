@@ -44,7 +44,8 @@
  * The marketdata tick writer role has INSERT only. It does not own the table and
  * has no SELECT.
  *
- * Retention drops whole chunks, so the store holds seven days of ticks. The table
+ * The scheduler's housekeeping policy ticks_90d drops whole chunks past ninety
+ * days on every edition; the table states no retention policy of its own. The table
  * is not compressed. See doc/knowledge/architecture/tick_ingest_pipeline.org.
  *
  * Variables: :marketdata_writer_user
@@ -78,24 +79,6 @@ begin
             chunk_time_interval => interval '1 day',
             if_not_exists => true
         );
-        -- A hypertable grows without bound unless a retention policy drops the
-        -- chunks that have aged out. The licence decides whether the policy can
-        -- be set: the community edition has no retention job, so the model's
-        -- interval is reported rather than silently ignored.
-        declare
-            current_license text;
-        begin
-            select current_setting('timescaledb.license', true) into current_license;
-            if current_license = 'timescale' then
-                perform public.add_retention_policy(
-                    '"ores_marketdata_ticks_tbl"',
-                    drop_after => interval '7 days',
-                    if_not_exists => true
-                );
-            else
-                raise notice 'TimescaleDB community edition - no retention policy is set for ores_marketdata_ticks_tbl';
-            end if;
-        end;
     else
         raise notice 'TimescaleDB not available - using regular table (manual cleanup required)';
     end if;

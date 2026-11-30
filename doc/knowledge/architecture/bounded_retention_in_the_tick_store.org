@@ -23,16 +23,15 @@ keeps bars that summarise each period longer than the raw ticks.
 ** As built
 
 Neither the compression nor the bars is built. The store holds raw ticks,
-uncompressed, in one-day chunks, for seven days under the Timescale licence and
-ninety days by the housekeeping policy otherwise;
-[[id:8E275C7D-47E6-40C9-8118-7F53E2884805][The tick store declares two retention windows]]
-records the two declarations.
+uncompressed, in one-day chunks, for ninety days. The scheduler's housekeeping
+policy =ticks_90d= is the one declaration of the window, and its sweep drops the
+chunks on every edition; the table states no policy of its own.
 
 ** The parts and their windows
 
 | Part | Window |
 |------+--------|
-| Raw ticks | seven days under the Timescale licence, ninety days by housekeeping otherwise |
+| Raw ticks | ninety days, by the housekeeping policy =ticks_90d= |
 | Bars of one second and one minute | longer; designed, not built |
 
 The policy table of [[id:6F3F1A80-5B4C-4F33-ADF0-F42CDE8FF8C2][The tick ingest pipeline: freshness first]] states the window of each class.
@@ -60,7 +59,9 @@ As designed, the store holds the window's rows, compressed. Its size is the tick
 the window, divided by the compression ratio. A week of raw ticks at 29,000 rows a
 second is about 17.5 billion rows, or about 2.8 TB at 162 bytes a row before
 compression. The target is that week in under 300 GB on disk, which sets the
-compression the store reaches: about ten to one.
+compression the store reaches: about ten to one. The window =ticks_90d= keeps is
+about thirteen weeks, so at the design's rate the store would need that week's
+budget thirteen times over, or a shorter window, once the full tick rate arrives.
 
 * See also
 

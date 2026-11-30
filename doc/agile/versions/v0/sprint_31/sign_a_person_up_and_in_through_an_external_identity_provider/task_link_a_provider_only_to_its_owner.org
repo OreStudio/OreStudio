@@ -26,11 +26,11 @@ Make the link between a provider account and an ORE account safe. A person links
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
-| Now          | The whole act is proven on a provisioned tenant: a wrong password links nothing, the right one links, the link signs the person in, and removal is final. |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | The suites for the four rules, captured at [[id:24BA47A0-1374-48CF-AEBD-711342F5E421][the rules are proven by a run and by nothing that runs again]]. |
+| Next         | Nothing. |
 | Last touched | 2026-11-30                               |
 
 * Acceptance
@@ -140,3 +140,26 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The whole act runs. A person who is already signed in asks to attach a provider
+account, proves their password, is sent to the provider, comes back, and the
+provider's answer attaches to their account and to no other. The callback opens
+no session, because a link is not a sign-in, and the account it was begun for is
+checked against the session that comes back. Once the link exists the person
+signs in through it, and removing it is final.
+
+Every rule is enforced where it is cheap: the route needs a session, the
+operation names its account in the token and never in the request, the password
+is proven before the browser leaves, the link is never made by matching an
+address, a pair already held elsewhere is refused, and a removal that would
+leave the account with no password and no other link is refused with
+=last_way_in=.
+
+The live run found what the suites had not: the password proof and the
+last-way-in check both read the credential by the credential's own key, so the
+first refused every right password and the second would have refused every
+removal. Both read by account now, and the run then proved each rule.
+
+What this task leaves is a suite per rule, captured rather than carried: the
+rules are proven by a run and by nothing that runs again.
+

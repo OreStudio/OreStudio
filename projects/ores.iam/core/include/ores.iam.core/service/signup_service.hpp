@@ -135,6 +135,50 @@ public:
                                 const signup_destination& destination);
 
     /**
+     * @brief Registers the account a provider's proof names, for the first time.
+     *
+     * A person who signs in through a provider for the first time is not refused
+     * because ORE has never seen them: the deployment's policy decides, exactly
+     * as it decides for the form. The identity is the pair of issuer and subject
+     * and never the address, so a subject ORE has never seen registers even when
+     * the address already has an account here — and that case refuses, because
+     * attaching to the account that holds the address is the act this door
+     * forbids, and a second account with the address would collide with it.
+     *
+     * The account and its link are written through the context the caller
+     * supplies, so a caller that opens one unit of work writes them as one act
+     * and a failure between them leaves neither. The account holds no password
+     * credential at all: a provider is its way in, and absence of the row is the
+     * account saying it has no password.
+     *
+     * @param issuer The provider's issuer, as the ID token stated it.
+     * @param subject The provider's own identifier for the person.
+     * @param identity_provider_id The provider row the link was made through.
+     * @param email The address the provider stated and verified.
+     * @param destination The tenant's nominated party and role.
+     * @param actor Who the act is recorded as. The account does not exist yet,
+     * so it cannot be the author of its own row: the caller records the act as
+     * the service acting for the person.
+     * @param signups_enabled Whether the deployment accepts registrations at
+     * all. The caller reads the setting because it is a read this service is
+     * not the only writer of, and the decision stays here so a suite can drive
+     * it without a database that states one.
+     * @param waits_for_approval Whether the deployment approves new accounts by
+     * hand, which creates the account pending rather than refusing it.
+     * @return signup_result with the account's details, or why it was refused.
+     * A pair that already has a link answers the account it names and writes
+     * nothing, so a callback that arrives twice registers one account.
+     */
+    signup_result register_external_user(const std::string& issuer,
+                                         const std::string& subject,
+                                         const boost::uuids::uuid& identity_provider_id,
+                                         const std::string& email,
+                                         const signup_destination& destination,
+                                         const std::string& actor,
+                                         bool signups_enabled,
+                                         bool waits_for_approval);
+
+    /**
      * @brief Checks if signups are currently enabled.
      *
      * @return true if the system.user_signups flag is enabled

@@ -62,6 +62,7 @@ set(files
     "service_agent_grant_exchange_tests.cpp"
     "service_authorization_access_tests.cpp"
     "service_authorization_check_permission_tests.cpp"
+    "service_external_registration_tests.cpp"
     "service_internal_impersonation_service_tests.cpp"
     "service_member_role_tests.cpp"
     "service_password_proof_tests.cpp"

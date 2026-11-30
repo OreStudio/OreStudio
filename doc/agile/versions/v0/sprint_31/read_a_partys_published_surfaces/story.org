@@ -41,8 +41,16 @@ A person reads a party's published volatility surfaces the way they read its pub
 |------+-------+-------+-----+-------------|
 | [[id:977FD666-571A-4B85-85CC-435319DF9085][Analyse the market data architecture for surfaces]] | DONE | 2026-11-24 | 2026-11-24 | Read the market data knowledge base and the code, state the target picture for the party side of market data across calibration, publishing, manual marks, events and four eyes, and list the gaps between it and the code. |
 | [[id:7F4FE43B-D8FC-4C9C-801F-618F99E45CD3][Read the surfaces a party published]] | DONE | 2026-11-29 | 2026-11-29 | A party's published volatility surfaces have no read: the shell can fetch one surface for one blueprint and as-of, and no screen lists them, so an act that moved surfaces shows no set. Add a list read of a party's published surfaces and of the surfaces an act moved, a gateway route for it, and the list and record screens, and let an act page draw the surface sets beside the curve sets. |
+| [[id:319926FA-E01E-471D-AC25-0D3A03D23E6C][Decide where a tenant's synthetic market data comes from]] | BACKLOG | | | A tenant's surface blueprint waits on a series its party never receives. |
 
 * Decisions
+
+- A tenant's surface cannot be fitted yet, and the record of why is the task
+  [[id:319926FA-E01E-471D-AC25-0D3A03D23E6C][Decide where a tenant's synthetic market data comes from]]: the
+  synthetic market is published into the installation's tenant and no other, so
+  a tenant's party receives no synthetic quote. The starting point's surface
+  steps run and end by naming that input, which is the honest state until the
+  choice between shared market data and generation per tenant is made.
 
 * Out of scope
 

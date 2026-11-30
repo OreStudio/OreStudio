@@ -89,6 +89,19 @@ What is ruled out, with the command that ruled it out:
 | The whole suite six times, under the gcc build's load | passes every run | the same binary in a loop |
 | The handler's cases under valgrind on clang | clean, 13 cases | =valgrind ... ores.synthetic.service.tests "[feed_config_handler]"= |
 | The gcc nightly, every night it ran since the case landed (25, 26, 27, 29, 30 November) | fails, same case, same line 948 | CDash builds 4635931, 4640781, 4645760, 4654871, 4660129 |
+| The suite with its test translation unit built by g++ and linked against the clang libraries | passes, three runs | =build/output/tmp/gccmix/= |
+
+The last row is the useful one: =calibrate_class= is header-only, so that binary
+carries gcc's compilation of the freeing frame, and it does not crash. The
+ownership the second free names is therefore in a library — =libores.synthetic.service=,
+=libores.synthetic.api=, the marketdata client or the repositories — not in the
+handler's own inline code.
+
+The full gcc build of the tree was started and stopped: at the rate the refdata
+and synthetic unity files compile, it needs four to six hours, and it holds one
+of the two build-slot leases the fleet shares for the whole of it. Start it when
+the machine is quiet, from =build/output/linux-gcc-release-ninja=, and run the
+suite there under valgrind to read the first invalid free.
 
 What is known, so the next session starts where this one stopped.
 

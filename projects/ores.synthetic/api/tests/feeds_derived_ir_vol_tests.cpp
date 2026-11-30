@@ -631,3 +631,36 @@ TEST_CASE("a_term_that_stopped_publishing_is_read_from_after_its_last_break", "[
     for (std::size_t i = 0; i < whole->quotes.size(); ++i)
         CHECK(whole->quotes[i].atm == Catch::Approx(clean->quotes[i].atm).epsilon(1e-12));
 }
+
+TEST_CASE("a_currency_with_a_government_curve_reads_it_alone_and_waits_for_it",
+          "[derived_ir_vol]") {
+    const std::string treasury_10y =
+        "oresmd://security/US-TREASURY?type=fixing&index=cmb&tenor=10Y";
+    const std::string usd_swap_10y = "oresmd://ir/USD?type=fixing&index=swap&tenor=10Y";
+    const std::string eur_swap_10y = "oresmd://ir/EUR?type=fixing&index=swap&tenor=10Y";
+    const std::string eur_swap_2y = "oresmd://ir/EUR?type=fixing&index=swap&tenor=2Y";
+
+    // With the Treasury held, USD reads it and never its swap rates; EUR, with no government
+    // curve, reads its swap rates, and a series listed twice is read once.
+    const std::vector<std::pair<std::string, std::string>> with_treasury{
+        {treasury_10y, "ustreasury"},
+        {usd_swap_10y, "ice"},
+        {eur_swap_10y, "ice"},
+        {eur_swap_10y, "ice"},
+        {eur_swap_2y, "ice"}};
+    const auto held = derived_ir_term_sources(with_treasury);
+    CHECK(held.waiting.empty());
+    REQUIRE(held.sources.size() == 3);
+    CHECK(std::ranges::count_if(held.sources, [](const auto& s) { return s.ccy == "USD"; }) == 1);
+    CHECK(std::ranges::find(held.sources, usd_swap_10y, &derived_ir_term_source::uri) ==
+          held.sources.end());
+
+    // While the Treasury is not held, USD waits rather than reading its simulated swap rates.
+    const std::vector<std::pair<std::string, std::string>> loading{{usd_swap_10y, "ice"},
+                                                                   {eur_swap_10y, "ice"}};
+    const auto waits = derived_ir_term_sources(loading);
+    REQUIRE(waits.waiting.size() == 1);
+    CHECK(waits.waiting.front() == std::pair<std::string, std::string>{"USD", "US-TREASURY"});
+    REQUIRE(waits.sources.size() == 1);
+    CHECK(waits.sources.front().ccy == "EUR");
+}

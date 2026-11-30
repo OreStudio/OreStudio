@@ -17,10 +17,18 @@
  *
  */
 #include "ores.synthetic.api/feeds/derived_ir_vol.hpp"
+#include "ores.logging/logger.hpp"
+#include "ores.marketdata.api/datum/market_index.hpp"
+#include "ores.marketdata.api/datum/oresmd_uri_codec.hpp"
 #include <algorithm>
+#include <array>
 #include <charconv>
 #include <cmath>
 #include <format>
+#include <iterator>
+#include <map>
+#include <set>
+#include <string_view>
 #include <tuple>
 #include <utility>
 
@@ -123,6 +131,11 @@ std::optional<derived_ir_quote_id> parse_derived_ir_external_id(std::string_view
 
 namespace {
 
+auto& derived_ir_vol_lg() {
+    static auto instance = ores::logging::make_logger("ores.synthetic.api.derived_ir_vol");
+    return instance;
+}
+
 /// The longest a publisher's fixings pause for a weekend and its longest holiday closure. A pause
 /// longer than this is a series that stopped and started again, as the US Treasury's 30Y yield
 /// did from 2002 to 2006.
@@ -139,6 +152,57 @@ std::span<const qm::dated_level> since_last_break(std::span<const qm::dated_leve
     return levels.subspan(start);
 }
 
+}
+
+namespace {
+
+/// The government par yield curves a currency's terms are read from, where it has one.
+constexpr std::array<std::pair<std::string_view, std::string_view>, 1> government_curves{
+    {{"US-TREASURY", "USD"}}};
+
+}
+
+derived_ir_term_selection
+derived_ir_term_sources(std::span<const std::pair<std::string, std::string>> listed) {
+    namespace datum = ores::marketdata::datum;
+    derived_ir_term_selection out;
+    std::set<std::string> seen;
+    std::map<std::string, std::vector<derived_ir_term_source>> government;
+    std::map<std::string, std::vector<derived_ir_term_source>> swap;
+    for (const auto& [uri, provider] : listed) {
+        const auto index = datum::oresmd_uri_codec::read_index(uri);
+        if (!index)
+            continue;
+        const auto* term = index->get("tenor");
+        if (term == nullptr || !derived_ir_tenor_years(*term) ||
+            !seen.insert(uri + "|" + provider).second)
+            continue;
+        if (index->family() == datum::index_family::cmb) {
+            for (const auto& [curve, ccy] : government_curves)
+                if (index->subject() == curve)
+                    government[std::string(ccy)].push_back({.ccy = std::string(ccy),
+                                                            .term = *term,
+                                                            .uri = uri,
+                                                            .provider_code = provider});
+        } else if (index->family() == datum::index_family::swap && index->get("tag") == nullptr) {
+            swap[index->subject()].push_back(
+                {.ccy = index->subject(), .term = *term, .uri = uri, .provider_code = provider});
+        }
+    }
+    for (auto& [ccy, sources] : government)
+        std::ranges::move(sources, std::back_inserter(out.sources));
+    for (auto& [ccy, sources] : swap) {
+        const auto curve = std::ranges::find(government_curves,
+                                             std::string_view(ccy),
+                                             [](const auto& entry) { return entry.second; });
+        if (curve == government_curves.end()) {
+            std::ranges::move(sources, std::back_inserter(out.sources));
+            continue;
+        }
+        if (!government.contains(ccy))
+            out.waiting.emplace_back(ccy, std::string(curve->first));
+    }
+    return out;
 }
 
 std::expected<qm::short_rate_projection, std::string>
@@ -259,7 +323,13 @@ std::expected<derived_ir_derivation, std::string> derive_ir_quotes(const derived
                             as_of));
             continue;
         }
-        series.emplace_back(since_last_break(history.levels));
+        const auto kept = since_last_break(history.levels);
+        if (kept.size() < history.levels.size())
+            ORES_LOG_SEV(derived_ir_vol_lg(), ores::logging::info)
+                << input.ccy << " " << history.term << " breaks on " << kept.front().date
+                << ": its history is read from there, " << kept.size() << " of "
+                << history.levels.size() << " fixing(s)";
+        series.emplace_back(kept);
         terms.push_back(*length);
         labels.push_back(history.term);
     }

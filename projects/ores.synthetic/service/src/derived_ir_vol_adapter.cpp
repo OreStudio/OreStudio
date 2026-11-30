@@ -73,23 +73,6 @@ constexpr int fixing_window_days = 3'660;
 /// A series that does not reach that far stops at its first empty decade.
 constexpr int fixing_reads = 4;
 
-/// The government par yield curves a currency's terms are read from first, where the store holds
-/// one: a published history of the currency's own rates is the market itself.
-constexpr std::array<std::pair<std::string_view, std::string_view>, 1> government_curves{
-    {{"US-TREASURY", "USD"}}};
-
-/// A rate's place in the order its terms are read in: a government par yield first, then the
-/// swap rate its administrator fixes. Nothing for a fixing that states no term's rate.
-std::optional<std::pair<std::string, int>> term_source_of(const datum::market_index& index) {
-    if (index.family() == datum::index_family::cmb)
-        for (const auto& [curve, ccy] : government_curves)
-            if (index.subject() == curve)
-                return std::pair{std::string(ccy), 0};
-    if (index.family() == datum::index_family::swap && index.get("tag") == nullptr)
-        return std::pair{index.subject(), 1};
-    return std::nullopt;
-}
-
 /// An id read from text, or nothing for text that is not one.
 std::optional<boost::uuids::uuid> id_of(const std::string& text) {
     try {
@@ -139,52 +122,22 @@ bool derived_ir_vol_adapter::load_universe() {
                                      << "': " << listed.error();
             return false;
         }
-        // A currency's terms are the fixing series of its terms' own rates. Several rows carry one
-        // series, a version or a party each, and one read per series and provider is enough.
-        series_.clear();
-        std::set<std::string> seen;
-        std::map<std::string, int> best_rank;
-        for (const auto& s : *listed) {
-            const auto index = datum::oresmd_uri_codec::read_index(s.oresmd_uri);
-            if (!index)
-                continue;
-            const auto source = term_source_of(*index);
-            const auto* term = index->get("tenor");
-            if (!source || term == nullptr || !feed::derived_ir_tenor_years(*term))
-                continue;
-            if (!seen.insert(s.oresmd_uri + "|" + s.provider_code).second)
-                continue;
-            series_.push_back({.ccy = source->first,
-                               .term = *term,
-                               .rank = source->second,
-                               .uri = s.oresmd_uri,
-                               .provider_code = s.provider_code});
-            const auto [at, inserted] = best_rank.emplace(source->first, source->second);
-            if (!inserted)
-                at->second = std::min(at->second, source->second);
-        }
-        // A currency reads its terms from its first source alone, so they reach one day: a surface
-        // whose terms came from two sources would state two days as one.
-        // A currency with a government curve reads that curve and no other: its swap rates are
-        // the run's own simulation, and reading them while the curve is still loading would state
-        // a surface of the wrong market under the currency's newest day. It waits instead.
-        for (const auto& [curve, ccy] : government_curves) {
-            const auto found = best_rank.find(std::string(ccy));
-            if (found == best_rank.end() || found->second == 0)
-                continue;
+        // A currency's terms are the fixing series of its terms' own rates, from one source.
+        std::vector<std::pair<std::string, std::string>> stored;
+        stored.reserve(listed->size());
+        for (const auto& s : *listed)
+            stored.emplace_back(s.oresmd_uri, s.provider_code);
+        const auto selection = feed::derived_ir_term_sources(stored);
+        for (const auto& [ccy, curve] : selection.waiting)
             ORES_LOG_SEV(lg(), info)
                 << "The derived interest rate source waits for the " << curve << " fixings of "
                 << ccy << ", which the store does not hold yet";
-            best_rank.erase(found);
-        }
-        std::erase_if(series_, [&](const auto& s) {
-            const auto rank = best_rank.find(s.ccy);
-            return rank == best_rank.end() || s.rank != rank->second;
-        });
+        series_ = selection.sources;
+        std::set<std::string> currencies;
+        for (const auto& s : series_)
+            currencies.insert(s.ccy);
 
-        std::vector<std::string> universe;
-        for (const auto& [ccy, rank] : best_rank)
-            universe.push_back(ccy);
+        std::vector<std::string> universe(currencies.begin(), currencies.end());
         std::vector<std::string> ladder;
         ladder.reserve(expiry_labels.size());
         for (const auto label : expiry_labels)
@@ -192,7 +145,7 @@ bool derived_ir_vol_adapter::load_universe() {
         feed_.set_universe(std::move(universe), std::move(ladder));
         ORES_LOG_SEV(lg(), info) << "The derived interest rate source '" << source_name_
                                  << "' reads " << series_.size() << " term fixing series over "
-                                 << best_rank.size() << " currenc(ies)";
+                                 << currencies.size() << " currenc(ies)";
         return feed_.has_universe();
     } catch (const std::exception& e) {
         ORES_LOG_SEV(lg(), warn) << "Cannot read the store's series for '" << source_name_

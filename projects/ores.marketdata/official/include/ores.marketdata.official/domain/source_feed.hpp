@@ -50,7 +50,8 @@ struct hosted_source final {
     std::string key;
     /// The days of history the source sends when an id is first demanded, where it states its
     /// own: a source whose publisher keeps a longer history than the adapter's default, such as
-    /// the US Treasury's par yields from 1990. Nothing takes the adapter's.
+    /// the US Treasury's par yields from 1990. A source that states none takes the adapter's
+    /// --backfill-days.
     std::optional<std::uint32_t> backfill_days;
 };
 

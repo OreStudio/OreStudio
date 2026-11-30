@@ -81,7 +81,12 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | A new wire field | =source_feed.hpp= | none | The field is optional, so a reader of =hosted_source= that predates it reads none, and the adapter is its only writer. |
+| 2 | A loading gap reads as a break | =derived_ir_vol.cpp= | accept | A break is logged with the term, its date and the fixings kept: live, "USD 30Y breaks on 2006-02-09: its history is read from there, 5204 of 8238 fixing(s)", the day the Treasury reissued the 30Y. |
+| 3 | Terms start on different days | derivation | none | Each term is measured on its own and stated at the surface's day; the 30Y's longest expiries are refused by name, as the live run shows. |
+| 4 | The wait line repeats | adapter | none | Once a retry, ten minutes apart, four lines over a forty-minute load. |
+| 5 | Wording of backfill_days | =source_feed.hpp= | accept | Now names --backfill-days. |
+| 6 | No test of the wait | adapter | accept | The selection is the pure =derived_ir_term_sources=; a test reads USD from the Treasury alone, never its swap rates, and has USD wait while the Treasury is absent. |
 
 * Result
 

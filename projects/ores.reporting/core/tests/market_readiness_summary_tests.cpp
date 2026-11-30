@@ -30,7 +30,8 @@ namespace market_readiness_summary_fixture {
 using namespace ores::reporting::service;
 
 const std::string overnight_point =
-    "oresmd://ir/GBP?type=series&instrument=zero&quote=rate&curve_id=GBP1D&day_counter=ACT/365.FIXED";
+    "oresmd://ir/GBP?type=series&instrument=zero&quote=rate&curve_id=GBP1D&day_counter=ACT/"
+    "365.FIXED";
 const std::string bond_a = "oresmd://security/SECA?type=fixing&index=bond";
 const std::string bond_b = "oresmd://security/SECB?type=fixing&index=bond";
 const std::string bond_c = "oresmd://security/SECC?type=fixing&index=bond";
@@ -80,25 +81,24 @@ const readiness_break& break_of(const readiness_summary& summary, const std::str
  * by a bond alone, one by two bonds, and two that are complete.
  */
 market_readiness population() {
-    return decide_market_readiness(
-        {in_book("trade-a", "book-1"),
-         in_book("trade-b", "book-1"),
-         in_book("trade-c", "book-1"),
-         in_book("trade-d", "book-2"),
-         in_book("trade-e", "book-2"),
-         in_book("trade-f", "book-2")},
-        {needs("trade-a", {estr}),
-         needs("trade-b", {overnight_point}),
-         needs("trade-c", {overnight_point, bond_a}),
-         needs("trade-d", {bond_b}),
-         needs("trade-e", {}),
-         needs("trade-f", {bond_c, bond_d})},
-        {answered(estr),
-         no_point(overnight_point),
-         no_series(bond_a),
-         no_series(bond_b),
-         no_series(bond_c),
-         no_series(bond_d)});
+    return decide_market_readiness({in_book("trade-a", "book-1"),
+                                    in_book("trade-b", "book-1"),
+                                    in_book("trade-c", "book-1"),
+                                    in_book("trade-d", "book-2"),
+                                    in_book("trade-e", "book-2"),
+                                    in_book("trade-f", "book-2")},
+                                   {needs("trade-a", {estr}),
+                                    needs("trade-b", {overnight_point}),
+                                    needs("trade-c", {overnight_point, bond_a}),
+                                    needs("trade-d", {bond_b}),
+                                    needs("trade-e", {}),
+                                    needs("trade-f", {bond_c, bond_d})},
+                                   {answered(estr),
+                                    no_point(overnight_point),
+                                    no_series(bond_a),
+                                    no_series(bond_b),
+                                    no_series(bond_c),
+                                    no_series(bond_d)});
 }
 
 TEST_CASE("a_summary_states_the_three_counts_the_readiness_decided", "[market_readiness_summary]") {
@@ -148,8 +148,7 @@ TEST_CASE("a_trade_two_causes_stop_is_freed_by_neither_of_them_alone",
           summary.excluded - 1);
 }
 
-TEST_CASE("a_book_states_the_trades_it_holds_and_the_ones_it_lost",
-          "[market_readiness_summary]") {
+TEST_CASE("a_book_states_the_trades_it_holds_and_the_ones_it_lost", "[market_readiness_summary]") {
     const auto summary = summarise(population());
 
     REQUIRE(summary.books.size() == 2);
@@ -198,9 +197,8 @@ TEST_CASE("an_answered_address_is_in_no_break", "[market_readiness_summary]") {
 }
 
 TEST_CASE("a_population_the_market_answers_has_no_break", "[market_readiness_summary]") {
-    const auto readiness = decide_market_readiness({in_book("trade-a", "book-1")},
-                                                   {needs("trade-a", {estr})},
-                                                   {answered(estr)});
+    const auto readiness = decide_market_readiness(
+        {in_book("trade-a", "book-1")}, {needs("trade-a", {estr})}, {answered(estr)});
     const auto summary = summarise(readiness);
 
     CHECK(summary.booked == 1);

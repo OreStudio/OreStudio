@@ -56,7 +56,7 @@ public:
     using renew_client = std::function<std::optional<ores::nats::service::nats_client>()>;
 
     explicit market_readiness_read_service(ores::nats::service::nats_client nats,
-                                          renew_client renew = {});
+                                           renew_client renew = {});
 
     /**
      * @brief The readiness of every trade the books hold.

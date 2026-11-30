@@ -425,17 +425,16 @@ books_of(const http_request& req, nats_client& session, const std::vector<std::s
 
 }
 
-std::string run_routes::market_readiness_json(
-    const reporting_messaging::get_market_readiness_response& reply,
-    const std::map<std::string, std::string>& names) {
+std::string
+run_routes::market_readiness_json(const reporting_messaging::get_market_readiness_response& reply,
+                                  const std::map<std::string, std::string>& names) {
     std::vector<std::string> breaks;
     for (const auto& one : reply.breaks)
         breaks.push_back(runs::readiness_break_json(one));
     std::vector<std::string> books;
     for (const auto& book : reply.books) {
         const auto named = names.find(book.book_id);
-        books.push_back("{\"book_id\":" + json::write(book.book_id) +
-                        ",\"book_name\":" +
+        books.push_back("{\"book_id\":" + json::write(book.book_id) + ",\"book_name\":" +
                         json::write(named == names.end() ? std::string() : named->second) +
                         ",\"booked\":" + json::write(book.booked) +
                         ",\"complete\":" + json::write(book.complete) +
@@ -446,9 +445,8 @@ std::string run_routes::market_readiness_json(
         trades.push_back(runs::readiness_trade_json(trade));
     return "{\"booked\":" + json::write(reply.booked) +
            ",\"complete\":" + json::write(reply.complete) +
-           ",\"excluded\":" + json::write(reply.excluded) +
-           ",\"breaks\":" + rr::array_of(breaks) + ",\"books\":" + rr::array_of(books) +
-           ",\"trades\":" + rr::array_of(trades) + "}";
+           ",\"excluded\":" + json::write(reply.excluded) + ",\"breaks\":" + rr::array_of(breaks) +
+           ",\"books\":" + rr::array_of(books) + ",\"trades\":" + rr::array_of(trades) + "}";
 }
 
 std::string run_routes::runs_json(std::vector<run_view> runs) {
@@ -600,12 +598,15 @@ void run_routes::register_routes(std::shared_ptr<ores::http::net::router> router
     add(router->get("/api/reporting/market-readiness")
             .catalogue("web_get_reporting_market_readiness", "reporting", "readiness", false)
             .summary("What the market makes of a book set's trades at a date")
-            .description("The question a run asks about itself before it decides, asked without a "
-                         "run: the trades of the books named, what each needs, whether the market "
-                         "answers it, and what settling the rest would buy. It writes nothing, so a "
-                         "person asks it again after any publication.")
-            .query_param("books", "string", "", true, "The books whose trades are judged, comma separated")
-            .query_param("as_of", "string", "", false, "The date the points are read at; today when empty")
+            .description(
+                "The question a run asks about itself before it decides, asked without a "
+                "run: the trades of the books named, what each needs, whether the market "
+                "answers it, and what settling the rest would buy. It writes nothing, so a "
+                "person asks it again after any publication.")
+            .query_param(
+                "books", "string", "", true, "The books whose trades are judged, comma separated")
+            .query_param(
+                "as_of", "string", "", false, "The date the points are read at; today when empty")
             .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
                 co_return guarded<reporting_messaging::get_market_readiness_request>([&] {
                     rr::refuse_unknown_params(req, {"books", "as_of"});

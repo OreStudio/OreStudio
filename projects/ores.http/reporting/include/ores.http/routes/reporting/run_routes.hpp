@@ -24,8 +24,8 @@
 #include "ores.http.api/openapi/endpoint_registry.hpp"
 #include "ores.nats/service/nats_client.hpp"
 #include "ores.refdata.api/domain/book.hpp"
-#include "ores.reporting.api/messaging/report_trade_market_readiness_protocol.hpp"
 #include "ores.reporting.api/messaging/report_operations_protocol.hpp"
+#include "ores.reporting.api/messaging/report_trade_market_readiness_protocol.hpp"
 #include <boost/uuid/uuid.hpp>
 #include <chrono>
 #include <map>

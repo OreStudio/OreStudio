@@ -1,0 +1,116 @@
+:PROPERTIES:
+:ID: 319926FA-E01E-471D-AC25-0D3A03D23E6C
+:END:
+#+title: Task: Decide where a tenant's synthetic market data comes from
+#+description: The synthetic feeds are published into the installation's tenant and no other, so a tenant's surface blueprint waits on a series its party never receives. Either a tenant fits from the shared market data or each tenant generates its own.
+#+type: task
+#+level: s1
+#+filetags: :read_a_partys_published_surfaces:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr: 5373
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+#+environment: solid_dirac
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:58E7AD14-ED53-478B-AA37-34FE6607E794][Read a party's published surfaces]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A tenant other than the installation's can fit and publish a volatility surface,
+so its people read a surface their party holds rather than a list that is always
+empty.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DISCOVERED                              |
+| Parent story | [[id:58E7AD14-ED53-478B-AA37-34FE6607E794][Read a party's published surfaces]] |
+| Now          | The fork is recorded and has no decision. |
+| Waiting on   | Nothing.                               |
+| Next         | Decide: shared market data, or generation per tenant. |
+| Last touched | 2026-11-30                               |
+
+* Acceptance
+
+- A decision states whether a tenant reads the installation's shared synthetic market data or generates its own, and why.
+- The surface blueprint step of a starting point either fits from what the tenant can read, or says in words which input it is waiting for and who provides it.
+
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+The walk of the default starting point ends here. Its surface blueprint step
+reports `NZDUSD_SSVI: no series of orestudio
+oresmd://fx/NZD?type=series&instrument=fx_option&quote=rate_lnvol&ccy=USD`, and
+the reason is a refusal in the generator's own publish function:
+`ores_synthetic_publish_feeds_from_dq_fn` states *Synthetic feeds are published
+into the system tenant only*, and the rows that exist name the Root Tenant's
+party alone (14 of them, all `system_party`). So the synthetic market is one
+installation-wide market and not a per-tenant one, and no step of a tenant's own
+provisioning can give its party a synthetic quote.
+
+Two ways forward, and the choice is the work of this task:
+
+1. *Shared market data.* A tenant fits from the installation's market: the
+   blueprint step reads the synthetic series where the system tenant publishes
+   them, and the surface it fits and publishes belongs to the tenant's own party.
+   This matches how the reference data is already shared, and it needs the read
+   to reach across the tenant boundary, which the market data reads do not do
+   today.
+2. *Generation per tenant.* Each tenant gets its own synthetic feeds, which means
+   the generator writes per tenant instead of once: the function's refusal lifts,
+   the configs and the feeds are provisioned for the tenant, and the synthetic
+   service runs one market per tenant. This is the larger change, and it makes
+   each tenant's synthetic prices differ, which the demonstration may not want.
+
+The first is the smaller change and the one the rest of the platform's sharing
+already suggests; the second is the one that makes a tenant self-contained.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5373][#5373]] | [agile] Decide where a tenant's synthetic market data comes from |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

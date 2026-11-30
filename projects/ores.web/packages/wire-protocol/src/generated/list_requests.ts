@@ -939,6 +939,11 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         filter: [],
         rows: ['grants', 'keys'],
     },
+    'iam.v1.ops.list_external_links': {
+        asOf: false,
+        filter: [],
+        rows: ['links'],
+    },
     'iam.v1.ops.list_my_permissions': {
         asOf: false,
         filter: [],

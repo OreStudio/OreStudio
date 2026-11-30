@@ -95,9 +95,63 @@ private:
         return instance;
     }
 
+    /**
+     * @brief Runs one route's work and answers with the refusal it raises.
+     *
+     * A route that forwards to a service does not get a refusal back: the
+     * forward throws it, and it is deliberately not a standard exception. A
+     * route that leaves it uncaught gives the browser no answer at all, so
+     * every handler here is entered through this call and a refusal becomes the
+     * status and sentence it states.
+     */
+    http::domain::http_response answered(const std::function<http::domain::http_response()>& work);
+
+    /**
+     * @brief Runs the provider's return and answers a refusal at the screen.
+     *
+     * The return address is reached by a browser, so its refusals are a
+     * redirect to the screen that began the flow, with the reason in the
+     * address, and never a page of JSON in somebody's tab.
+     */
+    http::domain::http_response
+    answered_at_the_screen(const http::domain::http_request& req,
+                           const std::function<http::domain::http_response()>& work);
+
+    /**
+     * @brief Answers the browser that came back from a provider with the reason
+     * it was refused.
+     *
+     * The return address is reached by a browser, so a refusal there is a
+     * redirect to the screen that began the flow, with the code in the address,
+     * and never a page of JSON in somebody's tab. The sentence stays in
+     * the log, where an operator reads it.
+     */
+    http::domain::http_response back_to_the_screen(const http::domain::http_request& req,
+                                                   std::string_view code,
+                                                   std::string_view sentence);
+
     http::domain::http_response providers(const http::domain::http_request& req);
     http::domain::http_response start(const http::domain::http_request& req);
     http::domain::http_response callback(const http::domain::http_request& req);
+
+    /// Begins a link: proves the caller's password, then sends the browser on.
+    http::domain::http_response link_start(const http::domain::http_request& req);
+
+    /// The caller's own links, as the screen lists them.
+    http::domain::http_response links(const http::domain::http_request& req);
+
+    /// Removes one of the caller's own links.
+    http::domain::http_response unlink(const http::domain::http_request& req);
+
+    /**
+     * @brief Sends the browser to @p code for @p intent, holding the flow.
+     *
+     * @param account_id The account a link is made for, empty for a sign-in.
+     */
+    http::domain::http_response begin_at_provider(const http::domain::http_request& req,
+                                                  const std::string& code,
+                                                  pending_intent intent,
+                                                  std::string account_id);
 
     /// The provider's discovery document, read once and kept.
     std::optional<oidc::provider_metadata> metadata_of(const std::string& issuer);

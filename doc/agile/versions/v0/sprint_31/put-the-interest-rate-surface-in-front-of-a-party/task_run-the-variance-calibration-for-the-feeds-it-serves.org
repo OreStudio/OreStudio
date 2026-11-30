@@ -8,7 +8,7 @@
 #+filetags: :synthetic:calibration:fx:bug:put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
 #+owner: marco
 #+branch: feature/run-the-variance-calibration-for-the-feeds-it-serves
-#+pr:
+#+pr: 5347
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-30
@@ -75,7 +75,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5347][#5347]] | [synthetic] Refuse a calibration run for a class with no FX spot feed |
 
 * Review
 

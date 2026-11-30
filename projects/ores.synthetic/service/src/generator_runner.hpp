@@ -477,6 +477,9 @@ private:
         } catch (const std::exception& e) {
             ORES_LOG_SEV(lg(), ores::logging::warn)
                 << "The run of " << node << " was not told \"" << message << "\": " << e.what();
+        } catch (...) {
+            ORES_LOG_SEV(lg(), ores::logging::warn)
+                << "The run of " << node << " was not told \"" << message << "\".";
         }
     }
 

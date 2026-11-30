@@ -1,0 +1,35 @@
+:PROPERTIES:
+:ID: 9467E0C9-10A8-48EB-BA77-A210C8FD293D
+:END:
+#+title: The synthetic service stops its generators after closing the bus
+#+description: application::run stops the generator fleet after the service runner has closed NATS, so every stop message the runner says to telemetry is lost.
+#+type: capture
+#+level: cross
+#+filetags: :synthetic:service:shutdown:telemetry:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+=application::run= awaits =ores::service::service::run=, which drains and closes NATS, and only
+then calls =generator_fleet::stop_all=. Every message the generator runner says while it stops
+a generator goes to telemetry over the closed connection and is lost. Before
+[[id:555BDC43-92AB-4153-974E-847D11670ACC][Stop the synthetic service without a core dump]]
+the failed publish also aborted the service; now =generator_runner::tell= logs the failure and
+goes on. Stopping the generators before the bus closes would deliver the stop messages too.
+
+* Why
+
+A feed node's page reads its log by its name, so a stop that leaves no message makes the last
+state a node page shows the running one. Raised by the review of PR #5341.
+
+* References
+
+- =projects/ores.synthetic/service/src/app/application.cpp=, the call to =generators.stop_all()= after the service run.
+- =projects/ores.synthetic/service/src/generator_runner.hpp=, =tell=.
+
+* See also
+
+- [[id:555BDC43-92AB-4153-974E-847D11670ACC][Stop the synthetic service without a core dump]]

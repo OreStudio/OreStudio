@@ -218,6 +218,9 @@ derive_swap_rate_history(double level,
         rates.push_back(*rate);
     }
 
+    // One amount moves the whole history, so a day's value may fall below zero where the path's
+    // rate sat below today's by more than today's level, as EUR's rates did. Six decimals keep a
+    // hundredth of a basis point, below any move a day states.
     const double offset = level - rates.back();
     std::vector<index_fixing> out;
     out.reserve(dates.size());

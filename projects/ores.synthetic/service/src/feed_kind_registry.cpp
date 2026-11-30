@@ -485,29 +485,41 @@ feed_kind make_ir_curve_kind() {
                         << c.derived->term_months << " month(s).";
             }
             // The curve that discounts its currency runs the process its swap rates are read
-            // from. The process is built when a fixing asks for it, from the parameters the
-            // config holds then, stepping one business day.
-            if (cfg.rate_source == "process" && feed::ir_curve_discounts_its_currency(cfg))
+            // from. Every term of the currency builds its own copy of the process, so the
+            // parameters are read once, by the first term that asks, and shared: a change to the
+            // config while the terms backfill cannot give two terms two different processes.
+            if (cfg.rate_source == "process" && feed::ir_curve_discounts_its_currency(cfg)) {
+                struct swap_rate_parameters {
+                    std::once_flag read;
+                    std::vector<ores::synthetic::domain::yield_curve_process_parameter_definition>
+                        definitions;
+                    std::vector<
+                        ores::synthetic::domain::ir_curve_generation_config_process_parameter_value>
+                        values;
+                };
+                auto parameters = std::make_shared<swap_rate_parameters>();
                 c.swap_rates = feed::swap_rate_fixing{
                     .currency = cfg.currency_code,
                     .curve_code = feed::curve_member_code(cfg.source_name),
                     .term_years = 0,
-                    .process = [ctx, cfg](ores::analytics::quant::math::rng_stream stream) {
-                        repo::ir_curve_generation_config_process_parameter_value_repository
-                            value_repo;
-                        std::vector<ores::synthetic::domain::
-                                        ir_curve_generation_config_process_parameter_value>
-                            values;
-                        for (auto& v : value_repo.read_latest(ctx))
-                            if (v.config_id == cfg.id)
-                                values.push_back(std::move(v));
-                        return ores::synthetic::domain::map_parameters_to_yield_curve_process(
-                            cfg.process_type,
-                            read_definition_catalogue(ctx),
-                            values,
-                            std::move(stream),
-                            1.0 / feed::business_days_a_year);
-                    }};
+                    .process =
+                        [ctx, cfg, parameters](ores::analytics::quant::math::rng_stream stream) {
+                            std::call_once(parameters->read, [&] {
+                                repo::ir_curve_generation_config_process_parameter_value_repository
+                                    value_repo;
+                                for (auto& v : value_repo.read_latest(ctx))
+                                    if (v.config_id == cfg.id)
+                                        parameters->values.push_back(std::move(v));
+                                parameters->definitions = read_definition_catalogue(ctx);
+                            });
+                            return ores::synthetic::domain::map_parameters_to_yield_curve_process(
+                                cfg.process_type,
+                                parameters->definitions,
+                                parameters->values,
+                                std::move(stream),
+                                1.0 / feed::business_days_a_year);
+                        }};
+            }
             for (const auto& e : all_entries)
                 if (e.ir_curve_config_id == cfg.id)
                     c.pillars.push_back(vendor::ir_curve_pillar{cfg.currency_code,

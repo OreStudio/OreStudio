@@ -156,6 +156,11 @@ TEST_CASE("ice_notation_refuses_a_fixing_that_is_no_swap_rate_of_years", "[vendo
         sut.write(vendor::index_fixing{.item = "oresmd://ir/USD?type=fixing&index=swap&tenor=6M"});
     CHECK_FALSE(months.has_value());
 
+    // An id with no count of years, a term in months or a code that is no currency names no swap
+    // rate: the first two fall through to the curve pillar reader, which refuses them too.
+    for (const std::string id : {"USD.ISR.Y", "USD.ISR.5M", "USDX.ISR.5Y"})
+        CHECK_FALSE(sut.read({.id_scheme = "ice_ticker", .external_id = id, .field = "value"}));
+
     // A swap rate carries its value, not a side of a book.
     const auto bid =
         sut.read({.id_scheme = "ice_ticker", .external_id = "USD.ISR.10Y", .field = "BID"});

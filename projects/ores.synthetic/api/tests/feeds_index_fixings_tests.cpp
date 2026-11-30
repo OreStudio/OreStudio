@@ -294,6 +294,13 @@ TEST_CASE("a_swap_rate_history_holds_business_days_and_leaves_held_ones_out", in
     const std::set<chr::year_month_day> held{a_friday};
     const auto history = derive_swap_rate_history(0.04, a_friday, 10, 5, *process, held).value();
     CHECK(history.size() == 9);
+
+    // The path steps through a held day, so the days around it are the values a history with no
+    // held day states for them.
+    auto whole = usd_short_rate(11);
+    const auto unheld = derive_swap_rate_history(0.04, a_friday, 10, 5, *whole, {}).value();
+    for (std::size_t i = 0; i < history.size(); ++i)
+        CHECK(history[i] == unheld[i]);
     for (const auto& fixing : history) {
         const chr::weekday day{chr::sys_days{fixing.date}};
         CHECK(day != chr::Saturday);

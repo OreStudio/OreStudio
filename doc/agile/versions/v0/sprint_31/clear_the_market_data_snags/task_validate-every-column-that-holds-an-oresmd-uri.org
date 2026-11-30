@@ -8,7 +8,7 @@
 #+filetags: :clear_the_market_data_snags:sprint_31:v0:
 #+owner: marco
 #+branch: feature/validate-every-column-that-holds-an-oresmd-uri
-#+pr:
+#+pr: 5357
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
@@ -106,7 +106,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5357][#5357]] | [agile] Split the oresmd URI validation into its 61 columns |
 
 * Review
 

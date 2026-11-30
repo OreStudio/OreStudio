@@ -36,7 +36,7 @@ read rather than a sentence about a gap.
 
 | Field        | Value                                                                                   |
 |--------------+-----------------------------------------------------------------------------------------|
-| State        | BACKLOG                                                                                 |
+| State        | BLOCKED                                                                                 |
 | Parent story | [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] |
 | Now          | Specified on 2026-11-29 against the signed-off prototype and the publish handler.       |
 | Waiting on   | the run identifier on the log (16FD5B35)                                                |

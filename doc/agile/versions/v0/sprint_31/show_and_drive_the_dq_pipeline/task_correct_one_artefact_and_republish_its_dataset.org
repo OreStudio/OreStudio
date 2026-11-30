@@ -34,7 +34,7 @@ this screen's shape follows it rather than assuming it.
 
 | Field        | Value                                                                                   |
 |--------------+-----------------------------------------------------------------------------------------|
-| State        | BACKLOG                                                                                 |
+| State        | BLOCKED                                                                                 |
 | Parent story | [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] |
 | Now          | Specified on 2026-11-29, waiting on the identity a staged row would have.               |
 | Waiting on   | the row's identity (88F9E5B4), and the level on the verb (F041B47F)                     |

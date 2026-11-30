@@ -104,6 +104,10 @@ struct options final {
      */
     std::string mas_url;
     /**
+     * @brief The address of the US Treasury's site, which serves its yearly par yield curve files.
+     */
+    std::string treasury_url;
+    /**
      * @brief The sources the adapter hosts.
      */
     std::vector<domain::hosted_source> sources;
@@ -135,6 +139,7 @@ struct options final {
         ::ores::utility::codec::field{"bcch_url", &options::bcch_url},
         ::ores::utility::codec::field{"cnb_url", &options::cnb_url},
         ::ores::utility::codec::field{"mas_url", &options::mas_url},
+        ::ores::utility::codec::field{"treasury_url", &options::treasury_url},
         ::ores::utility::codec::field{"sources", &options::sources},
         ::ores::utility::codec::field{"backfill_days", &options::backfill_days},
         ::ores::utility::codec::field{"poll_minutes", &options::poll_minutes},

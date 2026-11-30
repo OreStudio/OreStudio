@@ -81,7 +81,12 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | One failed year fails the whole window | =treasury.cpp= | accept, as a comment | The source sends each term only past the last day it sent, so the next poll reads the window again and loses nothing; the comment says so. |
+| 2 | No CRLF test | tests | accept | A test reads a CRLF file with a trailing blank line. |
+| 3 | Row cells are not unquoted | =treasury.cpp= | none | A quoted cell fails safely, as the reviewer notes. |
+| 4 | No test of an inverted window | tests | accept | A test reads nothing and asks for nothing. |
+| 5 | Why the helpers carry the publisher's name | =treasury.cpp= | accept | A comment states the unity build. |
+| 6 | Ten-year backfill | none | none | Stated in the PR. |
 
 * Result
 

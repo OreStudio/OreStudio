@@ -147,3 +147,27 @@ TEST_CASE("a_window_reads_the_file_of_its_year_and_keeps_its_days", "[domain][tr
           "daily-treasury-rates.csv/2026/all?type=daily_treasury_yield_curve&"
           "field_tdr_date_value=2026&page&_format=csv");
 }
+
+TEST_CASE("a_par_yield_file_with_windows_line_ends_reads_the_same", "[domain][treasury]") {
+    const std::string crlf = "Date,\"1 Mo\",\"10 Yr\"\r\n"
+                             "11/27/2026,4.27,4.94\r\n"
+                             "\r\n";
+
+    const auto fixings = parse_treasury_par_yields(crlf);
+
+    REQUIRE(fixings.has_value());
+    REQUIRE(fixings->size() == 2);
+    CHECK(find(*fixings, treasury_day(2026, 11, 27), "10Y")->value == "0.0494");
+}
+
+TEST_CASE("a_window_that_ends_before_it_starts_reads_nothing", "[domain][treasury]") {
+    treasury_transport transport;
+    treasury_fetcher fetcher(transport, "https://home.treasury.gov");
+
+    const auto fixings =
+        fetcher.fixings("PAR_YIELD", treasury_day(2026, 11, 30), treasury_day(2025, 11, 30));
+
+    REQUIRE(fixings.has_value());
+    CHECK(fixings->empty());
+    CHECK(transport.asked.empty());
+}

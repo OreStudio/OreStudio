@@ -27,6 +27,8 @@
 
 namespace ores::marketdata::official::domain {
 
+// The helpers carry the publisher's name because a unity build merges this file with the other
+// fetchers, whose file-local helpers would otherwise collide.
 namespace {
 
 constexpr std::string_view par_yield_key = "PAR_YIELD";
@@ -159,6 +161,9 @@ std::expected<std::vector<published_fixing>, std::string> treasury_fetcher::fixi
     std::string_view key, std::chrono::year_month_day from, std::chrono::year_month_day to) {
     if (auto known = universe(key); !known)
         return std::unexpected(known.error());
+    // A year that cannot be read fails the whole window rather than leaving a hole in it. The
+    // source sends each term only past the last day it sent, so the next poll reads the window
+    // again and loses nothing.
     std::vector<published_fixing> out;
     for (auto y = from.year(); y <= to.year(); ++y) {
         const auto year = static_cast<int>(y);

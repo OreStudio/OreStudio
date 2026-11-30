@@ -8,7 +8,7 @@
 #+filetags: :sign_a_person_up_and_in_through_an_external_identity_provider:sprint_31:v0:
 #+owner: marco
 #+branch: feature/register-the-first-sign-in-through-the-policy
-#+pr:
+#+pr: 5371
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-25
@@ -143,7 +143,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5371][#5371]] | [iam] Register the first sign-in through the policy |
 
 * Review
 

@@ -32,20 +32,21 @@ using namespace std::chrono;
 namespace net = ores::http::client::net;
 
 /// The first lines of the 2026 file as the Treasury sent it on 2026-11-30.
-const std::string year_2026 =
+const std::string treasury_file_2026 =
     "Date,\"1 Mo\",\"1.5 Month\",\"2 Mo\",\"3 Mo\",\"4 Mo\",\"6 Mo\",\"1 Yr\",\"2 Yr\",\"3 Yr\","
     "\"5 Yr\",\"7 Yr\",\"10 Yr\",\"20 Yr\",\"30 Yr\"\n"
     "11/27/2026,4.27,4.28,4.30,4.35,4.38,4.46,4.61,4.69,4.72,4.74,4.82,4.94,5.36,5.33\n"
     "11/25/2026,4.27,4.27,4.30,4.34,4.37,4.44,4.56,4.61,4.64,4.65,4.74,4.85,5.28,5.24\n";
 
 /// The last line of the 2016 file, when the curve had no 2 month and no 4 month term.
-const std::string year_2016 = "Date,\"1 Mo\",\"3 Mo\",\"6 Mo\",\"1 Yr\",\"2 Yr\",\"3 Yr\",\"5 Yr\","
-                              "\"7 Yr\",\"10 Yr\",\"20 Yr\",\"30 Yr\"\n"
-                              "12/30/2016,0.44,0.51,0.62,0.85,1.20,1.47,1.93,2.25,2.45,2.79,3.06\n";
+const std::string treasury_file_2016 =
+    "Date,\"1 Mo\",\"3 Mo\",\"6 Mo\",\"1 Yr\",\"2 Yr\",\"3 Yr\",\"5 Yr\","
+    "\"7 Yr\",\"10 Yr\",\"20 Yr\",\"30 Yr\"\n"
+    "12/30/2016,0.44,0.51,0.62,0.85,1.20,1.47,1.93,2.25,2.45,2.79,3.06\n";
 
 /// A day the Treasury left a term empty.
-const std::string with_a_gap = "Date,\"1 Mo\",\"10 Yr\"\n"
-                               "10/14/2026,,4.10\n";
+const std::string treasury_file_with_a_gap = "Date,\"1 Mo\",\"10 Yr\"\n"
+                                             "10/14/2026,,4.10\n";
 
 /// A transport that gives its stored answers in order, and records each address asked.
 class treasury_transport final : public net::transport {
@@ -78,7 +79,7 @@ find(const std::vector<published_fixing>& fixings, year_month_day date, std::str
 }
 
 TEST_CASE("a_yearly_par_yield_file_reads_each_term_as_a_decimal_fixing", "[domain][treasury]") {
-    const auto fixings = parse_treasury_par_yields(year_2026);
+    const auto fixings = parse_treasury_par_yields(treasury_file_2026);
 
     REQUIRE(fixings.has_value());
     // Two days of the thirteen terms the platform names; the 1.5 month term is not one.
@@ -93,7 +94,7 @@ TEST_CASE("a_yearly_par_yield_file_reads_each_term_as_a_decimal_fixing", "[domai
 }
 
 TEST_CASE("a_year_without_a_term_reads_the_terms_it_has", "[domain][treasury]") {
-    const auto fixings = parse_treasury_par_yields(year_2016);
+    const auto fixings = parse_treasury_par_yields(treasury_file_2016);
 
     REQUIRE(fixings.has_value());
     CHECK(fixings->size() == 11);
@@ -102,7 +103,7 @@ TEST_CASE("a_year_without_a_term_reads_the_terms_it_has", "[domain][treasury]") 
 }
 
 TEST_CASE("an_empty_term_reads_as_no_fixing", "[domain][treasury]") {
-    const auto fixings = parse_treasury_par_yields(with_a_gap);
+    const auto fixings = parse_treasury_par_yields(treasury_file_with_a_gap);
 
     REQUIRE(fixings.has_value());
     REQUIRE(fixings->size() == 1);
@@ -131,7 +132,7 @@ TEST_CASE("the_treasury_fetcher_serves_the_par_yield_terms", "[domain][treasury]
 
 TEST_CASE("a_window_reads_the_file_of_its_year_and_keeps_its_days", "[domain][treasury]") {
     treasury_transport transport;
-    transport.answers.push_back({200, "text/csv", year_2026});
+    transport.answers.push_back({200, "text/csv", treasury_file_2026});
     treasury_fetcher fetcher(transport, "https://home.treasury.gov/");
 
     const auto fixings =

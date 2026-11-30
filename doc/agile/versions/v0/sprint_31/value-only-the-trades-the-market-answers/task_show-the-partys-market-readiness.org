@@ -1,0 +1,147 @@
+:PROPERTIES:
+:ID: 805B458D-D96C-43DF-BD2A-E96BC9B0F341
+:END:
+#+title: Task: Show the party's market data readiness
+#+description: Task for: Value only the trades the market can answer
+#+type: task
+#+level: s1
+#+filetags: :value-only-the-trades-the-market-answers:sprint_31:v0:
+#+owner: marco
+#+branch: feature/show-the-partys-market-readiness
+#+pr: 5358
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+#+environment: jolly_knuth
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:8C516DC6-F0BC-43F6-8DF4-4CE64DFCB9BF][Value only the trades the market can answer]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A person opens one screen and reads what the market makes of the party's trades: how many the market answers in full, how many it leaves out, what each break would cost to fix and what it would buy, which books it touches, and the elements missing behind a cause — with every number the server's.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:8C516DC6-F0BC-43F6-8DF4-4CE64DFCB9BF][Value only the trades the market can answer]] |
+| Now          | Closed: the screen states what the market leaves out, and both breaks are diagnosed. |
+| Waiting on   | Nothing.                               |
+| Next         | Walk the scenario; the breaks' remedies are the new story's work. |
+| Last touched | 2026-11-30                               |
+
+* Acceptance
+
+- The screen states the population by outcome and the breaks by cause, from the server's answer and no client arithmetic.
+- Each cause states its remedy, the elements it holds back, the trades and books it affects, and the trades that remedy alone would free.
+- Each address that stopped a trade is a link to the page that holds it, whether or not it exists.
+- A book and a trade narrow the view, and the address bar states what is being looked at.
+
+* Plan
+
+Three parts, each verified before the next.
+
+1. *The population as one call.* The read names the books it judges, and a person
+   checking a population has no reason to know them. Both front doors resolve the
+   session's books when the caller names none, so the screen asks once. The
+   operation itself is unchanged: it still refuses a request that names no book.
+2. *The screen.* The signed-off prototype, drawn with the application's own parts
+   in the market data area. Every number is the read's, so the screen copies counts
+   and shows the server's codes as words; a code a later build adds is shown as
+   itself rather than hidden. The query string is the state, so a cause, a book or
+   a trade is a view a reader can send.
+3. *Its tests and its words.* A page test over the server's answer: the counts, the
+   words, the links, the narrowing and the calm population. The copy goes into all
+   three catalogues, and the permission the screen needs is named once so a wrong
+   code is a compile error.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| The web suite | 2877 tests in 230 files | =npm run test --workspace @ores/web= | aec8f436b7 |
+| The BFF suite | 1371 tests in 100 files | =npm run test --workspace @ores/bff= | aec8f436b7 |
+| The whole population, asked with no book | 234 booked, 223 complete, 11 excluded, 3 books | =GET /api/reporting/market-readiness= | aec8f436b7 |
+| The screen served at the app's own address | the bundle names the screen | =GET /market-data/readiness= | aec8f436b7 |
+
+* Notes
+
+Reading the screen's two breaks on the provisioned tenant found two causes, both
+captured rather than fixed:
+
+- A published curve is addressed two ways and only one carries points. The curve
+  configuration creates a =instrument=zero= series per overnight discount curve
+  (=GBP1D=, =HKD1D=, …); the generator fills =instrument=discount= series named
+  after the index (=GBP-SONIA= and the LIBOR tenors). Measured: 35 =zero= series
+  with no point at all, 152 =discount= series all of them filled. A trade's
+  =reference_curve_id= holds the empty spelling, so the curve is missing exactly
+  where the trade looks for it.
+- Nothing on the platform can answer a bond fixing. The import writes a bond's
+  price requirement as =oresmd://security/<id>?type=fixing&index=bond=, and no
+  series, feed, generator or populate script creates one, in any tenant. The
+  remedy the screen states, =fix_reference_data=, understates it: it is a
+  capability, not a row.
+
+Both are in the backlog as captures. The =USD-SOFR-3M= and =trade-1=/=trade-2=
+rows in the readiness tables are integration-test residue in the live database,
+not the party's population; the read resolves trades from trading, so they never
+reach the screen.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+| [[id:A588B840-E09B-4EA9-BE13-3DC172B1695E][See what the market leaves out, and what would settle it]] | PENDING | Walks the screen, a cause, an address and the clearing of the narrowing. |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5358][#5358]] | [reporting,http,web] Draw the party's market readiness, and judge the whole population |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+The screen is at =/market-data/readiness= in the market data area, and the area's
+card leads to it. It states the three counts the server decided, each break with
+its cause, its remedy, the addresses, trades and books it holds up and the trades
+settling it would free, the books with their own counts, and every trade the market
+leaves out with each address that stopped it.
+
+No number is derived on the client: the readiness read's answer is drawn as given.
+The words a cause and a remedy are shown as are the signed-off vocabulary's, with
+the code itself standing in for one this build does not know, so the server may
+state a cause sooner than the screen can name it. A cause, a book or a trade
+narrows the view and the address bar carries it, so what a person is looking at can
+be sent to another person. Every address links to its series page whether or not a
+series exists behind it.
+
+The whole population is one call: with no book named, both front doors read the
+books the session may see and judge the trades of every one. On the provisioned
+tenant that answers 234 booked, 223 complete and 11 excluded across three books,
+and the screen was served from the bundle the C++ server reads.
+
+What this does not do: it fixes no gap. The eleven trades it leaves out stay out
+until a curve point is written and a bond's fixing row exists, which is the work
+the break's remedy names.

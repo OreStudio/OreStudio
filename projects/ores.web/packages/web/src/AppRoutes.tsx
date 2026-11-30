@@ -136,6 +136,7 @@ import { InstrumentFinderPage } from './marketdata/InstrumentFinderPage.js';
 import { RateLadderPage } from './marketdata/RateLadderPage.js';
 import { FxMontagePage } from './marketdata/FxMontagePage.js';
 import { QuotesPage } from './marketdata/QuotesPage.js';
+import { MarketReadinessPage } from './marketdata/MarketReadinessPage.js';
 import { CurveAnalyticsPage } from './marketdata/CurveAnalyticsPage.js';
 import { PublishedCurvePage } from './marketdata/PublishedCurvePage.js';
 import { PublicationPage } from './marketdata/PublicationPage.js';
@@ -1664,6 +1665,23 @@ export function AppRoutes({
                     shell,
                     (view) => (
                         <MarketDataPage />
+                    ),
+                    'workspace',
+                )}
+            />
+            <Route
+                path={PATHS.marketReadiness}
+                element={signedIn(
+                    gate.version,
+                    session,
+                    shell,
+                    () => (
+                        <Requires
+                            needs={NEEDS.marketReadiness}
+                            screen={t('marketdata.readiness.title')}
+                        >
+                            <MarketReadinessPage />
+                        </Requires>
                     ),
                     'workspace',
                 )}

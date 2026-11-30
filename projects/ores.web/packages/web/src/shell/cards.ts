@@ -182,6 +182,14 @@ export const CARDS = {
         icon: 'classification',
         screenTitleKey: 'refdata.classifications.title',
     },
+    marketReadiness: {
+        titleKey: 'marketdata.readiness.title',
+        bodyKey: 'marketdata.readiness.lead',
+        to: PATHS.marketReadiness,
+        icon: 'chart',
+        permission: PERMISSION.marketReadinessRead,
+        screenTitleKey: 'marketdata.readiness.title',
+    },
     synthetic: {
         titleKey: 'marketdata.area.screens.synthetic',
         bodyKey: 'marketdata.area.screens.syntheticBody',
@@ -564,6 +572,7 @@ export const AREA_CARDS = {
     ],
     organisation: ['people', 'hierarchy', 'roles', 'rescue'],
     marketdata: [
+        'marketReadiness',
         'instruments',
         'rateLadder',
         'quotes',

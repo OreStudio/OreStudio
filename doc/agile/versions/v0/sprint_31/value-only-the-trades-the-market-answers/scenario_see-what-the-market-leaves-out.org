@@ -1,0 +1,106 @@
+:PROPERTIES:
+:ID: A588B840-E09B-4EA9-BE13-3DC172B1695E
+:END:
+#+title: Test Scenario: See what the market leaves out, and what would settle it
+#+description: A person opens the readiness screen, reads the population by outcome and the breaks by cause, and follows a cause to the trades behind it and an address to its series page.
+#+type: test_scenario
+#+level: s1
+#+filetags: :value-only-the-trades-the-market-answers:sprint_31:v0:
+#+target_dialog:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+#+environment: jolly_knuth
+#+todo: PENDING | PASSED FAILED
+#+startup: inlineimages
+
+This page documents a test scenario verifying [[id:805B458D-D96C-43DF-BD2A-E96BC9B0F341][Show the party's market data readiness]] in [[id:8C516DC6-F0BC-43F6-8DF4-4CE64DFCB9BF][Value only the trades the market can answer]]. It is filled in with the target screen and checklist of steps before testing starts; record the outcome by hand in =* Results=.
+
+* Before you start
+
+- The fleet is up (=compass services status=) and the Acme tenant is provisioned.
+- The party =ACME Corporation UK plc= holds books whose trades the market does not
+  answer in full. At the time of writing these are =GBP Vanilla Swaps=, all of it
+  answered, and =Liquidity Buffer Bonds=, every trade of it left out for a point
+  the overnight curve does not carry at the date and a bond fixing with no series.
+- Nothing is written by this scenario: the screen reads the market's answer and
+  the answer is unchanged by being read.
+
+* Scenario Info
+
+| Field         | Value                                   |
+|---------------+------------------------------------------|
+| Verifies task | [[id:805B458D-D96C-43DF-BD2A-E96BC9B0F341][Show the party's market data readiness]] |
+| Parent story  | [[id:8C516DC6-F0BC-43F6-8DF4-4CE64DFCB9BF][Value only the trades the market can answer]]   |
+| Target screen | Market data › Market data readiness (=/market-data/readiness=) |
+| Clients       |                                          |
+| State         | PENDING                               |
+
+* Steps
+
+** Log in as the tenant administrator
+
+- Sign in as =tenant_admin@acme_corporation= with =Secure-Password-123=.
+- Choose the party =ACME Corporation UK plc=.
+- The shell shows the application, with the areas on the left.
+
+*** Result
+
+** Open the readiness screen from the market data area
+
+- Open =Market data= and click the card *Market data readiness*.
+- The address bar reads =/market-data/readiness=.
+- The screen states three figures — trades booked, the trades the market answers,
+  and the trades left out — and the first two add up to the third only if the third
+  is their difference; check the three against each other.
+- Under *What is missing* each break states a cause, the remedy that would settle
+  it, how many addresses, trades and books it touches, and how many trades settling
+  it would free.
+- Under *The books it touches* each book states the trades it holds and the ones
+  left out of it.
+
+*** Result
+
+** Follow a cause to the trades behind it
+
+- Click the break whose cause reads *no point at the date*.
+- The address bar gains =?cause=no_point=, the line above the trades reads
+  =Narrowed to no point at the date.=, and a *Clear* button appears.
+- Every trade shown names an address whose cause is *no point at the date*.
+- The number of trades shown is the break's own trade count, not the population's.
+
+*** Result
+
+** Follow an address to its series page
+
+- Click one of the addresses under a trade.
+- The fixing series page opens at =/market-data/fixings?uri=…=, with the address in
+  the bar.
+- The page states the series that holds the address and its points, or states that
+  it holds none. Either answer is the point: the link exists whether or not the
+  series does.
+
+*** Result
+
+** Clear the narrowing and see the whole population again
+
+- Click *Clear*.
+- The address bar drops =cause=, the narrowed line goes, and every trade the market
+  leaves out is shown again.
+
+*** Result
+
+* Results
+
+| Field         | Value |
+|---------------+-------|
+| Status        |       |
+| Completed at  |       |
+| Branch        |       |
+| Commit        |       |
+| Worktree      |       |
+
+* Notes
+
+- The screen derives no number: the counts, the breaks, the books and the trades
+  are the readiness read's own, so a figure that disagrees with a run's record is
+  a disagreement in the data, not in the screen.

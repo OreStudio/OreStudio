@@ -125,6 +125,7 @@ import {
     gridViewSchema,
     appVersionPageViewSchema,
     reportBookReadinessViewSchema,
+    marketReadinessViewSchema,
     reportRunDetailViewSchema,
     reportRunErrorViewSchema,
     reportRunFileInfoViewSchema,
@@ -166,6 +167,7 @@ import {
     type GridUsageView,
     type AppVersionPageView,
     type ReportBookReadinessView,
+    type MarketReadinessView,
     type ReportRunDetailView,
     type ReportRunErrorView,
     type ReportRunFileInfoView,
@@ -4809,6 +4811,22 @@ export const api = {
             }),
         );
         return reply.books.map((one) => reportBookReadinessViewSchema.parse(one));
+    },
+
+    /**
+     * What the market makes of this party's trades, at a date.
+     *
+     * The numbers are the server's: the three counts partition the population and
+     * the breaks are derived from the same decision a run records. Naming no book
+     * judges the whole population of the party the session acts for, which is the
+     * check a person makes after a provisioning. Nothing is written, so the screen
+     * asks again whenever it needs to.
+     */
+    async reportMarketReadiness(asOf?: string): Promise<MarketReadinessView> {
+        const query = asOf === undefined || asOf === '' ? '' : `?as_of=${encodeURIComponent(asOf)}`;
+        return marketReadinessViewSchema.parse(
+            await request(`/api/reporting/market-readiness${query}`, { method: 'GET' }),
+        );
     },
 
     /** One app version with its packages and the other versions of its app. */

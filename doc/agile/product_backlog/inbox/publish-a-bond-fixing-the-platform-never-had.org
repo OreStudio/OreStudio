@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 3F21F248-93E5-4E20-9947-ECAD6DC77AFF
+:END:
+#+title: Nothing on the platform can answer a bond fixing. The ORE im…
+#+description: Nothing on the platform can answer a bond fixing. The ORE import writes a bond's price requirement as oresmd://security/<security_id>?type=fixing&index=bond into ores_trading_instrument_underlyings_tbl.name, and ores_trading_market_references_fn passes it through because it begins with oresmd://. Measured across every tenant: 0 market series with index=bond and 0 rows in market_fixings for such a series. No generator, feed or populate script creates a bond fixing: the only fixing items table is ores_synthetic_fx_spot_fixing_items_tbl, and the seeded fixing sources cover FX and IBOR. So the three securities in the Acme bond book cannot be answered by any code this platform has, which is why the readiness screen states them as no_series with the remedy fix_reference_data - the remedy understates it: this is a capability to add, not a row to complete. What a bond needs is a clean price per security per date, published like any other fixing, with an owner. The readiness screen shows 1 trade left out by it, so it is worth less than the curve gap and costs more; it should be decided rather than assumed.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

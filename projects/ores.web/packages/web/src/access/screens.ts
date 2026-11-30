@@ -49,6 +49,8 @@ export const NEEDS = {
     cutTaking: { all: [PERMISSION.cutsTake] },
     /** The secrets the installation keeps, and the consumers it may seal them to. */
     vaultSecrets: { all: [PERMISSION.vaultSecretsRead] },
+    /** What the market makes of the party's trades, and what would settle the rest. */
+    marketReadiness: { all: [PERMISSION.marketReadinessRead] },
 } as const satisfies Record<string, Needs>;
 
 /** One tab of a screen, and what it needs. A tab with no needs is always there. */

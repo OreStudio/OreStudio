@@ -84,6 +84,8 @@ export const PERMISSION = {
      * carries its own permission.
      */
     cutsRead: 'reporting::cuts:read',
+    /** What a run left out, and what the market would make of a book set now. */
+    marketReadinessRead: 'reporting::report_trade_market_readinesses:read',
     /**
      * Assembling and taking a cut by hand, which raises its authorisation where
      * the kind requires one. The take is the write a cut has.

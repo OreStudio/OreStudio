@@ -91,7 +91,10 @@ A withdrawal of a forward set or of a surface records the withdrawing account, t
   notice links the surface record page.
 - The surface list read now names the withdrawn state, and the surface record
   read names the record's own id and its state, so the control has a record to
-  name and the page has a state to draw.
+  name and the page has a state to draw. The record read states them as a
+  `surface_state` and a `surface_grid`, each a type of its own: the answer was at
+  the ceiling the wide-type check records, and a set of loose members both
+  breached it and made every reader spell four names to ask one question.
 
 * Measurements
 
@@ -105,16 +108,19 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| the act's own cases | 6 cases, 28 assertions, all pass | `./publish/bin/ores.marketdata.service.tests "[set_withdrawal]"` | 7a21bd083e + this branch's change |
-| the surface page's cases | 3 cases pass | `npx vitest run packages/web/src/marketdata/publishedSurfaceScreen.test.tsx` (in `projects/ores.web`) | 7a21bd083e + this branch's change |
-| the compiled tree | api, service, gateway, service tests, http server and the web bundle all build | `./compass.sh build ores.marketdata.service.tests ores.http.marketdata.tests ores.http.server ores.marketdata.service.exe`, `./compass.sh build ores_web_bundle` | 7a21bd083e + this branch's change |
+| the act's own cases | 6 cases, 28 assertions, all pass | `./build/output/linux-clang-release-ninja/publish/bin/ores.marketdata.service.tests "[set_withdrawal]"` | f1784bd9f1 |
+| the surface's own cases | 18 cases, 103 assertions, all pass, the act's among them | `./build/output/linux-clang-release-ninja/publish/bin/ores.marketdata.service.tests "[set_withdrawal],[published_surface]"` | f1784bd9f1 |
+| the surface page's cases | 3 cases pass | `npx vitest run packages/web/src/marketdata/publishedSurfaceScreen.test.tsx` (in `projects/ores.web`) | f1784bd9f1 |
+| the compiled tree | api, service, gateway, service tests, http server and the web bundle all build | `./compass.sh build ores.marketdata.service.tests ores.http.marketdata.tests ores.http.server ores.marketdata.service.exe`, `./compass.sh build ores_web_bundle` | f1784bd9f1 |
+| the wide-type ceiling | the answer is 15 fields, so its recorded row is gone | `compass-ng check --ratchet 326531d63c8ce2c1318bb12b9c47a6d02c8d7cd4` | f1784bd9f1 |
+| the subject catalogue | 210 of 241 declared requests answered, every exception accounted for | `python3 build/scripts/check_subject_coverage.py` | f1784bd9f1 |
 
 * Proof in the browser
 
 Driven with Playwright against the running environment, signed in as
 `super_admin`, on a surface published for the purpose
-(`EURUSD_SSVI_PROOF`, blueprint `7c5f2b52-2f5e-4b0e-9b0a-222222222222`, as-of
-`2026-11-29 12:00:00+00`):
+(`EURUSD_SSVI_PROOF`, blueprint `5c3be1ec-05c8-44a0-b081-348857b6b114`, as-of
+`2026-11-30 13:14:12.699708+00`):
 
 - The record page said `In use`, drew the grid (2 expiries and 3 strikes,
   9.5000% and 8.5000% among the cells), and showed the panel *Take this set out
@@ -122,7 +128,7 @@ Driven with Playwright against the running environment, signed in as
   before you take it out of use.*
 - With the reason `The 1M smile was mispriced` and the comment `Checked against
   the broker run`, the button became enabled and the click answered.
-- The same page then said `Out of use`, `Left use Nov 29, 2026, 10:02 PM`,
+- The same page then said `Out of use`, `Left use Nov 30, 2026, 1:16 PM`,
   `Taken out of use by super_admin`, and offered no control.
 - The record holds version 2 with `system.surface_withdrawn` and the commentary
   `Withdrawn as The 1M smile was mispriced: Checked against the broker run`.
@@ -134,7 +140,19 @@ The environment's own tenants hold no published surface yet -- the starting
 point's surface step waits on the synthetic feeds -- so the proof surface was
 copied into the Root Tenant from a test fixture by a script under `tmp/`, and a
 party was associated with `super_admin` so the record read resolves a session
-party. The fixture is the environment's, not the branch's.
+party. The fixture is the environment's, not the branch's. The act was driven
+twice: once on the loose response members and again after the answer grouped
+them into a `surface_state` and a `surface_grid`, and both runs state the same
+facts.
+
+* The gate
+
+`./compass.sh check` on this branch:
+
+| Check | Result |
+|-------+--------|
+| build, db, ctest (116 suites), ticks smoke, pgTAP (124 files, 1158 tests), step consumers, subject coverage, the compass-ng ratchet, clang-format, lint, the web typecheck and its suites | pass |
+| answer shapes | one finding, and it is not this branch's: `GET /api/reporting/runs/{}/readiness` has no corpus entry, and the route arrived with main's reporting work (`a1e1023989`) |
 
 * Notes
 

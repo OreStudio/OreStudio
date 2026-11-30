@@ -27,12 +27,14 @@
  * IR deposit-tenor rate, the 3-month USD MM quote of 2016-02-05, taken
  * directly from ORE's own bundled Legacy/Example_56 sample market data
  * (external/ore/examples/Legacy/Example_56/Input/market.txt, row
- * "MM/RATE/USD/2D/3M 0.007961"). ORE's readmes call this data pseudo
- * market data (external/ore/examples/Legacy/Example_2/Readme.txt: "Pseudo
- * market data as of 2016-02-05"), so it is not a published market rate.
- * It is reference data for the 2016-02-05
- * ORE example; no generator starts from it. A curve starts from its stored
- * initial rate, since no public source fixes a short rate.
+ * "MM/RATE/USD/2D/3M 0.007961"). That file is a variant of ORE's shared
+ * external/ore/examples/Input/market_20160205.txt, with the same value on
+ * this row and some flat test values such as 0.02 elsewhere. Example_2
+ * reads the shared file, and its readme calls it "Pseudo market data as of
+ * 2016-02-05", so the value is not a published market rate. It is
+ * reference data for the 2016-02-05 ORE example; no generator starts from
+ * it. A curve starts from its stored initial rate, since no public source
+ * fixes a short rate.
  *
  * Scoped to one currency and tenor, unlike the FX driver rates' full
  * 14-currency, 25-date spread.
@@ -52,7 +54,7 @@ DO $$
 BEGIN
     PERFORM ores_dq_methodologies_upsert_fn(ores_utility_system_tenant_id_fn(),
         'ORE Bundled Sample Market Data',
-        'Pseudo market data bundled with the Open Source Risk Engine (ORE) itself as example input, taken from its Legacy/Example_56 sample (https://github.com/OpenSourceRisk/Engine/tree/master/Examples/Legacy/Example_56). ORE''s own readmes call it pseudo market data (Examples/Legacy/Example_2/Readme.txt: "Pseudo market data as of 2016-02-05"); it is not a rate any market published. Each value is that file''s own value for its target date - never derived, computed, or triangulated by OreStudio. Per-value citation (source file path, retrieval timestamp) lives on the artefact row itself (source_url/retrieved_at), not here.',
+        'Pseudo market data bundled with the Open Source Risk Engine (ORE) itself as example input, taken from its Legacy/Example_56 sample (https://github.com/OpenSourceRisk/Engine/tree/master/Examples/Legacy/Example_56). That file is a variant of ORE''s shared Examples/Input/market_20160205.txt with the same value on this row, and Example_2, which reads the shared file, calls it "Pseudo market data as of 2016-02-05" in its readme; it is not a rate any market published. Each value is that file''s own value for its target date - never derived, computed, or triangulated by OreStudio. Per-value citation (source file path, retrieval timestamp) lives on the artefact row itself (source_url/retrieved_at), not here.',
         'OpenSourceRisk/Engine, Examples/Legacy/Example_56/Input/market.txt',
         'One bundled market data file, containing rates for the 2016-02-05 reference date; the value used is that file''s own row for the given series.'
     );

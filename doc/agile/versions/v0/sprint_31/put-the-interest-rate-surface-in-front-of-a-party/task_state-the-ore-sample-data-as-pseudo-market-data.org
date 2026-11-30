@@ -81,7 +81,11 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Header paragraph wraps early | =marketdata_ir_deposit_rates_populate.sql= | accept | Reflowed. |
+| 2 | Example_2 readme cited for Example_56 data | same | accept | Example_56's file is a variant of the shared =market_20160205.txt= with the same value on this row; Example_2 reads the shared file. Both the header and the methodology now say so. |
+| 3 | Leftover LIBOR wording | same, =doc/knowledge= | accept | None left in the seed or the knowledge pages. |
+| 4 | Existing databases keep Actual | same | decline | Seeds never change an existing row, by design; environments are recreated. |
+| 5 | Story row consistent | =story.org= | none | No change asked. |
 
 * Result
 

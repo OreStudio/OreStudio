@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :marketdata:ticks:documentation:put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/state-the-tick-store-as-it-is-built
+#+pr: 5342
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-30
@@ -26,11 +26,11 @@ The documentation states the tick store the code builds.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-11-30                               |
 
 * Acceptance
@@ -75,12 +75,33 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5342][#5342]] | [docs] State the tick store as it is built |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The fixing claim needs a source page | =tick_ingest_pipeline.org= | accept | Links "Fixings: definition and distinction from quotes". |
+| 2 | The summary mixes design and current state | =bounded_retention_in_the_tick_store.org= | accept | The current state moves to "As built" under Detail. |
+| 3 | The window figures appear in several places | the next task | accept | "Declare the tick store's retention window once" lists them in its Notes. |
 
 * Result
+
+The two tick store pages now say which parts are built. Read on 30 November: the tick
+hypertable reports =compression_enabled= false, no table holds bars (the nine tables whose name
+holds "bar" are barrier options), and the instance runs TimescaleDB 2.32 under the Apache
+licence, which runs no TimescaleDB job.
+
+- [[id:6F3F1A80-5B4C-4F33-ADF0-F42CDE8FF8C2][The tick ingest pipeline: freshness first]]: the
+  retention bullet, the compression bullet, the =persistence= and =retention= rows of the
+  policy table, and the compression line of the design section.
+- [[id:A79C25FA-9F70-453B-A52E-780B4402ABAA][Bounded retention in the tick store]]: the summary,
+  the window table, and the compression and size sections now state the design as designed.
+
+The check found a third disagreement, which the review had missed. The window is declared
+twice: the table's own TimescaleDB policy of seven days, created only under the Timescale
+licence, and the scheduler's =ticks_90d= of ninety days, applied on every edition. Here the
+ticks stay ninety days. The pages state both, the capture "The tick store declares two
+retention windows" records it, and the task "Declare the tick store's retention window once"
+fixes it next. The bars and compression are a capture of their own, "Build the tick bars and
+compression the design states".

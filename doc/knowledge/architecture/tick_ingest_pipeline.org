@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :marketdata:ingest:ticks:performance:architecture:
 #+created: 2026-10-20
-#+updated: 2026-10-28
+#+updated: 2026-11-30
 
 * Summary
 
@@ -293,12 +293,17 @@ so a lag of seconds shows within seconds.
   view joins it with the observation table for a reader that wants both.
 - *The volume.* An append-only row takes 162 bytes uncompressed ([[id:4E423566-F61B-4D0F-8787-25E4EEB4887C][The tick ingest pipeline design record]]).
   Thirty thousand source ticks each second, stored once, are about 2.6 billion rows
-  each day. Raw ticks stay for a short window, such as a week, and a retention policy
-  then drops the chunk. Bars of one second and one minute are kept longer. The class
-  policy states the retention of each part.
-- *Compression.* Closed chunks are compressed. The points carry no tenant and no
-  row-level security, which compression requires, and the instance runs TimescaleDB
-  under the Timescale licence, which compresses chunks and runs the policy jobs. See
+  each day. Raw ticks stay for a bounded window, and a retention policy then drops the
+  chunk. Two declarations set the window today: the table's own TimescaleDB policy of
+  seven days, created only under the Timescale licence, and the housekeeping policy
+  =ticks_90d= of ninety days, applied on every edition; see [[id:8E275C7D-47E6-40C9-8118-7F53E2884805][The tick store declares two retention windows]]. The
+  store keeps no bars: the daily record of a rate or a price that outlives the window is
+  its fixing ([[id:86DA6985-C92E-40F6-AE43-71C4BBF126CB][Fixings: definition and distinction from quotes]]). Bars of one second and one minute, kept longer than the raw ticks, are
+  designed and not built; see [[id:A86443A6-50E1-442A-97D0-47145AD6BFFB][Build the tick bars and compression the design states]].
+- *Compression.* The tick table is not compressed. Compressing closed chunks is designed
+  and not built: the points carry no tenant and no row-level security, which compression
+  requires, and the instance runs TimescaleDB under the Timescale licence, which
+  compresses chunks and runs the policy jobs. See
   [[id:A79C25FA-9F70-453B-A52E-780B4402ABAA][Bounded retention in the tick store]].
 - *A batch holds any stream.* A point carries no tenant, so a lane writes the points
   of every stream it owns in one batch, and a lane's batch size follows the tick rate,
@@ -340,11 +345,11 @@ message. The fields of a row are these.
 | =age_limit= | The age after which a live tick is dropped. | 5 s |
 | =conflation= | =latest=, =none= or a named reducer. | =latest= |
 | =conflation_interval= | The shortest gap between two live publishes of one datum. | 100 ms |
-| =persistence= | =all=, =last_per_second=, =bars= or =none=. | =all=, thinned when catching up |
+| =persistence= | =all=, =last_per_second=, =bars= or =none=; =bars= is designed, not built. | =all=, thinned when catching up |
 | =window= | The recent ticks kept for a watched datum. | 600 ticks or 10 minutes |
 | =overload_limits= | The two lags that change the state of a lane. | 5 s and 30 s |
 | =consistency= | =none= or =series=. A series publishes as one consistent set. | =none= |
-| =retention= | How long raw ticks stay, and how long bars stay. | 7 days, bars for good |
+| =retention= | How long raw ticks stay, and how long bars stay. | 7 days under the Timescale licence, 90 days by housekeeping otherwise; no bars are kept |
 | =silence_after= | The gap after which a source counts as silent. | 15 minutes |
 
 A new asset class works with the default row. It needs a row only when a field
@@ -500,8 +505,9 @@ unit of isolation is the series that a party reads through. See [[id:D71F9446-C6
   unique key on stream, time and coordinate, and no row-level security. Retention drops
   whole chunks by time, so a class with a different retention needs its own table. The
   number of tables follows the policy table and does not grow with the tenants.
-- *Compression.* Closed chunks are compressed, segmented by stream and ordered by time.
-  See [[id:A79C25FA-9F70-453B-A52E-780B4402ABAA][Bounded retention in the tick store]].
+- *Compression.* Closed chunks are to be compressed, segmented by stream and ordered by
+  time. It is not built: the table is not compressed. See
+  [[id:A79C25FA-9F70-453B-A52E-780B4402ABAA][Bounded retention in the tick store]].
 - *Grants, not policies.* Only the marketdata service's roles hold grants on the streams
   and the points. A tenant's session holds none.
 - *A writer role with =INSERT= only.* It writes with binary =COPY= and has no =SELECT=.

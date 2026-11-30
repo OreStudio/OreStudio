@@ -123,7 +123,7 @@ TEST_CASE("a pillar with no length, or a negative mean reversion, is refused",
         projection_factor({.expiry_years = 1.0, .term_years = 1.0}, reversion_of(std::nan(""))));
 }
 
-TEST_CASE("a pillar's ATM volatility is its window's level carried by the projection",
+TEST_CASE("a pillar's ATM volatility is its window's level carried by the expiry's factor",
           "[ir_vol_derivation]") {
     const auto vol = atm_vol_of(0.001590609895806464,
                                 252,
@@ -133,8 +133,11 @@ TEST_CASE("a pillar's ATM volatility is its window's level carried by the projec
     REQUIRE(vol);
     CHECK(vol->window == 252);
     CHECK(vol->level == Catch::Approx(0.001590609895806464).epsilon(1e-15));
-    CHECK(vol->factor == Catch::Approx(0.9515267115656557).epsilon(1e-14));
-    CHECK(vol->atm == Catch::Approx(0.0015135078035405148).epsilon(1e-13));
+    // The level is the spread of the term's own rate, so only the expiry's part carries it:
+    // sqrt((1 - exp(-0.1)) / 0.1), and not that times the term's loading.
+    CHECK(vol->factor == Catch::Approx(std::sqrt(-std::expm1(-0.1) / 0.1)).epsilon(1e-14));
+    CHECK(vol->factor == Catch::Approx(0.97551310582708439).epsilon(1e-14));
+    CHECK(vol->atm == Catch::Approx(0.00155166079961746).epsilon(1e-13));
     // The smile states the level at the money, and the shape it was handed.
     CHECK(vol->smile.alpha == vol->atm);
     CHECK(vol->smile.skewness == -1.0);
@@ -179,9 +182,9 @@ TEST_CASE("a term's matrix applies the difference, reads each expiry over its ow
     CHECK(matrix->series.moments.count == 399);
     CHECK(matrix->cells[0]->window == 252);
     CHECK(matrix->cells[1]->window == 63);
-    CHECK(matrix->cells[0]->atm == Catch::Approx(0.0015135078035405582).epsilon(1e-13));
+    CHECK(matrix->cells[0]->atm == Catch::Approx(0.0015516607996175).epsilon(1e-13));
     // A three-month cell is a volatility a year too, not the spread of its three months.
-    CHECK(matrix->cells[1]->atm == Catch::Approx(0.0015509549135715572).epsilon(1e-13));
+    CHECK(matrix->cells[1]->atm == Catch::Approx(0.00159005188855549).epsilon(1e-13));
     // Each cell's smile is the shape of a return over that cell's own life: the daily skewness
     // falls as one over the root of the periods the expiry holds.
     CHECK(matrix->cells[1]->smile.skewness ==
@@ -302,4 +305,18 @@ TEST_CASE("a square-root rate near its floor carries a finite level to a finite 
     CHECK(std::isfinite(volatility));
     CHECK(volatility > 0.0);
     CHECK(volatility < 0.0085);
+}
+
+TEST_CASE("the expiry's factor is the projection without the term's loading",
+          "[ir_vol_derivation]") {
+    for (const double expiry : {0.25, 1.0, 10.0})
+        for (const double term : {1.0, 10.0, 30.0}) {
+            const swaption_pillar pillar{.expiry_years = expiry, .term_years = term};
+            const double loading = -std::expm1(-0.05 * term) / (0.05 * term);
+            CHECK(*expiry_factor(pillar, reversion_of(0.05)) * loading ==
+                  Catch::Approx(*projection_factor(pillar, reversion_of(0.05))).epsilon(1e-14));
+        }
+    // The term is not the expiry's to read.
+    CHECK(expiry_factor({.expiry_years = 1.0, .term_years = 0.0}, reversion_of(0.05)));
+    CHECK_FALSE(expiry_factor({.expiry_years = 0.0, .term_years = 1.0}, reversion_of(0.05)));
 }

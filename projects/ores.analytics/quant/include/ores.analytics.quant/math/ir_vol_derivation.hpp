@@ -44,8 +44,11 @@ namespace ores::analytics::quant::math {
  * Two facts about the object decide the arithmetic.
  *
  * - A swaption's ATM volatility is a short rate's volatility carried over the option's life and
- *   averaged over the swap's tenor. In a one-factor Gaussian short-rate model both effects are
- *   closed form, so the projection is a product of two factors and no valuation is needed.
+ *   averaged over the swap's tenor. In a one-factor short-rate model both effects are closed
+ *   form, so the projection is a product of two factors and no valuation is needed. A history of
+ *   the term's own rate has moved by the second factor already, so a level measured from it is
+ *   carried by the first alone: at the expiry the forward swap is a spot swap of the term, whose
+ *   rate moves with the short rate exactly as the history's did.
  * - The strike axis is the shape of the returns, not their size. The first-order Gram-Charlier
  *   correction says the volatility at a strike moves with the skewness and the standardised
  * distance of the strike from the money: the smile is a straight line in the standardised strike.
@@ -179,13 +182,26 @@ struct swaption_pillar final {
 ORES_ANALYTICS_QUANT_EXPORT std::expected<double, std::string>
 projection_factor(swaption_pillar pillar, short_rate_projection model);
 
+/**
+ * @brief The factor the spread of a term's own rate is carried by, from today to a swaption's ATM.
+ *
+ * The projection factor without the term's loading: the root of the short rate's spread at the
+ * expiry, a year and against today's. A rate of the swap's term moves with the short rate by the
+ * loading, so its measured spread holds the loading already, and at the expiry the forward swap is
+ * a spot swap of that term. For a Gaussian short rate it is sqrt((1 - exp(-2aT)) / (2aT)); for a
+ * displaced square root, the spread of x at the expiry read against the level today. Refused as
+ * projection_factor is, except that the pillar's term is not read.
+ */
+ORES_ANALYTICS_QUANT_EXPORT std::expected<double, std::string>
+expiry_factor(swaption_pillar pillar, short_rate_projection model);
+
 /// What one pillar's ATM volatility came from.
 struct ir_pillar_vol final {
     /// The returns the term's level was read over.
     int window;
-    /// The term's measured level, in the series' unit a year.
+    /// The spread of the term's own rate, measured, in the series' unit a year.
     double level;
-    /// The model's dimensionless factor for the pillar.
+    /// The expiry's dimensionless factor: the term's loading is in the level already.
     double factor;
     /// The ATM normal volatility: the level carried by the factor.
     double atm;
@@ -195,6 +211,8 @@ struct ir_pillar_vol final {
 
 /**
  * @brief One pillar's ATM volatility and smile, from the window's level, the model and a shape.
+ *
+ * The level is the spread of the term's own rate, so it is carried by expiry_factor alone.
  *
  * @p horizon_shape is the shape of a return over the pillar's own life, which the caller scales
  * from the daily shape with over_days. A daily shape read at a one-year pillar would inflate the

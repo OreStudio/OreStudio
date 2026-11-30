@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :synthetic:volatility:ir:put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/derive-the-surface-from-per-term-fixings
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ The derived source reads per-term fixings and the curve's own model.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-11-30                               |
 
 * Acceptance
@@ -84,3 +84,36 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The derived interest rate source reads each term's own fixing history and carries it to the
+swaption through the model of the curve that discounts the currency
+(=evidence/derived_ir_live.txt=).
+
+- A currency reads its terms from one source, the first of a stated order that holds any: the
+  US Treasury par yields for USD, then the swap rates ICE fixes, so the terms reach one day.
+  The log line names every item read. The swap quote read, its chunking and the constant mean
+  reversion are deleted; the only observation read left is the held-points read of the derived
+  series.
+- The model, mean reversion, sigma, shift, long-run and starting rate come from the process
+  parameters of the curve that discounts the currency; a curve whose process names no model the
+  projection carries is refused by name.
+- A defect the plan did not name, found reading the projection: a cell's ATM was the measured
+  level times the whole projection factor, the term's loading times the expiry's part. A level
+  measured from the term's own rate holds the loading already, so the loading was applied twice;
+  under the fitted CIR it halves a 30Y ATM. =expiry_factor= is the projection without the
+  loading, and =atm_vol_of= carries a level by it alone. =IR_VOL_DERIVATION= moves to version 3.
+
+Verification:
+- Unit: a 30 year Vasicek path read as the 10Y zero yield derives a 10Yx10Y ATM within 3% of
+  sigma times the closed-form factor; the expiry factor times the loading is the projection
+  factor at nine pillars; a currency whose curve states no model is refused by name. Three
+  goldens moved by 1.02521, the inverse of the 1Y loading, and nothing else.
+  =ores.analytics.quant.tests= (799) and =ores.synthetic.api.tests= (1158) pass.
+- Live: the source keeps 510 quotes over USD, EUR and GBP in 15.5 s, inside the 60 s budget.
+  Every USD ATM at 1Y and 5Y expiries is the term's realised spread over its window times the
+  expiry factor, 0.995 and 0.975; 5Y expiries sit within 4% of the fitted CIR's closed form.
+- USD expiries of 10Y and longer are refused by name: the store holds ten years of Treasury
+  fixings and a 10Y expiry needs 2520 returns. The task "Backfill the Treasury par yields to
+  1990" takes the history depth; it lands before the surfaces are provisioned.
+- The first run raced the Treasury load at provisioning and kept a USD surface at 2025-11-14;
+  the next run states 2026-11-27. A surface of an older day is kept as that day's, not as today's.

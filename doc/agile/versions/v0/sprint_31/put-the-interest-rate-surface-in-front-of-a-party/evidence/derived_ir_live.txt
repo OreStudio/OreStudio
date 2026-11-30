@@ -1,0 +1,31 @@
+Derived interest rate surface from per-term fixings, PR-14 head, fresh database, 30 November 2026.
+
+Source line after a restart, once the Treasury fixings were in:
+  kept 510 quote(s) in 15.5s, over 2 day(s) already held, leaving out 54 (the first: USD 20Y
+  10Y: the pillar of 10 years needs 2520 returns; the sample holds 2495); read 31 series,
+  171450 point(s) in 14.2s
+USD read 13 US Treasury CMB terms (ustreasury); EUR and GBP read 9 ICE swap rate terms each.
+The first run, at 16:56, raced the Treasury load and stated USD at 2025-11-14; the run after
+it states 2026-11-27, the last Treasury fixing.
+
+USD ATM at 2026-11-27, bp, against the term's realised spread over the expiry's window
+(derived_ir_live_realised.sql) times the expiry factor of PR-12's CIR (kappa 0.01):
+  expiry  term  derived  realised  derived/realised
+  1Y      1Y     60.5     60.8      0.995
+  1Y      2Y     79.8     80.2      0.995
+  1Y      5Y     80.7     81.1      0.995
+  1Y      10Y    72.3     72.7      0.995
+  1Y      30Y    62.9     63.2      0.995
+  5Y      2Y    109.1    111.8      0.976
+  5Y      5Y    108.0    110.8      0.975
+  5Y      10Y    96.9     99.4      0.975
+  5Y      30Y    86.2     88.3      0.976
+The ratio is the expiry factor alone: the term's loading is applied once.
+
+Closed form of the fitted CIR at today's level, for reference: 5Y expiries within 4% for the
+2Y to 10Y terms; 1Y expiries 25 to 45% lower, because a 1Y quote reads the last year of the real
+Treasury and the closed form is the ten-year fit at today's level.
+
+USD expiries of 10Y and longer are refused by name: the store holds ten years of Treasury
+fixings (2496 a term), and a 10Y expiry needs 2520 returns. The backfill depth is a task of
+its own.

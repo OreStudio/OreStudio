@@ -8,11 +8,11 @@
 #+filetags: :dq:modeling:sql:web:coverage:sprint_31:v0:show_and_drive_the_dq_pipeline:
 #+owner: marco
 #+branch:
-#+pr: 5200
+#+pr:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-27
-#+updated: 2026-11-27
+#+updated: 2026-11-29
 #+environment: swift_curie
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -81,6 +81,10 @@ Until it lands, the coverage list shows every bundle of the tenant and says
 nothing about the party, which is why a person cannot tell which datasets are
 theirs.
 
+The question was asked in pull request #5200, which closed the coverage tasks and
+wrote this one. That pull request asked it and did not answer it, so it is not this
+task's, and the task states its own on landing.
+
 * Plan
 
 (Implementation strategy. Written when work starts; key decisions
@@ -118,7 +122,6 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-| [[https://github.com/OreStudio/OreStudio/pull/5200][#5200]] | [docs] Close the coverage tasks and ask the party question |
 
 * Review
 

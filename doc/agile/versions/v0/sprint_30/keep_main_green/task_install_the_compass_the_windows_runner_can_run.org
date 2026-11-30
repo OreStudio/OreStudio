@@ -8,7 +8,7 @@
 #+filetags: :keep_main_green:sprint_30:v0:
 #+owner: marco
 #+branch:
-#+pr: 5367
+#+pr: 5369
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-30
@@ -82,6 +82,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5369][#5369]] | [ci] Copy zlib under the name compass imports |
 | [[https://github.com/OreStudio/OreStudio/pull/5367][#5367]] | [ci] Give the Windows runner the libraries compass imports |
 
 * Review
@@ -91,3 +92,13 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The first run of the search settled it: `libpq.dll` is in
+`C:\Program Files\PostgreSQL\17\bin`, and `libz.dll` is **nowhere on the
+machine** — not in PostgreSQL's tree, not in MSYS2's. The install now copies
+PostgreSQL's `zlib1.dll` under the name `libz.dll`, which is what the binary
+imports; the exports are the same and zlib has kept that ABI across its 1.x line.
+
+Both are stopgaps in front of a broken release, not a fix. The bug report for
+the compass project says so, and asks for the two libraries to be shipped or for
+the Windows build to link them as the Linux and macOS builds already do.

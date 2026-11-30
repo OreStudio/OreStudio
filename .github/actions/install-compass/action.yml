@@ -123,9 +123,22 @@ runs:
                     echo "${dll_dir}" >> "$GITHUB_PATH"
                     export PATH="${dll_dir}:${PATH}"
                     echo "compass imports ${dll}; found it in ${dll_dir} and put that on PATH."
-                else
-                    echo "::error::compass imports ${dll} and it is nowhere on this machine"
+                    continue
                 fi
+                # The C library the binary asks for is zlib under its Unix name,
+                # and Windows builds of zlib call theirs zlib1.dll. The exports
+                # are the same, so a copy under the name the loader looks for
+                # satisfies it. A stopgap: the release should carry the file.
+                if [ "${dll}" = "libz.dll" ]; then
+                    zlib="$(find "/c/Program Files/PostgreSQL" "/c/msys64" \
+                                 -maxdepth 6 -iname "zlib1.dll" -print -quit 2>/dev/null)"
+                    if [ -n "${zlib}" ]; then
+                        cp "${zlib}" "${dir}/libz.dll"
+                        echo "compass imports libz.dll; copied ${zlib} under that name."
+                        continue
+                    fi
+                fi
+                echo "::error::compass imports ${dll} and it is nowhere on this machine"
             done
         fi
         # env configure looks for the tool under its release name: a symlink

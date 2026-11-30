@@ -20,10 +20,10 @@ read back the answer: the issuer to read the provider's discovery and its keys
 from, the client ORE registered with it, the scopes to ask for, and the address
 domains the tenant will accept from it.
 
-The client's secret is not a column. The row names an environment variable or a
-configuration key, and the deployment sets the value, so no secret that can be
-read back enters the database or its backups. A provider that takes no secret,
-such as a test provider or a public client, leaves the name empty.
+The client's secret is not a column. The row names a secret in the vault, and
+the vault holds the value, so no secret that can be read back enters the
+database or its backups, and none crosses a wire. A provider that takes no
+secret, such as a test provider or a public client, leaves the name empty.
 
 Two invariants decide the shape. A tenant enables a provider once, by its
 =code=, which is the natural key: the code names the rows the door reads and the
@@ -124,13 +124,20 @@ std::string("ores-studio.apps.googleusercontent.com")
 :nullable: true
 :END:
 
-The name of the environment variable or configuration key that holds the
-client's secret, never the secret itself. The gateway resolves the name when it
-starts and keeps the value in memory. Empty for a provider that issues public
-clients, which presents no secret.
+The name of the secret in the vault that holds the client's secret, never the
+secret itself: a path such as =identity_providers/google=. The gateway resolves
+the name when a sign-in reaches the token exchange, as the consumer its
+deployment registered, and the vault answers only a secret owned by the account
+the gateway acts for. Empty for a provider that issues public clients, which
+presents no secret.
+
+The name is not the secret and it travels: it is a path, and the value under it
+never enters the database, the wire or a backup. The door an unsigned-in person
+reads states the provider by its code and its display name and never this name,
+so what a browser learns is which doors exist and not where their keys are.
 
 #+begin_src cpp :name generator
-std::string("ORES_IDP_GOOGLE_CLIENT_SECRET")
+std::string("identity_providers/google")
 #+end_src
 
 ** scopes

@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: DCA92C9B-510F-445F-8151-0DC35EE3B76B
+:END:
+#+title: A tenant provision stalls for twenty minutes when the fleet'…
+#+description: A tenant provision stalls for twenty minutes when the fleet's binaries are older than the tree the schema was rebuilt from. After a database recreate, the provisioning workflow's later steps publish reference data from DQ, and a service whose binary predates the route that handles that subject has no subscriber: the step waits, the client gives up, and the tenant stays in bootstrapping. Two attempts on this environment stalled that way at scheduler.v1.ops.publish_job_definitions_from_dq, because the running scheduler was built before the publish-from-DQ work landed; a rebuild and a fresh provision completed every step in seconds. The old database carried thirteen tenants stuck in bootstrapping, which is the same shape. The rebuild is what made the difference, and nothing in the run says so: the step reports no error and no subscriber missing, only that it is still running.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-11-25
+#+updated: 2026-11-25
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

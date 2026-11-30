@@ -51,7 +51,7 @@ generate_synthetic_identity_provider(utility::generation::generation_context& ct
     r.display_name = std::string("Google");
     r.issuer = std::string("https://accounts.google.com");
     r.client_id = std::string("ores-studio.apps.googleusercontent.com");
-    r.client_secret_ref = std::string("ORES_IDP_GOOGLE_CLIENT_SECRET");
+    r.client_secret_ref = std::string("identity_providers/google");
     r.scopes = std::string("openid email profile");
     r.allowed_email_domains = std::string("acme.com");
     r.is_enabled = true;

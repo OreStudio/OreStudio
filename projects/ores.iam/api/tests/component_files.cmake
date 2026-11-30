@@ -65,6 +65,7 @@ set(files
     "generators_tests.cpp"
     "geo_operations_protocol_codec_roundtrip_tests.cpp"
     "identity_provider_codec_roundtrip_tests.cpp"
+    "identity_provider_door_protocol_codec_roundtrip_tests.cpp"
     "identity_provider_protocol_codec_roundtrip_tests.cpp"
     "login_info_codec_roundtrip_tests.cpp"
     "login_info_protocol_codec_roundtrip_tests.cpp"

@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 3202A92D-6A01-41F7-A645-F8F5318C0DA7
+:END:
+#+title: Regenerating the indexes from a worktree pruned a page and a…
+#+description: Regenerating the indexes from a worktree pruned a page and a row another environment had added to main a day earlier: sprint 30's keep-main-green task 'Record the lessons of the repair' was deleted and its row removed from the story, because the regeneration reads the worktree's own .compass.db, which predates the page. Nothing reported the deletion. Restoring it from origin/main is a manual step, and a person who does not diff against main loses the page. Make the regeneration additive over the files on disk, or refuse to delete a page the database has never seen, or make the database a view over the files rather than a source of truth.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

@@ -77,6 +77,27 @@ task and name that file in the Command column.
 
 * Notes
 
+Reading the screen's two breaks on the provisioned tenant found two causes, both
+captured rather than fixed:
+
+- A published curve is addressed two ways and only one carries points. The curve
+  configuration creates a =instrument=zero= series per overnight discount curve
+  (=GBP1D=, =HKD1D=, …); the generator fills =instrument=discount= series named
+  after the index (=GBP-SONIA= and the LIBOR tenors). Measured: 35 =zero= series
+  with no point at all, 152 =discount= series all of them filled. A trade's
+  =reference_curve_id= holds the empty spelling, so the curve is missing exactly
+  where the trade looks for it.
+- Nothing on the platform can answer a bond fixing. The import writes a bond's
+  price requirement as =oresmd://security/<id>?type=fixing&index=bond=, and no
+  series, feed, generator or populate script creates one, in any tenant. The
+  remedy the screen states, =fix_reference_data=, understates it: it is a
+  capability, not a row.
+
+Both are in the backlog as captures. The =USD-SOFR-3M= and =trade-1=/=trade-2=
+rows in the readiness tables are integration-test residue in the live database,
+not the party's population; the read resolves trades from trading, so they never
+reach the screen.
+
 * Test Scenarios
 
 Manual QA scenarios (scaffolded via =compass add test_scenario=)

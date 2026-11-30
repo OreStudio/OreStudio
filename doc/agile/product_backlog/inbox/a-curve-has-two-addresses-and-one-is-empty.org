@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: F8670A04-2804-422E-A0F4-131FCFAABD00
+:END:
+#+title: A published curve is addressed two ways and only one carries…
+#+description: A published curve is addressed two ways and only one carries points. The curve configuration publish creates a series spelled oresmd://ir/<CCY>?type=series&instrument=zero&quote=rate&curve_id=<CCY>1D&day_counter=... for each of the 22 overnight discount curves (marketdata_curve_series_create.sql). A trade's reference_curve_id holds exactly that address (ores_trading_bond_issues_tbl.reference_curve_id, read by ores_trading_market_references_fn). The generator and curve build write the index curves - GBP-SONIA, GBP-LIBOR-1M/3M/6M/12M/1W - as instrument=discount series. Measured on the Acme tenant: 35 zero-spelled curve series, 0 points; 152 discount-spelled curve series, all 152 with points, 1064 observations. So a trade references an empty address for a curve that exists with data under another spelling. ORE itself names the pair: IndexCurve(GBP-SONIA,Yield/GBP/GBP1D), i.e. GBP1D is the discount curve built from the GBP-SONIA index. The readiness screen shows this as 11 trades left out with no_point, 10 of them freed by extending the series that is empty. Two directions: publish the derived <CCY>1D curves from the pillars that exist, or make one spelling authoritative so a curve reference resolves to the series the build fills.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

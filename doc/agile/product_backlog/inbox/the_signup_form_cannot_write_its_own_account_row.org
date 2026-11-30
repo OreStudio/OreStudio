@@ -1,0 +1,35 @@
+:PROPERTIES:
+:ID: BC427C9F-4C52-4FE9-8A28-9B630E6EF816
+:END:
+#+title: The signup form cannot write its own account row
+#+description: A tenant that already has a user account refuses a self-registration, because the row names the person who does not exist yet as its author.
+#+type: capture
+#+level: cross
+#+filetags: 
+#+created: 2026-11-30
+#+updated: 2026-11-30
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+=signup_service::register_user= writes the account row with =modified_by= set to the username being registered, and the store refuses it: =ores_iam_validate_modified_by_fn= raises =Invalid modified_by: <name>. Must be a valid account username or service role= unless the name is an existing account. The one exception is the bootstrap branch of that function, which allows any value while the tenant holds no user account at all, so the form works exactly once per tenant and fails for everyone after that.
+
+* Why
+
+Found while proving the first sign-in through a provider: that door has the same problem, and it is solved there by recording the act as the deployment's own service account, which the store knows. The form has not been exercised by a suite, which is why this survived.
+
+The fix is a decision, not a line: either the trigger admits a row whose author is the account it creates (a self-registration is the one act whose author does not exist yet), or the service records the act as the deployment, as this task's door now does. The second is smaller and matches how every other act in the schema names its author.
+
+* References
+
+- =projects/ores.iam/core/src/service/signup_service.cpp= (=register_user=)
+- =projects/ores.sql/create/iam/iam_tenant_functions_create.sql= (=ores_iam_validate_modified_by_fn=)
+
+* References
+
+-
+
+* See also
+
+-

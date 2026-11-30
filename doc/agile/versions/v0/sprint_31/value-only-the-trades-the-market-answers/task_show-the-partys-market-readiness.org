@@ -28,9 +28,9 @@ A person opens one screen and reads what the market makes of the party's trades:
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:8C516DC6-F0BC-43F6-8DF4-4CE64DFCB9BF][Value only the trades the market can answer]] |
-| Now          | Not yet started.                       |
+| Now          | The screen is built and served; no PR raised yet. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Raise the PR when asked, then walk the scenario. |
 | Last touched | 2026-11-30                               |
 
 * Acceptance
@@ -42,9 +42,21 @@ A person opens one screen and reads what the market makes of the party's trades:
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Three parts, each verified before the next.
+
+1. *The population as one call.* The read names the books it judges, and a person
+   checking a population has no reason to know them. Both front doors resolve the
+   session's books when the caller names none, so the screen asks once. The
+   operation itself is unchanged: it still refuses a request that names no book.
+2. *The screen.* The signed-off prototype, drawn with the application's own parts
+   in the market data area. Every number is the read's, so the screen copies counts
+   and shows the server's codes as words; a code a later build adds is shown as
+   itself rather than hidden. The query string is the state, so a cause, a book or
+   a trade is a view a reader can send.
+3. *Its tests and its words.* A page test over the server's answer: the counts, the
+   words, the links, the narrowing and the calm population. The copy goes into all
+   three catalogues, and the permission the screen needs is named once so a wrong
+   code is a compile error.
 
 * Measurements
 
@@ -58,7 +70,10 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| The web suite | 2877 tests in 230 files | =npm run test --workspace @ores/web= | aec8f436b7 |
+| The BFF suite | 1371 tests in 100 files | =npm run test --workspace @ores/bff= | aec8f436b7 |
+| The whole population, asked with no book | 234 booked, 223 complete, 11 excluded, 3 books | =GET /api/reporting/market-readiness= | aec8f436b7 |
+| The screen served at the app's own address | the bundle names the screen | =GET /market-data/readiness= | aec8f436b7 |
 
 * Notes
 
@@ -71,7 +86,7 @@ via its "Verifies task" field.
 
 | Scenario | State | Notes |
 |----------+-------+-------|
-|          |       |       |
+| [[id:A588B840-E09B-4EA9-BE13-3DC172B1695E][See what the market leaves out, and what would settle it]] | PENDING | Walks the screen, a cause, an address and the clearing of the narrowing. |
 
 * PRs
 
@@ -86,3 +101,26 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The screen is at =/market-data/readiness= in the market data area, and the area's
+card leads to it. It states the three counts the server decided, each break with
+its cause, its remedy, the addresses, trades and books it holds up and the trades
+settling it would free, the books with their own counts, and every trade the market
+leaves out with each address that stopped it.
+
+No number is derived on the client: the readiness read's answer is drawn as given.
+The words a cause and a remedy are shown as are the signed-off vocabulary's, with
+the code itself standing in for one this build does not know, so the server may
+state a cause sooner than the screen can name it. A cause, a book or a trade
+narrows the view and the address bar carries it, so what a person is looking at can
+be sent to another person. Every address links to its series page whether or not a
+series exists behind it.
+
+The whole population is one call: with no book named, both front doors read the
+books the session may see and judge the trades of every one. On the provisioned
+tenant that answers 234 booked, 223 complete and 11 excluded across three books,
+and the screen was served from the bundle the C++ server reads.
+
+What this does not do: it fixes no gap. The eleven trades it leaves out stay out
+until a curve point is written and a bond's fixing row exists, which is the work
+the break's remedy names.

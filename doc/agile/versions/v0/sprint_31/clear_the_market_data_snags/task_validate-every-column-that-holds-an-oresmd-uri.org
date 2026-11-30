@@ -26,17 +26,21 @@ Every column that holds an oresmd URI is validated on write, or states in the mo
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] |
-| Now          | Audited: 61 columns across five components hold an oresmd URI, and one mechanism validates them. |
+| Now          | DONE. The columns are inventoried and the wiring is its own task. |
 | Waiting on   | Nothing.                               |
-| Next         | Decide the split: the validator and its coverage rule, then the per-column wiring. |
+| Next         | Nothing. The wiring is 23067244.        |
 | Last touched | 2026-11-30                               |
 
 * Acceptance
 
-- The model names every column that holds an oresmd URI, with the validator it carries or the reason it has none.
-- A write of a malformed URI to any validated column is refused by the store, with a test per column.
+- Every column that holds an oresmd URI is enumerated from the schema, with what makes it in scope and what keeps the URI columns that are not oresmd out.
+- The size of the change is stated, and the wiring is its own task, because the audit found it larger than one review.
+
+The second line the task first carried — a refused write with a test per column —
+belongs to [[id:23067244-38CA-4893-B42D-289766DB3F7B][Wire the sixty-one oresmd columns to the URI validator]],
+which owns the 61 columns.
 
 * Plan
 
@@ -111,6 +115,27 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The audit is done and the change it implies is handed on.
+
+There are 67 URI columns in the schema. Six are not oresmd addresses: the compute
+package's =package_uri=, =output_uri=, =input_uri= and =config_uri= name
+object-store locations, and the two coding schemes' =uri= names the scheme's own
+address. The remaining 61 hold an oresmd URI — 9 in market data, 23 in reference
+data, 24 in the DQ artefacts, 3 in synthetic and 2 in reporting — and only the
+trading bond issue's =reference_curve_id=, the 62nd, is validated today.
+
+The mechanism is the one that column uses: a model's =** Validations= table names
+the function its generated insert trigger calls. One function can serve all 61,
+because the check is the codec's grammar and not a lookup, but the wiring is one
+model row and one test per column. That is 61 edits across five components, which
+is not one review, so it is now
+[[id:23067244-38CA-4893-B42D-289766DB3F7B][its own task]].
+
+The constraint the next task must respect is recorded there: the validator has to
+accept every URI form the codec writes, or the seed cannot load, and the =db=
+gate recreates the database from it. That gate is the proof, and it has to run
+before any per-column test is written.
 
 * Promoted from capture
 

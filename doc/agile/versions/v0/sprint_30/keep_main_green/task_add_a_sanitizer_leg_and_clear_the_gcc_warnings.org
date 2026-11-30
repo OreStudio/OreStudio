@@ -8,7 +8,7 @@
 #+filetags: :keep_main_green:sprint_30:v0:
 #+owner: marco
 #+branch: feature/add-a-sanitizer-leg-and-clear-the-gcc-warnings
-#+pr:
+#+pr: 5362
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-30
@@ -100,7 +100,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5362][#5362]] | [ci] Sanitize the gcc leg, and clear the warnings it carried |
 
 * Review
 

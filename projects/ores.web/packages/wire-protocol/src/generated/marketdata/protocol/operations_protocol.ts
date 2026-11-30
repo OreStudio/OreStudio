@@ -1601,6 +1601,7 @@ export interface RequirementAnswer {
     oresmd_uri: string;
     series_id: string | null;
     gap_cause: string;
+    remedy_code: string;
 }
 
 /**

@@ -21,6 +21,7 @@
 # To modify, update the template and regenerate.
 set(files
     "classification/series_classifier.cpp"
+    "domain/market_gap.cpp"
     "messaging/adapter_history_provider_registrar.cpp"
     "messaging/adapter_registrar.cpp"
     "messaging/composite_history_provider_registrar.cpp"
@@ -328,6 +329,7 @@ set(files
 # The headers are listed for the install and IDE targets.
 set(HEADERS
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.marketdata.core/classification/series_classifier.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.marketdata.core/domain/market_gap.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.marketdata.core/export.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.marketdata.core/messaging/adapter_handler.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.marketdata.core/messaging/adapter_history_provider_registrar.hpp"

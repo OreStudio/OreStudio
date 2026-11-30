@@ -1,0 +1,166 @@
+:PROPERTIES:
+:ID: 1EAEC079-AEC8-4604-B701-3964D1348336
+:END:
+#+title: Task: Compute a book set's market data readiness, on the server
+#+description: Task for: Value only the trades the market can answer
+#+type: task
+#+level: s1
+#+filetags: :value-only-the-trades-the-market-answers:sprint_31:v0:
+#+owner: marco
+#+branch: feature/compute-a-book-sets-market-data-readiness
+#+pr: 5336
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+environment: jolly_knuth
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:8C516DC6-F0BC-43F6-8DF4-4CE64DFCB9BF][Value only the trades the market can answer]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A person can ask the server whether the trades of a book set can be valued at a date, and get the cause, the remedy and the trades each remedy would free, without running a report and without a browser deriving any of the numbers.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:8C516DC6-F0BC-43F6-8DF4-4CE64DFCB9BF][Value only the trades the market can answer]] |
+| Now          | Nothing: the read is served by both front doors and its tests hold. |
+| Waiting on   | Nothing.                               |
+| Next         | Build the screen on this read; it resolves the books the read judges. |
+| Last touched | 2026-11-29                               |
+
+* Acceptance
+
+- The market's coverage answer names the remedy each gap implies, with the page that settles it.
+- The readiness calculation states the breaks by cause with the trades and books each affects, and the trades each remedy would free.
+- One read answers the question for a book set and a date, with no run and no record written.
+- Each calculation is a pure function with unit tests.
+
+* Plan
+
+Three units, each built and tested before the next.
+
+1. *What a gap costs to fix, in market data.* The cause vocabulary gains a named
+   =answered= case, and each gap gains the remedy it implies, decided from what
+   the address names: a curve or surface is built, an observed series or a
+   published rate is subscribed, an instrument's own fixing row is completed, and
+   a missing or old point is an extension of the series. Pure functions under
+   =ores.marketdata.core/domain=, and the coverage answer carries the remedy
+   beside the cause so that no caller derives it again.
+2. *What the breaks are, in reporting.* One function over the decided
+   readiness: the breaks by cause, with the addresses, trades and books each
+   affects and the trades its remedy would free; the books by their counts; and
+   each trade's missing addresses with their cause and remedy. Pure, and tested
+   against populations where the two readings of a count can differ.
+3. *The read that answers it.* =reporting.v1.ops.get_market_readiness= takes a
+   book set and an as-of, resolves the trades' requirements through trading and
+   their coverage through market data, and replies with the breaks, the books and
+   the trades. It writes nothing, so it is the question a run asks before it
+   decides, asked by a person at any time.
+
+The run's own record keeps its counts; the read derives its counts from the same
+decision function, so the two cannot disagree about a population they both saw.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| New ratchet diagnostics | 0 | =compass-ng check --ratchet origin/main= | ac1317dd51 |
+| The remedy vocabulary's assertions | 36 in 10 cases | =ores.marketdata.core.tests "[market_gap]"= | ac1317dd51 |
+| The readiness decision and summary | 153 assertions in 21 cases | =ores.reporting.core.tests "[market_readiness],[market_readiness_summary]"= | ac1317dd51 |
+| The live read, two books of ACME Corporation UK plc | 165 booked, 154 complete, 11 excluded; =extend_series= frees 10 and =fix_reference_data= none | =GET /api/reporting/market-readiness= (see Result) | ac1317dd51 |
+| The refactored run step, on a live run | 234 booked, 223 complete, 11 excluded, then the engine | run =8a31e64d-4362-4e9a-9b83-da0b7d1bd07f= | ac1317dd51 |
+| The HTTP route's tests | 45 assertions in 4 cases | =ores.http.reporting.tests "[run]"= | f07d6b5d5a |
+| The read at the app's own address | The same three counts, breaks and books as the BFF states | =GET http://localhost:20801/api/reporting/market-readiness= | f07d6b5d5a |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5336][#5336]] | [marketdata,reporting,http,web] Answer a book set's market readiness, and the remedy each gap implies |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+The market's coverage answer now states the remedy a gap implies, and the remedy
+is decided from what the address names: a curve or surface is built, an observed
+series or a published rate is subscribed, a reference instrument's own fixing row
+is completed, and a missing or old point is an extension of the series. The three
+addresses a provisioned tenant's run left unanswered — =GBP1D= with no point, an
+IBOR fixing, and a bond fixing — decide that mapping in the tests.
+
+The readiness is stated as the breaks that caused it, with the addresses, trades
+and books each cause holds up, the remedy, and the trades that remedy alone would
+free. One read answers it for a book set and a date and writes nothing, so it can
+be asked again after any publication.
+
+The read was exercised against the running fleet, on two books of ACME Corporation
+UK plc:
+
+#+begin_example
+GET /api/reporting/market-readiness?books=af706f11…,07fdf420…
+{
+  "booked": 165, "complete": 154, "excluded": 11,
+  "breaks": [
+    { "gap_cause": "no_point",  "remedy_code": "extend_series",      "addresses": 1,
+      "trades": 11, "books": 1, "trades_freed": 10 },
+    { "gap_cause": "no_series", "remedy_code": "fix_reference_data", "addresses": 1,
+      "trades": 1,  "books": 1, "trades_freed": 0 } ],
+  "books": [ … "Liquidity Buffer Bonds" 11/0/11, "GBP Vanilla Swaps" 154/154/0 ]
+}
+#+end_example
+
+The arithmetic holds on the data: one trade of the eleven is stopped by both
+causes, so it is freed by neither and the two breaks sum to ten of the eleven. The
+failure the investigation found — the empty cause read as "unknown" — cannot
+recur: =answered= is a named case, and an unknown cause is refused rather than
+counted as answered.
+
+The run's own step now performs its three reads through the same service, so the
+answer a person checks and the answer a run acts on are one code path. A live run
+through the refactored step recorded 234 booked, 223 complete and 11 excluded, and
+reached the engine, where it failed for the tenant's own missing surface blueprint
+— the condition the investigation recorded, not a defect of this change.
+
+The browser asks =/api= of the C++ server and the read was served by the BFF alone,
+so the app's own front door answered 404 for it. The route now answers there too,
+in the same shape, from the same operation, and the two servers were asked the same
+question of the same two books: they state the same three counts, the same two
+breaks and the same books. The route inventory pairs the two routes and classifies
+the pair as a composed view in the reporting area, because two owners' reads and
+one decision are woven into one answer.
+
+What this does not do: the read takes the books it judges from its caller, because
+which books a party holds is a reference data question; the screen that asks for
+the whole population resolves them and is the next task. The route is served by
+both servers but no screen calls it yet, and the inventory says so.

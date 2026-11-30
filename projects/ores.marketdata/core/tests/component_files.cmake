@@ -45,6 +45,7 @@ set(files
     "main.cpp"
     "market_data_mapping_eventing_integration_tests.cpp"
     "market_data_vendor_instrument_eventing_integration_tests.cpp"
+    "market_gap_tests.cpp"
     "market_series_eventing_integration_tests.cpp"
     "messaging_feed_system_owned_tests.cpp"
     "messaging_fixing_read_handler_tests.cpp"

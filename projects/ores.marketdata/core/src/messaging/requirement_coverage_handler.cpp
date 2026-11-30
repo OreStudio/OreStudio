@@ -72,7 +72,8 @@ void requirement_coverage_handler::get_requirement_coverage(ores::nats::message 
                 ++gaps;
             resp.answers.push_back(requirement_answer{.oresmd_uri = one.oresmd_uri,
                                                       .series_id = one.series_id,
-                                                      .gap_cause = one.gap_cause});
+                                                      .gap_cause = one.gap_cause,
+                                                      .remedy_code = one.remedy_code});
         }
         resp.success = true;
         resp.message = "Answered " + std::to_string(resp.answers.size() - gaps) + " of " +

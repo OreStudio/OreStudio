@@ -35,6 +35,7 @@
 #include "ores.reporting.core/messaging/analytic_type_history_provider_registrar.hpp"
 #include "ores.reporting.core/messaging/analytic_type_registrar.hpp"
 #include "ores.reporting.core/messaging/book_readiness_handler.hpp"
+#include "ores.reporting.core/messaging/market_readiness_handler.hpp"
 #include "ores.reporting.core/messaging/concurrency_policy_handler.hpp"
 #include "ores.reporting.core/messaging/concurrency_policy_history_provider_registrar.hpp"
 #include "ores.reporting.core/messaging/configuration_analytic_history_provider_registrar.hpp"
@@ -689,6 +690,17 @@ registrar::register_handlers(ores::nats::service::client& nats,
     subs.push_back(nats.queue_subscribe(
         get_report_book_readiness_request::nats_subject, group, [brh](ores::nats::message msg) {
             brh->get_book_readiness(std::move(msg));
+        }));
+
+    // ----------------------------------------------------------------
+    // What the market makes of a book set's trades. The question is asked
+    // before a run exists and again after any publication, so it is a read
+    // and it writes nothing.
+    // ----------------------------------------------------------------
+    auto mrh = std::make_shared<market_readiness_handler>(nats, ctx, svc_nats, verifier);
+    subs.push_back(nats.queue_subscribe(
+        get_market_readiness_request::nats_subject, group, [mrh](ores::nats::message msg) {
+            mrh->get_market_readiness(std::move(msg));
         }));
 
     // ----------------------------------------------------------------

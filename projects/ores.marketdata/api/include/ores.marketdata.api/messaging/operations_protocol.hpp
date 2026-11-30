@@ -2115,6 +2115,7 @@ struct requirement_answer {
     std::string oresmd_uri;
     std::optional<std::string> series_id;
     std::string gap_cause;
+    std::string remedy_code;
 
     friend bool operator==(const requirement_answer&, const requirement_answer&) = default;
 };
@@ -3722,6 +3723,7 @@ wire_fields(std::type_identity<export_market_data_to_storage_response>) {
         ::ores::utility::codec::field{"oresmd_uri", &requirement_answer::oresmd_uri},
         ::ores::utility::codec::field{"series_id", &requirement_answer::series_id},
         ::ores::utility::codec::field{"gap_cause", &requirement_answer::gap_cause},
+        ::ores::utility::codec::field{"remedy_code", &requirement_answer::remedy_code},
     };
 }
 

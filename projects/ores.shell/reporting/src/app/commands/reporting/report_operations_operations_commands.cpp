@@ -271,6 +271,13 @@ void report_operations_operations_commands::register_commands(cli::Menu& root_me
         },
         "list-cut-authorisation-subjects <request_ids>");
 
+    menu->Insert(
+        "get-market-readiness",
+        [&session](std::ostream& out, std::vector<std::string> args) {
+            process_get_market_readiness(std::ref(out), std::ref(session), std::move(args));
+        },
+        "get-market-readiness <book_ids> <as_of>");
+
     ores::shell::app::insert_menu(root_menu, std::move(menu));
 }
 
@@ -1688,6 +1695,62 @@ void report_operations_operations_commands::process_list_cut_authorisation_subje
                 out, session, std::string(req.nats_subject), req);
     } else {
         result = do_request<ores::reporting::messaging::list_cut_authorisation_subjects_response>(
+            out, session, std::string(req.nats_subject), req);
+    }
+    if (!result)
+        return;
+
+    out << ores::utility::codec::wire_traits<std::remove_cvref_t<decltype(*result)>>::write_json(
+               *result)
+        << std::endl;
+}
+
+void report_operations_operations_commands::process_get_market_readiness(
+    std::ostream& out, nats_client& session, const std::vector<std::string>& args) {
+    ORES_LOG_SEV(lg(), debug) << "Initiating get-market-readiness request.";
+
+    using request_type = ores::reporting::messaging::get_market_readiness_request;
+
+    // Whether the command presents a token is the protocol's own statement, so
+    // a message that establishes the session is never asked for one.
+    if constexpr (request_type::requires_session) {
+        if (!session.is_logged_in()) {
+            fail(out) << "You must be logged in to run get-market-readiness." << std::endl;
+            return;
+        }
+    }
+
+    const std::vector<flag_spec> specs{};
+    const auto parsed = parse_args(args, specs);
+    if (!parsed) {
+        fail(out) << parsed.error() << std::endl;
+        return;
+    }
+
+    constexpr std::size_t positional_count = 2;
+    if (parsed->positionals.size() != positional_count) {
+        fail(out) << "Expected " << positional_count << " arguments, got "
+                  << parsed->positionals.size() << "." << std::endl;
+        return;
+    }
+
+    request_type req;
+    std::size_t next = 0;
+    try {
+        req.book_ids = report_operations_split_list_token(parsed->positionals[next++]);
+        req.as_of = ores::shell::app::from_token<std::optional<std::string>>(
+            parsed->positionals[next++], "as_of");
+    } catch (const std::exception& e) {
+        fail(out) << e.what() << std::endl;
+        return;
+    }
+
+    std::optional<ores::reporting::messaging::get_market_readiness_response> result;
+    if constexpr (request_type::requires_session) {
+        result = do_auth_request<ores::reporting::messaging::get_market_readiness_response>(
+            out, session, std::string(req.nats_subject), req);
+    } else {
+        result = do_request<ores::reporting::messaging::get_market_readiness_response>(
             out, session, std::string(req.nats_subject), req);
     }
     if (!result)

@@ -245,6 +245,80 @@ export const reportBookReadinessViewSchema = z.object({
 export type ReportBookReadinessView = z.infer<typeof reportBookReadinessViewSchema>;
 
 /**
+ * One market address a trade needed and the market did not answer, with why and
+ * what would settle it.
+ *
+ * The cause and the remedy are both the market data component's words, so the
+ * screen states them and decides neither: the cause says what kind of gap it is,
+ * and the remedy says which place settles it.
+ */
+export const marketReadinessGapViewSchema = z.object({
+    oresmd_uri: z.string(),
+    gap_cause: z.string(),
+    remedy_code: z.string(),
+});
+export type MarketReadinessGapView = z.infer<typeof marketReadinessGapViewSchema>;
+
+/**
+ * One trade the market was asked about, with every address that stopped it.
+ */
+export const marketReadinessTradeViewSchema = z.object({
+    trade_id: z.string(),
+    book_id: z.string(),
+    complete: z.boolean(),
+    gaps: z.array(marketReadinessGapViewSchema),
+});
+export type MarketReadinessTradeView = z.infer<typeof marketReadinessTradeViewSchema>;
+
+/**
+ * One book of the population: what it holds, what the market answers in full and
+ * what it leaves out.
+ */
+export const marketReadinessBookViewSchema = z.object({
+    book_id: z.string(),
+    book_name: z.string(),
+    booked: z.number(),
+    complete: z.number(),
+    excluded: z.number(),
+});
+export type MarketReadinessBookView = z.infer<typeof marketReadinessBookViewSchema>;
+
+/**
+ * One cause of gap, stated as a purchase: the elements it holds back, the trades
+ * and books it holds up, and the trades settling it would free.
+ *
+ * `trades_freed` counts only the trades this cause alone stops, so a trade two
+ * causes stop is freed by neither of them alone and the breaks never sum to more
+ * than the population the market leaves out.
+ */
+export const marketReadinessBreakViewSchema = z.object({
+    gap_cause: z.string(),
+    remedy_code: z.string(),
+    addresses: z.number(),
+    trades: z.number(),
+    books: z.number(),
+    trades_freed: z.number(),
+});
+export type MarketReadinessBreakView = z.infer<typeof marketReadinessBreakViewSchema>;
+
+/**
+ * What the market makes of a book set's trades at a date.
+ *
+ * The numbers are the server's own: the three counts partition the population and
+ * the breaks are derived from the same decision a run records, so a screen draws
+ * them and derives none of them.
+ */
+export const marketReadinessViewSchema = z.object({
+    booked: z.number(),
+    complete: z.number(),
+    excluded: z.number(),
+    breaks: z.array(marketReadinessBreakViewSchema),
+    books: z.array(marketReadinessBookViewSchema),
+    trades: z.array(marketReadinessTradeViewSchema),
+});
+export type MarketReadinessView = z.infer<typeof marketReadinessViewSchema>;
+
+/**
  * One file of a run with everything a person needs to understand it: the file
  * as the run holds it, the ORE file it is, and the parameters that can name it.
  * `ore_file` is null for a name no ORE file recognises. `engine_version` is the

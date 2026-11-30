@@ -966,6 +966,26 @@ TEST_CASE("feed_config_calibrate_writes_only_with_the_write_permissions",
     CHECK(by_tenant.headers.at(std::string(ores::nats::headers::x_error)) == "forbidden");
 }
 
+TEST_CASE("feed_config_calibrate_refuses_a_class_with_no_fx_spot_feed",
+          "[feed_config_handler][integration]") {
+    config_fixture f;
+    const auto test_party = resolve_test_party(f.db);
+    const auto token = mint_token(
+        f.db.tenant_id().to_string(), test_party, {"synthetic::fx_spot_generation_configs:read"});
+    const auto reply =
+        f.nats.request_sync(test_calibrate_subject,
+                            ores::nats::default_wire_codec().encode(calibrate_request{
+                                .asset_class_code = "ir", .config_id = {}, .apply = false}),
+                            {{std::string(ores::nats::headers::authorization),
+                              std::string(ores::nats::headers::bearer_prefix) + token}});
+    REQUIRE_FALSE(reply.headers.contains(std::string(ores::nats::headers::x_error)));
+    const auto resp = ores::nats::default_wire_codec().decode<calibrate_response>(reply.data);
+    REQUIRE(resp);
+    CHECK_FALSE(resp->success);
+    CHECK(resp->feeds.empty());
+    CHECK(resp->message.find("class ir") != std::string::npos);
+}
+
 TEST_CASE("a stored FX spot config is written back with every field it holds",
           "[feed_config_handler][write_of]") {
     ores::synthetic::domain::fx_spot_generation_config cfg;

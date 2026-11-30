@@ -707,6 +707,17 @@ private:
             }
             resp.feeds.push_back(std::move(one));
         }
+        // The run calibrates FX spot feeds: a class none of them belongs to, such as an
+        // interest rate class whose curves are calibrated through their process parameters,
+        // is refused by name rather than answered with an empty success.
+        if (resp.feeds.empty() && req.config_id.empty()) {
+            resp.success = false;
+            resp.message = "No FX spot feed belongs to the class " + asset_class_code +
+                           ". The calibration run calibrates FX spot feeds only; an interest rate "
+                           "curve is calibrated through its process parameters.";
+            ORES_LOG_SEV(feed_config_handler_lg(), warn) << resp.message;
+            return resp;
+        }
         std::ranges::sort(resp.feeds, {}, &calibrated_feed::source_name);
         resp.success = true;
         ORES_LOG_SEV(feed_config_handler_lg(), info)

@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :synthetic:calibration:garch:marketdata:knowledge:
 #+created: 2026-11-03
-#+updated: 2026-11-03
+#+updated: 2026-11-30
 
 * Summary
 
@@ -31,6 +31,12 @@ calibrates an asset class, from the Feed calibration screen or the API. It reads
 class's calibration policy, then walks every feed of the class, or the one feed
 it is asked for. A preview reports what it finds and stores nothing; an applied
 run, which only the system tenant may make, writes what it finds.
+
+The run calibrates FX spot feeds. A class that holds none, such as an interest rate
+class, is refused with a message that names it: a rate curve is calibrated through
+the parameters of its short-rate process, not by this run. Nothing runs the
+calibration on its own: a provisioned installation starts from the authored
+calibrations its seed holds until a person runs one.
 
 #+caption: The calibration run of an asset class, for one feed and for its daily variance.
 #+attr_html: :width 100%

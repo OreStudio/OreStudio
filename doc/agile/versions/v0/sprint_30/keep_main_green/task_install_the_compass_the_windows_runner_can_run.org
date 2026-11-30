@@ -91,3 +91,13 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The first run of the search settled it: `libpq.dll` is in
+`C:\Program Files\PostgreSQL\17\bin`, and `libz.dll` is **nowhere on the
+machine** — not in PostgreSQL's tree, not in MSYS2's. The install now copies
+PostgreSQL's `zlib1.dll` under the name `libz.dll`, which is what the binary
+imports; the exports are the same and zlib has kept that ABI across its 1.x line.
+
+Both are stopgaps in front of a broken release, not a fix. The bug report for
+the compass project says so, and asks for the two libraries to be shipped or for
+the Windows build to link them as the Linux and macOS builds already do.

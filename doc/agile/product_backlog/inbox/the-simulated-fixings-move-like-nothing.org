@@ -19,10 +19,12 @@ families, measured on the store provisioned at 22:03 on 29 November:
 | Family | Source | Rows | Shape |
 |---|---|---|---|
 | The WM/R FX fixing every simulated pair routes to | =wmr-a= | 520 days | EUR/USD moves 1.183067 → 1.188389 in two years: a 0.45% range, 489 distinct values, annualised volatility 0.03% |
-| The 18 simulated term-index feeds (=iba-a=, =hkab-a=, =emmi-a=, =cme-a=, =gpw-a= …) | the feed | 521 days each | every index moves about 2.00 basis points a day, with skew 0 and excess kurtosis 0: the moments of independent Gaussian noise with a hand-set size |
+| The 18 simulated rate fixing feeds (=iba-a=, =emmi-a=, =hkab-a=, =cme-a=, =snb-a= …), overnight and term | the feed | 521 days each, 36 series | every series moves about 2.00 basis points a day, with skew 0 and excess kurtosis 0: the moments of independent Gaussian noise with a hand-set size |
 
 The public feeds beside them are the opposite: 2,161 to 2,557 days of NY Fed, ECB, Bank of
-England and Bank of Canada fixings, values a market can check.
+England and Bank of Canada fixings, values a market can check. Eleven of the 47 interest rate
+fixing series are public and 36 are simulated; of the 168 FX series, 131 are public and 36 are
+simulated.
 
 * Why
 

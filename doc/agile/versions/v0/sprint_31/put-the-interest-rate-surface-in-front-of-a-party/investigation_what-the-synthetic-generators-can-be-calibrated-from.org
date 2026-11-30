@@ -116,17 +116,19 @@ pair runs the same authored shape.
 
 | Family | Series | Depth | What it is |
 |---|---|---|---|
-| ECB, Bank of Canada, IMF, TCMB FX fixings | 131 pairs | 2,323–2,557 daily returns, 2016→2026 | real public data |
-| Central bank overnight rates | 19 currencies | 1,318–2,528 daily returns | real public data |
-| =WMR= simulated FX fixings | 36 pairs | 520 daily returns, 2024-12→2026-11 | **fabricated, and flat** |
-| Term index fixings (EURIBOR, LIBOR, HIBOR, …) | 28 series | 520 daily returns, all from 2024-12-02 | **fabricated, and constant** |
+| ECB, Bank of Canada, IMF and TCMB FX fixings | 131 pairs | 2,323–2,557 daily returns, 2016→2026 | real public data |
+| Public overnight indices (NY Fed, ECB, Bank of England, Bank of Canada, Bank of Japan, RBA, Riksbank, Norges Bank, MAS, BCB, CNB) | 11 currencies | 1,318–2,528 daily returns | real public data |
+| =wmr-a=, the simulated WM/R fixing | 36 pairs | 520 daily returns, all from 2024-12-02 | **fabricated, and flat** |
+| The 18 simulated rate fixing feeds (=iba-a=, =emmi-a=, =hkab-a=, =cme-a=, =snb-a= …) | 36 series, overnight and term | 520 daily returns each, all from 2024-12-02 | **fabricated, and constant** |
 
-The two fabricated families fail in the same signature way. Of the 36 =WMR= pairs, 34 have
-an annualised volatility below 0.5% and the median is **0.03%**, with excess kurtosis
-−0.03 and no clustering: =WMR1000NYC= EUR/USD moves 1.183067 to 1.188389 in two years, a
-0.45% range with 489 distinct values. The 28 term indices all have a daily standard
-deviation of about 2.00 basis points, skew of 0, and excess kurtosis of 0 — the moments of
-independent Gaussian noise with a hand-set size, identical across currencies and tenors.
+So of the 47 interest rate fixing series the store holds, **11 are public and 36 are
+simulated**; of the 168 FX series, 131 are public and 36 are simulated. The two fabricated
+families fail in the same signature way. Of the 36 =WMR= pairs, 34 have an annualised
+volatility below 0.5% and the median is **0.03%**, with excess kurtosis −0.03 and no
+clustering: =WMR1000NYC= EUR/USD moves 1.183067 to 1.188389 in two years, a 0.45% range with
+489 distinct values. The 36 simulated rate series all have a daily standard deviation of
+about 2.00 basis points, skew of 0, and excess kurtosis of 0 — the moments of independent
+Gaussian noise with a hand-set size, identical across currencies, tenors and feed.
 
 Real FX is the opposite: ECB pairs have a median annualised volatility of 6.89%, excess
 kurtosis 3.77, and an autocorrelation of absolute returns of 0.15; the Bank of Canada's are
@@ -135,11 +137,11 @@ errors from a Gaussian law.
 
 ** An overnight rate is not a diffusion
 
-The nineteen central bank rates have excess kurtosis from 145 to 478 and skewness up to 14.7,
-which is 1,489 to 4,889 standard errors from a Gaussian law, and a first-order
-autocorrelation of 0.994 to 1.000. That is the signature of a **step function**: a policy
-rate that is constant between meetings and jumps at them. A target rate is modelled as a
-jump process for exactly this reason (Piazzesi, "Bond Yields and the Federal Reserve",
+The eleven public overnight indices have excess kurtosis from 145 to 478 and skewness up to
+14.7, which is 1,489 to 4,889 standard errors from a Gaussian law, and a first-order
+autocorrelation of 0.994 to 1.000. That is the signature of a **step function**: a policy rate
+that is constant between meetings and jumps at them. A target rate is modelled as a jump
+process for exactly this reason (Piazzesi, "Bond Yields and the Federal Reserve",
 /Journal of Political Economy/ 113(2), 2005,
 https://www.journals.uchicago.edu/doi/10.1086/427466).
 
@@ -151,9 +153,9 @@ volatility is fitted to the overnight rate.
 ** The term structure the derivation needs cannot be measured
 
 The interest rate derivation wants one history per swap term. The platform holds no swap
-rate history, and the only multi-tenor rate data it holds is the fabricated constant-2bp
-family. A swaption quote appears nowhere: no feed publishes one, and no file has been
-imported. So the term structure of interest rate volatility — the thing a swaption surface
+rate history, and the only multi-tenor rate data it holds is the fabricated family, which
+states two basis points a day for every tenor because it was set to. A swaption quote appears
+nowhere: no feed publishes one, and no file has been imported. So the term structure of interest rate volatility — the thing a swaption surface
 is — is **not identifiable** from anything in the store, and no computation over the
 overnight rates recovers it.
 
@@ -173,7 +175,7 @@ overnight rates recovers it.
 
 Every pair runs α 0.05, β 0.90. Every feed's spread, level and variance are authored. And
 where a series had to be invented, it was invented with the wrong scale: a "market" that
-moves 0.45% in two years, and twenty-eight indices that all move 2 basis points a day. Both
+moves 0.45% in two years, and thirty-six rate series that all move 2 basis points a day. Both
 pass every check the platform makes, because no check compares a series to what a market
 does. A fabricated series is worse than an absent one: it looks like evidence.
 
@@ -199,7 +201,8 @@ does. A fabricated series is worse than an absent one: it looks like evidence.
    already labels its method and version. Do not derive it from a history invented for the
    purpose.
 5. **Repair the two fabricated families.** The =WMR= generator's step scale and the
-   constant-2bp term indices are defects, not placeholders: each is a capture of its own.
+   constant-2bp simulated rate fixings are defects, not placeholders; both are filed as
+   [[id:08DB3665-FF9C-4247-A3CD-E271CCBA94D9][The simulated fixings move like nothing]].
 6. **For this story:** the per-term history requirement is withdrawn. The provisioning step
    that publishes a party's interest rate surfaces is worth building, against quotes whose
    standing the decision in recommendation 3 states.

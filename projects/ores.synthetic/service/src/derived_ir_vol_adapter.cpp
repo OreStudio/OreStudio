@@ -67,10 +67,11 @@ constexpr std::array<std::string_view, 12> expiry_labels{
 /// answers.
 constexpr int fixing_window_days = 3'660;
 
-/// The reach of the reads: three decades, the longest expiry the ladder states. A window asks for
-/// 252 returns a year and a publisher fixes only on its own business days, so the calendar is
-/// longer than the window it feeds.
-constexpr int fixing_reads = 3;
+/// The reach of the reads: four decades. The ladder's longest expiry is thirty years and its window
+/// asks for 252 returns a year, but a publisher fixes on its own business days, about 250 a year
+/// for the US Treasury, so thirty calendar years hold too few returns and a fourth decade is read.
+/// A series that does not reach that far stops at its first empty decade.
+constexpr int fixing_reads = 4;
 
 /// The government par yield curves a currency's terms are read from first, where the store holds
 /// one: a published history of the currency's own rates is the market itself.

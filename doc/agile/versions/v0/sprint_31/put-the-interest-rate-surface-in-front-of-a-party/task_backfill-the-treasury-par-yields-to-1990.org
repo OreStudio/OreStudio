@@ -98,6 +98,10 @@ ladder the blueprint asks for, to a 20Y expiry.
   to February 2006, and the 20Y starts in October 1993. A return across years of silence is not a
   day's move, so a term is read from after its last break of more than two weeks.
   =IR_VOL_DERIVATION= moves to version 4.
+- The adapter read three decades, and thirty calendar years of Treasury days hold about 7514
+  returns against the 7560 a 30Y expiry needs, the same count again; it reads four decades, and a
+  series that does not reach that far stops at its first empty decade. The USD run kept 675
+  quotes with three decades and 720 with four.
 - A currency with a government curve reads that curve and no other. The run before this change
   derived USD from its simulated swap rates while the Treasury was still loading and kept that
   surface under the newest day; now the source logs that it waits for the US-TREASURY fixings and

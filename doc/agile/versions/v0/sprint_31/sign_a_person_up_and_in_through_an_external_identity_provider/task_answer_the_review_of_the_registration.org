@@ -1,0 +1,147 @@
+:PROPERTIES:
+:ID: 7B1BC635-43F2-423A-9422-1BE5C2D9F27B
+:END:
+#+title: Task: Answer the review of the registration
+#+description: The registration's own race, its partial answer and its derived username are answered, and the two things the review asked to see on the backlog are filed.
+#+type: task
+#+level: s1
+#+filetags: :sign_a_person_up_and_in_through_an_external_identity_provider:sprint_31:v0:
+#+owner: marco
+#+branch: feature/answer-the-review-of-the-registration
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+#+environment: brave_hopper
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A first sign-in that two callbacks race answers one account to both, the idempotent path answers a whole result, a derived username states what it does, the deployment is the author or the act is refused, and the review's two backlog items exist.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-11-30                               |
+
+* Acceptance
+
+- Two callbacks for one person answer one account to both, and neither answers a database's words.
+- A pair that already registered answers a whole result, and what it cannot state it says it does not.
+- A deployment that names no service account registers nothing, rather than recording the act against whichever actor a request carried.
+- The username derivation is stated and tested: a local part that yields nothing, a character that is no part of a name, and a name already taken.
+- The review's two backlog items exist as pages of their own.
+
+* Plan
+
+The review found nothing blocking and named two items to act on first, which is
+what this task does, and five smaller ones, which it does too: the pair lookup's
+scan and the missing approval workflow are filed rather than built.
+
+1. *The race*: a unique violation on the pair is not a failure of the person's
+   sign-in. The transaction rolls back, the pair is read again, and the account
+   the other callback wrote is the answer. A failure that left no link is still a
+   failure and is re-thrown.
+2. *The author*: the service account is the only author, with no fallback. A
+   context that names none is a deployment that lost its identity, and the
+   registration refuses rather than signing the act with a plausible name.
+3. *The whole answer*: the idempotent path states the account's own username and
+   state, and leaves the party and role empty because the tenant's nominations
+   today are not the ones the account received.
+4. *The name*: the derivation is documented as a label that is numbered by
+   arrival and is the person's to change, and the dots a non-ASCII character
+   leaves collapse to one, so an umlaut is one dot and not two.
+5. *The suite*: two cases, one over the derivation and one over an address that
+   is not one, and the shared tenant's leftovers are removed from the assertions
+   so a case can run twice.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| The suite over the registration | =ores.iam.core.tests= passes, 314 cases, seven of them the registration's | =ctest -R ores.iam.core.tests= | this tree |
+| The derivation | =bob@one.example= is =bob=, =bob@two.example= is =bob2=, =.kate.smith.@= is =kate.smith=, =...@= is =person= or a numbered =person=, and an address with an umlaut is one dot and not two | =ores.iam.core.tests "a_derived_username_is_safe_and_unique"= | this tree |
+| An address that is not one | =""=, ="no-at-sign"= and ="name@"= all refuse with =invalid_request=, and nothing is linked | =ores.iam.core.tests "a_registration_without_an_address_registers_nothing"= | this tree |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+The review of [[https://github.com/OreStudio/OreStudio/pull/5371][#5371]] raised
+nine items and called the first and the fifth the ones to act on.
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | Two first callbacks race, and the loser reads a database's words | =auth_handler.hpp= | Fixed | The transaction rolls back and the pair is read again: the account the other callback wrote is the answer. A failure that left no link is re-thrown, so a real fault is not swallowed. |
+| 2 | The pair lookup scans the tenant's links | =auth_handler.hpp= | Filed | [[id:FB551E5D-BE62-4EA3-9B6A-04554F6E43CC][A provider sign-in scans every link in its tenant]]. |
+| 3 | The idempotent path answers only =account_id= | =signup_service.cpp= | Fixed | It states the account's own username and state, and says in the comment why the party and role are not restated. |
+| 4 | A derived username depends on arrival order | =signup_service.cpp= | Fixed | The comment says the name is a label, numbered by arrival and the person's to change; the answer to their first sign-in states it, and a run of non-ASCII bytes is one dot. |
+| 5 | =service_actor()= falls back to the request's actor | =auth_handler.hpp= | Fixed | There is no fallback: a context with no service account makes the registration refuse, which the service already states as a sentence. |
+| 6 | Two =system_settings_service= objects, both named =flags= | =auth_handler.hpp= | Fixed | One object is built, refreshed once, and handed to the service. |
+| 7 | The issuer match is exact string equality | =external_sign_in_routes.cpp= | Answered | The string matched is the provider row's own =issuer=, which is also the one the ID token is validated against, so no normalisation is owed: a token whose =iss= differs was already refused as the wrong issuer. |
+| 8 | No cases for the derivation or the empty address | =service_external_registration_tests.cpp= | Fixed | Two cases, and the shared tenant's leftovers are out of the assertions so a case can run twice. |
+| 9 | The missing approval workflow belongs on the backlog | — | Filed | [[id:818B717B-A32F-4C92-85C1-16406055FF89][Nothing lets an administrator approve a waiting account]]. |
+
+** What is reasoned and not exercised
+
+The race is the one thing here with no observation behind it. Two callbacks for
+one person, each with its own flow, can both find no link and both write; the
+pair's unique index refuses the second, its transaction rolls back, and the
+re-read answers the account the first wrote. The index was confirmed on the
+database when this door was built, and the rollback is the unit of work's
+documented behaviour, but nothing in this task watched two callbacks collide: a
+suite would need two threads inside the handler, and a live attempt needs two
+flows arriving in the same instant. It is stated as reasoned, not as measured.
+
+* Result
+
+The review of #5371 is answered. The two callbacks that used to race now answer
+one account to both, because a unique violation on the pair is read as the other
+callback having won rather than as the person's failure. The deployment is the
+only author a registration can have: a context that names no service account
+refuses instead of signing the act with whatever actor the request happened to
+carry. The idempotent answer states what it knows, and says what it does not.
+
+The derivation is stated and covered: a name is the address's local part, safe
+for a username, collapsed to one dot where a character that is no part of a name
+stood, and numbered when it is taken. Two people whose addresses derive the same
+name both register, and the second is the one numbered, which is why the name is
+theirs to change.
+
+The pair lookup's scan and the missing approval workflow are pages of their own
+rather than notes here, so the two questions the review asked to see land on the
+backlog have somewhere to be answered.

@@ -1,0 +1,33 @@
+:PROPERTIES:
+:ID: FB551E5D-BE62-4EA3-9B6A-04554F6E43CC
+:END:
+#+title: A provider sign-in scans every link in its tenant
+#+description: The pair of issuer and subject is the link's natural key and no read for it exists, so every sign-in through a provider walks the tenant's links in memory, twice on a first registration.
+#+type: capture
+#+level: cross
+#+filetags: 
+#+created: 2026-11-30
+#+updated: 2026-11-30
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+A link is named by =(tenant, issuer, subject)=, and the index on that triple exists, but the repository has no read for it. Every sign-in through a provider therefore walks every link in the tenant and filters in memory: =external_identity_account= in the login handler, then again inside =register_external_user= when the pair names none, so a first registration scans twice.
+
+* Why
+
+The comment in the handler says this is affordable while the natural key's read is not written, and that was true when links were a handful per tenant. It is one scan per sign-in, on the door every person uses, and it grows with the number of people the tenant has admitted. The fix is one repository query and its header, which is what the comment is waiting for.
+
+* References
+
+- =projects/ores.iam/core/include/ores.iam.core/messaging/auth_handler.hpp= (=external_identity_account=)
+- =projects/ores.iam/core/src/service/signup_service.cpp= (=register_external_user=)
+
+* References
+
+-
+
+* See also
+
+-

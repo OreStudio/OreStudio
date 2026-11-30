@@ -77,8 +77,13 @@ runs:
       with:
         path: ${{ github.workspace }}/vcpkg-cache
         key: vcpkg-${{ inputs.family }}-${{ inputs.compiler }}-${{ inputs.buildtype }}-ninja-${{ hashFiles('vcpkg.json') }}
+        # The packages are the same binaries whatever build type asks for them:
+        # vcpkg builds them with the triplet's flags, not the project's. A leg
+        # that names its own build type — the sanitizer one — restores another
+        # build type's cache rather than building a hundred packages again.
         restore-keys: |
           vcpkg-${{ inputs.family }}-${{ inputs.compiler }}-${{ inputs.buildtype }}-ninja-
+          vcpkg-${{ inputs.family }}-${{ inputs.compiler }}-
 
     - name: Run vcpkg
       uses: lukka/run-vcpkg@v11

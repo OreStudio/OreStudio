@@ -71,12 +71,12 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| Requests renamed in the model | 7, all of type =resolve_series_identity_request= | =grep -c "^\*\*\* series_identity$" projects/ores.marketdata/modeling/ores.marketdata.operations.org= | 562031fba3 |
-| Generated files rewritten | 2: the C++ protocol and the TypeScript protocol | =compass-ng generate= | 562031fba3 |
-| Files the rename touched | 39, across the model, both protocols, the C++, the shell, the gateway, the BFF and the screen | =git show --stat 562031fba3= | 562031fba3 |
-| C++ suites | http.server 3.73 s, marketdata.api 2.90 s, marketdata.core 758.17 s; all passed | =compass test run -- -R "ores\\.(marketdata\\.core|marketdata\\.api|http\\.server)\\.tests"= | 562031fba3 |
-| Web suites | 1371, 24, 61, 2869 and 234 tests, all passed | =npm test= in =projects/ores.web= | 562031fba3 |
-| Web typecheck and formatting | both clean | =npm run typecheck= and =npm run format:check= | 562031fba3 |
+| Requests renamed in the model | 7, all of type =resolve_series_identity_request= | =grep -c "^\*\*\* series_identity$" projects/ores.marketdata/modeling/ores.marketdata.operations.org= | c7da087ee2 |
+| Generated files rewritten | 2: the C++ protocol and the TypeScript protocol | =compass-ng generate= | c7da087ee2 |
+| Files the rename touched | 39, across the model, both protocols, the C++, the shell, the gateway, the BFF and the screen | =git show --stat c7da087ee2= | c7da087ee2 |
+| C++ suites | http.server 5.16 s, marketdata.api 4.40 s, marketdata.core 872.79 s; all passed | =compass test run -- -R "ores\\.(marketdata\\.core|marketdata\\.api|http\\.server)\\.tests"= | c7da087ee2 |
+| Web suites | 1371, 24, 61, 2869 and 234 tests, all passed | =npm test= in =projects/ores.web= | c7da087ee2 |
+| Web typecheck and formatting | both clean | =npm run typecheck= and =npm run format:check= | c7da087ee2 |
 
 * Notes
 

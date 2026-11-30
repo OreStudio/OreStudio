@@ -1,0 +1,86 @@
+:PROPERTIES:
+:ID: FAAF3E50-4AB4-485A-B15C-71778F94B4D1
+:END:
+#+title: Task: Calibrate the curve processes to a stated source
+#+description: The curve process parameters are authored, and they make the long end of the simulated rate market almost still.
+#+type: task
+#+level: s1
+#+filetags: :synthetic:calibration:ir:put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The curve parameters are fitted to the stored Treasury fixings, and each methodology row names its source.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-11-30                               |
+
+* Acceptance
+
+- The live USD 10Y moves between 0.7 and 1.0 times the 2Y.
+- A currency with no public term structure states that its parameters are authored.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

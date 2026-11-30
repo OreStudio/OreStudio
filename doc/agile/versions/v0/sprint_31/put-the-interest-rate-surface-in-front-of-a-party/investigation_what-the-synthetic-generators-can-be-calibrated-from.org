@@ -1,0 +1,230 @@
+:PROPERTIES:
+:ID: 51A8996C-246F-475F-ACBB-3E2C65976C8B
+:END:
+#+title: Investigation: What the synthetic generators can be calibrated from
+#+description: What the public fixings the store holds can and cannot identify, which of the six asset classes can be calibrated from them, and what that means for a surface that has no quotes anywhere.
+#+type: investigation
+#+level: s1
+#+filetags: :put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+
+A point-in-time record, written while the story that commissioned it was open, of an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] into what the synthetic generators can be calibrated from. It is a snapshot, not a description of the system. Whatever it concludes that the code must keep doing belongs on the page that owns the subject; cite that page from code, recipes and models, not this one.
+
+* Corrections of 30 November
+
+A review of 30 November rechecked this investigation against the code, the documentation and
+a recreated store. Eight of its claims are wrong, and its recommendations are superseded. The
+section "The earlier notes on this task and its investigation" of
+[[id:BC5069D0-90D0-4241-A3CC-EE6E038AA879][Publish a party's interest rate surfaces at provisioning]]
+lists each claim with the evidence against it. In short: the datum model names a swap rate
+fixing at a term (=index_family::swap=, =USD-CMS-10Y=) and a constant maturity bond yield
+(=index_family::cmb=), so a durable per-term history can exist; the term structure of rate
+volatility is identifiable from the US Treasury par yield curve; and the simulated fixings
+move by a fixed two basis points a day because the backfill passes no walk, not because the
+series were fabricated. The text below is kept as written.
+
+* Context
+
+The story set out to put an interest rate volatility surface in front of a party. The
+derivation that should produce it refused all twenty currencies, and two readings of that
+refusal failed: first that no feed publishes swap rates, then that no history of them is
+seeded. Both were wrong, and each produced a fix that did not hold.
+
+The store model explains the second failure. A quote belongs to the installation and lives
+in the tick store, which is a bounded window; a fixing is a durable daily statement; an
+observation is what a person or a process states. The derivation asks for one durable
+history **per swap term**, and a swap rate at a term is a quote of an instrument, so the
+model has nowhere to keep it.
+
+That raises the question this investigation answers, which is larger than the story: the
+synthetic world is meant to be plausible, and its processes take parameters. **What can be
+measured from the data the platform actually holds, and what can only be invented?** If the
+answer is that most of the parameters are invented, then the synthetic world is decoration,
+and every derivation computed on top of it — including a volatility surface — is decoration
+of a higher order.
+
+* Methodology
+
+The store was read directly, and the two classes the platform holds history for were
+exported and measured. Everything below is reproducible from the exports and the script in
+=evidence/= beside this page.
+
+- Environment: the database provisioned at 22:03 on 29 November, on the branch at
+  =964081ff0d=, with the fleet running. Its schema digest differs from that checkout's, so
+  the numbers describe the store's contents and not the tree's.
+- Exports: =tmp/ir_fixings.csv= (43,938 rows) and =tmp/fx_fixings.csv= (299,008 rows), by
+  the two =\copy= commands recorded below.
+- =evidence/identify_from_fixings.py= measures, for each item: the sample size, the
+  annualised size of a daily move, the skew and excess kurtosis of the moves, the
+  first-order autocorrelation of the level and the half-life it implies, the autocorrelation
+  of absolute moves, and the standard error each statistic carries at that sample size.
+- =evidence/what_the_fixings_identify.txt= is the script's output, unedited.
+- The calibration subsystem was read from its tables: the two class policies, their provider
+  orders, and every stored variance calibration.
+
+#+begin_example
+compass sql -u postgres -- -c "\copy (select s.oresmd_uri as item, f.fixing_date as fix_date, f.value from ores_marketdata_market_fixings_tbl f join ores_marketdata_market_series_tbl s on s.id = f.series_id and s.valid_to = ores_utility_infinity_timestamp_fn() where f.valid_to = ores_utility_infinity_timestamp_fn() and s.oresmd_uri like 'oresmd://ir/%') to 'tmp/ir_fixings.csv' csv header"
+compass sql -u postgres -- -c "\copy (select s.oresmd_uri as item, f.fixing_date as fix_date, f.value from ores_marketdata_market_fixings_tbl f join ores_marketdata_market_series_tbl s on s.id = f.series_id and s.valid_to = ores_utility_infinity_timestamp_fn() where f.valid_to = ores_utility_infinity_timestamp_fn() and s.oresmd_uri like 'oresmd://fx/%') to 'tmp/fx_fixings.csv' csv header"
+python3 evidence/identify_from_fixings.py > evidence/what_the_fixings_identify.txt
+#+end_example
+
+* Paths taken
+
+** The feeds do not run: rejected
+
+The first reading of the refusal was that no simulated feed publishes swap rates. The ticks
+say otherwise: 525 quote coordinates over 122 streams and 50,010 ticks in the hour after
+provisioning, with the term coordinate the derivation reads. The feeds publish.
+
+** No history is seeded: rejected, and it produced a fabrication
+
+The second reading was that the observation table should hold a decade of swap rates. Ten
+years of daily points were written there by hand and the whole chain then ran: the derived
+source kept 180 quotes, the blueprint calibrated 36 cells with a largest error of
+8.7e-19, and the surface published.
+
+That is a valid proof of the pipeline and an invalid fix. It writes a feed's quotes into the
+store reserved for statements, and the history it invents has no market behind it. The same
+mistake is already in the store twice, which section *Conclusions* shows.
+
+** The store model: the three stores
+
+| Store | Holds | Lifetime | Writers |
+|---|---|---|---|
+| ticks | every quote a feed publishes, once per stream | a short window, such as a week | the ingest, from adapters |
+| fixings | one authoritative value of an index for one fixing date | durable | the public and simulated fixing adapters |
+| observations | what a person or a process states | durable | the ORE import, the manual write, a derived source |
+
+A quote is "a source's continuous price of an instrument"; a fixing is "one authoritative
+value of an index for one fixing date". A swap rate at a term is a quote.
+
+** What the platform already provides for calibration
+
+The design exists, and it is better than anything this investigation could invent. A class
+policy says which providers to read, in which order, over which window; a run resolves each
+feed's fixing item, measures its level and spread, and captures the variance window as an
+input of points; a GJR-GARCH is fitted by variance targeting and Gaussian quasi maximum
+likelihood; the fit is stored as a proposal with its evidence, and it is approved by a
+person or by the policy's rules; a feed runs only an approved calibration and states which.
+
+Measured in this store:
+
+| What | Value |
+|---|---|
+| Class policies | two: =fx= and =interest_rates=, both =auto=, window 1,826 days, at least 250 returns, persistence 0.80–0.995, reaction at least 0.01 |
+| =fx= provider order | ecb, imf, boc, tcmb |
+| =interest_rates= provider order | nyfed, ecb, boe, boc, boj, norgesbank, riksbank, rba, bcb, banxico, bcch, cnb, mas |
+| Stored variance calibrations | 40, **every one of them =authored=**: α 0.05, γ 0, β 0.90, persistence 0.95, no long-run variance, 0 returns used, 0 starts |
+| Stored variance inputs | 0 |
+| Stored input points | 0 |
+
+So the machinery for turning public fixings into a generator's parameters is built, wired to
+a message and to an HTTP route, and it has **never been applied in this installation**. Every
+pair runs the same authored shape.
+
+* Conclusions
+
+** The store holds two kinds of series, and they are not the same kind of thing
+
+| Family | Series | Depth | What it is |
+|---|---|---|---|
+| ECB, Bank of Canada, IMF and TCMB FX fixings | 131 pairs | 2,323–2,557 daily returns, 2016→2026 | real public data |
+| Public overnight indices (NY Fed, ECB, Bank of England, Bank of Canada, Bank of Japan, RBA, Riksbank, Norges Bank, MAS, BCB, CNB) | 11 currencies | 1,318–2,528 daily returns | real public data |
+| =wmr-a=, the simulated WM/R fixing | 36 pairs | 520 daily returns, all from 2024-12-02 | **fabricated, and flat** |
+| The 18 simulated rate fixing feeds (=iba-a=, =emmi-a=, =hkab-a=, =cme-a=, =snb-a= …) | 36 series, overnight and term | 520 daily returns each, all from 2024-12-02 | **fabricated, and constant** |
+
+So of the 47 interest rate fixing series the store holds, **11 are public and 36 are
+simulated**; of the 168 FX series, 131 are public and 36 are simulated. The two fabricated
+families fail in the same signature way. Of the 36 =WMR= pairs, 34 have an annualised
+volatility below 0.5% and the median is **0.03%**, with excess kurtosis −0.03 and no
+clustering: =WMR1000NYC= EUR/USD moves 1.183067 to 1.188389 in two years, a 0.45% range with
+489 distinct values. The 36 simulated rate series all have a daily standard deviation of
+about 2.00 basis points, skew of 0, and excess kurtosis of 0 — the moments of independent
+Gaussian noise with a hand-set size, identical across currencies, tenors and feed.
+
+Real FX is the opposite: ECB pairs have a median annualised volatility of 6.89%, excess
+kurtosis 3.77, and an autocorrelation of absolute returns of 0.15; the Bank of Canada's are
+6.94%, 2.62 and 0.12. Those are textbook values for daily FX and they are 34 to 60 standard
+errors from a Gaussian law.
+
+** An overnight rate is not a diffusion
+
+The eleven public overnight indices have excess kurtosis from 145 to 478 and skewness up to
+14.7, which is 1,489 to 4,889 standard errors from a Gaussian law, and a first-order
+autocorrelation of 0.994 to 1.000. That is the signature of a **step function**: a policy rate
+that is constant between meetings and jumps at them. A target rate is modelled as a jump
+process for exactly this reason (Piazzesi, "Bond Yields and the Federal Reserve",
+/Journal of Political Economy/ 113(2), 2005,
+https://www.journals.uchicago.edu/doi/10.1086/427466).
+
+The consequence is not academic. A diffusion calibrated to such a series, by GARCH or
+otherwise, has a long-run variance that describes a quantity no market trades: the series
+has no diffusion to estimate. The same is true of a one-factor short-rate model whose
+volatility is fitted to the overnight rate.
+
+** The term structure the derivation needs cannot be measured
+
+The interest rate derivation wants one history per swap term. The platform holds no swap
+rate history, and the only multi-tenor rate data it holds is the fabricated family, which
+states two basis points a day for every tenor because it was set to. A swaption quote appears
+nowhere: no feed publishes one, and no file has been imported. So the term structure of interest rate volatility — the thing a swaption surface
+is — is **not identifiable** from anything in the store, and no computation over the
+overnight rates recovers it.
+
+** What the data does identify**
+
+| Statistic | Sample | Standard error | Verdict |
+|---|---|---|---|
+| daily volatility, FX majors | 2,556 returns | 1.4% of the estimate | identified |
+| skew and excess kurtosis, FX majors | 2,556 returns | 0.048 and 0.097 | identified, and far from Gaussian |
+| volatility clustering, FX majors | 2,556 returns | — | identified: 0.05–0.17 in absolute returns |
+| level and spread of a rate | 2,500 returns | — | identified |
+| step/jump behaviour of a policy rate | 2,500 returns | — | identified, and it rejects a diffusion |
+| GJR-GARCH shape of an FX pair | 1,260 returns (5y window) | 0.069 / 0.138 | identified |
+| the term structure of rate volatility | — | — | **not identified** |
+
+** The synthetic world is decoration, and fabrication is its worst form
+
+Every pair runs α 0.05, β 0.90. Every feed's spread, level and variance are authored. And
+where a series had to be invented, it was invented with the wrong scale: a "market" that
+moves 0.45% in two years, and thirty-six rate series that all move 2 basis points a day. Both
+pass every check the platform makes, because no check compares a series to what a market
+does. A fabricated series is worse than an absent one: it looks like evidence.
+
+* Recommendations
+
+1. **Run the calibration that exists.** Apply =synthetic.v1.ops.calibrate_feeds= for =fx=
+   over the ecb/imf/boc/tcmb order, so the forty authored shapes become fitted ones with
+   their inputs, points and evidence stored. The derived FX volatility surface would then
+   rest on measured returns rather than on a constant. This is a run, not a code change, and
+   it is the single largest gain available.
+2. **Do the same for the interest rate level.** The =interest_rates= policy already ranks
+   the central-bank providers; a rate feed's level and its day-to-day size can be
+   calibrated the same way. The fit must be stated as what it is: a jump process, not a
+   diffusion.
+3. **Decide the surface's standing, and say so.** An interest rate volatility surface is
+   either bought (a licensed swaption quote source, ingested as its own asset class) or
+   implied by a calibrated model. It cannot be measured from what the platform holds. The
+   story must record which, because the code, the screens and the release notes all read
+   differently in the two cases.
+4. **If it is model-implied, imply it honestly.** Calibrate a jump or step model of the
+   policy rate from the central-bank fixings, project the terms with the model's closed
+   form, and label the surface as implied by that model and that input, as the derivation
+   already labels its method and version. Do not derive it from a history invented for the
+   purpose.
+5. **Repair the two fabricated families.** The =WMR= generator's step scale and the
+   constant-2bp simulated rate fixings are defects, not placeholders; both are filed as
+   [[id:08DB3665-FF9C-4247-A3CD-E271CCBA94D9][The simulated fixings move like nothing]].
+6. **For this story:** the per-term history requirement is withdrawn. The provisioning step
+   that publishes a party's interest rate surfaces is worth building, against quotes whose
+   standing the decision in recommendation 3 states.
+
+* See also
+
+- [[id:BC5069D0-90D0-4241-A3CC-EE6E038AA879][Publish a party's interest rate surfaces at provisioning]] — the task that commissioned this.
+- [[id:82A5DBCB-CA31-4224-BE4A-28F65725FED5][The store holds no swap rate history]] — the capture this supersedes.
+- [[id:5B561453-D754-466E-9234-5360AC611F02][Calibrating a synthetic feed: from fixings to a reviewed run]] — the design that recommendation 1 runs.
+- [[id:351CB816-28F5-428A-A289-414B6F4B9F36][Volatility clustering and GARCH models]] — the model the fit implements.
+- [[id:E4736D88-03B2-4A40-B7F4-01B06B9B9FD7][Market series and observations]], [[id:A79C25FA-9F70-453B-A52E-780B4402ABAA][Bounded retention in the tick store]] and [[id:86DA6985-C92E-40F6-AE43-71C4BBF126CB][Fixings: definition and distinction from quotes]] — the store model.
+- [[id:F24FA489-790A-4065-B8E1-DCC141595356][Synthetic generation of fixings]] — the durable path and the backfill.

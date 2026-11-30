@@ -1,0 +1,186 @@
+====================================================================================================
+1. INTEREST RATE FIXINGS: the size and the shape of a daily move
+====================================================================================================
+ccy  tenor index          n        from          to  sd bp/day  vol bp/yr     AR1 half-life y   skew  ex-kurt
+AUD  ON    AONIA       2527  2016-12-01  2026-11-26       3.07         49   1.000         nan   7.96   145.12
+BRL  ON    CDI         2505  2016-12-01  2026-11-26      10.38        165   1.000        9.08   3.99    99.29
+CAD  ON    CORRA       2489  2016-12-01  2026-11-26       4.67         74   0.999        4.57   5.10   167.93
+CHF  3M    LIBOR        520  2024-12-02  2026-11-30       1.94         31   0.978        0.12  -0.02    -0.11
+CHF  6M    LIBOR        520  2024-12-02  2026-11-30       2.09         33   0.986        0.19  -0.10     0.01
+CHF  ON    SARON        520  2024-12-02  2026-11-30       1.95         31   0.987        0.22   0.03     0.15
+CNH  ON    HIBOR        520  2024-12-02  2026-11-30       2.14         34   0.970        0.09   0.02    -0.16
+CNY  ON    SHIBOR       520  2024-12-02  2026-11-30       2.03         32   0.969        0.09  -0.22     1.56
+COP  ON    IBR          520  2024-12-02  2026-11-30       2.14         34   0.979        0.13   0.01     0.13
+COP  3M    IBR          520  2024-12-02  2026-11-30       1.98         31   0.979        0.13   0.06     0.18
+CZK  ON    CZEONIA     2364  2016-12-01  2026-11-26      24.40        387   0.994        0.49   0.38     6.66
+DKK  ON    DESTR        520  2024-12-02  2026-11-30       2.16         34   0.993        0.40  -0.88     4.69
+EUR  ON    ESTR        1833  2019-10-01  2026-11-26       4.04         64   1.000        5.55  10.53   182.18
+EUR  12M   EURIBOR      520  2024-12-02  2026-11-30       2.06         33   0.964        0.07   0.26    -0.05
+EUR  1M    EURIBOR      520  2024-12-02  2026-11-30       2.10         33   0.984        0.18   0.03    -0.13
+EUR  1W    EURIBOR      520  2024-12-02  2026-11-30       2.03         32   0.990        0.26  -0.12     0.13
+EUR  6M    EURIBOR      520  2024-12-02  2026-11-30       2.02         32   0.988        0.23  -0.20    -0.27
+GBP  12M   LIBOR        520  2024-12-02  2026-11-30       2.05         33   0.985        0.19   0.03     0.07
+GBP  1M    LIBOR        520  2024-12-02  2026-11-30       2.12         34   0.991        0.30   0.16    -0.08
+GBP  1W    LIBOR        520  2024-12-02  2026-11-30       2.05         33   0.972        0.10  -0.16     0.38
+GBP  3M    LIBOR        520  2024-12-02  2026-11-30       1.95         31   0.979        0.13   0.00    -0.37
+GBP  6M    LIBOR        520  2024-12-02  2026-11-30       2.05         32   0.979        0.13   0.02     0.22
+GBP  ON    SONIA       2521  2016-12-01  2026-11-25       3.48         55   1.000       20.65   8.83   194.22
+HKD  1M    HIBOR        520  2024-12-02  2026-11-30       2.03         32   0.986        0.19   0.01    -0.03
+HKD  2W    HIBOR        520  2024-12-02  2026-11-30       2.05         33   0.995        0.59  -0.25     0.83
+HKD  3M    HIBOR        520  2024-12-02  2026-11-30       2.09         33   0.997        1.01  -0.11     0.21
+HKD  ON    HONIA        520  2024-12-02  2026-11-30       2.34         37   0.968        0.09   1.43    12.16
+HUF  ON    HUFONIA      520  2024-12-02  2026-11-30       2.11         33   0.984        0.17   0.09     0.16
+ILS  ON    SHIR         520  2024-12-02  2026-11-30       1.99         32   0.977        0.12   0.19     0.14
+INR  ON    MIBOR        520  2024-12-02  2026-11-30       2.06         33   0.985        0.18  -0.03    -0.16
+JPY  1M    LIBOR        520  2024-12-02  2026-11-30       1.09         17   1.001         nan   0.48     7.58
+JPY  3M    LIBOR        520  2024-12-02  2026-11-30       2.05         32   0.988        0.23  -0.07     0.02
+JPY  ON    TONA        2436  2016-12-01  2026-11-25       1.22         19   1.002         nan  14.70   294.69
+KRW  ON    KOFR         520  2024-12-02  2026-11-30       2.03         32   0.978        0.13  -0.02     0.71
+NOK  ON    NOWA        2512  2016-12-01  2026-11-26      11.09        176   0.998        1.63  -0.10   477.89
+NZD  ON    NZONIA       520  2024-12-02  2026-11-30       2.08         33   0.985        0.18  -1.08     8.62
+PLN  ON    POLONIA      520  2024-12-02  2026-11-30       1.99         32   0.969        0.09  -0.01     0.19
+PLN  6M    WIBOR        520  2024-12-02  2026-11-30       1.99         32   0.987        0.21   0.04     0.12
+SEK  ON    SWESTR      1318  2021-09-01  2026-11-26      71.26       1131   0.865        0.02   0.00   176.12
+SGD  ON    SORA        2506  2016-12-01  2026-11-26      16.78        266   0.991        0.29   0.15     7.83
+TRY  ON    TLREF        520  2024-12-02  2026-11-30       4.50         71   1.005         nan -15.95   320.73
+TWD  ON    TAIBOR       520  2024-12-02  2026-11-30       1.95         31   0.978        0.13  -0.13    -0.04
+USD  1M    LIBOR        520  2024-12-02  2026-11-30       1.96         31   0.980        0.14  -0.19     0.07
+USD  6M    LIBOR        520  2024-12-02  2026-11-30       1.86         29   0.991        0.32  -0.12     0.16
+USD  ON    SOFR        2160  2018-04-02  2026-11-25      10.41        165   0.999        1.92   1.51   465.16
+USD  1M    SOFR         520  2024-12-02  2026-11-30       2.02         32   0.986        0.20  -0.07    -0.11
+ZAR  ON    ZARONIA      520  2024-12-02  2026-11-30       2.19         35   0.979        0.13   1.06     9.33
+
+====================================================================================================
+2. THE MEASURED TERM STRUCTURE OF RATE VOLATILITY, where more than the overnight is held
+====================================================================================================
+ccy          ON        1W        1M        3M        6M       12M   ratio 6M/ON   history
+CHF        1.95         -         -      1.94      2.09         -         1.07   520 returns
+COP        2.14         -         -      1.98         -         -          n/a   520 returns
+EUR        4.04      2.03      2.10         -      2.02      2.06         0.50   520 returns
+GBP        3.48      2.05      2.12      1.95      2.05      2.05         0.59   520 returns
+HKD        2.34         -      2.03      2.09         -         -          n/a   520 returns
+JPY        1.22         -      1.09      2.05         -         -          n/a   520 returns
+PLN        1.99         -         -         -      1.99         -         1.00   520 returns
+USD       10.41         -      2.02         -      1.86         -         0.18   520 returns
+
+====================================================================================================
+3. THE LONGEST PILLAR EACH HISTORY CAN SUPPORT (a pillar needs 252 returns a year)
+====================================================================================================
+ccy    returns   max expiry (y)
+AUD       2527             10.0
+GBP       2521             10.0
+NOK       2512             10.0
+SGD       2506              9.9
+BRL       2505              9.9
+CAD       2489              9.9
+JPY       2436              9.7
+CZK       2364              9.4
+USD       2160              8.6
+EUR       1833              7.3
+SEK       1318              5.2
+CHF        520              2.1
+CNH        520              2.1
+CNY        520              2.1
+COP        520              2.1
+DKK        520              2.1
+HKD        520              2.1
+HUF        520              2.1
+ILS        520              2.1
+INR        520              2.1
+KRW        520              2.1
+NZD        520              2.1
+PLN        520              2.1
+TRY        520              2.1
+TWD        520              2.1
+ZAR        520              2.1
+
+====================================================================================================
+4. FX FIXINGS: the shape and the clustering of a daily return, by source
+====================================================================================================
+source        pairs  median vol %/yr  median ex-kurt  median acf|r|  pairs with vol < 0.5%
+BOC              26             6.94            2.62           0.12                      0
+ECB              36             6.89            3.77           0.15                      2
+IMF              48             7.41            3.67           0.13                      5
+TCMB             21            17.67          206.41           0.42                      0
+WMR1000NYC       34             0.03           -0.03           0.00                     33
+WMR1100WAR        1             0.09            0.89           0.08                      1
+WMR1200BUD        1             0.00           -0.11          -0.03                      1
+
+Detail, the four pairs a surface is usually read on, and every flat series:
+pair     source           n  vol %/yr   skew  ex-kurt  acf|r|
+EUR/BGN  ECB           2323      0.00    nan      nan     nan
+EUR/CHF  ECB           2556      4.99  -0.54     5.81    0.15
+EUR/DKK  ECB           2556      0.21   0.09     4.58    0.25
+EUR/GBP  ECB           2556      6.26   0.12     3.77    0.16
+EUR/JPY  ECB           2556      8.37  -0.46     3.32    0.14
+EUR/USD  ECB           2556      7.21   0.23     3.26    0.05
+USD/AED  IMF           2025      0.00    nan      nan     nan
+USD/BHD  IMF            527      0.00    nan      nan     nan
+USD/OMR  IMF           2010      0.00    nan      nan     nan
+USD/QAR  IMF           2005      0.00    nan      nan     nan
+USD/SAR  IMF           1977      0.00    nan      nan     nan
+AUD/JPY  WMR1000NYC     519      0.00   0.08     0.12    0.05
+AUD/NZD  WMR1000NYC     519      0.24  -0.01     0.16   -0.05
+AUD/USD  WMR1000NYC     519      0.46  -0.00    -0.33    0.03
+CAD/JPY  WMR1000NYC     519      0.00   0.02    -0.24    0.05
+CHF/JPY  WMR1000NYC     519      0.00   0.19     0.23    0.02
+EUR/AUD  WMR1000NYC     519      0.19   0.06    -0.20    0.01
+EUR/CAD  WMR1000NYC     519      0.21   0.06    -0.03    0.03
+EUR/CHF  WMR1000NYC     519      0.34   0.01    -0.07    0.11
+EUR/GBP  WMR1000NYC     519      0.37  -0.03    -0.11   -0.04
+EUR/JPY  WMR1000NYC     519      0.00   0.24     0.15    0.00
+EUR/NOK  WMR1000NYC     519      0.03  -0.27    -0.03   -0.02
+EUR/SEK  WMR1000NYC     519      0.03   0.18     0.05    0.02
+EUR/USD  WMR1000NYC     519      0.26   0.00     0.29   -0.03
+GBP/CHF  WMR1000NYC     519      0.30   0.06    -0.12    0.06
+GBP/JPY  WMR1000NYC     519      0.00   0.11    -0.20   -0.00
+GBP/USD  WMR1000NYC     519      0.23  -0.06    -0.16    0.01
+NZD/JPY  WMR1000NYC     519      0.00  -0.09     0.44    0.02
+USD/BRL  WMR1000NYC     519      0.06   0.05    -0.02   -0.07
+USD/CAD  WMR1000NYC     519      0.24  -0.02     0.03   -0.01
+USD/CHF  WMR1000NYC     519      0.43   0.03    -0.30   -0.03
+USD/CLP  WMR1000NYC     519      0.00  -0.18    -0.11   -0.00
+USD/COP  WMR1000NYC     519      0.00   0.20    -0.03   -0.05
+USD/CZK  WMR1000NYC     519      0.01   0.03     0.39    0.02
+USD/HKD  WMR1000NYC     519      0.04   0.29     0.15    0.13
+USD/ILS  WMR1000NYC     519      0.09   0.05     0.08   -0.03
+USD/INR  WMR1000NYC     519      0.00  -0.04    -0.18    0.04
+USD/JPY  WMR1000NYC     519      0.00   0.05    -0.13    0.00
+USD/KRW  WMR1000NYC     519      0.00  -0.15     0.14   -0.00
+USD/MXN  WMR1000NYC     519      0.02   0.04    -0.00   -0.03
+USD/SGD  WMR1000NYC     519      0.24  -0.09    -0.13   -0.00
+USD/TRY  WMR1000NYC     519      0.01   0.29    -0.11    0.06
+USD/TWD  WMR1000NYC     519      0.01   0.02    -0.25   -0.02
+USD/ZAR  WMR1000NYC     519      0.02  -0.09    -0.11   -0.07
+USD/PLN  WMR1100WAR     519      0.09  -0.23     0.89    0.08
+USD/HUF  WMR1200BUD     519      0.00  -0.20    -0.11   -0.03
+
+====================================================================================================
+5. WHAT A SAMPLE OF THIS SIZE CAN IDENTIFY (asymptotic standard errors)
+====================================================================================================
+The standard error a sample of n returns gives a normal-law statistic, under the
+null that the returns are independent and Gaussian: the ratio of a measured
+statistic to its standard error is how many standard errors from that null it sits.
+
+sample                                             n  se(skew)  se(ex-kurt)  se(vol) %
+a five-year window of daily returns             1260     0.069        0.138       1.99
+the two-year term-index series                   520     0.107        0.215       3.10
+the decade of ECB and central bank fixings      2556     0.048        0.097       1.40
+the decade of one overnight fixing              2160     0.053        0.105       1.52
+
+Measured, against those standard errors:
+  AUD AONIA     2527 returns: skew    7.96 ( 163.4 se), ex-kurt   145.1 (1489.1 se)
+  BRL CDI       2505 returns: skew    3.99 (  81.6 se), ex-kurt    99.3 (1014.4 se)
+  CAD CORRA     2489 returns: skew    5.10 ( 103.8 se), ex-kurt   167.9 (1710.2 se)
+  CZK CZEONIA   2364 returns: skew    0.38 (   7.6 se), ex-kurt     6.7 (  66.1 se)
+  EUR ESTR      1833 returns: skew   10.53 ( 184.1 se), ex-kurt   182.2 (1592.1 se)
+  GBP SONIA     2521 returns: skew    8.83 ( 181.1 se), ex-kurt   194.2 (1990.5 se)
+  JPY TONA      2436 returns: skew   14.70 ( 296.1 se), ex-kurt   294.7 (2968.9 se)
+  NOK NOWA      2512 returns: skew   -0.10 (   2.1 se), ex-kurt   477.9 (4889.1 se)
+  SEK SWESTR    1318 returns: skew    0.00 (   0.1 se), ex-kurt   176.1 (1305.2 se)
+  SGD SORA      2506 returns: skew    0.15 (   3.2 se), ex-kurt     7.8 (  80.0 se)
+  USD SOFR      2160 returns: skew    1.51 (  28.6 se), ex-kurt   465.2 (4412.9 se)
+  EUR/CHF ECB       2556 returns: skew   -0.54 (  11.2 se), ex-kurt     5.8 (  59.9 se)
+  EUR/GBP ECB       2556 returns: skew    0.12 (   2.5 se), ex-kurt     3.8 (  38.9 se)
+  EUR/JPY ECB       2556 returns: skew   -0.46 (   9.5 se), ex-kurt     3.3 (  34.3 se)
+  EUR/USD ECB       2556 returns: skew    0.23 (   4.6 se), ex-kurt     3.3 (  33.7 se)

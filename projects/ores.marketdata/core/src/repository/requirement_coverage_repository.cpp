@@ -19,6 +19,7 @@
  */
 #include "ores.marketdata.core/repository/requirement_coverage_repository.hpp"
 #include "ores.database/query_builder/execute.hpp"
+#include "ores.marketdata.core/domain/market_gap.hpp"
 #include "ores.marketdata.core/service/ore_export_service.hpp"
 #include "ores.utility/codec/json_codec.hpp"
 #include <boost/uuid/uuid_io.hpp>
@@ -145,12 +146,12 @@ requirement_coverage_repository::read(const context& ctx,
         const auto as_bool = [&row](std::size_t column) {
             return row[column] && (*row[column] == "t" || *row[column] == "true");
         };
-        if (!one.series_id)
-            one.gap_cause = std::string(gap_cause::no_series);
-        else if (!as_bool(3))
-            one.gap_cause = std::string(gap_cause::no_point);
-        else if (!as_bool(4))
-            one.gap_cause = std::string(gap_cause::stale);
+        const auto cause = !one.series_id ? domain::gap_cause::no_series
+                            : !as_bool(3)  ? domain::gap_cause::no_point
+                            : !as_bool(4)  ? domain::gap_cause::stale
+                                           : domain::gap_cause::answered;
+        one.gap_cause = std::string(domain::to_string(cause));
+        one.remedy_code = std::string(domain::to_string(domain::remedy_of(one.oresmd_uri, cause)));
         out.push_back(std::move(one));
     }
     return out;

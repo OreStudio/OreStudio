@@ -574,6 +574,15 @@ const pt: SourceCatalogue = {
     'notification.marketdata.fx_forward_published.bulk':
         'Uma passagem de publicação de {party} deslocou {count} conjuntos de forwards em {published_at}.',
 
+    'notification.marketdata.surface_withdrawn':
+        'A superfície {surface} de {party} foi retirada em {withdrawn_at}: {reason}.',
+    'notification.marketdata.surface_withdrawn.bulk':
+        'Uma retirada de {party} tirou {count} superfícies de serviço em {withdrawn_at}.',
+    'notification.marketdata.fx_forward_withdrawn':
+        'O conjunto de forwards {pair} de {party} foi retirado em {withdrawn_at}: {reason}.',
+    'notification.marketdata.fx_forward_withdrawn.bulk':
+        'Uma retirada de {party} tirou {count} conjuntos de forwards de serviço em {withdrawn_at}.',
+
     'notification.scenario.to_run':
         'Um cenário de teste está pronto para si: « {scenario} ». {reason}',
 
@@ -5803,9 +5812,23 @@ const pt: SourceCatalogue = {
             hole: 'Sem ponto',
             stale: 'Desatualizada',
             supersededAt: 'Substituída em {at}',
+            endedAt: 'Retirada em',
+            endedBy: 'Retirada por',
             state: {
                 published: 'Em vigor',
                 superseded: 'Substituída',
+                withdrawn: 'Fora de serviço',
+            },
+            withdraw: {
+                title: 'Retirar este conjunto de serviço',
+                lead: 'O registo guarda o seu editor e o instantânea de publicação, e diz ao lado que o conjunto saiu de serviço, quando, por quem e porquê. Um conjunto retirado não é publicado de novo: uma data de referência posterior traz um novo conjunto.',
+                reason: 'Porque sai de serviço',
+                reasonPlaceholder: 'Um sorriso mal avaliado, por exemplo',
+                reasonRequired: 'Diga porque o conjunto sai de serviço antes de o retirar.',
+                comment: 'O que dizer aos seus leitores',
+                commentPlaceholder: 'Vazio deixa só a razão',
+                submit: 'Retirar de serviço',
+                working: 'A retirar o conjunto de serviço…',
             },
             columns: {
                 asOf: 'Data de mercado',

@@ -40,7 +40,7 @@ constexpr vol_derivation_kind fx_kind{.code = "FX_VOL_DERIVATION",
                                       .smile_model = "gram_charlier_delta"};
 
 constexpr vol_derivation_kind ir_kind{.code = "IR_VOL_DERIVATION",
-                                      .version = 1,
+                                      .version = 2,
                                       .method_id = "2869a43f-2202-5b12-9e30-cfd8d5df3500",
                                       .asset_class = "interest_rates",
                                       .transform = volatility_transform::difference,

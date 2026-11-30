@@ -1,0 +1,10 @@
+Derived USD ATM normal vol, bp a year, at HEAD's projection (sqrt(variance) * average),
+from the same simulated CMS history (kappa 0.002, sigma 84.7bp); columns are terms.
+Measured 2026-11-30 01:46 by compare_surface.py; derived / closed form / ORE pseudo reference.
+expiry                   1Y                  2Y                  5Y                 10Y                 30Y
+    1M     26.3/ 84.6/ 85.8    26.3/ 84.5/112.5    26.1/ 84.3/112.0    25.9/ 83.9/ 97.1    24.9/ 82.2/ 84.3
+    1Y     84.1/ 84.5/125.4    84.0/ 84.4/122.2    83.5/ 84.2/113.6    82.6/ 83.8/105.4    79.4/ 82.1/ 92.9
+    5Y    187.1/ 84.2/109.2   186.7/ 84.1/106.8   185.6/ 83.9/100.9   183.7/ 83.4/ 94.6   176.6/ 81.8/ 84.8
+   10Y    259.7/ 83.8/ 92.8   259.2/ 83.7/ 90.5   257.7/ 83.4/ 85.4   255.1/ 83.0/ 80.3   245.2/ 81.4/ 72.4
+   30Y    447.7/ 82.1/ 67.5   446.8/ 82.1/ 66.7   444.1/ 81.8/ 63.7   439.7/ 81.4/ 57.1   422.6/ 79.8/ 55.8
+cells 60: median |derived/closed - 1| = 115.8%, max = 445.0%

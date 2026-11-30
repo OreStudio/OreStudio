@@ -25,7 +25,11 @@ _SCALARS = (
     # A unit that asks the vault but holds no database states the account it
     # acts for in email and, where that account already owns its own consumer,
     # the name its key pair is registered under in vault_consumer.
+    # placed_secrets names the folders under build/keys whose files a run
+    # stores in the vault as secrets this unit's account owns: a provider client
+    # secret is placed by the deployment, not invented by the run.
     "account_var", "role", "email", "vault_consumer", "publisher_keys",
+    "placed_secrets",
     "runtime", "entry_point",
 )
 _HEADING = re.compile(r"^(\*+)\s+(.+?)\s*$")

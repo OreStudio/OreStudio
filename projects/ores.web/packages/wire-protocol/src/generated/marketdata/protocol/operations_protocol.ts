@@ -240,7 +240,7 @@ export interface ListSeriesIdentitiesRequest {
  */
 export interface ListedSeries {
     series_id: string;
-    identity: ResolveSeriesIdentityRequest;
+    series_identity: ResolveSeriesIdentityRequest;
     /** The declared coordinate fields in order. Empty when no shape is declared. */
     axes: string[];
 }
@@ -784,7 +784,7 @@ export interface SeriesSliceInstant {
  */
 export interface GetSeriesSliceRequest {
     /** The object, as the typed identity the resolver already takes. */
-    identity: ResolveSeriesIdentityRequest;
+    series_identity: ResolveSeriesIdentityRequest;
     /**
      * @brief The axis the component fixes, an oresmd field code such as
      * strike_label.
@@ -883,7 +883,7 @@ export interface EvolutionInstant {
  */
 export interface GetSeriesEvolutionRequest {
     /** The object, as the typed identity the resolver already takes. */
-    identity: ResolveSeriesIdentityRequest;
+    series_identity: ResolveSeriesIdentityRequest;
     /** The first market instant of the range, inclusive, when instants is empty. */
     from_instant: string;
     /** The last market instant of the range, inclusive, when instants is empty. */
@@ -968,7 +968,7 @@ export interface PointProvenance {
  */
 export interface GetCurveSnapshotRequest {
     /** The object, as the typed identity the resolver already takes. */
-    identity: ResolveSeriesIdentityRequest;
+    series_identity: ResolveSeriesIdentityRequest;
     /**
      * @brief Whether the response states where each value came from.
      *
@@ -1359,7 +1359,7 @@ export interface BackfillSeriesIdentityResponse {
  */
 export interface KeyManualPointRequest {
     /** The object, as the typed identity the reads take. */
-    identity: ResolveSeriesIdentityRequest;
+    series_identity: ResolveSeriesIdentityRequest;
     /** The node: one coordinate per declared axis, in the shape's order. */
     coordinates: string[];
     /** The value to key, as a number written in text. */
@@ -1383,7 +1383,7 @@ export interface KeyManualPointResponse {
  */
 export interface ClearManualPointRequest {
     /** The object, as the typed identity the reads take. */
-    identity: ResolveSeriesIdentityRequest;
+    series_identity: ResolveSeriesIdentityRequest;
     /** The node: one coordinate per declared axis, in the shape's order. */
     coordinates: string[];
 }
@@ -1482,7 +1482,7 @@ export interface MarketTick {
  * that answers it. A span that holds more ticks than the ceiling is refused, never cut.
  */
 export interface GetSeriesTicksRequest {
-    identity: ResolveSeriesIdentityRequest;
+    series_identity: ResolveSeriesIdentityRequest;
     from_instant: string;
     to_instant: string | null;
     coordinates: string[];
@@ -1601,6 +1601,7 @@ export interface RequirementAnswer {
     oresmd_uri: string;
     series_id: string | null;
     gap_cause: string;
+    remedy_code: string;
 }
 
 /**

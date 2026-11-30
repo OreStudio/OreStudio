@@ -64,7 +64,7 @@ void service_series_snapshot_reader_import(database_helper& h, const std::string
 
 get_curve_snapshot_request snapshot_request(resolve_series_identity_request identity) {
     get_curve_snapshot_request req;
-    req.identity = std::move(identity);
+    req.series_identity = std::move(identity);
     return req;
 }
 
@@ -142,7 +142,7 @@ TEST_CASE("a_snapshot_and_an_evolution_agree_on_the_nodes_and_on_a_stated_value"
         h.context(), snapshot_request(fx_option_identity("NZD", "DKK")), at);
 
     get_series_evolution_request evolution_req;
-    evolution_req.identity = fx_option_identity("NZD", "DKK");
+    evolution_req.series_identity = fx_option_identity("NZD", "DKK");
     evolution_req.instants.push_back(at);
     const auto evolution = series_evolution_reader::read(h.context(), evolution_req);
 

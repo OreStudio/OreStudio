@@ -575,6 +575,15 @@ const fr: SourceCatalogue = {
     'notification.marketdata.fx_forward_published.bulk':
         'Une passe de publication de {party} a déplacé {count} ensembles de forwards le {published_at}.',
 
+    'notification.marketdata.surface_withdrawn':
+        'La surface {surface} de {party} a été retirée le {withdrawn_at} : {reason}.',
+    'notification.marketdata.surface_withdrawn.bulk':
+        'Un retrait de {party} a mis {count} surfaces hors service le {withdrawn_at}.',
+    'notification.marketdata.fx_forward_withdrawn':
+        'L’ensemble de forwards {pair} de {party} a été retiré le {withdrawn_at} : {reason}.',
+    'notification.marketdata.fx_forward_withdrawn.bulk':
+        'Un retrait de {party} a mis {count} ensembles de forwards hors service le {withdrawn_at}.',
+
     'notification.scenario.to_run': 'Un scénario de test vous attend : « {scenario} ». {reason}',
 
     signIns: {
@@ -5844,9 +5853,23 @@ const fr: SourceCatalogue = {
             hole: 'Aucun point',
             stale: 'Périmée',
             supersededAt: 'Remplacée à {at}',
+            endedAt: 'Retirée à',
+            endedBy: 'Retirée par',
             state: {
                 published: 'En vigueur',
                 superseded: 'Remplacée',
+                withdrawn: 'Hors service',
+            },
+            withdraw: {
+                title: 'Retirer ce jeu du service',
+                lead: 'L’enregistrement garde son éditeur et son instant de publication, et indique à côté qu’il a quitté le service, quand, par qui et pourquoi. Un jeu retiré n’est pas publié de nouveau : un as-of ultérieur apporte un nouveau jeu.',
+                reason: 'Pourquoi il quitte le service',
+                reasonPlaceholder: 'Un sourire mal évalué, par exemple',
+                reasonRequired: 'Dites pourquoi le jeu quitte le service avant de le retirer.',
+                comment: 'Ce qu’il faut dire à ses lecteurs',
+                commentPlaceholder: 'Vide laisse la raison seule',
+                submit: 'Retirer du service',
+                working: 'Retrait du jeu en cours…',
             },
             columns: {
                 asOf: 'Date de marché',

@@ -60,7 +60,7 @@ get_series_slice_request slice_request(resolve_series_identity_request identity,
                                        const std::string& from,
                                        const std::string& to) {
     get_series_slice_request req;
-    req.identity = std::move(identity);
+    req.series_identity = std::move(identity);
     req.component_field = std::move(component_field);
     req.component_value = std::move(component_value);
     req.from_instant = ores::platform::time::datetime::from_iso8601_utc(from);

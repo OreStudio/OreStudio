@@ -221,6 +221,17 @@ from the swaption cube using the ORE-standard approximation
 =BOND_OPTION/RATE_LNVOL ≈ SWAPTION/RATE_LNVOL= at
 =(bond option expiry, modified duration × rate sensitivity)=.
 
+The GMM step needs a history of ATM normal volatilities, and no free public source publishes
+one ([[id:3F9D6EAE-9FB8-4A0D-9BAF-1EA3EA93AB4F][Free public sources for synthetic price calibration]]).
+Until such a history is held, the starting quotes of a swaption surface come from a derived
+source of the platform's own. It measures the daily history of each swap or constant maturity
+term and projects it through the short-rate model of the currency's curve, as the FX surface's
+starting quotes are inferred from spot fixings in
+[[id:099697A6-8526-48E0-A63D-DB3932C06468][Derivation of FX volatility quotes from historical fixings]].
+The GMM, SABR and frozen pool steps of "Resolution for swaption and cap/floor vol surfaces"
+apply once a history of ATM volatilities exists; until then they describe a design, not the
+system.
+
 ** Cap/floor vol surfaces
 
 | Vol surface | ORE quote types | Pillar generation | Expiry interpolation | Strike/smile generation | Notes |

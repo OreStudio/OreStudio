@@ -707,6 +707,20 @@ private:
             }
             resp.feeds.push_back(std::move(one));
         }
+        // A run that finds no feed has nothing to calibrate, so it is refused by name rather
+        // than answered with an empty success: a class with no FX spot feed, whether a rate
+        // class or an FX class with no configs yet, and a config the class does not hold.
+        if (resp.feeds.empty()) {
+            resp.success = false;
+            resp.message = req.config_id.empty() ?
+                               "No FX spot feed belongs to the class " + asset_class_code +
+                                   ", so the run has nothing to calibrate; it calibrates FX spot "
+                                   "feeds only." :
+                               "No FX spot feed of the class " + asset_class_code +
+                                   " has the config " + req.config_id + ".";
+            ORES_LOG_SEV(feed_config_handler_lg(), warn) << resp.message;
+            return resp;
+        }
         std::ranges::sort(resp.feeds, {}, &calibrated_feed::source_name);
         resp.success = true;
         ORES_LOG_SEV(feed_config_handler_lg(), info)

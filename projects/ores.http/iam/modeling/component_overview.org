@@ -110,6 +110,8 @@ target_link_libraries(${lib_target_name}
         ores.workflow.api.lib
         # The setup screens read the wizards' settings and record the first run's end.
         ores.variability.api.lib
+        # The door reads a provider's discovery and its published keys over https.
+        ores.http.client.lib
     PRIVATE
         ores.http.nats.lib
         # A tenant's parties, read inside it, are the refdata part's party page.

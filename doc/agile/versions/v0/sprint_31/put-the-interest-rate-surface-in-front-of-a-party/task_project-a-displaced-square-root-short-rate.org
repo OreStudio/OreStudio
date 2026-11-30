@@ -1,0 +1,117 @@
+:PROPERTIES:
+:ID: 123DF0FB-7554-4EB4-8C1F-11D94B7F522F
+:END:
+#+title: Task: Project a displaced square-root short rate
+#+description: The derivation refuses CIR by name and the CIR process has no shift; the owner chose a displaced square-root process for the fixing curves.
+#+type: task
+#+level: s1
+#+filetags: :analytics:quant:volatility:ir:put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
+#+owner: marco
+#+branch: feature/project-a-displaced-square-root-short-rate
+#+pr: 5352
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The derivation projects a displaced CIR curve under a stated frozen-level approximation.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-11-30                               |
+
+* Acceptance
+
+- The projection is within 5% of a Monte Carlo of the displaced process.
+- No simulated rate falls below minus the shift.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5352][#5352]] | [quant] Project a displaced square-root short rate exactly |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | The factory cannot take a shift | =process_factory= | accept | =make_yield_curve_process= takes and passes the shift; a test builds a displaced process through it. |
+| 2 | The validator lets an infinite shift through | =process_parameter_validation.cpp= | accept | It refuses a non-finite shift, as the process and the projection do. |
+| 3 | No test near the floor | tests | accept | A rate 1 bp above the floor carries a finite, positive volatility below the level's. |
+| 4 | The Gaussian limit sentence follows the CIR paragraph | =ir_vol_derivation.hpp= | accept | The CIR paragraph moves after it. |
+| 5 | No =// namespace= comment | =ir_vol_derivation.cpp= | none | The file closes its other anonymous namespaces the same way. |
+
+* Result
+
+The derivation projects a displaced square-root short rate exactly, and the process carries the
+shift. Owner's call of 30 November: the fixing curves run CIR on r + shift, so a rate may fall to
+minus the shift and its volatility falls near that floor.
+
+The plan's frozen-level approximation was measured first and rejected
+(=evidence/cir_frozen_level_error.txt=): a Gaussian factor carried by sigma sqrt(r + shift) is off
+by up to 18% at a 30 year term with a mean reversion of 0.01, even at the long-run level, because
+the CIR bond loading reverts at gamma = sqrt(a^2 + 2 sigma^2), well above a. The zero yields of the
+displaced process are affine in x = r + shift, so the factor is closed form: the CIR loading
+B(tau) / tau times the root of the spread of x at the expiry over the expiry, read against the
+level today. It needs the mean reversion, sigma, the shift, the long-run rate and today's rate,
+which =short_rate_projection= now carries; CIR is closed form in the model table, and Black-
+Karasinski and the two-factor Gaussian stay refused by name.
+
+=cox_ingersoll_ross_process= runs the CIR dynamics on r + shift, reports r, and discounts by the
+CIR factor of r + shift times exp(shift tau). Its parameters, the yield curve validation and the
+synthetic parameter mapping take the shift, which defaults to zero, so every config now running
+CIR is unchanged. The seed of the shift parameter is the curve calibration task's.
+
+Tests: with sigma near zero at the long-run level the factor is the Gaussian one; 40,000 exact
+draws of the process at a 5 year expiry, over three mean reversions and three levels, match the
+projected spread within 2%; the loading equals the one read from the process's own discount
+factors, and the Gaussian loading at the same mean reversion is more than 10% above it at 30
+years; a rate below its floor and a negative shift are refused; the displaced process stays
+above minus the shift over 30 years with Feller failing, and discounts as its shifted rate does.
+=ores.analytics.quant.tests= (796 cases) and =ores.synthetic.api.tests= (1148) pass.

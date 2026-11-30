@@ -69,7 +69,7 @@ key_manual_point_request key_request(const resolve_series_identity_request& iden
                                      std::vector<std::string> coordinates,
                                      const std::string& value) {
     key_manual_point_request req;
-    req.identity = identity;
+    req.series_identity = identity;
     req.coordinates = std::move(coordinates);
     req.value = value;
     req.change_reason_code = "system.test";
@@ -80,7 +80,7 @@ key_manual_point_request key_request(const resolve_series_identity_request& iden
 clear_manual_point_request clear_request(const resolve_series_identity_request& identity,
                                          std::vector<std::string> coordinates) {
     clear_manual_point_request req;
-    req.identity = identity;
+    req.series_identity = identity;
     req.coordinates = std::move(coordinates);
     return req;
 }
@@ -89,7 +89,7 @@ clear_manual_point_request clear_request(const resolve_series_identity_request& 
 ores::marketdata::messaging::get_curve_snapshot_response
 snapshot(database_helper& h, const resolve_series_identity_request& identity) {
     get_curve_snapshot_request req;
-    req.identity = identity;
+    req.series_identity = identity;
     req.include_provenance = true;
     return series_snapshot_reader::read(h.context(), req, instant("2017-09-12T00:00:00Z"));
 }

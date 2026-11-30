@@ -24,12 +24,17 @@
  * Registers the marketdata.ir_deposit_rates dataset (member of the
  * marketdata.reference_vintage_2016_02_05 bundle, alongside
  * marketdata.fx_driver_rates) and seeds the artefact table with a single
- * real IR deposit-tenor rate: 3-month USD LIBOR on 2016-02-05, taken
+ * IR deposit-tenor rate, the 3-month USD MM quote of 2016-02-05, taken
  * directly from ORE's own bundled Legacy/Example_56 sample market data
  * (external/ore/examples/Legacy/Example_56/Input/market.txt, row
- * "MM/RATE/USD/2D/3M 0.007961"). It is reference data for the 2016-02-05
- * ORE example; no generator starts from it. A curve starts from its stored
- * initial rate, since no public source fixes a short rate.
+ * "MM/RATE/USD/2D/3M 0.007961"). That file is a variant of ORE's shared
+ * external/ore/examples/Input/market_20160205.txt, with the same value on
+ * this row and some flat test values such as 0.02 elsewhere. Example_2
+ * reads the shared file, and its readme calls it "Pseudo market data as of
+ * 2016-02-05", so the value is not a published market rate. It is
+ * reference data for the 2016-02-05 ORE example; no generator starts from
+ * it. A curve starts from its stored initial rate, since no public source
+ * fixes a short rate.
  *
  * Scoped to one currency and tenor, unlike the FX driver rates' full
  * 14-currency, 25-date spread.
@@ -49,7 +54,7 @@ DO $$
 BEGIN
     PERFORM ores_dq_methodologies_upsert_fn(ores_utility_system_tenant_id_fn(),
         'ORE Bundled Sample Market Data',
-        'Real market rates bundled with the Open Source Risk Engine (ORE) itself as reference example input, taken from its Legacy/Example_56 sample (https://github.com/OpenSourceRisk/Engine/tree/master/Examples/Legacy/Example_56). Each rate is that file''s own published value for its target date - never derived, computed, or triangulated by OreStudio. Per-value citation (source file path, retrieval timestamp) lives on the artefact row itself (source_url/retrieved_at), not here.',
+        'Pseudo market data bundled with the Open Source Risk Engine (ORE) itself as example input, taken from its Legacy/Example_56 sample (https://github.com/OpenSourceRisk/Engine/tree/master/Examples/Legacy/Example_56). That file is a variant of ORE''s shared Examples/Input/market_20160205.txt with the same value on this row, and Example_2, which reads the shared file, calls it "Pseudo market data as of 2016-02-05" in its readme; it is not a rate any market published. Each value is that file''s own value for its target date - never derived, computed, or triangulated by OreStudio. Per-value citation (source file path, retrieval timestamp) lives on the artefact row itself (source_url/retrieved_at), not here.',
         'OpenSourceRisk/Engine, Examples/Legacy/Example_56/Input/market.txt',
         'One bundled market data file, containing rates for the 2016-02-05 reference date; the value used is that file''s own row for the given series.'
     );
@@ -63,7 +68,7 @@ DO $$
 BEGIN
     PERFORM ores_dq_catalogs_upsert_fn(ores_utility_system_tenant_id_fn(),
         'IR Deposit Rates',
-        'Curated, real IR deposit-tenor rates from the ORE example market data.',
+        'Curated IR deposit-tenor rates from ORE''s example pseudo market data.',
         'OreStudio Development Team'
     );
 END $$;
@@ -94,11 +99,11 @@ BEGIN
         'Market Data',
         'NONE',
         'Primary',
-        'Actual',
+        'Synthetic',
         'Raw',
         'ORE Bundled Sample Market Data',
         'IR Deposit Rates 2016',
-        'Real IR deposit-tenor rate(s) from ORE''s own bundled Legacy/Example_56 sample, for the 2016-02-05 reference vintage -- currently just USD LIBOR-3M.',
+        'IR deposit-tenor rate(s) from ORE''s own bundled Legacy/Example_56 pseudo market data, for the 2016-02-05 reference vintage -- currently just the USD 3M MM quote.',
         'ORESTUDIO',
         'Seed data for the IR deposit rates Librarian bundle',
         '2016-02-05',

@@ -123,7 +123,7 @@ TEST_CASE("a_derived_series_states_the_method_the_kind_table_declares", "[derive
     // The declaration is the class's, and the source keeps no copy of it: the code, the version
     // and the identifier are read through.
     CHECK(ir_vol_derivation().code == "IR_VOL_DERIVATION");
-    CHECK(ir_vol_derivation().version == 1);
+    CHECK(ir_vol_derivation().version == 2);
     CHECK(ir_vol_derivation().asset_class == "interest_rates");
     CHECK(ir_vol_derivation().transform ==
           ores::analytics::quant::math::volatility_transform::difference);
@@ -204,7 +204,7 @@ TEST_CASE("a_currency_terms_give_a_surface_over_the_ladder_at_the_newest_day", "
     CHECK(run->quotes.size() == 20);
     // The newest day the histories reach.
     CHECK(run->as_of == two_year.back().date);
-    CHECK(run->method_version == 1);
+    CHECK(run->method_version == ir_vol_derivation().version);
     CHECK(run->method_id == derived_ir_method_id());
 
     // Every bank of the ladder is quoted, and the money is the ATM the derivation measured.

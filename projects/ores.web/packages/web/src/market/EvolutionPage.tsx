@@ -605,8 +605,8 @@ export function SeriesPicker({
                             disabled={!canBeShown(listed)}
                         >
                             {canBeShown(listed)
-                                ? titled(listed.identity)
-                                : `${titled(listed.identity)} (${t('market.evolution.picker.noShape')})`}
+                                ? titled(listed.series_identity)
+                                : `${titled(listed.series_identity)} (${t('market.evolution.picker.noShape')})`}
                         </option>
                     ))}
                 </Select>
@@ -680,7 +680,7 @@ export function EvolutionPage({ partyId }: { readonly partyId: string }): ReactN
         if (!canBeShown(listed)) {
             setUnavailable(
                 t('market.evolution.errors.noShape', {
-                    series: titleOrRaw(schema.data, listed.identity),
+                    series: titleOrRaw(schema.data, listed.series_identity),
                 }),
             );
             return;
@@ -730,7 +730,7 @@ export function EvolutionPage({ partyId }: { readonly partyId: string }): ReactN
                 verdict.kind === 'not-listed'
                     ? t('market.evolution.errors.notListed')
                     : t('market.evolution.errors.noShape', {
-                          series: titleOrRaw(schema.data, verdict.listed.identity),
+                          series: titleOrRaw(schema.data, verdict.listed.series_identity),
                       }),
             );
             return;

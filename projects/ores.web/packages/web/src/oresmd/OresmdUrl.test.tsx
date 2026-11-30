@@ -51,7 +51,7 @@ const listOf = (axes: string[]): CurveSeriesList => ({
         {
             series_id: 's1',
             axes,
-            identity: {
+            series_identity: {
                 asset: 'ir',
                 scope: 'EUR',
                 instrument_type: 'capfloor',

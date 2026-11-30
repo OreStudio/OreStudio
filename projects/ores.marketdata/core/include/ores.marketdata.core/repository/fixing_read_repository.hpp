@@ -118,9 +118,10 @@ public:
      * @brief The coverage of each of @p series_ids that holds a value, ordered by id.
      *
      * One statement for the whole batch: the aggregate is the database's, and a set
-     * costs one plan whatever its size. The tenant and the party travel as parameters
-     * so the statement can use the index that starts with them, and a session that sees
-     * more than one party reads across them.
+     * costs one plan whatever its size. The scope is the tenant's, and the system
+     * tenant's rows beside it, as the fixings list reads them: a fixing is written
+     * under the party that states it, so narrowing to the session's party would
+     * answer a reader no series but its own.
      */
     std::vector<series_coverage> coverage(const context& ctx,
                                           const std::vector<boost::uuids::uuid>& series_ids);

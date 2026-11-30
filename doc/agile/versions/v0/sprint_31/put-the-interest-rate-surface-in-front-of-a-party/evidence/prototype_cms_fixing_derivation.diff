@@ -1,0 +1,132 @@
+diff --git a/projects/ores.analytics/quant/src/math/ir_vol_derivation.cpp b/projects/ores.analytics/quant/src/math/ir_vol_derivation.cpp
+index d9508c05a8..caeeaed7ca 100644
+--- a/projects/ores.analytics/quant/src/math/ir_vol_derivation.cpp
++++ b/projects/ores.analytics/quant/src/math/ir_vol_derivation.cpp
+@@ -99,7 +99,7 @@ std::expected<double, std::string> projection_factor(swaption_pillar pillar,
+                                 pillar.expiry_years;
+     const double average =
+         has_reversion ? (1.0 - std::exp(-a * pillar.term_years)) / (a * pillar.term_years) : 1.0;
+-    return std::sqrt(variance) * average;
++    return std::sqrt(variance / pillar.expiry_years) * average;
+ }
+ 
+ std::expected<ir_pillar_vol, std::string> atm_vol_of(double level,
+diff --git a/projects/ores.synthetic/service/src/derived_ir_vol_adapter.cpp b/projects/ores.synthetic/service/src/derived_ir_vol_adapter.cpp
+index 9400eb6cad..42741bcf15 100644
+--- a/projects/ores.synthetic/service/src/derived_ir_vol_adapter.cpp
++++ b/projects/ores.synthetic/service/src/derived_ir_vol_adapter.cpp
+@@ -22,6 +22,7 @@
+ #include "ores.marketdata.api/messaging/market_series_protocol.hpp"
+ #include "ores.marketdata.api/messaging/observation_read_operations_protocol.hpp"
+ #include "ores.marketdata.client/market_data_client.hpp"
++#include "ores.platform/environment/environment.hpp"
+ #include "ores.platform/numeric/floating_point.hpp"
+ #include "ores.refdata.core/repository/party_repository.hpp"
+ #include "ores.utility/domain/protocol.hpp"
+@@ -35,6 +36,7 @@
+ #include <format>
+ #include <map>
+ #include <optional>
++#include <regex>
+ #include <set>
+ #include <string_view>
+ #include <utility>
+@@ -79,6 +81,22 @@ constexpr int horizon_days = block_days * 3;
+  */
+ constexpr double mean_reversion = 0.05;
+ 
++double prototype_mean_reversion() {
++    if (const auto text =
++            ores::platform::environment::environment::get_value("ORES_PROTO_IR_MEAN_REVERSION"))
++        if (const auto v = ores::platform::numeric::parse_double(*text))
++            return *v;
++    return mean_reversion;
++}
++
++std::optional<std::pair<std::string, std::string>> cms_fixing(const std::string& uri) {
++    static const std::regex form(R"(^oresmd://ir/([A-Z]{3})\?type=fixing&index=swap&tenor=([0-9]+[MY])$)");
++    std::smatch m;
++    if (!std::regex_match(uri, m, form))
++        return std::nullopt;
++    return std::make_pair(m[1].str(), m[2].str());
++}
++
+ /// An id read from text, or nothing for text that is not one.
+ std::optional<boost::uuids::uuid> id_of(const std::string& text) {
+     try {
+@@ -105,7 +123,7 @@ derived_ir_vol_adapter::derived_ir_vol_adapter(ores::nats::service::nats_client&
+     , feed_(source_name_,
+             provider_code_,
+             make_readers(),
+-            {.model = qm::short_rate_model::hull_white, .mean_reversion = mean_reversion},
++            {.model = qm::short_rate_model::hull_white, .mean_reversion = prototype_mean_reversion()},
+             {},
+             make_store()) {}
+ 
+@@ -141,6 +159,20 @@ bool derived_ir_vol_adapter::load_universe() {
+         std::set<std::string> currencies;
+         std::set<std::string> seen;
+         for (const auto& s : *listed) {
++            if (const auto cms = cms_fixing(s.oresmd_uri)) {
++                const auto key =
++                    s.oresmd_uri + "|" + s.provider_code + "|" + boost::uuids::to_string(s.party_id);
++                if (!seen.insert(key).second)
++                    continue;
++                series_.push_back({.ccy = cms->first,
++                                   .uri = s.oresmd_uri,
++                                   .provider_code = s.provider_code,
++                                   .party_id = boost::uuids::to_string(s.party_id),
++                                   .series_id = boost::uuids::to_string(s.id),
++                                   .term = cms->second});
++                currencies.insert(cms->first);
++                continue;
++            }
+             const auto parsed = datum::oresmd_uri_codec::read(s.oresmd_uri);
+             if (!parsed || !parsed->is_series())
+                 continue;
+@@ -187,6 +219,33 @@ derived_ir_vol_adapter::read_series(const quote_series& series) {
+     std::vector<read_point> points;
+     std::size_t windows = 0;
+ 
++    if (!series.term.empty()) {
++        const auto today = year_month_day{
++            std::chrono::floor<std::chrono::days>(std::chrono::system_clock::now())};
++        for (int back = 0; back < horizon_days; back += block_days) {
++            const auto to = year_month_day{std::chrono::sys_days{today} - std::chrono::days{back}};
++            ++windows;
++            const auto window = client.get_fixing_window({.item = series.uri,
++                                                          .provider_code = series.provider_code,
++                                                          .party_id = series.party_id,
++                                                          .to = to,
++                                                          .days = block_days});
++            if (!window)
++                return std::unexpected(window.error());
++            for (std::size_t i = 0; i < window->dates.size(); ++i) {
++                const auto level = ores::platform::numeric::parse_double(window->values[i]);
++                if (level)
++                    points.push_back({.day = window->dates[i], .term = series.term, .level = *level});
++            }
++        }
++        read_.series += 1;
++        read_.points += points.size();
++        read_.seconds += std::chrono::duration<double>(clock::now() - started).count();
++        ORES_LOG_SEV(lg(), info) << "Read " << points.size() << " fixing(s) of '" << series.uri
++                                 << "' in " << windows << " window(s)";
++        return points;
++    }
++
+     const auto take = [&](const mm::get_observation_window_response& window) {
+         for (std::size_t i = 0; i < window.coordinates.size(); ++i) {
+             const auto named = datum::oresmd_uri_codec::read(window.coordinates[i]);
+diff --git a/projects/ores.synthetic/service/src/derived_ir_vol_adapter.hpp b/projects/ores.synthetic/service/src/derived_ir_vol_adapter.hpp
+index 20c5ad3925..c807a205ff 100644
+--- a/projects/ores.synthetic/service/src/derived_ir_vol_adapter.hpp
++++ b/projects/ores.synthetic/service/src/derived_ir_vol_adapter.hpp
+@@ -95,6 +95,7 @@ private:
+         std::string provider_code;
+         std::string party_id;
+         std::string series_id;
++        std::string term;
+     };
+ 
+     /// One point a stored series holds: the day, the term its coordinate names, and the rate.

@@ -1,0 +1,10 @@
+ORE USD SOFR ATM normal vols, 266 cells, in bp a year
+cell      market       VASICEK k=0.5 s=0.010  CIR k=0.55 s=0.008 r0=0.04   adapter HW k=0.05 s=0.010
+ 1Yx1Y     125.4                        62.6                         9.6                        95.2
+ 1Yx10Y    105.4                        15.8                         2.3                        76.8
+ 5Yx5Y     100.9                        16.4                         2.3                        78.5
+10Yx10Y     80.3                         6.3                         0.9                        62.6
+10Yx30Y     72.4                         2.1                         0.3                        41.2
+20Yx10Y     62.6                         4.4                         0.6                        51.7
+best one-factor Gaussian fit over the grid: k=0.034 sigma=120.1bp rmse=7.9bp
+worst cell of the fit: 1Mx1Y market 85.8 model 117.9

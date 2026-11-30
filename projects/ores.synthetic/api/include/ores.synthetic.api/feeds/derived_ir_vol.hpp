@@ -122,10 +122,11 @@ ORES_SYNTHETIC_API_EXPORT std::string derived_ir_quote_uri(const derived_ir_quot
 /// quarter and =1W= a week. Nothing for a label that is no tenor.
 ORES_SYNTHETIC_API_EXPORT std::optional<double> derived_ir_tenor_years(std::string_view label);
 
-/// One term's history, as the caller read it: the term's label and its dated levels.
+/// One term's history, as the caller read it: the term's label and its dated levels. It owns
+/// the levels, so a history built from a temporary cannot outlive what it reads.
 struct derived_ir_history final {
     std::string term;
-    std::span<const ores::analytics::quant::math::dated_level> levels;
+    std::vector<ores::analytics::quant::math::dated_level> levels;
 };
 
 /// A currency's ladder and the histories its terms carry.

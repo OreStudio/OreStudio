@@ -42,7 +42,7 @@ const std::string identity = R"({"asset":"ir","scope":"global","instrument_type"
 
 /// The body of one route, with the identity it names.
 std::string with_identity(const std::string& members) {
-    return "{\"identity\":" + identity + members + "}";
+    return "{\"series_identity\":" + identity + members + "}";
 }
 
 http_status curve_status(const std::string& address, const std::string& body) {
@@ -58,13 +58,15 @@ TEST_CASE("curves_refuse_a_body_they_do_not_read", "[curve]") {
     ORES_LOG_SEV(lg, info) << "Testing the curve routes' bodies";
 
     CHECK(curve_status("/api/curves/series", "") == http_status::bad_request);
-    CHECK(curve_status("/api/curves/series", R"({"identity":{}})") == http_status::bad_request);
+    CHECK(curve_status("/api/curves/series", R"({"series_identity":{}})") ==
+          http_status::bad_request);
     CHECK(curve_status("/api/curves/series", with_identity(R"(,"colour":"red")")) ==
           http_status::bad_request);
-    CHECK(curve_status("/api/curves/snapshot",
-                       R"({"identity":{"asset":"ir","scope":"global","instrument_type":"curve",)"
-                       R"("quote_type":"discount","party_id":"not-an-id","provider_code":"",)"
-                       R"("fields":[]}})") == http_status::bad_request);
+    CHECK(curve_status(
+              "/api/curves/snapshot",
+              R"({"series_identity":{"asset":"ir","scope":"global","instrument_type":"curve",)"
+              R"("quote_type":"discount","party_id":"not-an-id","provider_code":"",)"
+              R"("fields":[]}})") == http_status::bad_request);
     CHECK(curve_status("/api/curves/compute", R"({"as_of":"2026-03-14"})") ==
           http_status::bad_request);
     CHECK(curve_status("/api/curves/compute",

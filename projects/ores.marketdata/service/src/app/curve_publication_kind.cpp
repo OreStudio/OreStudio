@@ -26,6 +26,7 @@
 #include "ores.marketdata.service/app/derived_market_object_kind.hpp"
 #include "ores.marketdata.service/app/publication_kind.hpp"
 #include "ores.marketdata.service/app/publication_kind_codes.hpp"
+#include "ores.marketdata.service/app/publication_refusals.hpp"
 #include "ores.platform/time/datetime.hpp"
 #include "ores.refdata.core/repository/ir_curve_bootstrap_config_repository.hpp"
 #include "ores.refdata.core/repository/party_repository.hpp"
@@ -323,12 +324,12 @@ public:
                                       .bootstrap_config_id = config.id,
                                       .output_series_id = config.output_series_id,
                                       .as_of = at_store_precision(as_of)};
-        if (!party_id.is_nil() && subject.party_id != party_id)
-            throw std::invalid_argument(
-                "The curve " +
-                describe(names_of(ctx, subject.party_id, subject.output_series_id, subject.as_of)) +
-                " belongs to another party, and only a person acting for that party publishes "
-                "it.");
+        if (!party_id.is_nil() && subject.party_id != party_id) {
+            const auto named =
+                names_of(ctx, subject.party_id, subject.output_series_id, subject.as_of);
+            throw std::invalid_argument(publication_refusals::another_party(
+                publication_refusals::candidate_named("curve set", named.curve, subject.as_of)));
+        }
         return publication_subject{
             .kind = derived_kind::curve,
             .party_id = subject.party_id,

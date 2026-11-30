@@ -17,9 +17,12 @@
  *
  */
 #include "ores.analytics.quant/math/ir_vol_derivation.hpp"
+#include "ores.analytics.quant/service/processes/cox_ingersoll_ross_process.hpp"
+#include "price_stream.hpp"
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <cmath>
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -70,7 +73,7 @@ TEST_CASE("a model's name round trips, and the models without a closed form say 
 
     CHECK(has_closed_form(short_rate_model::vasicek));
     CHECK(has_closed_form(short_rate_model::hull_white));
-    CHECK_FALSE(has_closed_form(short_rate_model::cox_ingersoll_ross));
+    CHECK(has_closed_form(short_rate_model::cox_ingersoll_ross));
     CHECK_FALSE(has_closed_form(short_rate_model::black_karasinski));
     CHECK_FALSE(has_closed_form(short_rate_model::two_factor_gaussian));
 }
@@ -79,34 +82,35 @@ TEST_CASE("a model the projection is not closed form for is refused by name, not
           "[ir_vol_derivation]") {
     const swaption_pillar pillar{.expiry_years = 1.0, .term_years = 1.0};
     const auto refused = projection_factor(
-        pillar, {.model = short_rate_model::cox_ingersoll_ross, .mean_reversion = 0.05});
+        pillar, {.model = short_rate_model::black_karasinski, .mean_reversion = 0.05});
     REQUIRE_FALSE(refused);
-    CHECK(refused.error().find("cox_ingersoll_ross") != std::string::npos);
-    CHECK_FALSE(projection_factor(
-        pillar, {.model = short_rate_model::black_karasinski, .mean_reversion = 0.05}));
+    CHECK(refused.error().find("black_karasinski") != std::string::npos);
     CHECK_FALSE(projection_factor(
         pillar, {.model = short_rate_model::two_factor_gaussian, .mean_reversion = 0.05}));
 }
 
 TEST_CASE("the projection carries a level over the expiry and averages it over the term",
           "[ir_vol_derivation]") {
-    // (1 - exp(-2 * 0.05 * 1)) / 0.1, rooted, times (1 - exp(-0.05 * 1)) / 0.05.
+    // (1 - exp(-2 * 0.05 * 1)) / (0.1 * 1), rooted, times (1 - exp(-0.05 * 1)) / 0.05.
     CHECK(*projection_factor({.expiry_years = 1.0, .term_years = 1.0}, reversion_of(0.05)) ==
           Catch::Approx(0.9515267115656557).epsilon(1e-14));
     // A longer swap averages the same rate over more of its life, so it swings less.
     CHECK(*projection_factor({.expiry_years = 1.0, .term_years = 5.0}, reversion_of(0.05)) ==
           Catch::Approx(0.8631309404501314).epsilon(1e-14));
-    // A later expiry has more time to accumulate variance than the term can damp.
+    // Mean reversion pulls a later expiry's volatility a year below the short rate's, and the
+    // factor is a volatility a year, never the spread accumulated over the expiry.
     CHECK(*projection_factor({.expiry_years = 5.0, .term_years = 10.0}, reversion_of(0.05)) ==
-          Catch::Approx(1.5609764152990506).epsilon(1e-14));
+          Catch::Approx(0.6980898751765241).epsilon(1e-14));
 }
 
 TEST_CASE("a model with no mean reversion is read through its limit, not refused",
           "[ir_vol_derivation]") {
-    CHECK(*projection_factor({.expiry_years = 2.0, .term_years = 3.0}, reversion_of(0.0)) ==
-          Catch::Approx(1.4142135623730951).epsilon(1e-15));
+    CHECK(*projection_factor({.expiry_years = 2.0, .term_years = 3.0}, reversion_of(0.0)) == 1.0);
     CHECK(*projection_factor({.expiry_years = 2.0, .term_years = 3.0}, reversion_of(1e-12)) ==
-          Catch::Approx(std::sqrt(2.0)).epsilon(1e-5));
+          Catch::Approx(1.0).epsilon(1e-5));
+    // With no reversion the factor does not grow with the expiry: a later option is quoted at
+    // the same volatility a year, not at the spread its longer life accumulates.
+    CHECK(*projection_factor({.expiry_years = 30.0, .term_years = 3.0}, reversion_of(0.0)) == 1.0);
 }
 
 TEST_CASE("a pillar with no length, or a negative mean reversion, is refused",
@@ -176,7 +180,8 @@ TEST_CASE("a term's matrix applies the difference, reads each expiry over its ow
     CHECK(matrix->cells[0]->window == 252);
     CHECK(matrix->cells[1]->window == 63);
     CHECK(matrix->cells[0]->atm == Catch::Approx(0.0015135078035405582).epsilon(1e-13));
-    CHECK(matrix->cells[1]->atm == Catch::Approx(0.0007754774567857786).epsilon(1e-13));
+    // A three-month cell is a volatility a year too, not the spread of its three months.
+    CHECK(matrix->cells[1]->atm == Catch::Approx(0.0015509549135715572).epsilon(1e-13));
     // Each cell's smile is the shape of a return over that cell's own life: the daily skewness
     // falls as one over the root of the periods the expiry holds.
     CHECK(matrix->cells[1]->smile.skewness ==
@@ -190,4 +195,111 @@ TEST_CASE("a term's matrix applies the difference, reads each expiry over its ow
     CHECK_FALSE(
         derive_term_matrix(levels, 1.0, expiries, {.periods_per_year = 0.0}, reversion_of(0.05)));
     CHECK_FALSE(derive_term_matrix({}, 1.0, expiries, {}, reversion_of(0.05)));
+}
+
+namespace {
+
+/// A displaced square-root short rate at the level of USD: 4% today and in the long run, a 1%
+/// shift, and a volatility that gives 85 basis points a year at that level.
+short_rate_projection usd_square_root(double mean_reversion, double rate) {
+    return {.model = short_rate_model::cox_ingersoll_ross,
+            .mean_reversion = mean_reversion,
+            .sigma = 0.0085 / std::sqrt(0.05),
+            .shift = 0.01,
+            .long_run_rate = 0.04,
+            .rate = rate};
+}
+
+}
+
+TEST_CASE("a square-root rate with no volatility at its long-run level projects as a Gaussian one",
+          "[ir_vol_derivation]") {
+    const swaption_pillar pillar{.expiry_years = 5.0, .term_years = 10.0};
+    auto model = usd_square_root(0.05, 0.04);
+    model.sigma = 1e-9;
+    CHECK(*projection_factor(pillar, model) ==
+          Catch::Approx(*projection_factor(pillar, reversion_of(0.05))).epsilon(1e-9));
+}
+
+TEST_CASE("a square-root rate's projection is the spread of its own process at the expiry",
+          "[ir_vol_derivation]") {
+    using ores::analytics::quant::service::cox_ingersoll_ross_process;
+    // The process draws its transition exactly, so one step of the expiry's length samples the
+    // rate at the expiry. The projection carries the level today, sigma sqrt(r + shift), so the
+    // spread of the rate a year is the factor times that level, without the term's loading.
+    for (const double kappa : {0.01, 0.05, 0.2}) {
+        for (const double rate : {0.02, 0.04, 0.07}) {
+            const auto model = usd_square_root(kappa, rate);
+            const double expiry = 5.0;
+            const int paths = 40000;
+            double sum = 0.0;
+            double sum_of_squares = 0.0;
+            for (int i = 0; i < paths; ++i) {
+                cox_ingersoll_ross_process p(kappa,
+                                             model.long_run_rate,
+                                             model.sigma,
+                                             rate,
+                                             price_stream(1000 + static_cast<std::uint64_t>(i)),
+                                             expiry,
+                                             model.shift);
+                const double at_expiry = p.next();
+                sum += at_expiry;
+                sum_of_squares += at_expiry * at_expiry;
+            }
+            const double mean = sum / paths;
+            const double simulated = std::sqrt((sum_of_squares / paths - mean * mean) / expiry);
+
+            // A one-year term's loading divided back out leaves the spread of the rate itself.
+            const swaption_pillar pillar{.expiry_years = expiry, .term_years = 1e-6};
+            const double projected =
+                *projection_factor(pillar, model) * model.sigma * std::sqrt(rate + model.shift);
+            INFO("kappa " << kappa << ", rate " << rate);
+            CHECK(projected == Catch::Approx(simulated).epsilon(0.02));
+        }
+    }
+}
+
+TEST_CASE("a square-root rate's term loading is its own bond's", "[ir_vol_derivation]") {
+    using ores::analytics::quant::service::cox_ingersoll_ross_process;
+    // A zero yield moves with the rate by B(tau) / tau. Read B from the process's own discount
+    // factors at two neighbouring rates, and compare it with what the projection carries.
+    const auto model = usd_square_root(0.01, 0.04);
+    const double tau = 30.0;
+    const double bump = 1e-6;
+    const auto log_bond = [&](double rate) {
+        cox_ingersoll_ross_process p(
+            0.01, model.long_run_rate, model.sigma, rate, price_stream(1), tau, model.shift);
+        return std::log(p.discount_factor(1));
+    };
+    const double loading = -(log_bond(0.04 + bump) - log_bond(0.04)) / bump;
+    // A short expiry leaves the spread term at one, so the factor is the loading over the term.
+    const swaption_pillar pillar{.expiry_years = 1e-6, .term_years = tau};
+    CHECK(*projection_factor(pillar, model) == Catch::Approx(loading / tau).epsilon(1e-4));
+    // A Gaussian loading at the same mean reversion is well above it.
+    CHECK(*projection_factor(pillar, reversion_of(0.01)) > loading / tau * 1.1);
+}
+
+TEST_CASE("a square-root rate below its floor, or with a negative shift, is refused",
+          "[ir_vol_derivation]") {
+    const swaption_pillar pillar{.expiry_years = 1.0, .term_years = 5.0};
+    CHECK(projection_factor(pillar, usd_square_root(0.05, -0.005)));
+    CHECK_FALSE(projection_factor(pillar, usd_square_root(0.05, -0.02)));
+    auto negative_shift = usd_square_root(0.05, 0.04);
+    negative_shift.shift = -0.01;
+    CHECK_FALSE(projection_factor(pillar, negative_shift));
+}
+
+TEST_CASE("a square-root rate near its floor carries a finite level to a finite volatility",
+          "[ir_vol_derivation]") {
+    // The factor reads the spread against the level today, which nears zero at the floor, while
+    // the level it carries, sigma sqrt(r + shift), nears zero with it: the product stays finite.
+    const swaption_pillar pillar{.expiry_years = 1.0, .term_years = 10.0};
+    const auto model = usd_square_root(0.05, -0.0099);
+    const auto factor = projection_factor(pillar, model);
+    REQUIRE(factor);
+    CHECK(std::isfinite(*factor));
+    const double volatility = *factor * model.sigma * std::sqrt(model.rate + model.shift);
+    CHECK(std::isfinite(volatility));
+    CHECK(volatility > 0.0);
+    CHECK(volatility < 0.0085);
 }

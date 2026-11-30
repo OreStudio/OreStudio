@@ -1,0 +1,119 @@
+:PROPERTIES:
+:ID: 03578E43-5716-4A6E-978F-584B61902262
+:END:
+#+title: Task: Give the holding party its FX surfaces at provisioning
+#+description: Provisioning gives 35 FX blueprints to no party at Acme Corporation Plc, for want of an orestudio FX option series under that party.
+#+type: task
+#+level: s1
+#+filetags: :marketdata:provisioning:fx:volatility:bug:put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
+#+owner: marco
+#+branch: feature/give-the-holding-party-its-fx-surfaces
+#+pr: 5345
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The holding party holds its FX surfaces after provisioning.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-11-30                               |
+
+* Acceptance
+
+- The setup report gives every FX blueprint to Acme Corporation Plc.
+- The root cause is named and fixed, and the blueprints are not copied without their series.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5345][#5345]] | [marketdata] Give the surface blueprint step one deadline for all parties |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | Later parties after the deadline get one pass | =provisioning_step_handler.hpp= | none | Read: the plan is written and every waiting blueprint named whatever the wait was. |
+| 2 | An expired deadline is untested live | same | none | The failure path is the one that ran before the change. |
+| 3 | The engine's step timeout may be under fifteen minutes | =provision_tenant_workflow.hpp= | accept | The step runs under =orchestrating_step_timeout=, 1200 s; the doc comment now says the deadline sits inside it. |
+| 4 | The curve step waits per party | none | none | Stated in the Result. |
+| 5 | A 98-character line | same | none | clang-format passes it. |
+
+* Result
+
+The holding party gets its FX surfaces however long the public backfill takes. The 35
+blueprints left out on 30 November were a timing race, not a missing link: every party,
+the holding party among them, subscribes to the derived source, and later each held its 35
+series.
+
+The cause. =give_party_surface_blueprints= waits for each party's own =orestudio= volatility
+series, which exist once the derived FX source first sends. That send needs the FX levels,
+which compose only once the public ECB fixings are stored: until then the one FX fixing
+publisher is the simulated =wmr=, and the source fails every pair with "Every fixing publisher
+of this party quotes against more than one base". The public backfill is a network fetch, and
+the step gave each party three minutes from that party's turn. Acme Corporation Plc is named
+first, so it bore the whole wait; the parties after it found their series filled. On a fresh
+run on 30 November at 10:55 the ECB fixings landed at 10:56:13 and the quotes at 10:57:02,
+inside the three minutes, so the gap did not show.
+
+The fix. The step has one deadline of fifteen minutes for all its parties, not three minutes
+for each. A handler that outlives its claim keeps renewing it, so the longer wait raises no
+redelivery.
+
+Proved by holding the public backfill back: the official service was stopped before
+provisioning and started 5 minutes 36 seconds after the blueprint step began. Acme
+Corporation Plc waited 44 rounds of ten seconds, about seven and a half minutes, received its
+35 blueprints, and the run exited 0. Each of the four parties then held 60 published FX
+surfaces. At the old code the first party would have stopped at three minutes.
+
+The curve step, =publish_party_curves=, waits per party in the same way, with three minutes
+for quotes and two for curve quotes. Its inputs are the simulated vendors, which start with
+the synthetic service, so no slow fetch sits ahead of it today; it is left as it is.

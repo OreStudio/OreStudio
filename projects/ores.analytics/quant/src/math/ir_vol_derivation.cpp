@@ -47,7 +47,7 @@ struct model_name final {
 constexpr std::array<model_name, 5> model_names{{
     {short_rate_model::vasicek, "vasicek", true},
     {short_rate_model::hull_white, "hull_white", true},
-    {short_rate_model::cox_ingersoll_ross, "cox_ingersoll_ross", false},
+    {short_rate_model::cox_ingersoll_ross, "cox_ingersoll_ross", true},
     {short_rate_model::black_karasinski, "black_karasinski", false},
     {short_rate_model::two_factor_gaussian, "two_factor_gaussian", false},
 }};
@@ -75,6 +75,42 @@ bool has_closed_form(short_rate_model model) noexcept {
     return false;
 }
 
+namespace {
+
+/// The exact factor of a displaced square-root short rate; see projection_factor.
+std::expected<double, std::string> cir_projection_factor(swaption_pillar pillar,
+                                                         short_rate_projection model) {
+    const double level = model.rate + model.shift;
+    const double long_run = model.long_run_rate + model.shift;
+    if (!std::isfinite(model.sigma) || model.sigma < 0.0)
+        return std::unexpected("the square-root volatility must be finite and not negative");
+    if (!std::isfinite(model.shift) || model.shift < 0.0)
+        return std::unexpected("the shift must be finite and not negative");
+    if (!(level > 0.0) || !std::isfinite(level))
+        return std::unexpected("the rate today must lie above minus the shift");
+    if (!(long_run > 0.0) || !std::isfinite(long_run))
+        return std::unexpected("the long-run rate must lie above minus the shift");
+
+    const double a = model.mean_reversion;
+    const double tau = pillar.term_years;
+    const double expiry = pillar.expiry_years;
+    const double gamma = std::sqrt(a * a + 2.0 * model.sigma * model.sigma);
+    const double loading =
+        gamma > minimum_mean_reversion ?
+            -2.0 * std::expm1(-gamma * tau) /
+                ((gamma + a) * -std::expm1(-gamma * tau) + 2.0 * gamma * std::exp(-gamma * tau)) :
+            tau;
+    const double spread_a_year =
+        a > minimum_mean_reversion ?
+            ((std::exp(-a * expiry) - std::exp(-2.0 * a * expiry)) / a +
+             long_run / level * std::expm1(-a * expiry) * std::expm1(-a * expiry) / (2.0 * a)) /
+                expiry :
+            1.0;
+    return loading / tau * std::sqrt(spread_a_year);
+}
+
+}
+
 std::expected<double, std::string> projection_factor(swaption_pillar pillar,
                                                      short_rate_projection model) {
     if (!(pillar.expiry_years > 0.0) || !std::isfinite(pillar.expiry_years))
@@ -92,14 +128,17 @@ std::expected<double, std::string> projection_factor(swaption_pillar pillar,
     if (!std::isfinite(model.mean_reversion) || model.mean_reversion < 0.0)
         return std::unexpected("the mean reversion must be finite and not negative");
 
+    if (model.model == short_rate_model::cox_ingersoll_ross)
+        return cir_projection_factor(pillar, model);
+
     const double a = model.mean_reversion;
     const bool has_reversion = a > minimum_mean_reversion;
-    const double variance = has_reversion ?
-                                (1.0 - std::exp(-2.0 * a * pillar.expiry_years)) / (2.0 * a) :
-                                pillar.expiry_years;
+    const double variance_a_year = has_reversion ? -std::expm1(-2.0 * a * pillar.expiry_years) /
+                                                       (2.0 * a * pillar.expiry_years) :
+                                                   1.0;
     const double average =
-        has_reversion ? (1.0 - std::exp(-a * pillar.term_years)) / (a * pillar.term_years) : 1.0;
-    return std::sqrt(variance) * average;
+        has_reversion ? -std::expm1(-a * pillar.term_years) / (a * pillar.term_years) : 1.0;
+    return std::sqrt(variance_a_year) * average;
 }
 
 std::expected<ir_pillar_vol, std::string> atm_vol_of(double level,

@@ -1,0 +1,135 @@
+:PROPERTIES:
+:ID: 7CF13211-7242-46D3-BB1A-4038382339DE
+:END:
+#+title: Task: Read the errors a report records, end to end
+#+description: Run the scheduled reports of a freshly provisioned Acme tenant and read the errors each records: which phase produced them, which scope they name, and what the run's books state they lost. The purpose is to find what the reports are actually complaining about on a clean provisioning, so the warnings the setup keeps can be told apart from defects.
+#+type: task
+#+level: s1
+#+filetags: :value-only-the-trades-the-market-answers:sprint_31:v0:
+#+owner: marco
+#+branch: feature/read-the-errors-a-report-records
+#+pr: 5337
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+environment: jolly_knuth
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:8C516DC6-F0BC-43F6-8DF4-4CE64DFCB9BF][Value only the trades the market can answer]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A provisioning run keeps three steps with warnings — the photographs, the party's
+surface blueprints and the party's volatility surfaces — and the reports it
+schedules then run against that tenant. Nobody has read what those reports record
+as errors on a clean provisioning: which phase produced each, which scope it
+names, and whether the books state trades they could not value.
+
+This task runs them and reads that record, so a warning the setup keeps can be
+told apart from a defect. It changes no behaviour of its own.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:8C516DC6-F0BC-43F6-8DF4-4CE64DFCB9BF][Value only the trades the market can answer]] |
+| Now          | Nothing: the investigation, the journey and the prototype are signed off. |
+| Waiting on   | Nothing.                               |
+| Next         | Build the screen on the readiness read the next task carries. |
+| Last touched | 2026-11-29                               |
+
+* Acceptance
+
+- A freshly provisioned tenant, from a database rebuilt at this branch's schema,
+  runs its scheduled reports and each one settles.
+- Every error the runs record is counted by the phase that produced it and the
+  scope it names, and the counts are stated with the command that produced them.
+- Every trade a book did not value is read with the address and cause that
+  stopped it, and each cause is classified: the tenant lacks the market data, the
+  generator never published it, or the run could not read it.
+- Whatever the reports complain about is either fixed on this branch or captured
+  in the backlog with the evidence that shows it.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+The prototype was signed off on 2026-11-29 and its decisions are recorded on the
+journey [[id:B0D00900-1FA3-487A-8A94-5D69577BB310][Find out why trades cannot be valued]]
+and in the story's decisions. The screens are the next task.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| New ratchet diagnostics on the rebased branch | 0 | =compass-ng check --ratchet origin/main= | 86dc2ea85a |
+| Reports that ran on the provisioned tenant | every scheduled report ran; the readiness step excluded 57 trades | =compass sql= against the four readiness tables | 86dc2ea85a |
+| Gap rows before the wrong turn was undone | 27, in two causes: 16 bond fixings with no series and 11 points missing from =GBP1D= and =HKD1D= | =compass sql= against =report_address_market_readiness= | 86dc2ea85a |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5337][#5337]] | [agile] Record the result and the close of the task that read the errors |
+| [[https://github.com/OreStudio/OreStudio/pull/5335][#5335]] | [prototype] Draw the market data readiness screen, and the journey that asks for it |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+The reports' errors were read, and what they complain about is not the warnings
+the setup keeps. The 1,479 error rows are the engine failing to find curve objects
+its own configuration names, because the party holds no surface blueprint; the
+market data gaps are 27 rows in two causes, and nothing else. The IBOR fixings
+were present and correct: they live once in the system tenant and the coverage read
+falls back to them, which the record proves was used.
+
+Two findings shaped the rest of the work. An empty =gap_cause= means *answered*,
+not unknown, and reading it the other way cost a day; the vocabulary now names
+that case. And the addresses that stopped a trade are not all the same kind of
+thing — a bond fixing, a published rate and a curve pillar are bought in three
+different places — so a cause alone cannot tell a person what to do.
+
+The investigation states the loop the system lacks: declare, check, explain,
+remedy and decide, with the remedy as data rather than prose. The journey
+[[id:B0D00900-1FA3-487A-8A94-5D69577BB310][Find out why trades cannot be valued]]
+turns it into the steps a person takes, and the prototype under
+=doc/prototypes/market_data/find-out-why-trades-cannot-be-valued/= draws it in the
+house shell with the query string as its state. The owner signed it off on
+2026-11-29: the spine is the cause, the remedy is a code with its place, the books
+column keeps counts, the screen belongs to the market data area and is called
+market data readiness, and every address links to its series page whether or not
+the series exists.
+
+What this does not do: it builds no screen and fixes no gap. The readiness read it
+called for is the next task, and the gaps stand until a publisher or a generation
+config settles them. The captures the investigation filed stay in the backlog.

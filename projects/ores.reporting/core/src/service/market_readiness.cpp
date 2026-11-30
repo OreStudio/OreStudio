@@ -95,4 +95,78 @@ market_readiness decide_market_readiness(const std::vector<booked_trade>& trades
     return out;
 }
 
+readiness_summary summarise_market_readiness(const market_readiness& readiness) {
+    readiness_summary out;
+    out.booked = readiness.booked;
+    out.complete = readiness.complete;
+    out.excluded = readiness.excluded;
+
+    std::map<std::string, const address_readiness*> answer_of;
+    for (const auto& one : readiness.addresses)
+        answer_of[one.oresmd_uri] = &one;
+
+    std::map<std::string, std::vector<const trade_gap*>> gaps_of;
+    for (const auto& gap : readiness.gaps)
+        gaps_of[gap.trade_id].push_back(&gap);
+
+    // A cause and the remedy it implies are one break: the same missing element
+    // is not two purchases because two fields state it.
+    using break_key = std::pair<std::string, std::string>;
+    std::map<break_key, readiness_break> break_of;
+    std::map<break_key, std::set<std::string>> addresses_of;
+    std::map<break_key, std::set<std::string>> trades_of;
+    std::map<break_key, std::set<std::string>> books_of;
+    std::map<std::string, book_readiness> book_of;
+
+    for (const auto& trade : readiness.trades) {
+        auto& book = book_of[trade.book_id];
+        book.book_id = trade.book_id;
+        ++book.booked;
+        if (trade.complete)
+            ++book.complete;
+        else
+            ++book.excluded;
+
+        trade_readiness_answer answer{.book_id = trade.book_id,
+                                      .trade_id = trade.trade_id,
+                                      .complete = trade.complete};
+        std::set<break_key> stops;
+        const auto found = gaps_of.find(trade.trade_id);
+        if (found != gaps_of.end()) {
+            for (const auto* gap : found->second) {
+                const auto& one = *answer_of.at(gap->oresmd_uri);
+                answer.gaps.push_back(trade_gap_answer{.oresmd_uri = gap->oresmd_uri,
+                                                       .gap_cause = one.gap_cause,
+                                                       .remedy_code = one.remedy_code});
+                const break_key key{one.gap_cause, one.remedy_code};
+                addresses_of[key].insert(gap->oresmd_uri);
+                trades_of[key].insert(trade.trade_id);
+                books_of[key].insert(trade.book_id);
+                stops.insert(key);
+                break_of[key];
+            }
+        }
+        // One cause is what a remedy buys: a trade two causes stop is freed by
+        // neither of them alone, so it counts under no break.
+        if (stops.size() == 1)
+            ++break_of[*stops.begin()].trades_freed;
+        out.trades.push_back(std::move(answer));
+    }
+
+    out.breaks.reserve(break_of.size());
+    for (auto& [key, one] : break_of) {
+        one.gap_cause = key.first;
+        one.remedy_code = key.second;
+        one.addresses = addresses_of[key].size();
+        one.trades = trades_of[key].size();
+        one.books = books_of[key].size();
+        out.breaks.push_back(one);
+    }
+
+    out.books.reserve(book_of.size());
+    for (const auto& entry : book_of)
+        out.books.push_back(entry.second);
+    return out;
+}
+
 }

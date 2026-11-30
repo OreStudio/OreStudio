@@ -71,6 +71,7 @@ service maps and stores what it sends.
 - =bcch_fetcher=, the fetcher that reads a series of the Banco Central de Chile's BDE web service, such as the average overnight interbank rate, with an account from the vault.
 - =cnb_fetcher=, the fetcher that reads CZEONIA from the yearly files of the Czech National Bank, one year a request, with no key.
 - =mas_fetcher=, the fetcher that reads SORA from the domestic interest rates page of the Monetary Authority of Singapore, by posting the page's download form back to it.
+- =treasury_fetcher=, the fetcher that reads every term of the US Treasury's daily par yield curve from its yearly CSV files, one year a request, with no key, and names each yield by its tenor code.
 - =published_text=, the date, number and HTTP helpers that every fetcher shares.
 - =source_feed=, which serves one source through its fetcher.
 - =official_adapter=, which hosts every source and gives each the fetcher of its adapter.

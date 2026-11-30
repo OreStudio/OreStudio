@@ -1,0 +1,115 @@
+:PROPERTIES:
+:ID: 6A8797C9-4780-4926-B2A1-430D31B4C748
+:END:
+#+title: Task: Read the US Treasury par yield curve as constant maturity fixings
+#+description: The design names the Treasury par yield curve as the public curve source and no adapter reads it; the owner judged its use acceptable on 30 November.
+#+type: task
+#+level: s1
+#+filetags: :marketdata:official:ir:fixings:put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
+#+owner: marco
+#+branch: feature/read-the-treasury-par-yield-curve-as-fixings
+#+pr: 5351
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The store holds the Treasury par yields from 1990 as constant maturity bond fixings.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-11-30                               |
+
+* Acceptance
+
+- Every term from 1M to 30Y is stored as a CMB-US-TREASURY fixing from 1990.
+- Five stored values match the Treasury's published file.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5351][#5351]] | [marketdata] Read the US Treasury par yield curve as fixings |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | One failed year fails the whole window | =treasury.cpp= | accept, as a comment | The source sends each term only past the last day it sent, so the next poll reads the window again and loses nothing; the comment says so. |
+| 2 | No CRLF test | tests | accept | A test reads a CRLF file with a trailing blank line. |
+| 3 | Row cells are not unquoted | =treasury.cpp= | none | A quoted cell fails safely, as the reviewer notes. |
+| 4 | No test of an inverted window | tests | accept | A test reads nothing and asks for nothing. |
+| 5 | Why the helpers carry the publisher's name | =treasury.cpp= | accept | A comment states the unity build. |
+| 6 | Ten-year backfill | none | none | Stated in the PR. |
+
+* Result
+
+The store holds the US Treasury par yield curve: every term from 1M to 30Y as the constant
+maturity bond fixing =oresmd://security/US-TREASURY?type=fixing&index=cmb&tenor=<term>=, read by a
+new official adapter, =treasury_par_yield=. Its fetcher reads the Treasury's yearly CSV files,
+one request a year with no key, finds each term by its column's name because the columns changed
+over the years, and names each yield by its tenor code. The 1.5 month term the curve has quoted
+since 2025 has no tenor code on the platform and is not read.
+
+The seeds add the Treasury as supplier and provider, with the credit "Source: US Department of
+the Treasury" and the owner's judgement of 30 November, the adapter, thirteen vendor instruments
+mapped to the thirteen fixings, the =ustreasury-par-yield= session and feed scoped to them under
+the =bond= asset class (a =security= item), and the system party's subscription and route. The
+service registry names the source.
+
+Live, on a fresh recreate and Acme provisioning on 30 November: the store held 2,496 days of each
+term from 2016-12-02 to 2026-11-27, the service's ten-year backfill; 2M from 2018-10-16 and 4M from
+2022-10-19, as the Treasury added them. Six values match the published file to its precision: 1M,
+10Y and 30Y on 2016-12-30 (0.44%, 2.45%, 3.06%) and on 2026-11-27 (4.27%, 4.94%, 5.33%). The tests
+read the 2026 file, the 2016 file without the 2M and 4M terms, an empty cell, malformed files, the
+universe and the address a year is read from; =ores.marketdata.official.tests= passes, 133 cases.
+
+The same run checked the walk of [[id:0DCE37C1-2BC3-41CF-BECF-0FB06CEFC3A5][the fixing walk task]] on a
+fresh history: the simulated rate fixings of =iba=, =emmi= and =cme= move 5.0 to 5.1 basis points a
+day, and the 36 WM/R FX fixings 0.497% a day.

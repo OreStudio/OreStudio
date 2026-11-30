@@ -82,19 +82,20 @@ validate_process_parameters(const std::string& process_type,
  * invalid for a Gaussian model).
  *
  * For "cox_ingersoll_ross": kappa and theta_path.front() (theta) must both be strictly
- * positive (the sqrt(r) volatility term makes kappa <= 0 ill-posed, and
- * Cox-Ingersoll-Ross's mean-reversion level cannot be non-positive); sigma must be
- * non-negative; initial_rate must be non-negative (Cox-Ingersoll-Ross's domain is
- * r >= 0). The Feller condition (2*kappa*theta >= sigma^2) is *not*
- * enforced here -- violating it is valid (the process can then touch
- * zero) rather than an error.
+ * positive (the sqrt(r) volatility term makes kappa <= 0 ill-posed), theta plus
+ * the shift must be strictly positive, sigma must be non-negative, the shift must
+ * be non-negative, and initial_rate must be at least minus the shift (the displaced
+ * process's domain is r >= -shift; a shift of zero is the plain CIR domain r >= 0). The Feller
+ * condition (2*kappa*theta >= sigma^2) is *not* enforced here -- violating it is valid (the process
+ * can then touch zero) rather than an error.
  */
 ORES_ANALYTICS_QUANT_EXPORT process_parameter_validation_result
 validate_yield_curve_process_parameters(const std::string& process_type,
                                         double kappa,
                                         const std::vector<double>& theta_path,
                                         double sigma,
-                                        double initial_rate);
+                                        double initial_rate,
+                                        double shift = 0.0);
 
 /**
  * @brief Validate the raw (mode, ticks_per_hour, branching ratio, decay) tuple

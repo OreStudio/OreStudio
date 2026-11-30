@@ -1695,8 +1695,9 @@ package "marketdata" #E3F2FD {
     The tables are created by the schema owner and written by the ingest role.
     The marketdata tick writer role has INSERT only. It does not own the table and
     has no SELECT.
-    Retention drops whole chunks, so the store holds seven days of ticks. The table
-    is not compressed. See doc/knowledge/architecture/tick_ingest_pipeline.org.
+    The scheduler's housekeeping policy ticks_90d drops whole chunks past ninety
+    days on every edition, and is the only retention policy on the table, which is
+    not compressed. See doc/knowledge/architecture/tick_ingest_pipeline.org.
     Variables: :marketdata_writer_user
     end note
 

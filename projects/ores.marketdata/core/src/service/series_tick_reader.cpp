@@ -122,7 +122,8 @@ reply series_tick_reader::read(const ores::database::context& ctx,
 
     // The series, named the way the resolver names one, so no caller builds an oresmd URI. A
     // series that no row carries has no ticks, and the answer is an empty reply.
-    const auto series = repository::market_series_identity_reader::read(ctx, request.identity);
+    const auto series =
+        repository::market_series_identity_reader::read(ctx, request.series_identity);
     if (series.empty())
         return response;
     if (series.size() > 1) {

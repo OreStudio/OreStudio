@@ -55,7 +55,9 @@ A report values the trades whose market data the system can answer, and states p
 | [[id:6EF48536-68CE-43B7-B629-7EC4D679C602][Group the approval state of a party and a desk]] | DONE | 2026-11-28 | 2026-11-28 | The approval flag pushed four types past their recorded ceiling. Every codegen mechanism that brings them back costs more than the count, so the growth is allowed and the wide types are decided from data by a story of their own. |
 | [[id:29C687DC-5050-4C9E-9D16-36B755BAAC84][State each book's population in the setup report]] | DONE | 2026-11-28 | 2026-11-28 | The setup report shows only warnings and errors, so a step that ended clean states nothing about what it did. The generation step states, per book, the trades it booked and the reason each other product type was not booked. |
 | [[id:BBF77E04-25F8-4958-921D-46F759F85412][Reshape the setup report as a report]] | DONE | 2026-11-29 | 2026-11-29 | The setup report drew the steps that warned, then the whole population, then the run, one under the other, and the run's own card listed the steps a second time. The screen now states two answers on two tabs and opens the first with the run's masthead: its state, its dates, how long it took and how many steps ended each way, then the steps once, numbered, each with its duration. Each book of the population stands shut on its counts with a fold that opens on the product types it did not book and the reason for each. |
+| [[id:1EAEC079-AEC8-4604-B701-3964D1348336][Compute a book set's market data readiness, on the server]] | DONE | 2026-11-29 | 2026-11-30 | Task for: Value only the trades the market can answer |
 | [[id:46FCF6C1-574E-4D85-B860-8B8E447326C6][Show each book what the run left out]] | DONE | 2026-11-29 | 2026-11-29 | A run records, per book, the trades it valued and the trades it left out with the address and cause that stopped each one, and the read that states it is served over NATS behind a permission the Member role already holds. Nothing calls it: the run page's tabs are details, results, log and downloads, so a person cannot see which trades of a book the run left out or why. The wish is a run page tab that states, per book, the three counts and, under each book, the trades left out with the market addresses that stopped them. |
+| [[id:7CF13211-7242-46D3-BB1A-4038382339DE][Read the errors a report records, end to end]] | DONE | | 2026-11-29 | Run the scheduled reports of a freshly provisioned Acme tenant and read the errors each records: which phase produced them, which scope they name, and what the run's books state they lost. The purpose is to find what the reports are actually complaining about on a clean provisioning, so the warnings the setup keeps can be told apart from defects. |
 
 * Decisions
 
@@ -145,3 +147,10 @@ Settled on 2026-11-25, when the story was formed.
   [[id:03554F8C-7FFF-4735-BC5B-2CA45E58C621][Make the market data connection follow the trades]].
 - Booking real trades. The generator is the only population this story fills,
   although every record it adds is meant for a real one.
+
+13. *A missing market data element is stated as a count, a cause and a remedy.* The
+   readiness of the population is a report of four figures and one row per cause,
+   not a sentence. Each cause names the action that settles it and where it is
+   performed, every address links to its series page whether or not the series
+   exists, and the trade is what the cause opens. Signed off on the prototype at
+   =doc/prototypes/market_data/find-out-why-trades-cannot-be-valued/= on 2026-11-29.

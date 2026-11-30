@@ -143,7 +143,7 @@ BEGIN
         'marketdata.reference_vintage_2016_02_05',
         'Market Data Reference Vintage: 2016-02-05',
         'tenant',
-        'Every curated, real market-data dataset for the 2016-02-05 reference vintage - FX spot today, more asset classes over time.'
+        'Every curated market-data dataset for the 2016-02-05 reference vintage: real FX spot from the Federal Reserve H.10, and ORE''s pseudo market IR deposit rate.'
     );
 
     PERFORM ores_dq_dataset_bundle_members_upsert_fn(ores_utility_system_tenant_id_fn(),

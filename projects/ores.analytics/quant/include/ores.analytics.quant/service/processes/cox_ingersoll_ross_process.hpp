@@ -83,7 +83,8 @@ public:
                                double sigma,
                                double initial_rate,
                                math::rng_stream stream,
-                               double dt = 1.0);
+                               double dt = 1.0,
+                               double shift = 0.0);
 
     /**
      * @brief Construct from the strongly-typed parameter struct.
@@ -103,10 +104,13 @@ public:
 
 private:
     double kappa_;
+    /// The long-run level of r + shift, which is what the square root runs on.
     double theta_;
     double sigma_;
+    /// r + shift: the state the CIR dynamics evolve.
     double rate_;
     double dt_;
+    double shift_;
     math::rng_stream rng_;
 
     /// True Feller-consistent step (sigma > 0); sigma == 0 uses the

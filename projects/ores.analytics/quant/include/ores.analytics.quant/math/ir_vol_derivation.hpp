@@ -66,7 +66,8 @@ enum class short_rate_model : std::uint8_t {
     vasicek,
     /// The same process with a time-dependent theta. The projection is the same function.
     hull_white,
-    /// Named and refused: a state-dependent volatility is not this projection's closed form.
+    /// dx = a (theta_x - x) dt + sigma sqrt(x) dW on x = r + shift. Its zero yields are affine in
+    /// x, so the projection is closed form too, and reads the level, the shift and sigma.
     cox_ingersoll_ross,
     /// Named and refused: a log-normal short rate is not this projection's closed form.
     black_karasinski,
@@ -83,19 +84,27 @@ ORES_ANALYTICS_QUANT_EXPORT std::string_view name_of(short_rate_model model);
 /**
  * @brief The model a name states, or nothing for a process the derivation cannot project through.
  *
- * A cox-ingersoll-ross short rate has a state-dependent volatility, a two-factor Gaussian model has
- * two factors, and a Black-Karasinski model is log-normal: none of them is the process this
- * projection is closed form for, and each is refused by name rather than approximated by the wrong
- * formula.
+ * A two-factor Gaussian model has two factors and a Black-Karasinski model is log-normal: neither
+ * is a process this projection is closed form for, and each is refused by name rather than
+ * approximated by the wrong formula.
  */
 ORES_ANALYTICS_QUANT_EXPORT std::optional<short_rate_model>
 short_rate_model_named(std::string_view name);
 
-/// The model and the one parameter the projection reads from it.
+/// The model and the parameters the projection reads from it.
 struct short_rate_projection final {
     short_rate_model model{short_rate_model::hull_white};
     /// Mean reversion, in inverse years. Zero is the driftless limit.
     double mean_reversion = 0.0;
+    /// The square-root process's volatility, on the scale of sqrt(r + shift). Read for
+    /// cox_ingersoll_ross only, whose bond loading it changes.
+    double sigma = 0.0;
+    /// How far below zero the square-root process lets the rate go. Read for cox_ingersoll_ross.
+    double shift = 0.0;
+    /// The rate the square-root process reverts to. Read for cox_ingersoll_ross.
+    double long_run_rate = 0.0;
+    /// The rate today, from which the expiry's spread is read. Read for cox_ingersoll_ross.
+    double rate = 0.0;
 };
 
 /**
@@ -144,15 +153,24 @@ struct swaption_pillar final {
  * @brief The factor a short rate's level is carried by, from today to a swaption's ATM.
  *
  * The factor is the bond-option approximation, not an exact swaption volatility. Its first term is
- * the variance of the short rate at the option's expiry, (1 - exp(-2 a T)) / (2 a), rooted; its
- * second is the damping a swap's tenor imposes by averaging the short rate over the swap's own
+ * the variance of the short rate at the option's expiry, (1 - exp(-2 a T)) / (2 a), over the
+ * expiry and rooted, so that the product is a normal volatility a year like the level it carries;
+ * its second is the damping a swap's tenor imposes by averaging the short rate over the swap's own
  * length, (1 - exp(-a tau)) / (a tau). The product is the projection.
  *
- * As a tends to zero the first term tends to sqrt(T) and the second to one, so a curve that runs no
- * mean reversion is read through the limit and not refused. That limit is the short rate's spread,
- * not the spread of the rate averaged over the tenor, whose driftless value would be
- * sqrt(T + tau / 3): the approximation understates a long tenor where mean reversion is small, and
- * a model fitted with no reversion should be read with that in mind.
+ * As a tends to zero both terms tend to one, so a curve that runs no mean reversion is read through
+ * the limit and not refused.
+ * That limit is the short rate's spread, not the spread of the rate averaged over the tenor, whose
+ * driftless value would be sqrt(1 + tau / (3 T)): the approximation understates a long tenor where
+ * mean reversion is small, and a model fitted with no reversion should be read with that in mind.
+ *
+ * For a cox-ingersoll-ross short rate on x = r + shift the factor is exact rather than an
+ * approximation of the Gaussian one, because its zero yields are affine in x: it is the bond
+ * loading B(tau) / tau, with gamma = sqrt(a^2 + 2 sigma^2) in place of a, times the root of the
+ * spread of x at the expiry over the expiry, read against the level today,
+ * [(e^{-aT} - e^{-2aT}) / a + (theta_x / x_0) (1 - e^{-aT})^2 / (2a)] / T. With sigma small and the
+ * level at its long-run mean it is the Gaussian factor. A frozen Gaussian factor in its place is
+ * off by up to 18% at a 30 year term with a mean reversion of 0.01, because gamma is well above a.
  *
  * Refused for a pillar that is not positive, because neither factor means anything without a
  * length, and for a negative mean reversion: the expression is continuous through it, but a rate

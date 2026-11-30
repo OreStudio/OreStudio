@@ -118,6 +118,7 @@ set(files
     "series_identity_shape_protocol_codec_roundtrip_tests.cpp"
     "session_codec_roundtrip_tests.cpp"
     "session_protocol_codec_roundtrip_tests.cpp"
+    "set_withdrawal_operation_protocol_codec_roundtrip_tests.cpp"
     "subscription_codec_roundtrip_tests.cpp"
     "subscription_interval_codec_roundtrip_tests.cpp"
     "subscription_interval_protocol_codec_roundtrip_tests.cpp"

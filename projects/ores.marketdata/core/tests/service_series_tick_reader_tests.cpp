@@ -68,7 +68,7 @@ struct owned_series {
     ores::database::context owner;
     boost::uuids::uuid stream;
     int number;
-    resolve_series_identity_request identity;
+    resolve_series_identity_request series_identity;
 };
 
 /// A series of @p curve_id owned by @p party, or by a new party when @p party is nil, from
@@ -99,7 +99,7 @@ get_series_ticks_request span(const owned_series& o,
                               std::chrono::system_clock::time_point from,
                               std::chrono::system_clock::time_point to) {
     get_series_ticks_request request;
-    request.identity = o.identity;
+    request.series_identity = o.series_identity;
     request.from_instant = from;
     request.to_instant = to;
     return request;
@@ -356,7 +356,7 @@ TEST_CASE("a_request_that_names_too_many_coordinates_is_refused", "[service][tic
 TEST_CASE("a_reply_of_ticks_and_its_request_survive_the_wire_codec", "[service][ticks]") {
     const auto t0 = now_second();
     get_series_ticks_request request;
-    request.identity = zero_identity("curve");
+    request.series_identity = zero_identity("curve");
     request.from_instant = t0;
     request.to_instant = std::nullopt;
     request.coordinates = {R"(oresmd://test/a,"b")"};
@@ -364,9 +364,9 @@ TEST_CASE("a_reply_of_ticks_and_its_request_survive_the_wire_codec", "[service][
     const auto& codec = ores::nats::default_wire_codec();
     const auto sent = codec.decode<get_series_ticks_request>(codec.encode(request));
     REQUIRE(sent);
-    CHECK(sent->identity.scope == "EUR");
-    REQUIRE(sent->identity.fields.size() == 2);
-    CHECK(sent->identity.fields.front().text == "curve");
+    CHECK(sent->series_identity.scope == "EUR");
+    REQUIRE(sent->series_identity.fields.size() == 2);
+    CHECK(sent->series_identity.fields.front().text == "curve");
     CHECK(sent->from_instant == t0);
     CHECK_FALSE(sent->to_instant.has_value());
     CHECK(sent->coordinates == request.coordinates);
@@ -393,7 +393,7 @@ TEST_CASE("an_identity_no_series_carries_gives_an_empty_reply_and_success", "[se
     database_helper h;
     const auto o = make_series(h);
     auto request = span(o, now_second() - 1min, now_second() + 1min);
-    request.identity = zero_identity(fresh_curve_id());
+    request.series_identity = zero_identity(fresh_curve_id());
 
     const auto reply = series_tick_reader::read(o.owner, request);
 
@@ -433,7 +433,7 @@ TEST_CASE("an_identity_that_states_the_party_names_that_partys_series", "[servic
     insert_tick(second.owner, second.stream, second.number, t0, 2.0);
 
     auto request = span(second, t0 - 1s, t0 + 1min);
-    request.identity.party_id = boost::uuids::to_string(second.series.party_id);
+    request.series_identity.party_id = boost::uuids::to_string(second.series.party_id);
     // The session's party is the one that names its series and holds the subscription, which
     // the history read checks before it returns a tick.
     const auto both = h.context().with_party(h.tenant_id(),
@@ -475,7 +475,7 @@ TEST_CASE("a_provider_states_which_series_of_one_party_is_read", "[service][tick
     insert_tick(bloomberg.owner, bloomberg.stream, bloomberg.number, t0, 2.0);
 
     auto request = span(ore, t0 - 1s, t0 + 1min);
-    request.identity.provider_code = "bloomberg";
+    request.series_identity.provider_code = "bloomberg";
     const auto reply = series_tick_reader::read(ore.owner, request);
 
     CHECK(reply.result.outcome == outcome::ok);
@@ -490,7 +490,7 @@ TEST_CASE("a_provider_that_holds_no_series_of_the_identity_gives_an_empty_reply"
     insert_tick(o.owner, o.stream, o.number, t0, 1.0);
 
     auto request = span(o, t0 - 1s, t0 + 1min);
-    request.identity.provider_code = "bloomberg";
+    request.series_identity.provider_code = "bloomberg";
     const auto reply = series_tick_reader::read(o.owner, request);
 
     CHECK(reply.result.outcome == outcome::ok);

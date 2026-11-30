@@ -338,17 +338,71 @@ std::string unvalued_trade_json(const reporting_messaging::report_unvalued_trade
            ",\"addresses\":" + rr::array_of(addresses) + "}";
 }
 
-/// The books the run's own rows name, or none when that read is refused.
+/// A comma separated list of ids, with the blanks a trailing comma leaves removed.
+std::vector<std::string> ids_in(const std::string& text) {
+    std::vector<std::string> ids;
+    std::string current;
+    for (const auto ch : text) {
+        if (ch == ',') {
+            if (!current.empty())
+                ids.push_back(current);
+            current.clear();
+            continue;
+        }
+        if (ch != ' ')
+            current.push_back(ch);
+    }
+    if (!current.empty())
+        ids.push_back(current);
+    return ids;
+}
+
+/// One cause of a readiness gap, as a purchase: what it costs, and what it buys.
+std::string readiness_break_json(const reporting_messaging::market_readiness_break& one) {
+    return "{\"gap_cause\":" + json::write(one.gap_cause) +
+           ",\"remedy_code\":" + json::write(one.remedy_code) +
+           ",\"addresses\":" + json::write(one.addresses) +
+           ",\"trades\":" + json::write(one.trades) + ",\"books\":" + json::write(one.books) +
+           ",\"trades_freed\":" + json::write(one.trades_freed) + "}";
+}
+
+/// One address that stopped a trade, with why and what would settle it.
+std::string readiness_gap_json(const reporting_messaging::market_readiness_gap& one) {
+    return "{\"oresmd_uri\":" + json::write(one.oresmd_uri) +
+           ",\"gap_cause\":" + json::write(one.gap_cause) +
+           ",\"remedy_code\":" + json::write(one.remedy_code) + "}";
+}
+
+/// One trade the market was asked about, with every address that stopped it.
+std::string readiness_trade_json(const reporting_messaging::market_readiness_trade& trade) {
+    std::vector<std::string> gaps;
+    for (const auto& gap : trade.gaps)
+        gaps.push_back(readiness_gap_json(gap));
+    return "{\"trade_id\":" + json::write(trade.trade_id) +
+           ",\"book_id\":" + json::write(trade.book_id) +
+           ",\"complete\":" + (trade.complete ? "true" : "false") +
+           ",\"gaps\":" + rr::array_of(gaps) + "}";
+}
+
+/// The ids a readiness read names, in the order it names them.
+std::vector<std::string>
+ids_of(const std::vector<reporting_messaging::report_book_trade_readiness>& rows) {
+    std::vector<std::string> ids;
+    ids.reserve(rows.size());
+    for (const auto& row : rows)
+        ids.push_back(row.book_id);
+    return ids;
+}
+
+/// The books @p named, or none when that read is refused.
 ///
 /// A refusal is not a standard exception, so it is caught by its own type.
 std::vector<ores::refdata::domain::book>
-books_of(const http_request& req,
-         nats_client& session,
-         const std::vector<reporting_messaging::report_book_trade_readiness>& rows) {
+books_of(const http_request& req, nats_client& session, const std::vector<std::string>& named) {
     std::vector<boost::uuids::uuid> ids;
-    for (const auto& row : rows)
-        if (rr::is_uuid(row.book_id))
-            ids.push_back(boost::uuids::string_generator()(row.book_id));
+    for (const auto& one : named)
+        if (rr::is_uuid(one))
+            ids.push_back(boost::uuids::string_generator()(one));
     if (ids.empty())
         return {};
     try {
@@ -369,6 +423,32 @@ books_of(const http_request& req,
 
 }
 
+}
+
+std::string run_routes::market_readiness_json(
+    const reporting_messaging::get_market_readiness_response& reply,
+    const std::map<std::string, std::string>& names) {
+    std::vector<std::string> breaks;
+    for (const auto& one : reply.breaks)
+        breaks.push_back(runs::readiness_break_json(one));
+    std::vector<std::string> books;
+    for (const auto& book : reply.books) {
+        const auto named = names.find(book.book_id);
+        books.push_back("{\"book_id\":" + json::write(book.book_id) +
+                        ",\"book_name\":" +
+                        json::write(named == names.end() ? std::string() : named->second) +
+                        ",\"booked\":" + json::write(book.booked) +
+                        ",\"complete\":" + json::write(book.complete) +
+                        ",\"excluded\":" + json::write(book.excluded) + "}");
+    }
+    std::vector<std::string> trades;
+    for (const auto& trade : reply.trades)
+        trades.push_back(runs::readiness_trade_json(trade));
+    return "{\"booked\":" + json::write(reply.booked) +
+           ",\"complete\":" + json::write(reply.complete) +
+           ",\"excluded\":" + json::write(reply.excluded) +
+           ",\"breaks\":" + rr::array_of(breaks) + ",\"books\":" + rr::array_of(books) +
+           ",\"trades\":" + rr::array_of(trades) + "}";
 }
 
 std::string run_routes::runs_json(std::vector<run_view> runs) {
@@ -512,8 +592,37 @@ void run_routes::register_routes(std::shared_ptr<ores::http::net::router> router
                     msg.report_instance_id = raw;
                     const auto reply = forwarding::forward(req, session, msg);
                     rr::require_done(reply.result);
-                    const auto names = names_of(books_of(req, session, reply.books));
+                    const auto names = names_of(books_of(req, session, ids_of(reply.books)));
                     return http_response::json(books_json(reply.books, names));
+                });
+            }));
+
+    add(router->get("/api/reporting/market-readiness")
+            .catalogue("web_get_reporting_market_readiness", "reporting", "readiness", false)
+            .summary("What the market makes of a book set's trades at a date")
+            .description("The question a run asks about itself before it decides, asked without a "
+                         "run: the trades of the books named, what each needs, whether the market "
+                         "answers it, and what settling the rest would buy. It writes nothing, so a "
+                         "person asks it again after any publication.")
+            .query_param("books", "string", "", true, "The books whose trades are judged, comma separated")
+            .query_param("as_of", "string", "", false, "The date the points are read at; today when empty")
+            .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
+                co_return guarded<reporting_messaging::get_market_readiness_request>([&] {
+                    rr::refuse_unknown_params(req, {"books", "as_of"});
+                    reporting_messaging::get_market_readiness_request msg;
+                    msg.book_ids = ids_in(req.get_query_param("books"));
+                    if (msg.book_ids.empty())
+                        rr::invalid("The address names no book: pass books=<id>,<id>.");
+                    const auto as_of = req.get_query_param("as_of");
+                    if (!as_of.empty())
+                        msg.as_of = as_of;
+                    const auto reply = forwarding::forward(req, session, msg);
+                    rr::require_done(reply.result);
+                    std::vector<std::string> ids;
+                    for (const auto& book : reply.books)
+                        ids.push_back(book.book_id);
+                    const auto names = names_of(books_of(req, session, ids));
+                    return http_response::json(market_readiness_json(reply, names));
                 });
             }));
 

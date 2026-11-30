@@ -1,0 +1,148 @@
+:PROPERTIES:
+:ID: B0D00900-1FA3-487A-8A94-5D69577BB310
+:END:
+#+title: User Journey: Find out why trades cannot be valued
+#+description: A person asks which trades of a deployment cannot be valued, what each is missing, and what would settle it, and asks it again after they have fixed something.
+#+type: user_journey
+#+level: cross
+#+filetags: :knowledge:user_journey:market_data:trading:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+startup: inlineimages
+
+This page documents a [[id:F44766FA-1E9C-416F-849A-E131101B2ECA][user journey]]: A person asks which trades of a deployment cannot be valued, what each is missing, and what would settle it, and asks it again after they have fixed something.
+
+A user journey describes what one person is trying to do, before anything is
+built. It is a design document that outlives any sprint, so it names the
+screens, the entity fields each screen shows, and the operations and messages
+each step needs.
+
+* Goal
+
+"The deployment holds these trades and cannot value some of them. Which ones,
+what is each missing, and what do I do about it?"
+
+The person is not asking for a run's log. They are asking for the health of the
+system's trading and market data, and they will ask it three times: once after a
+provisioning, once after fixing something, and once when a number looks wrong.
+What they need is a count they can break open, and for each break an address, a
+cause and an action.
+
+* Actor and trigger
+
+A market data operations person, or the tenant administrator, on the morning after
+a provisioning, or when a report's number looks short. The trigger is a fact: a
+population of trades with no valuation.
+
+* Steps
+
+1. *Ask the population.* Open the health screen and read four figures: the as-of,
+   the trades booked, the trades that can be valued, and the trades that cannot.
+2. *Open a break.* Pick a cause — a curve the party does not hold, an overnight
+   curve with no point, a bond fixing with no series — and see the trades behind
+   it.
+3. *See what one trade needs.* Open a trade in the list and read each missing
+   element as an address, its cause, and the remedy that would settle it.
+4. *Fix one thing and ask again.* Publish the surface, or backfill the point, or
+   settle the fixing item, then ask the same question and watch the cause shrink.
+5. *Watch it over days.* The same figures, unasked: a cause that grows is the
+   signal, not one run failing.
+6. *Ask about one trade.* A trader books a trade and asks the same question of it,
+   at its own as-of, from the trade's page.
+
+* Screens and wireframes
+
+| Step | Shape on the screen | Judgement |
+|------+---------------------+-----------|
+| 1 | four figures, then one row per cause | no rule draws a population's health; the figures are the masthead the setup report already uses, and the rows are a summary list |
+| 2 | a list of the trades behind one cause, with their book and party | the standard record list draws the shape, but its rows are a computed answer rather than an entity, so the read needs an operation of its own |
+| 3 | one trade's missing elements, unfolded in place | a step no rule draws yet: a trade's requirements with a cause and a remedy |
+| 4 | the same screen, asked again | an action of the market data kind, by RS-PAGE-03, so it belongs to the market data area and not to a report |
+| 5 | a count over days per cause | no rule draws a trend of a diagnostic count |
+| 6 | a section on the trade's page | the readiness panel the run page already draws is the standard for a section; this is the same panel at a trade's grain |
+
+The screens are the market data area's, except step 6, which is the trade's own
+page. Nothing here is a report screen: a report states what one run did, and this
+states what the deployment holds.
+
+* Prototype
+
+A static page at =doc/prototypes/market_data/find-out-why-trades-cannot-be-valued/index.html=:
+mock data only, no backend, no build step, no session. It argues that a
+population's health is a report-like screen with three one-click journeys — cause
+to trades, trade to elements, book to trades — and never a sentence of prose
+describing what is wrong.
+
+- Variants :: a cause-first spine (the operations person's shape), b trade-first
+  spine (the trader's shape), c the same answer folded into the trade's own page
+- States :: all valued (nothing to open), one cause, several causes, a cause fixed
+  since the last ask (the count shrank), a trading party with no market data
+- Source :: =doc/prototypes/market_data/find-out-why-trades-cannot-be-valued/index.html=
+- Open :: =/OreStudio/doc/prototypes/market_data/find-out-why-trades-cannot-be-valued/=
+  once the site is built, or the file opened directly
+- Decides :: whether the spine is the cause or the trade; whether the remedy is a
+  code beside each cause or a sentence at the head of the open group; whether the
+  books column carries counts only or a per-book cause breakdown; and where the
+  screen lives in the menu, if anywhere
+
+* Entities composed
+
+The screen composes four things that live apart today: the trade, the address it
+requires, the series that answers it (or does not), and the cause. It reads them
+through two operations and records nothing of its own unless the person asks.
+
+* Operations and messages
+
+- =trading.v1.ops.resolve_market_data_requirements= — the addresses each trade of
+  a set names. Exists.
+- =marketdata.v1.ops.get_requirement_coverage= — whether the market answers each of
+  those addresses, at an as-of, with a cause. Exists.
+- *A population check* — the two above, run over every trade of a party or a
+  tenant, aggregated by cause and by book, and recorded as a snapshot so it can be
+  read again without re-asking. Absent. Market data executes it, so a person may
+  run it from this screen as well as have it run after a provisioning.
+- *A remedy vocabulary* — each cause mapped to the action, the place and the trades
+  it would free. Absent.
+
+* What is missing
+
+1. *The population check and its record.* Nothing answers at population grain: a
+   run records readiness for its own scope, at preprocess, once.
+2. *The remedy vocabulary.* The causes are purchase classes, and no surface turns
+   one into an action, a place, or a number of trades freed.
+3. *A trade's own answer.* The trade page has no market data section, so a trade's
+   reason for being unvalued is visible only from inside a run that left it out.
+4. *The trend.* Nothing keeps yesterday's count, so nobody can see a cause growing.
+
+* Related journeys
+
+- [[id:76431668-8656-4276-9F9B-F292FE45B2CA][Run a report and watch it finish]] — the run's own account, which this journey
+  reads the population's health beside.
+- [[id:8C516DC6-F0BC-43F6-8DF4-4CE64DFCB9BF][Value only the trades the market can answer]] — the story this journey was
+  written for.
+
+* Related knowledge
+
+- The investigation that commissioned it:
+  =doc/agile/versions/v0/sprint_31/value-only-the-trades-the-market-answers/investigation_telling-a-person-why-a-trade-cannot-be-valued.org=.
+
+* See also
+
+- [[id:CA94C762-B0C8-40E7-85CE-D4C6355023CC][The journey contract]], whose =* Prototype= section this page carries.
+
+* Sign off
+
+Judged and signed off by the owner on 2026-11-29, against the prototype at
+=doc/prototypes/market_data/find-out-why-trades-cannot-be-valued/=.
+
+| Question the prototype put | Decision |
+|----------------------------+----------|
+| Is the spine the cause or the trade? | the cause. There are three of them and fifty-seven trades, and a person arrives knowing something is broken and asking where |
+| Is the remedy a code or a sentence? | a code, stated beside the cause and on each element, with the place it is performed |
+| Does the books column carry counts only? | counts only, for now; a per-book cause breakdown is the drill's job |
+| Where does the screen live? | the market data area, and it is called *market data readiness* |
+| Is an address a link? | yes, to its series page, whether or not that series exists: a missing one opens the page that says so and offers the way to make it |
+| Which journey is the trader's? | variant c, the same answer at one trade's grain, on the trade's own page |
+
+No further prototype is required for this topic. The screens it argues are built
+next, then the scenario on a fresh database.

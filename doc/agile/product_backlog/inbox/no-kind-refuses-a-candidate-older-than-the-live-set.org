@@ -1,0 +1,51 @@
+:PROPERTIES:
+:ID: BA15CC77-8756-4D36-8CBB-58DD1CC5847A
+:END:
+#+title: No kind refuses a candidate older than the live set
+#+description: The raise page states that a publish never puts older data in place of newer, but no kind checks it: an older as-of is raised, approved and applied, and the apply supersedes the newer set with the older one.
+#+type: capture
+#+level: cross
+#+filetags: 
+#+created: 2026-11-29
+#+updated: 2026-11-29
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+A raise is supposed to refuse a candidate whose as-of is older than the live
+set's, and no kind does. Neither the raise nor the apply compares the two: the
+older set is raised, approved and applied, and at the apply =end_previous_sets=
+supersedes every live set of the series, including the newer one it should have
+lost to. A read afterwards sees the older set as the live one.
+
+* Why
+
+[[id:BF14C932-D699-4224-98DA-0481E49FA394][Raising a publish request for a candidate version]]
+states the rule, and
+[[id:B74CEF18-B533-45A1-B65E-F7DF836988D6][Publishing derived market data]] gives
+its reason: a publish never puts older data in place of newer. Every kind writes
+its own candidate before the raise and supersedes at the apply, so the check has
+to be answered by each kind, or once in the lifecycle where every kind passes
+through it. The second is the shape the rest of the lifecycle uses: the party,
+the second open request and the reason are the lifecycle's, and only the
+candidate's own state is the kind's.
+
+Nothing caught it because no test raises a set older than the live one, and the
+page stated the check as if it were answered. Found while making the refusals
+name the candidate:
+[[id:5041D73E-B440-40B2-9F45-99AF6BC6B87E][Name the candidate a curve's raise refuses]].
+
+* References
+
+- =projects/ores.marketdata/service/src/app/curve_publication_kind.cpp= —
+  =end_previous_sets=, which supersedes whatever is live, and =live_as_of=,
+  which the apply already reads to name the set it replaced.
+- =projects/ores.marketdata/service/src/app/publication_lifecycle.cpp= —
+  =raise_publication=, where every kind passes through the same checks.
+- =projects/ores.marketdata/service/src/app/publication_refusals.hpp= — where
+  the words of the refusal would go.
+
+* See also
+
+- [[id:BF14C932-D699-4224-98DA-0481E49FA394][Raising a publish request for a candidate version]]

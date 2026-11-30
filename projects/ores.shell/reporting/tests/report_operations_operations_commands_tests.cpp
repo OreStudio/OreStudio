@@ -82,10 +82,11 @@ TEST_CASE("report_operations_operations_registers_every_declared_command", "[com
              std::string{"get-cut-record"},
              std::string{"take-cut"},
              std::string{"list-cut-authorisation-subjects"},
+             std::string{"get-market-readiness"},
          })
         CHECK(std::find(completions.begin(), completions.end(), verb) != completions.end());
 
-    ORES_LOG_SEV(lg, debug) << "Registered 23 command(s).";
+    ORES_LOG_SEV(lg, debug) << "Registered 24 command(s).";
 }
 
 TEST_CASE("report_operations_operations_process_trigger_report_instance_requires_a_session",
@@ -1641,6 +1642,71 @@ TEST_CASE(
         std::vector<std::string>{
             "sample",
         });
+
+    ORES_LOG_SEV(lg, debug) << "Output for a valid token vector: " << out.str();
+    // Whether the command carries a token or not, everything ahead of the
+    // transport is satisfied, which is what the absence of a connection proves.
+    CHECK(out.str().find("Not connected to NATS") != std::string::npos);
+    CHECK(command_feedback::failed());
+}
+
+TEST_CASE("report_operations_operations_process_get_market_readiness_requires_a_session",
+          "[commands]") {
+    auto lg(make_logger(test_suite));
+
+    nats_client session;
+    std::ostringstream out;
+
+    command_feedback::reset();
+    report_operations_operations_commands::process_get_market_readiness(out,
+                                                                        session,
+                                                                        std::vector<std::string>{
+                                                                            "sample",
+                                                                            "sample",
+                                                                        });
+
+    ORES_LOG_SEV(lg, debug) << "Output for a signed-out session: " << out.str();
+    CHECK(out.str().find("You must be logged in") != std::string::npos);
+    CHECK(command_feedback::failed());
+}
+
+TEST_CASE("report_operations_operations_process_get_market_readiness_reports_the_expected_count",
+          "[commands]") {
+    auto lg(make_logger(test_suite));
+
+    nats_client session;
+    nats_client::login_info info;
+    info.username = "tester";
+    info.jwt = "token";
+    session.set_auth(std::move(info));
+    std::ostringstream out;
+
+    command_feedback::reset();
+    report_operations_operations_commands::process_get_market_readiness(out, session, {});
+
+    ORES_LOG_SEV(lg, debug) << "Output for an empty argument list: " << out.str();
+    CHECK(out.str().find("Expected 2 arguments, got 0.") != std::string::npos);
+    CHECK(command_feedback::failed());
+}
+
+TEST_CASE("report_operations_operations_process_get_market_readiness_reaches_the_transport",
+          "[commands]") {
+    auto lg(make_logger(test_suite));
+
+    nats_client session;
+    nats_client::login_info info;
+    info.username = "tester";
+    info.jwt = "token";
+    session.set_auth(std::move(info));
+    std::ostringstream out;
+
+    command_feedback::reset();
+    report_operations_operations_commands::process_get_market_readiness(out,
+                                                                        session,
+                                                                        std::vector<std::string>{
+                                                                            "sample",
+                                                                            "sample",
+                                                                        });
 
     ORES_LOG_SEV(lg, debug) << "Output for a valid token vector: " << out.str();
     // Whether the command carries a token or not, everything ahead of the

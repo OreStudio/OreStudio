@@ -562,6 +562,9 @@
 :display_name: HTTP Server
 :summary:     Serves the REST API, projecting the services' operations onto HTTP routes.
 :account_var: http_user
+:email:       http_user@system.ores
+:vault_consumer: http_gateway
+:placed_secrets: identity_providers
 :replicas:    1
 :enabled:     true
 :depends_on:  ores.iam.service
@@ -722,6 +725,7 @@ daily returns as long as the expiry itself, so a ten-year quote needs ten years 
 - --source bcch-camara:bcch:bcch_bde:F022.TIB.TIP.D001.NO.Z.D
 - --source cnb-czeonia:cnb:cnb_czeonia:CZEONIA
 - --source mas-sora:mas:mas_dir:SORA
+- --source ustreasury-par-yield:ustreasury:treasury_par_yield:PAR_YIELD
 
 * ores.compute.wrapper
 :PROPERTIES:

@@ -1,0 +1,102 @@
+:PROPERTIES:
+:ID: 227E129A-2D79-4B32-A264-448167D28E24
+:END:
+#+title: Task: State the ORE sample data as pseudo market data
+#+description: The DQ seed of the ORE deposit rate calls ORE's example data real market rates of nature Actual, and ORE's own readmes call that data pseudo market data.
+#+type: task
+#+level: s1
+#+filetags: :dq:marketdata:ore:provenance:put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
+#+owner: marco
+#+branch: feature/state-the-ore-sample-data-as-pseudo-market-data
+#+pr: 5339
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The DQ records of the ORE example data say what ORE says of it.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-11-30                               |
+
+* Acceptance
+
+- The methodology, catalogue and dataset rows of the ORE deposit rate name pseudo market data and cite ORE's readme.
+- The dataset's nature is Synthetic.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5339][#5339]] | [dq] State the ORE sample data as pseudo market data |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | Header paragraph wraps early | =marketdata_ir_deposit_rates_populate.sql= | accept | Reflowed. |
+| 2 | Example_2 readme cited for Example_56 data | same | accept | Example_56's file is a variant of the shared =market_20160205.txt= with the same value on this row; Example_2 reads the shared file. Both the header and the methodology now say so. |
+| 3 | Leftover LIBOR wording | same, =doc/knowledge= | accept | None left in the seed or the knowledge pages. |
+| 4 | Existing databases keep Actual | same | decline | Seeds never change an existing row, by design; environments are recreated. |
+| 5 | Story row consistent | =story.org= | none | No change asked. |
+
+* Result
+
+The DQ records of ORE's example data now say what ORE says of it. The methodology "ORE Bundled
+Sample Market Data" calls it pseudo market data and quotes ORE's readme
+(=Examples/Legacy/Example_2/Readme.txt=: "Pseudo market data as of 2016-02-05"). The catalogue
+and the dataset no longer call it real. The dataset's nature is =Synthetic=, not =Actual=, and
+the 2016-02-05 bundle's description says that its FX rates are real and its deposit rate is
+ORE's pseudo market data.
+
+A seed leaves an existing row as it is, so the change reaches a database on its next recreate.
+Checked by reseeding inside a rolled-back transaction as =ddl=: the dataset reads =Synthetic=,
+all three descriptions say pseudo market data, and the one artefact row is kept. No code filters
+on a dataset's nature.

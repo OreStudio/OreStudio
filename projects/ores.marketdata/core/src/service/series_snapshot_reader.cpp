@@ -118,7 +118,7 @@ series_snapshot_reader::read(const ores::database::context& ctx,
     response.as_of = as_of;
 
     repository::market_series_identity_reader resolver;
-    const auto series = resolver.read(ctx, request.identity);
+    const auto series = resolver.read(ctx, request.series_identity);
     if (series.empty()) {
         // No series carries the identity, which is not an error: a feed may not
         // have published yet, and the answer is an empty snapshot.

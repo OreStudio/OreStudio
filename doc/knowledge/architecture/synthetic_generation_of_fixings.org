@@ -8,7 +8,7 @@
 #+level: cross
 #+filetags: :architecture:market_data:synthetic:fixing:
 #+created: 2026-11-22
-#+updated: 2026-11-27
+#+updated: 2026-11-30
 
 * Summary
 
@@ -77,7 +77,11 @@ volatility surface. Its configuration states:
 
 On start, the generator backfills its history: it reads its input's level from
 the run's market and walks back from it, by amount for a rate and by proportion
-for a price, over the business days of the source's calendar. It publishes the
+for a price, over the business days of the source's calendar. A rate walks five
+basis points a day, about the realised normal volatility of a government yield two
+years out and longer, and may fall below zero; a price walks half a percent of
+itself a day, about the realised volatility of a major currency pair, and stays
+positive. Both revert by one percent a day to the level the run states. It publishes the
 history oldest first, each value dated with its fixing date. Then, at each
 fixing time on the simulator's clock, it reads its input from the run's market
 board, rounds it as the source does, and publishes one fixing. The board is the

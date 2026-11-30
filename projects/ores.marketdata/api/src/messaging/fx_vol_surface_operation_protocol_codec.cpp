@@ -278,6 +278,48 @@ wire_traits<ores::marketdata::messaging::fx_vol_surface_point>::read_msgpack(
     return object::read_msgpack<ores::marketdata::messaging::fx_vol_surface_point>(data);
 }
 
+std::string wire_traits<ores::marketdata::messaging::surface_state>::write_json(
+    const ores::marketdata::messaging::surface_state& v) {
+    return object::write_json(v);
+}
+
+ores::marketdata::messaging::surface_state
+wire_traits<ores::marketdata::messaging::surface_state>::read_json(std::string_view text) {
+    return object::read_json<ores::marketdata::messaging::surface_state>(text);
+}
+
+std::string wire_traits<ores::marketdata::messaging::surface_state>::write_msgpack(
+    const ores::marketdata::messaging::surface_state& v) {
+    return object::write_msgpack(v);
+}
+
+ores::marketdata::messaging::surface_state
+wire_traits<ores::marketdata::messaging::surface_state>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::marketdata::messaging::surface_state>(data);
+}
+
+std::string wire_traits<ores::marketdata::messaging::surface_grid>::write_json(
+    const ores::marketdata::messaging::surface_grid& v) {
+    return object::write_json(v);
+}
+
+ores::marketdata::messaging::surface_grid
+wire_traits<ores::marketdata::messaging::surface_grid>::read_json(std::string_view text) {
+    return object::read_json<ores::marketdata::messaging::surface_grid>(text);
+}
+
+std::string wire_traits<ores::marketdata::messaging::surface_grid>::write_msgpack(
+    const ores::marketdata::messaging::surface_grid& v) {
+    return object::write_msgpack(v);
+}
+
+ores::marketdata::messaging::surface_grid
+wire_traits<ores::marketdata::messaging::surface_grid>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::marketdata::messaging::surface_grid>(data);
+}
+
 std::string
 wire_traits<ores::marketdata::messaging::get_published_fx_vol_surface_request>::write_json(
     const ores::marketdata::messaging::get_published_fx_vol_surface_request& v) {

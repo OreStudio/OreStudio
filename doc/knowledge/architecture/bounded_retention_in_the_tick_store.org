@@ -7,31 +7,39 @@
 #+level: cross
 #+filetags: :architecture:marketdata:ticks:timescaledb:
 #+created: 2026-10-26
-#+updated: 2026-10-26
+#+updated: 2026-11-30
 
 * Summary
 
 The tick store holds a bounded window, so its size follows from the tick rate and
 the window, not from how long the system has run. Chunks are narrow enough that
 the index of the chunk being written fits in memory: at 29,000 rows a second,
-one hour is about 104 million rows. Closed chunks are compressed, segmented by
-stream and ordered by time. Retention drops chunks past the window, and bars
-that summarise each period are kept longer than the raw ticks.
+one hour is about 104 million rows. Retention drops chunks past the window. The
+design also compresses closed chunks, segmented by stream and ordered by time, and
+keeps bars that summarise each period longer than the raw ticks.
 
 * Detail
+
+** As built
+
+Neither the compression nor the bars is built. The store holds raw ticks,
+uncompressed, in one-day chunks, for ninety days. The scheduler's housekeeping
+policy =ticks_90d= is the one declaration of the window, and its sweep drops the
+chunks on every edition; the table states no policy of its own.
 
 ** The parts and their windows
 
 | Part | Window |
 |------+--------|
-| Raw ticks | a short window, such as a week, set by the class policy |
-| Bars of one second and one minute | longer, set by the class policy |
+| Raw ticks | ninety days, by the housekeeping policy =ticks_90d= |
+| Bars of one second and one minute | longer; designed, not built |
 
 The policy table of [[id:6F3F1A80-5B4C-4F33-ADF0-F42CDE8FF8C2][The tick ingest pipeline: freshness first]] states the window of each class.
 
 ** Compression
 
-A closed chunk is compressed. The points hold no tenant and carry no row-level
+The tick table is not compressed; [[id:A86443A6-50E1-442A-97D0-47145AD6BFFB][Build the tick bars and compression the design states]] tracks the work. As designed, a closed
+chunk is compressed. The points hold no tenant and carry no row-level
 security ([[id:D71F9446-C62E-48A6-A87B-136EF598A59E][Storage and entitlement of stored ticks]]), which compression requires.
 Both mechanisms are background jobs of the storage engine, and the engine runs
 jobs only under the edition that includes them. Where that edition is absent the
@@ -41,17 +49,19 @@ that fallback, and the policy that declares the window, belong to
 
 ** Retention and compression as jobs
 
-A retention job drops chunks past the window, and a compression job compresses
-chunks as they close. Both are TimescaleDB policies on the table, so dropping
+A retention job drops chunks past the window, and in the design a compression job
+compresses chunks as they close. Both are TimescaleDB policies on the table, so dropping
 old data costs a chunk drop, never a delete of rows.
 
 ** Size
 
-The store holds the window's rows, compressed. Its size is the tick rate times
+As designed, the store holds the window's rows, compressed. Its size is the tick rate times
 the window, divided by the compression ratio. A week of raw ticks at 29,000 rows a
 second is about 17.5 billion rows, or about 2.8 TB at 162 bytes a row before
 compression. The target is that week in under 300 GB on disk, which sets the
-compression the store reaches: about ten to one.
+compression the store reaches: about ten to one. The window =ticks_90d= keeps is
+about thirteen weeks, so at the design's rate the store would need that week's
+budget thirteen times over, or a shorter window, once the full tick rate arrives.
 
 * See also
 

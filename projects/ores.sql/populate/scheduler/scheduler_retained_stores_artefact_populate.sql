@@ -72,7 +72,7 @@ values
      'A run''s text values, kept for the quarter its figures are compared over'),
     (ores_utility_system_tenant_id_fn(), :'v_dataset_id', 'marketdata.ticks', 0,
      'Market data ticks',
-     'The quotes every feed delivered, as they arrived, compressed by the store. The raw record a curve is built from, kept longer than anything derived from it.',
+     'The quotes every feed delivered, as they arrived. The raw record a curve is built from, kept longer than anything derived from it.',
      'marketdata', 'platform', 'chunked_table', 'public.ores_marketdata_ticks_tbl',
      'ts', 'relation_rows', 'policy', 'drop_chunks', 90, 24,
      'A curve is rebuilt from its quotes within a quarter; an older quote is superseded'),

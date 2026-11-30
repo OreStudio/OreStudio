@@ -506,6 +506,107 @@ refusal is a reply with =success= false and a message that names what failed.
 :default: 0.0
 :END:
 
+** surface_state
+
+#+begin_src cpp :name comment
+/**
+ * @brief The state of the publish record the answer was read from.
+ */
+#+end_src
+
+*** publish_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The publish record the surface was read from.
+ */
+#+end_src
+
+*** state_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief `published`, `withdrawn` or `superseded`.
+ *
+ * The state is read from the record's own facts rather than stored beside them,
+ * so the two cannot disagree. A withdrawn set is still the set the as-of
+ * resolves, which is why the grid is answered and the state says it left use.
+ */
+#+end_src
+
+*** ended_at
+:PROPERTIES:
+:cpp_type: std::optional<std::chrono::system_clock::time_point>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The instant the set left use, or nothing while it is in use.
+ */
+#+end_src
+
+*** ended_by
+:PROPERTIES:
+:cpp_type: std::string
+:default:  ""
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The account that took the set out of use, or empty while it is in use.
+ *
+ * A supersession is written by the successor's publish and not by a person, so
+ * the account is stated for a withdrawal and left empty for a supersession.
+ */
+#+end_src
+
+** surface_grid
+
+#+begin_src cpp :name comment
+/**
+ * @brief The expiries, the strikes and the points of one published surface.
+ */
+#+end_src
+
+*** expiries
+:PROPERTIES:
+:cpp_type: std::vector<std::string>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The expiries the answer holds, shortest first.
+ */
+#+end_src
+
+*** strikes
+:PROPERTIES:
+:cpp_type: std::vector<std::string>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The strikes the answer holds, in the blueprint's order.
+ */
+#+end_src
+
+*** points
+:PROPERTIES:
+:cpp_type: std::vector<fx_vol_surface_point>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The points, expiry by expiry, each expiry's strikes in order.
+ */
+#+end_src
+
 ** get_published_fx_vol_surface_request
 :PROPERTIES:
 :subject: marketdata.v1.ops.get_published_fx_vol_surface
@@ -664,36 +765,29 @@ refusal is a reply with =success= false and a message that names what failed.
 :cpp_type: std::optional<std::chrono::system_clock::time_point>
 :END:
 
-*** expiries
+*** state
 :PROPERTIES:
-:cpp_type: std::vector<std::string>
+:cpp_type: surface_state
 :END:
 
 #+begin_src cpp :name comment
 /**
- * @brief The expiries the answer holds, shortest first.
+ * @brief The record the grid was read from, and whether it is still in use.
+ *
+ * The grid answers from one record and the record is what a screen names when
+ * it takes the set out of use, so the record's own id and its state travel
+ * together and not as four loose members.
  */
 #+end_src
 
-*** strikes
+*** grid
 :PROPERTIES:
-:cpp_type: std::vector<std::string>
+:cpp_type: surface_grid
 :END:
 
 #+begin_src cpp :name comment
 /**
- * @brief The strikes the answer holds, in the blueprint's order.
- */
-#+end_src
-
-*** points
-:PROPERTIES:
-:cpp_type: std::vector<fx_vol_surface_point>
-:END:
-
-#+begin_src cpp :name comment
-/**
- * @brief The points, expiry by expiry, each expiry's strikes in order.
+ * @brief The expiries, the strikes and the fitted volatility at each.
  */
 #+end_src
 

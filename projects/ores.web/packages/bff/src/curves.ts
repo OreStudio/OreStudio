@@ -77,7 +77,7 @@ const identity = z.strictObject({
         .default([]),
 });
 
-const identityBody = z.strictObject({ identity });
+const identityBody = z.strictObject({ series_identity: identity });
 
 const seriesListBody = z.strictObject({
     party_id: z.union([z.uuid(), z.literal('')]).default(''),
@@ -258,7 +258,7 @@ export function registerCurveRoutes(
     server.post('/api/curves/series', async (request) => {
         const session = requireSession(request);
         const body = input(identityBody, request.body);
-        return call(session, subjects.resolve_series_identity_request, body.identity);
+        return call(session, subjects.resolve_series_identity_request, body.series_identity);
     });
 
     // The oresmd URI of each series a set of ids names, or of every series the
@@ -381,7 +381,7 @@ export function registerCurveRoutes(
         // A stated set replaces the range, so the range is not sent with it.
         const stated = body.instants.length > 0;
         return call(session, subjects.get_series_evolution_request, {
-            identity: body.identity,
+            series_identity: body.series_identity,
             from_instant: stated ? NO_INSTANT : (body.from_instant ?? NO_INSTANT),
             to_instant: stated ? NO_INSTANT : (body.to_instant ?? NO_INSTANT),
             instants: body.instants,

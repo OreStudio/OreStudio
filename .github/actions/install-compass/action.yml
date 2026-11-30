@@ -98,6 +98,36 @@ runs:
         fi
         dir=$(dirname "${binary_path}")
         chmod +x "${binary_path}"
+        # compass.exe imports libpq.dll and libz.dll statically, and the Windows
+        # release ships neither: its archive carries expat and pcre2 only. Those
+        # two live elsewhere on the machine, so their directories go on PATH
+        # before the binary runs. A missing one is the whole failure -- the
+        # loader kills the process before its first line, and bash reports a
+        # bare exit code 127 with no output at all.
+        if [ "${RUNNER_OS}" = "Windows" ]; then
+            for dll in libpq.dll libz.dll; do
+                if [ -f "${dir}/${dll}" ]; then
+                    continue
+                fi
+                dll_dir=""
+                for root in "/c/Program Files/PostgreSQL" "/c/msys64" "${PQ_LIB_DIR:-/nonexistent}"; do
+                    if [ -d "${root}" ]; then
+                        dll_path="$(find "${root}" -maxdepth 6 -iname "${dll}" -print -quit 2>/dev/null)"
+                        if [ -n "${dll_path}" ]; then
+                            dll_dir="$(dirname "${dll_path}")"
+                            break
+                        fi
+                    fi
+                done
+                if [ -n "${dll_dir}" ]; then
+                    echo "${dll_dir}" >> "$GITHUB_PATH"
+                    export PATH="${dll_dir}:${PATH}"
+                    echo "compass imports ${dll}; found it in ${dll_dir} and put that on PATH."
+                else
+                    echo "::error::compass imports ${dll} and it is nowhere on this machine"
+                fi
+            done
+        fi
         # env configure looks for the tool under its release name: a symlink
         # carries that name on Linux and macOS, and a shim runs the binary
         # under the name it was built with on Windows.
@@ -108,4 +138,13 @@ runs:
             ln -sf compass "${dir}/compass-ng"
             echo "${dir}" >> "$GITHUB_PATH"
         fi
-        "${binary_path}" --version
+        # A binary the loader cannot start says nothing, so say what happened.
+        version_output=""
+        version_failure=0
+        version_output="$("${binary_path}" --version 2>&1)" || version_failure=$?
+        if [ "${version_failure}" != "0" ]; then
+            echo "::error::${binary_path} exited ${version_failure}: ${version_output}"
+            ls -la "${dir}"
+            exit 1
+        fi
+        echo "${version_output}"

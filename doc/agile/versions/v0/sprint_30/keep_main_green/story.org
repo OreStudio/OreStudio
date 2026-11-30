@@ -89,6 +89,7 @@ carries the remaining work from sprint 30's close. This story ships
 | [[id:001D4F98-0A8B-4CB0-ACD5-28A0B2D6ED0D][Add a sanitizer leg and clear the gcc warnings]] | DONE | | 2026-11-30 | Task for: Keep main green |
 | [[id:20117DDA-C339-4F1E-BD0F-5017E0910EAE][Share the vcpkg packages between build types]] | DONE | | 2026-11-30 | Task for: Keep main green |
 | [[id:D56A7E1F-603B-41DA-B4EE-103517069859][Make the one gcc leg the sanitized one]] | DONE | | 2026-11-30 | Task for: Keep main green |
+| [[id:A81F4EED-7FAA-4586-B6ED-FEBDEC4AA5C0][Install the compass the Windows runner can run]] | BACKLOG | | | Task for: Keep main green |
 
 * Decisions
 

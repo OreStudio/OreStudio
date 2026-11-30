@@ -1079,11 +1079,15 @@ public:
      * no account and no service. A person registering for the first time has no
      * account to be named by, so the act is the service's: the deployment's own
      * database account, which the store knows.
+     *
+     * The name is the context's own and nothing else. A context that names no
+     * service account is a deployment that lost its identity on the way here,
+     * and the registration is then refused rather than recorded against
+     * whichever actor the request carried: an author that is merely plausible is
+     * worse than none.
      */
     std::string service_actor() const {
-        if (!ctx_.service_account().empty())
-            return ctx_.service_account();
-        return ctx_.actor();
+        return ctx_.service_account();
     }
 
     /**
@@ -1104,14 +1108,14 @@ public:
                                               const std::string& subject,
                                               const std::string& email) {
         const auto destination = auth_registration_destination(login_ctx);
+        auto flags = std::make_shared<variability::service::system_settings_service>(
+            ctx_, database::service::tenant_context::system_tenant_id);
         bool signups_enabled = false;
         bool waits_for_approval = false;
         try {
-            variability::service::system_settings_service flags(
-                ctx_, database::service::tenant_context::system_tenant_id);
-            flags.refresh();
-            signups_enabled = flags.is_user_signups_enabled();
-            waits_for_approval = flags.is_signup_requires_authorization_enabled();
+            flags->refresh();
+            signups_enabled = flags->is_user_signups_enabled();
+            waits_for_approval = flags->is_signup_requires_authorization_enabled();
         } catch (const std::exception& e) {
             /*
              * A deployment that cannot say whether it accepts registrations does
@@ -1125,26 +1129,43 @@ public:
             waits_for_approval = true;
         }
 
-        ores::database::repository::unit_of_work work(login_ctx);
-        const auto& tx = work.ctx();
-        auto flags = std::make_shared<variability::service::system_settings_service>(
-            ctx_, database::service::tenant_context::system_tenant_id);
-        auto auth_svc = std::make_shared<service::authorization_service>(tx);
-        service::signup_service registration(tx, flags, auth_svc);
-        const auto result = registration.register_external_user(provider.issuer,
-                                                                subject,
-                                                                provider.id,
-                                                                email,
-                                                                destination,
-                                                                // The act is the deployment's on
-                                                                // the person's behalf: the
-                                                                // sign-in has no account yet.
-                                                                service_actor(),
-                                                                signups_enabled,
-                                                                waits_for_approval);
+        service::signup_result result;
+        try {
+            ores::database::repository::unit_of_work work(login_ctx);
+            const auto& tx = work.ctx();
+            auto auth_svc = std::make_shared<service::authorization_service>(tx);
+            service::signup_service registration(tx, flags, auth_svc);
+            result = registration.register_external_user(provider.issuer,
+                                                         subject,
+                                                         provider.id,
+                                                         email,
+                                                         destination,
+                                                         // The act is the deployment's on
+                                                         // the person's behalf: the sign-in
+                                                         // has no account yet.
+                                                         service_actor(),
+                                                         signups_enabled,
+                                                         waits_for_approval);
+            if (result.success)
+                work.commit();
+        } catch (const service::login_error&) {
+            throw;
+        } catch (const std::exception& e) {
+            /*
+             * Two callbacks for one person can both find no link and both write,
+             * and the pair's own unique index refuses the second: the winner has
+             * already registered, so its account is what the loser answers with
+             * rather than a database's words. A failure that left no link is a
+             * real one and is not swallowed.
+             */
+            ORES_LOG_SEV(auth_handler_lg(), warn)
+                << "The registration was refused a row it shares: " << e.what();
+            if (const auto raced = external_identity_account(login_ctx, provider.issuer, subject))
+                return *raced;
+            throw;
+        }
         if (!result.success)
             throw service::login_error(result.error_code, result.error_message);
-        work.commit();
 
         ORES_LOG_SEV(auth_handler_lg(), info)
             << "Registered an account for a first sign-in through " << provider.issuer << " in "

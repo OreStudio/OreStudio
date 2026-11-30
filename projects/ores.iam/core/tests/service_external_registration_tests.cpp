@@ -54,6 +54,18 @@ namespace {
 using namespace ores::iam::repository;
 
 /**
+ * @brief A local part no other case and no earlier run has used.
+ *
+ * The tenant the cases share is reused, and a username is unique inside it, so
+ * a name that depends on what an earlier run left behind would make the case
+ * fail on its second run.
+ */
+std::string unique_registration_name() {
+    boost::uuids::random_generator generate;
+    return "register" + boost::uuids::to_string(generate()).substr(0, 8);
+}
+
+/**
  * @brief An identity provider row for the tenant the test works in, so the link
  * it writes has a provider to point at.
  */
@@ -129,11 +141,13 @@ TEST_CASE("a_first_sign_in_through_a_provider_registers_an_account", "[service]"
     std::shared_ptr<authorization_service> auth;
     auto sut = make_registration(h.context(), auth);
 
+    const auto local = unique_registration_name();
+    const auto address = local + "@example.com";
     const auto result =
         sut.register_external_user(provider.issuer,
                                    "subject-a",
                                    provider.id,
-                                   "person@example.com",
+                                   address,
                                    signup_destination{.party_id = party, .role_id = role},
                                    h.db_user(),
                                    true,
@@ -141,7 +155,9 @@ TEST_CASE("a_first_sign_in_through_a_provider_registers_an_account", "[service]"
     ORES_LOG_SEV(lg, info) << "Registered " << result.username << " as " << result.account_status;
     REQUIRE(result.success);
     CHECK(result.account_status == "active");
-    CHECK(result.username == "person");
+    // The name is the address's local part, which is what the person is called
+    // until they change it.
+    CHECK(result.username == local);
     CHECK(result.party_id == party);
     CHECK(result.role_id == role);
 
@@ -151,7 +167,7 @@ TEST_CASE("a_first_sign_in_through_a_provider_registers_an_account", "[service]"
         if (link.issuer == provider.issuer && link.subject == "subject-a") {
             linked = true;
             CHECK(link.account_id == result.account_id);
-            CHECK(link.email == "person@example.com");
+            CHECK(link.email == address);
         }
     }
     CHECK(linked);
@@ -191,22 +207,12 @@ TEST_CASE("a_second_call_for_the_same_pair_registers_nothing", "[service]") {
     auto sut = make_registration(h.context(), auth);
 
     const signup_destination destination{.party_id = party, .role_id = role};
-    const auto first = sut.register_external_user(provider.issuer,
-                                                  "subject-b",
-                                                  provider.id,
-                                                  "twice@example.com",
-                                                  destination,
-                                                  h.db_user(),
-                                                  true,
-                                                  false);
-    const auto second = sut.register_external_user(provider.issuer,
-                                                   "subject-b",
-                                                   provider.id,
-                                                   "twice@example.com",
-                                                   destination,
-                                                   h.db_user(),
-                                                   true,
-                                                   false);
+    const auto local = unique_registration_name();
+    const auto address = local + "@example.com";
+    const auto first = sut.register_external_user(
+        provider.issuer, "subject-b", provider.id, address, destination, h.db_user(), true, false);
+    const auto second = sut.register_external_user(
+        provider.issuer, "subject-b", provider.id, address, destination, h.db_user(), true, false);
 
     ORES_LOG_SEV(lg, info) << "First " << first.success << ", second " << second.success;
     REQUIRE(first.success);
@@ -222,7 +228,7 @@ TEST_CASE("a_second_call_for_the_same_pair_registers_nothing", "[service]") {
     CHECK(matching == 1);
 
     account_repository accounts;
-    const auto rows = accounts.read_latest_by_username(h.context(), "twice");
+    const auto rows = accounts.read_latest_by_username(h.context(), local);
     CHECK(rows.size() == 1);
 }
 
@@ -286,6 +292,129 @@ TEST_CASE("a_closed_door_refuses_a_first_sign_in", "[service]") {
                            << ores::utility::serialization::to_string(result.error_code);
     CHECK_FALSE(result.success);
     CHECK(result.error_code == ores::utility::serialization::error_code::signup_disabled);
+}
+
+/**
+ * The username is derived from the address's local part, made safe and made
+ * unique. A local part that yields nothing is =person=, a character that is no
+ * part of a username becomes a dot, and a name already taken is numbered, so two
+ * people whose addresses derive the same name both register.
+ */
+TEST_CASE("a_derived_username_is_safe_and_unique", "[service]") {
+    auto lg(make_logger(test_suite));
+
+    scoped_database_helper h;
+    auto ctx = ores::testing::make_generation_context(h);
+    const auto provider = make_provider(ctx, h.context());
+    const auto party = make_party(ctx, h.context(), h.tenant_id());
+    const auto role = make_role(ctx, h.context());
+
+    std::shared_ptr<authorization_service> auth;
+    auto sut = make_registration(h.context(), auth);
+    const signup_destination destination{.party_id = party, .role_id = role};
+
+    const auto plain = sut.register_external_user(provider.issuer,
+                                                  "subject-bob-a",
+                                                  provider.id,
+                                                  "bob@one.example",
+                                                  destination,
+                                                  h.db_user(),
+                                                  true,
+                                                  false);
+    REQUIRE(plain.success);
+    CHECK(plain.username == "bob");
+
+    const auto numbered = sut.register_external_user(provider.issuer,
+                                                     "subject-bob-b",
+                                                     provider.id,
+                                                     "bob@two.example",
+                                                     destination,
+                                                     h.db_user(),
+                                                     true,
+                                                     false);
+    REQUIRE(numbered.success);
+    CHECK(numbered.username == "bob2");
+
+    const auto dotted = sut.register_external_user(provider.issuer,
+                                                   "subject-dots",
+                                                   provider.id,
+                                                   ".kate.smith.@example.com",
+                                                   destination,
+                                                   h.db_user(),
+                                                   true,
+                                                   false);
+    REQUIRE(dotted.success);
+    CHECK(dotted.username == "kate.smith");
+
+    const auto unnamed = sut.register_external_user(provider.issuer,
+                                                    "subject-unnamed",
+                                                    provider.id,
+                                                    "...@example.com",
+                                                    destination,
+                                                    h.db_user(),
+                                                    true,
+                                                    false);
+    ORES_LOG_SEV(lg, info) << "A local part that yields nothing is called " << unnamed.username;
+    REQUIRE(unnamed.success);
+    // The tenant these cases share already holds a =person=, so the name is
+    // numbered: what is asserted is the derivation, not the number.
+    CHECK(unnamed.username.starts_with("person"));
+
+    const auto unspeakable = sut.register_external_user(provider.issuer,
+                                                        "subject-unspeakable",
+                                                        provider.id,
+                                                        "b\u00f6b@example.com",
+                                                        destination,
+                                                        h.db_user(),
+                                                        true,
+                                                        false);
+    REQUIRE(unspeakable.success);
+    CHECK(unspeakable.username == "b.b");
+
+    /*
+     * The same local part at another tenant would derive the same name, and the
+     * suffix is per tenant: nothing here reaches across one.
+     */
+    CHECK(numbered.account_id != plain.account_id);
+}
+
+/**
+ * A provider that states no address registers nothing: an account is written
+ * under an address, and one that is not an address is refused before anything
+ * else about the person is read.
+ */
+TEST_CASE("a_registration_without_an_address_registers_nothing", "[service]") {
+    auto lg(make_logger(test_suite));
+
+    scoped_database_helper h;
+    auto ctx = ores::testing::make_generation_context(h);
+    const auto provider = make_provider(ctx, h.context());
+    const auto party = make_party(ctx, h.context(), h.tenant_id());
+    const auto role = make_role(ctx, h.context());
+
+    std::shared_ptr<authorization_service> auth;
+    auto sut = make_registration(h.context(), auth);
+    const signup_destination destination{.party_id = party, .role_id = role};
+
+    for (const auto* address : {"", "no-at-sign", "name@"}) {
+        const auto result = sut.register_external_user(provider.issuer,
+                                                       "subject-no-address",
+                                                       provider.id,
+                                                       address,
+                                                       destination,
+                                                       h.db_user(),
+                                                       true,
+                                                       false);
+        ORES_LOG_SEV(lg, info) << "Address '" << address << "' refused as " << result.error_message;
+        CHECK_FALSE(result.success);
+        CHECK(result.error_code == ores::utility::serialization::error_code::invalid_request);
+    }
+
+    external_identity_repository links;
+    for (const auto& link : links.read_latest(h.context())) {
+        if (link.subject == "subject-no-address")
+            FAIL("nothing may be linked for a registration with no address");
+    }
 }
 
 /**

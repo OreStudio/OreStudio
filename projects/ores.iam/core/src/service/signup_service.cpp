@@ -50,6 +50,12 @@ namespace {
  * a letter, a digit, a dot, a hyphen or an underscore becomes a dot -- and a
  * local part that yields nothing falls back to =person=, because an empty
  * username is not one.
+ *
+ * The result is a label and not the identity, which is why a collision is
+ * resolved by a suffix rather than refused: two people whose addresses derive
+ * the same name both register, and the second is numbered. Which one is numbered
+ * depends on the order they arrive in, so the name is theirs to change, and the
+ * answer to their first sign-in states it.
  */
 std::string derived_username(const std::string& email) {
     const auto at = email.find('@');
@@ -60,7 +66,13 @@ std::string derived_username(const std::string& email) {
         const auto lower = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
         const auto kept = std::isalnum(static_cast<unsigned char>(lower)) || lower == '.' ||
                           lower == '-' || lower == '_';
-        safe.push_back(kept ? lower : '.');
+        const auto mapped = kept ? lower : '.';
+        // A character outside ASCII is more than one byte, and a run of them is
+        // one character and not a row of dots: the dots collapse to one, so
+        // "bob" spelled with an umlaut is "b.b" and not "b..b".
+        if (mapped == '.' && !safe.empty() && safe.back() == '.')
+            continue;
+        safe.push_back(mapped);
     }
     const auto first = safe.find_first_not_of('.');
     const auto last = safe.find_last_not_of('.');
@@ -291,6 +303,18 @@ signup_result signup_service::register_external_user(const std::string& issuer,
                                     "registering again";
         result.success = true;
         result.account_id = existing.account_id;
+        /*
+         * The account's own state is the fact this answer can state. Its party
+         * and role are not the ones the tenant nominates today: they are the
+         * ones it received when it registered, and repeating the nomination
+         * here would state today's answer as if it were the account's.
+         */
+        repository::account_repository accounts;
+        const auto rows = accounts.read_latest(ctx_, boost::uuids::to_string(existing.account_id));
+        if (!rows.empty()) {
+            result.username = rows.front().username;
+            result.account_status = rows.front().account_status;
+        }
         return result;
     }
 

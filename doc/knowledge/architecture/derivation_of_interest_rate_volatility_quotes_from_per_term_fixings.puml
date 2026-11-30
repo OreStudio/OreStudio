@@ -1,0 +1,53 @@
+' -*- mode: plantuml; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+'
+' Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+'
+' This program is free software; you can redistribute it and/or modify it under
+' the terms of the GNU General Public License as published by the Free Software
+' Foundation; either version 3 of the License, or (at your option) any later
+' version.
+'
+' This program is distributed in the hope that it will be useful, but WITHOUT
+' ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+' FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+'
+' You should have received a copy of the GNU General Public License along with
+' this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
+' Street, Fifth Floor, Boston, MA 02110-1301, USA.
+'
+@startuml
+
+title Interest rate volatility: from each term's fixings to the derived surface
+
+skinparam componentStyle rectangle
+skinparam defaultFontName sans-serif
+
+package "Fixing publishers" {
+    component "Government par yield curve\n(US Treasury, CMB terms)" as government
+    component "Swap rate administrator\n(ICE Swap Rate terms)" as swaprate
+}
+
+component "Fixing store\n(one series a term)" as store
+component "Curve config\n(process type and parameters)" as curve
+
+package "Derived interest rate source" {
+    component "Term source selection\n(one source a currency)" as selection
+    component "Measurement\n(daily differences,\nwindow of 252 returns a year,\nread after the last break)" as measurement
+    component "Model of the curve\n(mean reversion, sigma,\nshift, long-run and start rate)" as model
+    component "Projection\n(the expiry's factor alone)" as projection
+}
+
+component "Derived series\n(ATM and smile quotes,\nmethod and version)" as derived
+component "Surface blueprint\n(calibration and publication)" as blueprint
+
+government --> store : CMB fixings
+swaprate --> store : swap rate fixings
+store --> selection : term series listed
+selection --> measurement : each term's history
+curve --> model : process parameters
+measurement --> projection : each term's spread
+model --> projection : expiry factor
+projection --> derived : quotes of one day
+derived --> blueprint : quotes a blueprint reads
+
+@enduml

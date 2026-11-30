@@ -107,7 +107,9 @@ swaption through the model of the curve that discounts the currency
 - A defect the plan did not name, found reading the projection: a cell's ATM was the measured
   level times the whole projection factor, the term's loading times the expiry's part. A level
   measured from the term's own rate holds the loading already, so the loading was applied twice;
-  under the fitted CIR it halves a 30Y ATM. =expiry_factor= is the projection without the
+  under the fitted CIR the 30Y loading is 0.66, so a 30Y ATM came out a third too low. (An
+  earlier statement of this Result said it halved; the loading recomputed from the fit,
+  gamma 0.0717, is 0.66.) =expiry_factor= is the projection without the
   loading, and =atm_vol_of= carries a level by it alone. =IR_VOL_DERIVATION= moves to version 3.
 
 Verification:

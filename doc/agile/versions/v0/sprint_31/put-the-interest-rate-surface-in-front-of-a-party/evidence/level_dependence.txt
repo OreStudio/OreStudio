@@ -1,0 +1,46 @@
+9233 business days, 1990-01-02 to 2026-11-27
+window 63 days; fit log(vol) = a + beta*log(level + shift)
+term      n       beta s=0    R2      beta s=1%    R2      beta s=2%    R2
+3 Mo    146   0.28 +- 0.02  0.49   0.66 +- 0.06  0.42   0.89 +- 0.09  0.40
+1 Yr    146   0.40 +- 0.02  0.64   0.75 +- 0.06  0.55   0.99 +- 0.08  0.52
+2 Yr    146   0.33 +- 0.03  0.51   0.52 +- 0.05  0.41   0.67 +- 0.07  0.38
+5 Yr    146   0.21 +- 0.04  0.19   0.27 +- 0.05  0.16   0.33 +- 0.07  0.14
+10 Yr   146   0.14 +- 0.04  0.07   0.18 +- 0.06  0.06   0.21 +- 0.07  0.06
+30 Yr   130   0.04 +- 0.06  0.00   0.05 +- 0.07  0.00   0.06 +- 0.09  0.00
+
+median normal vol bp/yr by level bucket
+2 Yr
+  level  0.0%.. 0.5%  n= 21  vol=  27.3
+  level  0.5%.. 1.0%  n= 17  vol=  56.3
+  level  1.0%.. 2.0%  n= 17  vol=  98.7
+  level  2.0%.. 3.0%  n= 14  vol= 109.9
+  level  3.0%.. 4.0%  n= 12  vol=  84.9
+  level  4.0%.. 5.0%  n= 30  vol=  93.0
+  level  5.0%.. 6.0%  n= 17  vol=  82.5
+  level  6.0%.. 8.0%  n= 15  vol=  81.8
+  level  8.0%..20.0%  n=  3  vol=  97.8
+10 Yr
+  level  0.5%.. 1.0%  n=  3  vol=  60.7
+  level  1.0%.. 2.0%  n= 16  vol=  76.0
+  level  2.0%.. 3.0%  n= 27  vol=  72.4
+  level  3.0%.. 4.0%  n= 18  vol= 119.7
+  level  4.0%.. 5.0%  n= 36  vol=  88.9
+  level  5.0%.. 6.0%  n= 16  vol=  80.2
+  level  6.0%.. 8.0%  n= 24  vol=  91.6
+  level  8.0%..20.0%  n=  6  vol=  90.5
+
+lowest 3M yield 0.00% on 2011-09-22; days below zero at any term: 0
+
+30-year paths from r0=4%, theta=4%, 2000 paths: P(min<0), P(min<-1%), P(min<-3%), 5th pct min
+  10y Treasury fit, kappa 0.002             0.40  0.28  0.13  -4.98%
+  kappa 0.05, as the adapter's constant     0.31  0.15  0.03  -2.31%
+  kappa 0.15                                0.11  0.02  0.00  -0.45%
+  CIR, same vol at 4%                       0.00  0.00  0.00   0.18%
+  displaced CIR, shift 1%                   0.12  0.00  0.00  -0.34%
+  displaced CIR, shift 2%                   0.16  0.02  0.00  -0.68%
+
+kappa 0.01, vol 85bp at 4%, 30y, 2000 paths: P(min<0) P(min<-1%) P(min<-3%) 5th pct min
+  vasicek  shift 0%  0.39 0.26 0.10  -4.35%
+  cir      shift 0%  0.00 0.00 0.00  -0.00%
+  cir      shift 1%  0.29 0.00 0.00  -0.97%
+  cir      shift 2%  0.32 0.13 0.00  -1.62%

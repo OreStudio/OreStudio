@@ -1,0 +1,76 @@
+:PROPERTIES:
+:ID: 08DB3665-FF9C-4247-A3CD-E271CCBA94D9
+:END:
+#+title: The simulated fixings move like nothing
+#+description: The simulated fixing generators, which the demonstration parties route to, produce a WM/R series that moves 0.45% in two years and twenty-eight term indices that all move two basis points a day.
+#+type: capture
+#+level: cross
+#+filetags: :synthetic:fixings:calibration:marketdata:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+The platform's simulated fixing sources publish series that no market would produce. Two
+families, measured on the store provisioned at 22:03 on 29 November:
+
+| Family | Source | Rows | Shape |
+|---|---|---|---|
+| The WM/R FX fixing every simulated pair routes to | =wmr-a= | 520 days | EUR/USD moves 1.183067 → 1.188389 in two years: a 0.45% range, 489 distinct values, annualised volatility 0.03% |
+| The 18 simulated rate fixing feeds (=iba-a=, =emmi-a=, =hkab-a=, =cme-a=, =snb-a= …), overnight and term | the feed | 521 days each, 36 series | every series moves about 2.00 basis points a day, with skew 0 and excess kurtosis 0: the moments of independent Gaussian noise with a hand-set size |
+
+The public feeds beside them are the opposite: 2,161 to 2,557 days of NY Fed, ECB, Bank of
+England and Bank of Canada fixings, values a market can check. Eleven of the 47 interest rate
+fixing series are public and 36 are simulated; of the 168 FX series, 131 are public and 36 are
+simulated.
+
+* Root cause
+
+=index_fixing_feed.cpp= calls =derive_fixing_history= with no walk, so every series takes the
+default =fixing_walk= of =index_fixings.hpp=: an absolute step of 0.0002 a day with a
+reversion of 0.01. Every rate series therefore moves about two basis points a day, whatever
+its index or term, with the moments of independent Gaussian noise. The documentation states
+that the backfill walks a rate by amount and a price by proportion. This explains the rate
+family. The WM/R FX family comes from another generator, and its cause is not yet traced.
+Found by the review of 30 November.
+
+* Why
+
+The demonstration parties route to the simulated sources, so these are the series a party's
+derivations, curves and calibrations would read. A derivation measured on them states a
+volatility of nothing, and a calibration fitted to them has no shape to find: the constant-2bp
+family gives a GARCH persistence near zero, and the WM/R family gives a variance near zero.
+
+The cause is not a mystery in the code: a fixing generator "reads its input's level from the
+run's market and walks back from it, by amount for a rate and by proportion for a price",
+with an authored step and no calibration. Nothing compares the series it produces to what a
+market does, so a step three orders of magnitude too small passes every check.
+
+The platform already holds the cure. The variance calibration subsystem measures a level, a
+spread and a GJR-GARCH from a class policy's chosen providers, and the =interest_rates= policy
+already ranks the central-bank sources first. In this installation it has never been applied:
+all 40 stored calibrations are =authored=, with α 0.05, β 0.90 and no fitted variance.
+
+* The shapes a fix can take
+
+- **Calibrate the generators from the public fixings**, which is what the subsystem exists
+  for: a simulated WM/R fixing takes its step from the dispersion of the ECB fixings of the
+  same pair, and a simulated LIBOR takes its level and variance from the public series of the
+  same index over the policy's window. One run of =calibrate_feeds= per class, with the
+  review the subsystem already requires.
+- **Refuse a series a market cannot produce.** A check on the spread of a generated series
+  against the spread of its public reference would have caught both families on the first
+  day. Whether the check belongs to the calibration run or to the ingest is a design
+  question.
+
+* References
+
+- [[id:51A8996C-246F-475F-ACBB-3E2C65976C8B][What the synthetic generators can be calibrated from]] — the investigation that measured both families and the unused calibration subsystem.
+- [[id:5B561453-D754-466E-9234-5360AC611F02][Calibrating a synthetic feed: from fixings to a reviewed run]] — the design that the first shape runs.
+- [[id:F24FA489-790A-4065-B8E1-DCC141595356][Synthetic generation of fixings]] — the generator, its backfill and the step it walks back by.
+
+* See also
+
+- [[id:BC5069D0-90D0-4241-A3CC-EE6E038AA879][Publish a party's interest rate surfaces at provisioning]] — the task whose investigation found this.

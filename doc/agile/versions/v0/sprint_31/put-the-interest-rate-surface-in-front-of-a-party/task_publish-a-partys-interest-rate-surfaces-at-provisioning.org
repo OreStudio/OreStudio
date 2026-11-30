@@ -1,0 +1,615 @@
+:PROPERTIES:
+:ID: BC5069D0-90D0-4241-A3CC-EE6E038AA879
+:END:
+#+title: Task: Publish a party's interest rate surfaces at provisioning
+#+description: The provisioning run publishes only the FX surface kind. Add the interest rate derived source to the catalogue, copy the system's IR blueprint to each party, and calibrate and publish through the same lifecycle.
+#+type: task
+#+level: s1
+#+filetags: :put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
+#+owner: marco
+#+branch: feature/publish-the-ir-surfaces-at-provisioning
+#+pr: 5332
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-29
+#+updated: 2026-11-30
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A party provisioned with the demonstration profile holds a published interest rate
+surface, the way it already holds published FX surfaces. The step that publishes a
+party's surfaces knows one kind today and raises `derived_kind::fx_vol_surface`
+alone, so the interest rate work calibrates, publishes and notifies in the service
+and never reaches a party.
+
+* Status
+
+| Field        | Value |
+|--------------+-------|
+| State        | STARTED |
+| Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
+| Now          | Reviewed on 30 November: every source is stated, the issues are listed, and a prototype published a USD surface of realistic size from per-term fixings. |
+| Waiting on   | The recovery tasks of the story, which run first; the table "Which task fixes each issue" names them. |
+| Next         | Run the plan's stack, starting with the documentation and the projection's square root of the expiry. |
+| Last touched | 2026-11-30 |
+
+* Acceptance
+
+- The catalogue states an interest rate derived source, and a party provisioned
+  with the demonstration profile is routed to the class it carries.
+- The party holds interest rate volatility quotes after the provisioning run.
+- A provisioning step copies the system's interest rate blueprint to the party,
+  calibrates it from the party's quotes and publishes it through the one
+  lifecycle, so `ores_marketdata_ir_vol_surface_publishes_tbl` holds a row for the
+  party.
+- A run whose party holds no quote states the absence as a warning, which
+  `publish_party_surfaces` already does for its own kind.
+
+* What the architecture says, and what the data shows
+
+The design question this task was about is settled by the documentation, and the
+answer is not the one the plan assumed.
+
+A feed belongs to the installation. "The subject carries no tenant and no party. A
+feed belongs to the installation, and its ticks are the same for every party that
+reaches it"
+([[id:4DB1ED0C-4BEA-4164-9129-5731AE559AE9][Delivery and entitlement of live ticks]]).
+A derived object's **subject**, by contrast, is the party's: an IR curve is "a
+bootstrap configuration of the party", an FX forward set "a currency pair of the
+party", an FX volatility surface "a surface blueprint of the party"
+([[id:B74CEF18-B533-45A1-B65E-F7DF836988D6][Publishing derived market data]]). So
+quotes are installation-level and published sets are the party's, and a party reads
+the quotes as shared reference.
+
+The store agrees. On a database provisioned at 22:2x on 29 November:
+
+| Holder | FX volatility quote series | Points |
+|---|---|---|
+| System Party | 91 | 22,700 |
+| each of the four Acme parties | 77 | **0** |
+
+The four parties' 77 series each are their own **output** series, waiting to be
+published; the quotes are the platform's, held once, under the System Party. And
+their FX surfaces published, which means the calibration already reads another
+party's quote series through the shared reference rule.
+
+So running the interest rate source once per party — the option this task was
+weighing — is **wrong**: it would multiply one installation's quotes by the number
+of parties and contradict both pages. The single instance the service constructs is
+correct.
+
+**The real blocker is upstream of all of this, and it is not a feed that never ran.**
+The interest rate source states its own reason in its log, on that same provisioning:
+
+```
+The derived interest rate source 'derived-ir-vol': kept nothing in 20.2s, over 0
+day(s) already held, leaving out 20 (the first: AUD: the swap rate series of AUD
+hold no point that names a term); read 74 series, 0 point(s) in 20.2s
+```
+
+This section first read that line as "no simulated feed delivers the swap rates". The
+feeds do deliver them. Measured on the same database at 23:29, one hour after the
+run above:
+
+| What | Value |
+|---|---|
+| Swap quote coordinates live on the wire | 525, over 122 streams |
+| Ticks on those coordinates | 50,010, from 22:09 to 23:29 |
+| A live swap quote | =oresmd://ir/CHF?type=quote&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=6M&term=5Y= |
+
+So the vendor and the simulated sources publish the swap rates, with the term the
+derivation reads, and they publish them from the first minutes of the provisioning
+run. What they never do is **store** them where the derivation looks.
+
+**Three stores, three lifetimes, and the one the derivation reads.** The store model is
+stated, not implied, and it is the thing this task first failed to respect:
+
+| Store | Holds | Lifetime | Writers |
+|---|---|---|---|
+| ticks | every quote a feed publishes, once per stream, shared by every party of the provider | "a short window, such as a week" | the ingest, from adapters |
+| fixings | one authoritative value of an index for one fixing date, under the system party | durable, a decade in this store | the public and simulated fixing adapters |
+| observations | what a person or a process **states**: an ORE import, a hand-keyed point, a derived point | durable | the ORE import, the manual write, a derived source |
+
+"An ingest writes each tick once, as a point of its source's stream, and writes no
+observation row... The observation table holds the points that people and processes
+state: an ORE import, a hand-keyed point and a derived point"
+([[id:E4736D88-03B2-4A40-B7F4-01B06B9B9FD7][Market series and observations]]), and the
+tick store is "a bounded window" whose raw ticks live "a short window, such as a week"
+([[id:A79C25FA-9F70-453B-A52E-780B4402ABAA][Bounded retention in the tick store]]).
+A fixing is the third thing: "a quote is a source's continuous price of an instrument,
+while a fixing is one authoritative value of an index for one fixing date"
+([[id:86DA6985-C92E-40F6-AE43-71C4BBF126CB][Fixings: definition and distinction from quotes]]),
+and it is "stored durably" by the ingest, in the series of its item, under the system
+party ([[id:F24FA489-790A-4065-B8E1-DCC141595356][Synthetic generation of fixings]]).
+
+So the two stores are different stores, and the tick store is not a history at all.
+The swap quotes arrive as ticks — 478 =ir_swap= series, **0** observations — and the
+derivation reads observations.
+
+**Why the FX path works, and this one cannot yet.** The FX derivation reads
+=marketdata.v1.ops.get_pair_levels=, which composes a pair's daily levels from a
+party's **fixings**. That history exists: 2,557 ECB fixings per pair, 2016-12-01 to
+2026-11-27. One measured series per pair, and the surface's other axes, expiry and
+delta, are constructed by the smile model rather than measured. That is the pattern
+the user of this system reads as "quotes and fixings are produced centrally and the
+party consumes them": the quote is the live stream, the fixing is the durable series,
+and a derivation measures the durable one.
+
+The interest rate derivation is the only derivation that asks for **one measured
+history per term** (=read_series= over the =ir_swap= quote series). Interest rates does
+hold a decade of durable daily history, but of **index rates**, not of swap terms:
+USD carries 2,161 daily SOFR fixings from 2018-04-02, and 521 days of the SOFR 1M term
+index; nineteen currencies carry an overnight index back to 2016-12-01. No item states
+a 5Y swap rate, because in this datum model **a fixing is an index** — a swap rate at a
+term is a quote of an instrument, and a quote lives only in the tick store.
+
+**So the gap is a modelling gap, not a missing seed.** The derivation's input shape —
+one series per term — can only be satisfied by quotes, and the architecture stores
+quotes in a window of a week. No populate file, import or adapter can close that: a
+quote that is a week old does not exist, by design.
+
+The two shapes that do follow the architecture are weighed in
+[[id:51A8996C-246F-475F-ACBB-3E2C65976C8B][What the synthetic generators can be calibrated from]],
+which measures what the store holds and finds that the term structure of rate volatility is
+not identifiable from it. Its recommendation is a third shape: the surface is either bought
+or implied by a calibrated model, and the platform's own calibration subsystem — built,
+wired, and never applied — is the path to the second.
+
+Each of the two store shapes keeps the derivation on a durable series and leaves the tick
+store to the live stream:
+
+- **The index fixing is the measured series, and the terms are projected.** One series
+  per currency — the overnight or term index fixing that already holds a decade — and
+  the short-rate model's closed form supplies each cell's term, exactly as the FX smile
+  supplies its delta axis. This is the smaller change, it makes the two derivations
+  symmetric, and it is what the derivation task's own acceptance describes: "the
+  projection to an expiry and a term is the closed form of the short-rate model the
+  currency's curve runs". It gives up a measured term structure of volatility: the
+  term axis becomes the model's.
+- **The published curve history is the measured series.** The curve the platform
+  bootstraps each day is a durable derived set, and its discount points are durable
+  observations; the swap rate at each term is read off the curve of each day. This
+  keeps the term structure measured, and it makes the derivation depend on the
+  calibration that precedes it. It needs a curve history to accumulate: this store
+  holds two dates, because a day-old installation has published two.
+
+The measurement that separates them is the one this task has: the term structure of
+interest rate volatility is either measured or projected, and the architecture permits
+both, but not the third thing the code does today.
+
+**My first reading of the fix was wrong, and the by-hand proof shows why.** The review of 30 November corrects this section too; see "The earlier notes on this task and its investigation" below. The steps
+below wrote ten years of quote points into the observation table. That table is the
+statements store, and the architecture reserves it for a person or a process; a feed's
+quote is neither. The pipeline works — which the steps prove — but the seed must not be
+written that way, and the capture this task filed has been corrected.
+
+**The chain runs end to end once a history is in the store.** Proved on the same
+database, by hand, one step at a time, with the caveat above about where the history
+went:
+
+1. Ten years of daily USD swap rates were written into the system party's
+   spot-starting series (=oresmd://ir/USD?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=1D=,
+   10,440 observations over the terms 2Y, 5Y, 10Y and 30Y).
+2. The derived source then kept **180 quotes** and left out 39 cells: "read 82 series,
+   10440 point(s)". The 180 are the USD ladder, one per expiry, term and strike level,
+   stored under the system party with =IR_VOL_DERIVATION= and its version.
+3. The seeded =USD-SWAPTION= blueprint calibrated from them: "Calibrated USD-SWAPTION
+   at 180 point(s) of which 36 cell(s) were quoted; the largest cell error is
+   8.67362e-19 and 0 condition(s) are broken". The 36 cells are nine expiries over four
+   terms, with the five strike levels of the derived ladder.
+4. The surface published through the one lifecycle and read back, point for point.
+
+The surface kind is not the gate either: =derived_kind::ir_vol_surface=, the calibration
+service and the publication already exist, and they work from the quotes the derivation
+writes. Three things remain, and only the third is this task's own:
+
+1. **State the measured series.** The derivation reads one history per term, and the
+   store can hold that only as a durable series. The two shapes above say which one it
+   is, and that is a decision to take before any code is written.
+2. **Make the derivation read that series.** The adapter reads
+   =get_observation_window= over quote series; it must read the fixing window
+   (=marketdata.v1.ops.get_fixing_window=, which already exists) or the curve history.
+   This is the adapter change the decision dictates, and the capture now carries it.
+3. **Run the calibration for each party.** =publish_party_surfaces= raises
+   =derived_kind::fx_vol_surface= alone, so no interest rate surface reaches a party
+   even with the quotes in place. This is the part the task's own acceptance states.
+
+The "start the feeds" work of
+[[id:AC005F38-9E58-42B8-AC14-B1ABD784B5B4][Calibrate and publish the surfaces on a schedule]]
+is **not** a precondition here: the feeds already start, and their quotes already flow.
+The history the derivation needs is not a feed's problem; it is a store the platform
+never writes for a quote.
+
+* Plan
+
+#+begin_quote
+The plan below is what this task began with, and the sections above supersede it: the
+catalogue row, the route, the profile subscriptions and the instrument inventory are
+reverted, and the store the derivation reads comes before the step.
+#+end_quote
+
+The prerequisite is the part that is easy to miss. The derived catalogue states
+one feed of the `orestudio` publisher, `derived-fx-vol`, and the profile
+subscribes the parties to it. The synthetic service carries an interest rate
+volatility feed beside the FX one (`projects/ores.synthetic/api/src/feeds/derived_ir_vol_feed.cpp`,
+registered in its `application.cpp`), and **no catalogue row names it**, so no
+route delivers its quotes to a party. The measurement that says so is on the tree
+of `1e92a9474e`: a provisioned Acme holds 20,425 volatility point observations and
+**0** whose URI holds `rate_nvol`.
+
+So the order is:
+
+1. A `derived-ir-vol` feed row in
+   `projects/ores.sql/populate/marketdata/marketdata_derived_catalogue_populate.sql`,
+   beside `derived-fx-vol`, and the system party's route to it for the `ir` class.
+2. The profile's `subscribe_market_data` list naming it for the demonstration
+   parties, so the route is written for each.
+3. Prove the quotes arrive: a fresh provisioning where the party's observations
+   include `rate_nvol`, before any step is written. A step wired against quotes
+   that never arrive cannot be told from a step that is wrong.
+4. The step: in `publish_party_surfaces` or a step of its own, read the system's
+   interest rate blueprint from
+   `ores::refdata::repository::ir_vol_surface_blueprint_repository`, copy it to the
+   party, calibrate through
+   `ir_vol_surface_calibration_service`, and publish through
+   `raise_publication(party_ctx, derived_kind::ir_vol_surface, ...)` — the same two
+   calls the FX path makes, with the kind that already exists.
+5. The profile orders it after the forwards, which the calibration reads.
+
+The FX path's helpers are FX-shaped at every level (pillars, pillar sources, a
+blueprint plan written through refdata), so the interest rate path reuses the
+calibration and the lifecycle and not the planning code.
+
+* Measurements
+
+The rows this task added on 29 November were measured on the branch at =964081ff0d=,
+against the database provisioned at 22:03 that day. Its schema digest is
+=bc43303c0ede3af7=, which is not this checkout's, because the fleet was built before
+the branch's last merge from main; the numbers describe the store's behaviour and not
+the tree's, and a fresh database is recreated before any code of this task lands.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| The catalogue's derived feeds, before any change | 1, =derived-fx-vol= | =select name from ores_marketdata_feeds_tbl where publisher_code='orestudio'= | =1e92a9474e= |
+| Swap rate quotes live on the wire | 525 coordinates over 122 streams | =select count(*) from ores_marketdata_tick_coords_tbl where oresmd_uri like '%instrument=ir_swap%'= | =964081ff0d= |
+| Ticks on those coordinates | 50,010, from 22:09 to 23:29 | =select count(*), min(ts), max(ts) from ores_marketdata_ticks_tbl t join ores_marketdata_tick_coords_tbl c on c.stream_id = t.stream_id and c.coord = t.coord where c.oresmd_uri like '%instrument=ir_swap%'= | =964081ff0d= |
+| =ir_swap= observations | 0, over 478 series | =select count(*) from ores_marketdata_market_series_tbl s join ores_marketdata_market_observations_tbl o on o.series_id = s.id where s.oresmd_uri like '%instrument=ir_swap%'= | =964081ff0d= |
+| The derived source, with ten years of quote points written by hand | kept 180 quote(s), leaving out 39: "read 82 series, 10440 point(s)" | the synthetic service log | =964081ff0d= |
+| Fixing history the store already holds, FX | 2,557 daily ECB fixings per pair, 2016-12-01 to 2026-11-27 | =select count(*), min(fixing_date), max(fixing_date) from ores_marketdata_market_fixings_tbl f join ores_marketdata_market_series_tbl s on s.id = f.series_id where s.oresmd_uri like '%type=fixing%'= | =964081ff0d= |
+| Fixing history the store already holds, interest rates | 19 overnight indices, about 2,500 days each, from 2016-12-01; USD SOFR 2,161 days from 2018-04-02 | the same select with =s.oresmd_uri like 'oresmd://ir/%type=fixing%'= | =964081ff0d= |
+| The longest published curve history | 2 dates, because the installation is a day old | =select count(distinct observation_datetime::date) from ores_marketdata_market_observations_tbl o join ores_marketdata_market_series_tbl s on s.id = o.series_id where s.oresmd_uri like '%instrument=discount%'= | =964081ff0d= |
+| An interest rate fixing that names a swap term | none; a fixing item is an index, and its =tenor= is the index's own | =select distinct s.oresmd_uri from ... where s.oresmd_uri like 'oresmd://ir/%type=fixing%'= | =964081ff0d= |
+| The =USD-SWAPTION= calibration | 36 cells, largest cell error 8.67362e-19, 0 conditions broken | =ir_vol_surface_operation calibrate-ir-vol-surface b2540879-be66-4c54-abb4-431132ced848 2026-11-27T17:00:00Z= | =964081ff0d= |
+| Published interest rate surfaces | 1, read back point for point | =ir_vol_surface_operation get-published-ir-vol-surface ... --expiry 5Y --term 10Y= | =964081ff0d= |
+| Interest rate surfaces published at provisioning | still 0 | =select count(*) from ores_marketdata_ir_vol_surface_publishes_tbl= before the publish above | =964081ff0d= |
+| A provisioned party's volatility points | 20,425 | =select count(*) from ores_marketdata_market_observations_tbl where oresmd_uri like '%expiry=%' and oresmd_uri like '%strike%'= | =1e92a9474e= |
+| The same party's interest rate volatility quotes | 0 | the same select with =oresmd_uri like '%rate_nvol%'= | =1e92a9474e= |
+| Interest rate surface publishes at provisioning | 0 | =select count(*) from ores_marketdata_ir_vol_surface_publishes_tbl= | =1e92a9474e= |
+| The derived catalogue, after the reverted feed row | 2 feeds of the orestudio publisher: =derived-fx-vol= and =derived-ir-vol= | =select name from ores_marketdata_feeds_tbl where publisher_code='orestudio'= | the branch of this task, since reverted |
+| The adapter, after the reverted feed row | =Announced 'derived-ir-vol': 2275 served, 0 unknown=, and =accepted 2275 and rejected 0 of 2275 id(s)= | the synthetic and marketdata logs | the branch of this task, since reverted |
+| The quotes the party then holds | still 0 | the =rate_nvol= count again | the branch of this task, since reverted |
+| The derived source's instruments | 2,275, all three-field FX ids, and 0 four-field interest rate ids | =select count(*) from ores_marketdata_market_data_vendor_instruments_tbl where provider_code='orestudio' and external_id like '%/%/%/%'= | the branch of this task |
+
+* Notes
+
+**The naming layer has no interest rate rows, and that is the real gate.** The
+derived source's instruments are the catalogue's =orestudio= rows: 2,275 vendor
+instruments, every one of them a three-field FX id such as =AUDCAD/10Y/10BF=, and
+**no** four-field interest rate id such as =USD/1Y/5Y/ATM=. The interest rate
+adapter announced exactly 2,275 ids, which is that same inventory: it is serving
+its quotes under the FX ids, so they are either dropped for naming or, if they
+ever were stored, they would land on FX volatility points. The inventory must be
+stated for the interest rate ladder before any surface can be calibrated from it.
+
+Where the inventory comes from is the decision this task now owes. The FX one is
+generated in =marketdata_derived_inventory_populate.sql= from the published
+blueprints' pillars: every pillar a blueprint reads from the derived source is a
+quote the source serves. The interest rate blueprint names its ladder the same way,
+so the same shape applies, with one open question: the URI carries a numeric
+=strike_level= and the id carries a label, and the mapping between them lives in
+code (=derived_ir_strike_distance=). The seed must not carry a second copy of that
+mapping, so either the blueprint states the distance beside the label, or the
+instrument rows are written by the service that already knows the mapping.
+
+**Where this stopped, and why both earlier diagnoses were wrong.** The first note read
+the empty quotes as a fault in the handoff from the adapter to the ingest, and named
+three suspicions: the default feed, the adapter's subject, and the age limit. The
+handoff works. The second reading — this task's own — said the quotes never reach the
+observation store and that a history must be seeded there. That is what the store does,
+but it is not a defect: the observation table is the statements store, and the
+architecture does not put a feed's quote in it. The defect is one level up: the
+derivation asks for a measured history **per term**, and no store in the model can hold
+a per-term swap rate as a durable series.
+
+**How the history was put in place, by hand.** Repeating the proof takes four commands.
+The first two write ten years of quote points into the statements store, with the
+series' own tenant and party, because the evidence script names the platform's system
+party and the store may state another. **This is a proof of the pipeline and not a
+candidate fix**: it writes a feed's quotes where only statements belong.
+
+```
+python3 doc/agile/product_backlog/inbox/derive_volatility_from_a_history/evidence/ir_swap_history.py --sql
+compass sql -u postgres -- -f tmp/ir_swap_history.sql
+compass services restart ores.synthetic.service
+compass shell -u super_admin -p "$ORES_SHELL_LOGIN_PASSWORD" -f tmp/ir_surface_calibrate.ores
+```
+
+The generated SQL inserts 500 rows a statement, so each statement needs the series in
+scope: one temporary table holds it, and each block reads the tenant, the party and the
+series from it. The restart is what makes the derivation read the history, because it
+loads the series of the store once and then waits an hour.
+
+* Issues found in the data, the code and these notes
+
+A review on 30 November rechecked the two diagnoses above against the documentation, the
+code and the store. Each issue below states the evidence that shows it. The database was the
+one provisioned at 22:03 on 29 November, before the recreate the review then made.
+
+** The sources of the data, and how each is sourced
+
+No value below is read as evidence of a market until its source and its method are known. This
+table states both, from the provider catalogue, the adapters, the DQ datasets and the sources'
+own documentation.
+
+| Data | Source | Method | Standing |
+|------+--------+--------+----------|
+| FX fixings of =ecb=, =boc=, =imf=, =tcmb= | the =frankfurter= adapter of =ores.marketdata.official=, one provider at a time | each publisher's daily rate, as published | real, public; terms per [[id:3F9D6EAE-9FB8-4A0D-9BAF-1EA3EA93AB4F][Free public sources for synthetic price calibration]] |
+| Overnight rate fixings of eleven central banks and administrators (=nyfed=, =ecb=, =boe=, =boc=, =boj=, =rba=, =riksbank=, =norgesbank=, =mas=, =bcb=, =cnb=) | the official adapters (=nyfed=, =ecb_portal=, =boe_iadb=, =boc_valet=, =boj_stat=, =rba_table=, =riksbank_swestr=, =nb_sdmx=, =mas_dir=, =bcb_sgs=, =cnb_czeonia=) | each publisher's daily rate, as published | real, public |
+| Fixings of =wmr-a=, =iba-a=, =emmi-a=, =hkab-a=, =cme-a= and the other =-a= sources | the simulator's fixing generators | a backfill walk of 520 business days, then the run's board; =derive_fixing_history= | simulated |
+| Swap rate and FX spot ticks of =bloomberg=, =lseg=, =demo= | the simulator's sources =bloomberg-a=, =lseg-a=, =demo-a= | the curve and spot generators, with parameters the DQ datasets =synthetic.feeds.*= seed | simulated; the datasets are of nature =Synthetic= under "OreStudio Code Generation Methodology" |
+| Curve process parameters (=kappa=, =sigma=, =theta=) | the DQ datasets =synthetic.feeds.bloomberg= and =synthetic.feeds.uniform_demo= | authored by the code generator; =uniform_demo= says it is "deliberately exaggerated/uniform for easy eyeballing" | authored, not measured |
+| ORE example market files (=external/ore/examples=) | ORE's own repository, vendored by =update_ore_samples.sh= | ORE's readmes call them "Pseudo market data", as of 2016-02-05, 2020-12-31, 2021-06-24 and 2024-03-05 | pseudo market data: realistic in shape, not a measurement |
+| ORE import under the provider =ore= (=ore-import=) | a replay of an ORE example file | the file's values | the same pseudo market data; the store holds its discount points over two dates |
+| =marketdata.ir_deposit_rates= | ORE's Legacy/Example_56, 2016-02-05 | the DQ methodology "ORE Bundled Sample Market Data" | the methodology says "real market rates"; ORE says pseudo; see issue 9 |
+| The 10,440 =ir_swap= observations under =bloomberg= | =ir_swap_history.py=, written by hand into the store | an authored walk whose docstring says "plausible and not observed" | fabricated, and left in the store; see issue 5 |
+| Derived FX volatility quotes (=orestudio=) | the =derived= adapter | measured from the stored FX fixings | derived from real fixings for the public pairs |
+| Derived interest rate volatility quotes (=orestudio=) | the derived IR source | measured from =ir_swap= observations | derived, in this store only from the fabricated history |
+
+** The data
+
+1. *The simulated fixing backfill walks every series by the same absolute step.*
+   =index_fixing_feed.cpp= calls =derive_fixing_history= with no walk, so every simulated
+   fixing series uses the default =fixing_walk{}= of =daily_spread = 0.0002=
+   (=index_fixings.hpp:85=). Every =wmr-a= pair and every simulated rate index moves about
+   0.0002 a day. USD/JPY at 158 has an annualised volatility of 0.002%, and the 36 simulated
+   rate series all move about 2 basis points a day with no term structure. The FX series are at
+   the wrong scale. The rate series are at a plausible scale but are identical in every
+   currency and every tenor.
+2. *The curve process parameters are authored, not calibrated.* The seeded =kappa=, =sigma=
+   and =theta= are round values, with =theta= equal to =initial_rate=, from the DQ datasets
+   "Synthetic Feeds: Bloomberg" and "Synthetic Feeds: Uniform Volatility". The swaption
+   derivation task states that they are "calibrated to the public rates". They are not.
+3. *The authored curves make the long end of the simulated rate market almost still.* At the
+   seeded parameters, a one-factor Gaussian implies a USD 10Yx10Y normal volatility of 6.3 basis
+   points a year for Vasicek and 0.9 for CIR. The live USD swap ticks agree with the
+   parameters: the 10Y rate moves 0.34 times as much as the 2Y rate. For scale only, ORE's
+   pseudo market file =CurveBuilding/Input/market_sabr.csv= (2024-03-19) states 80.3 for that
+   cell and implies 0.88 for that ratio; it is not a measurement of a market, and no real
+   swaption quote is in the store or the repository.
+4. *Most of the curves that fixings are priced from run CIR.* The derivation's acceptance
+   refuses CIR by name, and the adapter projects every currency with Hull-White at a mean
+   reversion of 0.05, a constant in =derived_ir_vol_adapter.cpp=. The acceptance asks for the
+   model the currency's curve runs.
+5. *The hand-written proof stayed in the store.* 10,440 =ir_swap= observations under the
+   provider =bloomberg=, over 2,610 days, and 360 =orestudio= swaption quotes derived from them.
+   The commit that took the seed out of the tree did not take it out of the database, and the
+   history is stated under the name of a real vendor that never published it.
+6. *The store holds no swaption quote, and ORE's pseudo market files hold many.* The ORE
+   import holds only discount points, over two dates. The ORE examples carry
+   =SWAPTION/RATE_NVOL= ATM and smile quotes for USD, EUR, GBP and CHF, all pseudo market data
+   by ORE's own readmes. Some are flat test data: the GBP grid of 2025-02-10 is 75 basis points
+   in every cell. The generation approach names "static from ORE examples" as a technique for
+   swaption volatility, so these files are a designed reference, but not evidence of a market.
+7. *The variance calibration has never run, and it cannot run for rates.* The 40 stored
+   calibrations are all =authored=, with 0 inputs and 0 points. =calibrate_feeds= always reads
+   the FX spot feed kind, and a variance calibration is keyed by a currency pair, so the
+   =interest_rates= policy row and its provider order are read by no code.
+8. *A public overnight rate is a step function.* SOFR does not move on 43% of its days, and
+   the eleven public overnight series have excess kurtosis from 145 to 478. A diffusion fitted
+   to such a series measures the policy steps, not a volatility.
+9. *A DQ methodology states the ORE sample data are real.* "ORE Bundled Sample Market Data"
+   says "Real market rates bundled with the Open Source Risk Engine", for Legacy/Example_56 at
+   2016-02-05. ORE's readmes describe every 2016-02-05 file as "Pseudo market data", and the
+   Example_56 readme says nothing of the data's origin.
+10. *The designed public source of a rate term structure is not built.* The generation approach
+    and [[id:3F9D6EAE-9FB8-4A0D-9BAF-1EA3EA93AB4F][Free public sources for synthetic price calibration]]
+    name "the US Treasury par yield curve with the central banks' overnight rates" as the
+    calibration sources for curves, from 1 month to 30 years, since 1990. No adapter reads
+    it, and its terms are marked "not read". It is the one real term-structure history the
+    documentation identifies. Read on 30 November into a scratch directory, not into the
+    store: 2,726 business days from 2016-01-04 to 2026-11-27. From 2Y to 30Y the realized normal
+    volatility is 63 to 113 basis points a year, nearly flat across terms, with near-Gaussian
+    daily changes (excess kurtosis 0.5 to 3 over five and ten years); the 1M term is step-like
+    (excess kurtosis 86 to 113), as the overnight rates are. A one-factor Gaussian fits the 1Y
+    to 30Y terms with =kappa= 0.002 to 0.014 and =sigma= 78 to 108 basis points, at an RMSE of
+    about 7. So the term structure of rate volatility is identifiable from public data; the
+    store simply does not hold it. On the same day the Treasury's site policy and privacy
+    policy pages were read: neither says anything of copyright, reuse or storage, so the terms
+    stay open and the values stay out of the store until the owner decides. On the same day the
+    owner judged the use acceptable, as the next section records. The datum model
+    names the series honestly as a constant maturity bond yield, =index_family::cmb=
+    (=CMB-US-TREASURY-10Y=), not as a swap rate. Script and output:
+    =evidence/treasury_realized.py= and =evidence/treasury_realized.txt=. The script was rerun on
+    9,233 days from 1990-01-02. Over 36 years it fits =kappa= 0.0015. Over 20 years it fits 0, the edge of the
+    search range, so its optimum may be negative. No window from one to 36 years fits a mean
+    reversion above 0.015. A one-factor model needs a
+    mean reversion near zero to keep the long end as volatile as the short end.
+11. *The design states three methods for swaption volatility.* The generation approach states a
+    GMM over a history of ATM normal volatilities (no such history exists), and "static from
+    ORE examples" as an override. The swaption derivation task states a measurement of the rate
+    history, which is the one built. No page says which method governs.
+
+** The code against the documentation
+
+1. *The tick store keeps no bars.* The ingest policy states "7 days, bars for good"
+   (=tick_ingest_pipeline.org=), and the schema holds only the raw ticks with a 7 day
+   retention (=marketdata_ticks_create.sql=).
+2. *The tick store compression disagrees.* The documentation says closed chunks are
+   compressed. The table's own comment says "The table is not compressed."
+3. *The fixing backfill does not walk by proportion.* The documentation says the backfill
+   walks "by amount for a rate and by proportion for a price"
+   (=synthetic_generation_of_fixings.org=). The code walks every series by amount.
+4. *The interest rate derivation reads the wrong store.* It reads one history per term from
+   the quote observations of the =ir_swap= series. A feed's quotes never reach that store. The
+   datum model already names a durable per-term series: a CMS swap rate fixing,
+   =oresmd://ir/USD?type=fixing&index=swap&tenor=10Y=, which round-trips with =USD-CMS-10Y=
+   (=datum_ore_index_codec_tests.cpp=).
+
+5. *The derived swaption volatility is a total deviation, not a volatility a year.*
+   =projection_factor= in =ir_vol_derivation.cpp= returns =sqrt(variance) * average=, where the
+   variance a Gaussian short rate accumulates to expiry T tends to T as the mean reversion
+   tends to zero. A normal volatility quoted a year needs =sqrt(variance / T)=. The same file's
+   =smile_at= already treats the ATM as a volatility a year, multiplying it by
+   =sqrt(expiry_years)=, so the file disagrees with itself. Measured on a simulated history whose
+   closed form is about 84 basis points in every cell, the derived ATM was 26 at 1M, 84 at 1Y,
+   187 at 5Y and 448 at 30Y: too small by a factor of 3.5 at 1M and too large by 5.5 at 30Y,
+   with a median error of 116%. With the factor divided by the square root of T, the median
+   error fell to 2.0% and the largest to 7.9%. The earlier calibration of 36 cells with an
+   error of 8.7e-19 fitted the blueprint to these wrong quotes, so it proved the pipeline and
+   not the numbers. The derived FX quotes do not have the defect: EUR/USD reads 5.1% to 7.7%
+   a year across expiries. Evidence: =evidence/derived_surface_before_fix.txt=,
+   =evidence/derived_surface_after_fix.txt=.
+6. *The synthetic service dumps core when it stops.* On =compass services stop= at 01:26 on 30
+   November the journal shows "Shutdown signal received. Draining...", then "terminate called
+   without an active exception" and a core dump. That message is what =std::terminate= prints
+   when a joinable =std::thread= is destroyed; which thread is not yet found. The same stop
+   left =iam=, =marketdata= and =vault= running with stop jobs pending, which held two
+   connections and made the first =db recreate= fail after its 60 second wait.
+   It dumped core again on the restart at 01:44, so it reproduces on every stop.
+7. *Provisioning leaves FX surfaces out, and says so only in the setup report.* On the
+   provisioning of 30 November at 01:35, =give_party_surface_blueprints= did not give 35
+   blueprints to Acme Corporation Plc, each for "no series of orestudio
+   oresmd://fx/...instrument=fx_option&quote=rate_lnvol...", and =publish_party_surfaces=
+   held back 15 surfaces of the UK, US and HK parties: USDMXN, GBPUSD, AUDJPY and AUDCHF for
+   pillars beyond the tolerance (largest error 0.0021), and EURTRY for a butterfly arbitrage at
+   1W. The holding party therefore holds no surface at all. The story's acceptance needs both
+   kinds at one party, so these block it as much as the interest rate gap does.
+8. *The provisioning recipe omits =--no-login=.* =How do I ready up an environment?= runs
+   =compass.sh shell -f <the Acme script>=. With =ORES_SHELL_LOGIN_USERNAME= set in =.env=, the
+   shell refuses with "Login username provided but password is missing!". The script signs in
+   itself, and =compass shell --no-login -l <script>= runs it.
+
+** Which task fixes each issue
+
+| Issue | Fixed by |
+|-------+----------|
+| Data 1, the absolute walk | [[id:0DCE37C1-2BC3-41CF-BECF-0FB06CEFC3A5][Walk each simulated fixing at the scale of its own input]] |
+| Data 2 and 3, authored curves and a still long end | [[id:FAAF3E50-4AB4-485A-B15C-71778F94B4D1][Calibrate the curve processes to a stated source]] |
+| Data 4, CIR against a fixed Hull-White | [[id:123DF0FB-7554-4EB4-8C1F-11D94B7F522F][Project a displaced square-root short rate]] and [[id:6F166B71-FFC3-41C3-A129-5BC8DC7AB36E][Derive the interest rate surface from per-term fixings]] |
+| Data 5, the hand-written proof | Closed. The recreate of 30 November removed it, and no seed in the tree writes it. |
+| Data 6 and 9, ORE pseudo market data stated as real | [[id:227E129A-2D79-4B32-A264-448167D28E24][State the ORE sample data as pseudo market data]] |
+| Data 7, the variance calibration | [[id:FB7A08E0-098A-446F-83B1-750984732F08][Run the variance calibration for the feeds it serves]] |
+| Data 8, the overnight step function | No fix. It is why the derivation measures each term at its own term, which [[id:92B6627F-4BBC-4976-AEA1-D990BC3B134D][Describe the interest rate volatility derivation]] records. |
+| Data 10, the Treasury source | [[id:6A8797C9-4780-4926-B2A1-430D31B4C748][Read the US Treasury par yield curve as constant maturity fixings]] |
+| Data 11, three swaption methods | This task's review PR, which states the method the system runs, and [[id:92B6627F-4BBC-4976-AEA1-D990BC3B134D][Describe the interest rate volatility derivation]] |
+| Code 1 and 2, bars and compression | [[id:0BB38491-63D5-40A3-9811-6029469D665B][State the tick store as it is built]] |
+| Code 3, the walk | [[id:0DCE37C1-2BC3-41CF-BECF-0FB06CEFC3A5][Walk each simulated fixing at the scale of its own input]] |
+| Code 4, the wrong store | [[id:6F166B71-FFC3-41C3-A129-5BC8DC7AB36E][Derive the interest rate surface from per-term fixings]] |
+| Code 5, the root of the expiry | [[id:1849AC4B-1554-4763-B118-55FB988B9B09][Quote the derived swaption volatility a year]] |
+| Code 6, the core dump | [[id:555BDC43-92AB-4153-974E-847D11670ACC][Stop the synthetic service without a core dump]] |
+| Code 7, the FX provisioning gaps | [[id:03578E43-5716-4A6E-978F-584B61902262][Give the holding party its FX surfaces at provisioning]] and [[id:0198D691-AF81-49F7-9C2B-07BE29D68A61][Publish the FX surfaces provisioning holds back]] |
+| Code 8, the recipe's =--no-login= | This task's review PR. |
+
+** The owner's decisions of 30 November
+
+1. *The US Treasury par yields may be stored.* The owner judged the use acceptable. The
+   Treasury row of [[id:3F9D6EAE-9FB8-4A0D-9BAF-1EA3EA93AB4F][Free public sources for synthetic price calibration]]
+   records the judgement, as it does for the Bank of Japan and B3. The Treasury was not asked.
+2. *The fixing curves do not run Vasicek.* The owner asked why the derivation refuses CIR and
+   suspected that Vasicek goes negative in unrealistic ways. The refusal is a choice, not a
+   limit of the mathematics. =projection_factor= is the Gaussian closed form, and the model
+   table marks CIR "not closed form" so that the derivation never applies a Gaussian formula to
+   a square-root process without saying so. A frozen-level approximation is standard and can be
+   stated and tested. The measurement supports the owner's suspicion:
+   - The volatility of a short term rises with its level, and of a long term hardly at all.
+     Over 63-day windows from 1990 the elasticity of the normal volatility to the level is 0.28
+     at 3M, 0.40 at 1Y, 0.33 at 2Y, 0.21 at 5Y, 0.14 at 10Y and 0.04 at 30Y. A normal process
+     has 0 and a square-root process 0.5. The 2Y volatility is 27 basis points below a 0.5%
+     level and 80 to 110 above 1%.
+   - No Treasury par yield closed below zero from 1990 to 2026.
+   - Over 2,000 paths of 30 years from 4%, at a mean reversion of 0.01 and 85 basis points at
+     4%, Vasicek falls below minus 3% on 10% of paths. Plain CIR never falls below zero. CIR
+     displaced by 1% falls below zero on 29% of paths and never below minus 1%.
+   The plan therefore runs a displaced square-root process: CIR on the rate plus a shift. It
+   allows a bounded negative rate, and its volatility falls near the floor as the measured short
+   end does. The derivation gains the frozen-level approximation, tested against Monte Carlo.
+   Script and output: =evidence/level_dependence.py= and =evidence/level_dependence.txt=.
+3. *The FX provisioning gaps join this chain, with every other known issue.* The owner wants
+   all known issues fixed so the architecture is correct. The plan gains a PR for each code
+   issue of the section above: the core dump on stop, the tick store's statement, the FX
+   blueprints the holding party lacks, the FX surfaces held back, and the variance calibration.
+
+** What the prototype of 30 November showed
+
+The question was whether a durable per-term series, read the way the FX derivation reads its
+fixings, gives a surface of realistic size through the existing calibration and publication.
+It was run on a database recreated at the branch head, in this order:
+
+1. The baseline: "kept nothing ... leaving out 20 ... read 74 series, 0 point(s)".
+2. A one-factor Gaussian was fitted to the Treasury realized term structure over ten years:
+   =kappa= 0.002, =sigma= 84.7 basis points. A 30 year daily history of nine USD CMS swap rate
+   fixings (1Y to 30Y) was simulated from one short-rate path at those parameters
+   (=evidence/cms_history.py=) and stored as fixings under =ice= with the source
+   =prototype-sim= (=evidence/load_cms_fixings.sql=). No public value was stored.
+3. The adapter was changed to read those fixings with =get_fixing_window= and to take its mean
+   reversion from the environment (=evidence/prototype_cms_fixing_derivation.diff=, since
+   reverted). It read 7,828 fixings a term and kept 540 quotes: twelve expiries, nine terms and
+   five strike levels.
+4. The quotes were wrong by the square root of the expiry, which is issue 5 above. With that
+   factor corrected, they matched the closed form within 2.0% at the median.
+5. =USD-SWAPTION= calibrated 36 cells with a largest error of 1.7e-18 and published. The
+   published 10Yx10Y ATM is 80.7 basis points and 1Yx5Y is 83.5. For scale, the Treasury
+   realized 10Y volatility over ten years is 85.2, and ORE's pseudo market file states 80.3.
+6. The smile is nearly flat, with a skew of about -6e-7, because the simulated history is
+   Gaussian and the smile is read from the history's skewness.
+
+So the per-term fixing shape works end to end, and the size is realistic once two defects are
+fixed: the projection's square root of the expiry, and the authored curve parameters. The plan
+that turns this into changes is at
+=~/.claude/orchestrate/ir-vol-surface-recovery/docs/plan.md=.
+
+** The earlier notes on this task and its investigation
+
+1. "A swap rate at a term is a quote, and a fixing is an index, so no fixing can name a swap
+   term." Wrong: =index_family::swap= is a CMS swap rate fixing (=market_index.hpp=), and the
+   real market publishes one daily (the ICE Swap Rate).
+2. "A quote that is a week old does not exist, by design." The design keeps bars for good.
+   The code does not build them, which is issue 1 of the section above.
+3. "=get_fixing_window= exists and has no caller." It has three: =feed_config_handler.hpp=,
+   =fx_spot_feed.cpp= and =fixing_inputs.cpp=.
+4. "Nineteen currencies carry an overnight index back to 2016-12-01." The store holds eleven
+   public overnight series, and eight of them start on 2016-12-01.
+5. "Running the FX calibration makes the derived FX surface rest on measured returns." The
+   derived FX surface already reads the ECB fixings through =get_pair_levels=. The calibration
+   changes only the simulated FX spot ticks.
+6. "Calibrate the rate level the same way: a run, not a code change." The calibration has no
+   path for a rate feed; see issue 7 of the data.
+7. The recommended shape, the overnight fixing measured and the terms projected, measures the
+   series that the investigation itself showed to be a step function.
+8. "Thirty-six rate series fabricated at a scale no market produces." Two basis points a day is
+   a plausible scale for a rate. The defect is that every series is the same independent walk.
+   The FX series are where the scale is wrong.
+
+* Test Scenarios
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5332][#5332]] | [agile] Cut the interest rate surface story into its three tasks |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

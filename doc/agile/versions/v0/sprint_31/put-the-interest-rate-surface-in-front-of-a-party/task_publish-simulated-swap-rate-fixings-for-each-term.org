@@ -8,7 +8,7 @@
 #+filetags: :synthetic:fixings:ir:put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
 #+owner: marco
 #+branch: feature/publish-simulated-swap-rate-fixings-for-each-term
-#+pr:
+#+pr: 5366
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-30
@@ -75,7 +75,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5366][#5366]] | [synthetic] Publish simulated ICE swap rates from one short-rate path |
 
 * Review
 

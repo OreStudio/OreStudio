@@ -8,7 +8,7 @@
 #+filetags: :synthetic:fixings:bug:put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
 #+owner: marco
 #+branch: feature/walk-each-simulated-fixing-at-its-own-scale
-#+pr:
+#+pr: 5348
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-30
@@ -75,7 +75,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5348][#5348]] | [synthetic] Walk each simulated fixing at the scale of its own input |
 
 * Review
 

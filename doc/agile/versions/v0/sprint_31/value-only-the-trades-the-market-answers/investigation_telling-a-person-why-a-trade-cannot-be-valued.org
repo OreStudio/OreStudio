@@ -1,0 +1,323 @@
+:PROPERTIES:
+:ID: DE843B62-00E7-48B7-B832-A57B9DDDC59C
+:END:
+#+title: Investigation: Telling a person why a trade cannot be valued, and what to do about it
+#+description: The system holds every fact needed to say why a valuation could not be made, at four grains and in three vocabularies, and no surface turns those facts into an action. This investigation records what the system has today, what the established platforms do, and what a readiness diagnostic would have to add.
+#+type: investigation
+#+level: s1
+#+filetags: :value-only-the-trades-the-market-answers:sprint_31:v0:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+
+A point-in-time record, written while the story that commissioned it was open, of
+an investigation into how the system tells a person why a trade could not be
+valued, and what they can do about it.
+
+It is a snapshot, not a description of the system. Whatever it concludes that the
+code must keep doing belongs on the page that owns the subject; cite that page
+from code, recipes and models, not this one.
+
+* Context
+
+A tenant was provisioned from scratch and its reports ran. The reports recorded
+268 errors against trades and 16 against curves, and left 57 trades out of their
+books. Every one of those numbers traced back to a small set of unmet market data
+requirements, and no surface told the person reading the report what to do about
+any of them.
+
+The diagnosis took hours and included a wrong turn, which is itself a finding:
+
+- The first reading of the record said "125 gaps with an empty cause". That was
+  wrong: an empty cause means *answered*, and those rows all carried a series id.
+  The wrong reading survived because the empty string is indistinguishable from
+  "unknown" to anyone who has not read the writer. *A vocabulary that encodes "fine"
+  as the absence of a value will mislead every reader who arrives without the
+  writer's source.*
+- The real gaps were 27 rows: 16 bond fixings with no series, 11 points missing
+  from two overnight curves (=GBP1D=, =HKD1D=).
+- Everything else the runs complained about — swaption curves, capfloor curves, an
+  HKD discount curve — was not a market data gap at all: those trades were admitted
+  to the run, and the engine then failed to find *curve objects its configuration
+  names*, because the party held no surface blueprint to build them from.
+- The IBOR fixings were present and correct by design: published once into the
+  system tenant's party, read by every party through a fallback inside the coverage
+  read. The first diagnosis blamed them and was wrong.
+
+So the system held every fact needed to answer the question, at four grains, in
+three unrelated vocabularies, with no single answer to "why could this trade not be
+valued, and what must I do?".
+
+* The question, stated as a person asks it
+
+1. *Which trades did it lose, and what exactly was missing for each?* The thing
+   named, not its category: an address, an as-of, an instrument.
+2. *Why is it missing?* Nothing holds it; something holds it but has no point at the
+   date; the point is too old; or the trade was never eligible because the book may
+   not carry it.
+3. *What do I do, who does it, and how much does it buy me?* Publish the curve, add
+   the fixing source, subscribe the publisher, extend the series, or decide to go
+   without — and how many trades that action would free.
+
+The system answers (1) and part of (2), after the fact, from the run's screen. It
+answers (3) nowhere.
+
+* Methodology
+
+Three passes, all on the provisioned Acme tenant of this environment:
+
+1. *Read the record.* =compass sql= against the four readiness tables and the
+   =report_error_event= table: gaps counted by cause, errors by phase and scope, the
+   messages grouped. This produced the 27 gap rows and the 1,479 error rows.
+2. *Trace the writer.* A component survey of the readiness recorder, the coverage
+   read, the =ores.dq= component and every screen that mentions coverage, readiness
+   or health — file and line for each claim, so the inventory below is verifiable
+   rather than remembered.
+3. *Compare with the platforms.* Primary sources only, for the systems whose
+   mechanism is public; a platform whose documentation is not public is recorded as
+   unconfirmed rather than paraphrased from marketing.
+
+* Paths taken
+
+- *The fixing hypothesis, set aside.* The first conclusion was that IBOR fixings
+  were never generated, because the tenant held none. Two facts killed it: all 214
+  fixing series exist in the system tenant, and the coverage read has an explicit
+  fallback to them, which the record proves was used. The hypothesis was wrong in
+  the direction that matters — it would have led to publishing fixings per party,
+  which the sprint-30 design record had already rejected as "storing 301,675 fixings
+  again for every party of every tenant".
+- *The empty-cause hypothesis, set aside.* "125 gaps with no cause" turned out to be
+  287 rows that were answered. This is the error the proposal below is designed to
+  make impossible for the next reader.
+- *The remaining gap set, confirmed.* 16 + 11 rows, traced to a missing bond fixing
+  item per security and to two overnight curves with no point at the as-of.
+
+* What the system has today
+
+** The four grains of a run's readiness
+
+| Grain   | Table                             | States                                                                                        |
+|---------+-----------------------------------+-----------------------------------------------------------------------------------------------|
+| Run     | =report_run_market_readiness=     | the as-of, booked, complete and excluded counts, with =booked = complete + excluded= enforced |
+| Trade   | =report_trade_market_readiness=   | whether every address one trade names was answered, and its =gap_count=                       |
+| Address | =report_address_market_readiness= | one address, the series that answered it, and the cause                                       |
+| Gap     | =report_trade_market_gap=         | one address of one incomplete trade, kept as the run's own record                             |
+
+Written once, by =market_readiness_recorder=, from the =resolve_market_readiness=
+step of a run. Read back per book over
+=reporting.v1.ops.get_report_book_readiness=, which the run page's =Left out= tab
+draws.
+
+** The cause vocabulary, and its one source
+
+Declared in =marketdata= beside the read that decides it: =no_series= (nothing
+holds it), =no_point= (held, but no point at or before the as-of), =stale= (older
+than a run accepts), and the empty string for answered. Its header states the
+intent: they are "different purchases", so a reader who acts on the answer can tell
+which one it is buying.
+
+** The read that answers requirements
+
+=marketdata.v1.ops.get_requirement_coverage= takes an as-of and a list of addresses
+and answers one row each: the series that holds it, or the cause. It falls back to
+the system tenant's fixing series. It is *generic over an address list* and named
+for a run only because a run is its one caller.
+
+** The engine's account of itself
+
+=report_error_event= keeps, for every row the engine or the platform wrote: the
+severity, the scope the engine names, the phase the platform assigns (preprocess,
+engine, postprocess), the message in the engine's own words, and a =cause= in a
+person's words where a log contract supplies one. The run page's =Log= tab groups
+these by scope and by log file.
+
+** What a person is told today
+
+- =Left out=: counts per book, every excluded trade, every address that stopped it,
+  the cause code, a link to the trade. No remedy.
+- =Log=: the engine's messages with scope and phase. No remedy, no link to the
+  object that would settle them.
+- The setup report: the only *directive* sentences in the tree, and they come from
+  the trade planner — "the book's approval matrix does not permit the product type",
+  "the party expects none of the market data that {type} trades would name". They
+  describe why the generator booked nothing, not why a valuation failed.
+- A run that never reached the engine states a count by cause: "No trade in the
+  run's scope has complete market data: … address(es) unanswered (N with
+  no_series)." The comment beside it is the requirement in one line: *"The causes,
+  not the count: a reader of a run that never reached the engine has to know what to
+  buy."*
+
+** The other diagnostic surfaces, and what each can and cannot say
+
+| Surface                                         | Says                                                                                                              | Cannot say                                                                |
+|-------------------------------------------------+-------------------------------------------------------------------------------------------------------------------+---------------------------------------------------------------------------|
+| =ores.dq= coverage and dataset screens          | whether a dataset can publish, with a reason and a named owner ("data quality fixes it", "the importer fixes it") | anything about a trade, a run or an as-of; it never reaches valuation     |
+| IR calibration coverage (=ores.http/synthetic=) | per published curve: =gap=, =gap_reason= and a human sentence ("The curve has never been published.")             | anything outside synthetic public-rate IR curves                          |
+| Curve blueprint checks (web)                    | negative forwards, jumps, built-across-gap pillars, derived client-side                                           | nothing server-side; no operation validates a recipe                      |
+| Party demand and subscriptions                  | per route whether the party is entitled, with a refusal code                                                      | whether the party actually holds the data                                 |
+| Fixing source statuses                          | =active= / =ceased= per source, seeded                                                                            | nothing consults it; =no_series= never asks whether the source has ceased |
+| Installation health                             | services up, log error counts                                                                                     | nothing about valuations                                                  |
+
+** The gaps this leaves**
+
+1. *No per-trade answer.* Everything answers per book, per address or per run. No
+   operation takes one trade and returns its needs, answers, causes and remedy — the
+   two halves live in different services and are joined only inside a run's write
+   path.
+2. *No remedy vocabulary.* The causes are purchase classes and nothing maps them to
+   an action, a place, or a number of trades freed.
+3. *Readiness is write-once*, so nobody can learn whether backfilling data fixed a
+   run without re-running it.
+4. *One closed set, three descriptions*: =stale= is emitted but absent from the
+   reporting docs, and the run's protocol describes the set a third way.
+5. *No link from a gap to a data owner or a dataset*, though =ores.dq= has the
+   reason-plus-owner pattern.
+6. *No surface for the production question*: the trade page has no market-data or
+   valuation section.
+7. *No hierarchy across grains*: run, trade, address, series and point are four
+   tables plus a read, and a run can admit it states a count it cannot name.
+8. *Three unrelated surfaces with three vocabularies*, and no shared symptom, cause,
+   remedy and owner shape.
+9. *Two diagnostic layers live in the wrong layer* — one client-side, one under the
+   synthetic HTTP routes — so neither is callable elsewhere.
+10. *The two composing reads are NATS-only*, with no HTTP route and no web caller.
+11. *The publication log has no writer*, so "why did this dataset not publish" has no
+    history.
+
+* What the established platforms do
+
+|                  | Requirement model                                                                                           | Failure stated as data                                                                                                                                                                                                                 | Names a remedy                            | Routes an owner                                                                   |
+|------------------+-------------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------+-----------------------------------------------------------------------------------|
+| OpenGamma Strata | yes, public: =FunctionRequirements= per function, merged by =CalculationTask= into =MarketDataRequirements= | yes: =MarketDataFactory= returns the data *plus* "details of any data that could not be built"; =BuiltMarketData= exposes =Map<MarketDataId, Failure>=; a missing value is =FailureReason.MISSING_DATA= naming function and instrument | no — the remedy is code-level             | no                                                                                |
+| Murex MX.3       | unconfirmed; "market data server" is public as an orchestration service only                                | unconfirmed                                                                                                                                                                                                                            | unconfirmed                               | unconfirmed                                                                       |
+| Calypso          | unconfirmed; public evidence is a training course naming a "Market Data Server" and an "Admin Monitor"      | unconfirmed                                                                                                                                                                                                                            | unconfirmed                               | unconfirmed                                                                       |
+| BCBS 239         | —                                                                                                           | expects data to be traceable and reconciled                                                                                                                                                                                            | expects remediation                       | *explicitly*: para 40 requires "appropriate escalation channels and action plans" |
+| FRTB MAR31       | yes: an RFET over real prices, per risk factor                                                              | yes: a factor that fails becomes non-modellable                                                                                                                                                                                        | states the consequence — a capital charge | —                                                                                 |
+
+Sources, all primary:
+
+- Strata =FunctionRequirements= — [[https://github.com/OpenGamma/Strata/blob/main/modules/calc/src/main/java/com/opengamma/strata/calc/runner/FunctionRequirements.java][FunctionRequirements]]
+- Strata =CalculationTask.requirements()= — [[https://github.com/OpenGamma/Strata/blob/main/modules/calc/src/main/java/com/opengamma/strata/calc/runner/CalculationTask.java][CalculationTask]]
+- Strata =MarketDataFactory= — [[https://github.com/OpenGamma/Strata/blob/main/modules/calc/src/main/java/com/opengamma/strata/calc/marketdata/MarketDataFactory.java][MarketDataFactory]]
+- Strata =BuiltMarketData= — [[https://github.com/OpenGamma/Strata/blob/main/modules/calc/src/main/java/com/opengamma/strata/calc/marketdata/BuiltMarketData.java][BuiltMarketData]]
+- Strata =MarketDataNotFoundException= — [[https://github.com/OpenGamma/Strata/blob/main/modules/data/src/main/java/com/opengamma/strata/data/MarketDataNotFoundException.java][MarketDataNotFoundException]]
+- Murex MX.3 architecture — [[https://www.murex.com/en/solutions/technology/mx3-architecture][MX.3 architecture]]
+- Calypso market data server course — [[https://calypsoeducation.nasdaq.com/courses/150-market-data-server][Calypso market data server course]]
+
+Three conclusions, and they shape the proposal.
+
+1. *A requirement model is the idiom, and ORE Studio already has one.* Trading
+   answers what a trade needs; marketdata answers whether the market holds it;
+   reporting records the verdict. Strata corroborates the shape and adds one thing we
+   do not do: it merges a run-level requirement set, adding inputs no function
+   declared (reporting-currency FX). Our requirements are already resolved per trade,
+   so we are level there.
+2. *Stating the failure as data is the idiom, and we are ahead in one place and
+   behind in another.* Ahead: our record carries the as-of and the staleness
+   judgement; Strata's leaves the as-of on the =MarketData= instance, so "present but
+   stale" is unhandled there. Behind: Strata carries the *function* and the
+   *instrument* on the failure, so it can say "this calculation failed on this
+   identifier"; ours stops at the address.
+3. *Nobody names a remedy or an owner, and the regulator says they must.* That is the
+   differentiator. BCBS 239 asks for escalation channels and action plans; FRTB asks
+   for the consequence of a gap to be stated. ORE Studio's version of "the
+   consequence" is *the trades the gap leaves out, and what fixing it would buy*.
+
+* Conclusions: a readiness diagnostic, not a screen
+
+** The loop
+
+1. *Declare* what a consumer needs — addresses and as-of — before it computes. Both
+   halves exist; nobody composes them for a person.
+2. *Check* fulfilment once for the whole list, before the work.
+3. *Explain* each unmet address as a subject, a requirement and a cause from one
+   closed vocabulary.
+4. *Remedy*: each cause carries the action, the place, and the trades the action
+   would free.
+5. *Decide*: a person may go without; the decision is recorded so the next reader
+   sees a chosen shortfall rather than a missed one.
+
+** The remedy is data, not prose
+
+| Cause                         | Remedy code                          | What it asks for                                      | Where it is done                                                                    |
+|-------------------------------+--------------------------------------+-------------------------------------------------------+-------------------------------------------------------------------------------------|
+| =no_series= on a curve        | =build_curve=                        | the curve the address names                           | curve configuration, opened on that curve                                           |
+| =no_series= on an IBOR fixing | =subscribe_publisher=                | the publisher that carries the index                  | subscriptions, opened on that party                                                 |
+| =no_series= on a bond fixing  | =fix_reference_data=                 | a fixing item for the security, or its source         | the security's own page                                                             |
+| =no_series=, source ceased    | =replace_source=                     | a source that still publishes                         | the fixing source's record, using the seeded =ceased= status nothing consults today |
+| =no_point=                    | =extend_series=                      | a point at or before the as-of                        | the series, opened at that date                                                     |
+| =stale=                       | =extend_series= or =relax_tolerance= | a newer point, or a decision that the old one will do | the series, or the run's tolerance                                                  |
+| not eligible                  | =waive= or =approve=                 | a change to the book's approval matrix                | the product approval matrix                                                         |
+| answered                      | =none=                               | —                                                     | —                                                                                   |
+
+Two rows are *decisions* rather than fixes, and keeping them apart is what stops the
+same gap being re-diagnosed every month. The last row gives "fine" a word, so that no
+reader repeats this week's mistake.
+
+** One read, four moments, one code path**
+
+- *Before*: a run can be asked "would this scope be ready now?" without running it and
+  without writing a record — the re-ask the system lacks.
+- *After*: the run's own record gains the remedy and the link.
+- *Aside*: one trade's page answers "can this be valued at this as-of, and if not,
+  what is missing and who fixes it?" — the production question.
+- *Above*: a coverage board by cause and instrument, with the ranked remedies by
+  trades freed, so the *system* notices a growing gap before month-end.
+
+** What to build, in the existing model**
+
+- *Extend the coverage answer* with the remedy code, its target and the owner.
+  Marketdata decides it, because marketdata knows what is missing and why; reporting
+  keeps recording what it is handed.
+- *Add one composing operation* — the per-trade-set explanation, joining trading's
+  requirement resolution, the coverage read and the remedy table. It is the only new
+  wire contract this needs.
+- *Give the cause vocabulary one home* and mirror it mechanically: declare it once,
+  generate the reporting protocol's description from it, add =stale= and the
+  ceased-source case to the reporting docs, and add an =answered= code.
+- *Make readiness re-askable*: the preview is the same decision function as the
+  record, without the write.
+- *Link a gap address to its dataset and owner* where one exists, reusing the =dq=
+  reason-plus-owner pattern rather than inventing a second one.
+- *Record a waiver* on the run first (the cheapest grain), and consider it per address
+  later — the per-address waiver is the one a person would want not to re-answer every
+  month.
+
+** Phases**
+
+1. *Vocabulary and the composing read.* Remedy codes, the =answered= code, one
+   declaration of the cause set, and the per-trade-set explanation over NATS and HTTP.
+   Prove it against the 57 trades this week's evidence left out: for each, the
+   address, the cause, the remedy, and what it would free.
+2. *The two surfaces.* The =Left out= tab gains remedy and link; the run page gains a
+   pre-flight check.
+3. *The trade's own answer.* The trade page gains a valuation section.
+4. *The board, waivers, trends.* Coverage by cause and instrument, the recorded
+   waiver, an alert when a cause grows.
+5. *The =dq= tie-in and the publication log.* Resolve a gap address to its dataset and
+   owner; give the publication log its writer.
+
+** What this does not do**
+
+- It does not make missing data appear. The 16 bond fixings and the two overnight
+  curves stay missing until a publisher or a generation config settles them; this work
+  makes that a five-minute diagnosis instead of a day's.
+- It does not replace =ores.dq=. Requirement fulfilment is per trade and per as-of;
+  dataset quality is per dataset. Different questions, different owners.
+- It does not decide for the person. A waiver is a decision with a name on it.
+
+** Open questions**
+
+1. Does the remedy vocabulary belong in =ores.marketdata= beside the causes, or in a
+   component that owns *actions* — a remedy names a command, not a fact?
+2. Is the "trades freed" ranking computable from the coverage read alone (distinct
+   trades per address), or does it need the per-trade requirement map persisted?
+3. Should a waiver live on the run, the trade set, or the address?
+4. Is a missing fixing a market-data ticket, a data-operations task, or an
+   =ores.inbox= request? BCBS 239 would say it needs an owner and an action plan, and
+   this repository already has an inbox for exactly that kind of decision.
+
+* See also
+
+- =doc/knowledge/architecture/synthetic_generation_of_fixings.org=, for why fixings
+  are held once for every party to read.
+- [[id:8C516DC6-F0BC-43F6-8DF4-4CE64DFCB9BF][Value only the trades the market can answer]], the story this was written for.

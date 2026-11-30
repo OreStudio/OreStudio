@@ -8,7 +8,7 @@
 #+filetags: :clear_the_market_data_snags:sprint_31:v0:
 #+owner: marco
 #+branch: feature/give-every-wm-r-cut-code-its-fixing-item
-#+pr:
+#+pr: 5361
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
@@ -98,7 +98,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5361][#5361]] | [marketdata] Give the four orphan WM/R cuts their pairs and their items |
 
 * Review
 

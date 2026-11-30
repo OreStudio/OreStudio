@@ -45,8 +45,8 @@
  * has no SELECT.
  *
  * The scheduler's housekeeping policy ticks_90d drops whole chunks past ninety
- * days on every edition; the table states no retention policy of its own. The table
- * is not compressed. See doc/knowledge/architecture/tick_ingest_pipeline.org.
+ * days on every edition, and is the only retention policy on the table, which is
+ * not compressed. See doc/knowledge/architecture/tick_ingest_pipeline.org.
  *
  * Variables: :marketdata_writer_user
  */

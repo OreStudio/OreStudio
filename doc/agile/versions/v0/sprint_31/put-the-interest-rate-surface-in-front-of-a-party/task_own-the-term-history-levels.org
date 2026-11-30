@@ -8,7 +8,7 @@
 #+filetags: :synthetic:memcheck:put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
 #+owner: marco
 #+branch: fix/own-the-term-history-levels
-#+pr:
+#+pr: 5356
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-30
@@ -74,7 +74,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5356][#5356]] | [synthetic] Own a term history's levels so it cannot dangle |
 
 * Review
 

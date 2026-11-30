@@ -32,8 +32,8 @@ std::ostream& operator<<(std::ostream& s, const options& v) {
       << ", riksbank_url: " << v.riksbank_url << ", rba_url: " << v.rba_url
       << ", bcb_url: " << v.bcb_url << ", banxico_url: " << v.banxico_url
       << ", bcch_url: " << v.bcch_url << ", cnb_url: " << v.cnb_url << ", mas_url: " << v.mas_url
-      << ", sources: " << v.sources.size() << ", backfill_days: " << v.backfill_days
-      << ", poll_minutes: " << v.poll_minutes << " }";
+      << ", treasury_url: " << v.treasury_url << ", sources: " << v.sources.size()
+      << ", backfill_days: " << v.backfill_days << ", poll_minutes: " << v.poll_minutes << " }";
     return s;
 }
 

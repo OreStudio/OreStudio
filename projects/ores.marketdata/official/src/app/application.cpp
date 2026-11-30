@@ -35,6 +35,7 @@
 #include "ores.marketdata.official/domain/rba.hpp"
 #include "ores.marketdata.official/domain/riksbank.hpp"
 #include "ores.marketdata.official/domain/secret.hpp"
+#include "ores.marketdata.official/domain/treasury.hpp"
 #include "ores.nats/service/client.hpp"
 #include "ores.platform/environment/real_environment_provider.hpp"
 #include "ores.service/service/domain_service_runner.hpp"
@@ -131,6 +132,7 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
     ORES_LOG_SEV(lg(), info) << "BCCh        : " << cfg.bcch_url;
     ORES_LOG_SEV(lg(), info) << "CNB         : " << cfg.cnb_url;
     ORES_LOG_SEV(lg(), info) << "MAS         : " << cfg.mas_url;
+    ORES_LOG_SEV(lg(), info) << "Treasury    : " << cfg.treasury_url;
     ORES_LOG_SEV(lg(), info) << "Sources     : " << cfg.sources.size();
     ORES_LOG_SEV(lg(), info) << "Backfill    : " << cfg.backfill_days << " days";
     ORES_LOG_SEV(lg(), info) << "Poll        : every " << cfg.poll_minutes << " minutes";
@@ -170,6 +172,7 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
     domain::bcch_fetcher bcch(transport, cfg.bcch_url, read_bcch_account(vault));
     domain::cnb_fetcher cnb(transport, cfg.cnb_url);
     domain::mas_fetcher mas(transport, cfg.mas_url);
+    domain::treasury_fetcher treasury(transport, cfg.treasury_url);
     adapter_timing timing;
     timing.poll_interval = std::chrono::minutes(cfg.poll_minutes);
     official_adapter adapter(nats,
@@ -187,7 +190,8 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
                               &banxico,
                               &bcch,
                               &cnb,
-                              &mas},
+                              &mas,
+                              &treasury},
                              static_cast<int>(cfg.backfill_days),
                              timing);
 

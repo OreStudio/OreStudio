@@ -123,6 +123,10 @@ namespace ores #F2F2F2 {
                     +universe(string_view key) : expected<vector<string>, string>
                     +fixings(string_view key, year_month_day from, year_month_day to) : expected<vector<published_fixing>, string>
                 }
+                class treasury_fetcher {
+                    +universe(string_view key) : expected<vector<string>, string>
+                    +fixings(string_view key, year_month_day from, year_month_day to) : expected<vector<published_fixing>, string>
+                }
 
                 class published_text <<functions>> {
                     +text_of(double) : string
@@ -170,6 +174,8 @@ namespace ores #F2F2F2 {
                 cnb_fetcher ..> published_text
                 fetcher <|-- mas_fetcher
                 mas_fetcher ..> published_text
+                fetcher <|-- treasury_fetcher
+                treasury_fetcher ..> published_text
                 source_feed --> hosted_source
                 source_feed --> fetcher
                 fetcher ..> published_fixing

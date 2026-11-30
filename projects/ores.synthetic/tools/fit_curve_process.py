@@ -37,15 +37,21 @@ QUARTER = 63
 
 def load(path):
     series = defaultdict(dict)
+    skipped = 0
     with open(path, newline="") as fh:
         for row in csv.DictReader(fh):
             m = re.search(r"tenor=([0-9]+[MY])", row["item"])
             if m:
                 series[m.group(1)][row["fixing_date"]] = float(row["value"])
+            else:
+                skipped += 1
+    if skipped:
+        print(f"skipped {skipped} rows whose item names no tenor", file=sys.stderr)
     return series
 
 
 def window(series, years):
+    # ISO dates compare as strings, and a 29 February start still orders correctly.
     last = max(max(days) for days in series.values())
     first = f"{int(last[:4]) - years}{last[4:]}"
     return {t: {d: v for d, v in days.items() if d > first} for t, days in series.items()}
@@ -116,6 +122,8 @@ def main(argv):
     args = parser.parse_args(argv)
 
     series = window(load(args.fixings), args.window_years)
+    if SHIFT_TERM not in series or len(series[SHIFT_TERM]) <= 2 * QUARTER:
+        sys.exit(f"the fixings hold too little of the {SHIFT_TERM} term to fit the shift")
     vols = {TERMS[t]: realised(series[t]) for t in TERMS if t in series and len(series[t]) > 250}
     fitted = {t: v for t, v in vols.items() if t >= FITTED_FROM}
     term = series[SHIFT_TERM]

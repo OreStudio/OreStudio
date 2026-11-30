@@ -81,7 +81,13 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | initial_rate lost its lower bound | definitions seed | none | Enforced in the engine: =cox_ingersoll_ross_process= refuses =initial_rate + shift < 0=, and the mapping test "a square-root curve with no shift is the plain process" checks a negative start with no shift throws. A definition cannot state a bound on two parameters. |
+| 2 | Wide publish comment; a non-CIR shift dropped silently | =synthetic_publish_from_dq_create.sql= | accept | Rewrapped, and it says a shift on such a row is not written. |
+| 3 | Shift looked up outside the CIR branch | =ir_parameter_conversion.cpp= | none | Both the caution and the view read it, and both are CIR-only; one lookup serves both. |
+| 4 | A zero shift must read as trunk | =ir_parameter_conversion.cpp= | none | theta + 0 is theta and the reason is set only for a non-zero shift; the existing CIR conversion tests pass unchanged. |
+| 5 | Tool robustness | =fit_curve_process.py= | accept | A missing or short 5Y term exits with a message; skipped rows are counted on stderr; the date-string comparison is commented. The grid stays: the tool runs rarely. |
+| 6 | No end-to-end test | tool tests | accept | A test fits a generated fixings file twice through =main= and checks identical output and the skipped-row count. |
+| 7 | Description may drift from the seed | seeds | none | Both come from one case expression per seed. |
 
 * Result
 

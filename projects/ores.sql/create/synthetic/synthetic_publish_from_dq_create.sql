@@ -805,8 +805,9 @@ begin
             -- store. The artefact snapshot predates the row-based
             -- architecture, so it is fixed-shape (the four 1-factor
             -- parameters, and the shift a square-root process reads; a type
-            -- with no shift definition drops it in the join); multi-parameter models like TWO_FACTOR_GAUSSIAN
-            -- are created directly against the live table, not via a DQ
+            -- with no shift definition drops it in the join, so a shift
+            -- on such a row is not written); multi-parameter models like
+            -- TWO_FACTOR_GAUSSIAN are created directly against the live table, not via a DQ
             -- artefact, and a mis-targeted artefact fails loudly in the
             -- mapping layer (missing required parameters).
             update ores_synthetic_config_process_parameter_values_tbl existing

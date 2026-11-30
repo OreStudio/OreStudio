@@ -35,3 +35,31 @@ def test_a_small_sigma_loads_as_a_gaussian_rate():
     kappa, tau = 0.05, 10.0
     gaussian = (1 - math.exp(-kappa * tau)) / kappa
     assert abs(fit.loading(kappa, 1e-6, tau) - gaussian) < 1e-9
+
+
+def test_the_tool_reads_a_fixings_file_and_fits_it_the_same_way_twice(tmp_path, capsys):
+    import datetime
+    import random
+
+    rng = random.Random(7)
+    rows = ["item,fixing_date,value"]
+    day = datetime.date(2020, 1, 2)
+    levels = {t: 0.03 for t in fit.TERMS}
+    for _ in range(600):
+        shock = rng.gauss(0.0, 0.0006)
+        for term, years in fit.TERMS.items():
+            levels[term] += shock * fit.loading(0.05, 0.03, years) / years + rng.gauss(0.0, 0.0001)
+            uri = f"oresmd://security/US-TREASURY?type=fixing&index=cmb&tenor={term}"
+            rows.append(f"{uri},{day.isoformat()},{levels[term]:.6f}")
+        day += datetime.timedelta(days=1)
+    rows.append("oresmd://security/US-TREASURY?type=fixing&index=cmb,2020-01-02,0.03")
+    path = tmp_path / "fixings.csv"
+    path.write_text("\n".join(rows) + "\n")
+
+    fit.main([str(path)])
+    first = capsys.readouterr()
+    fit.main([str(path)])
+    second = capsys.readouterr()
+    assert first.out == second.out
+    assert "shift=" in first.out and "kappa=" in first.out
+    assert "skipped 1 rows" in first.err

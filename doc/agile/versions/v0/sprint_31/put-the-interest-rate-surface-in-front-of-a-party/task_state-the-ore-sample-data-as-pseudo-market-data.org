@@ -8,7 +8,7 @@
 #+filetags: :dq:marketdata:ore:provenance:put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
 #+owner: marco
 #+branch: feature/state-the-ore-sample-data-as-pseudo-market-data
-#+pr:
+#+pr: 5339
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-30
@@ -75,7 +75,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5339][#5339]] | [dq] State the ORE sample data as pseudo market data |
 
 * Review
 

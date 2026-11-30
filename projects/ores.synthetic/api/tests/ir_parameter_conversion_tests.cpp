@@ -21,6 +21,7 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <cmath>
+#include <map>
 #include <stdexcept>
 #include <string>
 
@@ -138,4 +139,20 @@ TEST_CASE("ir_parameter_conversion refuses what no engine can read", "[ir_parame
                     std::invalid_argument);
     CHECK_NOTHROW(ir_parameters_from_simple("VASICEK", no_level));
     CHECK_THROWS_AS(ir_simple_from_parameters("VASICEK", {{"kappa", 0.5}}), std::invalid_argument);
+}
+
+TEST_CASE("a shifted square-root curve reads its move at the rate plus its shift, and not exactly",
+          "[ir_parameter_conversion]") {
+    // The shift lifts the level the square root runs on, so the same sigma moves the rate more,
+    // and the simple view, which writes no shift, cannot give the curve back.
+    const std::map<std::string, double> shifted{{"kappa", 0.01},
+                                                {"theta", 0.04},
+                                                {"sigma", 0.0502},
+                                                {"initial_rate", 0.04},
+                                                {"shift", 0.0082}};
+    const auto reading = ir_simple_from_parameters("COX_INGERSOLL_ROSS", shifted);
+    REQUIRE(reading.view);
+    CHECK(reading.view->yearly_move_bp == Approx(0.0502 * std::sqrt(0.0482) / 1e-4));
+    CHECK_FALSE(reading.exact);
+    CHECK(reading.caution == "touches_zero");
 }

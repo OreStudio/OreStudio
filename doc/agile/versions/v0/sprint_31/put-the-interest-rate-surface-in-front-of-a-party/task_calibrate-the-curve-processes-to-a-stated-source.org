@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :synthetic:calibration:ir:put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/calibrate-the-curve-processes-to-a-stated-source
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ The curve parameters are fitted to the stored Treasury fixings, and each methodo
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-11-30                               |
 
 * Acceptance
@@ -84,3 +84,58 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The USD curves run a displaced square-root process fitted to the US Treasury par yield curve
+fixings the store holds, and every other currency states that its parameters are authored.
+
+=projects/ores.synthetic/tools/fit_curve_process.py= reads the stored CMB fixings, 2016-12-02 to
+2026-11-27 (2,496 days a term; the store holds ten years, not the 36 the plan assumed), and fits
+(=evidence/curve_process_fit.txt=; two runs are byte-identical):
+
+| shift  | kappa | sigma  | RMSE, 2Y to 30Y | 10Y / 2Y fitted |
+|--------+-------+--------+-----------------+-----------------|
+| 0.0082 | 0.01  | 0.0502 | 7.7 bp          | 0.93            |
+
+Two departures from the plan, each from a measurement (=evidence/curve_fit_tradeoffs.txt=):
+
+- The shift is fitted to the square-root law of the 5Y term's quarterly spreads, a constant plus
+  0.5 log(level + shift), not inverted from the 2Y elasticity. Both give a shift near 0.7 to 0.8%.
+  The law fits every quarter where the inversion reads one slope, and a deterministic test
+  recovers it exactly.
+- The 1Y term is reported but not fitted. Its realised volatility (68 bp) is below the 2Y's (87
+  bp), and B(tau) / tau falls with the term for every kappa and sigma, so no one-factor process
+  reaches it; fitting it raised the RMSE from 7.7 to 11.0 bp at the same shift.
+
+kappa sits on its floor of 0.01, as every window measured before did. The cost of one factor is
+the long end: the fit puts the 30Y at 62 bp against 80 bp realised. A larger shift lowers that
+gap (3.6 bp RMSE at 8%) but makes the rate barely level-dependent, which the 5Y term's own law
+refuses; the fit keeps the shift the data states.
+
+The seed carries a =shift= definition for =COX_INGERSOLL_ROSS= (default zero), an artefact
+column the publish writes for a process type that defines it, and the fitted values on the four
+USD curves (Bloomberg SOFR and its FOMC short end, ICE LIBOR 1M and 6M). Every other CIR curve
+keeps its authored values with a 1% shift, below the lowest overnight rate any of them has
+published, and its description says "authored, no public term-structure source". Each curve's
+description names its source; the dataset's methodology row is shared by every currency, so the
+per-curve statement lives on the curve.
+
+A defect PR-11 shipped is fixed here: the mapping's CIR set did not name =shift=, so a seeded
+shift row was refused as unexpected. =shift= is now an optional CIR parameter; a curve without
+one is the plain process. The simple view reads a shifted curve's move at the rate plus the
+shift and marks it not exact, since the view writes no shift.
+
+Verification, on a fresh database at the head, an hour after provisioning:
+
+- 10Y over 2Y tick move: 0.936 on Bloomberg SOFR, 0.937 and 0.936 on ICE LIBOR 1M and 6M
+  (=evidence/curve_calibration_live_ticks.txt=); the plan measured 0.34 on trunk. A tick is a
+  day: 6.2 bp a day is 98 bp a year, the fit's level at 4%.
+- All 47 CIR curves carry a shift; the USD rows equal the tool's output.
+- SOFR 1M stayed between 3.69% and 4.38% from a 4.00% start; the lowest short-end rate of any
+  currency was 0.218% (JPY), above every floor (=evidence/curve_calibration_live_levels.sql=).
+- 66 of 70 curves started; the four that did not are the FOMC short end, which does not start on
+  its own, and three Vasicek curves this task does not touch.
+- Not measured against trunk: the tick rate, since the change sets parameter values and not the
+  cadence (95 ticks a coordinate in 72 minutes). The reporting errors of the first runs name
+  missing swaption and cap/floor curves, which are the IR surfaces this story has yet to publish.
+- =ores.synthetic.api.tests= (1152 cases) passes, with a new mapping test file; the tool's four
+  tests pass under =python3 -I -m pytest projects/ores.synthetic/tools=.

@@ -703,6 +703,7 @@ begin
                 a.theta,
                 a.sigma,
                 a.initial_rate,
+                a.shift,
                 a.ticks_per_hour,
                 a.fixed_leg_payment_frequency_code,
                 a.enabled,
@@ -803,7 +804,8 @@ begin
             -- materialise the artefact's flat columns onto the row-based
             -- store. The artefact snapshot predates the row-based
             -- architecture, so it is fixed-shape (the four 1-factor
-            -- parameters); multi-parameter models like TWO_FACTOR_GAUSSIAN
+            -- parameters, and the shift a square-root process reads; a type
+            -- with no shift definition drops it in the join); multi-parameter models like TWO_FACTOR_GAUSSIAN
             -- are created directly against the live table, not via a DQ
             -- artefact, and a mis-targeted artefact fails loudly in the
             -- mapping layer (missing required parameters).
@@ -814,7 +816,7 @@ begin
               and existing.valid_to = ores_utility_infinity_timestamp_fn()
               and existing.parameter_definition_id not in (
                   select d.id
-                  from (values ('kappa'), ('theta'), ('sigma'), ('initial_rate')) as p(parameter_name)
+                  from (values ('kappa'), ('theta'), ('sigma'), ('initial_rate'), ('shift')) as p(parameter_name)
                   join ores_synthetic_process_parameter_definitions_tbl d
                     on d.tenant_id = ores_utility_system_tenant_id_fn()
                    and d.process_type_code = r.process_type
@@ -837,7 +839,8 @@ begin
                 ('kappa', r.kappa),
                 ('theta', r.theta),
                 ('sigma', r.sigma),
-                ('initial_rate', r.initial_rate)
+                ('initial_rate', r.initial_rate),
+                ('shift', r.shift)
             ) as p(parameter_name, parameter_value)
             join ores_synthetic_process_parameter_definitions_tbl d
                 on d.tenant_id = ores_utility_system_tenant_id_fn()

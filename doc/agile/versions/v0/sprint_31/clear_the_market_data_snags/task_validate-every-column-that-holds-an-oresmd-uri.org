@@ -7,13 +7,13 @@
 #+level: s1
 #+filetags: :clear_the_market_data_snags:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/validate-every-column-that-holds-an-oresmd-uri
 #+pr:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
 #+updated: 2026-11-28
-#+environment:
+#+environment: clever_dijkstra
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,12 +26,12 @@ Every column that holds an oresmd URI is validated on write, or states in the mo
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] |
-| Now          | Not yet started.                       |
+| Now          | Audited: 61 columns across five components hold an oresmd URI, and one mechanism validates them. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-28                               |
+| Next         | Decide the split: the validator and its coverage rule, then the per-column wiring. |
+| Last touched | 2026-11-30                               |
 
 * Acceptance
 
@@ -40,9 +40,36 @@ Every column that holds an oresmd URI is validated on write, or states in the mo
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Audited before writing, because the capture warned that the list one person
+remembers is not the list.
+
+- Every column of the schema whose name says it holds a URI was enumerated from
+  =create/=, not from memory, and then sorted by what the URI names. 67 columns
+  carry a URI; six of them are not oresmd addresses and are out of scope: the
+  compute package's =package_uri=, =output_uri=, =input_uri= and =config_uri=
+  name object-store locations, and the two coding schemes' =uri= names the
+  scheme's own address. The remaining 61 hold an oresmd URI: 9 in market data,
+  23 in reference data, 24 in the DQ artefacts, 3 in synthetic and 2 in
+  reporting. The trading bond issue's =reference_curve_id= is the 62nd and
+  already carries the resolver.
+- The mechanism is the one the bond issue already uses: an entity model's
+  =** Validations= table names the function its insert trigger calls, and the
+  codegen writes the call. One function can serve every column, because the
+  check is the codec's grammar and not a lookup.
+- The audit also found the shape the work needs: the function must accept every
+  URI the codec writes — quote, series, fixing, observation and identity forms —
+  or the seed's thousands of rows will be refused. The =db= gate recreates the
+  database and is the proof.
+
+What is left to decide is the split, because one change that wires 61 columns
+and tests each is larger than a single review:
+
+1. the validator function and the exhaustive test that every column named after
+   the vocabulary is wired to it, so a new column cannot arrive unvalidated;
+2. the per-column model rows, by component, if the codegen default is not taken.
+
+The exhaustive test is the piece worth having first: it turns "every column" from
+a sweep into a rule, and it fails on the next column someone adds.
 
 * Measurements
 

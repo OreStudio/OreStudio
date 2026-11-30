@@ -61,6 +61,7 @@
 #include "ores.marketdata.service/app/fx_vol_surface_publication_kind.hpp"
 #include "ores.marketdata.service/app/ir_vol_surface_calibration_service.hpp"
 #include "ores.marketdata.service/app/ir_vol_surface_publication_kind.hpp"
+#include "ores.marketdata.service/app/synthetic_feed.hpp"
 #include "ores.marketdata.service/app/named_by.hpp"
 #include "ores.marketdata.service/app/publication_kind_codes.hpp"
 #include "ores.marketdata.service/app/publication_lifecycle.hpp"
@@ -380,7 +381,7 @@ private:
             // feed is given no context.
             if (!party_feeds.empty()) {
                 const auto party_ctx = context_for_party(service_ctx, party.id);
-                register_party_synthetic_feeds(party_ctx, party.id);
+                register_party_synthetic_feeds(party_ctx, service_ctx, party.id);
                 std::string named;
                 for (const auto& feed : party_feeds) {
                     const auto feed_id = source_of(feed.provider, feed.source);
@@ -419,40 +420,29 @@ private:
      * unknown source and a surface waits for quotes that are dropped on arrival.
      * The feed is registered once, under the name the synthetic service
      * publishes it by, and the party is routed to it in the class it carries.
+     *
+     * The synthetic rows are the installation's and not the tenant's, so they are
+     * read under the service's own context: a party's context sees none of them
+     * and a step that read them there would subscribe nobody and say nothing.
+     * The write is the party's, because a route names the party that takes it.
      */
     void register_party_synthetic_feeds(const ores::database::context& party_ctx,
+                                        const ores::database::context& service_ctx,
                                         const boost::uuids::uuid& party_id) {
         const auto rows = ores::database::query_builder::execute_parameterized_string_query(
-            party_ctx,
+            service_ctx,
             "select source_name from ores_synthetic_fx_vol_surface_feeds_tbl"
             " where party_id = $1::uuid and tenant_id = $2::uuid"
             " and valid_to = ores_utility_infinity_timestamp_fn()",
-            {boost::uuids::to_string(party_id), party_ctx.tenant_id().to_string()},
+            {boost::uuids::to_string(party_id), service_ctx.tenant_id().to_string()},
             lg(),
             "Reading the synthetic surface feeds a party runs");
 
-        auto known = ores::marketdata::repository::feed_repository{}.read_latest(party_ctx);
         for (const auto& source : rows) {
-            const auto found = std::ranges::find_if(
-                known, [&source](const auto& feed) { return feed.name == source; });
-            if (found != known.end()) {
-                subscribe_party(party_ctx, party_id, "synthetic", found->id, {"fx"});
-                continue;
-            }
-
-            ores::marketdata::domain::feed feed;
-            feed.id = boost::uuids::random_generator{}();
-            feed.name = source;
-            feed.publisher_code = "synthetic";
-            feed.service = "synthetic";
-            feed.description = "The synthetic surface feed this party runs.";
-            feed.modified_by = party_ctx.actor();
-            feed.performed_by = party_ctx.actor();
-            feed.change_reason_code = "system.initial_load";
-            feed.change_commentary = "The synthetic surface feed this party runs.";
-            ores::marketdata::repository::feed_repository{}.write(party_ctx, feed);
-            subscribe_party(party_ctx, party_id, "synthetic", feed.id, {"fx"});
-            known.push_back(feed);
+            const auto feed_id = service::app::feed_for_synthetic_source(party_ctx, source);
+            subscribe_party(
+                party_ctx, party_id, std::string(service::app::synthetic_feed_provider), feed_id,
+                {"fx"});
         }
     }
 

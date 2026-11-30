@@ -534,6 +534,11 @@
 # in its own session, and the library reads the mode on every raise.
 - ores_variability_system_settings_
 
+# A party's synthetic feeds. The subscribe step routes a party to the synthetic
+# sources it runs, and those rows are the synthetic service's: the catalogue is
+# written here, the sources are read there.
+- ores_synthetic_fx_vol_surface_feeds_
+
 ** Extra args
 
 - --http-base-url http://localhost:{http_port}

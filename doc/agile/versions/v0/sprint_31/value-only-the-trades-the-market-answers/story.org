@@ -58,7 +58,7 @@ A report values the trades whose market data the system can answer, and states p
 | [[id:1EAEC079-AEC8-4604-B701-3964D1348336][Compute a book set's market data readiness, on the server]] | DONE | 2026-11-29 | 2026-11-30 | Task for: Value only the trades the market can answer |
 | [[id:46FCF6C1-574E-4D85-B860-8B8E447326C6][Show each book what the run left out]] | DONE | 2026-11-29 | 2026-11-29 | A run records, per book, the trades it valued and the trades it left out with the address and cause that stopped each one, and the read that states it is served over NATS behind a permission the Member role already holds. Nothing calls it: the run page's tabs are details, results, log and downloads, so a person cannot see which trades of a book the run left out or why. The wish is a run page tab that states, per book, the three counts and, under each book, the trades left out with the market addresses that stopped them. |
 | [[id:7CF13211-7242-46D3-BB1A-4038382339DE][Read the errors a report records, end to end]] | DONE | | 2026-11-29 | Run the scheduled reports of a freshly provisioned Acme tenant and read the errors each records: which phase produced them, which scope they name, and what the run's books state they lost. The purpose is to find what the reports are actually complaining about on a clean provisioning, so the warnings the setup keeps can be told apart from defects. |
-| [[id:805B458D-D96C-43DF-BD2A-E96BC9B0F341][Show the party's market data readiness]] | STARTED | 2026-11-30 | | Task for: Value only the trades the market can answer |
+| [[id:805B458D-D96C-43DF-BD2A-E96BC9B0F341][Show the party's market data readiness]] | DONE | 2026-11-30 | 2026-11-30 | Task for: Value only the trades the market can answer |
 
 * Decisions
 

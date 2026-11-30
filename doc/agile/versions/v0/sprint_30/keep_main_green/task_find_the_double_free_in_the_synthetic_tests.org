@@ -8,12 +8,12 @@
 #+filetags: :keep_main_green:sprint_30:v0:
 #+owner: marco
 #+branch: hotfix/find-the-double-free-in-the-synthetic-tests
-#+pr: 5170
+#+pr: 5363
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-26
 #+updated: 2026-11-26
-#+environment:
+#+environment: eager_maxwell
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:4FCC628C-551E-4F7C-B1D7-69546174A9CD][Keep main green]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,12 +26,12 @@ Find what the gcc build frees twice in ores.synthetic.service.tests, and fix it 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:4FCC628C-551E-4F7C-B1D7-69546174A9CD][Keep main green]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-26                               |
+| Now          | The crash is named, the clang tree exonerated, and the sanitizer leg is on main as #5362. |
+| Waiting on   | the sanitizer leg's first nightly, which names the free. |
+| Next         | Read that run and read the first invalid free it reports. |
+| Last touched | 2026-11-30                               |
 
 * Acceptance
 
@@ -39,9 +39,25 @@ Find what the gcc build frees twice in ores.synthetic.service.tests, and fix it 
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The leg already says what happens; read it before reproducing anything. The job
+log of the nightly of 30 November carries glibc's verdict and the stack:
+
+#+begin_example
+26: free(): double free detected in tcache 2
+26: TEST FATAL SIGNAL: SIGABRT
+26: ...libc.so.6(abort+0x27)
+26: ores.synthetic.service.tests(...feed_config_handler15calibrate_class...)
+26: ores.synthetic.service.tests(...feed_config_handler9calibrateENS_4nats7messageE+0x3cd)
+26: ...libores.nats.so.0(nats_dispatchThreadOwn+0x90c)
+#+end_example
+
+So the second free is made inside =calibrate_class=, on the NATS dispatch thread,
+in =feed_config_calibrate_writes_only_with_the_write_permissions=. The three
+legs run the same code, so what differs is the code generation: a latent defect
+that gcc's optimiser turns into a second free.
+
+Reproduce under the gcc preset before changing anything, and read the first
+invalid free from valgrind rather than the abort glibc reports second.
 
 * Measurements
 
@@ -58,6 +74,34 @@ task and name that file in the Command column.
 |      |       |         |        |
 
 * Notes
+
+What the case does, and what no other case in the suite does: it sends
+=calibrate= with =apply=false=, the preview path, which resolves the seeded FX
+spot configs and walks =calibrate_variance= to =report_stored_variance_calibration=.
+Every other calibrate case in the file is refused before =calibrate_class= runs.
+
+What is ruled out, with the command that ruled it out:
+
+| What | Result | Command |
+|------+--------+---------|
+| The case alone on clang release | passes, 6 assertions | =ores.synthetic.service.tests feed_config_calibrate_writes_only_with_the_write_permissions= |
+| The whole suite on clang release | passes, 120 cases | the suite binary with its CTest environment |
+| The whole suite six times, under the gcc build's load | passes every run | the same binary in a loop |
+| The handler's cases under valgrind on clang | clean, 13 cases | =valgrind ... ores.synthetic.service.tests "[feed_config_handler]"= |
+| The gcc nightly, every night it ran since the case landed (25, 26, 27, 29, 30 November) | fails, same case, same line 948 | CDash builds 4635931, 4640781, 4645760, 4654871, 4660129 |
+| The suite with its test translation unit built by g++ and linked against the clang libraries | passes, three runs | =build/output/tmp/gccmix/= |
+
+The last row is the useful one: =calibrate_class= is header-only, so that binary
+carries gcc's compilation of the freeing frame, and it does not crash. The
+ownership the second free names is therefore in a library — =libores.synthetic.service=,
+=libores.synthetic.api=, the marketdata client or the repositories — not in the
+handler's own inline code.
+
+The full gcc build of the tree was started and stopped: at the rate the refdata
+and synthetic unity files compile, it needs four to six hours, and it holds one
+of the two build-slot leases the fleet shares for the whole of it. Start it when
+the machine is quiet, from =build/output/linux-gcc-release-ninja=, and run the
+suite there under valgrind to read the first invalid free.
 
 What is known, so the next session starts where this one stopped.
 
@@ -105,6 +149,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5363][#5363]] | [agile] Record what the gcc leg says about the double free |
 | [[https://github.com/OreStudio/OreStudio/pull/5170][#5170]] | [agile] Record how the synthetic double free is to be chased |
 
 * Review
@@ -114,3 +159,16 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The defect is not fixed. What this task has is the evidence and the instrument:
+
+- The nightly's own log names the fault: `free(): double free detected in tcache
+  2`, on the NATS dispatch thread inside `calibrate_class`, in the one case that
+  previews a calibration.
+- The clang tree passes the case alone, the whole suite, six repeats under load,
+  and the handler's cases under valgrind; a g++-compiled test translation unit
+  linked against the clang libraries also passes. The ownership the second free
+  names is in a library, not in the handler's own inline code.
+- The sanitizer leg merged as #5362 runs the suites under gcc with
+  `-fsanitize=address` on the next nightly. It aborts at the first bad free with
+  a stack, which is the statement this task has been waiting for.

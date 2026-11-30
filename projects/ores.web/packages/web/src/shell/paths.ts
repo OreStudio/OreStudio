@@ -74,6 +74,7 @@ export const PATHS = {
     rateLadder: '/market-data/rate-ladder',
     fxMontage: '/market-data/fx-montage',
     quotes: '/market-data/quotes',
+    marketReadiness: '/market-data/readiness',
     curveAnalytics: '/market-data/curve-analytics',
     publicRates: '/market-data/public-rates',
     calibration: '/market-data/calibration',

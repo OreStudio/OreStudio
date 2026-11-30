@@ -7,13 +7,13 @@
 #+level: s1
 #+filetags: :clear_the_market_data_snags:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/give-every-wm-r-cut-code-its-fixing-item
+#+pr: 5361
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
 #+updated: 2026-11-28
-#+environment:
+#+environment: clever_dijkstra
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,12 +26,12 @@ A cut code the catalogue offers names an item a fixing can be minted for, or the
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] |
-| Now          | Not yet started.                       |
+| Now          | DONE. Seven cuts, seven sources, 70 fixings. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-28                               |
+| Next         | Nothing.                                |
+| Last touched | 2026-11-30                               |
 
 * Acceptance
 
@@ -40,9 +40,29 @@ A cut code the catalogue offers names an item a fixing can be minted for, or the
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The owner chose to give the four cuts pairs rather than retire them, so the
+catalogue keeps all seven WM/R cuts and the store serves every one.
+
+- The pairs' default cut is what stages a fixing item: the vendor catalogue
+  tool reads each pair's =default_cut_code=, joins the cut to its
+  =fixing_source_code=, and writes one item per pair under the administrator
+  that publishes it. A cut no pair takes therefore mints nothing.
+- =refdata_currency_pairs_seed_populate.sql= now assigns each pair the cut of
+  the session that states its market: Tokyo for the yen, the London close for
+  sterling, London noon for the euro, New York midday for the Canadian and
+  Mexican dollars, and the New York 10:00 cut for everything else.
+- The generated fixing block is regenerated from a freshly populated database
+  with =tools/vendor_catalogue=, so the items follow the assignment rather than
+  being edited by hand.
+- A pgTAP test states the two directions and the count: every cut names a
+  source the catalogue mints, every minted WM/R source belongs to a cut, and
+  there are seven.
+
+The tool's own header query no longer runs: it joins
+=ores_dq_fx_vol_surface_feed_contributors_artefact_tbl=, which the pillar
+sources replaced. The fixing and quote lines come from the four unions that
+still hold, and the option block is left as it was, because regenerating it
+needs the query repaired and that is its own change.
 
 * Measurements
 
@@ -56,7 +76,10 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Cut codes with at least one pair | 7 of 7 | =select k.code, count(p.*) ... group by k.code= | (this branch) |
+| Fixings the catalogue mints | 70, one more than before | =ores.marketdata.vendor-catalogue --write= | (this branch) |
+| WM/R fixings per source | WMR1000NYC 16, WMR1500TKY 7, WMR1200LON 6, WMR1600LON 3, WMR1230NYC 2, WMR1100WAR 1, WMR1200BUD 1 | =grep -o "source=WMR[0-9A-Z]*" marketdata_fixing_publishers_instruments_populate.sql | sort | uniq -c= | (this branch) |
+| The pgTAP cases | 3, all ok | =compass sql -- -f projects/ores.sql/test/marketdata_cut_codes_mint_an_item_test.sql= | (this branch) |
 
 * Notes
 
@@ -75,7 +98,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5361][#5361]] | [marketdata] Give the four orphan WM/R cuts their pairs and their items |
 
 * Review
 
@@ -84,6 +107,28 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Every WM/R cut the catalogue offers now resolves to a fixing item, and the
+generated catalogue proves it: seven cut codes, seven sources, 70 fixings.
+
+The change is in the staging, not in the items. A pair's default cut decides
+which source stages its fixing, so the four cuts that nothing took were given
+pairs: the yen to Tokyo, sterling to the London close, the euro to London noon,
+the Canadian and Mexican dollars to New York midday, and the rest to the New
+York 10:00 cut. The generated block was then rebuilt with the vendor catalogue
+tool from a freshly populated database, and the pairs that moved took their
+items with them: the block holds 36 WM/R fixings before and after, but they are
+spread over seven sources instead of three, and WMR1000NYC falls from 34 items
+to 16.
+
+A pgTAP test states the rule in both directions and asserts the count, so a cut
+added without a pair fails it, and so does a source staged for a cut that does
+not exist.
+
+One defect was found and left: the tool's header query joins a table the pillar
+sources replaced, so it no longer runs as written. The fixing block was
+regenerated from the four unions that still hold; repairing the query, and
+regenerating the option block with it, is its own change.
 
 * Promoted from capture
 

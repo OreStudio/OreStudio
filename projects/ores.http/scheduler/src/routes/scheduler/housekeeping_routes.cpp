@@ -36,6 +36,30 @@
 
 namespace ores::http::routes::scheduler {
 
+/**
+ * @brief What a person decided about a bound, beside the reason for it.
+ *
+ * Declared outside the anonymous namespace because the route handler is a
+ * coroutine and keeps this in its frame, and a frame may not hold a type with
+ * internal linkage.
+ */
+struct store_bound_write {
+    bool enabled = false;
+    int retention_days = 0;
+    int cadence_hours = 0;
+    std::string reason_code;
+    std::string commentary;
+};
+
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<store_bound_write>) {
+    return ores::utility::codec::field_list{
+        ores::utility::codec::field{"enabled", &store_bound_write::enabled},
+        ores::utility::codec::field{"retention_days", &store_bound_write::retention_days},
+        ores::utility::codec::field{"cadence_hours", &store_bound_write::cadence_hours},
+        ores::utility::codec::field{"reason_code", &store_bound_write::reason_code},
+        ores::utility::codec::field{"commentary", &store_bound_write::commentary}};
+}
+
 namespace {
 
 namespace forwarding = ores::http::forwarding;
@@ -114,23 +138,6 @@ struct capacity_body {
 }
 static_assert(ores::utility::codec::names_every_member<capacity_body>());
 
-/** What a person decided about a bound, beside the reason for it. */
-struct store_bound_write {
-    bool enabled = false;
-    int retention_days = 0;
-    int cadence_hours = 0;
-    std::string reason_code;
-    std::string commentary;
-};
-
-[[nodiscard]] constexpr auto wire_fields(std::type_identity<store_bound_write>) {
-    return ores::utility::codec::field_list{
-        ores::utility::codec::field{"enabled", &store_bound_write::enabled},
-        ores::utility::codec::field{"retention_days", &store_bound_write::retention_days},
-        ores::utility::codec::field{"cadence_hours", &store_bound_write::cadence_hours},
-        ores::utility::codec::field{"reason_code", &store_bound_write::reason_code},
-        ores::utility::codec::field{"commentary", &store_bound_write::commentary}};
-}
 static_assert(ores::utility::codec::names_every_member<store_bound_write>());
 
 struct store_bound_answer {

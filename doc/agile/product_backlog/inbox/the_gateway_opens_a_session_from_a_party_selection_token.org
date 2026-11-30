@@ -1,0 +1,36 @@
+:PROPERTIES:
+:ID: 975F4F4F-78E0-4E55-BE66-C0A1E1287512
+:END:
+#+title: The gateway opens a session from a party-selection token
+#+description: A person in a tenant with more than one party signs in through the gateway, receives a cookie whose token only chooses a party, and every authenticated call afterwards is refused as unauthorized.
+#+type: capture
+#+level: cross
+#+filetags: 
+#+created: 2026-11-30
+#+updated: 2026-11-30
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+=POST /api/v1/auth/sessions= opens a browser session from whatever token =iam.v1.ops.login= answers with. A person whose account holds more than one party is answered with a *party-selection* token: a short-lived token whose only job is to name a party, and whose claims carry no party and no permissions. The gateway stores it in the cookie anyway and answers 200. Every authenticated call made with that cookie is then refused by =make_request_context=, which rejects the party-selection audience by name, so the person holds a session that can do nothing. The gateway has no route to exchange the token for a party and no way to say that a choice is owed: the picker lives in the BFF, and =ores.http= only ever served single-party tenants.
+
+* Why
+
+Found while proving a link live in =brave_hopper=: the restored database gave =tenant_admin@acme_corporation= five parties, so the sign-in answered a party-selection token, and =GET /api/auth/links= answered =401 not-authenticated=. Any client that signs in through the gateway against a multi-party tenant is in the same state, and the failure is silent at sign-in time: it appears later, as a refusal of an act the person believes they are entitled to.
+
+The refusal also used to arrive as nothing at all: the service's refusal is thrown as =record_routes::refusal=, which is deliberately not a standard exception, and a route that does not catch it leaves the connection with no answer. That is fixed in the door's own routes; other routes that forward are worth auditing for the same shape.
+
+* References
+
+- =projects/ores.http/iam/src/routes/iam/auth_session_routes.cpp= (=sign_in=)
+- =projects/ores.iam/api/include/ores.iam.api/messaging/login_protocol.hpp= (=available_parties=)
+- =projects/ores.service/src/service/request_context.cpp= (the party-selection audience refusal)
+
+* References
+
+-
+
+* See also
+
+-

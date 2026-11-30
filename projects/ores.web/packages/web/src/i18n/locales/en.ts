@@ -5438,6 +5438,58 @@ export const en: SourceCatalogue = {
     },
 
     marketdata: {
+        readiness: {
+            title: 'Market data readiness',
+            lead: "What the market makes of this party's trades at today's date: how many it answers in full, how many it leaves out, and what would settle the rest.",
+            booked: 'Trades booked',
+            complete: 'The market answers',
+            excluded: 'Left out',
+            breaksTitle: 'What is missing',
+            breaksLead:
+                'Each cause, the remedy that would settle it, and what settling it would buy.',
+            breaksNone: 'The market answers every trade this party booked.',
+            addressCount: {
+                one: '1 address',
+                other: '{count} addresses',
+            },
+            tradeCount: {
+                one: '1 trade',
+                other: '{count} trades',
+            },
+            bookCount: {
+                one: '1 book',
+                other: '{count} books',
+            },
+            leftOutCount: {
+                one: '1 left out',
+                other: '{count} left out',
+            },
+            freed: {
+                one: 'Settling it frees 1 trade',
+                other: 'Settling it frees {count} trades',
+            },
+            freedNone: 'Settling it frees no trade on its own.',
+            booksTitle: 'The books it touches',
+            tradesTitle: 'The trades it leaves out',
+            tradesLead: 'Each trade the market cannot answer, and every address that stopped it.',
+            tradesNone: 'No trade is left out.',
+            gapsNone: 'No address stopped it.',
+            narrowed: 'Narrowed to {what}.',
+            clear: 'Clear',
+            openSeries: 'Open the series',
+            cause: {
+                no_series: 'a series it does not hold',
+                no_point: 'no point at the date',
+                stale: 'the point is too old',
+            },
+            remedy: {
+                none: 'nothing to do',
+                build_curve: 'build the curve',
+                subscribe_publisher: 'subscribe the publisher',
+                fix_reference_data: 'fix the reference data',
+                extend_series: 'extend the series',
+            },
+        },
         calibration: {
             variance: {
                 runs: 'The calibration this feed runs',
@@ -9467,6 +9519,8 @@ export const en: SourceCatalogue = {
         sensitivityTemplatesRead: 'see the sensitivity templates',
         sensitivityTemplatesWrite: 'change the sensitivity templates',
         sensitivityTemplatesDelete: 'remove the sensitivity templates',
+        marketReadinessRead:
+            'see what the market answers of your parties and what would settle the rest',
         cutsRead: 'see the cuts of your parties, and the cut a run priced from',
         cutsTake: 'take a cut by hand',
         cutKindsRead: 'see the kinds of cut a report may select',

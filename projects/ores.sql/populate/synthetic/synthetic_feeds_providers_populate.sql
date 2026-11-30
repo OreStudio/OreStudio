@@ -125,13 +125,14 @@ begin
     ) on commit drop;
 
     -- dataset, provider, name, currency, index family, index tenor (term families only), annual kappa,
-    -- annual sigma, theta (the mean and the start level).
+    -- annual sigma, theta (the mean and the start level). USD's kappa and sigma are
+    -- fitted, with its shift, by fit_curve_process.py; every other row is authored.
     -- The LIBOR rows below simulate a retired benchmark. They are kept as learning
     -- material: a curve built on a ceased IBOR is a case a person should be able to
     -- exercise, and the description says that no live market is claimed.
     insert into t_provider_ir values
-        ('synthetic.feeds.ice', 'ice', 'ICE Data Services', 'USD', 'libor', '1M', 0.50, 0.007, 0.0430),
-        ('synthetic.feeds.ice', 'ice', 'ICE Data Services', 'USD', 'libor', '6M', 0.45, 0.008, 0.0450),
+        ('synthetic.feeds.ice', 'ice', 'ICE Data Services', 'USD', 'libor', '1M', 0.01, 0.0502, 0.0430),
+        ('synthetic.feeds.ice', 'ice', 'ICE Data Services', 'USD', 'libor', '6M', 0.01, 0.0502, 0.0450),
         ('synthetic.feeds.ice', 'ice', 'ICE Data Services', 'GBP', 'libor', '3M', 0.25, 0.012, 0.0470),
         ('synthetic.feeds.ice', 'ice', 'ICE Data Services', 'CHF', 'libor', '3M', 0.30, 0.009, 0.0120),
         ('synthetic.feeds.ice', 'ice', 'ICE Data Services', 'JPY', 'libor', '3M', 0.20, 0.006, 0.0040),
@@ -216,7 +217,7 @@ begin
             dataset_id, tenant_id, id, version,
             name, description, enabled, auto_start,
             currency_code, index_family, tenor, process_type,
-            kappa, theta, sigma, initial_rate,
+            kappa, theta, sigma, initial_rate, shift,
             ticks_per_hour, fixed_leg_payment_frequency_code,
             price_source, provider_code
         )
@@ -224,9 +225,14 @@ begin
             v_dataset.id, v_tenant_id, gen_random_uuid(), 1,
             c.provider_name || ' IR Curve: ' || c.currency_code || '-' || upper(c.index_family) || '-' || c.tenor,
             'Simulated ' || c.provider_name || ' curve on ' || c.currency_code || '-' || upper(c.index_family)
-            || '-' || c.tenor || ': a Cox-Ingersoll-Ross short rate, from deposits to a 10Y swap.',
+            || '-' || c.tenor || ': '
+            || case when c.currency_code = 'USD'
+                    then 'a Cox-Ingersoll-Ross short rate on the rate plus a 0.82% shift, with kappa, sigma and the shift fitted by projects/ores.synthetic/tools/fit_curve_process.py to the US Treasury par yield curve fixings from 2016-12-02 to 2026-11-27: the shift to the square-root law of the 5Y term, kappa and sigma to the realised volatility of the 2Y to 30Y terms, RMSE 7.7 bp, with kappa at its floor of 0.01'
+                    else 'a Cox-Ingersoll-Ross short rate on the rate plus a 1% shift, below the lowest overnight rate any of these currencies has published; its parameters are authored, no public term-structure source' end
+            || ', from deposits to a 10Y swap.',
             true, true, c.currency_code, c.index_family, c.tenor, 'COX_INGERSOLL_ROSS',
             c.annual_kappa, c.theta, c.annual_sigma, c.theta,
+            case when c.currency_code = 'USD' then 0.0082 else 0.01 end,
             60, 'Quarterly',
             'fixed', c.provider_code
         from t_provider_ir c

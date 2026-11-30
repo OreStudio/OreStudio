@@ -44,6 +44,7 @@ create table if not exists "ores_dq_ir_curve_generation_configs_artefact_tbl" (
     "theta" double precision not null,
     "sigma" double precision not null,
     "initial_rate" double precision not null,
+    "shift" double precision not null default 0.0,
     "ticks_per_hour" integer not null,
     "fixed_leg_payment_frequency_code" text not null,
     "price_source" text not null default 'fixed',

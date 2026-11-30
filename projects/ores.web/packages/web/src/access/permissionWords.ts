@@ -66,6 +66,7 @@ const WORDS = {
     [PERMISSION.sensitivityTemplatesWrite]: 'permissionWords.sensitivityTemplatesWrite',
     [PERMISSION.sensitivityTemplatesDelete]: 'permissionWords.sensitivityTemplatesDelete',
     [PERMISSION.cutsRead]: 'permissionWords.cutsRead',
+    [PERMISSION.marketReadinessRead]: 'permissionWords.marketReadinessRead',
     [PERMISSION.cutsTake]: 'permissionWords.cutsTake',
     [PERMISSION.cutKindsRead]: 'permissionWords.cutKindsRead',
     [PERMISSION.cutKindsWrite]: 'permissionWords.cutKindsWrite',

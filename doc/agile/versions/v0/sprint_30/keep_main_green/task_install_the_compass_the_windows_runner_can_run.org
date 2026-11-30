@@ -1,0 +1,93 @@
+:PROPERTIES:
+:ID: A81F4EED-7FAA-4586-B6ED-FEBDEC4AA5C0
+:END:
+#+title: Task: Install the compass the Windows runner can run
+#+description: Task for: Keep main green
+#+type: task
+#+level: s1
+#+filetags: :keep_main_green:sprint_30:v0:
+#+owner: marco
+#+branch:
+#+pr: 5367
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+#+environment: eager_maxwell
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:4FCC628C-551E-4F7C-B1D7-69546174A9CD][Keep main green]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Get the Windows legs past the compass install, so that a Windows build reaches
+CDash again for the first time since 21 November.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | STARTED                              |
+| Parent story | [[id:4FCC628C-551E-4F7C-B1D7-69546174A9CD][Keep main green]] |
+| Now          | The install looks for the two libraries the release omits. |
+| Waiting on   | Nothing.                               |
+| Next         | A Windows run that says what it found. |
+| Last touched | 2026-11-30                               |
+
+* Acceptance
+
+- A Windows leg gets past the compass install, and the next thing it fails on is the real work rather than the tool.
+
+* Plan
+
+Read what the binary needs instead of guessing at the exit code. =compass.exe=
+statically imports =libpq.dll= and =libz.dll= and the release archive carries
+neither — it ships =libexpat.dll= and =pcre2-8.dll= and stops there. When a
+Windows process cannot resolve an import the loader kills it before its first
+line, which is why the step reported a bare 127 with no output.
+
+The install now looks for the two in the places the runner keeps them —
+PostgreSQL's tree and MSYS2's — puts their directory on =PATH=, and says which
+one it could not find. The version check that follows prints the exit code and
+the directory listing instead of failing silently.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5367][#5367]] | [ci] Give the Windows runner the libraries compass imports |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

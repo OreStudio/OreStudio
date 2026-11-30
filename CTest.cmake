@@ -124,6 +124,12 @@ if(configuration STREQUAL "debug")
 elseif(configuration STREQUAL "release")
     message(STATUS "CMake configuration: Release")
     set(CTEST_CONFIGURATION_TYPE "Release")
+elseif(configuration STREQUAL "asan")
+    # The sanitizer preset builds with RelWithDebInfo: the sanitizer needs
+    # symbols to name a frame, and the optimisation it keeps is what lets the
+    # leg finish a run.
+    message(STATUS "CMake configuration: AddressSanitizer")
+    set(CTEST_CONFIGURATION_TYPE "RelWithDebInfo")
 else()
     message(FATAL_ERROR "Configuration not supported: ${configuration}")
 endif()
@@ -386,6 +392,12 @@ if(configure_result EQUAL 0)
         if(${package} EQUAL 0)
             set(want_package OFF)
         endif()
+    endif()
+
+    # A sanitizer build is a check, not a deliverable: nothing it produces is
+    # installed anywhere, so it never packages.
+    if(configuration STREQUAL "asan")
+        set(want_package OFF)
     endif()
 
     # On Windows Debug the static ores.trading.core.lib exceeds the WiX v3

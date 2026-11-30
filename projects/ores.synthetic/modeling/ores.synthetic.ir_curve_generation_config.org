@@ -503,7 +503,7 @@ leaves today's behaviour unchanged.
 :key: id
 :END:
 
-One import row stands for a whole IR curve feed: the curve, its process parameters (kappa, theta, sigma and the initial rate) and its provider. Publishing splits the row across the curve config and the tables it refers to.
+One import row stands for a whole IR curve feed: the curve, its process parameters (kappa, theta, sigma, the initial rate and, for a square root, the shift) and its provider. Publishing splits the row across the curve config and the tables it refers to.
 
 ** id
 :PROPERTIES:
@@ -577,6 +577,14 @@ One import row stands for a whole IR curve feed: the curve, its process paramete
 :PROPERTIES:
 :type: double precision
 :END:
+
+** shift
+:PROPERTIES:
+:type: double precision
+:default: 0.0
+:END:
+
+How far below zero a square-root process lets the rate go. Publishing writes it only for a process type that defines a shift; zero is the plain process.
 
 ** ticks_per_hour
 :PROPERTIES:

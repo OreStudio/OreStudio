@@ -21,6 +21,7 @@
 #include "ores.marketdata.core/vendor/provider_notation.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <string>
+#include <variant>
 #include <vector>
 
 // The simulated ICE collection quotes five LIBOR curves: the one and six month USD curves, and
@@ -123,4 +124,45 @@ TEST_CASE("ice_notation_refuses_a_description_it_cannot_write", "[vendor_notatio
     const auto untoned = sut.write(vendor::ir_curve_pillar{"USD", "libor", "DEPO", "SPOT", "3M"});
     REQUIRE_FALSE(untoned.has_value());
     CHECK(untoned.error().reason == vendor::notation_error::kind::not_representable);
+}
+
+TEST_CASE("ice_notation_writes_and_reads_a_swap_rate_fixing", "[vendor_notation][ice]") {
+    const vendor::ice_notation sut;
+    const std::string item = "oresmd://ir/USD?type=fixing&index=swap&tenor=10Y";
+
+    const auto written = sut.write(vendor::index_fixing{.item = item});
+    REQUIRE(written.has_value());
+    CHECK(written->id_scheme == "ice_ticker");
+    CHECK(written->external_id == "USD.ISR.10Y");
+    CHECK(written->field == "value");
+
+    const auto read = sut.read(*written);
+    REQUIRE(read.has_value());
+    const auto* fixing = std::get_if<vendor::index_fixing>(&*read);
+    REQUIRE(fixing != nullptr);
+    CHECK(fixing->item == item);
+}
+
+TEST_CASE("ice_notation_refuses_a_fixing_that_is_no_swap_rate_of_years", "[vendor_notation][ice]") {
+    const vendor::ice_notation sut;
+
+    // ICE administers no IBOR setting in this notation.
+    const auto ibor = sut.write(
+        vendor::index_fixing{.item = "oresmd://ir/USD?type=fixing&index=ibor&name=LIBOR&tenor=3M"});
+    CHECK_FALSE(ibor.has_value());
+
+    // A swap rate's term is a count of years.
+    const auto months =
+        sut.write(vendor::index_fixing{.item = "oresmd://ir/USD?type=fixing&index=swap&tenor=6M"});
+    CHECK_FALSE(months.has_value());
+
+    // An id with no count of years, a term in months or a code that is no currency names no swap
+    // rate: the first two fall through to the curve pillar reader, which refuses them too.
+    for (const std::string id : {"USD.ISR.Y", "USD.ISR.5M", "USDX.ISR.5Y"})
+        CHECK_FALSE(sut.read({.id_scheme = "ice_ticker", .external_id = id, .field = "value"}));
+
+    // A swap rate carries its value, not a side of a book.
+    const auto bid =
+        sut.read({.id_scheme = "ice_ticker", .external_id = "USD.ISR.10Y", .field = "BID"});
+    CHECK_FALSE(bid.has_value());
 }

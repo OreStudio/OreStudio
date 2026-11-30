@@ -1,0 +1,21 @@
+Simulated ICE swap rate fixings, PR-13 head, fresh database, 30 November 2026, by swap_rate_fixings_live.sql.
+
+27 series (USD, EUR, GBP x 1Y 2Y 3Y 5Y 7Y 10Y 15Y 20Y 30Y), each 7830 business days,
+1996-11-26 to 2026-11-30, provider ice, no weekend day. Every series holds 7830 rows over all
+versions after a restart of the synthetic service: no history is stated twice.
+
+Realised normal volatility over 30 years, bp a year (daily changes x sqrt 252):
+USD  1Y 83.5  2Y 83.0  3Y 82.5  5Y 81.2  7Y 79.7  10Y 77.3  15Y 73.1  20Y 68.7  30Y 60.8
+EUR  1Y 17.4  2Y 14.9  3Y 12.9  5Y  9.9  7Y  8.0  10Y  6.1  15Y  4.5  20Y  3.6  30Y  2.7
+GBP  1Y 28.9  2Y 25.7  3Y 23.1  5Y 19.0  7Y 16.1  10Y 13.0  15Y 10.0  20Y  8.4  30Y  6.7
+USD runs the fitted process of PR-12; EUR and GBP run authored parameters (captured).
+
+USD correlation of daily 2Y and 10Y changes: 1.0000 over 7830 days (one factor).
+
+Backfill: first "Stated 7830 fixing(s)" line 16:01:51.16, last 16:02:00.63, 9.5 s for 27 terms;
+2 m 17 s from the service's first log line, which includes the adapters and the curves' first
+publish.
+
+Today's USD 10Y fixing 3.8577% (annual fixed leg) against the curve's first live 10Y tick
+3.8009% (quarterly fixed leg): (1 + 0.038009 / 4)^4 - 1 = 3.855%, so the two agree within
+0.3 bp once compounded alike.

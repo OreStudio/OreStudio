@@ -5465,6 +5465,58 @@ const pt: SourceCatalogue = {
     },
 
     marketdata: {
+        readiness: {
+            title: 'Prontidão dos dados de mercado',
+            lead: 'O que o mercado faz das transações desta parte na data de hoje: quantas cobre por inteiro, quantas deixa de fora, e o que resolveria o resto.',
+            booked: 'Transações registadas',
+            complete: 'O mercado responde',
+            excluded: 'Deixadas de fora',
+            breaksTitle: 'O que falta',
+            breaksLead: 'Cada causa, o remédio que a resolveria, e o que resolvê-la compraria.',
+            breaksNone: 'O mercado responde a todas as transações registadas por esta parte.',
+            addressCount: {
+                one: '1 endereço',
+                other: '{count} endereços',
+            },
+            tradeCount: {
+                one: '1 transação',
+                other: '{count} transações',
+            },
+            bookCount: {
+                one: '1 livro',
+                other: '{count} livros',
+            },
+            leftOutCount: {
+                one: '1 de fora',
+                other: '{count} de fora',
+            },
+            freed: {
+                one: 'Resolvê-la liberta 1 transação',
+                other: 'Resolvê-la liberta {count} transações',
+            },
+            freedNone: 'Resolvê-la não liberta nenhuma transação por si só.',
+            booksTitle: 'Os livros afetados',
+            tradesTitle: 'As transações deixadas de fora',
+            tradesLead:
+                'Cada transação que o mercado não consegue cobrir, e cada endereço que a impediu.',
+            tradesNone: 'Nenhuma transação é deixada de fora.',
+            gapsNone: 'Nenhum endereço a impediu.',
+            narrowed: 'Restrito a {what}.',
+            clear: 'Limpar',
+            openSeries: 'Abrir a série',
+            cause: {
+                no_series: 'uma série que não detém',
+                no_point: 'nenhum ponto na data',
+                stale: 'o ponto é demasiado antigo',
+            },
+            remedy: {
+                none: 'nada a fazer',
+                build_curve: 'construir a curva',
+                subscribe_publisher: 'subscrever o fornecedor',
+                fix_reference_data: 'corrigir os dados de referência',
+                extend_series: 'prolongar a série',
+            },
+        },
         calibration: {
             variance: {
                 runs: 'A calibração que este feed usa',
@@ -9524,6 +9576,8 @@ const pt: SourceCatalogue = {
         sensitivityTemplatesRead: 'ver os modelos de sensibilidade',
         sensitivityTemplatesWrite: 'alterar os modelos de sensibilidade',
         sensitivityTemplatesDelete: 'remover os modelos de sensibilidade',
+        marketReadinessRead:
+            'ver o que o mercado cobre das transações das suas partes e o que resolveria o resto',
         cutsRead: 'ver os cortes das suas partes, e o corte sobre o qual um run calculou',
         cutsTake: 'tomar um corte à mão',
         cutKindsRead: 'ver os tipos de corte que um relatório pode escolher',

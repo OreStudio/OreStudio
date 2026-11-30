@@ -1,0 +1,35 @@
+:PROPERTIES:
+:ID: 660A6F6E-4EB5-4DE7-A603-0D588C83129E
+:END:
+#+title: A link never states when it was last used
+#+description: external_identity.last_used_at is read by the list and written by nobody, so every link the screen shows says it has never been used.
+#+type: capture
+#+level: cross
+#+filetags: 
+#+created: 2026-11-30
+#+updated: 2026-11-30
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+=GET /api/auth/links= answers =last_used_at= for each link, and the field is only ever read. The provider sign-in names the link it followed (=external_identity_account= reads it by issuer and subject) and writes nothing back, so =last_used_at= stays at the epoch and the answer states an empty time for every link, however many times the person has signed in through it.
+
+* Why
+
+A screen that lists the ways into an account is read to answer exactly this question: which of these is still in use. An empty column on every row is not "unknown", it is "never", and it is wrong from the second sign-in onwards.
+
+Writing it is not a rename: the row is versioned, so each sign-in through a link would write a new version, and the write belongs with whatever else the sign-in records. The rule this capture leaves to whoever takes it is whether the use is a write on the link (one row per use) or a separate record the list joins (a use every time, no version churn).
+
+* References
+
+- =projects/ores.iam/core/include/ores.iam.core/messaging/auth_handler.hpp= (=list_external_links=, =external_identity_account=)
+- =projects/ores.iam/core/include/ores.iam.core/repository/external_identity_repository.hpp=
+
+* References
+
+-
+
+* See also
+
+-

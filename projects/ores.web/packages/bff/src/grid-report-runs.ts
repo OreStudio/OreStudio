@@ -67,7 +67,7 @@ const idParamsSchema = z.object({ id: z.uuid() });
  * separated list, and the date it reads the points at.
  */
 const marketReadinessQuerySchema = z.object({
-    books: z.string().min(1),
+    books: z.string().optional(),
     as_of: z.string().optional(),
 });
 
@@ -550,12 +550,20 @@ export function registerGridReportRunRoutes(
     server.get('/api/reporting/market-readiness', async (request): Promise<MarketReadinessView> => {
         const session = requireSession(request);
         const query = input(marketReadinessQuerySchema, request.query ?? {});
-        const bookIds = query.books
+        let bookIds = (query.books ?? '')
             .split(',')
             .map((id) => id.trim())
             .filter((id) => id !== '');
         if (bookIds.length === 0) {
-            throw invalidRequest('The address names no book: pass books=<id>,<id>.');
+            // No book named is the whole population: every book the session may
+            // read, which is the check a person makes after a provisioning.
+            const books = await readAll(session, bookSubjects.list_books_request, 'books', {
+                filter: null,
+            });
+            bookIds = books.map((book) => text(book['id']));
+            if (bookIds.length === 0) {
+                throw invalidRequest('The party holds no book to judge.');
+            }
         }
         const asOf = query.as_of === undefined || query.as_of === '' ? null : query.as_of;
         const reply = await session.client.callAuthenticated(

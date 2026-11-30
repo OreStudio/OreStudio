@@ -190,9 +190,10 @@ begin
     ) on commit drop;
 
     -- currency, overnight benchmark, annual kappa, annual sigma, theta (the
-    -- mean and the start level).
+    -- mean and the start level). USD's kappa and sigma are fitted, with its
+    -- shift, by fit_curve_process.py; every other row is authored.
     insert into t_bloomberg_ir values
-        ('USD', 'sofr',    0.55, 0.008, 0.0400),
+        ('USD', 'sofr',    0.01, 0.0502, 0.0400),
         ('EUR', 'estr',    0.35, 0.010, 0.0300),
         ('JPY', 'tona',    0.20, 0.006, 0.0025),
         ('GBP', 'sonia',   0.25, 0.013, 0.0450),
@@ -227,7 +228,7 @@ begin
         dataset_id, tenant_id, id, version,
         name, description, enabled, auto_start,
         currency_code, index_family, tenor, process_type,
-        kappa, theta, sigma, initial_rate,
+        kappa, theta, sigma, initial_rate, shift,
         ticks_per_hour, fixed_leg_payment_frequency_code,
         price_source, provider_code
     )
@@ -235,7 +236,10 @@ begin
         v_dataset_id, v_tenant_id, gen_random_uuid(), 1,
         'Bloomberg IR Curve: ' || c.currency_code || '/' || c.currency_code || '-' || upper(c.index_family),
         'Simulated Bloomberg curve on ' || c.currency_code || '-' || upper(c.index_family)
-        || ': a Cox-Ingersoll-Ross short rate, from deposits to a 10Y swap, starting at '
+        || ': ' || case when c.currency_code = 'USD'
+                        then 'a Cox-Ingersoll-Ross short rate on the rate plus a 0.82% shift, with kappa, sigma and the shift fitted by projects/ores.synthetic/tools/fit_curve_process.py to the US Treasury par yield curve fixings from 2016-12-02 to 2026-11-27: the shift to the square-root law of the 5Y term, kappa and sigma to the realised volatility of the 2Y to 30Y terms, RMSE 7.7 bp, with kappa at its floor of 0.01'
+                        else 'a Cox-Ingersoll-Ross short rate on the rate plus a 1% shift, below the lowest overnight rate any of these currencies has published; its parameters are authored, no public term-structure source' end
+        || ', from deposits to a 10Y swap, starting at '
         || case when c.currency_code = 'CHF'
                 then 'a fixed level: SIX counts a curve built from SARON as derived data, so the '
                      || 'curve is not started from SARON without a SIX Data License.'
@@ -243,6 +247,7 @@ begin
                      || 'publishes one, at a fixed level.' end,
         true, true, c.currency_code, c.index_family, '', 'COX_INGERSOLL_ROSS',
         c.annual_kappa, c.theta, c.annual_sigma, c.theta,
+        case when c.currency_code = 'USD' then 0.0082 else 0.01 end,
         60, 'Quarterly',
         case when c.currency_code = 'CHF' then 'fixed' else 'fixing' end, 'bloomberg'
     from t_bloomberg_ir c;
@@ -282,7 +287,7 @@ begin
         dataset_id, tenant_id, id, version,
         name, description, enabled, auto_start,
         currency_code, index_family, tenor, process_type,
-        kappa, theta, sigma, initial_rate,
+        kappa, theta, sigma, initial_rate, shift,
         ticks_per_hour, fixed_leg_payment_frequency_code,
         price_source, provider_code
     )
@@ -293,7 +298,7 @@ begin
         || 'and the 1Y split tenor, one series per pillar, with the main USD curve''s calibration. '
         || 'It does not start on its own: it shares a series with the main USD curve.',
         true, false, 'USD', 'sofr', 'FOMC', 'COX_INGERSOLL_ROSS',
-        0.55, 0.04, 0.008, 0.04,
+        0.01, 0.04, 0.0502, 0.04, 0.0082,
         60, 'Quarterly',
         'fixing', 'bloomberg'
     );

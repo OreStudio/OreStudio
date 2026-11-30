@@ -1,0 +1,5 @@
+window: 2016-12-02 to 2026-11-27, 2496 days of the 5Y term
+realised normal vol, bp a year: 1Y 68.0, 2Y 87.1, 3Y 89.3, 5Y 90.2, 7Y 89.7, 10Y 85.2, 20Y 81.7, 30Y 80.3
+shift from the square-root law of the 5Y term: 0.0082, at a mean level of 2.71%
+shift=0.0082 kappa=0.0100 sigma=0.0502 rmse=7.7bp over 2Y to 30Y (kappa floor 0.01)
+fitted normal vol, bp a year: 1Y 93.9, 2Y 93.3, 3Y 92.6, 5Y 91.1, 7Y 89.4, 10Y 86.4, 20Y 74.6, 30Y 62.5

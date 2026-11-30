@@ -2506,6 +2506,7 @@ package "dq_staging" #F3E5F5 {
         * theta : double
         * sigma : double
         * initial_rate : double
+        * shift : double
         * ticks_per_hour : integer
         * fixed_leg_payment_frequency_code : text
         * price_source : text

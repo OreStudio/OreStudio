@@ -47,7 +47,7 @@ create temporary table t_fixing_publisher_inventory (
 );
 
 -- BEGIN GENERATED fixing ids: tools/vendor_catalogue writes this block, see the header
-    -- 70 fixing(s), each under the administrator that publishes it
+    -- 97 fixing(s), each under the administrator that publishes it
     insert into t_fixing_publisher_inventory (provider_code, id_scheme, external_id,
         field, oresmd_uri) values
     ('wmr', 'wmr_cut', 'WMR1500TKY AUDJPY', 'value', 'oresmd://fx/AUD?type=fixing&index=fx&source=WMR1500TKY&ccy=JPY'),
@@ -119,7 +119,34 @@ create temporary table t_fixing_publisher_inventory (
     ('tba', 'setting', 'TWD TAIBOR', 'value', 'oresmd://ir/TWD?type=fixing&index=ibor&name=TAIBOR'),
     ('iba', 'setting', 'USD LIBOR 1M', 'value', 'oresmd://ir/USD?type=fixing&index=ibor&name=LIBOR&tenor=1M'),
     ('iba', 'setting', 'USD LIBOR 6M', 'value', 'oresmd://ir/USD?type=fixing&index=ibor&name=LIBOR&tenor=6M'),
-    ('sarb', 'setting', 'ZAR ZARONIA', 'value', 'oresmd://ir/ZAR?type=fixing&index=ibor&name=ZARONIA');
+    ('sarb', 'setting', 'ZAR ZARONIA', 'value', 'oresmd://ir/ZAR?type=fixing&index=ibor&name=ZARONIA'),
+    ('ice', 'ice_ticker', 'EUR.ISR.10Y', 'value', 'oresmd://ir/EUR?type=fixing&index=swap&tenor=10Y'),
+    ('ice', 'ice_ticker', 'EUR.ISR.1Y', 'value', 'oresmd://ir/EUR?type=fixing&index=swap&tenor=1Y'),
+    ('ice', 'ice_ticker', 'EUR.ISR.15Y', 'value', 'oresmd://ir/EUR?type=fixing&index=swap&tenor=15Y'),
+    ('ice', 'ice_ticker', 'EUR.ISR.20Y', 'value', 'oresmd://ir/EUR?type=fixing&index=swap&tenor=20Y'),
+    ('ice', 'ice_ticker', 'EUR.ISR.2Y', 'value', 'oresmd://ir/EUR?type=fixing&index=swap&tenor=2Y'),
+    ('ice', 'ice_ticker', 'EUR.ISR.30Y', 'value', 'oresmd://ir/EUR?type=fixing&index=swap&tenor=30Y'),
+    ('ice', 'ice_ticker', 'EUR.ISR.3Y', 'value', 'oresmd://ir/EUR?type=fixing&index=swap&tenor=3Y'),
+    ('ice', 'ice_ticker', 'EUR.ISR.5Y', 'value', 'oresmd://ir/EUR?type=fixing&index=swap&tenor=5Y'),
+    ('ice', 'ice_ticker', 'EUR.ISR.7Y', 'value', 'oresmd://ir/EUR?type=fixing&index=swap&tenor=7Y'),
+    ('ice', 'ice_ticker', 'GBP.ISR.10Y', 'value', 'oresmd://ir/GBP?type=fixing&index=swap&tenor=10Y'),
+    ('ice', 'ice_ticker', 'GBP.ISR.1Y', 'value', 'oresmd://ir/GBP?type=fixing&index=swap&tenor=1Y'),
+    ('ice', 'ice_ticker', 'GBP.ISR.15Y', 'value', 'oresmd://ir/GBP?type=fixing&index=swap&tenor=15Y'),
+    ('ice', 'ice_ticker', 'GBP.ISR.20Y', 'value', 'oresmd://ir/GBP?type=fixing&index=swap&tenor=20Y'),
+    ('ice', 'ice_ticker', 'GBP.ISR.2Y', 'value', 'oresmd://ir/GBP?type=fixing&index=swap&tenor=2Y'),
+    ('ice', 'ice_ticker', 'GBP.ISR.30Y', 'value', 'oresmd://ir/GBP?type=fixing&index=swap&tenor=30Y'),
+    ('ice', 'ice_ticker', 'GBP.ISR.3Y', 'value', 'oresmd://ir/GBP?type=fixing&index=swap&tenor=3Y'),
+    ('ice', 'ice_ticker', 'GBP.ISR.5Y', 'value', 'oresmd://ir/GBP?type=fixing&index=swap&tenor=5Y'),
+    ('ice', 'ice_ticker', 'GBP.ISR.7Y', 'value', 'oresmd://ir/GBP?type=fixing&index=swap&tenor=7Y'),
+    ('ice', 'ice_ticker', 'USD.ISR.10Y', 'value', 'oresmd://ir/USD?type=fixing&index=swap&tenor=10Y'),
+    ('ice', 'ice_ticker', 'USD.ISR.1Y', 'value', 'oresmd://ir/USD?type=fixing&index=swap&tenor=1Y'),
+    ('ice', 'ice_ticker', 'USD.ISR.15Y', 'value', 'oresmd://ir/USD?type=fixing&index=swap&tenor=15Y'),
+    ('ice', 'ice_ticker', 'USD.ISR.20Y', 'value', 'oresmd://ir/USD?type=fixing&index=swap&tenor=20Y'),
+    ('ice', 'ice_ticker', 'USD.ISR.2Y', 'value', 'oresmd://ir/USD?type=fixing&index=swap&tenor=2Y'),
+    ('ice', 'ice_ticker', 'USD.ISR.30Y', 'value', 'oresmd://ir/USD?type=fixing&index=swap&tenor=30Y'),
+    ('ice', 'ice_ticker', 'USD.ISR.3Y', 'value', 'oresmd://ir/USD?type=fixing&index=swap&tenor=3Y'),
+    ('ice', 'ice_ticker', 'USD.ISR.5Y', 'value', 'oresmd://ir/USD?type=fixing&index=swap&tenor=5Y'),
+    ('ice', 'ice_ticker', 'USD.ISR.7Y', 'value', 'oresmd://ir/USD?type=fixing&index=swap&tenor=7Y');
 -- END GENERATED fixing ids
 
 insert into ores_marketdata_market_data_vendor_instruments_tbl (

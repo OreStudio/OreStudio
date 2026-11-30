@@ -1,0 +1,36 @@
+:PROPERTIES:
+:ID: 5E8EE27C-1FB1-4BFF-8601-3149DD993260
+:END:
+#+title: The authored curves leave EUR and GBP rates almost still
+#+description: Outside USD the curve processes are authored, and their simulated swap rates move a few basis points a year at the long end.
+#+type: capture
+#+level: cross
+#+filetags: :synthetic:calibration:ir:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+The simulated ICE swap rates of EUR, measured over their 30 year backfill on 30
+November, move 6.1 bp a year at 10Y and 2.7 bp at 30Y, against 77 bp and 61 bp for USD,
+whose curve process is fitted to the US Treasury fixings. EUR and GBP run authored
+parameters (EUR kappa 0.35, sigma 0.01), which damp the long end almost to rest.
+
+* Why
+
+A derived EUR or GBP swaption surface would read those histories and quote a
+volatility a tenth of the market's. The system has to be realistic, so each currency
+whose swap rates are published needs its curve process fitted to a stated public source,
+as USD's is, before its surface is derived: the ECB's euro area yield curve for EUR and
+the Bank of England's yield curves for GBP are the candidates to assess.
+
+* References
+
+- =projects/ores.synthetic/tools/fit_curve_process.py=, the USD fit.
+- PR #5360, which fitted USD and left the other currencies authored.
+
+* See also
+
+-

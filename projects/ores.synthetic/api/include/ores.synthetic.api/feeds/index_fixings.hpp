@@ -20,11 +20,13 @@
 #ifndef ORES_SYNTHETIC_API_FEEDS_INDEX_FIXINGS_HPP
 #define ORES_SYNTHETIC_API_FEEDS_INDEX_FIXINGS_HPP
 
+#include "ores.analytics.quant/domain/i_yield_curve_process.hpp"
 #include "ores.synthetic.api/domain/ir_curve_generation_config.hpp"
 #include "ores.synthetic.api/export.hpp"
 #include <chrono>
 #include <cstdint>
 #include <expected>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
@@ -155,6 +157,61 @@ derive_fixing_history(double level,
                       const std::string& index_uri,
                       const std::set<std::chrono::year_month_day>& held,
                       fixing_walk walk);
+
+/**
+ * @brief How many business days a swap rate's history covers: thirty years.
+ *
+ * The derivation of a swaption volatility reads a term's history over windows of up to thirty
+ * years, so the history covers the longest of them.
+ */
+inline constexpr int swap_rate_history_days = 30 * 261;
+
+/**
+ * @brief How many steps of a short-rate process a year holds when it steps one business day.
+ */
+inline constexpr double business_days_a_year = 252.0;
+
+/**
+ * @brief The par rate of a swap of @p term_years, as the state of @p process prices it.
+ *
+ * The swap starts today and pays a fixed rate once a year against a floating leg worth one minus
+ * its last discount factor, so the par rate is (1 - P(T)) / (P(1) + ... + P(T)), each P read from
+ * the process's own bond price at its current state. The process steps @p steps_per_year times
+ * a year, which turns a maturity in years into the steps the process counts.
+ *
+ * @return The rate, or nothing for a term that is not positive or a bond price that is not.
+ */
+ORES_SYNTHETIC_API_EXPORT std::optional<double>
+process_swap_rate(const ores::analytics::quant::domain::i_yield_curve_process& process,
+                  int term_years,
+                  double steps_per_year);
+
+/**
+ * @brief A swap rate's history over the business days ending on @p as_of, from one path of a
+ * short-rate process.
+ *
+ * The process steps one business day at a time from its start, and each day's value is the par
+ * rate of the term at the process's state that day (see process_swap_rate). Every term of a
+ * currency is read from the same path when each is given a process built from the same draws,
+ * so the terms move together, as one short rate moves them; a walk per term would give every
+ * term the same spread and erase the term structure the swaption volatility is derived from.
+ *
+ * The history is moved by one amount so that its last day, @p as_of, is exactly @p level: the
+ * history and the curve agree on the day the run starts, and the moves of the path, which carry
+ * its volatility, are unchanged. A day in @p held is left out.
+ *
+ * @param level The term's par rate at @p as_of, as the run's curve states it.
+ * @param process A fresh process, stepping one business day, which the history steps.
+ * @return The fixings, oldest first, or why none was stated: a level that is not a finite
+ * number, or a state at which the process prices no par rate.
+ */
+ORES_SYNTHETIC_API_EXPORT std::expected<std::vector<index_fixing>, std::string>
+derive_swap_rate_history(double level,
+                         std::chrono::year_month_day as_of,
+                         int days,
+                         int term_years,
+                         ores::analytics::quant::domain::i_yield_curve_process& process,
+                         const std::set<std::chrono::year_month_day>& held);
 
 }
 

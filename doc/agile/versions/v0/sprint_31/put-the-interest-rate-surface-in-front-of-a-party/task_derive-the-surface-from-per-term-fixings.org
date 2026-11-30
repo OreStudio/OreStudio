@@ -8,7 +8,7 @@
 #+filetags: :synthetic:volatility:ir:put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
 #+owner: marco
 #+branch: feature/derive-the-surface-from-per-term-fixings
-#+pr:
+#+pr: 5370
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-30
@@ -75,7 +75,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5370][#5370]] | [synthetic] Derive the rate surface from per-term fixings and the curve's model |
 
 * Review
 

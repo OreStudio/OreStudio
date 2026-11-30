@@ -163,10 +163,23 @@ bool derived_ir_vol_adapter::load_universe() {
                 at->second = std::min(at->second, source->second);
         }
         // A currency reads its terms from its first source alone, so they reach one day: a surface
-        // whose terms came from two sources would state two days as one. A first source that is
-        // listed and holds nothing yet leaves the currency without a surface until it does,
-        // rather than falling back to a second source for that run.
-        std::erase_if(series_, [&](const auto& s) { return s.rank != best_rank.at(s.ccy); });
+        // whose terms came from two sources would state two days as one.
+        // A currency with a government curve reads that curve and no other: its swap rates are
+        // the run's own simulation, and reading them while the curve is still loading would state
+        // a surface of the wrong market under the currency's newest day. It waits instead.
+        for (const auto& [curve, ccy] : government_curves) {
+            const auto found = best_rank.find(std::string(ccy));
+            if (found == best_rank.end() || found->second == 0)
+                continue;
+            ORES_LOG_SEV(lg(), info)
+                << "The derived interest rate source waits for the " << curve << " fixings of "
+                << ccy << ", which the store does not hold yet";
+            best_rank.erase(found);
+        }
+        std::erase_if(series_, [&](const auto& s) {
+            const auto rank = best_rank.find(s.ccy);
+            return rank == best_rank.end() || s.rank != rank->second;
+        });
 
         std::vector<std::string> universe;
         for (const auto& [ccy, rank] : best_rank)

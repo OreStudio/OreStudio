@@ -124,8 +124,9 @@ options_description make_options_description() {
         "Address of the US Treasury's site, which serves its yearly par yield curve files")(
         source_arg.c_str(),
         value<std::vector<std::string>>()->composing(),
-        "A source to host, as <source name>:<provider code>:<adapter code>:<key>, such as "
-        "ecb-frankfurter:ecb:frankfurter:ECB. No part holds a colon (repeatable)")(
+        "A source to host, as <source name>:<provider code>:<adapter code>:<key>[:<backfill "
+        "days>], such as ecb-frankfurter:ecb:frankfurter:ECB. The days, when given, are the "
+        "source's own history in place of --backfill-days. No part holds a colon (repeatable)")(
         backfill_days_arg.c_str(),
         value<std::uint32_t>()->default_value(400),
         "Days a source sends when an id is first demanded")(
@@ -207,8 +208,9 @@ std::optional<options> parse_arguments(const std::vector<std::string>& arguments
             auto source = ores::marketdata::official::config::parse_source(text);
             if (!source)
                 BOOST_THROW_EXCEPTION(parser_exception(
-                    "A source is <source name>:<provider code>:<adapter code>:<key>, not '" + text +
-                    "'."));
+                    "A source is <source name>:<provider code>:<adapter code>:<key>[:<backfill "
+                    "days>], not '" +
+                    text + "'."));
             if (std::ranges::any_of(
                     r.sources, [&](const auto& s) { return s.source_name == source->source_name; }))
                 BOOST_THROW_EXCEPTION(

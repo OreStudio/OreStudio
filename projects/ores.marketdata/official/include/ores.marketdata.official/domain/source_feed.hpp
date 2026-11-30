@@ -30,6 +30,7 @@
 #include <expected>
 #include <functional>
 #include <map>
+#include <optional>
 #include <set>
 #include <string>
 #include <tuple>
@@ -47,6 +48,10 @@ struct hosted_source final {
     std::string provider_code;
     std::string adapter_code;
     std::string key;
+    /// The days of history the source sends when an id is first demanded, where it states its
+    /// own: a source whose publisher keeps a longer history than the adapter's default, such as
+    /// the US Treasury's par yields from 1990. Nothing takes the adapter's.
+    std::optional<std::uint32_t> backfill_days;
 };
 
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<hosted_source>) {
@@ -55,6 +60,7 @@ struct hosted_source final {
         ::ores::utility::codec::field{"provider_code", &hosted_source::provider_code},
         ::ores::utility::codec::field{"adapter_code", &hosted_source::adapter_code},
         ::ores::utility::codec::field{"key", &hosted_source::key},
+        ::ores::utility::codec::field{"backfill_days", &hosted_source::backfill_days},
     };
 }
 

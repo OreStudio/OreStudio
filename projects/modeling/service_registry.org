@@ -690,9 +690,13 @@ or of the overnight rates catalogue,
 =projects/ores.sql/populate/marketdata/marketdata_overnight_rates_catalogue_populate.sql=,
 named with the adapter that reads it.
 
-=--backfill-days 3650= is the longest window the adapter accepts, and ten years is what a
-volatility surface's ten-year expiry needs: the derived source builds each expiry from a window of
-daily returns as long as the expiry itself, so a ten-year quote needs ten years of fixings.
+=--backfill-days 3650= is the longest window the adapter accepts for every source, ten years. A
+source may state its own history as a fifth part of its =--source=, in days. The US Treasury's
+par yields state 13515, about 37 years, which reaches 1990, the first year the Treasury publishes
+a file for: the derived interest rate source builds each expiry from a window of 252 returns a
+year, and a publisher fixes on its own business days, so a ten-year expiry needs more than ten
+calendar years of fixings (2520 returns against about 2496 Treasury days), and the ladder's
+thirty-year expiry needs thirty years and more.
 
 ** Extra args
 
@@ -714,7 +718,7 @@ daily returns as long as the expiry itself, so a ten-year quote needs ten years 
 - --source bcch-camara:bcch:bcch_bde:F022.TIB.TIP.D001.NO.Z.D
 - --source cnb-czeonia:cnb:cnb_czeonia:CZEONIA
 - --source mas-sora:mas:mas_dir:SORA
-- --source ustreasury-par-yield:ustreasury:treasury_par_yield:PAR_YIELD
+- --source ustreasury-par-yield:ustreasury:treasury_par_yield:PAR_YIELD:13515
 
 * ores.compute.wrapper
 :PROPERTIES:

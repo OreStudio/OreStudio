@@ -152,8 +152,16 @@ static_assert(::ores::utility::codec::names_every_member<options>(),
 std::ostream& operator<<(std::ostream& s, const options& v);
 
 /**
+ * @brief The most days of history a source may state for itself: a century, longer than any
+ * public series the adapter reads.
+ */
+inline constexpr std::uint32_t maximum_source_backfill_days = 36'525;
+
+/**
  * @brief Reads one source as =<source name>:<provider code>:<adapter code>:<key>=, such as
- * =ecb-frankfurter:ecb:frankfurter:ECB=.
+ * =ecb-frankfurter:ecb:frankfurter:ECB=, with an optional fifth part, the days of history the
+ * source sends when an id is first demanded, from 1 to maximum_source_backfill_days. A source
+ * with no fifth part sends the adapter's --backfill-days.
  */
 std::optional<domain::hosted_source> parse_source(const std::string& text);
 

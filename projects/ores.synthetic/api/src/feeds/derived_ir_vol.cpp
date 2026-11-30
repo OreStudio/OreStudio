@@ -121,6 +121,26 @@ std::optional<derived_ir_quote_id> parse_derived_ir_external_id(std::string_view
                                .strike = std::string(fields[3])};
 }
 
+namespace {
+
+/// The longest a publisher's fixings pause for a weekend and its longest holiday closure. A pause
+/// longer than this is a series that stopped and started again, as the US Treasury's 30Y yield
+/// did from 2002 to 2006.
+constexpr std::chrono::days longest_pause{14};
+
+/// The part of @p levels after its last break: a return across years of silence is not a day's
+/// move, and read as one it would inflate every window that spans it.
+std::span<const qm::dated_level> since_last_break(std::span<const qm::dated_level> levels) {
+    std::size_t start = 0;
+    for (std::size_t i = 1; i < levels.size(); ++i)
+        if (std::chrono::sys_days{levels[i].date} - std::chrono::sys_days{levels[i - 1].date} >
+            longest_pause)
+            start = i;
+    return levels.subspan(start);
+}
+
+}
+
 std::expected<qm::short_rate_projection, std::string>
 short_rate_projection_of(std::string_view process_type,
                          const std::map<std::string, double>& parameters) {
@@ -239,7 +259,7 @@ std::expected<derived_ir_derivation, std::string> derive_ir_quotes(const derived
                             as_of));
             continue;
         }
-        series.emplace_back(history.levels);
+        series.emplace_back(since_last_break(history.levels));
         terms.push_back(*length);
         labels.push_back(history.term);
     }

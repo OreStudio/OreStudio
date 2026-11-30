@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 159B6987-D425-4844-9604-BA9B23CDFDA1
+:END:
+#+title: The DQ publish screen wants insert, update and skip per memb…
+#+description: The DQ publish screen wants insert, update and skip per member before a run, and no target service answers that question: every publish-from-dq function computes its counts as it writes, so the only way to know what a run would do is to run it. A preview therefore needs a dry run in each target component — either the publish function taking a flag that rolls back, or a sibling function that answers the counts without writing. 57 hand-written publish functions across refdata, trading, marketdata and iam would each need it, or one shared declaration if the codegen facet for publish-from-dq lands first. Found while specifying the bundle publish screen (BE40AF90), which states readiness instead and records this gap.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

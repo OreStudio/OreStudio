@@ -7,12 +7,18 @@
 #+level: cross
 #+filetags: :code:dq:publishing:
 #+created: 2026-11-21
-#+updated: 2026-11-26
+#+updated: 2026-11-29
 
-This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog. It was pulled into sprint 31 on 2026-11-26 as
-[[id:7DCAF97F-EF6C-447F-BC1B-561DE85B3F49][Record each publication with its
-outcome and what it said]], and it stays here as the investigation behind that
-task.
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *discarded* bucket of the product backlog.
+
+*Resolved (2026-11-29)*: the log has a writer and has had one since task
+[[id:7DCAF97F-EF6C-447F-BC1B-561DE85B3F49][Record each publication with its outcome
+and what it said]] closed. Every publish-from-dq step records its run through
+=ores_dq_record_publication_fn=, which is granted to every service role, and the
+dataset's own page draws the rows: a freshly provisioned tenant's ACME run left 197
+rows over 97 datasets. The capture's own closing note said it stayed as the
+investigation behind that task; the investigation is over, so it belongs here rather
+than in the inbox.
 
 * What
 

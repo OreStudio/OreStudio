@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :synthetic:calibration:fx:bug:put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/run-the-variance-calibration-for-the-feeds-it-serves
+#+pr: 5347
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-30
@@ -26,11 +26,11 @@ The FX variance calibration runs at provisioning, and a rate feed is refused by 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-11-30                               |
 
 * Acceptance
@@ -75,12 +75,30 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5347][#5347]] | [synthetic] Refuse a calibration run for a class with no FX spot feed |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The message blames rate curves for any empty class | =feed_config_handler.hpp= | accept | Neutral message; the comment states that an FX class with no configs is refused too, on purpose. |
+| 2 | A config the class does not hold still gets an empty success | same | accept | Refused with the config named; a new test covers it. |
 
 * Result
+
+The review's issue 7 said the variance calibration "has never run, and it cannot run for rates".
+Read against the design, the first half is not a defect: [[id:5B561453-D754-466E-9234-5360AC611F02][Calibrating a synthetic feed]]
+states that the calibration run is an action a person takes, from the Feed calibration screen or
+the API, and nothing runs it on its own. A provisioned installation starts from the authored
+calibrations its seed holds, which is why the 40 stored calibrations have no inputs and no
+points. The page now says so.
+
+The second half was a defect. The handler resolves the FX spot kind whatever class it is asked
+for, so a run for an interest rate class walked the FX feeds, matched none, and answered with
+an empty success. It now refuses a class no FX spot feed belongs to, with a message that names
+the class and says a rate curve is calibrated through its process parameters. A new integration
+test asks for class =ir= and gets =success= false, no feeds, and that message; the existing FX
+permission test still passes. The old code set =success= true on that path, so the test would
+fail there (read from the code, not run).
+
+The rate curves are calibrated by [[id:FAAF3E50-4AB4-485A-B15C-71778F94B4D1][Calibrate the curve processes to a stated source]].

@@ -125,6 +125,28 @@ The FX volatility quotes the run infers from stored fixings keep a source of
 their own, because no party in the store owns those items; the standing that
 would replace it is the subject of the producer beside the publisher.
 
+** A swap rate the run states for each term
+
+The run states the ICE Swap Rate of USD, EUR and GBP, the currencies ICE
+publishes it for, at each term its overnight curve quotes a swap of, from one to
+thirty years. Today's fixing is the par rate of the term, with an annual fixed
+leg, on the curve the board holds. The history is not a walk: thirty years of
+it are read from one path of the curve's own short-rate process, and each day's
+value is the term's par rate, (1 - P(T)) / (P(1) + ... + P(T)), at the process's
+state that day, each P the process's own bond price. Every term of a currency
+draws the same path, because the draws are keyed by the currency and not by the
+term, so the terms move together as one short rate moves them. A walk per term
+would give every term the same spread and erase the term structure a swaption
+volatility is derived from. The history is moved by one amount so that its last
+day is today's fixing, which leaves its moves, and so its volatility, unchanged.
+
+Measured on a fresh run: the USD terms' daily changes over thirty years
+correlate at 1.0000 between two and ten years, and their realised volatility
+falls from 83.5 basis points a year at one year to 60.8 at thirty, the slope of
+the fitted process. The swap rates of EUR and GBP read their curves' authored
+parameters and move a few basis points a year at the long end, which the
+capture "The authored curves leave EUR and GBP rates almost still" records.
+
 ** Consistency with the run
 
 Because a fixing reads the same board the run's other generators write, the

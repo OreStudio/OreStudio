@@ -47,6 +47,14 @@ attributed to. [[id:68CE1E1D-7568-4911-BB71-CCF5A9E07BB7][Every source belongs t
 catalogue]] says why the provider, and not the source, owns the id namespace and
 the mapping.
 
+Two providers hold the term rates a swaption volatility is derived from, both
+under the system party. =ustreasury=, the US Department of the Treasury, holds
+the daily par yield curve, which the public sources adapter fetches from 1990.
+=ice= holds the ICE Swap Rate of USD, EUR and GBP at each term from one to
+thirty years, which the fixing publisher states. A currency's surface reads its
+government curve where the store holds one and its swap rates otherwise; see
+[[id:CD714EEF-ABFF-46B1-A7D0-48E6BCE8E072][Derivation of interest rate volatility quotes from per-term fixings]].
+
 ** The six sources
 
 A source is an adapter instance, and its name says which provider and which

@@ -783,7 +783,10 @@ public:
         verify_my_password_response resp;
         try {
             repository::account_credential_repository credentials;
-            const auto rows = credentials.read_latest(ctx, boost::uuids::to_string(account_id));
+            // The credential is the account's, so it is read by account and
+            // not by the credential's own key.
+            const auto rows = credentials.read_latest_by_account_id(
+                ctx, boost::uuids::to_string(account_id), 0, 1);
             const auto holds_password = !rows.empty() && !rows.front().password_hash.empty();
             if (!holds_password || !ores::security::crypto::password_hasher::verify(
                                        req->password, rows.front().password_hash)) {
@@ -977,8 +980,8 @@ public:
                     return row.account_id == account_id;
                 });
             repository::account_credential_repository credentials;
-            const auto passwords =
-                credentials.read_latest(ctx, boost::uuids::to_string(account_id));
+            const auto passwords = credentials.read_latest_by_account_id(
+                ctx, boost::uuids::to_string(account_id), 0, 1);
             const auto holds_password =
                 !passwords.empty() && !passwords.front().password_hash.empty();
             if (!holds_password && held_by_account <= 1) {

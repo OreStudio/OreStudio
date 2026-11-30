@@ -88,24 +88,26 @@ task and name that file in the Command column.
 | The suites carrying the four operations | =ores.http.iam.tests=, =ores.iam.api.tests= and =ores.iam.core.tests= pass | =ctest -R "ores\\.(http\\.iam\|iam\\.api\|iam\\.core)\\.tests"= | this tree |
 | A read of the links needs a session | =401= with ={"code":"not-authenticated"}= | =curl -H 'Host: localhost:20401' http://127.0.0.1:20401/api/auth/links= | this tree |
 | A link needs a session | =401= with the same refusal | =curl -X POST -H 'Host: localhost:20401' -d '{"password":"x"}' http://127.0.0.1:20401/api/auth/test/link= | this tree |
-| The whole link, live | Not proven on this deployment: its only accounts are service accounts, and a service account signs in with neither a password nor a provider. The run stops at =Password login is only available for user accounts=. | as above, after a sign-in | this tree |
+| A wrong password links nothing | =403= with ={"code":"password_refused"}= | =curl -X POST -b jar -H 'Host: acme_corporation:20401' -H 'X-Ores-Request: 1' -H 'Origin: http://localhost:20401' -d '{"password":"wrong"}' http://127.0.0.1:20401/api/auth/test/link= | this tree |
+| The whole link, live | signed in as =tenant_admin@acme_corporation=; the password answered =302= to the provider; the callback answered =302= to =/= and set **no** session cookie, because a link is not a sign-in; =GET /api/auth/links= then answered one link with =provider_code= =test=, the issuer, =person@example.com= and its times | the same =curl= sequence, with =build/scripts/test_oidc_provider.py= as the provider | this tree |
+| The link signs the person in | after the link, a fresh =GET /api/auth/test/start= and its callback answered =302= with =ores_web_session=, and =GET /api/v1/auth/sessions/me= answered =tenant_admin= on the same party | the same sequence without a session | this tree |
+| A removal is final | =DELETE /api/auth/links/{id}= answered =200 {"removed":true}=, the list answered none, and a second delete answered =404= with ={"code":"not_found"}= | =curl -X DELETE -b jar -H 'Host: acme_corporation:20401' -H 'X-Ores-Request: 1' -H 'Origin: http://localhost:20401' http://127.0.0.1:20401/api/auth/links/<id>= | this tree |
 
 * Notes
 
-** What the live run could not reach
+** What the live run found
 
-The four operations and the three routes are built and the suites pass, but the
-whole act was not proven here. This deployment's accounts are service accounts:
-a service account signs in with neither a password nor a provider, by the rule
-the sign-in door applies, and the proof needs a person with a password, a party
-and login tracking. Two hand-made attempts to reach one — versioning the shell
-account's type to =user=, and settling its credential and its login tracking —
-were reverted, and are recorded here so the next attempt starts from the
-obstacle rather than from the same experiment.
+The act was proven on a tenant this deployment provisioned (=acme_corporation=),
+and the run found a defect the suites had not: the password proof read the
+credential by the credential's own key rather than by the account's, so every
+right password was refused. The read is by account now, in both the proof and
+the last-way-in check, which would have refused every removal for the same
+reason.
 
-A tenant provisioned by the deployment's own path creates exactly that person:
-an administrator with a password, a party and login tracking. That is what the
-proof wants, and it is also what a real installation has.
+Two smaller things the run needed, both of them the deployment's own hardening
+rather than this task's: a session write carries =X-Ores-Request= and an
+=Origin=, and a provider's callback comes back to the tenant's hostname, which a
+local proof resolves with =curl --resolve=.
 
 ** The link is not a sign-in that forgot to open a session
 

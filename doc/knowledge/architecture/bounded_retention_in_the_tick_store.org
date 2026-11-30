@@ -16,12 +16,17 @@ the window, not from how long the system has run. Chunks are narrow enough that
 the index of the chunk being written fits in memory: at 29,000 rows a second,
 one hour is about 104 million rows. Retention drops chunks past the window. The
 design also compresses closed chunks, segmented by stream and ordered by time, and
-keeps bars that summarise each period longer than the raw ticks; neither is built.
-The store holds raw ticks, uncompressed, in one-day chunks, for seven days under the
-Timescale licence and ninety days by the housekeeping policy otherwise; [[id:8E275C7D-47E6-40C9-8118-7F53E2884805][The tick store declares two retention windows]]
-records the two declarations.
+keeps bars that summarise each period longer than the raw ticks.
 
 * Detail
+
+** As built
+
+Neither the compression nor the bars is built. The store holds raw ticks,
+uncompressed, in one-day chunks, for seven days under the Timescale licence and
+ninety days by the housekeeping policy otherwise;
+[[id:8E275C7D-47E6-40C9-8118-7F53E2884805][The tick store declares two retention windows]]
+records the two declarations.
 
 ** The parts and their windows
 

@@ -298,7 +298,7 @@ so a lag of seconds shows within seconds.
   seven days, created only under the Timescale licence, and the housekeeping policy
   =ticks_90d= of ninety days, applied on every edition; see [[id:8E275C7D-47E6-40C9-8118-7F53E2884805][The tick store declares two retention windows]]. The
   store keeps no bars: the daily record of a rate or a price that outlives the window is
-  its fixing. Bars of one second and one minute, kept longer than the raw ticks, are
+  its fixing ([[id:86DA6985-C92E-40F6-AE43-71C4BBF126CB][Fixings: definition and distinction from quotes]]). Bars of one second and one minute, kept longer than the raw ticks, are
   designed and not built; see [[id:A86443A6-50E1-442A-97D0-47145AD6BFFB][Build the tick bars and compression the design states]].
 - *Compression.* The tick table is not compressed. Compressing closed chunks is designed
   and not built: the points carry no tenant and no row-level security, which compression

@@ -60,6 +60,17 @@ task and name that file in the Command column.
 
 * Notes
 
+When the window changes, these places state it and change with it:
+- =projects/ores.sql/create/marketdata/marketdata_ticks_create.sql=, the seven-day policy.
+- =projects/ores.sql/populate/scheduler/scheduler_retained_stores_artefact_populate.sql= and the
+  retention policy seed, =ticks_90d=.
+- =doc/knowledge/architecture/tick_ingest_pipeline.org=, the retention bullet and the policy
+  table's =retention= row.
+- =doc/knowledge/architecture/bounded_retention_in_the_tick_store.org=, "As built" and the
+  window table.
+- The captures "The tick store declares two retention windows" and "Build the tick bars and
+  compression the design states".
+
 * Test Scenarios
 
 Manual QA scenarios (scaffolded via =compass add test_scenario=)

@@ -102,6 +102,15 @@ runs:
         export ORES_BUILD_NUMBER="${GITHUB_RUN_NUMBER}"
         export ORES_BUILD_TIMESTAMP=`date "+%Y/%m/%d %H:%M:%S"`
         export preset=${{ inputs.family }}-${{ inputs.compiler }}-${{ inputs.buildtype }}-ninja
+        # A sanitizer build gives every process a shadow map and a quarantined
+        # heap, so a suite costs several times the memory and the time it costs
+        # otherwise. Half the parallelism keeps a runner from being killed for
+        # OOM, and the leak check is off: the leg is for a free or a read that
+        # is out of bounds, and the database client leaks by design.
+        if [ "${{ inputs.buildtype }}" = "asan" ]; then
+            export CTEST_PARALLEL_LEVEL=$(( $(nproc) / 2 ))
+            export ASAN_OPTIONS="detect_leaks=0:abort_on_error=1:strict_string_checks=1"
+        fi
         timeout_arg=()
         if [ "${{ inputs.tier }}" = "continuous" ]; then
             export ZIC=1

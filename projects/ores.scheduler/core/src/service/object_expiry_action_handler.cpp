@@ -33,6 +33,19 @@
 
 namespace ores::scheduler::service {
 
+/**
+ * @brief One due policy, as the database states it.
+ *
+ * Declared outside the anonymous namespace because execute() is a coroutine and
+ * keeps this in its frame, and a frame may not hold a type with internal
+ * linkage.
+ */
+struct due_policy {
+    std::string code;
+    std::string target;
+    int retention_days = 0;
+};
+
 namespace {
 
 auto& object_expiry_action_handler_lg() {
@@ -50,15 +63,6 @@ using namespace ores::logging;
  * what it left, and the next firing takes the rest.
  */
 constexpr std::uint32_t k_expiry_limit = 1000;
-
-/**
- * @brief One due policy, as the database states it.
- */
-struct due_policy {
-    std::string code;
-    std::string target;
-    int retention_days = 0;
-};
 
 std::vector<due_policy> read_due_policies(const database::context& ctx) {
     const auto rows = database::query_builder::execute_raw_multi_column_query(

@@ -86,6 +86,7 @@ carries the remaining work from sprint 30's close. This story ships
 | [[id:06E60606-9A5C-40A7-8956-309A513B15AB][Green the two defects the CDash run shows]] | DONE | 2026-11-29 | 2026-11-29 | Task for: Keep main green |
 | [[id:1D46CEFA-18F4-4709-8250-0813694973C9][Measure free space with the platform's own call]] | DONE | 2026-11-30 | 2026-11-30 | Task for: Keep main green |
 | [[id:B1725535-421F-47D8-8124-A32553EB4E8F][File the blame on the valgrind leg]] | DONE | | 2026-11-30 | Task for: Keep main green |
+| [[id:001D4F98-0A8B-4CB0-ACD5-28A0B2D6ED0D][Add a sanitizer leg and clear the gcc warnings]] | DONE | | 2026-11-30 | Task for: Keep main green |
 
 * Decisions
 

@@ -125,13 +125,21 @@ jobs:
       fail-fast: false
       matrix:
         name: [linux-gcc, linux-clang]
-        buildtype: [debug, release]
+        buildtype: [debug, release, asan]
         # The gcc debug build never finishes on a hosted runner: the runner
         # dies before it has compiled half the tree. It saves no compiler
         # cache, so it never gets faster either.
+        #
+        # The sanitizer leg is the gcc one: it exists because a double free in
+        # the synthetic service suite raised its head only under gcc's code
+        # generation, and a sanitizer names the free instead of leaving the
+        # next reader to bisect it. It needs no clang twin, and every leg costs
+        # a runner and three hours.
         exclude:
           - name: linux-gcc
             buildtype: debug
+          - name: linux-clang
+            buildtype: asan
         include:
           - name: linux-gcc
             family: linux

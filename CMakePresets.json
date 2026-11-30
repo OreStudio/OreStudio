@@ -70,6 +70,19 @@
       "description": "Setup CMake release build."
     },
     {
+      "name": "asan-build",
+      "hidden": true,
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "CMAKE_C_FLAGS": "-fsanitize=address -fno-omit-frame-pointer",
+        "CMAKE_CXX_FLAGS": "-fsanitize=address -fno-omit-frame-pointer",
+        "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=address",
+        "CMAKE_SHARED_LINKER_FLAGS": "-fsanitize=address",
+        "CMAKE_MODULE_LINKER_FLAGS": "-fsanitize=address"
+      },
+      "description": "Setup CMake address-sanitizer build. The sanitizer rides on the compiler's own flags, so one vcpkg installation serves it and the release build."
+    },
+    {
       "name": "clang",
       "hidden": true,
       "cacheVariables": {
@@ -216,6 +229,19 @@
         "ninja"
       ],
       "description": "OreStudio release build for Linux GCC using Ninja."
+    },
+    {
+      "name": "linux-gcc-asan-ninja",
+      "displayName": "Linux GCC AddressSanitizer (Ninja)",
+      "inherits": [
+        "base-configuration",
+        "compiler-configuration",
+        "gcc",
+        "unix-compiler-cache-wrapper",
+        "asan-build",
+        "ninja"
+      ],
+      "description": "OreStudio address-sanitizer build for Linux GCC using Ninja."
     },
     {
       "name": "linux-gcc-release-make",
@@ -524,6 +550,13 @@
       ]
     },
     {
+      "name": "linux-gcc-asan-ninja",
+      "configurePreset": "linux-gcc-asan-ninja",
+      "inherits": [
+        "base-build"
+      ]
+    },
+    {
       "name": "linux-gcc-release-make",
       "configurePreset": "linux-gcc-release-make",
       "inherits": [
@@ -624,6 +657,13 @@
     {
       "name": "linux-gcc-release-ninja",
       "configurePreset": "linux-gcc-release-ninja",
+      "inherits": [
+        "test-default"
+      ]
+    },
+    {
+      "name": "linux-gcc-asan-ninja",
+      "configurePreset": "linux-gcc-asan-ninja",
       "inherits": [
         "test-default"
       ]

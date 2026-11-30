@@ -76,14 +76,14 @@ runs:
       uses: actions/cache@v6
       with:
         path: ${{ github.workspace }}/vcpkg-cache
-        key: vcpkg-${{ inputs.family }}-${{ inputs.compiler }}-${{ inputs.buildtype }}-ninja-${{ hashFiles('vcpkg.json') }}
-        # The packages are the same binaries whatever build type asks for them:
-        # vcpkg builds them with the triplet's flags, not the project's. A leg
-        # that names its own build type — the sanitizer one — restores another
-        # build type's cache rather than building a hundred packages again.
+        # One cache per platform and compiler, not per build type: vcpkg builds
+        # a package with the triplet's flags, not the project's, so the binaries
+        # are the same whatever build type asks for them. A key that named the
+        # build type wrote a second copy of every package for the sanitizer leg,
+        # and the repository's action cache is a shared ten gigabytes.
+        key: vcpkg-${{ inputs.family }}-${{ inputs.compiler }}-ninja-${{ hashFiles('vcpkg.json') }}
         restore-keys: |
-          vcpkg-${{ inputs.family }}-${{ inputs.compiler }}-${{ inputs.buildtype }}-ninja-
-          vcpkg-${{ inputs.family }}-${{ inputs.compiler }}-
+          vcpkg-${{ inputs.family }}-${{ inputs.compiler }}-ninja-
 
     - name: Run vcpkg
       uses: lukka/run-vcpkg@v11

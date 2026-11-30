@@ -127,9 +127,10 @@ process_factory::make_yield_curve_process(const std::string& process_type,
                                           double sigma,
                                           double initial_rate,
                                           math::rng_stream stream,
-                                          double dt) {
+                                          double dt,
+                                          double shift) {
     const auto validation = ores::analytics::quant::domain::validate_yield_curve_process_parameters(
-        process_type, kappa, theta_path, sigma, initial_rate);
+        process_type, kappa, theta_path, sigma, initial_rate, shift);
     if (!validation.valid)
         throw std::invalid_argument(validation.message);
 
@@ -138,7 +139,7 @@ process_factory::make_yield_curve_process(const std::string& process_type,
             kappa, theta_path.front(), sigma, initial_rate, std::move(stream), dt);
     if (process_type == "cox_ingersoll_ross")
         return std::make_unique<cox_ingersoll_ross_process>(
-            kappa, theta_path.front(), sigma, initial_rate, std::move(stream), dt);
+            kappa, theta_path.front(), sigma, initial_rate, std::move(stream), dt, shift);
     if (process_type == "hull_white")
         return std::make_unique<hull_white_process>(
             kappa, std::move(theta_path), sigma, initial_rate, std::move(stream), dt);

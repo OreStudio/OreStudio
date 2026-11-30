@@ -93,8 +93,8 @@ validate_yield_curve_process_parameters(const std::string& process_type,
         if (kappa <= 0.0)
             return invalid(
                 "Cox-Ingersoll-Ross requires κ (mean reversion speed) to be strictly positive.");
-        if (!(shift >= 0.0))
-            return invalid("Cox-Ingersoll-Ross requires a non-negative shift.");
+        if (!(shift >= 0.0) || !std::isfinite(shift))
+            return invalid("Cox-Ingersoll-Ross requires a finite, non-negative shift.");
         if (theta_path.front() + shift <= 0.0)
             return invalid("Cox-Ingersoll-Ross requires θ (mean reversion level) plus the shift "
                            "to be strictly positive.");

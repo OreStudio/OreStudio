@@ -288,3 +288,18 @@ TEST_CASE("a square-root rate below its floor, or with a negative shift, is refu
     negative_shift.shift = -0.01;
     CHECK_FALSE(projection_factor(pillar, negative_shift));
 }
+
+TEST_CASE("a square-root rate near its floor carries a finite level to a finite volatility",
+          "[ir_vol_derivation]") {
+    // The factor reads the spread against the level today, which nears zero at the floor, while
+    // the level it carries, sigma sqrt(r + shift), nears zero with it: the product stays finite.
+    const swaption_pillar pillar{.expiry_years = 1.0, .term_years = 10.0};
+    const auto model = usd_square_root(0.05, -0.0099);
+    const auto factor = projection_factor(pillar, model);
+    REQUIRE(factor);
+    CHECK(std::isfinite(*factor));
+    const double volatility = *factor * model.sigma * std::sqrt(model.rate + model.shift);
+    CHECK(std::isfinite(volatility));
+    CHECK(volatility > 0.0);
+    CHECK(volatility < 0.0085);
+}

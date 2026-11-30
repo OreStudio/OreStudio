@@ -160,6 +160,9 @@ struct swaption_pillar final {
  *
  * As a tends to zero both terms tend to one, so a curve that runs no mean reversion is read through
  * the limit and not refused.
+ * That limit is the short rate's spread, not the spread of the rate averaged over the tenor, whose
+ * driftless value would be sqrt(1 + tau / (3 T)): the approximation understates a long tenor where
+ * mean reversion is small, and a model fitted with no reversion should be read with that in mind.
  *
  * For a cox-ingersoll-ross short rate on x = r + shift the factor is exact rather than an
  * approximation of the Gaussian one, because its zero yields are affine in x: it is the bond
@@ -168,9 +171,6 @@ struct swaption_pillar final {
  * [(e^{-aT} - e^{-2aT}) / a + (theta_x / x_0) (1 - e^{-aT})^2 / (2a)] / T. With sigma small and the
  * level at its long-run mean it is the Gaussian factor. A frozen Gaussian factor in its place is
  * off by up to 18% at a 30 year term with a mean reversion of 0.01, because gamma is well above a.
- * That limit is the short rate's spread, not the spread of the rate averaged over the tenor, whose
- * driftless value would be sqrt(1 + tau / (3 T)): the approximation understates a long tenor where
- * mean reversion is small, and a model fitted with no reversion should be read with that in mind.
  *
  * Refused for a pillar that is not positive, because neither factor means anything without a
  * length, and for a negative mean reversion: the expression is continuous through it, but a rate

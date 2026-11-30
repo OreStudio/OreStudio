@@ -28,7 +28,6 @@
 #include "ores.nats/service/nats_connect_error.hpp"
 #include "ores.nats/service/subscription.hpp"
 #include <boost/asio/any_io_executor.hpp>
-#include <csignal>
 #include <boost/asio/experimental/channel.hpp>
 #include <boost/asio/this_coro.hpp>
 #include <boost/asio/use_awaitable.hpp>
@@ -39,6 +38,7 @@
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
+#include <csignal>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>

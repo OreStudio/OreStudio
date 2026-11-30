@@ -22,8 +22,8 @@
 #include "ores.testing/scoped_database_helper.hpp"
 #include "ores.utility/uuid/tenant_id.hpp"
 #include <algorithm>
-#include <stdexcept>
 #include <catch2/catch_test_macros.hpp>
+#include <stdexcept>
 #include <string>
 
 /**
@@ -45,14 +45,14 @@ using ores::marketdata::service::app::synthetic_feed_provider;
 using ores::testing::scoped_database_helper;
 
 [[nodiscard]] auto& synthetic_feed_test_lg() {
-    static auto instance = ores::logging::make_logger("ores.marketdata.service.tests.synthetic_feed");
+    static auto instance =
+        ores::logging::make_logger("ores.marketdata.service.tests.synthetic_feed");
     return instance;
 }
 
 }
 
-TEST_CASE("a_synthetic_source_becomes_a_catalogue_feed_the_ingest_can_name",
-          "[synthetic_feed]") {
+TEST_CASE("a_synthetic_source_becomes_a_catalogue_feed_the_ingest_can_name", "[synthetic_feed]") {
     scoped_database_helper h;
     const std::string source = "synthetic.latent.fx.fx_vol_surface.nzdusd.proof";
 
@@ -69,8 +69,7 @@ TEST_CASE("a_synthetic_source_becomes_a_catalogue_feed_the_ingest_can_name",
     CHECK(found->service == "real_time");
 }
 
-TEST_CASE("a_second_party_on_the_same_source_costs_a_read_and_no_write",
-          "[synthetic_feed]") {
+TEST_CASE("a_second_party_on_the_same_source_costs_a_read_and_no_write", "[synthetic_feed]") {
     scoped_database_helper h;
     const std::string source = "synthetic.latent.fx.fx_vol_surface.eurusd.proof";
 

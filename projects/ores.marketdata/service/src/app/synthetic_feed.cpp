@@ -21,9 +21,9 @@
 #include "ores.logging/logger.hpp"
 #include "ores.marketdata.api/domain/feed.hpp"
 #include "ores.marketdata.core/repository/feed_repository.hpp"
-#include <algorithm>
 #include <boost/uuid/random_generator.hpp>
 #include <boost/uuid/uuid_io.hpp>
+#include <algorithm>
 #include <stdexcept>
 #include <string>
 

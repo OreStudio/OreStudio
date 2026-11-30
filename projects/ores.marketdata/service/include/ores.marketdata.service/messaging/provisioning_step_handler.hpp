@@ -61,12 +61,12 @@
 #include "ores.marketdata.service/app/fx_vol_surface_publication_kind.hpp"
 #include "ores.marketdata.service/app/ir_vol_surface_calibration_service.hpp"
 #include "ores.marketdata.service/app/ir_vol_surface_publication_kind.hpp"
-#include "ores.marketdata.service/app/synthetic_feed.hpp"
 #include "ores.marketdata.service/app/named_by.hpp"
 #include "ores.marketdata.service/app/publication_kind_codes.hpp"
 #include "ores.marketdata.service/app/publication_lifecycle.hpp"
 #include "ores.marketdata.service/app/published_curve_reader.hpp"
 #include "ores.marketdata.service/app/routed_asset_classes.hpp"
+#include "ores.marketdata.service/app/synthetic_feed.hpp"
 #include "ores.marketdata.service/messaging/approval_gated_curve_publish_handler.hpp"
 #include "ores.nats/domain/delivery.hpp"
 #include "ores.nats/domain/headers.hpp"
@@ -440,9 +440,11 @@ private:
 
         for (const auto& source : rows) {
             const auto feed_id = service::app::feed_for_synthetic_source(party_ctx, source);
-            subscribe_party(
-                party_ctx, party_id, std::string(service::app::synthetic_feed_provider), feed_id,
-                {"fx"});
+            subscribe_party(party_ctx,
+                            party_id,
+                            std::string(service::app::synthetic_feed_provider),
+                            feed_id,
+                            {"fx"});
         }
     }
 
@@ -2350,8 +2352,9 @@ private:
             ores::database::service::tenant_context::with_tenant(ctx_, command.tenant_id);
         const auto service_ctx =
             tenant_ctx.with_tenant(tenant_ctx.tenant_id(), ctx_.service_account());
-        const auto parties = parties_of(
-            service_ctx, ores::iam::workflow::parse_party_surfaces_arguments(command.arguments_json));
+        const auto parties =
+            parties_of(service_ctx,
+                       ores::iam::workflow::parse_party_surfaces_arguments(command.arguments_json));
 
         // The installation states its interest rate blueprint once, so the catalogue is read
         // once for the run and every party copies from it.

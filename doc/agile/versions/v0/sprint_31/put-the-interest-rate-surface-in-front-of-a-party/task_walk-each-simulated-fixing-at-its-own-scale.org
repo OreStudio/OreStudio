@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :synthetic:fixings:bug:put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/walk-each-simulated-fixing-at-its-own-scale
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ Each simulated fixing moves at the scale of its own input.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-11-30                               |
 
 * Acceptance
@@ -84,3 +84,21 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The fixing backfill now walks each series at the scale of its own input. =fixing_walk= has a
+kind, =by_amount= or =by_proportion=, and no default, so =derive_fixing_history= takes it from its
+caller. =index_fixing_feed= states it from the input's kind: a rate index walks five basis points
+a day by amount (=rate_fixing_walk=), about 80 basis points a year, the order of the realised
+normal volatility of the Treasury par yields from two years out; an FX fixing, read from its
+pair's spot, walks half a percent a day by proportion (=price_fixing_walk=), about 8% a year.
+Before, both walked an absolute 0.0002 a day: a rate moved 32 basis points a year and EUR/USD
+near 1.18 moved about 0.017% a day, which is why the WM/R series barely moved. The capture's
+"another generator" was wrong; the same generator fixes FX.
+
+A walk by amount no longer floors the value at zero, and a negative rate is accepted as a level,
+as the owner's call of 30 November allows; a price must be positive and stays so.
+
+Tests: a rate's daily spread is 5 basis points at a 5% and a 0.5% level alike; a price's is half
+a percent in logs near 150 and near 1.2; a negative rate states a history ending at it, and a
+non-positive price states none. =ores.synthetic.api.tests= passes, 1147 cases. The live check of
+a fresh history needs a fresh store, so it runs with the Treasury task's recreate.

@@ -282,8 +282,12 @@ std::string index_fixing_feed::tick(const ores::analytics::quant::service::tick_
                 << "', so it states no history.";
             return "0";
         }
+        const auto walk =
+            input_.level_kind == ores::analytics::quant::domain::market_member_kind::spot ?
+                price_fixing_walk :
+                rate_fixing_walk;
         const auto history = derive_fixing_history(
-            *level, to, input_.history_days, input_.run_seed, input_.item, held);
+            *level, to, input_.history_days, input_.run_seed, input_.item, held, walk);
         if (!history) {
             ORES_LOG_SEV(index_fixing_feed_lg(), warn)
                 << "The history of '" << input_.item << "' is not stated: " << history.error();

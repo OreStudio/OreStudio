@@ -102,9 +102,16 @@ derive_fixing_history(double level,
                       fixing_walk walk) {
     using namespace ores::analytics::quant::math;
 
-    if (!std::isfinite(level) || level < 0.0)
+    if (!std::isfinite(level))
+        return std::unexpected(
+            std::format("The level '{}' of '{}' is not a number, so no fixing can be stated.",
+                        level,
+                        index_uri));
+    if (walk.kind == fixing_walk_kind::by_proportion && !(level > 0.0))
         return std::unexpected(std::format(
-            "The level '{}' of '{}' is not a rate, so no fixing can be stated.", level, index_uri));
+            "The level '{}' of '{}' is not a positive price, so no fixing can be stated.",
+            level,
+            index_uri));
     if (!as_of.ok())
         return std::unexpected(
             std::format("The day '{}' is no day of a month, so no fixing can be dated.", as_of));
@@ -150,7 +157,8 @@ derive_fixing_history(double level,
     for (const auto& [date, e] : window) {
         if (held.contains(date))
             continue;
-        const auto value = std::max(0.0, level + (e - shift));
+        const auto value = walk.kind == fixing_walk_kind::by_amount ? level + (e - shift) :
+                                                                      level * std::exp(e - shift);
         out.push_back({.date = date, .value = std::format("{:.6f}", value)});
     }
     return out;

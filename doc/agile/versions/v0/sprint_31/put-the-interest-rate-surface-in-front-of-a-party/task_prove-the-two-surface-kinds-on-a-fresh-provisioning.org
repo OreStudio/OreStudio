@@ -12,7 +12,7 @@
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
-#+updated: 2026-11-29
+#+updated: 2026-11-30
 #+environment: bright_faraday
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -31,8 +31,8 @@ that holds both an FX and an interest rate surface, and its read shows both.
 | Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
 | Now          | Not yet started. |
 | Waiting on   | the two tasks above |
-| Next         | Nothing until they land. |
-| Last touched | 2026-11-29 |
+| Next         | Nothing until they land. The recovery tasks of 30 November run before this one. |
+| Last touched | 2026-11-30 |
 
 * Acceptance
 

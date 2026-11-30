@@ -1,3 +1,6 @@
+# Prototype only. The password is the documented development default of a fresh environment.
+# The surface id is the system USD-SWAPTION blueprint of the database recreated on 30 November;
+# read it from your own database before running this.
 connect $ORES_NATS_URL
 login super_admin Secure-Password-123
 ir_vol_surface_operation calibrate-ir-vol-surface b2540879-be66-4c54-abb4-431132ced848 2026-11-27T17:00:00Z

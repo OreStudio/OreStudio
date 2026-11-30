@@ -16,5 +16,5 @@ one-factor Gaussian fit of the 1Y..30Y realized term structure (sigma*B(k,m)/m)
    1y: kappa=0.0120 sigma=77.6bp rmse=6.7bp
    5y: kappa=0.0140 sigma=108.0bp rmse=7.9bp
   10y: kappa=0.0020 sigma=84.7bp rmse=6.9bp
-  20y: kappa=0.0005 sigma=86.8bp rmse=9.3bp
+  20y: kappa=0.0000 sigma=86.6bp rmse=9.2bp  (at the edge of the search range; the optimum may lie outside it)
   36y: kappa=0.0015 sigma=89.2bp rmse=8.0bp

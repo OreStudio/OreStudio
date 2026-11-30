@@ -33,7 +33,7 @@ and never reaches a party.
 | State        | STARTED |
 | Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
 | Now          | Reviewed on 30 November: every source is stated, the issues are listed, and a prototype published a USD surface of realistic size from per-term fixings. |
-| Waiting on   | The owner's go on the plan of sixteen PRs. The owner's three calls of 30 November are recorded under "The owner's decisions of 30 November". |
+| Waiting on   | The recovery tasks of the story, which run first; the table "Which task fixes each issue" names them. |
 | Next         | Run the plan's stack, starting with the documentation and the projection's square root of the expiry. |
 | Last touched | 2026-11-30 |
 
@@ -181,7 +181,7 @@ The measurement that separates them is the one this task has: the term structure
 interest rate volatility is either measured or projected, and the architecture permits
 both, but not the third thing the code does today.
 
-**My first reading of the fix was wrong, and the by-hand proof shows why.** The steps
+**My first reading of the fix was wrong, and the by-hand proof shows why.** The review of 30 November corrects this section too; see "The earlier notes on this task and its investigation" below. The steps
 below wrote ten years of quote points into the observation table. That table is the
 statements store, and the architecture reserves it for a person or a process; a feed's
 quote is neither. The pipeline works — which the steps prove — but the seed must not be
@@ -434,8 +434,9 @@ own documentation.
     names the series honestly as a constant maturity bond yield, =index_family::cmb=
     (=CMB-US-TREASURY-10Y=), not as a swap rate. Script and output:
     =evidence/treasury_realized.py= and =evidence/treasury_realized.txt=. The script was rerun on
-    9,233 days from 1990-01-02. Over 20 and 36 years it fits =kappa= 0.0005 and 0.0015, so no
-    window from one to 36 years fits a mean reversion above 0.015. A one-factor model needs a
+    9,233 days from 1990-01-02. Over 36 years it fits =kappa= 0.0015. Over 20 years it fits 0, the edge of the
+    search range, so its optimum may be negative. No window from one to 36 years fits a mean
+    reversion above 0.015. A one-factor model needs a
     mean reversion near zero to keep the long end as volatile as the short end.
 11. *The design states three methods for swaption volatility.* The generation approach states a
     GMM over a history of ATM normal volatilities (no such history exists), and "static from
@@ -491,6 +492,27 @@ own documentation.
    =compass.sh shell -f <the Acme script>=. With =ORES_SHELL_LOGIN_USERNAME= set in =.env=, the
    shell refuses with "Login username provided but password is missing!". The script signs in
    itself, and =compass shell --no-login -l <script>= runs it.
+
+** Which task fixes each issue
+
+| Issue | Fixed by |
+|-------+----------|
+| Data 1, the absolute walk | [[id:0DCE37C1-2BC3-41CF-BECF-0FB06CEFC3A5][Walk each simulated fixing at the scale of its own input]] |
+| Data 2 and 3, authored curves and a still long end | [[id:FAAF3E50-4AB4-485A-B15C-71778F94B4D1][Calibrate the curve processes to a stated source]] |
+| Data 4, CIR against a fixed Hull-White | [[id:123DF0FB-7554-4EB4-8C1F-11D94B7F522F][Project a displaced square-root short rate]] and [[id:6F166B71-FFC3-41C3-A129-5BC8DC7AB36E][Derive the interest rate surface from per-term fixings]] |
+| Data 5, the hand-written proof | Closed. The recreate of 30 November removed it, and no seed in the tree writes it. |
+| Data 6 and 9, ORE pseudo market data stated as real | [[id:227E129A-2D79-4B32-A264-448167D28E24][State the ORE sample data as pseudo market data]] |
+| Data 7, the variance calibration | [[id:FB7A08E0-098A-446F-83B1-750984732F08][Run the variance calibration for the feeds it serves]] |
+| Data 8, the overnight step function | No fix. It is why the derivation measures each term at its own term, which [[id:92B6627F-4BBC-4976-AEA1-D990BC3B134D][Describe the interest rate volatility derivation]] records. |
+| Data 10, the Treasury source | [[id:6A8797C9-4780-4926-B2A1-430D31B4C748][Read the US Treasury par yield curve as constant maturity fixings]] |
+| Data 11, three swaption methods | This task's review PR, which states the method the system runs, and [[id:92B6627F-4BBC-4976-AEA1-D990BC3B134D][Describe the interest rate volatility derivation]] |
+| Code 1 and 2, bars and compression | [[id:0BB38491-63D5-40A3-9811-6029469D665B][State the tick store as it is built]] |
+| Code 3, the walk | [[id:0DCE37C1-2BC3-41CF-BECF-0FB06CEFC3A5][Walk each simulated fixing at the scale of its own input]] |
+| Code 4, the wrong store | [[id:6F166B71-FFC3-41C3-A129-5BC8DC7AB36E][Derive the interest rate surface from per-term fixings]] |
+| Code 5, the root of the expiry | [[id:1849AC4B-1554-4763-B118-55FB988B9B09][Quote the derived swaption volatility a year]] |
+| Code 6, the core dump | [[id:555BDC43-92AB-4153-974E-847D11670ACC][Stop the synthetic service without a core dump]] |
+| Code 7, the FX provisioning gaps | [[id:03578E43-5716-4A6E-978F-584B61902262][Give the holding party its FX surfaces at provisioning]] and [[id:0198D691-AF81-49F7-9C2B-07BE29D68A61][Publish the FX surfaces provisioning holds back]] |
+| Code 8, the recipe's =--no-login= | This task's review PR. |
 
 ** The owner's decisions of 30 November
 

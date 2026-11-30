@@ -1,11 +1,15 @@
 -- Prototype only: load a simulated CMS fixing history into the fixings store, under the provider
 -- ice and the source 'prototype-sim', modelled on an existing simulated fixing series of the
--- system party. Nothing here is a public value.
+-- system party. Nothing here is a public value, and nothing here is ICE data: the provider code
+-- was borrowed for the prototype, and the series are simulated by cms_history.py.
+--
+-- Make the CSV with: python3 -I cms_history.py ... (see its usage line), then run:
+--   compass sql -u postgres -- -v csv=<path to usd_cms.csv> -f load_cms_fixings.sql
 \set ON_ERROR_STOP on
 begin;
 
 create temp table cms_in (item text, fixing_date date, value text);
-\copy cms_in from '/tmp/claude-1000/-home-marco-Development-OreStudio-ores-dev-bright-faraday/fe989a4e-d288-4328-aa61-bbc1b9b99934/scratchpad/usd_cms.csv' csv header
+\copy cms_in from :'csv' csv header
 
 create temp table model as
 select s.* from ores_marketdata_market_series_tbl s

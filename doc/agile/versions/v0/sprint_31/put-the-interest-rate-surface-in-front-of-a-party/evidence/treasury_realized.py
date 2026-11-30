@@ -38,11 +38,18 @@ def realized(series, term, start):
     return (sd * math.sqrt(252), m4 / sd ** 4 - 3), len(diffs)
 
 
+KAPPA_STEPS = 2000
+
+
+def loading(k, m):
+    return 1.0 if k == 0 else (1 - math.exp(-k * m)) / (k * m)
+
+
 def fit(points):
     best = None
-    for ki in range(1, 2000):
-        k = ki / 2000
-        g = {m: (1 - math.exp(-k * m)) / (k * m) for m in points}
+    for ki in range(0, KAPPA_STEPS):
+        k = ki / KAPPA_STEPS
+        g = {m: loading(k, m) for m in points}
         s = sum(g[m] * v for m, v in points.items()) / sum(x * x for x in g.values())
         err = math.sqrt(sum((g[m] * s - v) ** 2 for m, v in points.items()) / len(points))
         if best is None or err < best[2]:
@@ -75,7 +82,9 @@ def main(directory):
     print("one-factor Gaussian fit of the 1Y..30Y realized term structure (sigma*B(k,m)/m)")
     for w, points in fits.items():
         k, s, err = fit(points)
-        print(f"  {w:>3}: kappa={k:.4f} sigma={s * 1e4:.1f}bp rmse={err * 1e4:.1f}bp")
+        edge = "  (at the edge of the search range; the optimum may lie outside it)" \
+            if k in (0, (KAPPA_STEPS - 1) / KAPPA_STEPS) else ""
+        print(f"  {w:>3}: kappa={k:.4f} sigma={s * 1e4:.1f}bp rmse={err * 1e4:.1f}bp{edge}")
 
 
 if __name__ == "__main__":

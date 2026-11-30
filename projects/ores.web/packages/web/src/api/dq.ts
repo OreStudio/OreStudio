@@ -145,11 +145,28 @@ export function reasonOf(member: BundleRosterMember): NotReadyReason | null {
  * One column of a table's rows, as the store states it.
  *
  * The rows carry their own columns because every artefact family carries
- * different ones, and no screen knows them in advance.
+ * different ones, and no screen knows them in advance. A column states its kind
+ * as well as its name, because a picture is drawn and a word is printed and
+ * neither the name nor the database type says which of the two it is.
  */
 export interface DatasetRowColumn {
     readonly name: string;
     readonly type: string;
+    readonly kind: DatasetRowColumnKind;
+}
+
+/** What a column holds, which decides how its cell is drawn. */
+export type DatasetRowColumnKind = 'text' | 'image';
+
+/**
+ * Where one image's bytes are served.
+ *
+ * The server answers the bytes at the type the store holds them at, so the
+ * browser draws and caches the picture rather than reading a byte array out of
+ * JSON. A route and not a data url: the same flag on six rows is one request.
+ */
+export function imageSrc(code: string): string {
+    return `${CPP}/api/images/by-code/${encodeURIComponent(code)}`;
 }
 
 /** One page of a table's rows, with the columns the rows carry. */
@@ -226,7 +243,13 @@ async function readContents(
     }
     const page = z
         .object({
-            columns: z.array(z.object({ name: z.string(), type: z.string() })),
+            columns: z.array(
+                z.object({
+                    name: z.string(),
+                    type: z.string(),
+                    kind: z.enum(['text', 'image']),
+                }),
+            ),
             rows: z.array(z.record(z.string(), z.unknown())),
             total: z.number(),
         })

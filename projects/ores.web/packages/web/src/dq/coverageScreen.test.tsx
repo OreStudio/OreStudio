@@ -45,6 +45,17 @@ function member(code: string, extra: Record<string, unknown> = {}) {
         is_publishable: true,
         optional: false,
         dataset_code: code,
+        last_run: {
+            has_run: false,
+            published_at: '',
+            published_by: '',
+            outcome: '',
+            inserted: 0,
+            updated: 0,
+            skipped: 0,
+            deleted: 0,
+            instance_id: '',
+        },
         ...extra,
     };
 }
@@ -100,14 +111,45 @@ describe('the coverage screen', () => {
         expect(html).toContain('No staged rows');
     });
 
+    it('draws the rows the newest run wrote, and a dash for a member it never ran', () => {
+        const html = render([
+            {
+                ...WORLD[0]!,
+                members: [
+                    member('currencies', {
+                        last_run: {
+                            has_run: true,
+                            published_at: '2026-11-29 21:06:45.838Z',
+                            published_by: 'tenant_admin@acme_corporation',
+                            outcome: 'published',
+                            inserted: 155,
+                            updated: 5,
+                            skipped: 0,
+                            deleted: 0,
+                            instance_id: '0f5d3d2c-1f6a-4a4b-9b0e-7a2f5f0f9c11',
+                        },
+                    }),
+                ],
+            },
+        ]);
+
+        // The count is what landed, so inserted and updated together, and the run's
+        // outcome is named beside it: a number alone would not say whether the run
+        // finished or warned.
+        expect(html).toContain('160');
+        expect(html).toContain('Published');
+        expect(html).not.toContain('160160');
+    });
+
     it('filter by state and by words, so a person reads the rows that need work', () => {
         const html = render(WORLD);
 
         expect(html).toContain('Filter by dataset or artefact type');
         expect(html).toContain('Every state');
         expect(html).toContain('Not ready');
-        // The state that would need the published count is not offered, because
-        // no read answers it: an option that matched everything would lie.
+        // The state that would need what the target holds is not offered, because
+        // the read answers the last run and not a holding: an option that matched
+        // everything would lie.
         expect(html).not.toContain('Not fully published');
     });
 

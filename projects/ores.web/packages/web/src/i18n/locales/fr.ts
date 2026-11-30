@@ -8979,8 +8979,9 @@ const fr: SourceCatalogue = {
             staged: 'En attente',
             stagedHint: 'Lignes dans la table d’artefact',
             published: 'Publié',
-            notServed:
-                'Pas encore servi : aucune opération ne compte les lignes publiées par un jeu de données.',
+            neverPublished:
+                'Jamais publié : aucune exécution de ce jeu de données n’est enregistrée.',
+            publishedHint: 'Lignes écrites par la dernière exécution.',
             optional: 'Facultatif',
             optionalHint: 'Ne se publie que lorsqu’un appelant le demande',
             readiness: 'Aptitude',
@@ -9071,8 +9072,8 @@ const fr: SourceCatalogue = {
                 'Cette base ne contient encore aucun ensemble. Une recréation les sème ; une base neuve ressemble à ceci avant la première publication.',
             noMembers: 'Cet ensemble ne porte aucun jeu de données.',
             noLevel: 'Aucun niveau indiqué',
-            notServed:
-                'Pas encore servi : aucune opération ne compte les lignes publiées par un jeu de données.',
+            neverPublished: 'Jamais publié ici',
+            publishedHint: 'Lignes écrites par la dernière exécution, le {when}, par {by}',
             dataset: 'Jeu de données',
             datasets: 'Jeux de données',
             artefactType: 'Type d’artefact',

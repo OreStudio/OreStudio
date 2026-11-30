@@ -151,6 +151,7 @@ package "dq_datasets" #E3F2FD {
         * tenant_id : uuid <<FK>>
         * dataset_id : uuid <<FK>>
         * dataset_code : text
+          instance_id : uuid <<FK>>
         * mode : text
         * target_table : text
         * records_inserted : bigint

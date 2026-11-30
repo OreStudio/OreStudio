@@ -74,6 +74,14 @@ struct publication final {
     std::string dataset_code;
 
     /**
+     * @brief The workflow instance whose step wrote the row, so one run's rows read as one run and
+     * a receipt is a filter rather than a guess at a time window. It is nullable because a row
+     * written before the column existed names no instance, and a nil id would name one that never
+     * ran.
+     */
+    std::optional<boost::uuids::uuid> instance_id;
+
+    /**
      * @brief How records were written to the target table: upsert, insert_only or replace_all.
      */
     std::string mode;

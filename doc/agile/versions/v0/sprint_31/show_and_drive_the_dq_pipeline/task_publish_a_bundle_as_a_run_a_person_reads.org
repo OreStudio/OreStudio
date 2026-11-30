@@ -2,17 +2,17 @@
 :ID: BE40AF90-534D-4A6A-B103-6AF9056E8E06
 :END:
 #+title: Task: Publish a bundle as a run a person reads
-#+description: The publish-a-bundle prototype as a screen: the members in the closure's order, the optional ones, the mode, the preview, the run, the receipt, and a run log with a writer behind it.
+#+description: The publish-a-bundle prototype as a screen: the members in the closure's order, the optional ones, the mode, the readiness the server can answer, the run, and the receipt the run left in the publication log.
 #+type: task
 #+level: s1
 #+filetags: :dq:web:publishing:sprint_31:v0:show_and_drive_the_dq_pipeline:
 #+owner: marco
 #+branch:
 #+pr:
-#+blocked_on: the bundle roster with its level, the staged count per member, and a writer for the run log
-#+blocked_since: 2026-11-25
+#+blocked_on:
+#+blocked_since:
 #+created: 2026-11-25
-#+updated: 2026-11-25
+#+updated: 2026-11-29
 #+environment: swift_curie
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -20,44 +20,101 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-(Describe what user-visible-or-internal change this task produces.)
+A bundle is published from a screen as a run a person reads: the members in the
+order the server dispatches them, the optional ones as decisions, the mode, the
+readiness of each member, the run as it proceeds, and the receipt the run left in
+the publication log. The target tenant is read from the bundle's level and is never
+offered.
+
+The bus serves the publish and the browser cannot reach it: =dq.v1.ops.publish_bundle=
+is answered by the dq service and no route forwards it. The screen that would call
+it is drawn and signed off, and it says of itself that nothing wrote the run log,
+which is no longer true: the log has a writer and a reader, and the receipt is a
+read rather than a sentence about a gap.
 
 * Status
 
-| Field        | Value                                  |
-|--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| Field        | Value                                                                                   |
+|--------------+-----------------------------------------------------------------------------------------|
+| State        | BACKLOG                                                                                 |
 | Parent story | [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-25                               |
+| Now          | Specified on 2026-11-29 against the signed-off prototype and the publish handler.       |
+| Waiting on   | the run identifier on the log (16FD5B35)                                                |
+| Next         | Add the route, then build the rail against it.                                          |
+| Last touched | 2026-11-29                                                                              |
 
 * Acceptance
 
--
+- A route forwards =dq.v1.ops.publish_bundle= under =dq::datasets:write= and answers
+  the workflow instance and the number of datasets dispatched. A refusal is drawn in
+  the words the service used, and a caller without the write permission is refused
+  there and not only in the log.
+- The screen is the prototype's five steps: contents, options, readiness, run, and
+  receipt. The rail is walked forwards only, as a run is, and a link reopens the
+  same step.
+- Contents lists the members in the order the closure dispatches them, which is not
+  the display order: the display order breaks ties and nothing else, and a screen
+  that taught the display order as the run order would teach the wrong model of what
+  a bundle is.
+- Options states the bundle's level, the tenant that level decides, and the mode as
+  three choices. The tenant is text and not a control.
+- Readiness states, per member, what the server can answer: whether the member is
+  publishable, the reason it is not (=no dataset=, =no artefact type=, =no target
+  subject=, =no staged rows=), and the rows it has staged. It does not claim the
+  insert, update and skip counts, because they exist only once a target writes and
+  no target service answers a dry run; one sentence says so, so the absence reads as
+  a limit and not as an omission.
+- The optional members are a decision: each is listed with what skipping it means,
+  and the default is the bundle's own =optional= flag and nothing else.
+- Run follows the instance the publish answered: each step as it settles, a halted
+  step drawn as halted with the steps before it drawn done, because nothing rolls
+  them back.
+- Receipt is the run's own log rows: the four counts and the outcome per dataset,
+  the messages the step wrote, who ran it and when. A run whose steps wrote no row
+  says so rather than drawing an empty table.
+- A test asserts the route dispatches under the permission and refuses without it;
+  the page's tests assert the five steps, a member that is not ready, and a halted
+  run.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. The route, =POST /api/v1/dq/publish_bundle=, forwarding the request the model
+   states. It answers the instance and the count; the run itself is followed by the
+   instance read the workflow screens already use.
+2. The screen under =dq/=, drawn from the prototype's rail and the shared parts, with
+   the readiness read from the roster the coverage screen already calls.
+3. The receipt read: the run's log rows, which is task 16FD5B35's read filtered by the
+   instance this run answered.
+4. Tests at the route, at the page, and one for the refusal the screen must show.
 
 * Measurements
 
-Every number this task claims about a tree, with the command that produced it
-and the commit it was measured at. A number without both is not a measurement,
-because a clean-up record describes a tree and trunk moves under a branch: a
-consumer count, a gate's component count and a suite's size all change with no
-code changing, and the reader of a bare number cannot tell which tree it came
-from. Where the raw output matters, put it in an =evidence/= file beside the
-task and name that file in the Command column.
-
-| What | Value | Command | Commit |
-|------+-------+---------+--------|
-|      |       |         |        |
+| What                                      | Value                                                        | Command                                                                          | Commit     |
+|-------------------------------------------+--------------------------------------------------------------+----------------------------------------------------------------------------------+------------|
+| Datasets a bundle publish may dispatch    | 18 in =acme_uk=, 132 members across the tenant-level bundles | =ores_dq_bundle_datasets_list_fn= and the roster                                 | 678b5c8824 |
+| Members of the bundle in the prototype    | 4                                                            | the prototype's mock                                                             | 495EFAFA   |
+| Log rows one run leaves                   | one per dataset dispatched                                   | =ores_dq_record_publication_fn=                                                  | 678b5c8824 |
+| Runs the ACME tenant's provision recorded | 197                                                          | =select count(*) from ores_dq_dataset_publications_tbl where tenant_id = (acme)= | 678b5c8824 |
 
 * Notes
+
+The prototype's receipt says "no history row was written", and that is now false.
+The receipt is the log: the dq service records one row per dataset each target
+publishes, whatever the outcome, and the dataset's own page already draws them. What
+the log still cannot do is name the run, which is why this task waits on the column
+16FD5B35 adds; until then a receipt is a time window and a guess.
+
+The preview is where the prototype is ahead of the server. It draws insert, update
+and skip per member before the run, and no target service answers that question: the
+publish functions compute those counts as they write. The honest screen states
+readiness, which the store does answer, and its one sentence keeps the difference
+visible. A dry run is a change to every target component, recorded as
+[[id:159B6987-D425-4844-9604-BA9B23CDFDA1][a capture of its own]] rather than smuggled into
+this task.
+
+The root-LEI parameter page the prototype names stays out: =lei.parties= needs a
+root legal entity, and a parameter page is a question of its own rather than a sixth
+step of this rail.
 
 * Test Scenarios
 

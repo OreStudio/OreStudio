@@ -26,6 +26,7 @@ import type {
     BundleRosterMember,
 } from '@ores/wire-protocol/generated/dq/protocol/bundle_roster_protocol';
 import { readBundleRoster, reasonOf } from '../api/dq.js';
+import { outcomeLabel } from './outcome.js';
 import { REASON_KEY } from './readiness.js';
 import { useTranslation } from '../i18n/Provider.js';
 import { datasetPath } from '../shell/paths.js';
@@ -319,6 +320,38 @@ function Filters({
 }
 
 /** The members of one bundle: a row opens the dataset's own page. */
+/**
+ * The rows a member's newest run wrote, and what that run did.
+ *
+ * The count is the rows that landed — inserted and updated — and not what the
+ * target table holds now: no target row carries the dataset that wrote it, so a
+ * holding cannot be counted, and the column says what it can. A member the tenant
+ * has never run is a dash with the words that say so, rather than a zero that
+ * would read as a run that wrote nothing.
+ */
+function PublishedCell({ run }: { readonly run: BundleRosterMember['last_run'] }): ReactNode {
+    const { t } = useTranslation();
+    if (!run.has_run) {
+        return (
+            <span className="text-ink-faint" title={t('dq.coverage.neverPublished')}>
+                —
+            </span>
+        );
+    }
+    const written = run.inserted + run.updated;
+    return (
+        <span
+            title={t('dq.coverage.publishedHint', {
+                when: run.published_at,
+                by: run.published_by,
+            })}
+        >
+            {written.toLocaleString()}
+            <span className="ml-1 text-xs text-ink-faint">{outcomeLabel(t, run.outcome)}</span>
+        </span>
+    );
+}
+
 function MembersTable({
     members,
     empty,
@@ -373,11 +406,8 @@ function MembersTable({
                                 <td className="px-4 py-2 text-right font-mono text-xs">
                                     {member.staged_count.toLocaleString()}
                                 </td>
-                                <td
-                                    className="px-4 py-2 text-right text-ink-faint"
-                                    title={t('dq.coverage.notServed')}
-                                >
-                                    —
+                                <td className="px-4 py-2 text-right font-mono text-xs">
+                                    <PublishedCell run={member.last_run} />
                                 </td>
                                 <td className="px-4 py-2">
                                     {reason === null ? (

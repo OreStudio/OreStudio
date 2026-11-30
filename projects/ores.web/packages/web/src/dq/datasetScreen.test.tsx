@@ -48,6 +48,17 @@ function member(code: string, extra: Record<string, unknown> = {}) {
         is_publishable: true,
         optional: false,
         dataset_code: code,
+        last_run: {
+            has_run: false,
+            published_at: '',
+            published_by: '',
+            outcome: '',
+            inserted: 0,
+            updated: 0,
+            skipped: 0,
+            deleted: 0,
+            instance_id: '',
+        },
         ...extra,
     };
 }
@@ -246,12 +257,42 @@ describe('the dataset page', () => {
         expect(html).toContain('Ready');
     });
 
-    it('states that the published count and the last publication are not served', () => {
-        const html = render(WORLD, '/data-quality/datasets/iso.currencies');
+    it('states a published count only where a run is recorded', () => {
+        const none = render(WORLD, '/data-quality/datasets/iso.currencies');
 
-        expect(html).toContain('Not served yet');
-        expect(html).toContain('Last published');
-        expect(html).toContain('Nothing has published this dataset yet.');
+        // A dataset no run has written states the words rather than a zero, which
+        // would read as a run that wrote nothing.
+        expect(none).toContain('Never published');
+        expect(none).toContain('Last published');
+        expect(none).toContain('Nothing has published this dataset yet.');
+
+        const ran = render(
+            [
+                {
+                    ...WORLD[0]!,
+                    members: [
+                        member('iso.currencies', {
+                            last_run: {
+                                has_run: true,
+                                published_at: '2026-11-29 21:06:45.838Z',
+                                published_by: 'tenant_admin@acme_corporation',
+                                outcome: 'published',
+                                inserted: 158,
+                                updated: 2,
+                                skipped: 0,
+                                deleted: 0,
+                                instance_id: '0f5d3d2c-1f6a-4a4b-9b0e-7a2f5f0f9c11',
+                            },
+                        }),
+                    ],
+                },
+            ],
+            '/data-quality/datasets/iso.currencies',
+            'iso.currencies',
+        );
+
+        expect(ran).toContain('160');
+        expect(ran).toContain('Rows the newest run wrote.');
     });
 
     it('draws the provenance tab, with the methodology and the steps it states', () => {
@@ -370,8 +411,8 @@ describe('the dataset page', () => {
             ],
             {
                 columns: [
-                    { name: 'iso_code', type: 'text' },
-                    { name: 'name', type: 'text' },
+                    { name: 'iso_code', type: 'text', kind: 'text' },
+                    { name: 'name', type: 'text', kind: 'text' },
                 ],
                 rows: [
                     { iso_code: 'GBP', name: 'Pound Sterling' },
@@ -388,6 +429,65 @@ describe('the dataset page', () => {
         // the other pages is the shared Pager rather than a button of its own.
         expect(html).toContain('Rows 1–2 of 160');
         expect(html).toContain('Next');
+    });
+
+    it('draws an image column as the picture the store holds', () => {
+        const html = render(
+            WORLD,
+            `/data-quality/datasets/iso.countries?tab=contents&table=${TABLE}`,
+            'iso.countries',
+            [],
+            [
+                {
+                    table_name: TABLE,
+                    display_order: 1,
+                    columns: 'alpha2_code, image_id',
+                    staged_count: 249,
+                },
+            ],
+            {
+                columns: [
+                    { name: 'alpha2_code', type: 'text', kind: 'text' },
+                    { name: 'image_id', type: 'text', kind: 'image' },
+                ],
+                rows: [{ alpha2_code: 'GB', image_id: 'gb' }],
+                total: 249,
+            },
+        );
+
+        // The cell answers the image's code and the route serves its bytes, so the
+        // screen hands the browser a picture instead of printing a reference.
+        expect(html).toContain('/api/images/by-code/gb');
+        expect(html).toContain('alt="gb"');
+        expect(html).not.toContain('>gb<');
+    });
+
+    it('draws an image the store holds nothing for as a dash, not a broken picture', () => {
+        const html = render(
+            WORLD,
+            `/data-quality/datasets/iso.countries?tab=contents&table=${TABLE}`,
+            'iso.countries',
+            [],
+            [
+                {
+                    table_name: TABLE,
+                    display_order: 1,
+                    columns: 'alpha2_code, image_id',
+                    staged_count: 249,
+                },
+            ],
+            {
+                columns: [
+                    { name: 'alpha2_code', type: 'text', kind: 'text' },
+                    { name: 'image_id', type: 'text', kind: 'image' },
+                ],
+                rows: [{ alpha2_code: 'GB', image_id: null }],
+                total: 249,
+            },
+        );
+
+        expect(html).not.toContain('<img');
+        expect(html).toContain('—');
     });
 
     it('draws the dataset when no bundle carries it, and says no publish acts on it', () => {

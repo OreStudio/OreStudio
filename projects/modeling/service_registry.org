@@ -165,6 +165,17 @@
 
 - ores_dq_
 
+** Select prefixes
+
+# An artefact row whose point is a picture holds the image's id, and the
+# contents read answers the image's code so a screen can draw it instead of
+# resolving a reference. The read joins the image for one page of rows, which
+# is why this service reads the images table and not one security-definer
+# accessor: the join is per row and a function call per row would be the same
+# read with a wrapper around it. The policy already admits the system tenant's
+# images, so nothing here reads across it.
+- ores_assets_images_
+
 * ores.variability.service
 :PROPERTIES:
 :psql_var:    variability_service

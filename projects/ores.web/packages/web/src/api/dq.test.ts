@@ -20,7 +20,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { BundleRosterMember } from '@ores/wire-protocol/generated/dq/protocol/bundle_roster_protocol';
-import { readBundleRoster, readDatasetProfile, reasonOf } from './dq.js';
+import { imageSrc, readBundleRoster, readDatasetProfile, readDatasetRows, reasonOf } from './dq.js';
 
 /**
  * The DQ read, and the readiness the coverage screen draws from it.
@@ -223,5 +223,59 @@ describe('the dataset profile read', () => {
         await expect(readDatasetProfile('no.such.dataset')).rejects.toThrow(
             'No dataset called no.such.dataset is readable here',
         );
+    });
+});
+
+/**
+ * The rows read, driven through the parser like the profile read.
+ *
+ * A column states its kind so the screen knows to draw a picture. A page whose
+ * kind was dropped would print the image's code and look like a column of words,
+ * so the read refuses an answer that disagrees with it rather than drawing one.
+ */
+describe('the dataset rows read', () => {
+    const page = (columns: readonly unknown[]): string =>
+        JSON.stringify({ columns, rows: [{ alpha2_code: 'GB', image_id: 'gb' }], total: 1 });
+
+    const answer = (rows: string) =>
+        JSON.stringify({ success: true, error_message: '', tables: [], rows });
+
+    it('keeps the kind a column states', async () => {
+        vi.stubGlobal(
+            'fetch',
+            async () =>
+                new Response(
+                    answer(
+                        page([
+                            { name: 'alpha2_code', type: 'text', kind: 'text' },
+                            { name: 'image_id', type: 'text', kind: 'image' },
+                        ]),
+                    ),
+                    { status: 200 },
+                ),
+        );
+
+        const rows = await readDatasetRows('iso.countries', 'ores_dq_countries_artefact_tbl');
+
+        expect(rows.columns.map((column) => column.kind)).toStrictEqual(['text', 'image']);
+    });
+
+    it('refuses a column that states no kind', async () => {
+        vi.stubGlobal(
+            'fetch',
+            async () =>
+                new Response(answer(page([{ name: 'alpha2_code', type: 'text' }])), {
+                    status: 200,
+                }),
+        );
+
+        await expect(
+            readDatasetRows('iso.countries', 'ores_dq_countries_artefact_tbl'),
+        ).rejects.toThrow();
+    });
+
+    it('points an image at the route that serves its bytes', () => {
+        expect(imageSrc('gb').endsWith('/api/images/by-code/gb')).toBe(true);
+        expect(imageSrc('a b').endsWith('/api/images/by-code/a%20b')).toBe(true);
     });
 });

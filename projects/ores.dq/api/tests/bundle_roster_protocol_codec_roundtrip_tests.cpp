@@ -31,6 +31,10 @@ TEST_CASE("ores::dq::messaging::bundle_roster_request", "[codec][roundtrip][prot
     ores::testing::check_wire_roundtrip<ores::dq::messaging::bundle_roster_request>();
 }
 
+TEST_CASE("ores::dq::messaging::roster_member_last_run", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::dq::messaging::roster_member_last_run>();
+}
+
 TEST_CASE("ores::dq::messaging::bundle_roster_member", "[codec][roundtrip][protocol]") {
     ores::testing::check_wire_roundtrip<ores::dq::messaging::bundle_roster_member>();
 }

@@ -52,6 +52,7 @@ struct publication_write {
     boost::uuids::uuid id;
     boost::uuids::uuid dataset_id;
     std::string dataset_code;
+    std::optional<boost::uuids::uuid> instance_id;
     std::string mode;
     std::string target_table;
     std::int64_t records_inserted{};
@@ -318,6 +319,7 @@ inline constexpr std::string_view deleted = "dq.v1.events.publications.deleted";
         utility::codec::field{"id", &publication_write::id},
         utility::codec::field{"dataset_id", &publication_write::dataset_id},
         utility::codec::field{"dataset_code", &publication_write::dataset_code},
+        utility::codec::field{"instance_id", &publication_write::instance_id},
         utility::codec::field{"mode", &publication_write::mode},
         utility::codec::field{"target_table", &publication_write::target_table},
         utility::codec::field{"records_inserted", &publication_write::records_inserted},

@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :dq:sql:web:coverage:sprint_31:v0:show_and_drive_the_dq_pipeline:
 #+owner: marco
-#+branch:
+#+branch: feature/show-an-artefact-rows-image
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -33,12 +33,12 @@ shows four flags where it showed four uuids.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] |
-| Now          | Signed off on 2026-11-28 with the tabs; the read and the route are next. |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Read the image's code with the row, and serve its bytes. |
-| Last touched | 2026-11-28                               |
+| Next         | Nothing. |
+| Last touched | 2026-11-29                               |
 
 * Acceptance
 
@@ -62,18 +62,54 @@ The prototype is
 [[file:doc/prototypes/dq/reference-data-coverage.org][the coverage prototype note]],
 whose Contents tab draws the four flags of the countries mock from real stored SVGs.
 
-1. The read. =ores_dq_dataset_rows_fn= joins =ores_assets_images_tbl= for a column
-   named =image_id=, states the column's kind as =image= in =columns=, and answers
-   the image's code in place of the id. The join is per page, so it costs what the
-   page costs.
-2. The route. =GET /api/v1/assets/images/by-code/{code}/content= answers the bytes
-   with the stored =mime_type=, so the screen sets =src= and the browser caches it.
-   The existing JSON route stays for the images screen, which needs the metadata.
-3. The screen. A column whose kind is =image= is drawn as a 40 by 28 thumbnail, its
-   code as the alternative text and the title. A missing or forbidden image is a
-   muted dash.
-4. Tests: a pgTAP assertion for the kind and the code, a route test for the content
-   type and the bytes, and the dataset page's test for the image cell.
+Written on 2026-11-29, after reading the tree rather than the plan. The plan above
+came from the prototype and assumed the route was missing as well as the read. Only
+half of it was: =GET /api/images/{id}= already answers one image's bytes at the type
+the store holds it at, through =ores::http::net::image_answer=, which sets the
+content type, a five-minute cache and =nosniff=. What no route could do was take the
+*code*, which is what the read answers and what the prototype draws. So the route is
+a second address on the same answer, not a new answer.
+
+1. The read. =ores_dq_dataset_rows_fn= states a =kind= for every column, =image=
+   for =image_id= and =text= for the rest. Where the table carries an =image_id= the
+   page's rows come from a left join to =ores_assets_images_tbl=, and =image_id=
+   is replaced by the image's code through =jsonb_set=. The join is per row of one
+   page. Only =image_id= is treated this way: the name is the only statement the
+   store makes about what a reference points at, and guessing from a uuid would
+   draw a flag wherever a uuid happened to look like one.
+2. The route. =GET /api/images/by-code/{code}= in the assets screen routes, which
+   already holds the by-id sibling. It forwards =assets.v1.ops.get_image_by_code=
+   and answers the bytes through =image_answer=, which sets the stored media type, a
+   five-minute cache and =nosniff=. The by-id and JSON routes stay for the images
+   screen, which needs the metadata.
+3. The read the route forwards to. A code is an image's natural key and the store
+   already reads an image by one, so the new operation states exactly that and
+   nothing more: the caller tenant's image or the installation's copy of the same
+   code, its media type, and its bytes base64-encoded as the upload carries them.
+   It is a lookup, not a search, because a search answers an image whose code
+   merely contains the one asked for, and the page proved it: four of fifteen
+   countries' flags fell back to the dash when the route searched with a limit.
+4. The screen. A column whose kind is =image= is drawn as a 40 by 28 thumbnail, its
+   code as the alternative text and the title. A row that holds no image, and an
+   image the route refuses, are the same muted dash: a broken icon states nothing.
+   The address is built in one place, =imageSrc= in =api/dq.ts=, so the route's
+   path is stated once.
+5. The grant. The read joins a table the assets component owns, and a service reads
+   its own component's tables only: the join was refused at run time with
+   =permission denied for table ores_assets_images_tbl= while every pgTAP suite
+   passed, because those run as the owner. The dq service therefore reads
+   =ores_assets_images_= by name in =service_registry.org=, which is where a
+   cross-component read is declared, and the generated grant carries it.
+6. Tests: pgTAP asserts the kind, that every image a page answers is a code the
+   store holds, and that a table with no image column states no other kind; the
+   assets service suite asserts a code answers its bytes and a code nothing holds
+   is refused; a route test asserts the by-code route is registered and refuses a
+   blank code; the rows read is tested through its parser for the kind, and the
+   page for the picture and the dash.
+
+The plan's =/api/v1/assets/images/by-code/{code}/content= is dropped in favour of
+the web path the images screen already uses, because two addresses for one image
+would be two things to keep in step.
 
 * Measurements
 
@@ -91,6 +127,11 @@ task and name that file in the Command column.
 | Image kinds | 2, =image/svg+xml= and =image/jpeg= | =select mime_type, count(*) from ores_assets_images_tbl where valid_to=ores_utility_infinity_timestamp_fn() group by 1= | 953a13c1e7 |
 | Artefact tables with an image column | 6 | =select count(*) from information_schema.columns where table_schema='public' and column_name='image_id' and table_name like 'ores\_dq\_%artefact_tbl'= | 953a13c1e7 |
 | A flag, as stored | 30,510 bytes of SVG at =code= =ad= | =GET /api/v1/assets/images/ad= | 953a13c1e7 |
+| Images in the store, after a recreate | 385 | the same count | 326531d63c |
+| Image kinds, after a recreate | 3: =image/svg+xml= 302, =image/jpeg= 82, =image/png= 1 | the same grouping | 326531d63c |
+| Country artefact rows, and the ones whose image the store holds | 250 of 250 | =select count(*), count(i.id) from ores_dq_countries_artefact_tbl c left join ores_assets_images_tbl i on i.id=c.image_id and i.valid_to=ores_utility_infinity_timestamp_fn()= | 326531d63c |
+| Flag bytes the route answers | 283, at =image/svg+xml=, =Cache-Control: private, max-age=300= | =GET /api/images/by-code/xx= | 326531d63c |
+| Rows one page draws, and the flags among them | 15 rows, 15 flags | the Contents tab of =iso.countries=, driven by Playwright | 326531d63c |
 
 * Notes
 
@@ -108,6 +149,25 @@ code is what a route and a person both use.
 Only =image_id= is treated this way. A =party_id= or an =index_id= is a reference to
 another record and is drawn as its code by the screen that knows that record's kind;
 guessing from the name would draw a flag wherever a uuid happened to look like one.
+
+* Three things the proving found
+
+The first proof of the read was a curl against the running environment, and it
+answered =permission denied for table ores_assets_images_tbl=. Every pgTAP suite was
+green at that moment, because a suite runs as the schema's owner and the runtime
+reads as the service's own role. A test that runs as the owner cannot see a grant
+that is missing, so the rows read is only proved by asking the server.
+
+The second was found by driving the page: nine flags among fifteen rows. The route
+then searched for the code with a limit, and a search answers an image whose
+description contains the code as readily as the one the code names; four rows lost
+their flag to the limit and fell back to the dash. The read the route forwards to is
+now the store's own lookup by code.
+
+The third is the grant itself. It is declared in =service_registry.org= beside the
+reads refdata already makes of the same table, and it is regenerated into
+=iam_service_db_grants_create.sql=, so the grant is stated once and no recreate
+loses it.
 
 Asked for on 2026-11-28, on review of the Contents work: the mock rows showed
 uuids, and the flags the store holds were invisible.
@@ -135,3 +195,31 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The Contents tab of =iso.countries= draws fifteen flags in place of fifteen uuids, and
+every row is drawn because no row of that page falls back to the dash. The page was
+driven by Playwright against the running environment: fifteen pics in the rows table,
+each =complete= with a natural width, no uuid anywhere in the page's text, and the
+dash still drawn for a row whose image the store does not hold.
+
+What a person can do that they could not: open a dataset's Contents tab and read what
+the image column of a row is, instead of reading a hexadecimal reference next to it.
+
+What changed:
+
+- =ores_dq_dataset_rows_fn= states a =kind= for every column and answers an image
+  column's code in place of the id the artefact table holds, through a join to the
+  image table for the page's rows only.
+- =assets.v1.ops.get_image_by_code=, its service method and its handler, so a code is
+  looked up and not searched for.
+- =GET /api/images/by-code/{code}=, answering the bytes at the stored media type with
+  a five-minute private cache, the way the by-id route beside it does.
+- The contents read in =api/dq.ts= parses the kind, =imageSrc= builds the one
+  address, and the Contents tab draws a 40 by 28 picture whose alternative text is
+  the code, with the dash for nothing to draw.
+- The dq service's read of =ores_assets_images_= in =service_registry.org=, and the
+  grant generated from it.
+
+What is left alone: the by-id and JSON image routes, which the images screen and the
+flag components read, and every other reference column, which the screen draws as it
+did.

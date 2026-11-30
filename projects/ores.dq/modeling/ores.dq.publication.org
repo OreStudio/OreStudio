@@ -69,6 +69,18 @@ The dataset's code at the time of publication, recorded so the row still reads
 after the dataset is renamed or removed. A dataset's own page reads its runs by
 this code, because the id it holds is not the id the run recorded.
 
+** instance_id
+:PROPERTIES:
+:type:      uuid
+:cpp_type:  std::optional<boost::uuids::uuid>
+:nullable:  true
+:END:
+
+The workflow instance whose step wrote the row, so one run's rows read as one run
+and a receipt is a filter rather than a guess at a time window. It is nullable
+because a row written before the column existed names no instance, and a nil id
+would name one that never ran.
+
 ** mode
 :PROPERTIES:
 :type:     text
@@ -191,6 +203,7 @@ When the publication was recorded. This is the column the log is read by.
 | published_at | published_at | false  | false        |             |
 | published_by | published_by | false  | false        |             |
 | tenant       | tenant_id    | false  | false        |             |
+| member_run   | tenant_id, dataset_code, published_at | false | false      |             |
 
 ** Checks
 

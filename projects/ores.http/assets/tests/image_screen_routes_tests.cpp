@@ -104,6 +104,13 @@ TEST_CASE("image_screen_routes_refuse_before_forwarding", "[image_screen]") {
     CHECK(image_call(
               session, http_method::get, "/api/images/{id}", image_request({}, {{"id", "nope"}}))
               .status == http_status::not_found);
+    // A code the caller does not state is refused before the bus is asked, which
+    // is also what proves the route is registered where a screen expects it.
+    CHECK(image_call(session,
+                     http_method::get,
+                     "/api/images/by-code/{code}",
+                     image_request({}, {{"code", ""}}))
+              .status == http_status::not_found);
     CHECK(
         image_call(session, http_method::post, "/api/images", image_request({}, {}, "{}")).status ==
         http_status::bad_request);

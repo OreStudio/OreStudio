@@ -141,6 +141,7 @@ domain::publication publication_to_domain(const messaging::publication_write& wr
     v.id = write.id;
     v.dataset_id = write.dataset_id;
     v.dataset_code = write.dataset_code;
+    v.instance_id = write.instance_id;
     v.mode = write.mode;
     v.target_table = write.target_table;
     v.records_inserted = write.records_inserted;

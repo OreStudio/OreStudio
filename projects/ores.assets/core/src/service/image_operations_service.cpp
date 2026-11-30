@@ -145,4 +145,29 @@ image_operations_service::ensure_image(const messaging::ensure_image_request& re
     return response;
 }
 
+messaging::get_image_by_code_response
+image_operations_service::get_image_by_code(const messaging::get_image_by_code_request& request) {
+    messaging::get_image_by_code_response response;
+    response.code = request.code;
+
+    // A code is the image's natural key, so the read is exact: the tenant's own
+    // copy wins over the installation's, and a code neither holds is refused
+    // rather than answered with an image whose code contains it.
+    const auto rows = repo_.read_latest_by_code(ctx_, request.code);
+    if (rows.empty()) {
+        response.result.outcome = ores::utility::domain::outcome::invalid;
+        response.result.code = "not_found";
+        response.result.message = "The store holds no image with the code '" + request.code + "'.";
+        ORES_LOG_SEV(lg(), debug) << "No image with code '" << request.code << "'.";
+        return response;
+    }
+
+    const auto& image = rows.front();
+    response.image_id = boost::uuids::to_string(image.id);
+    response.code = image.code;
+    response.mime_type = image.mime_type;
+    response.data = ores::utility::convert::base64_converter::convert(image.data);
+    return response;
+}
+
 }

@@ -41,6 +41,51 @@ export interface BundleRosterRequest {
 }
 
 /**
+ * @brief What the member's newest run wrote, or nothing where it never ran.
+ */
+export interface RosterMemberLastRun {
+    /**
+     * @brief Whether the tenant has ever recorded a run of this member.
+     */
+    has_run: boolean;
+    /**
+     * @brief When that run was recorded, as the store states it, or empty.
+     */
+    published_at: string;
+    /**
+     * @brief The person the run was made for.
+     */
+    published_by: string;
+    /**
+     * @brief What the run did: published, published_with_warnings or failed.
+     */
+    outcome: string;
+    /**
+     * @brief How many rows the run inserted.
+     */
+    inserted: number;
+    /**
+     * @brief How many rows the run updated.
+     */
+    updated: number;
+    /**
+     * @brief How many rows the run chose not to write.
+     */
+    skipped: number;
+    /**
+     * @brief How many rows the run deleted.
+     */
+    deleted: number;
+    /**
+     * @brief The workflow instance the run ran under, or empty.
+     *
+     * The receipt of a run is the log rows that carry this instance, so a screen that
+     * shows a run's counts reads them by it rather than by a window of time.
+     */
+    instance_id: string;
+}
+
+/**
  * @brief One dataset a bundle carries, and what its artefact table holds.
  */
 export interface BundleRosterMember {
@@ -88,6 +133,10 @@ export interface BundleRosterMember {
      * @brief Whether the member publishes only when a caller opts in.
      */
     optional: boolean;
+    /**
+     * @brief What the newest recorded run of this member wrote, if any.
+     */
+    last_run: RosterMemberLastRun;
 }
 
 /**

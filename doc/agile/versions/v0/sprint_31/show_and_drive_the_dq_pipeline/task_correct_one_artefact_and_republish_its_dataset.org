@@ -9,10 +9,10 @@
 #+owner: marco
 #+branch:
 #+pr:
-#+blocked_on: the artefact read and write, and the per-dataset preview the republish reads
-#+blocked_since: 2026-11-25
+#+blocked_on: the identity of a staged row (88F9E5B4), and the level on the publish verb (F041B47F)
+#+blocked_since: 2026-11-29
 #+created: 2026-11-25
-#+updated: 2026-11-25
+#+updated: 2026-11-29
 #+environment: swift_curie
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -20,44 +20,88 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-(Describe what user-visible-or-internal change this task produces.)
+One staged value is corrected and its dataset is republished, with the reach of each
+act stated before either is taken: a save changes the staging table and nothing
+else, and the target table keeps the old value until the dataset is published again,
+because a publish takes a dataset and never a row.
+
+The screen is drawn and signed off as two acts, and its first act has no server
+behind it: a staged row has no identity to save it by. That is
+[[id:88F9E5B4-20FF-4EEC-B8A0-97B35970E120][the artefact row task]]'s decision, and
+this screen's shape follows it rather than assuming it.
 
 * Status
 
-| Field        | Value                                  |
-|--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| Field        | Value                                                                                   |
+|--------------+-----------------------------------------------------------------------------------------|
+| State        | BLOCKED                                                                                 |
 | Parent story | [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-25                               |
+| Now          | Specified on 2026-11-29, waiting on the identity a staged row would have.               |
+| Waiting on   | the row's identity (88F9E5B4), and the level on the verb (F041B47F)                     |
+| Next         | Build once the identity is decided. Nothing else is missing.                            |
+| Last touched | 2026-11-29                                                                              |
 
 * Acceptance
 
--
+- The page states the two acts and their reach before either is taken, and the save
+  never implies that the target changed. A single button that did both would be the
+  defect this task exists to prevent.
+- The staged rows of the dataset are found by the read the contents verb serves, and
+  one is named by the identity task 88F9E5B4 decides. The page states what that
+  identity is, in the words the decision used.
+- The row is drawn as a record page — the values, and the change — because a staged
+  row is a record with an editor, and a save states the change reason and the
+  commentary the record standard requires.
+- The republish is the dataset verb, and the receipt's skipped count is what proves
+  the correction disturbed nothing else: one updated and the rest skipped is the
+  successful outcome, and the screen says so in that order.
+- The page states the hazard the identity decision names: a hand correction is
+  reverted by the next seed unless the source file changes too. A person who
+  corrects a value the pipeline will overwrite is told so before they save.
+- If task 88F9E5B4 decides a staged row cannot be addressed, this task becomes the
+  screen that says so and points at the source file, and its record editor is
+  dropped. The decision is not this task's to pre-empt.
+- Tests: a save then a republish shows one updated and the rest skipped; a save
+  without a reason is refused; the hazard is stated on the page.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. The rows come from =dq.v1.ops.dataset_contents=, which is built.
+2. The row's read and write come from task 88F9E5B4 and follow its identity.
+3. The republish is =dq.v1.ops.publish_datasets= with the level task F041B47F adds,
+   from the bundle the dataset belongs to.
+4. The receipt is task 16FD5B35's last-run read for this dataset.
+5. Tests at the page for the two acts, the refusal, and the hazard.
 
 * Measurements
 
-Every number this task claims about a tree, with the command that produced it
-and the commit it was measured at. A number without both is not a measurement,
-because a clean-up record describes a tree and trunk moves under a branch: a
-consumer count, a gate's component count and a suite's size all change with no
-code changing, and the reader of a bare number cannot tell which tree it came
-from. Where the raw output matters, put it in an =evidence/= file beside the
-task and name that file in the Command column.
-
-| What | Value | Command | Commit |
-|------+-------+---------+--------|
-|      |       |         |        |
+| What                                                | Value                                    | Command                                               | Commit     |
+|-----------------------------------------------------+------------------------------------------+-------------------------------------------------------+------------|
+| Rows one page of a dataset's table answers          | 15 by default                            | =ores_dq_dataset_rows_fn=                             | 678b5c8824 |
+| Rows a representative family holds                  | 250 for countries, 12,513 for currencies | =select count(*) from ores_dq_countries_artefact_tbl= | 678b5c8824 |
+| Columns a staged row states beside the shared three | 6 for countries, 17 for currencies       | =information_schema.columns=                          | 678b5c8824 |
+| Artefact tables whose rows can be named today       | 0 of 191                                 | =pg_constraint= on the artefact tables                | 678b5c8824 |
 
 * Notes
+
+The prototype's receipt argues the point the task keeps: a correction republishes a
+whole dataset, so the skipped count is the evidence that nothing else moved. It drew
+a catalogue whose receipt proved one row updated and ten thousand left alone; the
+same catalogue in this store is 250 rows for countries and 12,513 for currencies,
+where the skipped count is different and the claim stronger or weaker but the shape
+identical.
+
+The prototype also assumed the row could be found by a key, and drew a search over
+the rows a server had read. Neither exists: the page read answers a page by physical
+order and nothing searches a staged row. So the screen's first card is not a matter
+of drawing it — it is a matter of the store stating which row a person means, which
+is why this task is blocked rather than merely unscheduled.
+
+Whether the republish can be narrowed to the corrected rows is the prototype's other
+open question. It cannot, today: the publish functions read the whole family and
+write what differs. A narrowed publish is a change to every target, and it belongs
+beside [[id:159B6987-D425-4844-9604-BA9B23CDFDA1][the dry-run question]] the bundle
+publish recorded rather than in this task.
 
 * Test Scenarios
 

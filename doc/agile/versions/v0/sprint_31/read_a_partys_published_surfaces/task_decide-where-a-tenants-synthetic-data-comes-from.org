@@ -8,7 +8,7 @@
 #+filetags: :read_a_partys_published_surfaces:sprint_31:v0:
 #+owner: marco
 #+branch:
-#+pr:
+#+pr: 5373
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-30
@@ -105,7 +105,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5373][#5373]] | [agile] Decide where a tenant's synthetic market data comes from |
 
 * Review
 

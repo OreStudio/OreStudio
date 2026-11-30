@@ -41,7 +41,9 @@ namespace ores::marketdata::service::app {
 inline constexpr std::string_view curve_published_kind_code = "marketdata.curve_published";
 inline constexpr std::string_view curve_withdrawn_kind_code = "marketdata.curve_withdrawn";
 inline constexpr std::string_view surface_published_kind_code = "marketdata.surface_published";
+inline constexpr std::string_view surface_withdrawn_kind_code = "marketdata.surface_withdrawn";
 inline constexpr std::string_view forward_published_kind_code = "marketdata.fx_forward_published";
+inline constexpr std::string_view forward_withdrawn_kind_code = "marketdata.fx_forward_withdrawn";
 
 /**
  * @brief Tells the readers of a curve that a new version is live.
@@ -135,6 +137,41 @@ ORES_MARKETDATA_SERVICE_EXPORT void
 announce_forward_publish(const ores::database::context& ctx,
                          const domain::fx_forward_publish& published,
                          std::optional<std::chrono::system_clock::time_point> previous_as_of);
+
+/**
+ * @brief Tells the readers of a volatility surface that a published set left use.
+ *
+ * A withdrawal is the change a reader must act on, so it is its own kind, as a
+ * curve's is, and the link opens the same record page the publish notice does.
+ *
+ * @param reason Why the set left use, as the withdrawing account stated it. The
+ * record keeps the fact of the withdrawal in its reason code, so the reason the
+ * person chose travels in the notice and beside it in the record's commentary.
+ * @param withdrawn_at The instant the withdrawal's version carries, which the
+ * store stamps in the transaction that writes it and this layer does not see.
+ */
+ORES_MARKETDATA_SERVICE_EXPORT void
+announce_surface_withdrawal(const ores::database::context& ctx,
+                            const domain::fx_vol_surface_publish& withdrawn,
+                            std::chrono::system_clock::time_point withdrawn_at,
+                            const std::string& reason);
+
+/**
+ * @brief Tells the readers of a forward set that a published set left use.
+ *
+ * The same notice as a surface's, at the same moment and to the same readers.
+ * The forward set has no record page yet, so the notice carries no link, as its
+ * publish notice does not.
+ *
+ * @param reason Why the set left use, as the withdrawing account stated it.
+ * @param withdrawn_at The instant the withdrawal's version carries, which the
+ * store stamps in the transaction that writes it and this layer does not see.
+ */
+ORES_MARKETDATA_SERVICE_EXPORT void
+announce_forward_withdrawal(const ores::database::context& ctx,
+                            const domain::fx_forward_publish& withdrawn,
+                            std::chrono::system_clock::time_point withdrawn_at,
+                            const std::string& reason);
 
 }
 #endif

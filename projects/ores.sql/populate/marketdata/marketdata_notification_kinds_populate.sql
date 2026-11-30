@@ -21,14 +21,13 @@
 /**
  * Market Data Notification Kinds Population Script
  *
- * The four notices the market data service raises about a published set: a
- * curve is published, a curve is withdrawn, a surface is published, and a
- * forward set is published. A component that raises its own kinds seeds them in
- * its own populate script, so these live here and not with the inbox's own four.
+ * The six notices the market data service raises about a published set: a curve,
+ * a surface and a forward set are published, and each of them is withdrawn. A
+ * component that raises its own kinds seeds them in its own populate script, so
+ * these live here and not with the inbox's own four.
  *
- * The kinds follow the lifecycle they announce. The surface can be published
- * but not withdrawn, so it seeds no withdrawal notice: a kind gains its notice
- * when it gains the act.
+ * The kinds follow the lifecycle they announce. A kind gains its notice when it
+ * gains the act, so the withdrawal notices arrived with the withdrawal.
  *
  * A publish tells the people who read the set that a new version is live. A
  * withdrawal tells them it left use, and carries the reason in words, because a
@@ -69,6 +68,16 @@ insert into ores_inbox_notification_kinds_tbl (
     (ores_utility_system_tenant_id_fn(), 'marketdata.fx_forward_published', 0,
      'Forward set published', 'A new version of an FX forward set became the one the desk prices from',
      'notification.marketdata.fx_forward_published', true, 53,
+     current_user, current_user, 'system.initial_load',
+     'Initial population of the market data notification kinds'),
+    (ores_utility_system_tenant_id_fn(), 'marketdata.surface_withdrawn', 0,
+     'Surface withdrawn', 'A published volatility surface was taken out of use, with the reason against the act',
+     'notification.marketdata.surface_withdrawn', true, 54,
+     current_user, current_user, 'system.initial_load',
+     'Initial population of the market data notification kinds'),
+    (ores_utility_system_tenant_id_fn(), 'marketdata.fx_forward_withdrawn', 0,
+     'Forward set withdrawn', 'A published FX forward set was taken out of use, with the reason against the act',
+     'notification.marketdata.fx_forward_withdrawn', true, 55,
      current_user, current_user, 'system.initial_load',
      'Initial population of the market data notification kinds')
 on conflict (tenant_id, code)

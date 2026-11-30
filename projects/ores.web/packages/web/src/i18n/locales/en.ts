@@ -583,6 +583,15 @@ export const en: SourceCatalogue = {
     'notification.marketdata.fx_forward_published.bulk':
         'A publication of {party} moved {count} forward sets at {published_at}.',
 
+    'notification.marketdata.surface_withdrawn':
+        'The {surface} surface of {party} was withdrawn at {withdrawn_at}: {reason}.',
+    'notification.marketdata.surface_withdrawn.bulk':
+        'A withdrawal of {party} took {count} surfaces out of use at {withdrawn_at}.',
+    'notification.marketdata.fx_forward_withdrawn':
+        'The {pair} forward set of {party} was withdrawn at {withdrawn_at}: {reason}.',
+    'notification.marketdata.fx_forward_withdrawn.bulk':
+        'A withdrawal of {party} took {count} forward sets out of use at {withdrawn_at}.',
+
     'notification.scenario.to_run': 'A test scenario is ready for you: "{scenario}". {reason}',
 
     signIns: {
@@ -5770,9 +5779,23 @@ export const en: SourceCatalogue = {
             hole: 'No point',
             stale: 'Stale',
             supersededAt: 'Superseded at {at}',
+            endedAt: 'Left use',
+            endedBy: 'Taken out of use by',
             state: {
                 published: 'In use',
                 superseded: 'Superseded',
+                withdrawn: 'Out of use',
+            },
+            withdraw: {
+                title: 'Take this set out of use',
+                lead: 'The record keeps its publisher and its published instant, and says beside them that the set left use, when, by whom and why. A set taken out of use is not published again: a later as-of brings a new set.',
+                reason: 'Why it leaves use',
+                reasonPlaceholder: 'A mispriced smile, say',
+                reasonRequired: 'Say why the set leaves use before you take it out of use.',
+                comment: 'What to tell its readers',
+                commentPlaceholder: 'Empty leaves the reason alone',
+                submit: 'Take out of use',
+                working: 'Taking the set out of use…',
             },
             columns: {
                 asOf: 'As of',

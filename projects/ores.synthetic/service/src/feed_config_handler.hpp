@@ -707,14 +707,17 @@ private:
             }
             resp.feeds.push_back(std::move(one));
         }
-        // The run calibrates FX spot feeds: a class none of them belongs to, such as an
-        // interest rate class whose curves are calibrated through their process parameters,
-        // is refused by name rather than answered with an empty success.
-        if (resp.feeds.empty() && req.config_id.empty()) {
+        // A run that finds no feed has nothing to calibrate, so it is refused by name rather
+        // than answered with an empty success: a class with no FX spot feed, whether a rate
+        // class or an FX class with no configs yet, and a config the class does not hold.
+        if (resp.feeds.empty()) {
             resp.success = false;
-            resp.message = "No FX spot feed belongs to the class " + asset_class_code +
-                           ". The calibration run calibrates FX spot feeds only; an interest rate "
-                           "curve is calibrated through its process parameters.";
+            resp.message = req.config_id.empty() ?
+                               "No FX spot feed belongs to the class " + asset_class_code +
+                                   ", so the run has nothing to calibrate; it calibrates FX spot "
+                                   "feeds only." :
+                               "No FX spot feed of the class " + asset_class_code +
+                                   " has the config " + req.config_id + ".";
             ORES_LOG_SEV(feed_config_handler_lg(), warn) << resp.message;
             return resp;
         }

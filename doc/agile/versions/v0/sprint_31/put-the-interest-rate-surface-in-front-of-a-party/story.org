@@ -65,6 +65,7 @@ shows both kinds without any hand-written step.
 | [[id:6F166B71-FFC3-41C3-A129-5BC8DC7AB36E][Derive the interest rate surface from per-term fixings]] | BACKLOG | | | The derived source reads ir_swap quote observations that never exist, and projects every currency with a fixed Hull-White mean reversion. |
 | [[id:92B6627F-4BBC-4976-AEA1-D990BC3B134D][Describe the interest rate volatility derivation]] | BACKLOG | | | No knowledge page describes how the interest rate surface's starting quotes are made, as the FX derivation page does for FX. |
 | [[id:D2E8CC05-A420-453E-BB95-4F259BF0433B][Declare the tick store's retention window once]] | DONE | 2026-11-30 | 2026-11-30 | The tick table's own TimescaleDB policy keeps seven days under the Timescale licence and the scheduler's ticks_90d keeps ninety days on every edition, so the licence decides the window. |
+| [[id:43389889-4AD9-4E18-9714-D0657DD0AB39][Own the term history levels]] | DONE | | 2026-11-30 | A term history held a span over levels it did not own, and a test built one over a temporary. |
 
 * Decisions
 

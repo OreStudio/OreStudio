@@ -28,9 +28,9 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:58E7AD14-ED53-478B-AA37-34FE6607E794][Read a party's published surfaces]] |
-| Now          | The selector and the seed are written; the walk is not yet run. |
+| Now          | The steps run and name their party; they wait for the tenant's synthetic quotes. |
 | Waiting on   | Nothing.                               |
-| Next         | Recreate, walk a tenant and read its surfaces. |
+| Next         | Give the starting point the synthetic sources a tenant runs, which the synthetic service provisions. |
 | Last touched | 2026-11-29                               |
 
 * Acceptance
@@ -91,3 +91,11 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The default starting point now carries the surface steps it lacked: it gives the
+party its surface blueprints, publishes the surfaces those blueprints yield, and
+registers and routes the party's synthetic feeds. A walked tenant shows the
+steps running in order and ending with a warning that names their input -- the
+synthetic quotes that have not arrived -- rather than a step that was never
+there.
+

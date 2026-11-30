@@ -12,7 +12,7 @@
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
-#+updated: 2026-11-29
+#+updated: 2026-11-30
 #+environment: solid_dirac
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -26,16 +26,19 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:58E7AD14-ED53-478B-AA37-34FE6607E794][Read a party's published surfaces]] |
-| Now          | Not yet started.                       |
+| Now          | The catalogue feed and the route are written and tested; the quotes they carry need the tenant's own synthetic rows. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | The starting point must name the synthetic sources a tenant runs, which is the synthetic service's provisioning. |
 | Last touched | 2026-11-29                               |
 
 * Acceptance
 
--
+- A synthetic source name becomes a catalogue feed whose provider the catalogue accepts, and the party is routed to it.
+- A second party on the same source costs a read and no write.
+- The subscribe step reads the installation's synthetic rows, which the marketdata service may now select.
+
 
 * Plan
 
@@ -58,6 +61,33 @@ task and name that file in the Command column.
 |      |       |         |        |
 
 * Notes
+
+The catalogue row is written by `app::feed_for_synthetic_source`, which reads
+the catalogue first and writes only a name it does not hold. The provider is
+`orestudio`, because the catalogue validates a provider against the list it
+holds and refuses `synthetic`; the service is `real_time`, because the latent
+feeds publish as they are computed; the session is `synthetic-local`. The
+catalogue's name rule now admits the dots a synthetic source carries
+(`synthetic.latent.fx.fx_vol_surface.nzdusd`), which it did not.
+
+The subscribe step reads the party's synthetic rows under the service's own
+context: a party context cannot see the installation's rows, and the marketdata
+service now holds SELECT on that table, which the service registry states.
+
+Three cases in `app_synthetic_feed_tests.cpp` pass. The chain past the catalogue
+is not yet closed, and the walk says exactly where it stops: the surface
+blueprint step reports `NZDUSD_SSVI: no series of orestudio
+oresmd://fx/NZD?type=series&instrument=fx_option&quote=rate_lnvol&ccy=USD`, so no
+synthetic quote has arrived for the tenant's party. The synthetic rows exist for
+the Root Tenant's party and for no other tenant, so the starting point does not
+name the sources a tenant runs; that is the synthetic service's provisioning and
+not the market data step's.
+
+Fixed in passing, because it stopped the walk: the NATS client now ignores
+SIGPIPE. nats.c writes a TLS close alert as it tears a connection down, the peer
+has usually gone by then, and the write ended the process that had just resolved
+its password -- which is how `ores.synthetic.service` died after reading its
+market, leaving the tenant's run waiting on a consumer that never came.
 
 * Test Scenarios
 
@@ -83,3 +113,9 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The catalogue now names the sources the synthetic service publishes under, and a
+party is routed to them, so the ingest accepts a synthetic tick instead of
+dropping it as an unknown source. What the ticks carry into a published surface
+waits on the tenant's own synthetic rows.
+

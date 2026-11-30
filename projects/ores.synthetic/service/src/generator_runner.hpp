@@ -467,9 +467,17 @@ private:
         release(g.source_name);
     }
 
-    void tell(const std::string& node, const std::string& message) const {
-        if (journal_)
+    // A message is telemetry: a stop runs after the service has closed the bus it is published
+    // on, and a run must start or stop whether or not its message is delivered.
+    void tell(const std::string& node, const std::string& message) const noexcept {
+        if (!journal_)
+            return;
+        try {
             journal_->say(node, "info", message);
+        } catch (const std::exception& e) {
+            ORES_LOG_SEV(lg(), ores::logging::warn)
+                << "The run of " << node << " was not told \"" << message << "\": " << e.what();
+        }
     }
 
     bool claim(const std::string& source_name) {

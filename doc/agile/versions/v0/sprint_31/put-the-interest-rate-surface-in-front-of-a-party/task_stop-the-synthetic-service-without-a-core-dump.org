@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :synthetic:service:bug:threads:put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/stop-the-synthetic-service-without-a-core-dump
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ The synthetic service stops cleanly.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-11-30                               |
 
 * Acceptance
@@ -84,3 +84,23 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The synthetic service stops cleanly. The cause was not a forgotten join. =application::run= calls
+=generator_fleet::stop_all= after the service runner has closed NATS, and =generator_runner=
+says each stop to the feed journal before it halts the generator. The journal publishes a
+telemetry message on the closed connection, =client::publish= throws, and the vector of
+stopped generators unwinds with their threads still joinable. =std::terminate= then aborts,
+printing "terminate called without an active exception", because nothing has caught the
+exception yet.
+
+Reproduced on 30 November at 10:08: =Result=core-dump=, SIGABRT, with the backtrace
+=running_generator::~running_generator= ← =std::vector= destructor ← =generator_runner::stop_all=
+← =generator_fleet::stop_all= ← =application::run=. =generator_runner::tell= is now =noexcept=:
+it logs a message it cannot deliver and goes on, because a run must start or stop whether or
+not its message reaches telemetry. The same path covered the start and the stop of a demanded
+run, a manual start, and the runner's destructor.
+
+A new test gives the runner a journal that throws, starts two generators and stops them all.
+It aborts with exit 134 at the old code and passes at the new one; the 14 runner tests pass.
+Live: five stop and start cycles of the service on the fixed binary each ended with
+=Result=success= in one to three seconds, and no core was written after the fix.

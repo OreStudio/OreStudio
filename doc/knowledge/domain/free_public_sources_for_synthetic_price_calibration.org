@@ -180,7 +180,7 @@ The inference reads the Gram-Charlier smile of [[id:DCB34BC0-8125-43A1-B99F-074B
 
 The computation is native to =ores.analytics.quant=. =math/return_moments.hpp= holds the moments, the shrinkage, the region and the term scaling; =math/fx_delta.hpp= the deltas and strikes of the four delta conventions and the ATM strike; =math/fx_smile_quotes.hpp= the smile and its quotes in a convention, the broker butterfly solved so that the broker strangle prices on the smile as it does at the single volatility; and =math/fx_vol_derivation.hpp= the one entry point from a pair's daily returns and its expiries to its quotes.
 
-The quotes are plausible and not observed. A spot path carries no view of the events an option market prices, no risk premium beyond the authored multiplier, and, with clustered returns, more kurtosis at long horizons than the independent-day scaling gives: on the ECB history the excess kurtosis of one-week and one-month returns is several times the independent-day value, GBPUSD 8.2 against 0.56 at one week. Why the curvature still comes from the spot model, the routes weighed against it and its limits are in the option vol surfaces section of [[id:BB2B7C4C-FD4E-4DCA-BF1D-00F929622B87][Synthetic market data generation: approach]].
+The quotes are plausible and not observed. A spot path carries no view of the events an option market prices, no risk premium beyond the authored multiplier, and, with clustered returns, more kurtosis at long horizons than the independent-day scaling gives. On the ECB history, read over non-overlapping blocks, which are few and noisy (511 of one week, 121 of one month), USDMXN's one-week excess kurtosis is 5.7 against an independent-day 1.0, and an aggregation through the autocorrelation of squared returns gives 5.1. Why the curvature still comes from the spot model, the routes weighed against it and its limits are in the option vol surfaces section of [[id:BB2B7C4C-FD4E-4DCA-BF1D-00F929622B87][Synthetic market data generation: approach]].
 
 ** How derived values relate to their sources
 
@@ -204,5 +204,6 @@ The 2016 ORE sample vintage no longer calibrates any generator. The datasets tha
 ** Further reading
 
 - Della Corte, P., Ramadorai, T. and Sarno, L. (2016). "Volatility risk premia and exchange rate predictability." /Journal of Financial Economics/, 120(1), 21-40. [[https://doi.org/10.1016/j.jfineco.2016.02.015][doi:10.1016/j.jfineco.2016.02.015]].
+- Gatheral, J. and Jacquier, A. (2014). "Arbitrage-free SVI volatility surfaces." /Quantitative Finance/, 14(1), 59-71. [[https://doi.org/10.1080/14697688.2013.819986][doi:10.1080/14697688.2013.819986]].
 - Jondeau, E. and Rockinger, M. (2001). "Gram-Charlier densities." /Journal of Economic Dynamics and Control/, 25(10), 1457-1483. [[https://serval.unil.ch/notice/serval:BIB_2F2004420977][Serval record]].
 - [[https://real-statistics.com/tests-normality-and-symmetry/analysis-skewness-kurtosis/][Real Statistics: analysis of skewness and kurtosis]]. The large-sample standard errors and their limits.

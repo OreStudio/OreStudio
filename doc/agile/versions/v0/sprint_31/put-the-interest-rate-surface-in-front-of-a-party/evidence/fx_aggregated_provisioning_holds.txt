@@ -1,894 +1,107 @@
-🐚 /home/marco/Development/OreStudio/ores_dev_bright_faraday/build/output/linux-clang-release-ninja/publish/bin/ores.shell --nats-tls-ca /home/marco/Development/OreStudio/ores_dev_bright_faraday/build/keys/nats/ca.crt --nats-tls-cert /home/marco/Development/OreStudio/ores_dev_bright_faraday/build/keys/nats/ores.shell.crt --nats-tls-key /home/marco/Development/OreStudio/ores_dev_bright_faraday/build/keys/nats/ores.shell.key --load /home/marco/Development/OreStudio/ores_dev_bright_faraday/projects/ores.shell/scripts/library/provisioning/how_do_i_provision_the_system_with_acme_corporation_holding_group.ores
-📝 Progress log: /home/marco/Development/OreStudio/ores_dev_bright_faraday/tmp/ores_bright_faraday_shell.log (tail -f to follow)
-✓ Connected to nats://localhost:20605
+The surfaces provisioning held back with the kurtosis aggregation built in, 30 November.
+104 holds over four parties, 26 a party; the run before it held back 20, five a party.
 
-⚠ WARNING: System is in BOOTSTRAP MODE
-
-  Use 'bootstrap create-initial-admin <principal> <password> <email>' to create admin.
-
-ORE Studio Shell REPL v0.0.31
-Type 'help' for available commands, 'exit' to quit.
-
-ores-shell> Loading script: /home/marco/Development/OreStudio/ores_dev_bright_faraday/projects/ores.shell/scripts/library/provisioning/how_do_i_provision_the_system_with_acme_corporation_holding_group.ores
-> connect nats://localhost:20605
-✓ Connected to nats://localhost:20605
-
-WARNING: System is in BOOTSTRAP MODE
-
-
-> bootstrap setup super_admin Secure-Password-123 super_admin@localhost.com --tenant-admin-password Secure-Password-123 --tenant-code acme_corporation --tenant-name "Acme Corporation" --tenant-hostname acme_corporation --profile acme_demo
-[1/4] Creating initial admin account 'super_admin'...
-  Account created (ID: 982a6f7f-7e1a-494c-888a-2bdee140818d).
-[2/4] Logging in as 'super_admin'...
-✓ Login successful!
-  User: super_admin
-  Tenant: Root Tenant (ffffffff-ffff-ffff-ffff-ffffffffffff)
-[3/4] Accepting the terms of the public sources...
-  accepted banxico
-  accepted bcb
-  accepted bcch
-  accepted boc
-  accepted boe
-  accepted boj
-  accepted cnb
-  accepted ecb
-  accepted imf
-  accepted mas
-  accepted norgesbank
-  accepted nyfed
-  accepted rba
-  accepted riksbank
-  accepted tcmb
-  Accepted the terms of 15 of 15 provider(s).
-[4/4] Provisioning tenant 'acme_corporation' from 'acme_demo'...
-  Run started: 0a2f480a-0d90-4e9e-83d7-bab0bb98b551
-  [1/3] system_provision: completed
-      info: Looking for the system tenant's administrator
-      info: Found the administrator super_admin; publishing system_core
-      info: Published the bundle system_core; marking the onboarding complete
-      info: Marked the system's onboarding complete
-  [2/3] publish_system_curves: in_progress
-  [3/3] start_tenant_setup: completed
-      info: Started the setup of tenant acme_corporation
-  [2/3] publish_system_curves: completed
-      info: 8 curve(s) have no quotes yet (6s of 120s), asking again in 10s
-      info: published 38 of 38 curve(s)
-✓ All 3 step(s) completed.
-  The run handed its work to instance 4e42e891-5a6c-4b58-bc51-a2df2e24d166; following it.
-  [1/2] start_auto_approval: completed
-      info: Turned auto-approval on: Provisioning runs without waiting on approvals.
-  [2/2] publish_bundle: in_progress
-  [2/4] publish_bundle: completed
-      info: Published the bundle tenant_defaults
-      info: Published the bundle lei_counterparties
-      info: Published the bundle marketdata.reference_vintage_2026_05_05
-  [3/4] build_calendars: completed
-      info: Wrote 0 holiday calendar day(s)
-  [4/4] import_lei_hierarchy: in_progress
-  [4/5] import_lei_hierarchy: completed
-      info: Published the bundle acme_lei_import for the legal entity 9695ACMEGROUP0000030 and the entities below it
-  [5/5] provision_party: in_progress
-  [5/7] provision_party: completed
-      info: ACME Corporation US Inc: published the bundle party_essentials
-      info: ACME Corporation US Inc: activated, onboarded, and the administrator given access to it
-      info: ACME Corporation UK plc: published the bundle party_essentials
-      info: ACME Corporation UK plc: activated, onboarded, and the administrator given access to it
-      info: Acme Corporation Plc: published the bundle party_essentials
-      info: Acme Corporation Plc: activated, onboarded, and the administrator given access to it
-      info: System Party: published the bundle party_essentials
-      info: System Party: activated, onboarded, and the administrator given access to it
-      info: ACME Corporation HK Ltd: published the bundle party_essentials
-      info: ACME Corporation HK Ltd: activated, onboarded, and the administrator given access to it
-  [6/7] load_staff: in_progress
-  [9/7] subscribe_market_data: in_progress
-  [9/9] subscribe_market_data: completed
-      info: ACME Corporation US Inc: subscribed to lseg, bloomberg, orestudio, ice, tradeweb
-      info: ACME Corporation UK plc: subscribed to demo, bloomberg, orestudio, ice, tradeweb
-      info: Acme Corporation Plc: subscribed to bloomberg, orestudio, ice, tradeweb
-      info: System Party: subscribed to bloomberg
-      info: ACME Corporation HK Ltd: subscribed to bloomberg, orestudio, ice, tradeweb
-  [10/9] publish_party_curves: in_progress
-  [11/9] give_party_surface_blueprints: in_progress
-      progress: Acme Corporation Plc: curves with their quotes 22 of 38
-      progress: Acme Corporation Plc: surface blueprints with their quotes 0 of 35
-  [6/13] load_staff: completed
-      info: Acme Corporation Plc: published the staff bundle acme_group
-      info: Acme Corporation Plc: published the staff bundle ore_samples
-      info: Acme Corporation Plc: made the administrator's default party
-      info: ACME Corporation UK plc: published the staff bundle acme_uk
-      info: ACME Corporation UK plc: published the staff bundle ore_samples
-      info: ACME Corporation US Inc: published the staff bundle acme_us
-      info: ACME Corporation US Inc: published the staff bundle ore_samples
-      info: ACME Corporation HK Ltd: published the staff bundle acme_hk
-      info: ACME Corporation HK Ltd: published the staff bundle ore_samples
-  [7/13] set_staff_passwords: in_progress
-  [8/13] attach_photos: completed_with_warnings
-      warn: The template image 'ores_vault_service' was not copied into the tenant.
-  [14/13] schedule_reports: in_progress
-  [15/13] generate_trades: in_progress
-  [7/13] set_staff_passwords: completed
-      info: Gave 74 staff account(s) the password the starting point states
-      progress: ACME Corporation US Inc: JPY-LIBOR-1M 18 of 18
-  [10/14] publish_party_curves: completed
-      info: Acme Corporation Plc: 38 curve(s) wait for their quotes, asking again in 10s
-      info: Acme Corporation Plc: 24 curve(s) wait for their quotes, asking again in 10s
-      info: Acme Corporation Plc: 16 curve(s) wait for their quotes, asking again in 10s
-  [12/14] publish_party_forwards: in_progress
-      progress: ACME ACCOUK inflation (5 of 16): writing the population of config a5fa794f-ffd9-5e93-a6e0-de569fee2ae4
-  [14/14] schedule_reports: completed
-      info: Acme Corporation Plc: scheduled 25 report(s), 0 already scheduled, 0 run on demand
-      info: ACME Corporation UK plc: scheduled 47 report(s), 0 already scheduled, 3 run on demand
-      info: ACME Corporation US Inc: scheduled 43 report(s), 0 already scheduled, 0 run on demand
-      info: ACME Corporation HK Ltd: scheduled 43 report(s), 0 already scheduled, 0 run on demand
-      progress: ACME Corporation HK Ltd: CHF/JPY 7 of 179
-      progress: ACME ACCOUS rates (12 of 16): trades 8 of 154
-  [12/14] publish_party_forwards: completed
-      info: Acme Corporation Plc: published forward sets for 39 of 179 pair(s)
-      info: ACME Corporation UK plc: published forward sets for 39 of 179 pair(s)
-      info: ACME Corporation US Inc: published forward sets for 39 of 179 pair(s)
-      info: ACME Corporation HK Ltd: published forward sets for 39 of 179 pair(s)
-      info: skipped Acme Corporation Plc: EUR/HUF: No funding curve is configured for HUF.
-      info: skipped Acme Corporation Plc: EUR/NOK: No funding curve is configured for NOK.
-      info: skipped Acme Corporation Plc: EUR/PLN: No funding curve is configured for PLN.
-      info: skipped Acme Corporation Plc: NOK/SEK: No funding curve is configured for NOK.
-      info: skipped Acme Corporation Plc: USD/AED: No spot of USD/AED was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/AFN: No spot of USD/AFN was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/ALL: No spot of USD/ALL was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/AMD: No spot of USD/AMD was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/ANG: No spot of USD/ANG was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/AOA: No spot of USD/AOA was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/ARS: No spot of USD/ARS was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/AWG: No spot of USD/AWG was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/AZN: No spot of USD/AZN was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/BAM: No spot of USD/BAM was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/BBD: No spot of USD/BBD was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/BDT: No spot of USD/BDT was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/BGN: No spot of USD/BGN was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/BHD: No spot of USD/BHD was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/BIF: No spot of USD/BIF was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/BMD: No spot of USD/BMD was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/BND: No spot of USD/BND was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/BOB: No spot of USD/BOB was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/BRL: No funding curve is configured for BRL.
-      info: skipped Acme Corporation Plc: USD/BSD: No spot of USD/BSD was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/BTN: No spot of USD/BTN was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/BWP: No spot of USD/BWP was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/BYN: No spot of USD/BYN was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/BZD: No spot of USD/BZD was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/CDF: No spot of USD/CDF was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/CNY: No spot of USD/CNY was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/CRC: No spot of USD/CRC was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/CUP: No spot of USD/CUP was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/CVE: No spot of USD/CVE was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/DJF: No spot of USD/DJF was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/DOP: No spot of USD/DOP was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/DZD: No spot of USD/DZD was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/EGP: No spot of USD/EGP was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/ERN: No spot of USD/ERN was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/ETB: No spot of USD/ETB was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/FJD: No spot of USD/FJD was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/FKP: No spot of USD/FKP was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/GEL: No spot of USD/GEL was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/GHS: No spot of USD/GHS was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/GIP: No spot of USD/GIP was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/GMD: No spot of USD/GMD was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/GNF: No spot of USD/GNF was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/GTQ: No spot of USD/GTQ was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/GYD: No spot of USD/GYD was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/HNL: No spot of USD/HNL was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/HRK: No spot of USD/HRK was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/HTG: No spot of USD/HTG was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/HUF: No funding curve is configured for HUF.
-      info: skipped Acme Corporation Plc: USD/IDR: No spot of USD/IDR was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/ILS: No funding curve is configured for ILS.
-      info: skipped Acme Corporation Plc: USD/IQD: No spot of USD/IQD was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/IRR: No spot of USD/IRR was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/ISK: No spot of USD/ISK was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/JMD: No spot of USD/JMD was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/JOD: No spot of USD/JOD was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/KES: No spot of USD/KES was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/KGS: No spot of USD/KGS was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/KHR: No spot of USD/KHR was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/KMF: No spot of USD/KMF was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/KPW: No spot of USD/KPW was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/KWD: No spot of USD/KWD was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/KYD: No spot of USD/KYD was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/KZT: No spot of USD/KZT was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/LAK: No spot of USD/LAK was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/LBP: No spot of USD/LBP was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/LKR: No spot of USD/LKR was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/LRD: No spot of USD/LRD was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/LSL: No spot of USD/LSL was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/LYD: No spot of USD/LYD was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/MAD: No spot of USD/MAD was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/MDL: No spot of USD/MDL was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/MGA: No spot of USD/MGA was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/MKD: No spot of USD/MKD was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/MMK: No spot of USD/MMK was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/MNT: No spot of USD/MNT was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/MOP: No spot of USD/MOP was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/MRU: No spot of USD/MRU was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/MUR: No spot of USD/MUR was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/MVR: No spot of USD/MVR was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/MWK: No spot of USD/MWK was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/MYR: No spot of USD/MYR was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/MZN: No spot of USD/MZN was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/NAD: No spot of USD/NAD was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/NGN: No spot of USD/NGN was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/NIO: No spot of USD/NIO was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/NPR: No spot of USD/NPR was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/OMR: No spot of USD/OMR was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/PAB: No spot of USD/PAB was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/PEN: No spot of USD/PEN was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/PGK: No spot of USD/PGK was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/PHP: No spot of USD/PHP was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/PKR: No spot of USD/PKR was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/PLN: No funding curve is configured for PLN.
-      info: skipped Acme Corporation Plc: USD/PYG: No spot of USD/PYG was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/QAR: No spot of USD/QAR was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/RON: No spot of USD/RON was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/RSD: No spot of USD/RSD was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/RUB: No spot of USD/RUB was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/RWF: No spot of USD/RWF was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/SAR: No spot of USD/SAR was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/SBD: No spot of USD/SBD was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/SCR: No spot of USD/SCR was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/SDG: No spot of USD/SDG was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/SLL: No spot of USD/SLL was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/SOS: No spot of USD/SOS was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/SRD: No spot of USD/SRD was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/SSP: No spot of USD/SSP was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/STN: No spot of USD/STN was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/SYP: No spot of USD/SYP was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/SZL: No spot of USD/SZL was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/THB: No spot of USD/THB was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/TJS: No spot of USD/TJS was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/TMT: No spot of USD/TMT was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/TND: No spot of USD/TND was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/TOP: No spot of USD/TOP was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/TTD: No spot of USD/TTD was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/TWD: No funding curve is configured for TWD.
-      info: skipped Acme Corporation Plc: USD/TZS: No spot of USD/TZS was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/UAH: No spot of USD/UAH was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/UGX: No spot of USD/UGX was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/UYU: No spot of USD/UYU was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/UZS: No spot of USD/UZS was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/VES: No spot of USD/VES was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/VND: No spot of USD/VND was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/VUV: No spot of USD/VUV was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/WST: No spot of USD/WST was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/XAF: No spot of USD/XAF was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/XCD: No spot of USD/XCD was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/XOF: No spot of USD/XOF was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/YER: No spot of USD/YER was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/ZMW: No spot of USD/ZMW was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: USD/ZWL: No spot of USD/ZWL was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: XAG/USD: No spot of XAG/USD was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: XAU/USD: No spot of XAU/USD was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: XPD/USD: No spot of XPD/USD was observed at or before the as-of.
-      info: skipped Acme Corporation Plc: XPT/USD: No spot of XPT/USD was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: EUR/HUF: No funding curve is configured for HUF.
-      info: skipped ACME Corporation UK plc: EUR/NOK: No funding curve is configured for NOK.
-      info: skipped ACME Corporation UK plc: EUR/PLN: No funding curve is configured for PLN.
-      info: skipped ACME Corporation UK plc: NOK/SEK: No funding curve is configured for NOK.
-      info: skipped ACME Corporation UK plc: USD/AED: No spot of USD/AED was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/AFN: No spot of USD/AFN was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/ALL: No spot of USD/ALL was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/AMD: No spot of USD/AMD was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/ANG: No spot of USD/ANG was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/AOA: No spot of USD/AOA was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/ARS: No spot of USD/ARS was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/AWG: No spot of USD/AWG was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/AZN: No spot of USD/AZN was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/BAM: No spot of USD/BAM was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/BBD: No spot of USD/BBD was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/BDT: No spot of USD/BDT was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/BGN: No spot of USD/BGN was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/BHD: No spot of USD/BHD was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/BIF: No spot of USD/BIF was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/BMD: No spot of USD/BMD was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/BND: No spot of USD/BND was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/BOB: No spot of USD/BOB was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/BRL: No funding curve is configured for BRL.
-      info: skipped ACME Corporation UK plc: USD/BSD: No spot of USD/BSD was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/BTN: No spot of USD/BTN was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/BWP: No spot of USD/BWP was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/BYN: No spot of USD/BYN was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/BZD: No spot of USD/BZD was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/CDF: No spot of USD/CDF was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/CNY: No spot of USD/CNY was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/CRC: No spot of USD/CRC was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/CUP: No spot of USD/CUP was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/CVE: No spot of USD/CVE was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/DJF: No spot of USD/DJF was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/DOP: No spot of USD/DOP was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/DZD: No spot of USD/DZD was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/EGP: No spot of USD/EGP was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/ERN: No spot of USD/ERN was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/ETB: No spot of USD/ETB was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/FJD: No spot of USD/FJD was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/FKP: No spot of USD/FKP was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/GEL: No spot of USD/GEL was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/GHS: No spot of USD/GHS was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/GIP: No spot of USD/GIP was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/GMD: No spot of USD/GMD was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/GNF: No spot of USD/GNF was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/GTQ: No spot of USD/GTQ was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/GYD: No spot of USD/GYD was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/HNL: No spot of USD/HNL was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/HRK: No spot of USD/HRK was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/HTG: No spot of USD/HTG was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/HUF: No funding curve is configured for HUF.
-      info: skipped ACME Corporation UK plc: USD/IDR: No spot of USD/IDR was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/ILS: No funding curve is configured for ILS.
-      info: skipped ACME Corporation UK plc: USD/IQD: No spot of USD/IQD was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/IRR: No spot of USD/IRR was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/ISK: No spot of USD/ISK was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/JMD: No spot of USD/JMD was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/JOD: No spot of USD/JOD was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/KES: No spot of USD/KES was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/KGS: No spot of USD/KGS was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/KHR: No spot of USD/KHR was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/KMF: No spot of USD/KMF was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/KPW: No spot of USD/KPW was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/KWD: No spot of USD/KWD was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/KYD: No spot of USD/KYD was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/KZT: No spot of USD/KZT was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/LAK: No spot of USD/LAK was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/LBP: No spot of USD/LBP was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/LKR: No spot of USD/LKR was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/LRD: No spot of USD/LRD was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/LSL: No spot of USD/LSL was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/LYD: No spot of USD/LYD was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/MAD: No spot of USD/MAD was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/MDL: No spot of USD/MDL was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/MGA: No spot of USD/MGA was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/MKD: No spot of USD/MKD was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/MMK: No spot of USD/MMK was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/MNT: No spot of USD/MNT was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/MOP: No spot of USD/MOP was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/MRU: No spot of USD/MRU was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/MUR: No spot of USD/MUR was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/MVR: No spot of USD/MVR was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/MWK: No spot of USD/MWK was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/MYR: No spot of USD/MYR was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/MZN: No spot of USD/MZN was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/NAD: No spot of USD/NAD was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/NGN: No spot of USD/NGN was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/NIO: No spot of USD/NIO was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/NPR: No spot of USD/NPR was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/OMR: No spot of USD/OMR was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/PAB: No spot of USD/PAB was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/PEN: No spot of USD/PEN was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/PGK: No spot of USD/PGK was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/PHP: No spot of USD/PHP was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/PKR: No spot of USD/PKR was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/PLN: No funding curve is configured for PLN.
-      info: skipped ACME Corporation UK plc: USD/PYG: No spot of USD/PYG was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/QAR: No spot of USD/QAR was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/RON: No spot of USD/RON was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/RSD: No spot of USD/RSD was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/RUB: No spot of USD/RUB was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/RWF: No spot of USD/RWF was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/SAR: No spot of USD/SAR was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/SBD: No spot of USD/SBD was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/SCR: No spot of USD/SCR was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/SDG: No spot of USD/SDG was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/SLL: No spot of USD/SLL was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/SOS: No spot of USD/SOS was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/SRD: No spot of USD/SRD was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/SSP: No spot of USD/SSP was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/STN: No spot of USD/STN was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/SYP: No spot of USD/SYP was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/SZL: No spot of USD/SZL was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/THB: No spot of USD/THB was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/TJS: No spot of USD/TJS was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/TMT: No spot of USD/TMT was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/TND: No spot of USD/TND was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/TOP: No spot of USD/TOP was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/TTD: No spot of USD/TTD was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/TWD: No funding curve is configured for TWD.
-      info: skipped ACME Corporation UK plc: USD/TZS: No spot of USD/TZS was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/UAH: No spot of USD/UAH was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/UGX: No spot of USD/UGX was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/UYU: No spot of USD/UYU was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/UZS: No spot of USD/UZS was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/VES: No spot of USD/VES was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/VND: No spot of USD/VND was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/VUV: No spot of USD/VUV was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/WST: No spot of USD/WST was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/XAF: No spot of USD/XAF was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/XCD: No spot of USD/XCD was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/XOF: No spot of USD/XOF was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/YER: No spot of USD/YER was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/ZMW: No spot of USD/ZMW was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: USD/ZWL: No spot of USD/ZWL was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: XAG/USD: No spot of XAG/USD was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: XAU/USD: No spot of XAU/USD was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: XPD/USD: No spot of XPD/USD was observed at or before the as-of.
-      info: skipped ACME Corporation UK plc: XPT/USD: No spot of XPT/USD was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: EUR/HUF: No funding curve is configured for HUF.
-      info: skipped ACME Corporation US Inc: EUR/NOK: No funding curve is configured for NOK.
-      info: skipped ACME Corporation US Inc: EUR/PLN: No funding curve is configured for PLN.
-      info: skipped ACME Corporation US Inc: NOK/SEK: No funding curve is configured for NOK.
-      info: skipped ACME Corporation US Inc: USD/AED: No spot of USD/AED was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/AFN: No spot of USD/AFN was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/ALL: No spot of USD/ALL was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/AMD: No spot of USD/AMD was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/ANG: No spot of USD/ANG was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/AOA: No spot of USD/AOA was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/ARS: No spot of USD/ARS was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/AWG: No spot of USD/AWG was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/AZN: No spot of USD/AZN was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/BAM: No spot of USD/BAM was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/BBD: No spot of USD/BBD was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/BDT: No spot of USD/BDT was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/BGN: No spot of USD/BGN was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/BHD: No spot of USD/BHD was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/BIF: No spot of USD/BIF was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/BMD: No spot of USD/BMD was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/BND: No spot of USD/BND was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/BOB: No spot of USD/BOB was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/BRL: No funding curve is configured for BRL.
-      info: skipped ACME Corporation US Inc: USD/BSD: No spot of USD/BSD was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/BTN: No spot of USD/BTN was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/BWP: No spot of USD/BWP was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/BYN: No spot of USD/BYN was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/BZD: No spot of USD/BZD was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/CDF: No spot of USD/CDF was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/CNY: No spot of USD/CNY was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/CRC: No spot of USD/CRC was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/CUP: No spot of USD/CUP was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/CVE: No spot of USD/CVE was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/DJF: No spot of USD/DJF was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/DOP: No spot of USD/DOP was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/DZD: No spot of USD/DZD was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/EGP: No spot of USD/EGP was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/ERN: No spot of USD/ERN was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/ETB: No spot of USD/ETB was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/FJD: No spot of USD/FJD was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/FKP: No spot of USD/FKP was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/GEL: No spot of USD/GEL was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/GHS: No spot of USD/GHS was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/GIP: No spot of USD/GIP was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/GMD: No spot of USD/GMD was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/GNF: No spot of USD/GNF was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/GTQ: No spot of USD/GTQ was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/GYD: No spot of USD/GYD was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/HNL: No spot of USD/HNL was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/HRK: No spot of USD/HRK was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/HTG: No spot of USD/HTG was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/HUF: No funding curve is configured for HUF.
-      info: skipped ACME Corporation US Inc: USD/IDR: No spot of USD/IDR was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/ILS: No funding curve is configured for ILS.
-      info: skipped ACME Corporation US Inc: USD/IQD: No spot of USD/IQD was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/IRR: No spot of USD/IRR was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/ISK: No spot of USD/ISK was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/JMD: No spot of USD/JMD was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/JOD: No spot of USD/JOD was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/KES: No spot of USD/KES was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/KGS: No spot of USD/KGS was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/KHR: No spot of USD/KHR was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/KMF: No spot of USD/KMF was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/KPW: No spot of USD/KPW was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/KWD: No spot of USD/KWD was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/KYD: No spot of USD/KYD was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/KZT: No spot of USD/KZT was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/LAK: No spot of USD/LAK was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/LBP: No spot of USD/LBP was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/LKR: No spot of USD/LKR was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/LRD: No spot of USD/LRD was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/LSL: No spot of USD/LSL was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/LYD: No spot of USD/LYD was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/MAD: No spot of USD/MAD was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/MDL: No spot of USD/MDL was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/MGA: No spot of USD/MGA was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/MKD: No spot of USD/MKD was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/MMK: No spot of USD/MMK was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/MNT: No spot of USD/MNT was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/MOP: No spot of USD/MOP was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/MRU: No spot of USD/MRU was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/MUR: No spot of USD/MUR was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/MVR: No spot of USD/MVR was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/MWK: No spot of USD/MWK was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/MYR: No spot of USD/MYR was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/MZN: No spot of USD/MZN was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/NAD: No spot of USD/NAD was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/NGN: No spot of USD/NGN was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/NIO: No spot of USD/NIO was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/NPR: No spot of USD/NPR was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/OMR: No spot of USD/OMR was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/PAB: No spot of USD/PAB was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/PEN: No spot of USD/PEN was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/PGK: No spot of USD/PGK was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/PHP: No spot of USD/PHP was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/PKR: No spot of USD/PKR was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/PLN: No funding curve is configured for PLN.
-      info: skipped ACME Corporation US Inc: USD/PYG: No spot of USD/PYG was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/QAR: No spot of USD/QAR was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/RON: No spot of USD/RON was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/RSD: No spot of USD/RSD was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/RUB: No spot of USD/RUB was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/RWF: No spot of USD/RWF was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/SAR: No spot of USD/SAR was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/SBD: No spot of USD/SBD was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/SCR: No spot of USD/SCR was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/SDG: No spot of USD/SDG was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/SLL: No spot of USD/SLL was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/SOS: No spot of USD/SOS was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/SRD: No spot of USD/SRD was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/SSP: No spot of USD/SSP was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/STN: No spot of USD/STN was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/SYP: No spot of USD/SYP was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/SZL: No spot of USD/SZL was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/THB: No spot of USD/THB was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/TJS: No spot of USD/TJS was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/TMT: No spot of USD/TMT was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/TND: No spot of USD/TND was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/TOP: No spot of USD/TOP was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/TTD: No spot of USD/TTD was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/TWD: No funding curve is configured for TWD.
-      info: skipped ACME Corporation US Inc: USD/TZS: No spot of USD/TZS was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/UAH: No spot of USD/UAH was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/UGX: No spot of USD/UGX was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/UYU: No spot of USD/UYU was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/UZS: No spot of USD/UZS was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/VES: No spot of USD/VES was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/VND: No spot of USD/VND was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/VUV: No spot of USD/VUV was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/WST: No spot of USD/WST was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/XAF: No spot of USD/XAF was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/XCD: No spot of USD/XCD was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/XOF: No spot of USD/XOF was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/YER: No spot of USD/YER was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/ZMW: No spot of USD/ZMW was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: USD/ZWL: No spot of USD/ZWL was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: XAG/USD: No spot of XAG/USD was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: XAU/USD: No spot of XAU/USD was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: XPD/USD: No spot of XPD/USD was observed at or before the as-of.
-      info: skipped ACME Corporation US Inc: XPT/USD: No spot of XPT/USD was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: EUR/HUF: No funding curve is configured for HUF.
-      info: skipped ACME Corporation HK Ltd: EUR/NOK: No funding curve is configured for NOK.
-      info: skipped ACME Corporation HK Ltd: EUR/PLN: No funding curve is configured for PLN.
-      info: skipped ACME Corporation HK Ltd: NOK/SEK: No funding curve is configured for NOK.
-      info: skipped ACME Corporation HK Ltd: USD/AED: No spot of USD/AED was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/AFN: No spot of USD/AFN was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/ALL: No spot of USD/ALL was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/AMD: No spot of USD/AMD was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/ANG: No spot of USD/ANG was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/AOA: No spot of USD/AOA was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/ARS: No spot of USD/ARS was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/AWG: No spot of USD/AWG was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/AZN: No spot of USD/AZN was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/BAM: No spot of USD/BAM was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/BBD: No spot of USD/BBD was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/BDT: No spot of USD/BDT was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/BGN: No spot of USD/BGN was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/BHD: No spot of USD/BHD was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/BIF: No spot of USD/BIF was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/BMD: No spot of USD/BMD was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/BND: No spot of USD/BND was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/BOB: No spot of USD/BOB was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/BRL: No funding curve is configured for BRL.
-      info: skipped ACME Corporation HK Ltd: USD/BSD: No spot of USD/BSD was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/BTN: No spot of USD/BTN was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/BWP: No spot of USD/BWP was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/BYN: No spot of USD/BYN was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/BZD: No spot of USD/BZD was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/CDF: No spot of USD/CDF was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/CNY: No spot of USD/CNY was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/CRC: No spot of USD/CRC was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/CUP: No spot of USD/CUP was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/CVE: No spot of USD/CVE was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/DJF: No spot of USD/DJF was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/DOP: No spot of USD/DOP was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/DZD: No spot of USD/DZD was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/EGP: No spot of USD/EGP was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/ERN: No spot of USD/ERN was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/ETB: No spot of USD/ETB was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/FJD: No spot of USD/FJD was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/FKP: No spot of USD/FKP was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/GEL: No spot of USD/GEL was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/GHS: No spot of USD/GHS was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/GIP: No spot of USD/GIP was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/GMD: No spot of USD/GMD was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/GNF: No spot of USD/GNF was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/GTQ: No spot of USD/GTQ was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/GYD: No spot of USD/GYD was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/HNL: No spot of USD/HNL was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/HRK: No spot of USD/HRK was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/HTG: No spot of USD/HTG was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/HUF: No funding curve is configured for HUF.
-      info: skipped ACME Corporation HK Ltd: USD/IDR: No spot of USD/IDR was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/ILS: No funding curve is configured for ILS.
-      info: skipped ACME Corporation HK Ltd: USD/IQD: No spot of USD/IQD was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/IRR: No spot of USD/IRR was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/ISK: No spot of USD/ISK was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/JMD: No spot of USD/JMD was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/JOD: No spot of USD/JOD was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/KES: No spot of USD/KES was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/KGS: No spot of USD/KGS was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/KHR: No spot of USD/KHR was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/KMF: No spot of USD/KMF was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/KPW: No spot of USD/KPW was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/KWD: No spot of USD/KWD was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/KYD: No spot of USD/KYD was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/KZT: No spot of USD/KZT was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/LAK: No spot of USD/LAK was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/LBP: No spot of USD/LBP was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/LKR: No spot of USD/LKR was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/LRD: No spot of USD/LRD was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/LSL: No spot of USD/LSL was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/LYD: No spot of USD/LYD was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/MAD: No spot of USD/MAD was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/MDL: No spot of USD/MDL was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/MGA: No spot of USD/MGA was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/MKD: No spot of USD/MKD was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/MMK: No spot of USD/MMK was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/MNT: No spot of USD/MNT was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/MOP: No spot of USD/MOP was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/MRU: No spot of USD/MRU was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/MUR: No spot of USD/MUR was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/MVR: No spot of USD/MVR was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/MWK: No spot of USD/MWK was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/MYR: No spot of USD/MYR was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/MZN: No spot of USD/MZN was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/NAD: No spot of USD/NAD was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/NGN: No spot of USD/NGN was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/NIO: No spot of USD/NIO was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/NPR: No spot of USD/NPR was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/OMR: No spot of USD/OMR was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/PAB: No spot of USD/PAB was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/PEN: No spot of USD/PEN was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/PGK: No spot of USD/PGK was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/PHP: No spot of USD/PHP was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/PKR: No spot of USD/PKR was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/PLN: No funding curve is configured for PLN.
-      info: skipped ACME Corporation HK Ltd: USD/PYG: No spot of USD/PYG was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/QAR: No spot of USD/QAR was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/RON: No spot of USD/RON was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/RSD: No spot of USD/RSD was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/RUB: No spot of USD/RUB was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/RWF: No spot of USD/RWF was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/SAR: No spot of USD/SAR was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/SBD: No spot of USD/SBD was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/SCR: No spot of USD/SCR was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/SDG: No spot of USD/SDG was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/SLL: No spot of USD/SLL was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/SOS: No spot of USD/SOS was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/SRD: No spot of USD/SRD was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/SSP: No spot of USD/SSP was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/STN: No spot of USD/STN was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/SYP: No spot of USD/SYP was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/SZL: No spot of USD/SZL was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/THB: No spot of USD/THB was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/TJS: No spot of USD/TJS was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/TMT: No spot of USD/TMT was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/TND: No spot of USD/TND was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/TOP: No spot of USD/TOP was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/TTD: No spot of USD/TTD was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/TWD: No funding curve is configured for TWD.
-      info: skipped ACME Corporation HK Ltd: USD/TZS: No spot of USD/TZS was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/UAH: No spot of USD/UAH was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/UGX: No spot of USD/UGX was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/UYU: No spot of USD/UYU was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/UZS: No spot of USD/UZS was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/VES: No spot of USD/VES was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/VND: No spot of USD/VND was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/VUV: No spot of USD/VUV was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/WST: No spot of USD/WST was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/XAF: No spot of USD/XAF was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/XCD: No spot of USD/XCD was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/XOF: No spot of USD/XOF was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/YER: No spot of USD/YER was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/ZMW: No spot of USD/ZMW was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: USD/ZWL: No spot of USD/ZWL was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: XAG/USD: No spot of XAG/USD was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: XAU/USD: No spot of XAU/USD was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: XPD/USD: No spot of XPD/USD was observed at or before the as-of.
-      info: skipped ACME Corporation HK Ltd: XPT/USD: No spot of XPT/USD was observed at or before the as-of.
-  [15/14] generate_trades: completed
-      info: ACME ACMCOR bonds for Acme Corporation Plc: wrote 0 trade(s), 0 already present
-      info: ACME ACMCOR bonds for Acme Corporation Plc planned by type: Bond 0, no book of the config permits the product type
-      info: ACME ACMCOR bonds for Acme Corporation Plc, book Group Intercompany Loans: 0 written, 0 present, of 0, left out Bond (the book's approval matrix does not permit the product type)
-      info: ACME ACMCOR FX for Acme Corporation Plc: wrote 69 trade(s), 0 already present
-      info: ACME ACMCOR FX for Acme Corporation Plc planned by type: FxForward 69
-      info: ACME ACMCOR FX for Acme Corporation Plc, book Group FX Hedges: 69 written, 0 present, of 69, booked FxForward 69
-      info: ACME ACCOUK bonds for ACME Corporation UK plc: wrote 11 trade(s), 0 already present
-      info: ACME ACCOUK bonds for ACME Corporation UK plc planned by type: Bond 2; BondOption 2; ForwardBond 2; BondFuture 1; BondRepo 1; BondTRS 1; BondPosition 1; CallableBond 0, the party expects none of the market data that CallableBond trades would name: no generator it is routed to publishes it; ConvertibleBond 0, the party expects none of the market data that ConvertibleBond trades would name: no generator it is routed to publishes it; Ascot 0, no book of the config permits the product type; BondFutureOption 1
-      info: ACME ACCOUK bonds for ACME Corporation UK plc, book Liquidity Buffer Bonds: 11 written, 0 present, of 11, booked Bond 2, BondOption 2, ForwardBond 2, BondFuture 1, BondRepo 1, BondTRS 1, BondPosition 1, BondFutureOption 1, left out CallableBond (the party expects none of the market data that CallableBond trades would name: no generator it is routed to publishes it), ConvertibleBond (the party expects none of the market data that ConvertibleBond trades would name: no generator it is routed to publishes it), Ascot (the book's approval matrix does not permit the product type)
-      info: ACME ACCOUK rates for ACME Corporation UK plc: wrote 154 trade(s), 0 already present
-      info: ACME ACCOUK rates for ACME Corporation UK plc planned by type: Swap 31; CrossCurrencySwap 31; ForwardRateAgreement 31; CapFloor 31; Swaption 30; FlexiSwap 0, no book of the config permits the product type; BalanceGuaranteedSwap 0, no book of the config permits the product type; CallableSwap 0, no book of the config permits the product type; KnockOutSwap 0, no book of the config permits the product type; SwaptionStraddle 0, no book of the config permits the product type; RateDigitalOption 0, no book of the config permits the product type
-      info: ACME ACCOUK rates for ACME Corporation UK plc, book GBP Vanilla Swaps: 154 written, 0 present, of 154, booked Swap 31, CrossCurrencySwap 31, ForwardRateAgreement 31, CapFloor 31, Swaption 30, left out FlexiSwap (the book's approval matrix does not permit the product type), BalanceGuaranteedSwap (the book's approval matrix does not permit the product type), CallableSwap (the book's approval matrix does not permit the product type), KnockOutSwap (the book's approval matrix does not permit the product type), SwaptionStraddle (the book's approval matrix does not permit the product type), RateDigitalOption (the book's approval matrix does not permit the product type)
-      info: ACME ACCOUK inflation for ACME Corporation UK plc: wrote 0 trade(s), 0 already present
-      info: ACME ACCOUK inflation for ACME Corporation UK plc planned by type: InflationSwap 0, the party expects none of the market data that InflationSwap trades would name: no generator it is routed to publishes it
-      info: ACME ACCOUK inflation for ACME Corporation UK plc, book GBP Inflation Swaps: 0 written, 0 present, of 0, left out InflationSwap (the party expects none of the market data that InflationSwap trades would name: no generator it is routed to publishes it)
-      info: ACME ACCOUK scripted for ACME Corporation UK plc: wrote 0 trade(s), 0 already present
-      info: ACME ACCOUK scripted for ACME Corporation UK plc planned by type: ScriptedTrade 0, the party expects none of the market data that ScriptedTrade trades would name: no generator it is routed to publishes it; DoubleDigitalOption 0, the party expects none of the market data that DoubleDigitalOption trades would name: no generator it is routed to publishes it; PerformanceOption_01 0, the party expects none of the market data that PerformanceOption_01 trades would name: no generator it is routed to publishes it; Autocallable_01 0, the party expects none of the market data that Autocallable_01 trades would name: no generator it is routed to publishes it; EuropeanOptionBarrier 0, no book of the config permits the product type
-      info: ACME ACCOUK scripted for ACME Corporation UK plc, book Cross Asset Solutions: 0 written, 0 present, of 0, left out ScriptedTrade (the party expects none of the market data that ScriptedTrade trades would name: no generator it is routed to publishes it), DoubleDigitalOption (the party expects none of the market data that DoubleDigitalOption trades would name: no generator it is routed to publishes it), PerformanceOption_01 (the party expects none of the market data that PerformanceOption_01 trades would name: no generator it is routed to publishes it), Autocallable_01 (the party expects none of the market data that Autocallable_01 trades would name: no generator it is routed to publishes it), EuropeanOptionBarrier (the book's approval matrix does not permit the product type)
-      info: ACME ACCOUK equity for ACME Corporation UK plc: wrote 0 trade(s), 0 already present
-      info: ACME ACCOUK equity for ACME Corporation UK plc planned by type: EquityAccumulator 0, the party expects none of the market data that EquityAccumulator trades would name: no generator it is routed to publishes it; EquityAsianOption 0, the party expects none of the market data that EquityAsianOption trades would name: no generator it is routed to publishes it; EquityBarrierOption 0, the party expects none of the market data that EquityBarrierOption trades would name: no generator it is routed to publishes it; EquityCliquetOption 0, the party expects none of the market data that EquityCliquetOption trades would name: no generator it is routed to publishes it; EquityDigitalOption 0, the party expects none of the market data that EquityDigitalOption trades would name: no generator it is routed to publishes it; EquityDoubleBarrierOption 0, the party expects none of the market data that EquityDoubleBarrierOption trades would name: no generator it is routed to publishes it; EquityEuropeanBarrierOption 0, the party expects none of the market data that EquityEuropeanBarrierOption trades would name: no generator it is routed to publishes it; EquityForward 0, the party expects none of the market data that EquityForward trades would name: no generator it is routed to publishes it; EquityOption 0, the party expects none of the market data that EquityOption trades would name: no generator it is routed to publishes it; EquityOptionPosition 0, the party expects none of the market data that EquityOptionPosition trades would name: no generator it is routed to publishes it; EquityPosition 0, the party expects none of the market data that EquityPosition trades would name: no generator it is routed to publishes it; EquitySwap 0, the party expects none of the market data that EquitySwap trades would name: no generator it is routed to publishes it; EquityTaRF 0, the party expects none of the market data that EquityTaRF trades would name: no generator it is routed to publishes it; EquityTouchOption 0, the party expects none of the market data that EquityTouchOption trades would name: no generator it is routed to publishes it; EquityVarianceSwap 0, the party expects none of the market data that EquityVarianceSwap trades would name: no generator it is routed to publishes it; EquityWorstOfBasketSwap 0, the party expects none of the market data that EquityWorstOfBasketSwap trades would name: no generator it is routed to publishes it; CompositeTrade 0, no book of the config permits the product type; ContractForDifference 0, no book of the config permits the product type; TotalReturnSwap 0, the party expects none of the market data that TotalReturnSwap trades would name: no generator it is routed to publishes it; EquityOutperformanceOption 0, the party expects none of the market data that EquityOutperformanceOption trades would name: no generator it is routed to publishes it; EquityBasketOption 0, the party expects none of the market data that EquityBasketOption trades would name: no generator it is routed to publishes it; EquityRainbowOption 0, the party expects none of the market data that EquityRainbowOption trades would name: no generator it is routed to publishes it; EquityBestEntryOption 0, the party expects none of the market data that EquityBestEntryOption trades would name: no generator it is routed to publishes it; EquityStrikeResettableOption 0, the party expects none of the market data that EquityStrikeResettableOption trades would name: no generator it is routed to publishes it; EquityWindowBarrierOption 0, the party expects none of the market data that EquityWindowBarrierOption trades would name: no generator it is routed to publishes it; EquityGenericBarrierOption 0, the party expects none of the market data that EquityGenericBarrierOption trades would name: no generator it is routed to publishes it; EquityBasketVarianceSwap 0, the party expects none of the market data that EquityBasketVarianceSwap trades would name: no generator it is routed to publishes it; EquityPairwiseVarianceSwap 0, the party expects none of the market data that EquityPairwiseVarianceSwap trades would name: no generator it is routed to publishes it; EquityForwardVolatilityAgreement 0, the party expects none of the market data that EquityForwardVolatilityAgreement trades would name: no generator it is routed to publishes it; EquityFutureOption 0, the party expects none of the market data that EquityFutureOption trades would name: no generator it is routed to publishes it; EquityDoubleTouchOption 0, the party expects none of the market data that EquityDoubleTouchOption trades would name: no generator it is routed to publishes it; CashPosition 0, no book of the config permits the product type; EquityAutoDeltaHedgedOption 0, the party expects none of the market data that EquityAutoDeltaHedgedOption trades would name: no generator it is routed to publishes it
-      info: ACME ACCOUK equity for ACME Corporation UK plc, book GBP Equity Derivatives: 0 written, 0 present, of 0, left out EquityAccumulator (the party expects none of the market data that EquityAccumulator trades would name: no generator it is routed to publishes it), EquityAsianOption (the party expects none of the market data that EquityAsianOption trades would name: no generator it is routed to publishes it), EquityBarrierOption (the party expects none of the market data that EquityBarrierOption trades would name: no generator it is routed to publishes it), EquityCliquetOption (the party expects none of the market data that EquityCliquetOption trades would name: no generator it is routed to publishes it), EquityDigitalOption (the party expects none of the market data that EquityDigitalOption trades would name: no generator it is routed to publishes it), EquityDoubleBarrierOption (the party expects none of the market data that EquityDoubleBarrierOption trades would name: no generator it is routed to publishes it), EquityEuropeanBarrierOption (the party expects none of the market data that EquityEuropeanBarrierOption trades would name: no generator it is routed to publishes it), EquityForward (the party expects none of the market data that EquityForward trades would name: no generator it is routed to publishes it), EquityOption (the party expects none of the market data that EquityOption trades would name: no generator it is routed to publishes it), EquityOptionPosition (the party expects none of the market data that EquityOptionPosition trades would name: no generator it is routed to publishes it), EquityPosition (the party expects none of the market data that EquityPosition trades would name: no generator it is routed to publishes it), EquitySwap (the party expects none of the market data that EquitySwap trades would name: no generator it is routed to publishes it), EquityTaRF (the party expects none of the market data that EquityTaRF trades would name: no generator it is routed to publishes it), EquityTouchOption (the party expects none of the market data that EquityTouchOption trades would name: no generator it is routed to publishes it), EquityVarianceSwap (the party expects none of the market data that EquityVarianceSwap trades would name: no generator it is routed to publishes it), EquityWorstOfBasketSwap (the party expects none of the market data that EquityWorstOfBasketSwap trades would name: no generator it is routed to publishes it), CompositeTrade (the book's approval matrix does not permit the product type), ContractForDifference (the book's approval matrix does not permit the product type), TotalReturnSwap (the party expects none of the market data that TotalReturnSwap trades would name: no generator it is routed to publishes it), EquityOutperformanceOption (the party expects none of the market data that EquityOutperformanceOption trades would name: no generator it is routed to publishes it), EquityBasketOption (the party expects none of the market data that EquityBasketOption trades would name: no generator it is routed to publishes it), EquityRainbowOption (the party expects none of the market data that EquityRainbowOption trades would name: no generator it is routed to publishes it), EquityBestEntryOption (the party expects none of the market data that EquityBestEntryOption trades would name: no generator it is routed to publishes it), EquityStrikeResettableOption (the party expects none of the market data that EquityStrikeResettableOption trades would name: no generator it is routed to publishes it), EquityWindowBarrierOption (the party expects none of the market data that EquityWindowBarrierOption trades would name: no generator it is routed to publishes it), EquityGenericBarrierOption (the party expects none of the market data that EquityGenericBarrierOption trades would name: no generator it is routed to publishes it), EquityBasketVarianceSwap (the party expects none of the market data that EquityBasketVarianceSwap trades would name: no generator it is routed to publishes it), EquityPairwiseVarianceSwap (the party expects none of the market data that EquityPairwiseVarianceSwap trades would name: no generator it is routed to publishes it), EquityForwardVolatilityAgreement (the party expects none of the market data that EquityForwardVolatilityAgreement trades would name: no generator it is routed to publishes it), EquityFutureOption (the party expects none of the market data that EquityFutureOption trades would name: no generator it is routed to publishes it), EquityDoubleTouchOption (the party expects none of the market data that EquityDoubleTouchOption trades would name: no generator it is routed to publishes it), CashPosition (the book's approval matrix does not permit the product type), EquityAutoDeltaHedgedOption (the party expects none of the market data that EquityAutoDeltaHedgedOption trades would name: no generator it is routed to publishes it)
-      info: ACME ACCOUK commodity for ACME Corporation UK plc: wrote 0 trade(s), 0 already present
-      info: ACME ACCOUK commodity for ACME Corporation UK plc planned by type: CommodityForward 0, the party expects none of the market data that CommodityForward trades would name: no generator it is routed to publishes it; IntradayPowerForward 0, the party expects none of the market data that IntradayPowerForward trades would name: no generator it is routed to publishes it; CommodityForwardVolatilityAgreement 0, the party expects none of the market data that CommodityForwardVolatilityAgreement trades would name: no generator it is routed to publishes it; CommodityOption 0, the party expects none of the market data that CommodityOption trades would name: no generator it is routed to publishes it; CommodityDigitalOption 0, the party expects none of the market data that CommodityDigitalOption trades would name: no generator it is routed to publishes it; CommodityAsianOption 0, the party expects none of the market data that CommodityAsianOption trades would name: no generator it is routed to publishes it; CommodityStrikeResettableOption 0, the party expects none of the market data that CommodityStrikeResettableOption trades would name: no generator it is routed to publishes it; CommodityPosition 0, the party expects none of the market data that CommodityPosition trades would name: no generator it is routed to publishes it; CommodityAveragePriceOption 0, the party expects none of the market data that CommodityAveragePriceOption trades would name: no generator it is routed to publishes it; CommodityDigitalAveragePriceOption 0, the party expects none of the market data that CommodityDigitalAveragePriceOption trades would name: no generator it is routed to publishes it; CommodityOptionStrip 0, the party expects none of the market data that CommodityOptionStrip trades would name: no generator it is routed to publishes it; CommodityGenericBarrierOption 0, the party expects none of the market data that CommodityGenericBarrierOption trades would name: no generator it is routed to publishes it; CommodityWindowBarrierOption 0, the party expects none of the market data that CommodityWindowBarrierOption trades would name: no generator it is routed to publishes it; CommodityAccumulator 0, the party expects none of the market data that CommodityAccumulator trades would name: no generator it is routed to publishes it; CommodityTaRF 0, the party expects none of the market data that CommodityTaRF trades would name: no generator it is routed to publishes it; CommoditySpreadOption 0, the party expects none of the market data that CommoditySpreadOption trades would name: no generator it is routed to publishes it; CommodityVarianceSwap 0, the party expects none of the market data that CommodityVarianceSwap trades would name: no generator it is routed to publishes it; CommodityBasketVarianceSwap 0, the party expects none of the market data that CommodityBasketVarianceSwap trades would name: no generator it is routed to publishes it; CommoditySwap 0, the party expects none of the market data that CommoditySwap trades would name: no generator it is routed to publishes it; CommodityWorstOfBasketSwap 0, the party expects none of the market data that CommodityWorstOfBasketSwap trades would name: no generator it is routed to publishes it; CommoditySwaption 0, the party expects none of the market data that CommoditySwaption trades would name: no generator it is routed to publishes it; CommodityBasketOption 0, the party expects none of the market data that CommodityBasketOption trades would name: no generator it is routed to publishes it; CommodityRainbowOption 0, the party expects none of the market data that CommodityRainbowOption trades would name: no generator it is routed to publishes it; CommodityBestEntryOption 0, the party expects none of the market data that CommodityBestEntryOption trades would name: no generator it is routed to publishes it
-      info: ACME ACCOUK commodity for ACME Corporation UK plc, book USD Commodity Derivatives: 0 written, 0 present, of 0, left out CommodityForward (the party expects none of the market data that CommodityForward trades would name: no generator it is routed to publishes it), IntradayPowerForward (the party expects none of the market data that IntradayPowerForward trades would name: no generator it is routed to publishes it), CommodityForwardVolatilityAgreement (the party expects none of the market data that CommodityForwardVolatilityAgreement trades would name: no generator it is routed to publishes it), CommodityOption (the party expects none of the market data that CommodityOption trades would name: no generator it is routed to publishes it), CommodityDigitalOption (the party expects none of the market data that CommodityDigitalOption trades would name: no generator it is routed to publishes it), CommodityAsianOption (the party expects none of the market data that CommodityAsianOption trades would name: no generator it is routed to publishes it), CommodityStrikeResettableOption (the party expects none of the market data that CommodityStrikeResettableOption trades would name: no generator it is routed to publishes it), CommodityPosition (the party expects none of the market data that CommodityPosition trades would name: no generator it is routed to publishes it), CommodityAveragePriceOption (the party expects none of the market data that CommodityAveragePriceOption trades would name: no generator it is routed to publishes it), CommodityDigitalAveragePriceOption (the party expects none of the market data that CommodityDigitalAveragePriceOption trades would name: no generator it is routed to publishes it), CommodityOptionStrip (the party expects none of the market data that CommodityOptionStrip trades would name: no generator it is routed to publishes it), CommodityGenericBarrierOption (the party expects none of the market data that CommodityGenericBarrierOption trades would name: no generator it is routed to publishes it), CommodityWindowBarrierOption (the party expects none of the market data that CommodityWindowBarrierOption trades would name: no generator it is routed to publishes it), CommodityAccumulator (the party expects none of the market data that CommodityAccumulator trades would name: no generator it is routed to publishes it), CommodityTaRF (the party expects none of the market data that CommodityTaRF trades would name: no generator it is routed to publishes it), CommoditySpreadOption (the party expects none of the market data that CommoditySpreadOption trades would name: no generator it is routed to publishes it), CommodityVarianceSwap (the party expects none of the market data that CommodityVarianceSwap trades would name: no generator it is routed to publishes it), CommodityBasketVarianceSwap (the party expects none of the market data that CommodityBasketVarianceSwap trades would name: no generator it is routed to publishes it), CommoditySwap (the party expects none of the market data that CommoditySwap trades would name: no generator it is routed to publishes it), CommodityWorstOfBasketSwap (the party expects none of the market data that CommodityWorstOfBasketSwap trades would name: no generator it is routed to publishes it), CommoditySwaption (the party expects none of the market data that CommoditySwaption trades would name: no generator it is routed to publishes it), CommodityBasketOption (the party expects none of the market data that CommodityBasketOption trades would name: no generator it is routed to publishes it), CommodityRainbowOption (the party expects none of the market data that CommodityRainbowOption trades would name: no generator it is routed to publishes it), CommodityBestEntryOption (the party expects none of the market data that CommodityBestEntryOption trades would name: no generator it is routed to publishes it)
-      info: ACME ACCOUK credit for ACME Corporation UK plc: wrote 0 trade(s), 0 already present
-      info: ACME ACCOUK credit for ACME Corporation UK plc planned by type: CreditDefaultSwap 0, the party expects none of the market data that CreditDefaultSwap trades would name: no generator it is routed to publishes it; IndexCreditDefaultSwap 0, the party expects none of the market data that IndexCreditDefaultSwap trades would name: no generator it is routed to publishes it; IndexCreditDefaultSwapOption 0, the party expects none of the market data that IndexCreditDefaultSwapOption trades would name: no generator it is routed to publishes it; CreditLinkedSwap 0, the party expects none of the market data that CreditLinkedSwap trades would name: no generator it is routed to publishes it; RiskParticipationAgreement 0, no book of the config permits the product type; SyntheticCDO 0, the party expects none of the market data that SyntheticCDO trades would name: no generator it is routed to publishes it; CreditDefaultSwapOption 0, the party expects none of the market data that CreditDefaultSwapOption trades would name: no generator it is routed to publishes it; CBO 0, the party expects none of the market data that CBO trades would name: no generator it is routed to publishes it
-      info: ACME ACCOUK credit for ACME Corporation UK plc, book IG CDS EMEA: 0 written, 0 present, of 0, left out CreditDefaultSwap (the party expects none of the market data that CreditDefaultSwap trades would name: no generator it is routed to publishes it), IndexCreditDefaultSwap (the party expects none of the market data that IndexCreditDefaultSwap trades would name: no generator it is routed to publishes it), IndexCreditDefaultSwapOption (the party expects none of the market data that IndexCreditDefaultSwapOption trades would name: no generator it is routed to publishes it), CreditLinkedSwap (the party expects none of the market data that CreditLinkedSwap trades would name: no generator it is routed to publishes it), RiskParticipationAgreement (the book's approval matrix does not permit the product type), SyntheticCDO (the party expects none of the market data that SyntheticCDO trades would name: no generator it is routed to publishes it), CreditDefaultSwapOption (the party expects none of the market data that CreditDefaultSwapOption trades would name: no generator it is routed to publishes it), CBO (the party expects none of the market data that CBO trades would name: no generator it is routed to publishes it)
-      info: ACME ACCOUK FX for ACME Corporation UK plc: wrote 69 trade(s), 0 already present
-      info: ACME ACCOUK FX for ACME Corporation UK plc planned by type: FxForward 23; FxSwap 23; FxOption 0, no book of the config permits the product type; FxDigitalOption 0, no book of the config permits the product type; FxAverageForward 23; FxBarrierOption 0, no book of the config permits the product type; FxDoubleBarrierOption 0, no book of the config permits the product type; FxEuropeanBarrierOption 0, no book of the config permits the product type; FxGenericBarrierOption 0, no book of the config permits the product type; FxKIKOBarrierOption 0, no book of the config permits the product type; FxTouchOption 0, no book of the config permits the product type; FxDoubleTouchOption 0, no book of the config permits the product type; FxDigitalBarrierOption 0, no book of the config permits the product type; FxVarianceSwap 0, no book of the config permits the product type; FxAccumulator 0, no book of the config permits the product type; FxTaRF 0, no book of the config permits the product type; FxBasketOption 0, no book of the config permits the product type; FxRainbowOption 0, no book of the config permits the product type; FxBestEntryOption 0, no book of the config permits the product type; FxStrikeResettableOption 0, no book of the config permits the product type; FxWindowBarrierOption 0, no book of the config permits the product type; FxBasketVarianceSwap 0, no book of the config permits the product type; FxPairwiseVarianceSwap 0, no book of the config permits the product type; FxForwardVolatilityAgreement 0, no book of the config permits the product type; FxWorstOfBasketSwap 0, no book of the config permits the product type; FxAsianOption 0, no book of the config permits the product type
-      info: ACME ACCOUK FX for ACME Corporation UK plc, book Cable Spot Forward: 69 written, 0 present, of 69, booked FxForward 23, FxSwap 23, FxAverageForward 23, left out FxOption (the book's approval matrix does not permit the product type), FxDigitalOption (the book's approval matrix does not permit the product type), FxBarrierOption (the book's approval matrix does not permit the product type), FxDoubleBarrierOption (the book's approval matrix does not permit the product type), FxEuropeanBarrierOption (the book's approval matrix does not permit the product type), FxGenericBarrierOption (the book's approval matrix does not permit the product type), FxKIKOBarrierOption (the book's approval matrix does not permit the product type), FxTouchOption (the book's approval matrix does not permit the product type), FxDoubleTouchOption (the book's approval matrix does not permit the product type), FxDigitalBarrierOption (the book's approval matrix does not permit the product type), FxVarianceSwap (the book's approval matrix does not permit the product type), FxAccumulator (the book's approval matrix does not permit the product type), FxTaRF (the book's approval matrix does not permit the product type), FxBasketOption (the book's approval matrix does not permit the product type), FxRainbowOption (the book's approval matrix does not permit the product type), FxBestEntryOption (the book's approval matrix does not permit the product type), FxStrikeResettableOption (the book's approval matrix does not permit the product type), FxWindowBarrierOption (the book's approval matrix does not permit the product type), FxBasketVarianceSwap (the book's approval matrix does not permit the product type), FxPairwiseVarianceSwap (the book's approval matrix does not permit the product type), FxForwardVolatilityAgreement (the book's approval matrix does not permit the product type), FxWorstOfBasketSwap (the book's approval matrix does not permit the product type), FxAsianOption (the book's approval matrix does not permit the product type)
-      info: ACME ACCOUS bonds for ACME Corporation US Inc: wrote 11 trade(s), 0 already present
-      info: ACME ACCOUS bonds for ACME Corporation US Inc planned by type: Bond 2; BondOption 2; ForwardBond 2; BondFuture 1; BondRepo 1; BondTRS 1; BondPosition 1; CallableBond 0, the party expects none of the market data that CallableBond trades would name: no generator it is routed to publishes it; ConvertibleBond 0, the party expects none of the market data that ConvertibleBond trades would name: no generator it is routed to publishes it; Ascot 0, no book of the config permits the product type; BondFutureOption 1
-      info: ACME ACCOUS bonds for ACME Corporation US Inc, book Liquidity Buffer Bonds: 11 written, 0 present, of 11, booked Bond 2, BondOption 2, ForwardBond 2, BondFuture 1, BondRepo 1, BondTRS 1, BondPosition 1, BondFutureOption 1, left out CallableBond (the party expects none of the market data that CallableBond trades would name: no generator it is routed to publishes it), ConvertibleBond (the party expects none of the market data that ConvertibleBond trades would name: no generator it is routed to publishes it), Ascot (the book's approval matrix does not permit the product type)
-      info: ACME ACCOUS rates for ACME Corporation US Inc: wrote 154 trade(s), 0 already present
-      info: ACME ACCOUS rates for ACME Corporation US Inc planned by type: Swap 31; CrossCurrencySwap 31; ForwardRateAgreement 31; CapFloor 31; Swaption 30; FlexiSwap 0, no book of the config permits the product type; BalanceGuaranteedSwap 0, no book of the config permits the product type; CallableSwap 0, no book of the config permits the product type; KnockOutSwap 0, no book of the config permits the product type; SwaptionStraddle 0, no book of the config permits the product type; RateDigitalOption 0, no book of the config permits the product type
-      info: ACME ACCOUS rates for ACME Corporation US Inc, book USD Vanilla Swaps: 154 written, 0 present, of 154, booked Swap 31, CrossCurrencySwap 31, ForwardRateAgreement 31, CapFloor 31, Swaption 30, left out FlexiSwap (the book's approval matrix does not permit the product type), BalanceGuaranteedSwap (the book's approval matrix does not permit the product type), CallableSwap (the book's approval matrix does not permit the product type), KnockOutSwap (the book's approval matrix does not permit the product type), SwaptionStraddle (the book's approval matrix does not permit the product type), RateDigitalOption (the book's approval matrix does not permit the product type)
-      info: ACME ACCOUS FX for ACME Corporation US Inc: wrote 69 trade(s), 0 already present
-      info: ACME ACCOUS FX for ACME Corporation US Inc planned by type: FxForward 23; FxSwap 23; FxOption 0, no book of the config permits the product type; FxDigitalOption 0, no book of the config permits the product type; FxAverageForward 23; FxBarrierOption 0, no book of the config permits the product type; FxDoubleBarrierOption 0, no book of the config permits the product type; FxEuropeanBarrierOption 0, no book of the config permits the product type; FxGenericBarrierOption 0, no book of the config permits the product type; FxKIKOBarrierOption 0, no book of the config permits the product type; FxTouchOption 0, no book of the config permits the product type; FxDoubleTouchOption 0, no book of the config permits the product type; FxDigitalBarrierOption 0, no book of the config permits the product type; FxVarianceSwap 0, no book of the config permits the product type; FxAccumulator 0, no book of the config permits the product type; FxTaRF 0, no book of the config permits the product type; FxBasketOption 0, no book of the config permits the product type; FxRainbowOption 0, no book of the config permits the product type; FxBestEntryOption 0, no book of the config permits the product type; FxStrikeResettableOption 0, no book of the config permits the product type; FxWindowBarrierOption 0, no book of the config permits the product type; FxBasketVarianceSwap 0, no book of the config permits the product type; FxPairwiseVarianceSwap 0, no book of the config permits the product type; FxForwardVolatilityAgreement 0, no book of the config permits the product type; FxWorstOfBasketSwap 0, no book of the config permits the product type; FxAsianOption 0, no book of the config permits the product type
-      info: ACME ACCOUS FX for ACME Corporation US Inc, book G10 Americas Spot Forward: 69 written, 0 present, of 69, booked FxForward 23, FxSwap 23, FxAverageForward 23, left out FxOption (the book's approval matrix does not permit the product type), FxDigitalOption (the book's approval matrix does not permit the product type), FxBarrierOption (the book's approval matrix does not permit the product type), FxDoubleBarrierOption (the book's approval matrix does not permit the product type), FxEuropeanBarrierOption (the book's approval matrix does not permit the product type), FxGenericBarrierOption (the book's approval matrix does not permit the product type), FxKIKOBarrierOption (the book's approval matrix does not permit the product type), FxTouchOption (the book's approval matrix does not permit the product type), FxDoubleTouchOption (the book's approval matrix does not permit the product type), FxDigitalBarrierOption (the book's approval matrix does not permit the product type), FxVarianceSwap (the book's approval matrix does not permit the product type), FxAccumulator (the book's approval matrix does not permit the product type), FxTaRF (the book's approval matrix does not permit the product type), FxBasketOption (the book's approval matrix does not permit the product type), FxRainbowOption (the book's approval matrix does not permit the product type), FxBestEntryOption (the book's approval matrix does not permit the product type), FxStrikeResettableOption (the book's approval matrix does not permit the product type), FxWindowBarrierOption (the book's approval matrix does not permit the product type), FxBasketVarianceSwap (the book's approval matrix does not permit the product type), FxPairwiseVarianceSwap (the book's approval matrix does not permit the product type), FxForwardVolatilityAgreement (the book's approval matrix does not permit the product type), FxWorstOfBasketSwap (the book's approval matrix does not permit the product type), FxAsianOption (the book's approval matrix does not permit the product type)
-      info: ACME ACCOHK bonds for ACME Corporation HK Ltd: wrote 11 trade(s), 0 already present
-      info: ACME ACCOHK bonds for ACME Corporation HK Ltd planned by type: Bond 2; BondOption 2; ForwardBond 2; BondFuture 1; BondRepo 1; BondTRS 1; BondPosition 1; CallableBond 0, the party expects none of the market data that CallableBond trades would name: no generator it is routed to publishes it; ConvertibleBond 0, the party expects none of the market data that ConvertibleBond trades would name: no generator it is routed to publishes it; Ascot 0, no book of the config permits the product type; BondFutureOption 1
-      info: ACME ACCOHK bonds for ACME Corporation HK Ltd, book Liquidity Buffer Bonds: 11 written, 0 present, of 11, booked Bond 2, BondOption 2, ForwardBond 2, BondFuture 1, BondRepo 1, BondTRS 1, BondPosition 1, BondFutureOption 1, left out CallableBond (the party expects none of the market data that CallableBond trades would name: no generator it is routed to publishes it), ConvertibleBond (the party expects none of the market data that ConvertibleBond trades would name: no generator it is routed to publishes it), Ascot (the book's approval matrix does not permit the product type)
-      info: ACME ACCOHK rates for ACME Corporation HK Ltd: wrote 154 trade(s), 0 already present
-      info: ACME ACCOHK rates for ACME Corporation HK Ltd planned by type: Swap 31; CrossCurrencySwap 31; ForwardRateAgreement 31; CapFloor 31; Swaption 30; FlexiSwap 0, no book of the config permits the product type; BalanceGuaranteedSwap 0, no book of the config permits the product type; CallableSwap 0, no book of the config permits the product type; KnockOutSwap 0, no book of the config permits the product type; SwaptionStraddle 0, no book of the config permits the product type; RateDigitalOption 0, no book of the config permits the product type
-      info: ACME ACCOHK rates for ACME Corporation HK Ltd, book HKD Vanilla Swaps: 154 written, 0 present, of 154, booked Swap 31, CrossCurrencySwap 31, ForwardRateAgreement 31, CapFloor 31, Swaption 30, left out FlexiSwap (the book's approval matrix does not permit the product type), BalanceGuaranteedSwap (the book's approval matrix does not permit the product type), CallableSwap (the book's approval matrix does not permit the product type), KnockOutSwap (the book's approval matrix does not permit the product type), SwaptionStraddle (the book's approval matrix does not permit the product type), RateDigitalOption (the book's approval matrix does not permit the product type)
-      info: ACME ACCOHK FX for ACME Corporation HK Ltd: wrote 68 trade(s), 0 already present
-      info: ACME ACCOHK FX for ACME Corporation HK Ltd planned by type: FxForward 23; FxSwap 23; FxOption 0, no book of the config permits the product type; FxDigitalOption 0, no book of the config permits the product type; FxAverageForward 22; FxBarrierOption 0, no book of the config permits the product type; FxDoubleBarrierOption 0, no book of the config permits the product type; FxEuropeanBarrierOption 0, no book of the config permits the product type; FxGenericBarrierOption 0, no book of the config permits the product type; FxKIKOBarrierOption 0, no book of the config permits the product type; FxTouchOption 0, no book of the config permits the product type; FxDoubleTouchOption 0, no book of the config permits the product type; FxDigitalBarrierOption 0, no book of the config permits the product type; FxVarianceSwap 0, no book of the config permits the product type; FxAccumulator 0, no book of the config permits the product type; FxTaRF 0, no book of the config permits the product type; FxBasketOption 0, no book of the config permits the product type; FxRainbowOption 0, no book of the config permits the product type; FxBestEntryOption 0, no book of the config permits the product type; FxStrikeResettableOption 0, no book of the config permits the product type; FxWindowBarrierOption 0, no book of the config permits the product type; FxBasketVarianceSwap 0, no book of the config permits the product type; FxPairwiseVarianceSwap 0, no book of the config permits the product type; FxForwardVolatilityAgreement 0, no book of the config permits the product type; FxWorstOfBasketSwap 0, no book of the config permits the product type; FxAsianOption 0, no book of the config permits the product type
-      info: ACME ACCOHK FX for ACME Corporation HK Ltd, book Asia EM Spot Forward: 68 written, 0 present, of 68, booked FxForward 23, FxSwap 23, FxAverageForward 22, left out FxOption (the book's approval matrix does not permit the product type), FxDigitalOption (the book's approval matrix does not permit the product type), FxBarrierOption (the book's approval matrix does not permit the product type), FxDoubleBarrierOption (the book's approval matrix does not permit the product type), FxEuropeanBarrierOption (the book's approval matrix does not permit the product type), FxGenericBarrierOption (the book's approval matrix does not permit the product type), FxKIKOBarrierOption (the book's approval matrix does not permit the product type), FxTouchOption (the book's approval matrix does not permit the product type), FxDoubleTouchOption (the book's approval matrix does not permit the product type), FxDigitalBarrierOption (the book's approval matrix does not permit the product type), FxVarianceSwap (the book's approval matrix does not permit the product type), FxAccumulator (the book's approval matrix does not permit the product type), FxTaRF (the book's approval matrix does not permit the product type), FxBasketOption (the book's approval matrix does not permit the product type), FxRainbowOption (the book's approval matrix does not permit the product type), FxBestEntryOption (the book's approval matrix does not permit the product type), FxStrikeResettableOption (the book's approval matrix does not permit the product type), FxWindowBarrierOption (the book's approval matrix does not permit the product type), FxBasketVarianceSwap (the book's approval matrix does not permit the product type), FxPairwiseVarianceSwap (the book's approval matrix does not permit the product type), FxForwardVolatilityAgreement (the book's approval matrix does not permit the product type), FxWorstOfBasketSwap (the book's approval matrix does not permit the product type), FxAsianOption (the book's approval matrix does not permit the product type)
-  [11/15] give_party_surface_blueprints: completed
-      info: Acme Corporation Plc: 35 surface blueprint(s) wait for their quotes, asking again in 10s
-      info: Acme Corporation Plc: 35 surface blueprint(s) wait for their quotes, asking again in 10s
-      info: Acme Corporation Plc: 35 surface blueprint(s) wait for their quotes, asking again in 10s
-      info: Acme Corporation Plc: 35 surface blueprint(s) wait for their quotes, asking again in 10s
-      info: Acme Corporation Plc: 35 surface blueprint(s) wait for their quotes, asking again in 10s
-      info: Acme Corporation Plc: 35 surface blueprint(s) wait for their quotes, asking again in 10s
-      info: Acme Corporation Plc: 35 surface blueprint(s) wait for their quotes, asking again in 10s
-      info: Acme Corporation Plc: 35 surface blueprint(s) wait for their quotes, asking again in 10s
-      info: Acme Corporation Plc: 35 surface blueprint(s) wait for their quotes, asking again in 10s
-      info: Acme Corporation Plc: 35 surface blueprint(s) wait for their quotes, asking again in 10s
-      info: Acme Corporation Plc: 35 surface blueprint(s) wait for their quotes, asking again in 10s
-      info: Acme Corporation Plc: 35 surface blueprint(s) wait for their quotes, asking again in 10s
-      info: Acme Corporation Plc: 35 surface blueprint(s) wait for their quotes, asking again in 10s
-      info: Acme Corporation Plc: 35 surface blueprint(s) wait for their quotes, asking again in 10s
-      info: Acme Corporation Plc: 35 surface blueprint(s) wait for their quotes, asking again in 10s
-      info: Acme Corporation Plc: 35 surface blueprint(s) wait for their quotes, asking again in 10s
-      info: Acme Corporation Plc: 35 surface blueprint(s) wait for their quotes, asking again in 10s
-      info: Acme Corporation Plc: 35 surface blueprint(s) wait for their quotes, asking again in 10s
-  [13/15] publish_party_surfaces: in_progress
-      progress: Acme Corporation Plc: AUDNZD_SSVI 27 of 35
-      progress: ACME Corporation UK plc: USDHKD_SSVI 14 of 35
-      progress: ACME Corporation US Inc: EURCAD_SSVI 7 of 35
-      progress: ACME Corporation HK Ltd: EURGBP_SSVI 13 of 35
-  [13/17] publish_party_surfaces: completed
-      info: Acme Corporation Plc: published 9 of 35 surface(s)
-      info: ACME Corporation UK plc: published 9 of 35 surface(s)
-      info: ACME Corporation US Inc: published 9 of 35 surface(s)
-      info: ACME Corporation HK Ltd: published 9 of 35 surface(s)
-      warn: held back Acme Corporation Plc: AUDCAD_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.001673
-      warn: held back Acme Corporation Plc: GBPCHF_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.001629
-      warn: held back Acme Corporation Plc: NZDJPY_SSVI: 12 pillar(s) are beyond the tolerance, the largest error 0.004313
-      warn: held back Acme Corporation Plc: USDCHF_SSVI: 5 pillar(s) are beyond the tolerance, the largest error 0.002176
-      warn: held back Acme Corporation Plc: EURUSD_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.001615
-      warn: held back Acme Corporation Plc: USDINR_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.002160
-      warn: held back Acme Corporation Plc: USDJPY_SSVI: 14 pillar(s) are beyond the tolerance, the largest error 0.007062
-      warn: held back Acme Corporation Plc: USDKRW_SSVI: 4 pillar(s) are beyond the tolerance, the largest error 0.003251
-      warn: held back Acme Corporation Plc: AUDUSD_SSVI: 4 pillar(s) are beyond the tolerance, the largest error 0.001683
-      warn: held back Acme Corporation Plc: EURNZD_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.001735
-      warn: held back Acme Corporation Plc: CHFJPY_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.003102
-      warn: held back Acme Corporation Plc: USDZAR_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.001864
-      warn: held back Acme Corporation Plc: EURJPY_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.003072
-      warn: held back Acme Corporation Plc: AUDJPY_SSVI: 22 pillar(s) are beyond the tolerance, the largest error 0.009018
-      warn: held back Acme Corporation Plc: GBPUSD_SSVI: 2 pillar(s) are beyond the tolerance, the largest error 0.001638
-      warn: held back Acme Corporation Plc: GBPJPY_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.001952
-      warn: held back Acme Corporation Plc: CADJPY_SSVI: 4 pillar(s) are beyond the tolerance, the largest error 0.002740
-      warn: held back Acme Corporation Plc: AUDCHF_SSVI: 25 pillar(s) are beyond the tolerance, the largest error 0.010420
-      warn: held back Acme Corporation Plc: AUDNZD_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.001249
-      warn: held back Acme Corporation Plc: EURTRY_SSVI: breaks 1 arbitrage condition(s): butterfly at 1W;
-      warn: held back Acme Corporation Plc: EURAUD_SSVI: 5 pillar(s) are beyond the tolerance, the largest error 0.003636
-      warn: held back Acme Corporation Plc: USDCZK_SSVI: 4 pillar(s) are beyond the tolerance, the largest error 0.001702
-      warn: held back Acme Corporation Plc: EURCHF_SSVI: 8 pillar(s) are beyond the tolerance, the largest error 0.004018
-      warn: held back Acme Corporation Plc: USDHKD_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.001512
-      warn: held back Acme Corporation Plc: GBPCAD_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.001066
-      warn: held back Acme Corporation Plc: USDMXN_SSVI: 23 pillar(s) are beyond the tolerance, the largest error 0.014591
-      warn: held back ACME Corporation UK plc: EURCHF_SSVI: 8 pillar(s) are beyond the tolerance, the largest error 0.004018
-      warn: held back ACME Corporation UK plc: GBPUSD_SSVI: 2 pillar(s) are beyond the tolerance, the largest error 0.001638
-      warn: held back ACME Corporation UK plc: CHFJPY_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.003102
-      warn: held back ACME Corporation UK plc: USDZAR_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.001864
-      warn: held back ACME Corporation UK plc: CADJPY_SSVI: 4 pillar(s) are beyond the tolerance, the largest error 0.002740
-      warn: held back ACME Corporation UK plc: AUDJPY_SSVI: 22 pillar(s) are beyond the tolerance, the largest error 0.009018
-      warn: held back ACME Corporation UK plc: GBPCHF_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.001629
-      warn: held back ACME Corporation UK plc: USDJPY_SSVI: 14 pillar(s) are beyond the tolerance, the largest error 0.007062
-      warn: held back ACME Corporation UK plc: USDCHF_SSVI: 5 pillar(s) are beyond the tolerance, the largest error 0.002176
-      warn: held back ACME Corporation UK plc: USDHKD_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.001512
-      warn: held back ACME Corporation UK plc: AUDCAD_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.001673
-      warn: held back ACME Corporation UK plc: USDMXN_SSVI: 23 pillar(s) are beyond the tolerance, the largest error 0.014591
-      warn: held back ACME Corporation UK plc: EURAUD_SSVI: 5 pillar(s) are beyond the tolerance, the largest error 0.003636
-      warn: held back ACME Corporation UK plc: USDINR_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.002160
-      warn: held back ACME Corporation UK plc: EURTRY_SSVI: breaks 1 arbitrage condition(s): butterfly at 1W;
-      warn: held back ACME Corporation UK plc: USDCZK_SSVI: 4 pillar(s) are beyond the tolerance, the largest error 0.001702
-      warn: held back ACME Corporation UK plc: EURNZD_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.001735
-      warn: held back ACME Corporation UK plc: EURJPY_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.003072
-      warn: held back ACME Corporation UK plc: USDKRW_SSVI: 4 pillar(s) are beyond the tolerance, the largest error 0.003251
-      warn: held back ACME Corporation UK plc: AUDUSD_SSVI: 4 pillar(s) are beyond the tolerance, the largest error 0.001683
-      warn: held back ACME Corporation UK plc: GBPJPY_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.001952
-      warn: held back ACME Corporation UK plc: EURUSD_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.001615
-      warn: held back ACME Corporation UK plc: GBPCAD_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.001066
-      warn: held back ACME Corporation UK plc: NZDJPY_SSVI: 12 pillar(s) are beyond the tolerance, the largest error 0.004313
-      warn: held back ACME Corporation UK plc: AUDCHF_SSVI: 25 pillar(s) are beyond the tolerance, the largest error 0.010420
-      warn: held back ACME Corporation UK plc: AUDNZD_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.001249
-      warn: held back ACME Corporation US Inc: EURJPY_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.003072
-      warn: held back ACME Corporation US Inc: USDCZK_SSVI: 4 pillar(s) are beyond the tolerance, the largest error 0.001702
-      warn: held back ACME Corporation US Inc: AUDNZD_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.001249
-      warn: held back ACME Corporation US Inc: GBPUSD_SSVI: 2 pillar(s) are beyond the tolerance, the largest error 0.001638
-      warn: held back ACME Corporation US Inc: AUDCHF_SSVI: 25 pillar(s) are beyond the tolerance, the largest error 0.010420
-      warn: held back ACME Corporation US Inc: NZDJPY_SSVI: 12 pillar(s) are beyond the tolerance, the largest error 0.004313
-      warn: held back ACME Corporation US Inc: CADJPY_SSVI: 4 pillar(s) are beyond the tolerance, the largest error 0.002740
-      warn: held back ACME Corporation US Inc: USDJPY_SSVI: 14 pillar(s) are beyond the tolerance, the largest error 0.007062
-      warn: held back ACME Corporation US Inc: GBPCAD_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.001066
-      warn: held back ACME Corporation US Inc: EURUSD_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.001615
-      warn: held back ACME Corporation US Inc: USDMXN_SSVI: 23 pillar(s) are beyond the tolerance, the largest error 0.014591
-      warn: held back ACME Corporation US Inc: GBPJPY_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.001952
-      warn: held back ACME Corporation US Inc: USDCHF_SSVI: 5 pillar(s) are beyond the tolerance, the largest error 0.002176
-      warn: held back ACME Corporation US Inc: EURCHF_SSVI: 8 pillar(s) are beyond the tolerance, the largest error 0.004018
-      warn: held back ACME Corporation US Inc: AUDUSD_SSVI: 4 pillar(s) are beyond the tolerance, the largest error 0.001683
-      warn: held back ACME Corporation US Inc: USDINR_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.002160
-      warn: held back ACME Corporation US Inc: AUDJPY_SSVI: 22 pillar(s) are beyond the tolerance, the largest error 0.009018
-      warn: held back ACME Corporation US Inc: EURTRY_SSVI: breaks 1 arbitrage condition(s): butterfly at 1W;
-      warn: held back ACME Corporation US Inc: EURNZD_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.001735
-      warn: held back ACME Corporation US Inc: CHFJPY_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.003102
-      warn: held back ACME Corporation US Inc: GBPCHF_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.001629
-      warn: held back ACME Corporation US Inc: USDKRW_SSVI: 4 pillar(s) are beyond the tolerance, the largest error 0.003251
-      warn: held back ACME Corporation US Inc: USDHKD_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.001512
-      warn: held back ACME Corporation US Inc: AUDCAD_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.001673
-      warn: held back ACME Corporation US Inc: EURAUD_SSVI: 5 pillar(s) are beyond the tolerance, the largest error 0.003636
-      warn: held back ACME Corporation US Inc: USDZAR_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.001864
-      warn: held back ACME Corporation HK Ltd: AUDJPY_SSVI: 22 pillar(s) are beyond the tolerance, the largest error 0.009018
-      warn: held back ACME Corporation HK Ltd: GBPCHF_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.001629
-      warn: held back ACME Corporation HK Ltd: EURUSD_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.001615
-      warn: held back ACME Corporation HK Ltd: USDHKD_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.001512
-      warn: held back ACME Corporation HK Ltd: USDINR_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.002160
-      warn: held back ACME Corporation HK Ltd: USDKRW_SSVI: 4 pillar(s) are beyond the tolerance, the largest error 0.003251
-      warn: held back ACME Corporation HK Ltd: CHFJPY_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.003102
-      warn: held back ACME Corporation HK Ltd: AUDCHF_SSVI: 25 pillar(s) are beyond the tolerance, the largest error 0.010420
-      warn: held back ACME Corporation HK Ltd: EURTRY_SSVI: breaks 1 arbitrage condition(s): butterfly at 1W;
-      warn: held back ACME Corporation HK Ltd: AUDNZD_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.001249
-      warn: held back ACME Corporation HK Ltd: EURAUD_SSVI: 5 pillar(s) are beyond the tolerance, the largest error 0.003636
-      warn: held back ACME Corporation HK Ltd: EURCHF_SSVI: 8 pillar(s) are beyond the tolerance, the largest error 0.004018
-      warn: held back ACME Corporation HK Ltd: GBPJPY_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.001952
-      warn: held back ACME Corporation HK Ltd: USDMXN_SSVI: 23 pillar(s) are beyond the tolerance, the largest error 0.014591
-      warn: held back ACME Corporation HK Ltd: GBPCAD_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.001066
-      warn: held back ACME Corporation HK Ltd: EURNZD_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.001735
-      warn: held back ACME Corporation HK Ltd: USDCZK_SSVI: 4 pillar(s) are beyond the tolerance, the largest error 0.001702
-      warn: held back ACME Corporation HK Ltd: AUDUSD_SSVI: 4 pillar(s) are beyond the tolerance, the largest error 0.001683
-      warn: held back ACME Corporation HK Ltd: USDZAR_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.001864
-      warn: held back ACME Corporation HK Ltd: NZDJPY_SSVI: 12 pillar(s) are beyond the tolerance, the largest error 0.004313
-      warn: held back ACME Corporation HK Ltd: USDJPY_SSVI: 14 pillar(s) are beyond the tolerance, the largest error 0.007062
-      warn: held back ACME Corporation HK Ltd: AUDCAD_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.001673
-      warn: held back ACME Corporation HK Ltd: CADJPY_SSVI: 4 pillar(s) are beyond the tolerance, the largest error 0.002740
-      warn: held back ACME Corporation HK Ltd: USDCHF_SSVI: 5 pillar(s) are beyond the tolerance, the largest error 0.002176
-      warn: held back ACME Corporation HK Ltd: EURJPY_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.003072
-      warn: held back ACME Corporation HK Ltd: GBPUSD_SSVI: 2 pillar(s) are beyond the tolerance, the largest error 0.001638
-  [16/17] end_auto_approval: completed
-      info: Turned auto-approval off: Provisioning is finished, so people decide from here on.
-  [17/17] complete_provisioning: completed
-      info: Marked the tenant active
-      info: Took the tenant out of bootstrap mode
-✓ All 17 step(s) completed; 1 ended with warnings, read their logs above: attach_photos.
-✓ System provisioned. Tenant 'Acme Corporation'.
-Next: logout, then: login tenant_admin@acme_corporation <password>  — the tenant is ready to work in.
-> compute publish-package ORE 1.8.16.0-4-g3b62ba248 x64-linux --wrapper-version 1.0.0 --file build/output/linux-clang-release-ninja/publish/vendor-packages/ore-1.8.16.0-4-g3b62ba248-x64-linux.tar.gz
-Uploaded: /api/v1/storage/ores/compute/packages/ORE-1.8.16.0-4-g3b62ba248/ORE-1.8.16.0-4-g3b62ba248-x64-linux.tar.gz (sha256=9288aecdcbe17f93c48998d9b8e441eebed0668beee6fb9281a1c6ed4af25513)
-Published ORE 1.8.16.0-4-g3b62ba248 (x64-linux) successfully.
-> compute publish-package ORE 1.8.17.0 x64-linux --wrapper-version 1.0.0 --file build/output/linux-clang-release-ninja/publish/vendor-packages/ore-1.8.17.0-x64-linux.tar.gz
-Uploaded: /api/v1/storage/ores/compute/packages/ORE-1.8.17.0/ORE-1.8.17.0-x64-linux.tar.gz (sha256=8099ac8f51067cf59378137a327f273b073390e1cc47ea862f5cfcc2ab519868)
-Published ORE 1.8.17.0 (x64-linux) successfully.
-> compute publish-package ORE 1.8.17.0 x64-windows --wrapper-version 1.0.0 --file build/output/linux-clang-release-ninja/publish/vendor-packages/ore-1.8.17.0-x64-windows.tar.gz
-Uploaded: /api/v1/storage/ores/compute/packages/ORE-1.8.17.0/ORE-1.8.17.0-x64-windows.tar.gz (sha256=8b87e41940f1bc7590ec25f6acb7607264f3a6d50c73097f620c085f3ae6e114)
-Published ORE 1.8.17.0 (x64-windows) successfully.
-> logout
-✓ Logged out successfully.
-Script complete: 6 commands executed.
-ores-shell> Bye!
-
-[exited with code 0]
+warn: held back Acme Corporation Plc: AUDCAD_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.001673
+warn: held back Acme Corporation Plc: GBPCHF_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.001629
+warn: held back Acme Corporation Plc: NZDJPY_SSVI: 12 pillar(s) are beyond the tolerance, the largest error 0.004313
+warn: held back Acme Corporation Plc: USDCHF_SSVI: 5 pillar(s) are beyond the tolerance, the largest error 0.002176
+warn: held back Acme Corporation Plc: EURUSD_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.001615
+warn: held back Acme Corporation Plc: USDINR_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.002160
+warn: held back Acme Corporation Plc: USDJPY_SSVI: 14 pillar(s) are beyond the tolerance, the largest error 0.007062
+warn: held back Acme Corporation Plc: USDKRW_SSVI: 4 pillar(s) are beyond the tolerance, the largest error 0.003251
+warn: held back Acme Corporation Plc: AUDUSD_SSVI: 4 pillar(s) are beyond the tolerance, the largest error 0.001683
+warn: held back Acme Corporation Plc: EURNZD_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.001735
+warn: held back Acme Corporation Plc: CHFJPY_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.003102
+warn: held back Acme Corporation Plc: USDZAR_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.001864
+warn: held back Acme Corporation Plc: EURJPY_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.003072
+warn: held back Acme Corporation Plc: AUDJPY_SSVI: 22 pillar(s) are beyond the tolerance, the largest error 0.009018
+warn: held back Acme Corporation Plc: GBPUSD_SSVI: 2 pillar(s) are beyond the tolerance, the largest error 0.001638
+warn: held back Acme Corporation Plc: GBPJPY_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.001952
+warn: held back Acme Corporation Plc: CADJPY_SSVI: 4 pillar(s) are beyond the tolerance, the largest error 0.002740
+warn: held back Acme Corporation Plc: AUDCHF_SSVI: 25 pillar(s) are beyond the tolerance, the largest error 0.010420
+warn: held back Acme Corporation Plc: AUDNZD_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.001249
+warn: held back Acme Corporation Plc: EURTRY_SSVI: breaks 1 arbitrage condition(s): butterfly at 1W;
+warn: held back Acme Corporation Plc: EURAUD_SSVI: 5 pillar(s) are beyond the tolerance, the largest error 0.003636
+warn: held back Acme Corporation Plc: USDCZK_SSVI: 4 pillar(s) are beyond the tolerance, the largest error 0.001702
+warn: held back Acme Corporation Plc: EURCHF_SSVI: 8 pillar(s) are beyond the tolerance, the largest error 0.004018
+warn: held back Acme Corporation Plc: USDHKD_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.001512
+warn: held back Acme Corporation Plc: GBPCAD_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.001066
+warn: held back Acme Corporation Plc: USDMXN_SSVI: 23 pillar(s) are beyond the tolerance, the largest error 0.014591
+warn: held back ACME Corporation UK plc: EURCHF_SSVI: 8 pillar(s) are beyond the tolerance, the largest error 0.004018
+warn: held back ACME Corporation UK plc: GBPUSD_SSVI: 2 pillar(s) are beyond the tolerance, the largest error 0.001638
+warn: held back ACME Corporation UK plc: CHFJPY_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.003102
+warn: held back ACME Corporation UK plc: USDZAR_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.001864
+warn: held back ACME Corporation UK plc: CADJPY_SSVI: 4 pillar(s) are beyond the tolerance, the largest error 0.002740
+warn: held back ACME Corporation UK plc: AUDJPY_SSVI: 22 pillar(s) are beyond the tolerance, the largest error 0.009018
+warn: held back ACME Corporation UK plc: GBPCHF_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.001629
+warn: held back ACME Corporation UK plc: USDJPY_SSVI: 14 pillar(s) are beyond the tolerance, the largest error 0.007062
+warn: held back ACME Corporation UK plc: USDCHF_SSVI: 5 pillar(s) are beyond the tolerance, the largest error 0.002176
+warn: held back ACME Corporation UK plc: USDHKD_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.001512
+warn: held back ACME Corporation UK plc: AUDCAD_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.001673
+warn: held back ACME Corporation UK plc: USDMXN_SSVI: 23 pillar(s) are beyond the tolerance, the largest error 0.014591
+warn: held back ACME Corporation UK plc: EURAUD_SSVI: 5 pillar(s) are beyond the tolerance, the largest error 0.003636
+warn: held back ACME Corporation UK plc: USDINR_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.002160
+warn: held back ACME Corporation UK plc: EURTRY_SSVI: breaks 1 arbitrage condition(s): butterfly at 1W;
+warn: held back ACME Corporation UK plc: USDCZK_SSVI: 4 pillar(s) are beyond the tolerance, the largest error 0.001702
+warn: held back ACME Corporation UK plc: EURNZD_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.001735
+warn: held back ACME Corporation UK plc: EURJPY_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.003072
+warn: held back ACME Corporation UK plc: USDKRW_SSVI: 4 pillar(s) are beyond the tolerance, the largest error 0.003251
+warn: held back ACME Corporation UK plc: AUDUSD_SSVI: 4 pillar(s) are beyond the tolerance, the largest error 0.001683
+warn: held back ACME Corporation UK plc: GBPJPY_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.001952
+warn: held back ACME Corporation UK plc: EURUSD_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.001615
+warn: held back ACME Corporation UK plc: GBPCAD_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.001066
+warn: held back ACME Corporation UK plc: NZDJPY_SSVI: 12 pillar(s) are beyond the tolerance, the largest error 0.004313
+warn: held back ACME Corporation UK plc: AUDCHF_SSVI: 25 pillar(s) are beyond the tolerance, the largest error 0.010420
+warn: held back ACME Corporation UK plc: AUDNZD_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.001249
+warn: held back ACME Corporation US Inc: EURJPY_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.003072
+warn: held back ACME Corporation US Inc: USDCZK_SSVI: 4 pillar(s) are beyond the tolerance, the largest error 0.001702
+warn: held back ACME Corporation US Inc: AUDNZD_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.001249
+warn: held back ACME Corporation US Inc: GBPUSD_SSVI: 2 pillar(s) are beyond the tolerance, the largest error 0.001638
+warn: held back ACME Corporation US Inc: AUDCHF_SSVI: 25 pillar(s) are beyond the tolerance, the largest error 0.010420
+warn: held back ACME Corporation US Inc: NZDJPY_SSVI: 12 pillar(s) are beyond the tolerance, the largest error 0.004313
+warn: held back ACME Corporation US Inc: CADJPY_SSVI: 4 pillar(s) are beyond the tolerance, the largest error 0.002740
+warn: held back ACME Corporation US Inc: USDJPY_SSVI: 14 pillar(s) are beyond the tolerance, the largest error 0.007062
+warn: held back ACME Corporation US Inc: GBPCAD_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.001066
+warn: held back ACME Corporation US Inc: EURUSD_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.001615
+warn: held back ACME Corporation US Inc: USDMXN_SSVI: 23 pillar(s) are beyond the tolerance, the largest error 0.014591
+warn: held back ACME Corporation US Inc: GBPJPY_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.001952
+warn: held back ACME Corporation US Inc: USDCHF_SSVI: 5 pillar(s) are beyond the tolerance, the largest error 0.002176
+warn: held back ACME Corporation US Inc: EURCHF_SSVI: 8 pillar(s) are beyond the tolerance, the largest error 0.004018
+warn: held back ACME Corporation US Inc: AUDUSD_SSVI: 4 pillar(s) are beyond the tolerance, the largest error 0.001683
+warn: held back ACME Corporation US Inc: USDINR_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.002160
+warn: held back ACME Corporation US Inc: AUDJPY_SSVI: 22 pillar(s) are beyond the tolerance, the largest error 0.009018
+warn: held back ACME Corporation US Inc: EURTRY_SSVI: breaks 1 arbitrage condition(s): butterfly at 1W;
+warn: held back ACME Corporation US Inc: EURNZD_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.001735
+warn: held back ACME Corporation US Inc: CHFJPY_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.003102
+warn: held back ACME Corporation US Inc: GBPCHF_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.001629
+warn: held back ACME Corporation US Inc: USDKRW_SSVI: 4 pillar(s) are beyond the tolerance, the largest error 0.003251
+warn: held back ACME Corporation US Inc: USDHKD_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.001512
+warn: held back ACME Corporation US Inc: AUDCAD_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.001673
+warn: held back ACME Corporation US Inc: EURAUD_SSVI: 5 pillar(s) are beyond the tolerance, the largest error 0.003636
+warn: held back ACME Corporation US Inc: USDZAR_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.001864
+warn: held back ACME Corporation HK Ltd: AUDJPY_SSVI: 22 pillar(s) are beyond the tolerance, the largest error 0.009018
+warn: held back ACME Corporation HK Ltd: GBPCHF_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.001629
+warn: held back ACME Corporation HK Ltd: EURUSD_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.001615
+warn: held back ACME Corporation HK Ltd: USDHKD_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.001512
+warn: held back ACME Corporation HK Ltd: USDINR_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.002160
+warn: held back ACME Corporation HK Ltd: USDKRW_SSVI: 4 pillar(s) are beyond the tolerance, the largest error 0.003251
+warn: held back ACME Corporation HK Ltd: CHFJPY_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.003102
+warn: held back ACME Corporation HK Ltd: AUDCHF_SSVI: 25 pillar(s) are beyond the tolerance, the largest error 0.010420
+warn: held back ACME Corporation HK Ltd: EURTRY_SSVI: breaks 1 arbitrage condition(s): butterfly at 1W;
+warn: held back ACME Corporation HK Ltd: AUDNZD_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.001249
+warn: held back ACME Corporation HK Ltd: EURAUD_SSVI: 5 pillar(s) are beyond the tolerance, the largest error 0.003636
+warn: held back ACME Corporation HK Ltd: EURCHF_SSVI: 8 pillar(s) are beyond the tolerance, the largest error 0.004018
+warn: held back ACME Corporation HK Ltd: GBPJPY_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.001952
+warn: held back ACME Corporation HK Ltd: USDMXN_SSVI: 23 pillar(s) are beyond the tolerance, the largest error 0.014591
+warn: held back ACME Corporation HK Ltd: GBPCAD_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.001066
+warn: held back ACME Corporation HK Ltd: EURNZD_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.001735
+warn: held back ACME Corporation HK Ltd: USDCZK_SSVI: 4 pillar(s) are beyond the tolerance, the largest error 0.001702
+warn: held back ACME Corporation HK Ltd: AUDUSD_SSVI: 4 pillar(s) are beyond the tolerance, the largest error 0.001683
+warn: held back ACME Corporation HK Ltd: USDZAR_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.001864
+warn: held back ACME Corporation HK Ltd: NZDJPY_SSVI: 12 pillar(s) are beyond the tolerance, the largest error 0.004313
+warn: held back ACME Corporation HK Ltd: USDJPY_SSVI: 14 pillar(s) are beyond the tolerance, the largest error 0.007062
+warn: held back ACME Corporation HK Ltd: AUDCAD_SSVI: 1 pillar(s) are beyond the tolerance, the largest error 0.001673
+warn: held back ACME Corporation HK Ltd: CADJPY_SSVI: 4 pillar(s) are beyond the tolerance, the largest error 0.002740
+warn: held back ACME Corporation HK Ltd: USDCHF_SSVI: 5 pillar(s) are beyond the tolerance, the largest error 0.002176
+warn: held back ACME Corporation HK Ltd: EURJPY_SSVI: 3 pillar(s) are beyond the tolerance, the largest error 0.003072
+warn: held back ACME Corporation HK Ltd: GBPUSD_SSVI: 2 pillar(s) are beyond the tolerance, the largest error 0.001638

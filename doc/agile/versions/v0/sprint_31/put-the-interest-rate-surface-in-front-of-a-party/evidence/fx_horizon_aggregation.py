@@ -10,15 +10,16 @@ two numbers and not sixty noisy ones. The independent-day scaling is the case rh
 Usage: python3 -I fx_horizon_aggregation.py <ecb_fx.csv>
 """
 import math
+import os
 import sys
 
-sys.path.insert(0, __file__.rsplit("/", 1)[0])
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fx_horizon_shape import HORIZONS, PAIRS, load, moments, pair_series  # noqa: E402
 
 MAX_LAG = 60
 
 
-def acf_fit(xs, ys_fn):
+def acf_fit(xs):
     n = len(xs)
     m = sum(xs) / n
     r = [x - m for x in xs]
@@ -32,6 +33,7 @@ def acf_fit(xs, ys_fn):
 
 
 def fit_exp(series):
+    # A coarse grid of a thousand decays, enough for evidence code.
     best = None
     for pi in range(0, 1000):
         phi = pi / 1000
@@ -56,7 +58,7 @@ def main(path):
         logs = pair_series(per, pair)
         daily = [b - a for a, b in zip(logs, logs[1:])]
         s1, k1, _ = moments(daily)
-        (ra, rp), (la, lp) = acf_fit(daily, None)
+        (ra, rp), (la, lp) = acf_fit(daily)
         print(f"{pair:7} ({ra:.3f}, {rp:.3f}) | ({la:.3f}, {lp:.3f})")
         rows.append((pair, logs, s1, k1, ra, rp, la, lp))
     print("\nexcess kurtosis by horizon: measured | aggregated | independent days")

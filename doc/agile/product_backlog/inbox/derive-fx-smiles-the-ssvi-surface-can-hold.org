@@ -18,21 +18,26 @@ independent: skewness as 1/sqrt(n), excess kurtosis as 1/n. The butterfly it quo
 falls as 1/t with expiry. An SSVI surface whose power law keeps theta phi(theta) from falling,
 which calendar arbitrage requires, lets its 25-delta butterfly fall no faster than about
 1/sqrt(t): at gamma = 1 it is 0.59 of its 1W value at 1M and 0.19 at 1Y, where the quotes are
-at 0.23 and 0.019 (=doc/agile/versions/v0/sprint_31/put-the-interest-rate-surface-in-front-of-a-party/evidence/ssvi_butterfly_decay.txt=). The fit gives way at the 1W wings, and on
-30 November it held back five surfaces a party: AUDCHF, AUDJPY and USDMXN with gamma at its bound
-of 1, GBPUSD collapsed to rho 1 and eta 0, and EURTRY, whose kurtosis of 210 breaks the
-butterfly condition at 1W.
+at 0.23 and 0.019, for one illustrative set of parameters (=doc/agile/versions/v0/sprint_31/put-the-interest-rate-surface-in-front-of-a-party/evidence/ssvi_butterfly_decay.txt=). The fit gives way at the 1W wings, and on
+30 November it held back five surfaces a party, twenty over the four parties. For AUDCHF,
+AUDJPY and USDMXN, whose fits sit at the bound gamma = 1 and miss at the 1W wings, the
+mismatch is the inferred cause; it was not tested pair by pair. GBPUSD's fit collapsed to rho
+1 and eta 0 and misses its 1W 10-delta butterfly; that it trades the curvature for the skew is
+a hypothesis with no evidence file. EURTRY's daily excess kurtosis of 210 breaks the butterfly
+condition at 1W, a property of its input.
 
 Two routes were measured and neither is ready.
 - Temporal aggregation of the kurtosis through the autocorrelation of squared returns
-  reproduces the measured h-day kurtosis of the ECB history far better than independent days
-  (=doc/agile/versions/v0/sprint_31/put-the-interest-rate-surface-in-front-of-a-party/evidence/fx_horizon_aggregation.txt=; GBPUSD 1M 1.8 against 2.5 measured and 0.13 independent).
-  Built alone into the derivation, it held back 26 surfaces a party instead of five, because
+  comes much nearer the measured h-day kurtosis of the ECB history than independent days do,
+  without matching it (=doc/agile/versions/v0/sprint_31/put-the-interest-rate-surface-in-front-of-a-party/evidence/fx_horizon_aggregation.txt=;
+  GBPUSD 1M 1.8 against 2.5 measured and 0.13 independent; AUDCHF 1M 2.2 against 7.8 measured).
+  The measured values come from few blocks and are noisy. Built alone into the derivation, it
+  held back 26 surfaces a party, 104 over the four, instead of five, because
   the butterfly then persists while the risk reversal still falls as 1/sqrt(t), and one rho
   across expiries cannot hold both.
 - The same aggregation of the skewness through the leverage, E[r_t r_{t+d}^2], does not
   reproduce the measured h-day skewness: a few large days dominate it, and for EURTRY it turns
-  the sign.
+  the sign. The measured skewness is itself noisy past one month, from 10 to 40 blocks.
 
 What the fix has to settle: a skewness term structure that is measured robustly and is
 consistent with the kurtosis one, or a surface model that can hold the quotes as they are,

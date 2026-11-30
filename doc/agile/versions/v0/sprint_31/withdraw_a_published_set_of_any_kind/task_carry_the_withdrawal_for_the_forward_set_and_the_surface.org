@@ -8,7 +8,7 @@
 #+filetags: :withdraw_a_published_set_of_any_kind:sprint_31:v0:
 #+owner: marco
 #+branch: feature/carry-the-withdrawal-for-the-forward-set-and-the-surface
-#+pr:
+#+pr: 5350
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-24
@@ -189,7 +189,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5350][#5350]] | [marketdata,web] Take a published set out of use over the wire |
 
 * Review
 

@@ -8,7 +8,7 @@
 #+filetags: :dq:server:coverage:sprint_31:v0:show_and_drive_the_dq_pipeline:
 #+owner: marco
 #+branch: feature/count-the-rows-a-dataset-published
-#+pr:
+#+pr: 5368
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-25
@@ -136,7 +136,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5368][#5368]] | [dq] Count the rows a publish wrote, and show an artefact row's image |
 
 * Review
 

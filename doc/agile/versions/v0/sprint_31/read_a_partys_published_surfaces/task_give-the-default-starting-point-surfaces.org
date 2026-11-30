@@ -28,9 +28,9 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:58E7AD14-ED53-478B-AA37-34FE6607E794][Read a party's published surfaces]] |
-| Now          | The steps run and name their party; they wait for the tenant's synthetic quotes. |
+| Now          | PR 5372 raises the steps, the feed registration and the fixes that let the walk run; the task waits on the synthetic-market decision. |
 | Waiting on   | Nothing.                               |
-| Next         | Give the starting point the synthetic sources a tenant runs, which the synthetic service provisions. |
+| Next         | Decide where a tenant's synthetic market comes from, which [[id:319926FA-E01E-471D-AC25-0D3A03D23E6C][the decision task]] owns. |
 | Last touched | 2026-11-29                               |
 
 * Acceptance
@@ -66,6 +66,17 @@ task and name that file in the Command column.
 |      |       |         |        |
 
 * Notes
+
+PR 5372 raises this work and does not deliver the task: a walked tenant's surface
+steps run, name their party and report the synthetic series they wait for, and the
+surfaces a person can read still depend on the decision the story now records.
+
+The gate on the branch reports four findings it does not own -- three IAM subjects
+that the bus does not answer, the reporting readiness route absent from the answer
+corpus, pgTAP's deadlock against a running fleet, and the clang-format drift in
+files that came with main's merges -- and one it does: three old revert commits of
+the branch carry no trailers, so compass-ng's commit-provenance gate names them.
+
 
 * Test Scenarios
 

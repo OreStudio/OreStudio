@@ -1,0 +1,135 @@
+:PROPERTIES:
+:ID: 23067244-38CA-4893-B42D-289766DB3F7B
+:END:
+#+title: Task: Wire the sixty-one oresmd columns to the URI validator
+#+description: 61 columns across five components hold an oresmd URI and none but the trading reference curve validates it. Each gets the validator in its model and a test of its own.
+#+type: task
+#+level: s1
+#+filetags: :clear_the_market_data_snags:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A write of a malformed oresmd URI to any of the 61 columns that hold one is
+refused by the store, with a test per column, so an address no codec can read
+cannot be stored.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-11-30                               |
+
+* Acceptance
+
+- Every one of the 61 columns names the validator in its model's =** Validations=
+  table, or states there why it has none.
+- A write of a malformed URI to each validated column is refused by the store,
+  with a test per column.
+- The database still rebuilds from the seed, so the validator accepts every URI
+  the codec writes.
+
+* Notes
+
+** The inventory, measured
+
+Enumerated from =projects/ores.sql/create/=, not from memory, on 2026-11-30:
+
+| Component | Columns | Where |
+|-----------+---------+-------|
+| Market data | 9 | =oresmd_uri= on series, observations, mappings, tick coords, composites, composite inputs, delivery counts, demand intervals, observation lineages |
+| Reference data | 23 | =oresmd_uri= on the convention tables and the conventions catalogue |
+| DQ artefacts | 24 | =oresmd_uri= on each convention artefact, plus =spot_oresmd_uri= and =datum_uri= |
+| Synthetic | 3 | =oresmd_uri= on the FX spot config, =spot_oresmd_uri= on the FX vol surface feed, =fixing_uri= on the variance calibration inputs |
+| Reporting | 2 | =oresmd_uri= on the readiness and market-gap rows |
+
+Out of scope, and why: the compute package's =package_uri=, =output_uri=,
+=input_uri= and =config_uri= name object-store locations, and the two coding
+schemes' =uri= names the scheme's own address; none is an oresmd URI. The
+trading bond issue's =reference_curve_id= already carries
+=ores_marketdata_validate_curve_series_fn=.
+
+** Why this is its own task
+
+The audit is on [[id:B0A8F76E-38A6-44CF-A6B3-256C88E33F46][Validate every column that holds an oresmd URI]].
+One function serves every column, because the check is the codec's grammar and
+not a lookup, but the wiring is one model row and one test per column: 61 edits
+across five components, which is more than one review carries.
+
+** The constraint that shapes the validator
+
+It must accept every URI form the codec writes — quote, series, fixing,
+observation and identity — or the seed's thousands of rows are refused. The
+=db= gate recreates the database from the seed, so it is the proof, and it must
+run before any per-column test is written.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+* References
+
+- =projects/ores.sql/create/marketdata/marketdata_validate_curve_series_fn_create.sql=
+  — the one validator the schema has today, for a column that names a row rather
+  than merely an address.
+- =projects/ores.trading/modeling/ores.trading.bond_issue.org= — the =** Validations=
+  table that wires a function into a generated insert trigger.
+- =projects/ores.sql/create/= — the schema the inventory was read from.

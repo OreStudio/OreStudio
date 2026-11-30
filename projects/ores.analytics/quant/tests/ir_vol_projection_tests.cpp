@@ -116,9 +116,9 @@ TEST_CASE("the projection refuses a model and a tenor it cannot read, and states
 
     const std::vector<double> terms{1.0};
     const auto refused = project_ir_vols(
-        *batch, terms, {.model = short_rate_model::cox_ingersoll_ross, .mean_reversion = 0.05});
+        *batch, terms, {.model = short_rate_model::black_karasinski, .mean_reversion = 0.05});
     REQUIRE_FALSE(refused);
-    CHECK(refused.error().find("cox_ingersoll_ross") != std::string::npos);
+    CHECK(refused.error().find("black_karasinski") != std::string::npos);
 
     const auto negative = project_ir_vols(*batch, terms, vol_reversion(-0.01));
     REQUIRE_FALSE(negative);

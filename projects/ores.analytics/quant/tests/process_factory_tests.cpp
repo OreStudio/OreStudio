@@ -19,6 +19,7 @@
  */
 #include "ores.analytics.quant/service/process_factory.hpp"
 #include "price_stream.hpp"
+#include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <stdexcept>
 
@@ -130,5 +131,15 @@ TEST_CASE("process_factory rejects invalid yield curve parameters before constru
         std::invalid_argument);
     CHECK_THROWS_AS(process_factory::make_yield_curve_process(
                         "cox_ingersoll_ross", 0.0, {0.03}, 0.01, 0.03, price_stream(42)),
+                    std::invalid_argument);
+}
+
+TEST_CASE("process_factory builds a displaced cox_ingersoll_ross process from its shift",
+          "[process_factory]") {
+    auto shifted = process_factory::make_yield_curve_process(
+        "cox_ingersoll_ross", 0.2, {0.03}, 0.05, -0.005, price_stream(42), 1.0, 0.01);
+    CHECK(shifted->current() == Catch::Approx(-0.005));
+    CHECK_THROWS_AS(process_factory::make_yield_curve_process(
+                        "cox_ingersoll_ross", 0.2, {0.03}, 0.05, -0.005, price_stream(42)),
                     std::invalid_argument);
 }

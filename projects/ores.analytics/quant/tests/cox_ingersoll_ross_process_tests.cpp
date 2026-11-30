@@ -19,6 +19,7 @@
  */
 #include "ores.analytics.quant/service/processes/cox_ingersoll_ross_process.hpp"
 #include "price_stream.hpp"
+#include <algorithm>
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <cmath>
@@ -300,4 +301,35 @@ TEST_CASE("cox_ingersoll_ross_process struct constructor matches flat constructo
         CHECK(from_struct.current() == from_flat.current());
     }
     CHECK(from_struct.discount_factor(10) == from_flat.discount_factor(10));
+}
+
+TEST_CASE("a displaced cox_ingersoll_ross_process stays above minus its shift",
+          "[cox_ingersoll_ross_process]") {
+    // Feller fails (2 * 0.05 * 0.05 < 0.038^2), so the square root reaches its floor, which the
+    // shift puts at -1%.
+    cox_ingersoll_ross_process p(0.05, 0.04, 0.038, 0.0, price_stream(99), 1.0 / 252.0, 0.01);
+    CHECK(p.current() == 0.0);
+    double lowest = 0.0;
+    for (int i = 0; i < 252 * 30; ++i)
+        lowest = std::min(lowest, p.next());
+    CHECK(lowest >= -0.01);
+}
+
+TEST_CASE("a displaced cox_ingersoll_ross_process discounts as its shifted rate does",
+          "[cox_ingersoll_ross_process]") {
+    // The bond of r is the bond of r + shift carried by exp(shift * tau).
+    cox_ingersoll_ross_process shifted(0.2, 0.03, 0.05, 0.02, price_stream(5), 1.0, 0.01);
+    cox_ingersoll_ross_process plain(0.2, 0.04, 0.05, 0.03, price_stream(5), 1.0, 0.0);
+    for (std::size_t years = 1; years <= 30; years += 7)
+        CHECK(shifted.discount_factor(years) ==
+              Catch::Approx(plain.discount_factor(years) * std::exp(0.01 * years)).epsilon(1e-12));
+}
+
+TEST_CASE("a cox_ingersoll_ross_process refuses a negative shift or a start below its floor",
+          "[cox_ingersoll_ross_process]") {
+    CHECK_THROWS_AS(cox_ingersoll_ross_process(0.2, 0.03, 0.05, 0.02, price_stream(1), 1.0, -0.01),
+                    std::invalid_argument);
+    CHECK_THROWS_AS(cox_ingersoll_ross_process(0.2, 0.03, 0.05, -0.02, price_stream(1), 1.0, 0.01),
+                    std::invalid_argument);
+    CHECK_NOTHROW(cox_ingersoll_ross_process(0.2, 0.03, 0.05, -0.005, price_stream(1), 1.0, 0.01));
 }

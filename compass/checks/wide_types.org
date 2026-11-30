@@ -356,7 +356,7 @@ when its type sheds fields; remove it when the type is at or under fifteen.
 | projects/ores.iam/core/include/ores.iam.core/repository/run_grant_entity.hpp | run_grant_entity | 19 |
 | projects/ores.marketdata/core/include/ores.marketdata.core/repository/fx_forward_publish_point_entity.hpp | fx_forward_publish_point_entity | 19 |
 | projects/ores.marketdata/core/include/ores.marketdata.core/repository/observation_lineage_entity.hpp | observation_lineage_entity | 19 |
-| projects/ores.marketdata/official/include/ores.marketdata.official/config/options.hpp | options | 19 |
+| projects/ores.marketdata/official/include/ores.marketdata.official/config/options.hpp | options | 20 |
 | projects/ores.ore/core/include/ores.ore.core/xml/generated/conventions.hpp | cross_currency_fix_float_type | 19 |
 | projects/ores.ore/core/include/ores.ore.core/xml/generated/curve_configuration.hpp | inflation_curve | 19 |
 | projects/ores.ore/core/include/ores.ore.core/xml/generated/netting_set_definitions.hpp | csa_details | 19 |

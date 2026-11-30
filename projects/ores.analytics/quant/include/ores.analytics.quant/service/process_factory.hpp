@@ -122,7 +122,8 @@ public:
                              double sigma,
                              double initial_rate,
                              math::rng_stream stream,
-                             double dt = 1.0);
+                             double dt = 1.0,
+                             double shift = 0.0);
 };
 
 }

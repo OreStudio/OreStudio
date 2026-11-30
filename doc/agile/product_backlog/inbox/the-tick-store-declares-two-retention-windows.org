@@ -1,0 +1,40 @@
+:PROPERTIES:
+:ID: 8E275C7D-47E6-40C9-8118-7F53E2884805
+:END:
+#+title: The tick store declares two retention windows
+#+description: The tick table's own TimescaleDB policy keeps seven days under the Timescale licence, and the scheduler's ticks_90d policy keeps ninety days on every edition, so the window depends on the licence.
+#+type: capture
+#+level: cross
+#+filetags: :marketdata:ticks:retention:scheduler:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+Two declarations bound the tick table. =marketdata_ticks_create.sql= adds a TimescaleDB
+retention policy of seven days, and only under the Timescale licence; the community and Apache
+editions get none. The scheduler's retained-store seed declares =marketdata.ticks= with a
+ninety-day =drop_chunks= policy, =ticks_90d=, which the housekeeping executor applies on every
+edition. On a Timescale-licensed instance both run and the seven-day job wins; on the Apache
+edition this environment runs, read on 30 November, only =ticks_90d= exists and the window is
+ninety days. The same seed describes the ticks as "compressed by the store", and the table is
+not compressed.
+
+* Why
+
+[[id:E92D8CA4-C33F-4AE2-808B-9092B100E9C5][Housekeeping of retained data]] states that one
+declaration is honoured on either edition. Here the edition decides the window, so the docs
+cannot state one number. The fix keeps one declaration, the scheduler's, with the window the
+ingest design sized the store for or a stated reason for another, and removes the table's own
+policy; the seed's description loses the word compressed until compression is built.
+
+* References
+
+- =projects/ores.sql/create/marketdata/marketdata_ticks_create.sql=
+- =projects/ores.sql/populate/scheduler/scheduler_retained_stores_artefact_populate.sql=, =marketdata.ticks=
+
+* See also
+
+- [[id:A79C25FA-9F70-453B-A52E-780B4402ABAA][Bounded retention in the tick store]]

@@ -78,17 +78,27 @@ TEST_CASE("a_slice_keeps_one_expiry_or_one_term_across_the_rest", "[ir_vol_grid]
     CHECK(by_expiry->expiries == std::vector<std::string>{"1Y"});
     CHECK(by_expiry->terms == std::vector<std::string>{"5Y", "10Y"});
     CHECK(by_expiry->points.size() == 10);
+    // Every point of the slice stands at the expiry the slice kept, and its
+    // other two coordinates name the axis values, not positions on them.
+    for (const auto& point : by_expiry->points)
+        CHECK(point.expiry == "1Y");
 
     const auto by_term = ir_vol_surface_grid_of(full_surface(), expiries, terms, levels, "", "5Y");
     REQUIRE(by_term.has_value());
     CHECK(by_term->expiries == std::vector<std::string>{"6M", "1Y"});
     CHECK(by_term->terms == std::vector<std::string>{"5Y"});
     CHECK(by_term->points.size() == 10);
+    for (const auto& point : by_term->points)
+        CHECK(point.term == "5Y");
 
     const auto one_cell =
         ir_vol_surface_grid_of(full_surface(), expiries, terms, levels, "6M", "10Y");
     REQUIRE(one_cell.has_value());
     CHECK(one_cell->points.size() == 5);
+    for (const auto& point : one_cell->points) {
+        CHECK(point.expiry == "6M");
+        CHECK(point.term == "10Y");
+    }
 }
 
 TEST_CASE("a_surface_the_grid_does_not_hold_is_refused", "[ir_vol_grid]") {

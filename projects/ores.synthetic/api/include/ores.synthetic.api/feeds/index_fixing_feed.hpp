@@ -29,6 +29,7 @@
 #include "ores.platform/time/time_of_day.hpp"
 #include "ores.synthetic.api/export.hpp"
 #include "ores.synthetic.api/feeds/adapter_target.hpp"
+#include "ores.synthetic.api/feeds/index_fixings.hpp"
 #include <atomic>
 #include <chrono>
 #include <cstdint>
@@ -127,6 +128,15 @@ struct index_fixing_feed_input final {
      */
     std::function<bool()> starved;
 };
+
+/**
+ * @brief The walk a fixing's history takes, from the kind of board member it is read from.
+ *
+ * A spot is a price, so it walks by proportion; an index rate or a curve's rate is a rate,
+ * so it walks by amount. Every kind is named, so a new kind of member states its walk here.
+ */
+ORES_SYNTHETIC_API_EXPORT fixing_walk
+walk_for(ores::analytics::quant::domain::market_member_kind kind) noexcept;
 
 /**
  * @brief Publishes the fixings of one item through the simulated fixing publisher's adapter.

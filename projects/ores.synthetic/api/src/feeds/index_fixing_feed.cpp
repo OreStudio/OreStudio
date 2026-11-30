@@ -282,8 +282,13 @@ std::string index_fixing_feed::tick(const ores::analytics::quant::service::tick_
                 << "', so it states no history.";
             return "0";
         }
-        const auto history = derive_fixing_history(
-            *level, to, input_.history_days, input_.run_seed, input_.item, held);
+        const auto history = derive_fixing_history(*level,
+                                                   to,
+                                                   input_.history_days,
+                                                   input_.run_seed,
+                                                   input_.item,
+                                                   held,
+                                                   walk_for(input_.level_kind));
         if (!history) {
             ORES_LOG_SEV(index_fixing_feed_lg(), warn)
                 << "The history of '" << input_.item << "' is not stated: " << history.error();
@@ -304,6 +309,19 @@ std::string index_fixing_feed::tick(const ores::analytics::quant::service::tick_
     publish(*due, std::format("{:.6f}", *level));
     last_fixed_ = due;
     return "1";
+}
+
+
+fixing_walk walk_for(ores::analytics::quant::domain::market_member_kind kind) noexcept {
+    using ores::analytics::quant::domain::market_member_kind;
+    switch (kind) {
+        case market_member_kind::spot:
+            return price_fixing_walk;
+        case market_member_kind::index_rate:
+        case market_member_kind::curve:
+            return rate_fixing_walk;
+    }
+    return rate_fixing_walk;
 }
 
 }

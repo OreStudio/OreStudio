@@ -67,6 +67,10 @@ PASSWORD_CREDENTIAL = "db-password"
 # to obtain from a publisher never enters the environment file.
 PUBLISHER_KEY_DIRECTORY = "publishers"
 
+# The kind label a provider's client secret carries, so a screen or an operator
+# reads what a value is for without reading its path a second time.
+CLIENT_SECRET_KIND = "client_secret"
+
 
 def write_password_credential(keys_dir: Path, psql_var: str, password: str) -> Path:
     """Places the password of a service that cannot ask the vault for it.
@@ -112,6 +116,19 @@ def invent_password() -> str:
 def declared_publisher_keys(service) -> list[str]:
     """The publisher keys a unit declares, in the order the registry names them."""
     raw = service.get("publisher_keys", "")
+    return [name.strip() for name in raw.split(",") if name.strip()]
+
+
+def placed_secret_folders(service) -> list[str]:
+    """The folders a unit's own secrets are placed from, one file per secret.
+
+    A provider's client secret is obtained from the provider, not invented by a
+    run, the same way a publisher's key is: a person places the file and the run
+    stores it under the folder's name with the unit's account as its owner. The
+    vault keeps the value and the key the unit proves itself with decides who
+    reads it.
+    """
+    raw = service.get("placed_secrets", "")
     return [name.strip() for name in raw.split(",") if name.strip()]
 
 
@@ -183,6 +200,22 @@ def build_document(services, keys_dir: Path, announce,
             "actor": account,
             "public_key": base64.b64encode(public.read_bytes()).decode("ascii"),
         })
+        for folder in placed_secret_folders(service):
+            placed = keys_dir / folder
+            if not placed.is_dir():
+                announce(f"  keys    {folder}/: no directory at {placed}, so this unit's "
+                         f"secrets are placed by hand or not at all")
+                continue
+            for path in sorted(placed.iterdir()):
+                if not path.is_file() or path.name.startswith("."):
+                    continue
+                secrets.append({
+                    "name": f"{folder}/{path.name}",
+                    "owner": account,
+                    "value": path.read_text(encoding="utf-8").strip(),
+                    "labels": {"kind": CLIENT_SECRET_KIND},
+                })
+
         for name in declared_publisher_keys(service):
             path = keys_dir / PUBLISHER_KEY_DIRECTORY / name
             if not path.is_file():

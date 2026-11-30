@@ -128,11 +128,11 @@ TEST_CASE("an_imported_surface_is_read_with_its_expiries_in_order", "[service][s
     REQUIRE(svc.import(req).success);
 
     ores::marketdata::messaging::get_curve_snapshot_request snapshot_req;
-    snapshot_req.identity.asset = "fx";
-    snapshot_req.identity.scope = "NZD";
-    snapshot_req.identity.instrument_type = "fx_option";
-    snapshot_req.identity.quote_type = "rate_lnvol";
-    snapshot_req.identity.fields.push_back({"ccy", "RUB"});
+    snapshot_req.series_identity.asset = "fx";
+    snapshot_req.series_identity.scope = "NZD";
+    snapshot_req.series_identity.instrument_type = "fx_option";
+    snapshot_req.series_identity.quote_type = "rate_lnvol";
+    snapshot_req.series_identity.fields.push_back({"ccy", "RUB"});
     const auto resp = ores::marketdata::service::series_snapshot_reader::read(
         h.context(),
         snapshot_req,
@@ -162,11 +162,11 @@ TEST_CASE("an_axis_that_is_no_term_keeps_the_order_its_source_stated", "[service
     REQUIRE(svc.import(req).success);
 
     ores::marketdata::messaging::get_curve_snapshot_request snapshot_req;
-    snapshot_req.identity.asset = "fx";
-    snapshot_req.identity.scope = "NZD";
-    snapshot_req.identity.instrument_type = "fx_option";
-    snapshot_req.identity.quote_type = "rate_lnvol";
-    snapshot_req.identity.fields.push_back({"ccy", "CNH"});
+    snapshot_req.series_identity.asset = "fx";
+    snapshot_req.series_identity.scope = "NZD";
+    snapshot_req.series_identity.instrument_type = "fx_option";
+    snapshot_req.series_identity.quote_type = "rate_lnvol";
+    snapshot_req.series_identity.fields.push_back({"ccy", "CNH"});
     const auto resp = ores::marketdata::service::series_snapshot_reader::read(
         h.context(),
         snapshot_req,

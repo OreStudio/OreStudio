@@ -1,0 +1,12 @@
+term  measured_bp  closed_form_bp  walk_bp   (daily-change vol, annualised)
+  1Y        117.6           118.0     31.7
+  2Y        115.6           116.0     31.7
+  5Y        110.0           110.4     31.7
+ 10Y        101.4           101.7     31.7
+ 20Y         86.8            87.1     31.7
+ 30Y         75.0            75.2     31.7
+cell     projected_from_measured_bp  closed_form_bp
+ 1Yx1 Y                       115.6           116.0
+ 5Yx5 Y                       101.3           101.6
+10Yx10Y                        86.4            86.7
+10Yx30Y                        63.9            64.1

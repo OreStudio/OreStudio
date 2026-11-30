@@ -145,7 +145,7 @@ struct handler_fixture {
     get_series_ticks_request span(std::chrono::system_clock::time_point from,
                                   std::chrono::system_clock::time_point to) const {
         get_series_ticks_request request;
-        request.identity = ores::marketdata::tests::zero_identity(curve);
+        request.series_identity = ores::marketdata::tests::zero_identity(curve);
         request.from_instant = from;
         request.to_instant = to;
         return request;

@@ -53,6 +53,27 @@ export interface DatabaseInfo {
 export interface LoginRequest {
     principal: string;
     password: string;
+    /**
+     * @brief The issuer of a provider that has already proved the person.
+     *
+     * Absent for a password sign-in, so a client that states no provider still
+     * signs in with its password. Set together with @c provider_subject by the
+     * gateway, after it has validated the provider's ID token, so IAM signs in the
+     * account the link names rather than one a caller names.
+     *
+     * The gateway is the only caller that sets it, and it states only a subject it
+     * checked against the provider's published keys. The bus is the trust
+     * boundary, as it is for the impersonation the services already use.
+     */
+    provider_issuer: string | null;
+    /**
+     * @brief The provider's own identifier for the person, already verified.
+     *
+     * Absent for a password sign-in. The pair names one link; a pair that names
+     * none is refused rather than registering, because a sign-in through a
+     * provider never attaches to an account that exists.
+     */
+    provider_subject: string | null;
 }
 
 export interface LoginResponse {

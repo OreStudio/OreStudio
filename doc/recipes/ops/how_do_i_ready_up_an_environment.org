@@ -71,10 +71,12 @@ start the client?
    fully-populated test/demo entity (parties, business units,
    portfolios, books, staff accounts with photos, GLEIF
    counterparties). Unless the user asks for a different tenant, run
-   this yourself — never hand it to the user:
+   this yourself — never hand it to the user. The script signs in
+   itself, so the shell starts with =--no-login=; without it the shell
+   stops with "Login username provided but password is missing!":
 
    #+begin_src sh :results verbatim
-   ./projects/ores.compass/compass.sh shell -f \
+   ./projects/ores.compass/compass.sh shell --no-login -l \
      projects/ores.shell/scripts/library/provisioning/how_do_i_provision_the_system_with_acme_corporation_holding_group.ores
    #+end_src
 

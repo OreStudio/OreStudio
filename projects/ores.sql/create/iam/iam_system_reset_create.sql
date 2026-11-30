@@ -116,34 +116,48 @@ begin
     -- Step 3: Soft-delete system admin accounts and related records
     -- =========================================================================
 
-    -- Account-party associations
+    -- Account-party associations of the accounts this step retires. A service
+    -- account keeps its party and its roles: the grants it acts under come from
+    -- them, and a reset that closed them would leave the fleet running without
+    -- the permissions it started with.
     update ores_iam_account_parties_tbl
     set valid_to = current_timestamp
     where tenant_id = v_system_tenant_id
-      and valid_to = ores_utility_infinity_timestamp_fn();
+      and valid_to = ores_utility_infinity_timestamp_fn()
+      and account_id in (
+          select id from ores_iam_accounts_tbl
+          where tenant_id = v_system_tenant_id
+            and account_type = 'user'
+            and valid_to = ores_utility_infinity_timestamp_fn());
 
     get diagnostics v_affected_count = row_count;
     if v_affected_count > 0 then
         raise notice 'Soft-deleted % account-party association(s)', v_affected_count;
     end if;
 
-    -- Account-role assignments
+    -- Account-role assignments of the same accounts
     update ores_iam_account_roles_tbl
     set valid_to = current_timestamp
     where tenant_id = v_system_tenant_id
-      and valid_to = ores_utility_infinity_timestamp_fn();
+      and valid_to = ores_utility_infinity_timestamp_fn()
+      and account_id in (
+          select id from ores_iam_accounts_tbl
+          where tenant_id = v_system_tenant_id
+            and account_type = 'user'
+            and valid_to = ores_utility_infinity_timestamp_fn());
 
     get diagnostics v_affected_count = row_count;
     if v_affected_count > 0 then
         raise notice 'Soft-deleted % account-role assignment(s)', v_affected_count;
     end if;
 
-    -- Login info (non-temporal; hard delete)
+    -- Login info (non-temporal; hard delete), for the accounts this step retires
     delete from ores_iam_login_info_tbl
     where account_id in (
         select id
         from ores_iam_accounts_tbl
         where tenant_id = v_system_tenant_id
+          and account_type = 'user'
           and valid_to = ores_utility_infinity_timestamp_fn()
     );
 

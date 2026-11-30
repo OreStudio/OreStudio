@@ -122,11 +122,12 @@ second consent record beside it.
 | [[id:C98E2E5B-22B5-469D-8520-51726E1DF8D0][Decide how an external identity signs a person up and in]] | DONE | 2026-11-25 | 2026-11-25 | Decide, before any code, how ORE Studio lets a person sign up and sign in with an external identity provider, and how the same identity layer answers a client of ORE's API. |
 | [[id:4123A768-9AB8-403F-BE35-83BDC50C6BCF][Set out the architecture of federated identity]] | DONE | 2026-11-28 | 2026-11-28 | Zettelkasten knowledge notes, with UML diagrams, on how ORE Studio relies on an external identity provider and acts as one for its own clients. |
 | [[id:7D34ECD1-E5F9-4C1F-9B6E-A4CE2BAC88E9][Model the provider and the identity link]] | DONE | 2026-11-25 | 2026-11-25 | Two IAM tables, as codegen entities: a provider a tenant enables, and a person's link to a provider account. |
-| [[id:BBA652AC-F595-40F4-9820-D2F3DC6E7168][Serve the external sign-in and carry the session]] | BACKLOG | | | ores.http serves the OpenID Connect authorization code flow, and a browser that chooses a provider comes back with an ORE session. |
+| [[id:BBA652AC-F595-40F4-9820-D2F3DC6E7168][Serve the external sign-in and carry the session]] | DONE | 2026-11-25 | 2026-11-29 | ores.http serves the OpenID Connect authorization code flow, and a browser that chooses a provider comes back with an ORE session. |
 | [[id:7ACCDE42-93DB-482D-9062-9CA6E7AFC886][Link a provider only to its owner]] | BACKLOG | | | A person links a provider account after proving their ORE account, a matching address links nothing silently, and a link can be removed without losing the last way in. |
 | [[id:9105FD2D-5DDD-482A-BD96-1E1885208ECA][Register the first sign-in through the policy]] | BACKLOG | | | A provider account ORE has never seen registers through the deployment's registration policy: accepted, waiting for approval, or refused, and the callback is idempotent. |
 | [[id:213D3539-9792-4C49-86A9-62B41A907992][Sign a client in through ORE's authorization server]] | BACKLOG | | | ORE serves OAuth 2.1 for its own API, by itself or through a server it runs in its fleet, with PKCE S256, rotating refresh tokens and MCP as its first client. |
 | [[id:F0098AC4-46BA-4F10-97AA-DACD382D93CB][Prove the flow against Google and a test provider]] | BACKLOG | | | The gate and the suites sign in through a provider the fleet runs, and a recorded manual sign-in to Google shows the real thing, with the recipe a person follows to create the client. |
+| [[id:488A19D8-D5CD-49A9-BB73-2582CEB23E92][Store a secret encrypted, with its key outside the database]] | ABANDONED | | | Held a secret encrypted inside IAM while nothing else could hold one. The vault story built that home in the same sprint, so this task was abandoned rather than duplicated: see [[id:9D20C630-1504-4E5C-9110-C83D00DB03A1][Keep a secret encrypted, with its key outside the system]]. |
 
 * Decisions
 
@@ -149,19 +150,34 @@ second consent record beside it.
   is identified to ORE by the provider's issuer and subject, and the address is
   evidence of nothing on its own.
 - *The gateway serves the flow and IAM keeps the identity* (2026-11-25, product
-  owner). The gateway answers the browser-facing routes because it holds the
-  session cookie, the HTTP hardening and the MCP endpoint, and no ores.http
-  target has a database. IAM holds the provider a tenant enables, the link, the
-  registration, the session and the authentication event. The protocol is
-  OpenID Connect authorization code with PKCE, state and nonce, and the ID token
-  is validated by =kid= with jwt-cpp against the provider's published keys. See
-  [[id:C98E2E5B-22B5-469D-8520-51726E1DF8D0][Decide how an external identity
-  signs a person up and in]].
-- *A client secret is named, never stored* (2026-11-25, product owner). The
-  provider row carries the name of an environment variable or a configuration
-  key, and the deployment sets the value. Nothing in ORE reads a secret back
-  today, and a secret in a table needs a key at rest that is itself
-  configuration.
+  owner). The gateway answers the browser-facing routes because it is the only
+  process a browser reaches: it holds the session cookie, the HTTP hardening,
+  the session store and the redirect and cookie rules a sign-in needs. IAM holds
+  the provider a tenant enables, the link, the registration, the session and the
+  authentication event, and mints the token every door hands out. The protocol
+  is OpenID Connect authorization code with PKCE, state and nonce, and the ID
+  token is validated by =kid= with jwt-cpp against the provider's published
+  keys. See [[id:C98E2E5B-22B5-469D-8520-51726E1DF8D0][Decide how an external
+  identity signs a person up and in]].
+- *The client's secret is a secret the vault keeps* (2026-11-29, product owner).
+  The provider row names a secret in the vault, =identity_providers/<code>=, and
+  the vault holds the value. The gateway resolves the name at the token
+  exchange as the consumer its deployment registered, and the vault answers only
+  a secret owned by the account the gateway acts for. Nothing is in a file, a
+  table, an environment file or a backup in the clear, and no value crosses the
+  bus. This retires both the rule that a secret is named and never stored, which
+  held while there was nothing to store it with, and the interim rule that it
+  would be encrypted inside IAM: the
+  [[id:9D20C630-1504-4E5C-9110-C83D00DB03A1][vault]] built in this sprint is
+  that home, and it already serves the same exchange to the adapter that reads a
+  publisher's key.
+- *The sign-in stands alone, with no tie to MCP* (2026-11-29, product owner). A
+  regular person signing in with Google is the reason this exists; an MCP client
+  is one later client of the authorization server, never a reason for any part
+  of the door. The routes, the IAM operation, the provider and the link are a
+  platform capability: nothing on the sign-in path reaches the agent catalogue,
+  the agent key exchange or a grant, and the only thing it shares with an agent
+  is the session and token layer every door already uses.
 - *Nothing links by address* (2026-11-25, product owner). A provider account
   never attaches to an existing ORE account because the two addresses match.
   Linking is an act from a signed-in session, after the password is proven, on a

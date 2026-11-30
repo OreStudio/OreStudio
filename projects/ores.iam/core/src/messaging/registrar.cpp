@@ -28,6 +28,7 @@
 #include "ores.iam.api/messaging/authorization_protocol.hpp"
 #include "ores.iam.api/messaging/bootstrap_protocol.hpp"
 #include "ores.iam.api/messaging/geo_operations_protocol.hpp"
+#include "ores.iam.api/messaging/identity_provider_door_protocol.hpp"
 #include "ores.iam.api/messaging/login_protocol.hpp"
 #include "ores.iam.api/messaging/password_policy_protocol.hpp"
 #include "ores.iam.api/messaging/registration_policy_protocol.hpp"
@@ -191,6 +192,13 @@ registrar::register_handlers(ores::nats::service::client& nats,
     subs.push_back(nats.queue_subscribe(
         registration_policy_request::nats_subject, qg, [ah](ores::nats::message msg) {
             ah->registration_policy(std::move(msg));
+        }));
+    // Which providers this address offers. Asked beside the registration
+    // policy and answered without a session for the same reason: the door is
+    // where a person who holds no session arrives.
+    subs.push_back(nats.queue_subscribe(
+        identity_providers_by_host_request::nats_subject, qg, [ah](ores::nats::message msg) {
+            ah->identity_providers_by_host(std::move(msg));
         }));
     subs.push_back(
         nats.queue_subscribe(public_key_request::nats_subject, qg, [ah](ores::nats::message msg) {

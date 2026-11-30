@@ -42,6 +42,11 @@ set(files
     "net/router.cpp"
     "net/server_counters.cpp"
     "net/view_answer.cpp"
+    "oidc/base64url.cpp"
+    "oidc/id_token.cpp"
+    "oidc/jwks.cpp"
+    "oidc/pkce.cpp"
+    "oidc/provider_metadata.cpp"
     "openapi/endpoint_registry.cpp"
 )
 
@@ -81,6 +86,11 @@ set(HEADERS
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http.api/net/session_bytes_accumulator.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http.api/net/view_answer.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http.api/net/worker_pool.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http.api/oidc/base64url.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http.api/oidc/id_token.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http.api/oidc/jwks.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http.api/oidc/pkce.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http.api/oidc/provider_metadata.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http.api/openapi/endpoint_registry.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http.api/ores.http.api.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http.api/ores.http.hpp"

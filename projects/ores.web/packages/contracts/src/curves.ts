@@ -97,7 +97,7 @@ export type CurveIdentity = z.infer<typeof curveIdentitySchema>;
 /** One series a party can see: the identity that names it, and the axes it declares. */
 export const listedSeriesSchema = z.object({
     series_id: z.string(),
-    identity: curveIdentitySchema,
+    series_identity: curveIdentitySchema,
     /** Empty when the series declares no shape, which the evolution read refuses. */
     axes: z.array(z.string()),
 });

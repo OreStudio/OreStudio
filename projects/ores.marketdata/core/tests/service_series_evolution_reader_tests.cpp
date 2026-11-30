@@ -58,7 +58,7 @@ get_series_evolution_request evolution_request(resolve_series_identity_request i
                                                const std::string& from,
                                                const std::string& to) {
     get_series_evolution_request req;
-    req.identity = std::move(identity);
+    req.series_identity = std::move(identity);
     req.from_instant = ores::platform::time::datetime::from_iso8601_utc(from);
     req.to_instant = ores::platform::time::datetime::from_iso8601_utc(to);
     return req;
@@ -194,7 +194,7 @@ TEST_CASE("a_set_of_instants_the_caller_states_replaces_the_range",
 
     // The range is not stated, so only the set decides what is read.
     get_series_evolution_request req;
-    req.identity = fx_option_identity("NZD", "EUR");
+    req.series_identity = fx_option_identity("NZD", "EUR");
     req.instants.push_back(
         ores::platform::time::datetime::from_iso8601_utc("2016-07-10T00:00:00Z"));
     req.instants.push_back(

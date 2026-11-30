@@ -1,0 +1,55 @@
+:PROPERTIES:
+:ID: 764583E1-7EDF-4988-B2D2-70DEA549D225
+:END:
+#+title: Market data readiness prototype
+#+description: A person reads the readiness of a deployment's market data: which trades cannot be valued, what each is missing, and what would settle it.
+#+type: knowledge
+#+level: cross
+#+filetags: :prototype:ui:market_data:trading:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+
+| Item          | Where                                                            |
+|---------------+------------------------------------------------------------------|
+| Prototype     | [[file:find-out-why-trades-cannot-be-valued/][the prototype]]                       |
+| Gemini review | none |
+| Group         | [[file:index.org][Market data prototypes]]                                |
+
+* Summary
+
+The deployment holds trades it cannot value, and the person needs a count they can
+break open rather than a sentence telling them something is missing. The screen is
+a report of the population's health: four figures, one row per cause, and three
+one-click journeys — a cause opens its trades, a trade opens its missing elements,
+a book narrows the trades.
+
+* What it argues
+
+- *The spine is the cause, and the trade is the drill.* There are three causes and
+  fifty-seven trades; a person arrives knowing something is broken and asking where,
+  so the causes are the shape and the trades are what they open.
+- *A remedy is a code, not a sentence.* Each cause states the action
+  (=build_curve=, =extend_series=, =fix_reference_data=) and where it is performed,
+  beside the address that needs it.
+- *Every view has an address.* The query string holds the variant, the cause, the
+  book and the trade, so a reviewer can open any state, and a person can send one to
+  a colleague.
+- *Nothing is prose.* The screen never says "some market data may be missing"; it
+  states the address, the cause and the count.
+
+* Variants and states
+
+- Variant =a=, cause-first, is the operations person's shape and the default.
+- Variant =b=, trade-first, opens on the causes anyway because the count is the only
+  way in; it renames the trades list to "every break this book has" to show the
+  difference in a book-led reading.
+- Variant =c= is the same answer folded into one trade's page, which the journey
+  names as the trader's step.
+- States drawn: a cause open, a book narrowing it, a trade unfolding its elements,
+  and no cause open (the arrival state).
+
+* What it does not draw
+
+The trend over days, and the trade page itself. Both are named in the journey; this
+prototype settles the shape of the population screen and leaves the trend chart to
+the screen that owns time series.

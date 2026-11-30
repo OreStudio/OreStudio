@@ -372,6 +372,32 @@ TEST_CASE("the runner says why each run starts and stops, in the run's own log",
           std::string::npos);
 }
 
+TEST_CASE("the runner stops every generator when its journal cannot be written",
+          "[simulator_adapter][runner]") {
+    // The service stops its generators after it has closed the bus the journal publishes on, so
+    // every message the stop says fails. A stop must not depend on a message being delivered.
+    struct closed_bus final : ores::synthetic::feed::node_journal {
+        void say(const std::string&, std::string_view, const std::string&) override {
+            throw std::runtime_error("NATS publish failed: Connection Closed");
+        }
+        void raise(const std::string&, const std::string&) override {}
+        void clear(const std::string&) override {}
+    };
+    auto counters = std::make_shared<generator_counters>();
+    generator_runner runner([&] {
+        return std::vector{idle_offer("EUR/USD", counters), idle_offer("GBP/USD", counters)};
+    });
+    runner.set_journal(std::make_shared<closed_bus>(), "bloomberg-a");
+
+    const auto out = runner.apply({bbg_id("EUR/USD"), bbg_id("GBP/USD")});
+    CHECK(out.started == 2);
+    REQUIRE(eventually([&] { return counters->started == 2; }));
+
+    CHECK(runner.stop_all() == 2);
+    CHECK(runner.running_count() == 0);
+    CHECK(counters->stopped == 2);
+}
+
 TEST_CASE("one generator serves every id of a curve, whichever of them is demanded",
           "[simulator_adapter][runner][curve]") {
     auto counters = std::make_shared<generator_counters>();
@@ -539,9 +565,8 @@ TEST_CASE("the runner rejects an id whose generator cannot be built",
 
 TEST_CASE("the runner survives a generator whose start throws", "[simulator_adapter][runner]") {
     generator_runner runner([] {
-        return std::vector{generator_offer{.id = bbg_id("EUR/USD"), .make = [] {
-                                               return std::make_shared<failing_generator>();
-                                           }}};
+        return std::vector{generator_offer{
+            .id = bbg_id("EUR/USD"), .make = [] { return std::make_shared<failing_generator>(); }}};
     });
 
     const auto out = runner.apply({bbg_id("EUR/USD")});
@@ -774,10 +799,7 @@ TEST_CASE("the offers are the startable system configs of the provider that have
             [](const auto&, const auto&) {
                 return std::optional<ores::synthetic::domain::market_data_generation_config>{};
             },
-        .containers =
-            [containers](const auto&) {
-                return containers();
-            }});
+        .containers = [containers](const auto&) { return containers(); }});
 
     svc::feed_kind kind;
     kind.kind = std::string(ores::synthetic::feed::fx_spot_feed_kind);

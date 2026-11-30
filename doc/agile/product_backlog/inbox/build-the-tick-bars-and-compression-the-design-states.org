@@ -1,0 +1,37 @@
+:PROPERTIES:
+:ID: A86443A6-50E1-442A-97D0-47145AD6BFFB
+:END:
+#+title: Build the tick bars and compression the design states
+#+description: The tick ingest design keeps bars of one second and one minute beyond the raw window and compresses closed chunks; the store keeps seven days of raw ticks, uncompressed, and no bars.
+#+type: capture
+#+level: cross
+#+filetags: :marketdata:ticks:timescaledb:storage:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+The tick ingest design keeps bars of one second and one minute for longer than the raw ticks,
+and compresses closed chunks, segmented by stream and ordered by time. Neither is built.
+=marketdata_ticks_create.sql= creates one hypertable of raw ticks with one-day chunks, states
+that the table is not compressed, and no code writes or reads a bar; read on 30 November, the
+hypertable reports =compression_enabled= false and no table holds bars. The pages that described both as built now say which parts are designed.
+
+* Why
+
+No reader needs a tick older than seven days today: the volatility derivations read daily
+fixings, which the fixings table keeps for good. Bars matter once a reader wants intraday
+history past the window, such as an equity feed's high and low; compression matters once the
+window's volume approaches the 300 GB target of the size estimate. Raised by the review of
+30 November.
+
+* References
+
+- =projects/ores.sql/create/marketdata/marketdata_ticks_create.sql=
+
+* See also
+
+- [[id:6F3F1A80-5B4C-4F33-ADF0-F42CDE8FF8C2][The tick ingest pipeline: freshness first]]
+- [[id:A79C25FA-9F70-453B-A52E-780B4402ABAA][Bounded retention in the tick store]]

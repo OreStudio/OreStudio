@@ -1,0 +1,116 @@
+:PROPERTIES:
+:ID: D2E8CC05-A420-453E-BB95-4F259BF0433B
+:END:
+#+title: Task: Declare the tick store's retention window once
+#+description: The tick table's own TimescaleDB policy keeps seven days under the Timescale licence and the scheduler's ticks_90d keeps ninety days on every edition, so the licence decides the window.
+#+type: task
+#+level: s1
+#+filetags: :marketdata:ticks:retention:scheduler:put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
+#+owner: marco
+#+branch: feature/declare-the-tick-window-once
+#+pr: 5343
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+One declaration sets the tick store's window on every edition.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-11-30                               |
+
+* Acceptance
+
+- The tick table creates no retention policy of its own; the scheduler's policy is the one declaration.
+- The retained-store description no longer says the ticks are compressed.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+When the window changes, these places state it and change with it:
+- =projects/ores.sql/create/marketdata/marketdata_ticks_create.sql=, the seven-day policy.
+- =projects/ores.sql/populate/scheduler/scheduler_retained_stores_artefact_populate.sql= and the
+  retention policy seed, =ticks_90d=.
+- =doc/knowledge/architecture/tick_ingest_pipeline.org=, the retention bullet and the policy
+  table's =retention= row.
+- =doc/knowledge/architecture/bounded_retention_in_the_tick_store.org=, "As built" and the
+  window table.
+- The captures "The tick store declares two retention windows" and "Build the tick bars and
+  compression the design states".
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5343][#5343]] | [marketdata] Declare the tick store's retention window once |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | A Timescale-licensed database made before this keeps its 7-day job | =marketdata_ticks_create.sql= | note | Environments are rebuilt with =db recreate=, which now creates no job; the generated script carries no hand-written removal. An older licensed database needs =remove_retention_policy('ores_marketdata_ticks_tbl')= once. |
+| 2 | Two sentences start with "The table" | =ores.marketdata.tick.org= | accept | Reworded in the model; SQL and diagram regenerated. |
+| 3 | The bound depends on the sweep | none | none | The ledger shows it applied; the thirteen-table capture is the follow-up. |
+
+* Result
+
+The tick store's window is declared once. The tick model no longer states
+=:hypertable_retention_interval:=, so the generated =marketdata_ticks_create.sql= creates no
+TimescaleDB policy of its own, and the scheduler's =ticks_90d= is the one declaration; its sweep
+drops chunks on every edition. The retained-store seed no longer says the ticks are compressed.
+The two tick pages state one window of ninety days, and the size section says that ninety days
+is about thirteen times the week the store's budget was set for.
+
+The window kept is ninety days, the one that applies on this installation today and the one
+the housekeeping seed states a reason for. Checked on 30 November: the run ledger shows
+=ticks_90d= applied at 03:00 on the Apache edition, so the ticks stay bounded without the
+table's own policy. The generated SQL, its header and the schema diagram's note were
+regenerated from the model.
+
+Listing every table that creates its own policy found thirteen hypertables with no
+housekeeping policy at all, which no edition but the Timescale licence bounds; the capture
+"Thirteen hypertables are unbounded on the Apache edition" records them.

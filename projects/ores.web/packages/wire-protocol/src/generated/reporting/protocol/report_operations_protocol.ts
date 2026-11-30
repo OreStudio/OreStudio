@@ -583,6 +583,78 @@ export interface TakeCutResponse {
     code_version: string;
 }
 
+export interface MarketReadinessGap {
+    oresmd_uri: string;
+    gap_cause: string;
+    remedy_code: string;
+}
+
+export interface MarketReadinessTrade {
+    book_id: string;
+    trade_id: string;
+    complete: boolean;
+    gaps: MarketReadinessGap[];
+}
+
+export interface MarketReadinessBook {
+    book_id: string;
+    booked: number;
+    complete: number;
+    excluded: number;
+}
+
+export interface MarketReadinessBreak {
+    gap_cause: string;
+    remedy_code: string;
+    addresses: number;
+    trades: number;
+    books: number;
+    trades_freed: number;
+}
+
+/**
+ * @brief Asks what the market answers of a book set at a date.
+ *
+ * This is the question a run answers about itself before it decides, asked by a
+ * person instead: the same requirements, the same coverage and the same decision,
+ * with no run, no export and no record. A caller asks it again once data is
+ * published, so an answer is never stale, and asks it of a book set rather than a
+ * report so it can be asked before any report exists.
+ */
+export interface GetMarketReadinessRequest {
+    /**
+     * @brief The books whose trades are judged.
+     *
+     * A read names them. Which books a party holds is a reference data question,
+     * and a read that answered a population the caller did not name would state
+     * counts about trades nobody asked about.
+     */
+    book_ids: string[];
+    /**
+     * @brief The date the points are read at, as an ISO 8601 date, or nothing
+     * for today.
+     *
+     * A bare date is read at the close of its day, as a run's own as-of is.
+     */
+    as_of: string | null;
+}
+
+export interface GetMarketReadinessResponse {
+    result: Result;
+    /**
+     * @brief How many trades the scope holds. With @c complete and @c excluded it
+     * is a partition of the population, so the three never disagree.
+     */
+    booked: number;
+    /** @brief How many of them the market answers in full, which a run would value. */
+    complete: number;
+    /** @brief How many it does not, which is @c booked less @c complete. */
+    excluded: number;
+    breaks: MarketReadinessBreak[];
+    books: MarketReadinessBook[];
+    trades: MarketReadinessTrade[];
+}
+
 export const subjects = {
     trigger_report_instance_request: 'reporting.v1.ops.trigger_report_instance',
     get_run_health_request: 'reporting.v1.ops.get_run_health',
@@ -612,6 +684,7 @@ export const subjects = {
     get_cut_record_request: 'reporting.v1.ops.get_cut_record',
     take_cut_request: 'reporting.v1.ops.take_cut',
     list_cut_authorisation_subjects_request: 'reporting.v1.ops.list_cut_authorisation_subjects',
+    get_market_readiness_request: 'reporting.v1.ops.get_market_readiness',
 } as const;
 /**
  * Whether a message needs an established session first. An operation that
@@ -645,4 +718,5 @@ export const requiresSession = {
     get_cut_record_request: true,
     take_cut_request: true,
     list_cut_authorisation_subjects_request: true,
+    get_market_readiness_request: true,
 } as const;

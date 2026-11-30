@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :sign_a_person_up_and_in_through_an_external_identity_provider:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/serve-the-external-sign-in-and-carry-the-session
+#+pr: 5334
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-25
@@ -26,12 +26,12 @@ Serve the OpenID Connect authorization code flow in ores.http, so a browser that
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-25                               |
+| Next         | Nothing. |
+| Last touched | 2026-11-29                               |
 
 * Acceptance
 
@@ -40,12 +40,6 @@ Serve the OpenID Connect authorization code flow in ores.http, so a browser that
 - The provider's keys are fetched once and cached, with a refresh when the provider rotates them, and the fetch has a time budget.
 - Each refusal has a distinct shape, and the screen shows which rule stopped it.
 - The route declares its catalogue place and permission as every other ores.http route does, and the gate passes.
-
-* Plan
-
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
 
 * Measurements
 
@@ -59,9 +53,107 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| The door read, live | ={"providers":[{"code":"test","display_name":"Test provider"}]}= for =Host: localhost:20401= | =curl -H 'Host: localhost:20401' http://127.0.0.1:20401/api/auth/providers= | 505821f23d |
+| The whole sign-in, live | start answers 302 to the provider with state, nonce and an S256 challenge; the provider answers 302 with a code; the callback answers 302 to =/= with =ores_web_session=; =GET /api/v1/auth/sessions/me= answers =ores_brave_hopper_shell_user= in the system tenant on the System Party | =curl -s -L -b jar -c jar -H 'Host: localhost:20401' http://127.0.0.1:20401/api/auth/test/start= against the fleet, with =build/scripts/test_oidc_provider.py= as the provider | c2db2f25b6 |
+| The secret came from the vault | the same flow signs in when the provider expects the value the vault holds, and answers =401 token-refused= when the provider expects another one, so the value presented came from the vault and not from the environment | =test_oidc_provider.py --client-secret <value>= restarted with a different value, then the same =curl= | c2db2f25b6 |
+| The state is bound to the browser | the callback with the state in the address and no flow cookie answers =400 invalid-state= | =curl -H 'Host: localhost:20401' "http://127.0.0.1:20401/api/auth/test/callback?code=abc&state=<state>"= | c2db2f25b6 |
+| A rotated key is read again | the provider restarted with a new RSA key under the same =kid= signs in on the second read of its key set, where the first read fails the signature | the same =curl= after restarting the provider | this tree |
+| The suites | =ores.http.api.tests=, =ores.http.iam.tests=, =ores.http.server.tests=, =ores.iam.api.tests= and =ores.iam.core.tests= all pass | =ctest -R "ores\.(http\.api\|http\.iam\|http\.server\|iam\.api\|iam\.core)\.tests"= | c2db2f25b6 |
+| The gate | 15 of 15 quick checks pass | =compass check --exclude-heavy= | c2db2f25b6 |
+
+* Plan
+
+Four slices, each one verifiable on its own.
+
+1. *The protocol, with no fleet in the loop*: discovery, PKCE, state and nonce,
+   the provider's published keys, the token exchange and the ID token's
+   validation, all as pure functions in =ores.http.api/oidc=.
+2. *The door's read*: =iam.v1.ops.identity_providers_by_host= answered without a
+   session, and =GET /api/auth/providers= in the gateway.
+3. *The flow itself*: =GET /api/auth/{code}/start= and =.../callback=, which
+   hold the sign-in between the two requests, read the provider's discovery and
+   keys through =ores.http.client::beast_transport=, and hand the proven identity
+   to IAM, which answers a session exactly as a password sign-in does.
+4. *The secret, from the vault*: the provider row names a vault secret and the
+   gateway resolves it as the consumer its deployment registered, so no client
+   secret is read from an environment variable, a file or a table.
+
+Slices one to three were built on 2026-11-26 and proven live. Slice four
+replaces the environment variable those slices read, and closes the one place
+where the flow held a secret the deployment could not keep anywhere: the
+[[id:9D20C630-1504-4E5C-9110-C83D00DB03A1][vault]] this sprint built is that
+home, and the provider row now names a secret in it.
+
+** The two halves of one session
+
+The flow does not mint a session of its own. IAM's =iam.v1.ops.login= takes an
+account proven either way — a password, or a provider's issuer and subject that
+the gateway checked — and everything after the proof is one path: the pending
+and party checks, the session row, the claims, the token and the answer. The
+gateway then keeps the token and sets the cookie through the same record every
+password sign-in sets. A second door, not a second session.
 
 * Notes
+
+** What the environment taught
+
+The database was rebuilt for this work. The first two provisions stalled for
+twenty minutes with no error, because the running scheduler predated the
+publish-from-DQ route the rebuilt schema expects; a rebuild of the fleet and a
+fresh provision then completed every step. Captured at
+[[id:DCA92C9B-510F-445F-8151-0DC35EE3B76B][a tenant provision stalls for
+twenty minutes when the fleet is older than the schema]].
+
+** The secret travels in the form, not in a Basic header
+
+The decision states =client_secret_basic=, and the exchange sends the secret as
+the =client_secret= form field instead. The reason is the seam that carries it:
+=ores.http.client::transport= takes a URL, a content type and a body, and no
+headers, so a Basic pair has nowhere to go without widening an interface the
+market data adapter also uses. Both forms keep the secret out of the query string
+and out of a URL's log; the difference is which part of the request a proxy
+records.
+
+The deviation is recorded rather than silently kept: when the transport grows a
+header seam, the exchange presents Basic and this note goes.
+
+** The vault holds the client's secret
+
+The provider row's =client_secret_ref= is the name of a secret in the vault,
+such as =identity_providers/google=. The gateway is a vault consumer — registered
+as =http_gateway= and acting for =http_user@system.ores= — so it resolves that
+name at the token exchange through the same challenge and sealed delivery the
+market data adapter reads a publisher's key through. The vault answers only a
+secret owned by the account the gateway acts for, so naming another unit's
+secret buys nothing.
+
+What that costs, and what it buys:
+
+| Home | Cost | What it gives |
+|------+------+---------------|
+| An environment variable | one line, and every process inherits it | the secret is in the environment file, in every dump of it, and in any backup of the checkout |
+| An encrypted column in IAM | a key to keep, and a decrypt path | the value is out of the file; the key is the next problem |
+| A secret in the vault | one provisioning step and a consumer registration | the value is sealed under the vault's key, delivered sealed, and every use is recorded |
+
+The third is what the deployment does now, and the vault story's own registers
+already do the same for a publisher's key.
+
+** A provider may rotate a key behind the kid it keeps
+
+The live proof found this: the provider was restarted, its key set changed, and
+the token it signed carried the same =kid= as before. A cache keyed by
+=jwks_uri= and =kid= then holds the old material, refuses a good token, and
+nothing in the flow ever reads the set again. The door now reads the set once
+more before refusing, and only then refuses, which covers a rotation that keeps
+the name and a key that was never held.
+
+** The arrival of a sign-in needs a store, not a cache
+
+The state, nonce and PKCE verifier live between two browser requests, so the
+gateway needs a short-lived store of pending sign-ins, keyed by state, with an
+expiry. It is not the session store: nothing has signed in yet, and a flow that
+fails leaves nothing behind but a row that expires.
+
 
 * Test Scenarios
 
@@ -78,7 +170,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5334][#5334]] | [http] Sign a person in through the identity provider their account lives at |
 
 * Review
 
@@ -87,3 +179,78 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The door is served. A browser asks which providers this address offers, is sent
+to one with a state, a nonce and a PKCE challenge, comes back, and the gateway
+exchanges the code, validates the ID token against the provider's published
+keys, and asks IAM for the session a password sign-in would open. The cookie it
+sets is the same cookie.
+
+Four rules are enforced where they are cheap: an unknown or replayed state is
+refused before the provider is asked anything, an unverified address is refused,
+an issuer or audience that is not the row's is refused, and a provider that
+issues public clients presents no secret while a confidential one presents the
+vault's.
+
+The client's secret comes from the vault. The provider names it, the gateway
+resolves it as the consumer its deployment registered, and nothing in the flow
+reads an environment variable for a value.
+
+It was proven live on this environment, not argued: the door answered the
+provider the fleet runs, the whole sign-in returned a session that
+=GET /api/v1/auth/sessions/me= stated, the same flow refused a provider that
+expected another secret, a callback that brought the state without the cookie
+was refused, and a provider restarted under a new key behind the same =kid=
+signed in on the second read of its key set.
+
+That last one was a defect the run found and the task fixed. A cache keyed by
+the key set's address and the =kid= holds material a rotation leaves behind, so
+the door now reads the set once more before it refuses a token.
+
+** What the review changed
+
+The review of the pull request found six things the live run had not exercised,
+and all six were fixed before the merge:
+
+- The address domains a tenant accepts were data nothing read. The callback now
+  refuses an address outside them with =address-not-allowed=, and an empty list
+  still accepts any domain, which is what a deployment that trusts its provider
+  states.
+- A provider sign-in reached the session without the rules the password path
+  gets from the account service: the tenant must admit people, the account must
+  be one a person signs in with, and it must not be locked. A provider is
+  neither a second door into a closed tenant nor a way past a lock.
+- The refusals named one rule for four faults. A signature, an expiry, another
+  issuer and another client now answer four sentences, so a screen shows which
+  one stopped the sign-in.
+- A key set that publishes one key answered any =kid=, so a token naming a key
+  the provider never published verified. It is refused now.
+- The token request wrote =client_secret== even when there was none. A public
+  client presents no secret at all.
+- Two comments stated the old rule and the old shape, one of them in a model
+  that renders to both C++ and TypeScript.
+
+** What this task does not do
+
+- The session and the authentication event still record =protocol = http= and
+  =login_success=, not how the person signed in. The story's acceptance asks for
+  the method, and the decision names =amr= and =idp=; the screens story reads
+  them, so they belong with it rather than half-built here.
+- The gateway resolves any =identity_providers/<name>= its own account owns, so
+  a person who may write provider rows in a tenant can aim one at a server they
+  control and name a secret a provider already uses. It is captured, not fixed:
+  [[id:29704258-C5AC-4DA4-8751-706D3BF1EE68][A provider row names a vault secret,
+  and the gateway resolves it]].
+- The Google recording and the recipe a person follows stay with
+  [[id:F0098AC4-46BA-4F10-97AA-DACD382D93CB][Prove the flow against Google and a
+  test provider]]. The provider this task proved the flow against is the
+  instrument of its own proof, and the task that records Google owns the
+  recipe.
+
+What the flow still refuses by design, and the next two tasks own: a provider
+account with no link is refused rather than registered or attached, and a person
+who has never signed in has no link to present. Until
+[[id:9105FD2D-5DDD-482A-BD96-1E1885208ECA][Register the first sign-in through
+the policy]] and [[id:7ACCDE42-93DB-482D-9062-9CA6E7AFC886][Link a provider only
+to its owner]] are built, a real provider signs in only an account the
+deployment has already linked by hand.

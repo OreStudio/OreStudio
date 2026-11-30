@@ -90,23 +90,26 @@ TEST_CASE("a model the projection is not closed form for is refused by name, not
 
 TEST_CASE("the projection carries a level over the expiry and averages it over the term",
           "[ir_vol_derivation]") {
-    // (1 - exp(-2 * 0.05 * 1)) / 0.1, rooted, times (1 - exp(-0.05 * 1)) / 0.05.
+    // (1 - exp(-2 * 0.05 * 1)) / (0.1 * 1), rooted, times (1 - exp(-0.05 * 1)) / 0.05.
     CHECK(*projection_factor({.expiry_years = 1.0, .term_years = 1.0}, reversion_of(0.05)) ==
           Catch::Approx(0.9515267115656557).epsilon(1e-14));
     // A longer swap averages the same rate over more of its life, so it swings less.
     CHECK(*projection_factor({.expiry_years = 1.0, .term_years = 5.0}, reversion_of(0.05)) ==
           Catch::Approx(0.8631309404501314).epsilon(1e-14));
-    // A later expiry has more time to accumulate variance than the term can damp.
+    // Mean reversion pulls a later expiry's volatility a year below the short rate's, and the
+    // factor is a volatility a year, never the spread accumulated over the expiry.
     CHECK(*projection_factor({.expiry_years = 5.0, .term_years = 10.0}, reversion_of(0.05)) ==
-          Catch::Approx(1.5609764152990506).epsilon(1e-14));
+          Catch::Approx(0.6980898751765241).epsilon(1e-14));
 }
 
 TEST_CASE("a model with no mean reversion is read through its limit, not refused",
           "[ir_vol_derivation]") {
-    CHECK(*projection_factor({.expiry_years = 2.0, .term_years = 3.0}, reversion_of(0.0)) ==
-          Catch::Approx(1.4142135623730951).epsilon(1e-15));
+    CHECK(*projection_factor({.expiry_years = 2.0, .term_years = 3.0}, reversion_of(0.0)) == 1.0);
     CHECK(*projection_factor({.expiry_years = 2.0, .term_years = 3.0}, reversion_of(1e-12)) ==
-          Catch::Approx(std::sqrt(2.0)).epsilon(1e-5));
+          Catch::Approx(1.0).epsilon(1e-5));
+    // With no reversion the factor does not grow with the expiry: a later option is quoted at
+    // the same volatility a year, not at the spread its longer life accumulates.
+    CHECK(*projection_factor({.expiry_years = 30.0, .term_years = 3.0}, reversion_of(0.0)) == 1.0);
 }
 
 TEST_CASE("a pillar with no length, or a negative mean reversion, is refused",
@@ -176,7 +179,8 @@ TEST_CASE("a term's matrix applies the difference, reads each expiry over its ow
     CHECK(matrix->cells[0]->window == 252);
     CHECK(matrix->cells[1]->window == 63);
     CHECK(matrix->cells[0]->atm == Catch::Approx(0.0015135078035405582).epsilon(1e-13));
-    CHECK(matrix->cells[1]->atm == Catch::Approx(0.0007754774567857786).epsilon(1e-13));
+    // A three-month cell is a volatility a year too, not the spread of its three months.
+    CHECK(matrix->cells[1]->atm == Catch::Approx(0.0015509549135715572).epsilon(1e-13));
     // Each cell's smile is the shape of a return over that cell's own life: the daily skewness
     // falls as one over the root of the periods the expiry holds.
     CHECK(matrix->cells[1]->smile.skewness ==

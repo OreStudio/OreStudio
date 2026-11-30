@@ -1,0 +1,7 @@
+25-delta butterfly, vol points, relative to its 1W value
+expiry   SSVI g=1  SSVI g=0.5  indep. days 1/t
+1W         1.0000      1.0000           1.0000
+1M         0.5939      0.9994           0.2308
+3M         0.3805      0.9978           0.0769
+1Y         0.1947      0.9905           0.0192
+5Y         0.0706      0.9537           0.0038

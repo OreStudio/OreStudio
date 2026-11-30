@@ -26,6 +26,7 @@
 #include "ores.geo/service/geolocation_service.hpp"
 #include "ores.iam.api/domain/role_codec.hpp"
 #include "ores.iam.api/domain/session_codec.hpp"
+#include "ores.iam.api/messaging/identity_provider_door_protocol.hpp"
 #include "ores.iam.api/messaging/login_protocol.hpp"
 #include "ores.iam.api/messaging/password_policy_protocol.hpp"
 #include "ores.iam.api/messaging/registration_policy_protocol.hpp"
@@ -36,6 +37,7 @@
 #include "ores.iam.core/repository/account_repository.hpp"
 #include "ores.iam.core/repository/auth_event_log.hpp"
 #include "ores.iam.core/repository/database_info_lookups.hpp"
+#include "ores.iam.core/repository/login_info_repository.hpp"
 #include "ores.iam.core/repository/role_repository.hpp"
 #include "ores.iam.core/repository/session_repository.hpp"
 #include "ores.iam.core/repository/tenant_lookups.hpp"
@@ -75,6 +77,45 @@ namespace {
 inline auto& auth_handler_lg() {
     static auto instance = ores::logging::make_logger("ores.iam.messaging.auth_handler");
     return instance;
+}
+
+/**
+ * @brief Why the account a provider's proof names may not sign in, or nothing.
+ *
+ * The password path states these rules in the account service, which a
+ * provider sign-in never reaches. They are stated here for the same reason
+ * there: a provider is neither a second door into a closed tenant, nor a way
+ * past a lock, nor a way in for an account no person signs in with.
+ *
+ * A read that fails refuses: the deployment cannot say whether the account may
+ * enter, and holding the door is the safer direction.
+ */
+inline std::optional<std::pair<ores::utility::serialization::error_code, std::string>>
+auth_external_account_refusal(const ores::database::context& ctx,
+                              const ores::iam::domain::account& account) {
+    using ores::utility::serialization::error_code;
+    try {
+        const auto system_ctx = ctx.with_tenant(ores::utility::uuid::tenant_id::system(), "");
+        const auto tenants =
+            repository::read_active_tenant_by_id(system_ctx, account.tenant_id.to_uuid());
+        if (tenants.empty() || !repository::admits_sign_in(tenants.front().status))
+            return std::make_pair(error_code::tenant_inactive, std::string("Tenant is not active"));
+        if (account.account_type != "user")
+            return std::make_pair(error_code::invalid_credentials,
+                                  std::string("This account does not sign in through a provider"));
+        repository::login_info_repository tracks;
+        const auto tracking = tracks.read_latest(ctx, boost::uuids::to_string(account.id));
+        if (!tracking.empty() && tracking.front().locked)
+            return std::make_pair(error_code::account_locked,
+                                  std::string("Account is locked due to too many failed attempts"));
+        return std::nullopt;
+    } catch (const std::exception& e) {
+        ORES_LOG_SEV(auth_handler_lg(), error)
+            << "The account's admission could not be read: " << e.what();
+        return std::make_pair(error_code::tenant_inactive,
+                              std::string("This deployment cannot say whether that account may "
+                                          "sign in."));
+    }
 }
 
 /**
@@ -662,6 +703,104 @@ public:
         reply(nats_, msg, resp);
     }
 
+    /**
+     * @brief Serves iam.v1.ops.identity_providers_by_host.
+     *
+     * The other question the door asks before it offers a form: which
+     * providers this address may sign a person in with. It answers without a
+     * session, and it answers the providers and nothing else, because the
+     * person reading it is the person who has not signed in.
+     *
+     * A tenant that enables none answers an empty list, which is a deployment
+     * with a password alone. An address that names no tenant is a refusal:
+     * the browser is somewhere this deployment does not serve.
+     */
+    void identity_providers_by_host(ores::nats::message msg) {
+        [[maybe_unused]] const auto correlation_id = log_handler_entry(auth_handler_lg(), msg);
+
+        identity_providers_by_host_response resp;
+        std::string hostname;
+        if (!msg.data.empty()) {
+            if (auto req = decode<identity_providers_by_host_request>(msg))
+                hostname = req->hostname;
+        }
+
+        try {
+            const auto tenant = auth_lookup_tenant_by_hostname(ctx_, hostname);
+            if (!tenant) {
+                resp.message = "This address does not name a tenant of this deployment.";
+                resp.error_code = "no_tenant";
+                reply(nats_, msg, resp);
+                return;
+            }
+            const auto tid = ores::utility::uuid::tenant_id::from_uuid(tenant->id);
+            if (!tid) {
+                resp.message = "The tenant this address names could not be read.";
+                resp.error_code = "no_tenant";
+                reply(nats_, msg, resp);
+                return;
+            }
+
+            const auto tenant_ctx = ctx_.with_tenant(*tid, "");
+            repository::identity_provider_repository providers;
+            for (auto& provider : providers.read_latest(tenant_ctx))
+                if (provider.is_enabled)
+                    resp.providers.push_back(std::move(provider));
+
+            resp.success = true;
+        } catch (const std::exception& e) {
+            ORES_LOG_SEV(auth_handler_lg(), error)
+                << "Failed to read the providers an address offers: " << e.what();
+            resp.message = "The deployment could not read the sign-in providers it offers.";
+            resp.error_code = "providers_unreadable";
+        }
+        reply(nats_, msg, resp);
+    }
+
+    /**
+     * @brief The account a provider's proof names, or a refusal.
+     *
+     * The provider must be one this tenant enables, and the pair of issuer and
+     * subject must be one its links hold. A pair that holds none is refused
+     * rather than registered: a sign-in through a provider never attaches to an
+     * account that exists.
+     *
+     * The links are read for the tenant and matched here, because the natural
+     * key's own read is not generated: a tenant's links are bounded by the
+     * people it has admitted, and a read that walks them is affordable while a
+     * repository query for the pair is not yet written.
+     */
+    domain::account external_identity_account(const ores::database::context& login_ctx,
+                                              const login_request& req) {
+        const auto issuer = req.provider_issuer.value_or(std::string{});
+        const auto subject = req.provider_subject.value_or(std::string{});
+        repository::identity_provider_repository providers;
+        const auto configured = providers.read_latest(login_ctx);
+        const auto enabled =
+            std::any_of(configured.begin(), configured.end(), [&](const auto& provider) {
+                return provider.is_enabled && provider.issuer == issuer;
+            });
+        if (!enabled)
+            throw service::login_error(
+                ores::utility::serialization::error_code::invalid_request,
+                "No provider this deployment enables signs in with that issuer.");
+
+        repository::external_identity_repository links;
+        for (const auto& link : links.read_latest(login_ctx)) {
+            if (link.issuer != issuer || link.subject != subject)
+                continue;
+            repository::account_repository accounts;
+            const auto rows =
+                accounts.read_latest(login_ctx, boost::uuids::to_string(link.account_id));
+            if (!rows.empty())
+                return rows.front();
+        }
+        throw service::login_error(
+            ores::utility::serialization::error_code::authentication_failed,
+            "No account is linked to that provider account. Sign in with your password and link "
+            "it first.");
+    }
+
     void login(ores::nats::message msg) {
         [[maybe_unused]] const auto correlation_id = log_handler_entry(auth_handler_lg(), msg);
         auto req = decode<login_request>(msg);
@@ -698,8 +837,26 @@ public:
         try {
             service::account_operations_service svc(login_ctx);
             auto ip = boost::asio::ip::address_v4::loopback();
-            const auto outcome = svc.login(username, req->password, ip);
-            const auto& acct = outcome.account;
+
+            /*
+             * A sign-in that carries a provider's proof takes the account the
+             * link names; a sign-in that carries a password goes the way it
+             * always did. Everything after the proof is one path, so a provider
+             * opens the same session a password opens.
+             */
+            domain::account acct;
+            bool password_reset_required = false;
+            std::optional<std::chrono::system_clock::time_point> previous_login;
+            if (req->provider_subject && !req->provider_subject->empty()) {
+                acct = external_identity_account(login_ctx, *req);
+                if (const auto refusal = auth_external_account_refusal(login_ctx, acct); refusal)
+                    throw service::login_error(refusal->first, refusal->second);
+            } else {
+                const auto outcome = svc.login(username, req->password, ip);
+                acct = outcome.account;
+                password_reset_required = outcome.password_reset_required;
+                previous_login = outcome.previous_login;
+            }
 
             // Check if this non-system tenant needs its provisioning wizard
             const bool in_tenant_bootstrap =
@@ -844,10 +1001,10 @@ public:
                 resp.selected_party_id = boost::uuids::to_string(party_id);
                 resp.tenant_bootstrap_mode = in_tenant_bootstrap;
                 resp.tenant_bootstrapping = tenant_bootstrapping;
-                resp.password_reset_required = outcome.password_reset_required;
-                if (outcome.previous_login)
+                resp.password_reset_required = password_reset_required;
+                if (previous_login)
                     resp.previous_login =
-                        ores::platform::time::datetime::to_iso8601_utc(*outcome.previous_login);
+                        ores::platform::time::datetime::to_iso8601_utc(*previous_login);
                 resp.access_lifetime_s = token_settings()->access_lifetime_s;
                 resp.session_id = session_id_str;
                 resp.available_parties = available_parties;
@@ -908,10 +1065,10 @@ public:
                 resp.email = acct.email;
                 resp.tenant_bootstrap_mode = in_tenant_bootstrap;
                 resp.tenant_bootstrapping = tenant_bootstrapping;
-                resp.password_reset_required = outcome.password_reset_required;
-                if (outcome.previous_login)
+                resp.password_reset_required = password_reset_required;
+                if (previous_login)
                     resp.previous_login =
-                        ores::platform::time::datetime::to_iso8601_utc(*outcome.previous_login);
+                        ores::platform::time::datetime::to_iso8601_utc(*previous_login);
                 resp.access_lifetime_s = token_settings()->party_selection_lifetime_s;
                 resp.session_id = session_id_str;
                 resp.available_parties = available_parties;

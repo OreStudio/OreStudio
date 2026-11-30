@@ -1,0 +1,99 @@
+:PROPERTIES:
+:ID: E10DB085-9187-45CF-9F6E-2F0769CB2D25
+:END:
+#+title: Story: Put the interest rate surface in front of a party
+#+description: The interest rate surface kind calibrates, publishes and notifies, and no party ever sees one: the provisioning run publishes only the FX kind, and the delivery read knows no IR surface. Three tasks: publish the party's IR surfaces at provisioning, read them at the party, and prove it on a fresh provisioning.
+#+type: story
+#+level: s2
+#+filetags: :sprint_31:v0:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+environment: bright_faraday
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+A party provisioned with the demonstration profile holds a published interest rate
+volatility surface beside its FX ones: the provisioning run calibrates and publishes it,
+the party reads it as a grid, the acts screen names each publish, and a fresh provisioning
+shows both kinds without any hand-written step.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | STARTED                                |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | Reviewed on 30 November; the owner took the three open calls, and the recovery tasks run one PR at a time. |
+| Waiting on    | Nothing. |
+| Next          | Land the recovery PRs in order, then the provisioning step and the read. |
+| Last touched  | 2026-11-30                               |
+
+* Acceptance
+
+- A party provisioned with the demonstration profile holds an approved interest rate
+  volatility surface at its blueprint's grid, and =ores_marketdata_ir_vol_surface_publishes_tbl=
+  holds a row for it.
+- The party reads that surface through the same calls that answer an FX surface, with the
+  same grid, the same as-of rule and the same acts screen.
+- A run whose party holds no interest rate quote states the absence as a warning and
+  publishes nothing, as the FX step does for its own kind.
+- One recreate and one provisioning show both a published FX surface and a published
+  interest rate surface at the same party.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:BC5069D0-90D0-4241-A3CC-EE6E038AA879][Publish a party's interest rate surfaces at provisioning]] | STARTED | 2026-11-29 | | The provisioning run publishes only the FX surface kind. Add the interest rate derived source to the catalogue, copy the system's IR blueprint to each party, and calibrate and publish through the same lifecycle. |
+| [[id:4C675F63-43D4-46BC-8D76-86E8742BC111][Read a party's interest rate surfaces]] | BACKLOG | | | The delivery read knows no interest rate surface: the list, the surface page with its grid and the acts screen are wired for the FX kind only. |
+| [[id:ED3F02E6-909D-4F24-8EDE-F8172A6FD211][Prove the two surface kinds on a fresh provisioning]] | BACKLOG | | | One recreate, one provision, and a party's read shows both an FX and an interest rate surface, with the acts screen naming each. |
+| [[id:227E129A-2D79-4B32-A264-448167D28E24][State the ORE sample data as pseudo market data]] | DONE | 2026-11-30 | 2026-11-30 | The DQ seed of the ORE deposit rate calls ORE's example data real market rates of nature Actual, and ORE's own readmes call that data pseudo market data. |
+| [[id:1849AC4B-1554-4763-B118-55FB988B9B09][Quote the derived swaption volatility a year]] | DONE | 2026-11-30 | 2026-11-30 | projection_factor returns the total deviation over the expiry, not a normal volatility a year, so a derived quote is wrong by the root of the expiry. |
+| [[id:555BDC43-92AB-4153-974E-847D11670ACC][Stop the synthetic service without a core dump]] | DONE | 2026-11-30 | 2026-11-30 | The synthetic service aborts with terminate called without an active exception every time it stops, so a joinable thread is destroyed. |
+| [[id:0BB38491-63D5-40A3-9811-6029469D665B][State the tick store as it is built]] | DONE | 2026-11-30 | 2026-11-30 | The ingest documentation says ticks are kept seven days and bars for good, and that closed chunks are compressed; the store keeps no bars and compresses nothing. |
+| [[id:03578E43-5716-4A6E-978F-584B61902262][Give the holding party its FX surfaces at provisioning]] | DONE | 2026-11-30 | 2026-11-30 | Provisioning gives 35 FX blueprints to no party at Acme Corporation Plc, for want of an orestudio FX option series under that party. |
+| [[id:0198D691-AF81-49F7-9C2B-07BE29D68A61][Publish the FX surfaces provisioning holds back]] | DONE | 2026-11-30 | 2026-11-30 | Provisioning holds back five FX surfaces a party. Four miss at their 1W wings because the derived butterfly falls as 1/t, faster than an arbitrage-free SSVI can; EURTRY breaks the butterfly condition at 1W. Recorded and filed; the surfaces stay held. |
+| [[id:FB7A08E0-098A-446F-83B1-750984732F08][Run the variance calibration for the feeds it serves]] | DONE | 2026-11-30 | 2026-11-30 | calibrate_feeds always uses the FX spot feed kind, and the 40 stored variance calibrations hold no inputs and no points because nothing runs them. |
+| [[id:0DCE37C1-2BC3-41CF-BECF-0FB06CEFC3A5][Walk each simulated fixing at the scale of its own input]] | DONE | 2026-11-30 | 2026-11-30 | index_fixing_feed passes no walk to derive_fixing_history, so every simulated rate fixing moves the same two basis points a day. |
+| [[id:6A8797C9-4780-4926-B2A1-430D31B4C748][Read the US Treasury par yield curve as constant maturity fixings]] | BACKLOG | | | The design names the Treasury par yield curve as the public curve source and no adapter reads it; the owner judged its use acceptable on 30 November. |
+| [[id:123DF0FB-7554-4EB4-8C1F-11D94B7F522F][Project a displaced square-root short rate]] | BACKLOG | | | The derivation refuses CIR by name and the CIR process has no shift; the owner chose a displaced square-root process for the fixing curves. |
+| [[id:FAAF3E50-4AB4-485A-B15C-71778F94B4D1][Calibrate the curve processes to a stated source]] | BACKLOG | | | The curve process parameters are authored, and they make the long end of the simulated rate market almost still. |
+| [[id:9AFFDE22-3A52-4115-8D0A-A3CA4EEE6BCD][Publish simulated swap rate fixings for each term]] | BACKLOG | | | No series holds a swap rate history at a term; the datum model names one, USD-CMS-10Y. |
+| [[id:6F166B71-FFC3-41C3-A129-5BC8DC7AB36E][Derive the interest rate surface from per-term fixings]] | BACKLOG | | | The derived source reads ir_swap quote observations that never exist, and projects every currency with a fixed Hull-White mean reversion. |
+| [[id:92B6627F-4BBC-4976-AEA1-D990BC3B134D][Describe the interest rate volatility derivation]] | BACKLOG | | | No knowledge page describes how the interest rate surface's starting quotes are made, as the FX derivation page does for FX. |
+| [[id:D2E8CC05-A420-453E-BB95-4F259BF0433B][Declare the tick store's retention window once]] | DONE | 2026-11-30 | 2026-11-30 | The tick table's own TimescaleDB policy keeps seven days under the Timescale licence and the scheduler's ticks_90d keeps ninety days on every edition, so the licence decides the window. |
+
+* Decisions
+
+- **A quote belongs to the installation, a published surface belongs to the party.** The
+  documentation states it and the store agrees: the quotes are held once, under the system
+  party, and a party reads them as shared reference. So the interest rate derived source is
+  one instance for the installation, not one for each party. See the task's section on the
+  architecture.
+- **The surface kind is not the gate.** =derived_kind::ir_vol_surface=, the calibration
+  service and the publication exist and work: they calibrated 36 cells with a largest error
+  of 8.7e-19 and published, on quotes the derivation wrote.
+- **A durable per-term rate history is a fixing.** The datum model names a swap rate at a
+  term (=USD-CMS-10Y=) and a constant maturity bond yield (=CMB-US-TREASURY-10Y=). The earlier
+  decision that no such history can exist was wrong; the task's issues section gives the
+  evidence.
+- **The surface is derived from per-term fixings, not bought.** The derived source measures
+  each term's history and projects it through the curve's short-rate model. No licensed
+  swaption dataset is in scope.
+- **The US Treasury par yields may be stored** (the owner, 30 November). The public sources
+  page records the judgement.
+- **The fixing curves run a displaced square-root process** (the owner, 30 November). Vasicek
+  at the fitted mean reversion goes below minus 3% on one 30-year path in ten; the measured
+  short-end volatility falls near zero as a square-root process does. The derivation gains a
+  stated frozen-level approximation for it.
+- **Every known issue joins the recovery chain** (the owner, 30 November), the FX provisioning
+  gaps among them, so the architecture is correct before the surface is shown.
+
+* Out of scope
+
+- A licensed swaption dataset. The surface is derived from per-term fixings.
+- A two-factor short-rate model. One displaced factor fits the Treasury term structure within
+  an RMSE of about 8 basis points.

@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 251E8ECB-2DB4-4291-A0CC-4A7BADEEB93F
+:END:
+#+title: Adding a registry property to a unit and running 'compass se…
+#+description: Adding a registry property to a unit and running 'compass services start' did not reach the running process: the unit file on disk carried Environment=ORES_VAULT_CONSUMER and the two LoadCredential lines, and the gateway ran without them, so the door answered 502 secret-unavailable until a second 'compass services restart' was issued. Both commands printed 'Nothing changed; skipped daemon-reload', so the message states the one thing that is not in doubt and says nothing about whether the running process carries the unit's current state. Make the start (a) reload the manager when a unit file changed, (b) report the process's start time against the unit file's mtime, or (c) refuse to report a unit as started while the two disagree.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

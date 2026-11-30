@@ -57,7 +57,7 @@ select '6862f2bb-fa64-473a-a895-cb17b4104c86'::uuid,
        ores_utility_system_tenant_id_fn(), 0,
        ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
        'volatility', 'oresmd://ir/USD?type=series&instrument=swaption&quote=rate_nvol',
-       'orestudio', 'IR_VOL_DERIVATION', '2869a43f-2202-5b12-9e30-cfd8d5df3500'::uuid, 1,
+       'orestudio', 'IR_VOL_DERIVATION', '2869a43f-2202-5b12-9e30-cfd8d5df3500'::uuid, 2,
        current_user, current_user, 'system.initial_load',
        'The USD swaption quotes the derived source states'
 where not exists (

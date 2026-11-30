@@ -1,0 +1,105 @@
+:PROPERTIES:
+:ID: 1849AC4B-1554-4763-B118-55FB988B9B09
+:END:
+#+title: Task: Quote the derived swaption volatility a year
+#+description: projection_factor returns the total deviation over the expiry, not a normal volatility a year, so a derived quote is wrong by the root of the expiry.
+#+type: task
+#+level: s1
+#+filetags: :analytics:quant:volatility:bug:put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
+#+owner: marco
+#+branch: feature/quote-the-derived-swaption-volatility-a-year
+#+pr: 5340
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A derived swaption quote is a normal volatility a year.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-11-30                               |
+
+* Acceptance
+
+- projection_factor divides the variance by the expiry, and its test asserts the annual value.
+- A history of known volatility derives that volatility within 2% in every cell.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5340][#5340]] | [quant] Quote the derived swaption volatility a year |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | Existing databases keep the version 1 series row | =marketdata_ir_vol_surface_series_populate.sql= | decline | Seeds never change a row; environments are recreated, and nothing reads the derived quotes yet. |
+| 2 | =1 - exp(x)= loses precision for a small mean reversion | =ir_vol_derivation.cpp= | accept | Both terms use =-expm1=. |
+| 3 | ==1.0= is exact on the limit branch | =ir_vol_derivation_tests.cpp= | none | The branch returns the literal; the reviewer accepts it. |
+| 4 | Read the run's version from the kind table | =feeds_derived_ir_vol_tests.cpp= | none | Already so. |
+
+* Result
+
+=projection_factor= now divides the short rate's variance at expiry by the expiry before it takes
+the root, so the factor, and the ATM quote it carries, is a normal volatility a year. Before, a
+cell was wrong by the root of its expiry: a 3M cell read half its value and a 30Y cell 5.5 times
+it. The prototype of 30 November measured the effect on a history of known volatility: a median
+error of 116% before the fix and 2.0% after it (the story's =evidence/derived_surface_*.txt=).
+
+The tests that pinned the old value now pin the annual one. A zero mean reversion now gives a
+factor of one at every expiry, a 5Y by 10Y cell at a reversion of 0.05 gives 0.69809, and a 3M
+cell is no longer half its level; the old code fails that 3M case. =IR_VOL_DERIVATION= rises
+to version 2, in the code and in the seeded USD quote series, so a stored quote says which
+arithmetic made it. =ores.analytics.quant.tests= and =ores.synthetic.api.tests= pass.
+
+A later task reads each term's own history, which already carries its term's damping. That
+task must apply only the expiry part of this factor to it; the term part is for a short rate's
+history.

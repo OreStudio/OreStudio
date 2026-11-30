@@ -65,7 +65,7 @@ std::vector<listed_series> surfaces_seen_by(const ores::database::context& ctx) 
     std::vector<listed_series> found;
     const auto listed = series_identity_lister::list(ctx, list_series_identities_request{});
     for (const auto& s : listed.series) {
-        if (s.identity.scope == "SGD" && s.identity.instrument_type == "fx_option")
+        if (s.series_identity.scope == "SGD" && s.series_identity.instrument_type == "fx_option")
             found.push_back(s);
     }
     return found;
@@ -97,8 +97,8 @@ TEST_CASE("two_parties_each_import_the_same_surface_into_series_of_their_own",
     REQUIRE(seen_by_a.size() == 1);
     REQUIRE(seen_by_b.size() == 1);
     CHECK(seen_by_a[0].series_id != seen_by_b[0].series_id);
-    CHECK(seen_by_a[0].identity.party_id == boost::uuids::to_string(parties.a));
-    CHECK(seen_by_b[0].identity.party_id == boost::uuids::to_string(parties.b));
+    CHECK(seen_by_a[0].series_identity.party_id == boost::uuids::to_string(parties.a));
+    CHECK(seen_by_b[0].series_identity.party_id == boost::uuids::to_string(parties.b));
     // Each party declared its own shape.
     CHECK(seen_by_a[0].axes == std::vector<std::string>{"expiry", "strike_label"});
     CHECK(seen_by_b[0].axes == std::vector<std::string>{"expiry", "strike_label"});

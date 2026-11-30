@@ -1,0 +1,110 @@
+:PROPERTIES:
+:ID: 555BDC43-92AB-4153-974E-847D11670ACC
+:END:
+#+title: Task: Stop the synthetic service without a core dump
+#+description: The synthetic service aborts with terminate called without an active exception every time it stops, so a joinable thread is destroyed.
+#+type: task
+#+level: s1
+#+filetags: :synthetic:service:bug:threads:put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
+#+owner: marco
+#+branch: feature/stop-the-synthetic-service-without-a-core-dump
+#+pr: 5341
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The synthetic service stops cleanly.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-11-30                               |
+
+* Acceptance
+
+- compass services stop leaves no new core of the synthetic service.
+- A test starts and stops the class the backtrace names and fails at the old code.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5341][#5341]] | [synthetic] Stop the generators whether or not the journal hears it |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | =tell= catches only =std::exception= | =generator_runner.hpp= | accept | A =catch (...)= follows it. |
+| 2 | Logging inside =noexcept= can throw on =bad_alloc= | same | decline | The reviewer accepts it; a logger that cannot allocate has no better option. |
+| 3 | The generators stop after the bus closes | =application.cpp= | capture | Filed as [[id:9467E0C9-10A8-48EB-BA77-A210C8FD293D][The synthetic service stops its generators after closing the bus]]. |
+| 4 | Two reformatted hunks in the test file | =simulator_adapter_tests.cpp= | decline | clang-format made them, and the gate requires it. |
+| 5 | The stub journal overrides three members | same | none | No change asked. |
+
+* Result
+
+The synthetic service stops cleanly. The cause was not a forgotten join. =application::run= calls
+=generator_fleet::stop_all= after the service runner has closed NATS, and =generator_runner=
+says each stop to the feed journal before it halts the generator. The journal publishes a
+telemetry message on the closed connection, =client::publish= throws, and the vector of
+stopped generators unwinds with their threads still joinable. =std::terminate= then aborts,
+printing "terminate called without an active exception", because nothing has caught the
+exception yet.
+
+Reproduced on 30 November at 10:08: =Result=core-dump=, SIGABRT, with the backtrace
+=running_generator::~running_generator= ← =std::vector= destructor ← =generator_runner::stop_all=
+← =generator_fleet::stop_all= ← =application::run=. =generator_runner::tell= is now =noexcept=:
+it logs a message it cannot deliver and goes on, because a run must start or stop whether or
+not its message reaches telemetry. The same path covered the start and the stop of a demanded
+run, a manual start, and the runner's destructor.
+
+A new test gives the runner a journal that throws, starts two generators and stops them all.
+It aborts with exit 134 at the old code and passes at the new one; the 14 runner tests pass.
+Live: five stop and start cycles of the service on the fixed binary each ended with
+=Result=success= in one to three seconds, and no core was written after the fix.

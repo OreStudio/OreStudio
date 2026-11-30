@@ -26,6 +26,7 @@
 #include "ores.http.api/mcp/catalogue_tools.hpp"
 #include "ores.http.api/mcp/endpoint.hpp"
 #include "ores.http.api/net/http_server.hpp"
+#include "ores.http.client/net/transport.hpp"
 #include "ores.http.core/routes/change_reason_routes.hpp"
 #include "ores.http.core/routes/change_routes.hpp"
 #include "ores.http.core/routes/history_routes.hpp"
@@ -45,6 +46,7 @@
 #include "ores.http/routes/iam/auth_session_routes.hpp"
 #include "ores.http/routes/iam/bootstrap_screen_routes.hpp"
 #include "ores.http/routes/iam/browser_session_routes.hpp"
+#include "ores.http/routes/iam/external_sign_in_routes.hpp"
 #include "ores.http/routes/iam/iam_routes.hpp"
 #include "ores.http/routes/iam/session_renewal.hpp"
 #include "ores.http/routes/marketdata/marketdata_routes.hpp"
@@ -67,6 +69,8 @@
 #include "ores.utility/version/version.hpp"
 #include "ores.variability.api/eventing/system_setting_event.hpp"
 #include "ores.variability.core/service/system_settings_service.hpp"
+#include "ores.vault.client/client/credential_bootstrap.hpp"
+#include "ores.vault.client/client/service_password.hpp"
 #include <boost/asio/co_spawn.hpp>
 #include <boost/asio/detached.hpp>
 #include <boost/uuid/string_generator.hpp>
@@ -300,6 +304,47 @@ boost::asio::awaitable<void> application::run(asio::io_context& io_ctx,
     http::routes::iam::browser_session_routes browser_sessions(
         service_nats, server.sessions(), [&server] { return server.verifier(); }, session_cookie);
     browser_sessions.register_routes(router, registry);
+
+    /*
+     * The door to an account held elsewhere, at the BFF's addresses beside the
+     * password one. It answers before there is a session, which is the point.
+     *
+     * The one value it needs and must not read back is the client secret the
+     * token exchange presents. The provider row names it in the vault, and this
+     * unit asks for it as the consumer its deployment registered: the same
+     * exchange the adapter reads a publisher's key through. A checkout that
+     * placed no key resolves nothing, and a provider that issues public clients
+     * asks for nothing.
+     */
+    ores::http::client::net::beast_transport provider_transport;
+    std::optional<ores::vault::client::bootstrap_credentials> vault_credentials;
+    if (const auto consumer = ores::vault::client::consumer_from_environment()) {
+        try {
+            vault_credentials = ores::vault::client::read_credentials(*consumer);
+        } catch (const std::exception& e) {
+            ORES_LOG_SEV(lg(), warn)
+                << "This unit cannot read the vault's credentials: " << e.what();
+        }
+    }
+    const http::routes::iam::external_sign_in_routes::secret_resolver provider_secret =
+        [&service_nats, vault_credentials](const std::string& name) -> std::optional<std::string> {
+        if (!vault_credentials)
+            return std::nullopt;
+        const ores::vault::client::request_fn send = [&service_nats](std::string_view subject,
+                                                                     std::string_view body) {
+            const auto reply = service_nats.request(subject, body);
+            return std::string(reinterpret_cast<const char*>(reply.data.data()), reply.data.size());
+        };
+        return ores::vault::client::resolve_credential(send, *vault_credentials, name);
+    };
+    http::routes::iam::external_sign_in_routes external_sign_in(
+        service_nats,
+        server.sessions(),
+        [&server] { return server.verifier(); },
+        session_cookie,
+        provider_transport,
+        provider_secret);
+    external_sign_in.register_routes(router, registry);
 
     // The setup screens say whether the browser sent the cookie, so they share it.
     http::routes::iam::bootstrap_screen_routes bootstrap_screens(service_nats, session_cookie);

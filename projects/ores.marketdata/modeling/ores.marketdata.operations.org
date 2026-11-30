@@ -709,7 +709,7 @@ One series in the list, with the identity that names it to the curve reads.
 
 The series' id.
 
-*** identity
+*** series_identity
 :PROPERTIES:
 :cpp_type: resolve_series_identity_request
 :END:
@@ -2324,7 +2324,7 @@ caller builds an oresmd URI.
  */
 #+end_src
 
-*** identity
+*** series_identity
 :PROPERTIES:
 :cpp_type: resolve_series_identity_request
 :END:
@@ -2578,7 +2578,7 @@ URI.
  */
 #+end_src
 
-*** identity
+*** series_identity
 :PROPERTIES:
 :cpp_type: resolve_series_identity_request
 :END:
@@ -2842,7 +2842,7 @@ now; the evolution read answers a question about the past.
  */
 #+end_src
 
-*** identity
+*** series_identity
 :PROPERTIES:
 :cpp_type: resolve_series_identity_request
 :END:
@@ -3763,7 +3763,7 @@ intended: the history keeps every correction, and a clear releases them all.
  */
 #+end_src
 
-*** identity
+*** series_identity
 :PROPERTIES:
 :cpp_type: resolve_series_identity_request
 :END:
@@ -3850,7 +3850,7 @@ again. The object and the node are named as for keying.
  */
 #+end_src
 
-*** identity
+*** series_identity
 :PROPERTIES:
 :cpp_type: resolve_series_identity_request
 :END:
@@ -4114,7 +4114,7 @@ ticks that follow; it merges the two itself.
  */
 #+end_src
 
-*** identity
+*** series_identity
 :PROPERTIES:
 :cpp_type: resolve_series_identity_request
 :END:
@@ -4531,8 +4531,26 @@ system tenant's series of the index, which is the one the export would write.
 :END:
 
 Why the market does not answer the address, empty when it does. The codes are
-=no_series=, when nothing holds the address, and =no_point=, when a series
-holds it but carries no point at or before the run's as-of.
+=no_series=, when nothing holds the address, =no_point=, when a series holds it
+but carries no point at or before the run's as-of, and =stale=, when its latest
+point is older than a run accepts. An empty text is =answered=, and it is named
+so that no reader takes the absence of a value for an unknown cause.
+
+*** remedy_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+What would settle the gap, and =none= when the market answers the address. The
+codes are =build_curve=, when a curve or surface the address belongs to was never
+built, =subscribe_publisher=, when the source that carries what the address names
+must be subscribed, =fix_reference_data=, when an instrument's own fixing row is
+missing, and =extend_series=, when a series holds the address but carries no
+point at the as-of, or one too old.
+
+A remedy travels with the cause rather than being derived by each caller: the
+address says what kind of thing is missing and the cause says why, and only
+together do they name a place.
 
 ** get_requirement_coverage_request
 :PROPERTIES:

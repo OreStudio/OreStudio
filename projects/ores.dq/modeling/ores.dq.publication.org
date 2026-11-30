@@ -203,6 +203,7 @@ When the publication was recorded. This is the column the log is read by.
 | published_at | published_at | false  | false        |             |
 | published_by | published_by | false  | false        |             |
 | tenant       | tenant_id    | false  | false        |             |
+| member_run   | tenant_id, dataset_code, published_at | false | false      |             |
 
 ** Checks
 

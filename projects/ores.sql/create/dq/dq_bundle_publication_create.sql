@@ -195,7 +195,7 @@ begin
           from ores_dq_dataset_publications_tbl p
          where p.dataset_code = v_member.dataset_code
            and p.tenant_id = ores_iam_current_tenant_id_fn()
-         order by p.published_at desc
+         order by p.published_at desc, p.id desc
          limit 1;
 
         has_run := found;
@@ -535,9 +535,14 @@ begin
     -- row on one page and skip it on the next.
     if v_has_image then
         v_row_expression :=
-            'jsonb_set(to_jsonb(t) - ''dataset_id'' - ''tenant_id'' - ''version'' - ''image_code'', '
-            '          ''{image_id}'', coalesce(to_jsonb(t.image_code), ''null''::jsonb))';
-        v_row_select := 'r.*, i.code as image_code';
+            'jsonb_set(to_jsonb(t) - ''dataset_id'' - ''tenant_id'' - ''version'''
+            ' - ''ores_dq_image_code'', '
+            '          ''{image_id}'', coalesce(to_jsonb(t.ores_dq_image_code), ''null''::jsonb))';
+        -- The alias is prefixed so it cannot collide with a column an artefact
+        -- family of its own might carry: the join's answer is read by name and
+        -- dropped by name, and a family column of the same name would be dropped
+        -- with it.
+        v_row_select := 'r.*, i.code as ores_dq_image_code';
         v_row_source := format(
             'from %I r left join ores_assets_images_tbl i'
             '  on i.id = r.image_id'

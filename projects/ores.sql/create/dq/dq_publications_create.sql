@@ -83,6 +83,9 @@ on "ores_dq_dataset_publications_tbl" (published_by);
 create index if not exists publications_tenant_idx
 on "ores_dq_dataset_publications_tbl" (tenant_id);
 
+create index if not exists publications_member_run_idx
+on "ores_dq_dataset_publications_tbl" (tenant_id, dataset_code, published_at);
+
 create or replace function ores_dq_dataset_publications_insert_fn()
 returns trigger as $$
 declare

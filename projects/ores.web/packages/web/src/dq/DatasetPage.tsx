@@ -797,7 +797,6 @@ function Publications({
     );
 }
 
-/** The words a run's outcome is drawn in. */
 /** What a run said, one sentence per message. */
 function messagesOf(run: DatasetPublication): readonly string[] {
     try {

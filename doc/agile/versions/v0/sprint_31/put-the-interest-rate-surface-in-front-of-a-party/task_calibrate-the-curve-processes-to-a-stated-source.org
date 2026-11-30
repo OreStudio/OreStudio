@@ -8,7 +8,7 @@
 #+filetags: :synthetic:calibration:ir:put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
 #+owner: marco
 #+branch: feature/calibrate-the-curve-processes-to-a-stated-source
-#+pr:
+#+pr: 5360
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-30
@@ -75,7 +75,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5360][#5360]] | [synthetic] Calibrate the USD curve processes to the Treasury fixings |
 
 * Review
 

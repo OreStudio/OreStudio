@@ -9,8 +9,8 @@
 #+owner: marco
 #+branch:
 #+pr:
-#+blocked_on: the run identifier on the run log (16FD5B35)
-#+blocked_since: 2026-11-29
+#+blocked_on:
+#+blocked_since:
 #+created: 2026-11-25
 #+updated: 2026-11-29
 #+environment: swift_curie
@@ -36,7 +36,7 @@ read rather than a sentence about a gap.
 
 | Field        | Value                                                                                   |
 |--------------+-----------------------------------------------------------------------------------------|
-| State        | BLOCKED                                                                                 |
+| State        | BACKLOG                                                                                 |
 | Parent story | [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] |
 | Now          | Specified on 2026-11-29 against the signed-off prototype and the publish handler.       |
 | Waiting on   | the run identifier on the log (16FD5B35)                                                |

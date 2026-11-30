@@ -26,3 +26,53 @@ This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbo
 * See also
 
 -
+
+* The canonical address, settled from the grammar
+
+oresmd is canonical and ORE's naming is a mapping onto it, so one curve has one
+address. For the GBP overnight discount curve it is:
+
+#+begin_example
+oresmd://ir/GBP?type=series&instrument=discount&quote=rate&curve_id=GBP1D
+#+end_example
+
+- =Yield/<CCY>/<curveId>= reads as authority =ir=, subject =<CCY>= and
+  =curve_id=<curveId>=.
+- A bootstrapped curve's points are a =discount= series: the oresmd page says so
+  in *What the series URI is for each kind of object*, and says the identity is
+  "the points are inferred". =zero= is the other object, a set of quoted zero
+  rates, whose schema row carries a =day_counter= identity field.
+- =DiscountingCurve currency="GBP">Yield/GBP/GBP1D= assigns the discounting role
+  to a curve that already exists. It defines no second object, so it changes no
+  address.
+- =IndexCurve(GBP-SONIA, Yield/GBP/GBP1D)= is the *input*: the curve is built
+  from the index's quotes, so the input series is
+  =instrument=ir_swap&fwd_start=0D&tenor=1D= and the index name never enters the
+  curve's address.
+- The day counter does not belong in it. The =discount= schema row has no
+  =day_counter= field; the convention belongs to the instruments the curve is
+  built from, which carry it in their own rows.
+
+So both spellings the platform writes are wrong, in different ways:
+
+1. =marketdata_curve_series_create.sql= writes
+   =instrument=zero&quote=rate&curve_id=<CCY>1D&day_counter=<dc>=. Under the
+   grammar that is not the curve at all: it names quoted zero rates that nothing
+   publishes. The 35 empty series are that object.
+2. The seeded curves are written as
+   =instrument=discount&quote=rate&curve_id=<index>= — =GBP-SONIA=,
+   =GBP-LIBOR-1M= and their siblings. The form is right and the id is the
+   index's, not the curve object's, so the curve the configuration calls =GBP1D=
+   is published under another name.
+
+=ores_marketdata_validate_curve_series_fn= blesses both forms, and its own error
+message teaches the =zero= one. That is how the split survives: the rule admits
+two addresses for one object.
+
+The fix, in one direction:
+
+- The validator accepts one form, and its message states it.
+- The curve configuration publish writes that form, and the rows already written
+  are migrated to it, including the =reference_curve_id= values the trades carry.
+- The curve build publishes under the curve's own id, so =GBP1D= is filled rather
+  than =GBP-SONIA= standing in for it.

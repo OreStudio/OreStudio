@@ -28,6 +28,7 @@
 #include "ores.iam.api/messaging/authorization_protocol.hpp"
 #include "ores.iam.api/messaging/bootstrap_protocol.hpp"
 #include "ores.iam.api/messaging/geo_operations_protocol.hpp"
+#include "ores.iam.api/messaging/external_link_protocol.hpp"
 #include "ores.iam.api/messaging/identity_provider_door_protocol.hpp"
 #include "ores.iam.api/messaging/login_protocol.hpp"
 #include "ores.iam.api/messaging/password_policy_protocol.hpp"
@@ -199,6 +200,25 @@ registrar::register_handlers(ores::nats::service::client& nats,
     subs.push_back(nats.queue_subscribe(
         identity_providers_by_host_request::nats_subject, qg, [ah](ores::nats::message msg) {
             ah->identity_providers_by_host(std::move(msg));
+        }));
+    // A person's own links: proving their password, attaching a provider
+    // account, listing what is attached and removing one. Each names its
+    // account in the bearer token, so none of them states a subject.
+    subs.push_back(nats.queue_subscribe(
+        verify_my_password_request::nats_subject, qg, [ah](ores::nats::message msg) {
+            ah->verify_my_password(std::move(msg));
+        }));
+    subs.push_back(nats.queue_subscribe(
+        link_external_account_request::nats_subject, qg, [ah](ores::nats::message msg) {
+            ah->link_external_account(std::move(msg));
+        }));
+    subs.push_back(nats.queue_subscribe(
+        list_external_links_request::nats_subject, qg, [ah](ores::nats::message msg) {
+            ah->list_external_links(std::move(msg));
+        }));
+    subs.push_back(nats.queue_subscribe(
+        unlink_external_account_request::nats_subject, qg, [ah](ores::nats::message msg) {
+            ah->unlink_external_account(std::move(msg));
         }));
     subs.push_back(
         nats.queue_subscribe(public_key_request::nats_subject, qg, [ah](ores::nats::message msg) {

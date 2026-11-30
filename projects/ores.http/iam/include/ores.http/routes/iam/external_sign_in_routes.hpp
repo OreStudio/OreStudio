@@ -99,6 +99,25 @@ private:
     http::domain::http_response start(const http::domain::http_request& req);
     http::domain::http_response callback(const http::domain::http_request& req);
 
+    /// Begins a link: proves the caller's password, then sends the browser on.
+    http::domain::http_response link_start(const http::domain::http_request& req);
+
+    /// The caller's own links, as the screen lists them.
+    http::domain::http_response links(const http::domain::http_request& req);
+
+    /// Removes one of the caller's own links.
+    http::domain::http_response unlink(const http::domain::http_request& req);
+
+    /**
+     * @brief Sends the browser to @p code for @p intent, holding the flow.
+     *
+     * @param account_id The account a link is made for, empty for a sign-in.
+     */
+    http::domain::http_response begin_at_provider(const http::domain::http_request& req,
+                                                  const std::string& code,
+                                                  pending_intent intent,
+                                                  std::string account_id);
+
     /// The provider's discovery document, read once and kept.
     std::optional<oidc::provider_metadata> metadata_of(const std::string& issuer);
 

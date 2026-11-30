@@ -26,6 +26,7 @@
 #include "ores.geo/service/geolocation_service.hpp"
 #include "ores.iam.api/domain/role_codec.hpp"
 #include "ores.iam.api/domain/session_codec.hpp"
+#include "ores.iam.api/messaging/external_link_protocol.hpp"
 #include "ores.iam.api/messaging/identity_provider_door_protocol.hpp"
 #include "ores.iam.api/messaging/login_protocol.hpp"
 #include "ores.iam.api/messaging/password_policy_protocol.hpp"
@@ -33,6 +34,7 @@
 #include "ores.iam.api/messaging/signup_protocol.hpp"
 #include "ores.iam.core/domain/token_settings.hpp"
 #include "ores.iam.core/messaging/principal.hpp"
+#include "ores.iam.core/repository/account_credential_repository.hpp"
 #include "ores.iam.core/repository/account_party_repository.hpp"
 #include "ores.iam.core/repository/account_repository.hpp"
 #include "ores.iam.core/repository/auth_event_log.hpp"
@@ -53,10 +55,12 @@
 #include "ores.platform/concurrency/atomic_shared_ptr.hpp"
 #include "ores.platform/time/datetime.hpp"
 #include "ores.refdata.core/repository/party_repository.hpp"
+#include "ores.security/crypto/password_hasher.hpp"
 #include "ores.security/jwt/jwt_authenticator.hpp"
 #include "ores.security/jwt/jwt_claims.hpp"
 #include "ores.security/validation/password_validator.hpp"
 #include "ores.service/messaging/handler_helpers.hpp"
+#include "ores.service/service/request_context.hpp"
 #include "ores.utility/codec/json_codec.hpp"
 #include "ores.utility/uuid/tenant_id.hpp"
 #include "ores.utility/version/version.hpp"
@@ -758,6 +762,244 @@ public:
     }
 
     /**
+     * @brief Serves iam.v1.ops.verify_my_password.
+     *
+     * The one proof a person holds that a stolen session does not: the acts
+     * that widen their account ask for the password they type. Nothing is kept
+     * after the answer, and the answer says only whether it was right.
+     */
+    void verify_my_password(ores::nats::message msg) {
+        [[maybe_unused]] const auto correlation_id = log_handler_entry(auth_handler_lg(), msg);
+        auto req = decode<verify_my_password_request>(msg);
+        if (!req) {
+            ORES_LOG_SEV(auth_handler_lg(), warn) << "Failed to decode: " << msg.subject;
+            return;
+        }
+        auto scope = caller_scope(msg);
+        if (!scope)
+            return;
+        const auto& [account_id, ctx] = *scope;
+
+        verify_my_password_response resp;
+        try {
+            repository::account_credential_repository credentials;
+            const auto rows = credentials.read_latest(ctx, boost::uuids::to_string(account_id));
+            const auto holds_password = !rows.empty() && !rows.front().password_hash.empty();
+            if (!holds_password || !ores::security::crypto::password_hasher::verify(
+                                       req->password, rows.front().password_hash)) {
+                resp.message = "That password is not the one this account signs in with.";
+                resp.error_code = "password_refused";
+                reply(nats_, msg, resp);
+                return;
+            }
+            resp.success = true;
+            ORES_LOG_SEV(auth_handler_lg(), debug) << "Completed " << msg.subject;
+        } catch (const std::exception& e) {
+            ORES_LOG_SEV(auth_handler_lg(), error) << msg.subject << " failed: " << e.what();
+            resp.message = "The password could not be checked.";
+            resp.error_code = "internal_error";
+        }
+        reply(nats_, msg, resp);
+    }
+
+    /**
+     * @brief Serves iam.v1.ops.link_external_account.
+     *
+     * The account is the caller's, named by the token; the provider account is
+     * the pair the gateway validated. A pair already attached to this account
+     * is answered as such, and a pair attached to another account is refused:
+     * a link is never moved by following an address.
+     */
+    void link_external_account(ores::nats::message msg) {
+        [[maybe_unused]] const auto correlation_id = log_handler_entry(auth_handler_lg(), msg);
+        auto req = decode<link_external_account_request>(msg);
+        if (!req) {
+            ORES_LOG_SEV(auth_handler_lg(), warn) << "Failed to decode: " << msg.subject;
+            return;
+        }
+        auto scope = caller_scope(msg);
+        if (!scope)
+            return;
+        const auto& [account_id, ctx] = *scope;
+
+        link_external_account_response resp;
+        try {
+            repository::identity_provider_repository providers;
+            const auto configured = providers.read_latest(ctx);
+            const auto provider =
+                std::find_if(configured.begin(), configured.end(), [&](const auto& row) {
+                    return row.is_enabled && row.issuer == req->issuer;
+                });
+            if (provider == configured.end()) {
+                resp.message = "This deployment does not offer that way of signing in.";
+                resp.error_code = "provider_not_offered";
+                reply(nats_, msg, resp);
+                return;
+            }
+            if (!req->email_verified) {
+                resp.message = "The provider has not verified the address of that account.";
+                resp.error_code = "address_unverified";
+                reply(nats_, msg, resp);
+                return;
+            }
+
+            repository::external_identity_repository links;
+            for (const auto& link : links.read_latest(ctx)) {
+                if (link.issuer != req->issuer || link.subject != req->subject)
+                    continue;
+                if (link.account_id == account_id) {
+                    resp.message = "This account is already linked to that provider account.";
+                    resp.error_code = "already_linked";
+                } else {
+                    resp.message = "That provider account is linked to another account.";
+                    resp.error_code = "another_account";
+                }
+                reply(nats_, msg, resp);
+                return;
+            }
+
+            const auto actor = ctx.actor();
+            domain::external_identity link;
+            boost::uuids::random_generator generate;
+            link.id = generate();
+            link.tenant_id = ctx.tenant_id();
+            link.issuer = req->issuer;
+            link.subject = req->subject;
+            link.account_id = account_id;
+            link.identity_provider_id = provider->id;
+            link.email = req->email;
+            link.email_verified = req->email_verified;
+            link.linked_at = std::chrono::system_clock::now();
+            link.modified_by = actor;
+            link.performed_by = actor;
+            link.change_reason_code = "access.new_joiner";
+            link.change_commentary = "Link the provider account its owner proved.";
+            links.write(ctx, link);
+
+            resp.success = true;
+            resp.link_id = boost::uuids::to_string(link.id);
+            ORES_LOG_SEV(auth_handler_lg(), info)
+                << "Linked " << req->issuer << " to an account at " << actor;
+        } catch (const std::exception& e) {
+            ORES_LOG_SEV(auth_handler_lg(), error) << msg.subject << " failed: " << e.what();
+            resp.message = "The link could not be made.";
+            resp.error_code = "internal_error";
+        }
+        reply(nats_, msg, resp);
+    }
+
+    /**
+     * @brief Serves iam.v1.ops.list_external_links.
+     *
+     * The caller's own links and never another person's: the account comes from
+     * the token, so the read needs no permission and no request states a
+     * subject.
+     */
+    void list_external_links(ores::nats::message msg) {
+        [[maybe_unused]] const auto correlation_id = log_handler_entry(auth_handler_lg(), msg);
+        auto scope = caller_scope(msg);
+        if (!scope)
+            return;
+        const auto& [account_id, ctx] = *scope;
+
+        list_external_links_response resp;
+        try {
+            repository::identity_provider_repository providers;
+            const auto configured = providers.read_latest(ctx);
+            const auto code_of = [&](const boost::uuids::uuid& id) {
+                const auto found = std::find_if(configured.begin(),
+                                                configured.end(),
+                                                [&](const auto& row) { return row.id == id; });
+                return found == configured.end() ? std::string{} : found->code;
+            };
+
+            repository::external_identity_repository links;
+            for (const auto& link : links.read_latest(ctx)) {
+                if (link.account_id != account_id)
+                    continue;
+                // A link last used at the epoch has never been used, so the
+                // answer states no time rather than one from 1970.
+                const auto unused = link.last_used_at == std::chrono::system_clock::time_point{};
+                resp.links.push_back(external_link{
+                    .id = boost::uuids::to_string(link.id),
+                    .provider_code = code_of(link.identity_provider_id),
+                    .issuer = link.issuer,
+                    .email = link.email,
+                    .linked_at = ores::platform::time::datetime::to_iso8601_utc(link.linked_at),
+                    .last_used_at = unused ? std::string{} :
+                                             ores::platform::time::datetime::to_iso8601_utc(
+                                                 link.last_used_at)});
+            }
+            resp.success = true;
+        } catch (const std::exception& e) {
+            ORES_LOG_SEV(auth_handler_lg(), error) << msg.subject << " failed: " << e.what();
+            resp.message = "The links could not be read.";
+        }
+        reply(nats_, msg, resp);
+    }
+
+    /**
+     * @brief Serves iam.v1.ops.unlink_external_account.
+     *
+     * A removal that would leave the account with no password and no other
+     * link is refused: an account nobody can reach is not a removal, it is a
+     * lockout with no key.
+     */
+    void unlink_external_account(ores::nats::message msg) {
+        [[maybe_unused]] const auto correlation_id = log_handler_entry(auth_handler_lg(), msg);
+        auto req = decode<unlink_external_account_request>(msg);
+        if (!req) {
+            ORES_LOG_SEV(auth_handler_lg(), warn) << "Failed to decode: " << msg.subject;
+            return;
+        }
+        auto scope = caller_scope(msg);
+        if (!scope)
+            return;
+        const auto& [account_id, ctx] = *scope;
+
+        unlink_external_account_response resp;
+        try {
+            repository::external_identity_repository links;
+            const auto rows = links.read_latest(ctx, req->link_id);
+            const auto held = std::find_if(rows.begin(), rows.end(), [&](const auto& row) {
+                return row.account_id == account_id;
+            });
+            if (held == rows.end()) {
+                resp.message = "This account holds no such link.";
+                resp.error_code = "not_found";
+                reply(nats_, msg, resp);
+                return;
+            }
+
+            const auto own = links.read_latest(ctx);
+            const auto held_by_account =
+                std::count_if(own.begin(), own.end(), [&](const auto& row) {
+                    return row.account_id == account_id;
+                });
+            repository::account_credential_repository credentials;
+            const auto passwords =
+                credentials.read_latest(ctx, boost::uuids::to_string(account_id));
+            const auto holds_password =
+                !passwords.empty() && !passwords.front().password_hash.empty();
+            if (!holds_password && held_by_account <= 1) {
+                resp.message = "This is the only way into this account, so it stays.";
+                resp.error_code = "last_way_in";
+                reply(nats_, msg, resp);
+                return;
+            }
+
+            links.remove(ctx, req->link_id);
+            resp.success = true;
+            ORES_LOG_SEV(auth_handler_lg(), info) << "Removed a link for " << ctx.actor();
+        } catch (const std::exception& e) {
+            ORES_LOG_SEV(auth_handler_lg(), error) << msg.subject << " failed: " << e.what();
+            resp.message = "The link could not be removed.";
+            resp.error_code = "internal_error";
+        }
+        reply(nats_, msg, resp);
+    }
+
+    /**
      * @brief The account a provider's proof names, or a refusal.
      *
      * The provider must be one this tenant enables, and the pair of issuer and
@@ -1426,6 +1668,43 @@ private:
             ORES_LOG_SEV(auth_handler_lg(), warn)
                 << "Failed to record " << event_name << " event: " << ev_err.what();
         }
+    }
+
+    /**
+     * @brief The caller's own account and request context.
+     *
+     * The self operations name no account, so the account comes from the
+     * bearer token. A refusal is answered here and the handler returns, so the
+     * caller's own reply stays reserved for what the operation decided.
+     */
+    std::optional<std::pair<boost::uuids::uuid, ores::database::context>>
+    caller_scope(const ores::nats::message& msg) {
+        const auto token = ores::service::messaging::caller_token(msg);
+        if (token.empty()) {
+            error_reply(nats_, msg, ores::service::error_code::unauthorized);
+            return std::nullopt;
+        }
+        auto claims = signer_.validate(token);
+        if (!claims) {
+            error_reply(nats_, msg, ores::service::error_code::unauthorized);
+            return std::nullopt;
+        }
+        boost::uuids::uuid account_id;
+        try {
+            account_id = boost::uuids::string_generator()(claims->subject);
+        } catch (const std::exception&) {
+            ORES_LOG_SEV(auth_handler_lg(), warn)
+                << "Self request refused: token subject is not an account id";
+            error_reply(nats_, msg, ores::service::error_code::unauthorized);
+            return std::nullopt;
+        }
+        auto ctx = ores::service::service::make_request_context(
+            ctx_, msg, std::optional<ores::security::jwt::jwt_authenticator>{signer_});
+        if (!ctx) {
+            error_reply(nats_, msg, ctx.error());
+            return std::nullopt;
+        }
+        return std::make_pair(account_id, *ctx);
     }
 
     ores::nats::service::client& nats_;

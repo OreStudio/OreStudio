@@ -60,6 +60,7 @@ set(files
     "eventing_role_events_tests.cpp"
     "external_identity_codec_roundtrip_tests.cpp"
     "external_identity_protocol_codec_roundtrip_tests.cpp"
+    "external_link_protocol_codec_roundtrip_tests.cpp"
     "generators_account_generator_tests.cpp"
     "generators_account_party_generator_tests.cpp"
     "generators_tests.cpp"

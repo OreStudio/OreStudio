@@ -23,9 +23,11 @@
 #include "ores.http.api/oidc/jwks.hpp"
 #include "ores.http.nats/forwarding.hpp"
 #include "ores.http/routes/iam/browser_session.hpp"
+#include "ores.iam.api/messaging/external_link_protocol.hpp"
 #include "ores.iam.api/messaging/identity_provider_door_protocol.hpp"
 #include "ores.iam.api/messaging/login_protocol.hpp"
 #include "ores.utility/codec/json_codec.hpp"
+#include <boost/json.hpp>
 #include <algorithm>
 #include <cctype>
 #include <expected>
@@ -172,6 +174,24 @@ std::optional<std::string> domain_refusal(const std::string& accepted, const std
     return "The address this provider stated is not at a domain this deployment accepts.";
 }
 
+/// The caller's links as the screen reads them.
+std::string links_json(const std::vector<messaging::external_link>& links) {
+    std::string body = "{\"links\":[";
+    bool first = true;
+    for (const auto& link : links) {
+        if (!first)
+            body += ",";
+        first = false;
+        body += "{\"id\":\"" + escaped(link.id) + "\",\"provider_code\":\"" +
+                escaped(link.provider_code) + "\",\"issuer\":\"" + escaped(link.issuer) +
+                "\",\"email\":\"" + escaped(link.email) + "\",\"linked_at\":\"" +
+                escaped(link.linked_at) + "\",\"last_used_at\":\"" + escaped(link.last_used_at) +
+                "\"}";
+    }
+    body += "]}";
+    return body;
+}
+
 /// The providers this address offers, read from IAM, or the refusal to return.
 std::expected<std::vector<ores::iam::domain::identity_provider>, http_response> providers_for(
     const http_request& req, ores::nats::service::nats_client& session, const std::string& host) {
@@ -245,6 +265,48 @@ void external_sign_in_routes::register_routes(
             .build();
     router->add_route(callback_route);
     registry->register_route(callback_route);
+
+    const auto link_route =
+        router->post("/api/auth/{code}/link")
+            .catalogue("auth_post_provider_link", "auth", "external_link", true)
+            .summary("Attach a provider account to the signed-in account")
+            .tags({"auth"})
+            .auth_required()
+            .rate_limit("credential")
+            .json_body()
+            .handler([this](const http_request& req) -> boost::asio::awaitable<http_response> {
+                co_return link_start(req);
+            })
+            .build();
+    router->add_route(link_route);
+    registry->register_route(link_route);
+
+    const auto links_route =
+        router->get("/api/auth/links")
+            .catalogue("auth_get_links", "auth", "external_link", false)
+            .summary("The provider accounts this account signs in with")
+            .tags({"auth"})
+            .auth_required()
+            .handler([this](const http_request& req) -> boost::asio::awaitable<http_response> {
+                co_return links(req);
+            })
+            .build();
+    router->add_route(links_route);
+    registry->register_route(links_route);
+
+    const auto unlink_route =
+        router->delete_("/api/auth/links/{id}")
+            .catalogue("auth_delete_links_id", "auth", "external_link", true)
+            .summary("Remove a provider account from this account")
+            .tags({"auth"})
+            .auth_required()
+            .no_body()
+            .handler([this](const http_request& req) -> boost::asio::awaitable<http_response> {
+                co_return unlink(req);
+            })
+            .build();
+    router->add_route(unlink_route);
+    registry->register_route(unlink_route);
 }
 
 http_response external_sign_in_routes::providers(const http_request& req) {
@@ -255,7 +317,13 @@ http_response external_sign_in_routes::providers(const http_request& req) {
 }
 
 http_response external_sign_in_routes::start(const http_request& req) {
-    const auto code = req.get_path_param("code");
+    return begin_at_provider(req, req.get_path_param("code"), pending_intent::sign_in, {});
+}
+
+http_response external_sign_in_routes::begin_at_provider(const http_request& req,
+                                                         const std::string& code,
+                                                         pending_intent intent,
+                                                         std::string account_id) {
     if (code.empty())
         return rr::refused(http_status::bad_request, "invalid-provider", "Name a provider.");
 
@@ -286,7 +354,9 @@ http_response external_sign_in_routes::start(const http_request& req) {
                            "The provider's address could not be read.");
 
     pending_.put(request.state,
-                 pending_sign_in{.provider_code = code,
+                 pending_sign_in{.intent = intent,
+                                 .provider_code = code,
+                                 .account_id = std::move(account_id),
                                  .nonce = std::move(request.nonce),
                                  .code_verifier = std::move(request.code_verifier),
                                  .redirect_uri = redirect_uri});
@@ -296,6 +366,87 @@ http_response external_sign_in_routes::start(const http_request& req) {
     response.set_header("Location", request.url);
     response.set_header("Set-Cookie", session_cookie::issue(flow_settings(cookie_), request.state));
     return response;
+}
+
+http_response external_sign_in_routes::link_start(const http_request& req) {
+    if (!req.authenticated_user)
+        return rr::refused(http_status::unauthorized,
+                           "not-signed-in",
+                           "Sign in before you attach a provider account.");
+
+    /*
+     * The password is proven before the browser leaves for the provider. A
+     * session on its own must not be enough to attach a provider account to
+     * the person it belongs to: the person who widens an account types the one
+     * thing a stolen cookie does not carry.
+     */
+    std::string password;
+    try {
+        const auto parsed = boost::json::parse(req.body);
+        if (parsed.is_object())
+            if (const auto* value = parsed.as_object().if_contains("password");
+                value != nullptr && value->is_string())
+                password = std::string(value->as_string());
+    } catch (const std::exception&) {
+        return rr::refused(http_status::bad_request,
+                           "invalid-request",
+                           "A password is required to attach a provider account.");
+    }
+    if (password.empty())
+        return rr::refused(http_status::bad_request,
+                           "invalid-request",
+                           "A password is required to attach a provider account.");
+
+    messaging::verify_my_password_request verify;
+    verify.password = password;
+    const auto proven = ores::http::forwarding::forward(req, session_, verify);
+    if (!proven.success)
+        return rr::refused(http_status::forbidden,
+                           proven.error_code.empty() ? "password-refused" : proven.error_code,
+                           proven.message.empty() ?
+                               "That password is not the one this account signs in with." :
+                               proven.message);
+
+    return begin_at_provider(
+        req, req.get_path_param("code"), pending_intent::link, req.authenticated_user->subject);
+}
+
+http_response external_sign_in_routes::links(const http_request& req) {
+    if (!req.authenticated_user)
+        return rr::refused(
+            http_status::unauthorized, "not-signed-in", "Sign in to read your links.");
+
+    messaging::list_external_links_request request;
+    const auto answer = ores::http::forwarding::forward(req, session_, request);
+    if (!answer.success)
+        return rr::refused(http_status::bad_gateway,
+                           "links-unavailable",
+                           answer.message.empty() ? "The links could not be read." :
+                                                    answer.message);
+    return http_response::json(links_json(answer.links));
+}
+
+http_response external_sign_in_routes::unlink(const http_request& req) {
+    if (!req.authenticated_user)
+        return rr::refused(
+            http_status::unauthorized, "not-signed-in", "Sign in to remove one of your links.");
+    const auto id = req.get_path_param("id");
+    if (id.empty())
+        return rr::refused(http_status::bad_request, "invalid-request", "Name the link to remove.");
+
+    messaging::unlink_external_account_request request;
+    request.link_id = id;
+    const auto answer = ores::http::forwarding::forward(req, session_, request);
+    if (!answer.success) {
+        const auto code =
+            answer.error_code.empty() ? std::string("unlink-refused") : answer.error_code;
+        const auto status = code == "not_found" ? http_status::not_found : http_status::conflict;
+        return rr::refused(status,
+                           code,
+                           answer.message.empty() ? "The link could not be removed." :
+                                                    answer.message);
+    }
+    return http_response::json(R"({"removed":true})");
 }
 
 http_response external_sign_in_routes::callback(const http_request& req) {
@@ -410,6 +561,37 @@ http_response external_sign_in_routes::callback(const http_request& req) {
     if (const auto refusal = domain_refusal(found->allowed_email_domains, claims->email);
         refusal.has_value())
         return rr::refused(http_status::forbidden, "address-not-allowed", *refusal);
+
+    /*
+     * A link is not a sign-in: the person is already signed in, proved their
+     * password before leaving, and the provider's answer attaches an account to
+     * theirs. The browser must still be that person, so the account the flow
+     * was begun for is checked against the session that came back.
+     */
+    if (flow->intent == pending_intent::link) {
+        if (!req.authenticated_user || req.authenticated_user->subject != flow->account_id)
+            return rr::refused(
+                http_status::forbidden,
+                "another-account",
+                "That sign-in belongs to another account. Begin again from your own.");
+
+        messaging::link_external_account_request link;
+        link.issuer = found->issuer;
+        link.subject = claims->subject;
+        link.email = claims->email;
+        link.email_verified = claims->email_verified;
+        const auto answer = ores::http::forwarding::forward(req, session_, link);
+        if (!answer.success)
+            return rr::refused(http_status::conflict,
+                               answer.error_code.empty() ? "link-refused" : answer.error_code,
+                               answer.message.empty() ? "The link could not be made." :
+                                                        answer.message);
+
+        http_response linked;
+        linked.status = http_status::found;
+        linked.set_header("Location", "/");
+        return linked;
+    }
 
     /*
      * The principal states the address and no person: the provider proof is

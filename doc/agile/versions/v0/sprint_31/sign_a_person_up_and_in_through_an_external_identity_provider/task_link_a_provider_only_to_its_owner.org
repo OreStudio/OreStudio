@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :sign_a_person_up_and_in_through_an_external_identity_provider:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/link-a-provider-only-to-its-owner
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,12 +26,12 @@ Make the link between a provider account and an ORE account safe. A person links
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
-| Now          | Not yet started.                       |
+| Now          | The four operations and the three routes are built; the suites pass. The live run reaches the session guard and stops at a person account this database does not hold. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-25                               |
+| Next         | Prove the flow on a deployment with a person account, then the gate. |
+| Last touched | 2026-11-30                               |
 
 * Acceptance
 
@@ -43,9 +43,35 @@ Make the link between a provider account and an ORE account safe. A person links
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Four slices, each one verifiable on its own.
+
+1. *The protocol*: =ores.iam.external_link_messages=, four operations that each
+   name their account in the bearer token and never in the request — prove a
+   password, link a provider account, list the caller's links, remove one.
+2. *IAM's half*: the four handlers in the auth handler, guarded by the caller's
+   own token, plus the registration of their subjects.
+3. *The gateway's half*: =POST /api/auth/{code}/link= (a session and the
+   password, then the browser leaves for the provider), =GET /api/auth/links=
+   and =DELETE /api/auth/links/{id}=; the callback learns to tell a link from a
+   sign-in by the intent the start recorded.
+4. *The proof*: the suites, and a live run that links an account, lists it and
+   removes it.
+
+** The four rules, and where each is enforced
+
+| Rule | Where it is enforced |
+|------+----------------------|
+| Linking needs a proven session | The route refuses without a session; the operation refuses without a valid token |
+| Linking needs the password, not just the session | =iam.v1.ops.verify_my_password= runs before the browser leaves for the provider |
+| A matching address links nothing | The operation links only to the caller's own account and never looks an account up by address |
+| A pair already attached elsewhere is refused | =another_account=, and a pair attached here answers =already_linked= |
+| Removal never leaves the person without a way in | =last_way_in= when the account holds no password and no other link |
+
+The callback is the place the two acts differ, so the pending flow states which
+one it is: a sign-in opens a session for whoever the provider names, and a link
+attaches that account to the person who began it. The flow also records the
+account it began for, and the callback refuses when the session that comes back
+is not that account.
 
 * Measurements
 
@@ -59,9 +85,34 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| The suites carrying the four operations | =ores.http.iam.tests=, =ores.iam.api.tests= and =ores.iam.core.tests= pass | =ctest -R "ores\\.(http\\.iam\|iam\\.api\|iam\\.core)\\.tests"= | this tree |
+| A read of the links needs a session | =401= with ={"code":"not-authenticated"}= | =curl -H 'Host: localhost:20401' http://127.0.0.1:20401/api/auth/links= | this tree |
+| A link needs a session | =401= with the same refusal | =curl -X POST -H 'Host: localhost:20401' -d '{"password":"x"}' http://127.0.0.1:20401/api/auth/test/link= | this tree |
+| The whole link, live | Not proven on this deployment: its only accounts are service accounts, and a service account signs in with neither a password nor a provider. The run stops at =Password login is only available for user accounts=. | as above, after a sign-in | this tree |
 
 * Notes
+
+** What the live run could not reach
+
+The four operations and the three routes are built and the suites pass, but the
+whole act was not proven here. This deployment's accounts are service accounts:
+a service account signs in with neither a password nor a provider, by the rule
+the sign-in door applies, and the proof needs a person with a password, a party
+and login tracking. Two hand-made attempts to reach one — versioning the shell
+account's type to =user=, and settling its credential and its login tracking —
+were reverted, and are recorded here so the next attempt starts from the
+obstacle rather than from the same experiment.
+
+A tenant provisioned by the deployment's own path creates exactly that person:
+an administrator with a password, a party and login tracking. That is what the
+proof wants, and it is also what a real installation has.
+
+** The link is not a sign-in that forgot to open a session
+
+The pending flow states its intent, and the callback branches on it. A sign-in
+answers with a session cookie; a link answers with a redirect and opens nothing,
+because the person is already signed in and the account they are signed in to is
+the one the link belongs to.
 
 * Test Scenarios
 

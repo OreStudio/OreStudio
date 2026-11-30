@@ -78,8 +78,12 @@ boost::uuids::uuid feed_for_synthetic_source(const ores::database::context& ctx,
     // and not an end-of-day one. The catalogue holds the five classes a feed may be.
     feed.service = "real_time";
     feed.description = "The synthetic feed a party runs, registered by its subscription.";
-    feed.modified_by = ctx.actor();
-    feed.performed_by = ctx.actor();
+    // The catalogue is the installation's, and the step that writes this row acts
+    // as the service: a system context carries no person, so the service account
+    // stands in the audit columns it would otherwise leave empty.
+    const auto& actor = ctx.actor().empty() ? ctx.service_account() : ctx.actor();
+    feed.modified_by = actor;
+    feed.performed_by = actor;
     feed.change_reason_code = "system.initial_load";
     feed.change_commentary = "The synthetic feed a party runs, registered by its subscription.";
     repo.write(ctx, feed);

@@ -89,15 +89,7 @@ public:
     }
 
 private:
-    /// One stored fixing series of a term's rate a currency's surface may be read from.
-    struct term_series final {
-        std::string ccy;
-        std::string term;
-        /// The place of the series' source in the stated order: the lowest a currency holds wins.
-        int rank = 0;
-        std::string uri;
-        std::string provider_code;
-    };
+    using term_series = feed::derived_ir_term_source;
 
     feed::derived_ir_readers make_readers();
     feed::derived_ir_store make_store();

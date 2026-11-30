@@ -138,7 +138,7 @@ TEST_CASE("a_derived_series_states_the_method_the_kind_table_declares", "[derive
     // The declaration is the class's, and the source keeps no copy of it: the code, the version
     // and the identifier are read through.
     CHECK(ir_vol_derivation().code == "IR_VOL_DERIVATION");
-    CHECK(ir_vol_derivation().version == 3);
+    CHECK(ir_vol_derivation().version == 4);
     CHECK(ir_vol_derivation().asset_class == "interest_rates");
     CHECK(ir_vol_derivation().transform ==
           ores::analytics::quant::math::volatility_transform::difference);
@@ -584,4 +584,83 @@ TEST_CASE("a_curve_process_states_its_model_and_refuses_a_parameter_it_lacks_by_
     CHECK(short_rate_projection_of("TWO_FACTOR_GAUSSIAN", {{"kappa_x", 0.05}})->mean_reversion ==
           0.05);
     CHECK_FALSE(short_rate_projection_of("A_PROCESS_NOBODY_NAMED", {{"kappa", 0.05}}));
+}
+
+TEST_CASE("a_term_that_stopped_publishing_is_read_from_after_its_last_break", "[derived_ir_vol]") {
+    // Two years of a calm rate, four silent years, then two of a wandering one. Read whole, the
+    // jump across the silence would be one day's move; read after the break, the term's spread
+    // is the wandering rate's alone.
+    std::vector<ores::analytics::quant::math::dated_level> broken;
+    auto day = sys_days{std::chrono::year{2000} / January / 3};
+    const auto add_business_days = [&](int count, double start, double step) {
+        double level = start;
+        for (int added = 0; added < count; day += std::chrono::days{1}) {
+            const std::chrono::weekday weekday{day};
+            if (weekday == std::chrono::Saturday || weekday == std::chrono::Sunday)
+                continue;
+            level += (added % 2 == 0 ? step : -step);
+            broken.push_back({.date = std::chrono::year_month_day{day}, .level = level});
+            ++added;
+        }
+    };
+    add_business_days(504, 0.06, 0.0);
+    day += std::chrono::days{4 * 365};
+    add_business_days(504, 0.02, 0.0005);
+    const auto after = std::vector(broken.end() - 504, broken.end());
+
+    const std::vector<std::string> expiries{"1Y"};
+    const ores::analytics::quant::math::short_rate_projection model{
+        .model = ores::analytics::quant::math::short_rate_model::hull_white,
+        .mean_reversion = 0.05};
+    const auto whole = derive_ir_quotes(
+        {.ccy = "USD",
+         .histories = std::vector<derived_ir_history>{{.term = "30Y", .levels = broken}},
+         .expiries = expiries,
+         .model = model,
+         .settings = {}});
+    const auto clean = derive_ir_quotes(
+        {.ccy = "USD",
+         .histories = std::vector<derived_ir_history>{{.term = "30Y", .levels = after}},
+         .expiries = expiries,
+         .model = model,
+         .settings = {}});
+    REQUIRE(whole);
+    REQUIRE(clean);
+    REQUIRE_FALSE(whole->quotes.empty());
+    REQUIRE(whole->quotes.size() == clean->quotes.size());
+    for (std::size_t i = 0; i < whole->quotes.size(); ++i)
+        CHECK(whole->quotes[i].atm == Catch::Approx(clean->quotes[i].atm).epsilon(1e-12));
+}
+
+TEST_CASE("a_currency_with_a_government_curve_reads_it_alone_and_waits_for_it",
+          "[derived_ir_vol]") {
+    const std::string treasury_10y =
+        "oresmd://security/US-TREASURY?type=fixing&index=cmb&tenor=10Y";
+    const std::string usd_swap_10y = "oresmd://ir/USD?type=fixing&index=swap&tenor=10Y";
+    const std::string eur_swap_10y = "oresmd://ir/EUR?type=fixing&index=swap&tenor=10Y";
+    const std::string eur_swap_2y = "oresmd://ir/EUR?type=fixing&index=swap&tenor=2Y";
+
+    // With the Treasury held, USD reads it and never its swap rates; EUR, with no government
+    // curve, reads its swap rates, and a series listed twice is read once.
+    const std::vector<std::pair<std::string, std::string>> with_treasury{
+        {treasury_10y, "ustreasury"},
+        {usd_swap_10y, "ice"},
+        {eur_swap_10y, "ice"},
+        {eur_swap_10y, "ice"},
+        {eur_swap_2y, "ice"}};
+    const auto held = derived_ir_term_sources(with_treasury);
+    CHECK(held.waiting.empty());
+    REQUIRE(held.sources.size() == 3);
+    CHECK(std::ranges::count_if(held.sources, [](const auto& s) { return s.ccy == "USD"; }) == 1);
+    CHECK(std::ranges::find(held.sources, usd_swap_10y, &derived_ir_term_source::uri) ==
+          held.sources.end());
+
+    // While the Treasury is not held, USD waits rather than reading its simulated swap rates.
+    const std::vector<std::pair<std::string, std::string>> loading{{usd_swap_10y, "ice"},
+                                                                   {eur_swap_10y, "ice"}};
+    const auto waits = derived_ir_term_sources(loading);
+    REQUIRE(waits.waiting.size() == 1);
+    CHECK(waits.waiting.front() == std::pair<std::string, std::string>{"USD", "US-TREASURY"});
+    REQUIRE(waits.sources.size() == 1);
+    CHECK(waits.sources.front().ccy == "EUR");
 }

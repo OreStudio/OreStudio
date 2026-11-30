@@ -217,6 +217,7 @@ map_parameters_to_yield_curve_process(
         p.theta = value("theta");
         p.sigma = value("sigma");
         p.initial_rate = value("initial_rate");
+        p.shift = named.contains("shift") ? value("shift") : 0.0;
         return std::make_unique<cox_ingersoll_ross_process>(p, std::move(stream), dt);
     }
 

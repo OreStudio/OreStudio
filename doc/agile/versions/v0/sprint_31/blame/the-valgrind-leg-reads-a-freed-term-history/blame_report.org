@@ -1,0 +1,138 @@
+:PROPERTIES:
+:ID: 84D66E90-CDF5-4756-8688-4C76598D4907
+:END:
+#+title: Blame: the valgrind leg reads a freed term history
+#+description: Blame: twelve invalid reads in the synthetic API tests, from spans over temporaries.
+#+type: blame_report
+#+level: s1
+#+filetags: :blame:agile:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+#+todo: STARTED BLOCKED | DONE ABANDONED
+
+This page is a [[id:8B29A8D8-E004-4E87-B81D-ABEAF68F2B98][blame report]]: a break on trunk, attributed to the environment that
+caused it. The environment that found it fills the table and the evidence; the
+environment named in =Environment= fills =* Response= and closes the page.
+
+* Status
+
+| Field        | Value |
+|--------------+-------|
+| State        | STARTED |
+| Owner        | `bright_faraday` |
+| Found by     | `eager_maxwell` |
+| First red    | the memcheck leg of the nightly of 29 November (build 4653490), and again on 30 November (build 4659471) |
+| Last touched | 2026-11-30 |
+
+* Owner
+
+| Field        | Value |
+|--------------+-------|
+| Environment  | `bright_faraday` |
+| Agent        | DeepSeek Flash |
+| Person       | marco |
+| Commit       | `8b9eace881`, "State a surface at one day, one series per currency", of 28 November |
+| Pull request | that commit's own, not recorded here |
+| Story        | [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] |
+| Task         | [[id:74CAFA8B-016A-4775-A7AD-0503F82FEB9B][Emit the derived interest rate quotes]] |
+
+* What happened
+
+Twelve invalid reads on the memcheck leg, all in one place, and all the same
+mistake: a test hands =derive_ir_quotes= spans over vectors that have already
+been destroyed.
+
+=derived_ir_history= states a term's levels as a
+=std::span<const qm::dated_level>=, not as a container it owns. The case
+=a_day_a_failed_write_left_part_done_is_finished_by_the_next_run= builds its two
+histories from the result of =ir_wandering_rate(...)= inline:
+
+#+begin_src c++
+{.term = "2Y", .levels = ir_wandering_rate(400, 7)},
+{.term = "5Y", .levels = ir_wandering_rate(400, 8)}
+#+end_src
+
+Each temporary vector lives to the end of the full expression and no further, so
+the span in the history struct — and the one the reader returns inside the
+=std::expected= — points at freed storage. =derive_ir_quotes= then reads
+=history.levels.back().date= at =derived_ir_vol.cpp:164= and later
+=measure_batch= reads every level of the same vector. Valgrind reports the reads
+against a freed 6,400-byte block, which is 400 =dated_level= values.
+
+The neighbouring cases in the same file get this right: they hold the vectors in
+named locals (=two_year=, =five_year=, =held=) before they build the histories,
+and they are the reason only this one case reports a defect.
+
+The product code does not share the mistake. =derived_ir_vol_adapter::terms_of=
+keeps its buffers in a member, =history_storage_=, and takes the spans only when
+every buffer is in place, so the spans it hands out are over storage that
+outlives them.
+
+* Evidence
+
+The nightly of 30 November, memcheck leg
+(https://my.cdash.org/builds/4659564, subproject =ores.synthetic.api=, 12
+defects, all of them =Uninitialized Memory Read=):
+
+#+begin_example
+$ valgrind --tool=memcheck --trace-children=yes --leak-check=full \
+           --show-reachable=yes --num-callers=50 \
+           ./ores.synthetic.api.tests
+
+==71417== Invalid read of size 2
+==71417==    at 0x42DF15E: std::chrono::year::operator int() const (chrono:923)
+==71417==    by 0x49EB6EA: std::chrono::operator<=>(std::chrono::year const&, ...) (chrono:935)
+==71417==    by 0x49EB46C: std::chrono::operator<=>(std::chrono::year_month_day const&, ...) (chrono:1677)
+==71417==    by 0x781125F: ores::synthetic::feed::derive_ir_quotes(...) (projects/ores.synthetic/api/src/feeds/derived_ir_vol.cpp:164)
+==71417==    by 0x7812D03: ores::synthetic::feed::derived_ir_vol_feed::persist() (projects/ores.synthetic/api/src/feeds/derived_ir_vol_feed.cpp:76)
+==71417==    by 0x4935C9B: CATCH2_INTERNAL_TEST_152() (projects/ores.synthetic/api/tests/feeds_derived_ir_vol_tests.cpp:423)
+==71417==  Address 0x4799a170 is 6,384 bytes inside a block of size 6,400 free'd
+==71417==    at 0x59F7B0D: operator delete(void*, unsigned long)
+==71417==    by 0x4A07A56: std::__new_allocator<ores::analytics::quant::math::dated_level>::deallocate(...)
+==71417==    by 0x4A0786B: std::_Vector_base<ores::analytics::quant::math::dated_level, ...>::_M_deallocate(...)
+#+end_example
+
+The twelve defects group into three call sites, which are the three runs of the
+same case:
+
+#+begin_example
+7 x  derive_ir_quotes <- derived_ir_vol_feed::persist() <- feeds_derived_ir_vol_tests.cpp:423
+3 x  measure_batch   <- derive_ir_quotes             <- feeds_derived_ir_vol_tests.cpp:423
+1 x  derive_ir_quotes <- derived_ir_vol_feed::persist() <- feeds_derived_ir_vol_tests.cpp:431
+1 x  derive_ir_quotes <- derived_ir_vol_feed::persist() <- feeds_derived_ir_vol_tests.cpp:436
+#+end_example
+
+The same count on the nightlies of both days, so the break is not intermittent:
+
+#+begin_example
+$ curl -s "https://my.cdash.org/api/v1/index.php?project=OreStudio&date=2026-11-29" |
+  jq '.dynamicanalyses[] | {buildid, checker, defectcount}'
+{"buildid": 4653490, "checker": "Valgrind", "defectcount": 12}
+
+$ ... date=2026-11-30 ...
+{"buildid": 4659471, "checker": "Valgrind", "defectcount": 12}
+#+end_example
+
+* Proposed fixes
+
+- The immediate fix: hold the two vectors in named locals in that case, as the
+  cases beside it do, and build the histories from them. That closes the twelve
+  reads without touching the product code.
+- The durable fix, worth weighing: let =derived_ir_history= own its levels
+  (=std::vector<dated_level> levels=). A span invites exactly this and the
+  compiler accepts it; an owning vector cannot dangle, and the copy is 400
+  doubles per term in a path that reads a database. If ownership is refused for
+  the cost, then the reader's contract needs stating where a caller reads it, and
+  a gate needs to refuse a span built over a temporary.
+- Not a fix: excusing the case from the memcheck leg. The read is real, and the
+  suite's own other cases show the shape that avoids it.
+
+* Response
+
+<the owner fills this in>
+
+* See also
+
+- [[id:1A9E9944-B302-477A-A6E6-501223A6747C][Blame a break on main]] — the runbook that filed this.
+- [[id:4A37D224-EB5F-41FD-8483-826B4D01A297][compass-code-investigate-trunk-break]] — the report shape.
+- The nightly of 30 November, memcheck leg: https://my.cdash.org/builds/4659471

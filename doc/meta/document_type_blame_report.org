@@ -15,9 +15,10 @@ This page defines the =blame_report= document type — one entry in the
 
 * Contract
 
-- Folder :: the sprint that found the break, as =blame/blame_<slug>.org=. A blame
-  is the sprint's record of what was red while it ran, so it lives beside the
-  stories that were being delivered when it went red.
+- Folder :: the sprint that found the break, as
+  =blame/<slug>/blame_report.org=. A blame is the sprint's record of what was
+  red while it ran, so it lives beside the stories that were being delivered when
+  it went red.
 - Level :: =s1=, one sprint's artefact.
 - Title :: =Blame: <what failed, in one line>=. The =Blame: = prefix is what makes
   the backlog readable, and it is part of the title, not a separate field.

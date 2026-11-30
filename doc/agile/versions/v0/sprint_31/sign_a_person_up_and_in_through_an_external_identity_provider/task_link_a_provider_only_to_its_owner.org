@@ -8,7 +8,7 @@
 #+filetags: :sign_a_person_up_and_in_through_an_external_identity_provider:sprint_31:v0:
 #+owner: marco
 #+branch: feature/link-a-provider-only-to-its-owner
-#+pr:
+#+pr: 5355
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-25
@@ -131,7 +131,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5355][#5355]] | [http] Link a provider account to the person who proved it |
 
 * Review
 

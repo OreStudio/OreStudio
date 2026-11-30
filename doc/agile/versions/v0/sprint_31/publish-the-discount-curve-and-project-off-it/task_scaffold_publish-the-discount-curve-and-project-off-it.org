@@ -8,7 +8,7 @@
 #+filetags: :publish-the-discount-curve-and-project-off-it:sprint_31:v0:
 #+owner: marco
 #+branch: feature/publish-the-discount-curve-and-project-off-it
-#+pr:
+#+pr: 5359
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-30
@@ -74,7 +74,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5359][#5359]] | [agile] Board the story that publishes the discount curve and projects off it |
 
 * Review
 

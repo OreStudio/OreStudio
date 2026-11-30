@@ -86,8 +86,7 @@ public:
     /// POST /api/v1/vault/secrets — store a value, sealed in this process.
     static boost::asio::awaitable<ores::http::domain::http_response>
     handle_write(const ores::http::domain::http_request& req,
-                 ores::nats::service::nats_client& session,
-                 const gateway_keys& keys);
+                 ores::nats::service::nats_client& session);
 
     /// GET /api/v1/vault/secrets — the secrets this tenant keeps, without values.
     static boost::asio::awaitable<ores::http::domain::http_response>

@@ -29,8 +29,8 @@ Find what the gcc build frees twice in ores.synthetic.service.tests, and fix it 
 | State        | BACKLOG                              |
 | Parent story | [[id:4FCC628C-551E-4F7C-B1D7-69546174A9CD][Keep main green]] |
 | Now          | Not yet started.                       |
-| Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Waiting on   | the first run of the sanitizer leg, which names the free. |
+| Next         | Read the sanitizer leg's first run: it names the free. |
 | Last touched | 2026-11-26                               |
 
 * Acceptance

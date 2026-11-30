@@ -165,8 +165,8 @@ void vault_routes::register_routes(std::shared_ptr<ores::http::net::router> rout
                            .entity_catalogue("vault", "secrets", "write")
                            .json_body()
                            .auth_required()
-                           .handler([&session, keys](const ores::http::domain::http_request& req) {
-                               return handle_write(req, session, *keys);
+                           .handler([&session](const ores::http::domain::http_request& req) {
+                               return handle_write(req, session);
                            });
     const auto write_built = write_route.build();
     router->add_route(write_built);
@@ -288,8 +288,7 @@ void vault_routes::register_routes(std::shared_ptr<ores::http::net::router> rout
 
 boost::asio::awaitable<ores::http::domain::http_response>
 vault_routes::handle_write(const ores::http::domain::http_request& req,
-                           ores::nats::service::nats_client& session,
-                           const gateway_keys& keys) {
+                           ores::nats::service::nats_client& session) {
     using namespace ores::http::forwarding;
 
     try {

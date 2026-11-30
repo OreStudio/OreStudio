@@ -8,7 +8,7 @@
 #+filetags: :marketdata:ticks:retention:scheduler:put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
 #+owner: marco
 #+branch: feature/declare-the-tick-window-once
-#+pr:
+#+pr: 5343
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-30
@@ -86,7 +86,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5343][#5343]] | [marketdata] Declare the tick store's retention window once |
 
 * Review
 

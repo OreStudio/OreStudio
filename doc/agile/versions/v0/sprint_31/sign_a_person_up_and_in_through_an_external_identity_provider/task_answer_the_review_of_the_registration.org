@@ -8,7 +8,7 @@
 #+filetags: :sign_a_person_up_and_in_through_an_external_identity_provider:sprint_31:v0:
 #+owner: marco
 #+branch: feature/answer-the-review-of-the-registration
-#+pr:
+#+pr: 5376
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-30
@@ -97,7 +97,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5376][#5376]] | [iam] Answer the review of the registration |
 
 * Review
 

@@ -44,9 +44,14 @@ struct cox_ingersoll_ross_params final {
     /// Volatility. Must be non-negative; sigma == 0 degenerates to the
     /// deterministic mean-reversion ODE.
     double sigma = 0.0;
-    /// Short rate at the start of the simulation. Must be non-negative
-    /// (the process's domain is r >= 0).
+    /// Short rate at the start of the simulation. Must be at least minus
+    /// the shift (the process's domain is r >= -shift).
     double initial_rate = 0.0;
+    /// How far below zero the rate may go. The square root runs on
+    /// r + shift, so the rate stays above -shift and its volatility falls
+    /// as it nears that floor. Zero is the plain CIR process. Must be
+    /// non-negative.
+    double shift = 0.0;
 };
 
 } // namespace ores::analytics::quant::service

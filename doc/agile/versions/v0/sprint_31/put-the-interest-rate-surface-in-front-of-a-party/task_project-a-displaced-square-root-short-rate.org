@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :analytics:quant:volatility:ir:put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/project-a-displaced-square-root-short-rate
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ The derivation projects a displaced CIR curve under a stated frozen-level approx
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-11-30                               |
 
 * Acceptance
@@ -84,3 +84,30 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The derivation projects a displaced square-root short rate exactly, and the process carries the
+shift. Owner's call of 30 November: the fixing curves run CIR on r + shift, so a rate may fall to
+minus the shift and its volatility falls near that floor.
+
+The plan's frozen-level approximation was measured first and rejected
+(=evidence/cir_frozen_level_error.txt=): a Gaussian factor carried by sigma sqrt(r + shift) is off
+by up to 18% at a 30 year term with a mean reversion of 0.01, even at the long-run level, because
+the CIR bond loading reverts at gamma = sqrt(a^2 + 2 sigma^2), well above a. The zero yields of the
+displaced process are affine in x = r + shift, so the factor is closed form: the CIR loading
+B(tau) / tau times the root of the spread of x at the expiry over the expiry, read against the
+level today. It needs the mean reversion, sigma, the shift, the long-run rate and today's rate,
+which =short_rate_projection= now carries; CIR is closed form in the model table, and Black-
+Karasinski and the two-factor Gaussian stay refused by name.
+
+=cox_ingersoll_ross_process= runs the CIR dynamics on r + shift, reports r, and discounts by the
+CIR factor of r + shift times exp(shift tau). Its parameters, the yield curve validation and the
+synthetic parameter mapping take the shift, which defaults to zero, so every config now running
+CIR is unchanged. The seed of the shift parameter is the curve calibration task's.
+
+Tests: with sigma near zero at the long-run level the factor is the Gaussian one; 40,000 exact
+draws of the process at a 5 year expiry, over three mean reversions and three levels, match the
+projected spread within 2%; the loading equals the one read from the process's own discount
+factors, and the Gaussian loading at the same mean reversion is more than 10% above it at 30
+years; a rate below its floor and a negative shift are refused; the displaced process stays
+above minus the shift over 30 years with Feller failing, and discounts as its shifted rate does.
+=ores.analytics.quant.tests= (796 cases) and =ores.synthetic.api.tests= (1148) pass.

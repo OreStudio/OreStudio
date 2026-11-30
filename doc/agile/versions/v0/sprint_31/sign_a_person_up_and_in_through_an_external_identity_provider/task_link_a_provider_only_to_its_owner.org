@@ -28,9 +28,9 @@ Make the link between a provider account and an ORE account safe. A person links
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
-| Now          | The four operations and the three routes are built; the suites pass. The live run reaches the session guard and stops at a person account this database does not hold. |
-| Waiting on   | A person account on a deployment: the proof needs one, and this database holds service accounts only. |
-| Next         | Prove the flow on a deployment that holds a person account, add a suite per rule, then raise the pull request. |
+| Now          | The whole act is proven on a provisioned tenant: a wrong password links nothing, the right one links, the link signs the person in, and removal is final. |
+| Waiting on   | Nothing.                               |
+| Next         | The suites for the four rules, captured at [[id:24BA47A0-1374-48CF-AEBD-711342F5E421][the rules are proven by a run and by nothing that runs again]]. |
 | Last touched | 2026-11-30                               |
 
 * Acceptance

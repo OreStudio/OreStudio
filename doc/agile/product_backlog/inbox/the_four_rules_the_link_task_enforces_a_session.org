@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 24BA47A0-1374-48CF-AEBD-711342F5E421
+:END:
+#+title: The four rules the link task enforces — a session, the passw…
+#+description: The four rules the link task enforces — a session, the password, an unknown pair, and the last way in — are proven by a live run and by nothing that runs again. A suite per rule belongs in ores.iam.core.tests, which already holds the database and the session a sign-in leaves, so each rule is one case: link without a token, link with a wrong password, link a pair already held elsewhere, and remove the last link from an account with no password. Until then a regression in any of the four is found by hand.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

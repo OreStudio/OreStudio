@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :marketdata:provisioning:fx:volatility:bug:put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/publish-the-fx-surfaces-provisioning-holds-back
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ Every FX surface provisioning holds back is held for a stated, real reason.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-11-30                               |
 
 * Acceptance
@@ -84,3 +84,31 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The five FX surfaces a party that provisioning holds back stay held, each for a cause now
+measured and recorded; none is a tolerance set too tight. The tolerance is 0.1 vol points
+(=fx_vol_surface_calibration_service::pillar_tolerance=).
+
+| Surface | Fit | Where it misses | Cause |
+|---------+-----+-----------------+-------|
+| AUDCHF | rho -0.16, eta 0.010, gamma 1.000 | 1W 10RR, 3M and 6M 10RR, 0.10 to 0.17 points | the quotes' butterfly falls as 1/t; gamma sits at the calendar bound |
+| AUDJPY | rho -0.18, eta 0.008, gamma 1.000 | 1W 10RR, 0.13 points | the same |
+| USDMXN | rho 0.15, eta 0.011, gamma 1.000 | 1W wings, 0.10 to 0.17 points | the same |
+| GBPUSD | rho 1.000, eta 0.000 | 1W 10BF, 0.21 points | the fit gives up the curvature to hold the skew |
+| EURTRY | rho -0.11, eta 0.26, gamma 0.70 | most pillars, up to 2.6 points; butterfly arbitrage at 1W | a daily excess kurtosis of 210, which the Gram-Charlier region holds at 4 |
+
+The common cause is a mismatch between the derivation and the surface model. The derivation
+scales the daily shape as for independent days, so the quoted butterfly falls as 1/t, while an
+SSVI surface free of calendar arbitrage lets its butterfly fall no faster than about 1/sqrt(t)
+(=evidence/ssvi_butterfly_decay.txt=). The sources page said the two agree; it now says why
+they do not.
+
+One fix was built and discarded. The ECB history shows h-day kurtosis far above the
+independent-day value (=evidence/fx_horizon_shape.txt=), and aggregating the kurtosis through
+the autocorrelation of squared returns reproduces it (=evidence/fx_horizon_aggregation.txt=).
+Built into the derivation alone, it held back 26 surfaces a party instead of five
+(=evidence/fx_aggregated_provisioning_holds.txt=): the butterfly then persists while the risk
+reversal still falls as 1/sqrt(t), which one rho cannot hold, and the leverage that would
+aggregate the skew does not reproduce the measured skewness. The code was reverted, and the
+capture "Derive FX smiles whose term structure the SSVI surface can hold" carries the
+measurements and the two routes left.

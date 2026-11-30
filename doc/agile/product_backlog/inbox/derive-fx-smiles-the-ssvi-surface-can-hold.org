@@ -1,0 +1,53 @@
+:PROPERTIES:
+:ID: 41A9EA3A-75C6-43DE-8C18-528187AE80C8
+:END:
+#+title: Derive FX smiles whose term structure the SSVI surface can hold
+#+description: The derived FX butterfly falls as 1/t with expiry, which no calendar-arbitrage-free SSVI surface can follow, so five surfaces a party are held back at their 1W wings.
+#+type: capture
+#+level: cross
+#+filetags: :fx:volatility:derivation:ssvi:calibration:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+The FX derivation scales a pair's daily return shape to each expiry as if days were
+independent: skewness as 1/sqrt(n), excess kurtosis as 1/n. The butterfly it quotes therefore
+falls as 1/t with expiry. An SSVI surface whose power law keeps theta phi(theta) from falling,
+which calendar arbitrage requires, lets its 25-delta butterfly fall no faster than about
+1/sqrt(t): at gamma = 1 it is 0.59 of its 1W value at 1M and 0.19 at 1Y, where the quotes are
+at 0.23 and 0.019 (=doc/agile/versions/v0/sprint_31/put-the-interest-rate-surface-in-front-of-a-party/evidence/ssvi_butterfly_decay.txt=). The fit gives way at the 1W wings, and on
+30 November it held back five surfaces a party: AUDCHF, AUDJPY and USDMXN with gamma at its bound
+of 1, GBPUSD collapsed to rho 1 and eta 0, and EURTRY, whose kurtosis of 210 breaks the
+butterfly condition at 1W.
+
+Two routes were measured and neither is ready.
+- Temporal aggregation of the kurtosis through the autocorrelation of squared returns
+  reproduces the measured h-day kurtosis of the ECB history far better than independent days
+  (=doc/agile/versions/v0/sprint_31/put-the-interest-rate-surface-in-front-of-a-party/evidence/fx_horizon_aggregation.txt=; GBPUSD 1M 1.8 against 2.5 measured and 0.13 independent).
+  Built alone into the derivation, it held back 26 surfaces a party instead of five, because
+  the butterfly then persists while the risk reversal still falls as 1/sqrt(t), and one rho
+  across expiries cannot hold both.
+- The same aggregation of the skewness through the leverage, E[r_t r_{t+d}^2], does not
+  reproduce the measured h-day skewness: a few large days dominate it, and for EURTRY it turns
+  the sign.
+
+What the fix has to settle: a skewness term structure that is measured robustly and is
+consistent with the kurtosis one, or a surface model that can hold the quotes as they are,
+such as SSVI with a correlation for each expiry, with its arbitrage conditions stated.
+
+* Why
+
+A party's provisioning holds back every surface the fit misses by more than 0.1 vol points,
+so five pairs a party have no published surface. Found by [[id:0198D691-AF81-49F7-9C2B-07BE29D68A61][Publish the FX surfaces provisioning holds back]].
+
+* References
+
+- =doc/agile/versions/v0/sprint_31/put-the-interest-rate-surface-in-front-of-a-party/evidence/fx_horizon_shape.py=, =fx_horizon_aggregation.py=, =ssvi_butterfly_decay.py= and their outputs.
+- Gatheral and Jacquier (2014), Arbitrage-free SVI volatility surfaces, Quantitative Finance 14(1), for the SSVI conditions.
+
+* See also
+
+- [[id:3F9D6EAE-9FB8-4A0D-9BAF-1EA3EA93AB4F][Free public sources for synthetic price calibration]]

@@ -17,6 +17,7 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
+#include "ores.synthetic.api/feeds/index_fixing_feed.hpp"
 #include "ores.synthetic.api/feeds/index_fixings.hpp"
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -158,6 +159,13 @@ TEST_CASE("a_rate_moves_by_its_walk_whatever_its_level", index_fixings_tags) {
     // Five basis points a day, by amount: the same at a 5% rate as at a 0.5% one.
     CHECK(daily_spread_of(high, false) == Catch::Approx(0.0005).epsilon(0.1));
     CHECK(daily_spread_of(low, false) == Catch::Approx(daily_spread_of(high, false)).epsilon(1e-9));
+}
+
+TEST_CASE("a_spot_walks_as_a_price_and_a_rate_as_a_rate", index_fixings_tags) {
+    using ores::analytics::quant::domain::market_member_kind;
+    CHECK(walk_for(market_member_kind::spot).kind == fixing_walk_kind::by_proportion);
+    CHECK(walk_for(market_member_kind::index_rate).kind == fixing_walk_kind::by_amount);
+    CHECK(walk_for(market_member_kind::curve).kind == fixing_walk_kind::by_amount);
 }
 
 TEST_CASE("a_price_moves_by_a_proportion_of_itself", index_fixings_tags) {

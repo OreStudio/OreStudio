@@ -28,6 +28,7 @@
 #include <chrono>
 #include <cstdint>
 #include <expected>
+#include <map>
 #include <optional>
 #include <span>
 #include <string>
@@ -121,6 +122,20 @@ ORES_SYNTHETIC_API_EXPORT std::string derived_ir_quote_uri(const derived_ir_quot
 /// A tenor's length in years, from the label a quote and a ladder name it: =10Y= is ten, =3M= a
 /// quarter and =1W= a week. Nothing for a label that is no tenor.
 ORES_SYNTHETIC_API_EXPORT std::optional<double> derived_ir_tenor_years(std::string_view label);
+
+/**
+ * @brief The short-rate model a curve's process states, as the projection reads it.
+ *
+ * @p process_type is the curve config's process type code, and @p parameters its process
+ * parameters by name. Every model needs its mean reversion (kappa, or kappa_x for the two-factor
+ * Gaussian); a displaced square root needs sigma, theta and the initial rate as well, and reads a
+ * missing shift as none. A parameter the model needs and the curve does not state is refused by
+ * name rather than read as zero, which would carry the levels through a model nobody stated.
+ */
+ORES_SYNTHETIC_API_EXPORT
+std::expected<ores::analytics::quant::math::short_rate_projection, std::string>
+short_rate_projection_of(std::string_view process_type,
+                         const std::map<std::string, double>& parameters);
 
 /// One term's history, as the caller read it: the term's label and its dated levels. It owns
 /// the levels, so a history built from a temporary cannot outlive what it reads.

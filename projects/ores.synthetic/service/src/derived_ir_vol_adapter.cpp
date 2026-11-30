@@ -89,21 +89,6 @@ std::optional<std::pair<std::string, int>> term_source_of(const datum::market_in
     return std::nullopt;
 }
 
-/// The short-rate model of a curve's process type, as the projection names it.
-std::optional<qm::short_rate_model> model_of_process(std::string_view process_type) {
-    if (process_type == "VASICEK")
-        return qm::short_rate_model::vasicek;
-    if (process_type == "HULL_WHITE")
-        return qm::short_rate_model::hull_white;
-    if (process_type == "COX_INGERSOLL_ROSS")
-        return qm::short_rate_model::cox_ingersoll_ross;
-    if (process_type == "BLACK_KARASINSKI")
-        return qm::short_rate_model::black_karasinski;
-    if (process_type == "TWO_FACTOR_GAUSSIAN")
-        return qm::short_rate_model::two_factor_gaussian;
-    return std::nullopt;
-}
-
 /// An id read from text, or nothing for text that is not one.
 std::optional<boost::uuids::uuid> id_of(const std::string& text) {
     try {
@@ -177,7 +162,10 @@ bool derived_ir_vol_adapter::load_universe() {
             if (!inserted)
                 at->second = std::min(at->second, source->second);
         }
-        // A currency reads its terms from its first source alone, so they reach one day.
+        // A currency reads its terms from its first source alone, so they reach one day: a surface
+        // whose terms came from two sources would state two days as one. A first source that is
+        // listed and holds nothing yet leaves the currency without a surface until it does,
+        // rather than falling back to a second source for that run.
         std::erase_if(series_, [&](const auto& s) { return s.rank != best_rank.at(s.ccy); });
 
         std::vector<std::string> universe;
@@ -224,6 +212,9 @@ derived_ir_vol_adapter::read_fixings(const term_series& series) {
                                                       .days = fixing_window_days});
         if (!window)
             return std::unexpected(window.error());
+        // A decade the series does not reach holds nothing, and neither does any before it.
+        if (window->dates.empty())
+            break;
         for (std::size_t i = 0; i < window->dates.size() && i < window->values.size(); ++i)
             if (const auto level = ores::platform::numeric::parse_double(window->values[i]))
                 days.insert_or_assign(window->dates[i], *level);
@@ -246,12 +237,14 @@ derived_ir_vol_adapter::terms_of(const std::string& ccy) {
     for (const auto& series : series_) {
         if (series.ccy != ccy)
             continue;
+        // A surface with a hole where a term failed to read would be stated as whole, so a term
+        // that cannot be read refuses the currency's day, by name.
         auto levels = read_fixings(series);
-        if (!levels) {
-            ORES_LOG_SEV(lg(), warn) << "Cannot read the fixings of '" << series.uri << "' from "
-                                     << series.provider_code << ": " << levels.error();
-            continue;
-        }
+        if (!levels)
+            return std::unexpected(std::format("the fixings of {} from {} cannot be read: {}",
+                                               series.uri,
+                                               series.provider_code,
+                                               levels.error()));
         items.push_back(series.uri + " (" + series.provider_code + ")");
         histories.push_back({.term = series.term, .levels = std::move(*levels)});
     }
@@ -281,13 +274,6 @@ derived_ir_vol_adapter::model_of(const std::string& ccy) {
         return a.auto_start != b.auto_start ? a.auto_start : a.id < b.id;
     });
     const auto& curve = curves.front();
-    const auto model = model_of_process(curve.process_type);
-    if (!model)
-        return std::unexpected(
-            std::format("the curve {} runs the process {}, which names no short-rate model",
-                        curve.source_name,
-                        curve.process_type));
-
     std::map<boost::uuids::uuid, std::string> names;
     for (const auto& d : repo::yield_curve_process_parameter_definition_repository{}.read_latest(
              ores::database::service::tenant_context::with_system_tenant(db_ctx_)))
@@ -298,17 +284,10 @@ derived_ir_vol_adapter::model_of(const std::string& ccy) {
         if (v.config_id == curve.id)
             if (const auto name = names.find(v.parameter_definition_id); name != names.end())
                 values.emplace(name->second, v.parameter_value);
-    const auto value = [&](const std::string& name) {
-        const auto found = values.find(name);
-        return found == values.end() ? 0.0 : found->second;
-    };
-    const double kappa = values.contains("kappa") ? value("kappa") : value("kappa_x");
-    return qm::short_rate_projection{.model = *model,
-                                     .mean_reversion = kappa,
-                                     .sigma = value("sigma"),
-                                     .shift = value("shift"),
-                                     .long_run_rate = value("theta"),
-                                     .rate = value("initial_rate")};
+    auto model = feed::short_rate_projection_of(curve.process_type, values);
+    if (!model)
+        return std::unexpected(std::format("the curve {}: {}", curve.source_name, model.error()));
+    return *model;
 }
 
 feed::derived_ir_readers derived_ir_vol_adapter::make_readers() {

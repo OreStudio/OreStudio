@@ -320,3 +320,18 @@ TEST_CASE("the expiry's factor is the projection without the term's loading",
     CHECK(expiry_factor({.expiry_years = 1.0, .term_years = 0.0}, reversion_of(0.05)));
     CHECK_FALSE(expiry_factor({.expiry_years = 0.0, .term_years = 1.0}, reversion_of(0.05)));
 }
+
+TEST_CASE("a square-root rate with almost no mean reversion carries its level whole",
+          "[ir_vol_derivation]") {
+    // At kappa near zero the spread of x at the expiry, read against today's, tends to one: the
+    // long-run term vanishes as a^2 over a. The limit read at the floor and a kappa just above it
+    // agree.
+    for (const double expiry : {1.0, 10.0, 30.0}) {
+        const swaption_pillar pillar{.expiry_years = expiry, .term_years = 10.0};
+        auto model = usd_square_root(1e-9, 0.04);
+        const double at_floor = *expiry_factor(pillar, model);
+        model.mean_reversion = 1e-6;
+        CHECK(at_floor == 1.0);
+        CHECK(*expiry_factor(pillar, model) == Catch::Approx(1.0).epsilon(1e-4));
+    }
+}

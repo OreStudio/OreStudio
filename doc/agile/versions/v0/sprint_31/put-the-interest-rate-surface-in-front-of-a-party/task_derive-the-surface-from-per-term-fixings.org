@@ -81,7 +81,14 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Missing parameters read as zero | =derived_ir_vol_adapter.cpp= | accept | =short_rate_projection_of= refuses a missing kappa, and for CIR a missing sigma, theta or initial rate, by name; only the shift defaults to none. Tested. |
+| 2 | Source fallback decided before reading | =derived_ir_vol_adapter.cpp= | none | Intended: one source per currency keeps the terms on one day; a listed first source that holds nothing yet leaves the currency without a surface until it does. Commented. |
+| 3 | A failed term dropped silently | =derived_ir_vol_adapter.cpp= | accept | A term that cannot be read refuses the currency's day, by name. |
+| 4 | Whole-table reads per call | =derived_ir_vol_adapter.cpp= | none | Once a currency a refresh, an hour apart, over three currencies. |
+| 5 | CIR at tiny kappa | =ir_vol_derivation.cpp= | accept | The spread tends to one as the long-run term vanishes like a^2 over a; a test reads the floor and kappa 1e-6 at three expiries. |
+| 6 | Provision after the backfill | plan | none | The backfill task is next, before the surfaces are provisioned. |
+| 7 | Three reads for a ten-year series | =derived_ir_vol_adapter.cpp= | accept | The reads stop at the first empty decade. |
+| 8 | Two model enumerations | adapter, quant | none | One maps config codes, the other states what the projection carries; a model with no closed form is still mapped so it is refused by name. |
 
 * Result
 

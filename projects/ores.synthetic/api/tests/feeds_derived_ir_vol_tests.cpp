@@ -547,3 +547,41 @@ TEST_CASE("a_currency_whose_curve_states_no_model_is_refused_by_name", "[derived
         return f == "USD: no curve that runs a process discounts USD";
     }));
 }
+
+TEST_CASE("a_curve_process_states_its_model_and_refuses_a_parameter_it_lacks_by_name",
+          "[derived_ir_vol]") {
+    using ores::analytics::quant::math::short_rate_model;
+    const auto cir = short_rate_projection_of("COX_INGERSOLL_ROSS",
+                                              {{"kappa", 0.01},
+                                               {"theta", 0.04},
+                                               {"sigma", 0.0502},
+                                               {"initial_rate", 0.04},
+                                               {"shift", 0.0082}});
+    REQUIRE(cir);
+    CHECK(cir->model == short_rate_model::cox_ingersoll_ross);
+    CHECK(cir->mean_reversion == 0.01);
+    CHECK(cir->sigma == 0.0502);
+    CHECK(cir->shift == 0.0082);
+    CHECK(cir->long_run_rate == 0.04);
+    CHECK(cir->rate == 0.04);
+
+    // A missing shift is none; a missing kappa or sigma is never read as zero.
+    const auto unshifted = short_rate_projection_of(
+        "COX_INGERSOLL_ROSS",
+        {{"kappa", 0.01}, {"theta", 0.04}, {"sigma", 0.05}, {"initial_rate", 0.04}});
+    REQUIRE(unshifted);
+    CHECK(unshifted->shift == 0.0);
+    const auto no_sigma = short_rate_projection_of(
+        "COX_INGERSOLL_ROSS", {{"kappa", 0.01}, {"theta", 0.04}, {"initial_rate", 0.04}});
+    REQUIRE_FALSE(no_sigma);
+    CHECK(no_sigma.error() == "the process COX_INGERSOLL_ROSS states no sigma");
+    const auto no_kappa = short_rate_projection_of("VASICEK", {{"theta", 0.04}, {"sigma", 0.01}});
+    REQUIRE_FALSE(no_kappa);
+    CHECK(no_kappa.error() == "the process VASICEK states no kappa");
+
+    CHECK(short_rate_projection_of("HULL_WHITE", {{"kappa", 0.05}})->model ==
+          short_rate_model::hull_white);
+    CHECK(short_rate_projection_of("TWO_FACTOR_GAUSSIAN", {{"kappa_x", 0.05}})->mean_reversion ==
+          0.05);
+    CHECK_FALSE(short_rate_projection_of("A_PROCESS_NOBODY_NAMED", {{"kappa", 0.05}}));
+}

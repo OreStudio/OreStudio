@@ -58,9 +58,22 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Cases in the platform's suite that pass | 200, 44,261 assertions | the =ores.platform.tests= binary with its CTest environment | this branch |
+| macOS legs that build | this branch is the first that can; both nightlies of 30 November stopped before a test ran | CDash builds 4660550 and 4660668 | 30 November |
 
 * Notes
+
+The break came in =ad2ed8f7cd= of 28 November, "[scheduler,web] Measure the
+installation's size against the space it sits on", which added
+=get_filesystem_space=. Its non-Windows branch calls =statvfs=, and macOS does
+not implement it: the platform's headers declare the name without the type, so
+the compiler reports an incomplete =struct statvfs= and then no =::statvfs= in
+the global namespace.
+
+Both macOS nightlies of 30 November (CDash builds 4660550 and 4660668) carry the
+same four errors in =system_info.cpp=, and neither produced a test result. The
+defect is invisible on Linux and Windows, so no local check could have caught it;
+only the macOS leg can, and it is the leg that was stopped.
 
 * Test Scenarios
 
@@ -86,3 +99,13 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Free space is now measured with the call each platform has: =GetDiskFreeSpaceExA=
+on Windows, =statfs= on Apple, and =statvfs= on the rest. The Apple branch states
+its figures in the fundamental block size =statfs= reports, which is the same
+unit the POSIX branch reads out of =f_frsize=.
+
+The platform's own suite passes on Linux — 200 cases, 44,261 assertions — so the
+shared branch of the function is unharmed. What this cannot prove locally: none
+of this environment's builds can compile the Apple branch, so the macOS legs of
+the next nightly are the first statement about it.

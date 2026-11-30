@@ -8,7 +8,7 @@
 #+filetags: :synthetic:service:bug:threads:put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
 #+owner: marco
 #+branch: feature/stop-the-synthetic-service-without-a-core-dump
-#+pr:
+#+pr: 5341
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-30
@@ -75,7 +75,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5341][#5341]] | [synthetic] Stop the generators whether or not the journal hears it |
 
 * Review
 

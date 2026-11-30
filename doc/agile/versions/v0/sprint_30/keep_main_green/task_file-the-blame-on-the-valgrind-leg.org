@@ -1,0 +1,109 @@
+:PROPERTIES:
+:ID: B1725535-421F-47D8-8124-A32553EB4E8F
+:END:
+#+title: Task: File the blame on the valgrind leg
+#+description: Task for: Keep main green
+#+type: task
+#+level: s1
+#+filetags: :keep_main_green:sprint_30:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+#+environment: eager_maxwell
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:4FCC628C-551E-4F7C-B1D7-69546174A9CD][Keep main green]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Hand the twelve invalid reads on the memcheck leg to the environment that wrote
+them: one blame report, merged so every environment that rebases sees it.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:4FCC628C-551E-4F7C-B1D7-69546174A9CD][Keep main green]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-11-30                               |
+
+* Acceptance
+
+- One blame report on trunk names the commit, the story, the task and the environment that caused the twelve reads.
+- The runbook's path step states the path the report is actually filed at.
+
+* Plan
+
+Follow [[id:1A9E9944-B302-477A-A6E6-501223A6747C][Blame a break on main]]: attribute the
+break, file one report under the sprint that found it, and merge it so the next
+environment reads what is already known to be red.
+
+* Measurements
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Defects the memcheck leg reports, on both days | 12 | CDash dynamic analysis of builds 4653490 and 4659471 | 30 November |
+| Distinct root causes behind them | 1 | the twelve stacks group into three call sites of one case | 30 November |
+
+* Notes
+
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+One blame report is on trunk:
+[[id:84D66E90-CDF5-4756-8688-4C76598D4907][Blame: the valgrind leg reads a freed term history]],
+filed under the sprint that found the break and naming bright_faraday, whose
+commit of 28 November built two term histories from inline temporaries.
+
+The report carries the twelve reads, the three call sites they group into, the
+same count on both nightlies, and two ways to close it: hold the vectors in named
+locals, or let =derived_ir_history= own its levels so a span over a temporary
+cannot be built at all.
+
+The runbook and the document type both stated the path as =blame/blame_<slug>.org=,
+which is not where a report is filed and not what =compass add blame_report=
+writes. Both now state =blame/<slug>/blame_report.org=.

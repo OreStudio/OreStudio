@@ -13,10 +13,9 @@
 
 A swaption volatility derived from the fixing history of the swap's own term is
 carried to the option's expiry by the expiry's part of the short-rate projection
-alone. A term's rate
-already moves with the short rate by the term's loading, so a spread measured
-from its history holds the loading, and applying the whole projection would
-apply it twice. The derived source reads each term's fixings from one source a
+alone. A term's rate already moves with the short rate by the term's loading, so
+a spread measured from its history holds the loading, and applying the whole
+projection would apply it twice. The derived source reads each term's fixings from one source a
 currency, measures the spread over a window as long as the expiry, and carries
 it through the model of the curve that discounts the currency. It is the
 interest rate counterpart of
@@ -59,21 +58,26 @@ standard deviation of those differences over a window, scaled to a year. Each
 expiry reads a window of 252 differences a year of its length, and a publisher
 fixes on its own business days: the US Treasury fixed 2496 days in the ten years
 to November 2026, about 250 a year. A ten-year expiry therefore needs more than
-ten calendar years of fixings, and the source reads four decades. A history that breaks for more than
-two weeks is read from after its last break: a difference across years of
-silence is not a day's move, and read as one it would inflate every window that
-spans it. The US Treasury's 30-year par yield is the case in point, with no
+ten calendar years of fixings, and the source reads four decades. A history that
+breaks for more than two weeks is read from after its last break: a difference
+across years of silence is not a day's move, and read as one it would inflate
+every window that spans it. The US Treasury's 30-year par yield is the case in point, with no
 fixing between 15 February 2002 and 9 February 2006 in the store. An expiry whose
 window the history cannot fill is refused by name, with the count it needed and
 the count it held.
 
 ** The projection
 
-Under a one-factor short-rate model the volatility of a swaption on a swap of
-term τ that starts at the expiry T is the product of two factors (Vasicek 1977;
-Hull and White 1990). The first is the short rate's spread at the expiry, a year,
-against its spread today; the second is the term's loading, B(τ)/τ, the amount
-a zero yield of the term moves when the short rate moves by one. For a Gaussian
+Under a one-factor short-rate model whose bond prices are exponential-affine in
+the short rate (Vasicek 1977; Cox, Ingersoll and Ross 1985; Hull and White 1990),
+the volatility of a swaption on a swap of term τ that starts at the expiry T is,
+to first order, the product of two factors. The first is the short rate's spread
+at the expiry, a year, against its spread today; the second is the term's
+loading, B(τ)/τ, the amount a zero yield of the term moves when the short rate
+moves by one. The product is exact for a zero yield. A par swap rate is an
+annuity-weighted average of the zero yields up to its term, so its loading is an
+average of theirs, and reading it as the loading of the term's zero yield is the
+approximation this projection makes. For a Gaussian
 short rate with mean reversion a,
 
 - the expiry's factor is sqrt((1 - exp(-2aT)) / (2aT));
@@ -105,9 +109,12 @@ the USD curve, a mean reversion of 0.01 and a sigma of 0.0502, γ is 0.0717 and 
 
 The live derivation states exactly this relation. Every USD ATM quote at a one-
 and a five-year expiry equals the realised spread of the term over the expiry's
-window times the expiry's factor of the curve's model, 0.995 and 0.975 for its
-fitted mean reversion of 0.01, to the first decimal of a basis point; the
-measurements are in
+window times the expiry's factor of the curve's model, to the first decimal of a
+basis point. That factor is 0.995 at one year and 0.975 at five for the fitted
+mean reversion of 0.01. The curve starts at its long-run rate, so θ_x / x₀ is
+one, and at that ratio the square root's expiry factor equals the Gaussian one
+at the same mean reversion to five places; a curve away from its long-run level
+moves the square root's factor, as /Limits/ states. The measurements are in
 =doc/agile/versions/v0/sprint_31/put-the-interest-rate-surface-in-front-of-a-party/evidence/derived_ir_live.txt=.
 
 ** The model of the curve

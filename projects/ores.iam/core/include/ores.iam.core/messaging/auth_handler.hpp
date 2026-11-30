@@ -22,6 +22,7 @@
 
 #include "ores.database/domain/context.hpp"
 #include "ores.database/query_builder/execute.hpp"
+#include "ores.database/repository/unit_of_work.hpp"
 #include "ores.database/service/tenant_context.hpp"
 #include "ores.geo/service/geolocation_service.hpp"
 #include "ores.iam.api/domain/role_codec.hpp"
@@ -782,21 +783,28 @@ public:
 
         verify_my_password_response resp;
         try {
-            repository::account_credential_repository credentials;
-            // The credential is the account's, so it is read by account and
-            // not by the credential's own key.
-            const auto rows = credentials.read_latest_by_account_id(
-                ctx, boost::uuids::to_string(account_id), 0, 1);
-            const auto holds_password = !rows.empty() && !rows.front().password_hash.empty();
-            if (!holds_password || !ores::security::crypto::password_hasher::verify(
-                                       req->password, rows.front().password_hash)) {
-                resp.message = "That password is not the one this account signs in with.";
-                resp.error_code = "password_refused";
-                reply(nats_, msg, resp);
-                return;
+            /*
+             * The check is the sign-in's own, so a run of wrong answers locks
+             * the account exactly as a run of wrong sign-ins does: a session
+             * that was stolen must not be a way to guess the password beside a
+             * sign-in that counts the guesses.
+             */
+            service::account_operations_service accounts(ctx);
+            switch (accounts.prove_password(account_id, req->password)) {
+                case service::account_operations_service::password_proof::holds:
+                    resp.success = true;
+                    ORES_LOG_SEV(auth_handler_lg(), debug) << "Completed " << msg.subject;
+                    break;
+                case service::account_operations_service::password_proof::locked:
+                    resp.message = "Wrong answers have locked this account, so its password is not "
+                                   "checked. Ask an administrator to unlock it.";
+                    resp.error_code = "account_locked";
+                    break;
+                case service::account_operations_service::password_proof::refused:
+                    resp.message = "That password is not the one this account signs in with.";
+                    resp.error_code = "password_refused";
+                    break;
             }
-            resp.success = true;
-            ORES_LOG_SEV(auth_handler_lg(), debug) << "Completed " << msg.subject;
         } catch (const std::exception& e) {
             ORES_LOG_SEV(auth_handler_lg(), error) << msg.subject << " failed: " << e.what();
             resp.message = "The password could not be checked.";
@@ -875,7 +883,9 @@ public:
             link.linked_at = std::chrono::system_clock::now();
             link.modified_by = actor;
             link.performed_by = actor;
-            link.change_reason_code = "access.new_joiner";
+            // A link is not a joiner: the person joined the tenant by some
+            // other means, and this act attaches a way in they already have.
+            link.change_reason_code = "common.other";
             link.change_commentary = "Link the provider account its owner proved.";
             links.write(ctx, link);
 
@@ -937,6 +947,7 @@ public:
         } catch (const std::exception& e) {
             ORES_LOG_SEV(auth_handler_lg(), error) << msg.subject << " failed: " << e.what();
             resp.message = "The links could not be read.";
+            resp.error_code = "internal_error";
         }
         reply(nats_, msg, resp);
     }
@@ -962,8 +973,17 @@ public:
 
         unlink_external_account_response resp;
         try {
+            /*
+             * The count of what is left and the removal are one decision. Two
+             * removals of one account's last two links would each read the
+             * other's row as still there, and both would proceed: the account
+             * would be left with no password and no link. One transaction makes
+             * the second read see what the first wrote.
+             */
+            ores::database::repository::unit_of_work work(ctx);
+            const auto& tx = work.ctx();
             repository::external_identity_repository links;
-            const auto rows = links.read_latest(ctx, req->link_id);
+            const auto rows = links.read_latest(tx, req->link_id);
             const auto held = std::find_if(rows.begin(), rows.end(), [&](const auto& row) {
                 return row.account_id == account_id;
             });
@@ -974,14 +994,14 @@ public:
                 return;
             }
 
-            const auto own = links.read_latest(ctx);
+            const auto own = links.read_latest(tx);
             const auto held_by_account =
                 std::count_if(own.begin(), own.end(), [&](const auto& row) {
                     return row.account_id == account_id;
                 });
             repository::account_credential_repository credentials;
             const auto passwords = credentials.read_latest_by_account_id(
-                ctx, boost::uuids::to_string(account_id), 0, 1);
+                tx, boost::uuids::to_string(account_id), 0, 1);
             const auto holds_password =
                 !passwords.empty() && !passwords.front().password_hash.empty();
             if (!holds_password && held_by_account <= 1) {
@@ -991,7 +1011,8 @@ public:
                 return;
             }
 
-            links.remove(ctx, req->link_id);
+            links.remove(tx, req->link_id);
+            work.commit();
             resp.success = true;
             ORES_LOG_SEV(auth_handler_lg(), info) << "Removed a link for " << ctx.actor();
         } catch (const std::exception& e) {

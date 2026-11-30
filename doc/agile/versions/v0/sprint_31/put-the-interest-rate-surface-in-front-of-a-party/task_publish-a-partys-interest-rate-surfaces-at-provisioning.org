@@ -32,9 +32,9 @@ and never reaches a party.
 |--------------+-------|
 | State        | STARTED |
 | Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
-| Now          | The chain is proved by hand, from a seeded history to a published surface. |
+| Now          | The store model is checked against the docs and the FX path, and the derivation asks for a series the store cannot hold. |
 | Waiting on   | Nothing. |
-| Next         | Write the swap rate history the store is missing, then wire the step. |
+| Next         | Decide the measured series: the index fixing projected by the model, or the published curve history. |
 | Last touched | 2026-11-29 |
 
 * Acceptance
@@ -105,25 +105,84 @@ So the vendor and the simulated sources publish the swap rates, with the term th
 derivation reads, and they publish them from the first minutes of the provisioning
 run. What they never do is **store** them where the derivation looks.
 
-The two stores are different stores. The ingest writes a row of
-=ores_marketdata_ticks_tbl= for each accepted tick, and nothing else
-(=feed_ingest_loop::write_rows=). An observation is written by three paths only: the
-ORE corpus import, the publish of a derived set, and the two derived source adapters.
-The swap quotes arrive as ticks, and the derivation reads observations
-(=observation_reader::window=, over =observation_read_repository=). Measured on the
-same store: 478 =ir_swap= series, **0** observations.
+**Three stores, three lifetimes, and the one the derivation reads.** The store model is
+stated, not implied, and it is the thing this task first failed to respect:
 
-The architecture asks for exactly the history the derivation reads. "In the target
-state a pillar names the market series its quote comes from... At an as-of, the
-compute reads the observation of each named series at that instant", and "a missing
-observation is a refusal, not a zero"
-([[id:446F28DF-155A-47EC-8D66-FDB90A8FBFA7][Bootstrapping a curve: from quotes to a published set]]).
-A commentary survives one day and a window needs 252 returns, which is why the seed
-that states the interest rate blueprint says the grid "is what the seeded history can
-support": it assumes a history the store seeds, and **no populate file writes one**.
+| Store | Holds | Lifetime | Writers |
+|---|---|---|---|
+| ticks | every quote a feed publishes, once per stream, shared by every party of the provider | "a short window, such as a week" | the ingest, from adapters |
+| fixings | one authoritative value of an index for one fixing date, under the system party | durable, a decade in this store | the public and simulated fixing adapters |
+| observations | what a person or a process **states**: an ORE import, a hand-keyed point, a derived point | durable | the ORE import, the manual write, a derived source |
 
-**The chain runs end to end once the history exists.** Proved on the same database, by
-hand, one step at a time:
+"An ingest writes each tick once, as a point of its source's stream, and writes no
+observation row... The observation table holds the points that people and processes
+state: an ORE import, a hand-keyed point and a derived point"
+([[id:E4736D88-03B2-4A40-B7F4-01B06B9B9FD7][Market series and observations]]), and the
+tick store is "a bounded window" whose raw ticks live "a short window, such as a week"
+([[id:A79C25FA-9F70-453B-A52E-780B4402ABAA][Bounded retention in the tick store]]).
+A fixing is the third thing: "a quote is a source's continuous price of an instrument,
+while a fixing is one authoritative value of an index for one fixing date"
+([[id:86DA6985-C92E-40F6-AE43-71C4BBF126CB][Fixings: definition and distinction from quotes]]),
+and it is "stored durably" by the ingest, in the series of its item, under the system
+party ([[id:F24FA489-790A-4065-B8E1-DCC141595356][Synthetic generation of fixings]]).
+
+So the two stores are different stores, and the tick store is not a history at all.
+The swap quotes arrive as ticks — 478 =ir_swap= series, **0** observations — and the
+derivation reads observations.
+
+**Why the FX path works, and this one cannot yet.** The FX derivation reads
+=marketdata.v1.ops.get_pair_levels=, which composes a pair's daily levels from a
+party's **fixings**. That history exists: 2,557 ECB fixings per pair, 2016-12-01 to
+2026-11-27. One measured series per pair, and the surface's other axes, expiry and
+delta, are constructed by the smile model rather than measured. That is the pattern
+the user of this system reads as "quotes and fixings are produced centrally and the
+party consumes them": the quote is the live stream, the fixing is the durable series,
+and a derivation measures the durable one.
+
+The interest rate derivation is the only derivation that asks for **one measured
+history per term** (=read_series= over the =ir_swap= quote series). Interest rates does
+hold a decade of durable daily history, but of **index rates**, not of swap terms:
+USD carries 2,161 daily SOFR fixings from 2018-04-02, and 521 days of the SOFR 1M term
+index; nineteen currencies carry an overnight index back to 2016-12-01. No item states
+a 5Y swap rate, because in this datum model **a fixing is an index** — a swap rate at a
+term is a quote of an instrument, and a quote lives only in the tick store.
+
+**So the gap is a modelling gap, not a missing seed.** The derivation's input shape —
+one series per term — can only be satisfied by quotes, and the architecture stores
+quotes in a window of a week. No populate file, import or adapter can close that: a
+quote that is a week old does not exist, by design.
+
+**The two shapes that do follow the architecture.** Each keeps the derivation on a
+durable series and leaves the tick store to the live stream:
+
+- **The index fixing is the measured series, and the terms are projected.** One series
+  per currency — the overnight or term index fixing that already holds a decade — and
+  the short-rate model's closed form supplies each cell's term, exactly as the FX smile
+  supplies its delta axis. This is the smaller change, it makes the two derivations
+  symmetric, and it is what the derivation task's own acceptance describes: "the
+  projection to an expiry and a term is the closed form of the short-rate model the
+  currency's curve runs". It gives up a measured term structure of volatility: the
+  term axis becomes the model's.
+- **The published curve history is the measured series.** The curve the platform
+  bootstraps each day is a durable derived set, and its discount points are durable
+  observations; the swap rate at each term is read off the curve of each day. This
+  keeps the term structure measured, and it makes the derivation depend on the
+  calibration that precedes it. It needs a curve history to accumulate: this store
+  holds two dates, because a day-old installation has published two.
+
+The measurement that separates them is the one this task has: the term structure of
+interest rate volatility is either measured or projected, and the architecture permits
+both, but not the third thing the code does today.
+
+**My first reading of the fix was wrong, and the by-hand proof shows why.** The steps
+below wrote ten years of quote points into the observation table. That table is the
+statements store, and the architecture reserves it for a person or a process; a feed's
+quote is neither. The pipeline works — which the steps prove — but the seed must not be
+written that way, and the capture this task filed has been corrected.
+
+**The chain runs end to end once a history is in the store.** Proved on the same
+database, by hand, one step at a time, with the caveat above about where the history
+went:
 
 1. Ten years of daily USD swap rates were written into the system party's
    spot-starting series (=oresmd://ir/USD?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=1D=,
@@ -137,32 +196,33 @@ hand, one step at a time:
    terms, with the five strike levels of the derived ladder.
 4. The surface published through the one lifecycle and read back, point for point.
 
-So the surface kind is not the gate either: =derived_kind::ir_vol_surface=, the
-calibration service and the publication already exist, and they work. What is missing
-is the two steps that provisioning does not take: **store a swap rate history** and
-**run the calibration for each party**.
+The surface kind is not the gate either: =derived_kind::ir_vol_surface=, the calibration
+service and the publication already exist, and they work from the quotes the derivation
+writes. Three things remain, and only the third is this task's own:
 
-**What provisioning still does not do.** Both halves are unwired, and each is a unit
-of work:
-
-- No populate file writes a swap rate history, so a fresh installation refuses every
-  currency and the derivation keeps nothing. This is the defect the notes below stop
-  at, and it is the first step of this task.
-- =publish_party_surfaces= raises =derived_kind::fx_vol_surface= alone, so even a
-  history in place would publish no interest rate surface for a party. That is the
-  second step.
+1. **State the measured series.** The derivation reads one history per term, and the
+   store can hold that only as a durable series. The two shapes above say which one it
+   is, and that is a decision to take before any code is written.
+2. **Make the derivation read that series.** The adapter reads
+   =get_observation_window= over quote series; it must read the fixing window
+   (=marketdata.v1.ops.get_fixing_window=, which already exists) or the curve history.
+   This is the adapter change the decision dictates, and the capture now carries it.
+3. **Run the calibration for each party.** =publish_party_surfaces= raises
+   =derived_kind::fx_vol_surface= alone, so no interest rate surface reaches a party
+   even with the quotes in place. This is the part the task's own acceptance states.
 
 The "start the feeds" work of
 [[id:AC005F38-9E58-42B8-AC14-B1ABD784B5B4][Calibrate and publish the surfaces on a schedule]]
-is therefore **not** a precondition here: the feeds already start, and their quotes
-already flow.
+is **not** a precondition here: the feeds already start, and their quotes already flow.
+The history the derivation needs is not a feed's problem; it is a store the platform
+never writes for a quote.
 
 * Plan
 
 #+begin_quote
 The plan below is what this task began with, and the sections above supersede it: the
 catalogue row, the route, the profile subscriptions and the instrument inventory are
-reverted, and the history the derivation reads comes before the step.
+reverted, and the store the derivation reads comes before the step.
 #+end_quote
 
 The prerequisite is the part that is easy to miss. The derived catalogue states
@@ -211,7 +271,11 @@ the tree's, and a fresh database is recreated before any code of this task lands
 | Swap rate quotes live on the wire | 525 coordinates over 122 streams | =select count(*) from ores_marketdata_tick_coords_tbl where oresmd_uri like '%instrument=ir_swap%'= | =964081ff0d= |
 | Ticks on those coordinates | 50,010, from 22:09 to 23:29 | =select count(*), min(ts), max(ts) from ores_marketdata_ticks_tbl t join ores_marketdata_tick_coords_tbl c on c.stream_id = t.stream_id and c.coord = t.coord where c.oresmd_uri like '%instrument=ir_swap%'= | =964081ff0d= |
 | =ir_swap= observations | 0, over 478 series | =select count(*) from ores_marketdata_market_series_tbl s join ores_marketdata_market_observations_tbl o on o.series_id = s.id where s.oresmd_uri like '%instrument=ir_swap%'= | =964081ff0d= |
-| The derived source, with a seeded USD history | kept 180 quote(s), leaving out 39: "read 82 series, 10440 point(s)" | the synthetic service log | =964081ff0d= |
+| The derived source, with ten years of quote points written by hand | kept 180 quote(s), leaving out 39: "read 82 series, 10440 point(s)" | the synthetic service log | =964081ff0d= |
+| Fixing history the store already holds, FX | 2,557 daily ECB fixings per pair, 2016-12-01 to 2026-11-27 | =select count(*), min(fixing_date), max(fixing_date) from ores_marketdata_market_fixings_tbl f join ores_marketdata_market_series_tbl s on s.id = f.series_id where s.oresmd_uri like '%type=fixing%'= | =964081ff0d= |
+| Fixing history the store already holds, interest rates | 19 overnight indices, about 2,500 days each, from 2016-12-01; USD SOFR 2,161 days from 2018-04-02 | the same select with =s.oresmd_uri like 'oresmd://ir/%type=fixing%'= | =964081ff0d= |
+| The longest published curve history | 2 dates, because the installation is a day old | =select count(distinct observation_datetime::date) from ores_marketdata_market_observations_tbl o join ores_marketdata_market_series_tbl s on s.id = o.series_id where s.oresmd_uri like '%instrument=discount%'= | =964081ff0d= |
+| An interest rate fixing that names a swap term | none; a fixing item is an index, and its =tenor= is the index's own | =select distinct s.oresmd_uri from ... where s.oresmd_uri like 'oresmd://ir/%type=fixing%'= | =964081ff0d= |
 | The =USD-SWAPTION= calibration | 36 cells, largest cell error 8.67362e-19, 0 conditions broken | =ir_vol_surface_operation calibrate-ir-vol-surface b2540879-be66-4c54-abb4-431132ced848 2026-11-27T17:00:00Z= | =964081ff0d= |
 | Published interest rate surfaces | 1, read back point for point | =ir_vol_surface_operation get-published-ir-vol-surface ... --expiry 5Y --term 10Y= | =964081ff0d= |
 | Interest rate surfaces published at provisioning | still 0 | =select count(*) from ores_marketdata_ir_vol_surface_publishes_tbl= before the publish above | =964081ff0d= |
@@ -244,16 +308,21 @@ code (=derived_ir_strike_distance=). The seed must not carry a second copy of th
 mapping, so either the blueprint states the distance beside the label, or the
 instrument rows are written by the service that already knows the mapping.
 
-**Where this stopped, and why the diagnosis there was wrong.** The note above read the
-empty quotes as a fault in the handoff from the adapter to the ingest, and it named
-three suspicions: the default feed, the adapter's subject, and the age limit. None of
-them is the cause. The handoff works. The adapter publishes, the ingest accepts, and
-the quotes land in =ores_marketdata_ticks_tbl= in their thousands. The cause is that a
-tick is not an observation, and the derivation reads observations.
+**Where this stopped, and why both earlier diagnoses were wrong.** The first note read
+the empty quotes as a fault in the handoff from the adapter to the ingest, and named
+three suspicions: the default feed, the adapter's subject, and the age limit. The
+handoff works. The second reading — this task's own — said the quotes never reach the
+observation store and that a history must be seeded there. That is what the store does,
+but it is not a defect: the observation table is the statements store, and the
+architecture does not put a feed's quote in it. The defect is one level up: the
+derivation asks for a measured history **per term**, and no store in the model can hold
+a per-term swap rate as a durable series.
 
 **How the history was put in place, by hand.** Repeating the proof takes four commands.
-The first two write the history, with the series' own tenant and party, because the
-evidence script names the platform's system party and the store may state another:
+The first two write ten years of quote points into the statements store, with the
+series' own tenant and party, because the evidence script names the platform's system
+party and the store may state another. **This is a proof of the pipeline and not a
+candidate fix**: it writes a feed's quotes where only statements belong.
 
 ```
 python3 doc/agile/product_backlog/inbox/derive_volatility_from_a_history/evidence/ir_swap_history.py --sql

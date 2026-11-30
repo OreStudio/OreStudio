@@ -2,7 +2,7 @@
 :ID: 82A5DBCB-CA31-4224-BE4A-28F65725FED5
 :END:
 #+title: The store holds no swap rate history
-#+description: A fresh installation refuses every currency in the derived interest rate source: the swap rate quotes arrive as ticks, and no store writes them as the observations the derivation reads.
+#+description: The interest rate derivation asks for one measured history per swap term, and the platform's three stores can hold a term's rate only as a quote, which lives a week.
 #+type: capture
 #+level: cross
 #+filetags: :marketdata:volatility:interest_rates:derivation:
@@ -13,52 +13,80 @@ This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbo
 
 * What
 
-A fresh installation holds no history of swap rates, so the derived interest rate
-source refuses every currency it carries. The quotes themselves exist: the simulated
-and vendor sources publish them, with the term coordinate the derivation reads, from
-the first minutes of a provisioning run. They exist as **ticks**, and the derivation
-reads **observations**. Nothing on a fresh installation writes a swap rate
-observation, because an observation is written by three paths only — the ORE corpus
-import, the publish of a derived set, and the two derived source adapters — and no
-populate file seeds a history.
+The derived interest rate source refuses every currency on a fresh installation, and the
+reason is not a feed that never ran and not a seed that was forgotten. It asks the store
+for one measured history **per swap term**, and no store in the platform's model can hold
+a per-term swap rate durably.
+
+The platform has three stores, and each one is stated before it is used:
+
+| Store | Holds | Lifetime | Writers |
+|---|---|---|---|
+| ticks | every quote a feed publishes, once per stream | "a short window, such as a week" | the ingest, from adapters |
+| fixings | one authoritative value of an index for one fixing date | durable, a decade here | the public and simulated fixing adapters |
+| observations | what a person or a process states: an import, a hand-keyed point, a derived point | durable | the ORE import, the manual write, a derived source |
+
+A swap rate at a term is a **quote of an instrument**, so the model admits it in the tick
+store alone, and the tick store is not a history. A fixing is the durable statement, but
+"a fixing is an index" in this datum model: every interest rate fixing names an index and
+its own tenor (SOFR, 2016→; the SOFR 1M term index, 2024→), and none names a 2Y or a 30Y
+swap.
 
 * Why
 
-The whole interest rate volatility chain is blocked behind this one gap, and the gap
-is invisible: every component reports success. Measured on the database provisioned on
-29 November at 22:03, on the branch at =964081ff0d=:
+The whole interest rate volatility chain is blocked behind this, and every component
+reports success. Measured on the database provisioned on 29 November at 22:03, on the
+branch at =964081ff0d=:
 
-| Store | Swap rate quotes |
+| What | Value |
 |---|---|
-| =ores_marketdata_ticks_tbl= | 50,010 ticks over 525 coordinates, live |
-| =ores_marketdata_market_observations_tbl= | 0 points over 478 series |
+| Swap quotes on the wire | 525 coordinates, 50,010 ticks in the first hour |
+| =ir_swap= observations | 0, over 478 series |
+| FX fixings the store holds | 2,557 daily ECB fixings per pair, 2016-12-01 → 2026-11-27 |
+| Interest rate fixings the store holds | 19 overnight indices, about 2,500 days each; USD SOFR 2,161 days |
+| Interest rate fixings that name a swap term | none |
 
-The derived source says it in one line: "The derived interest rate source
-'derived-ir-vol': kept nothing ... leaving out 20 (the first: AUD: the swap rate series
-of AUD hold no point that names a term)".
+The FX derivation works because its underlying *is* a fixing: it reads
+=marketdata.v1.ops.get_pair_levels=, which composes a pair's daily levels from the party's
+fixings, and one series per pair carries a decade. Its other axes, expiry and delta, are
+constructed by the smile model and not measured. The interest rate derivation is the only
+one that measures a separate series per rung of an axis, and that rung — the term — exists
+only as a quote.
 
-With a ten-year USD history written into the system party's spot-starting swap series,
-the same source kept 180 quotes, the seeded =USD-SWAPTION= blueprint calibrated 36
-cells with a largest cell error of 8.67362e-19 and no broken condition, and the surface
-published and read back. So the chain works and only its input is missing.
+This capture first read the gap as "no populate file seeds a swap rate history" and a
+ten-year history was written into the observation table to prove the pipeline. That was
+wrong twice over: the observation table is the statements store, and the absence of quote
+points there is the architecture working, not failing. The by-hand history is a proof of
+the pipeline and not a candidate fix.
 
-A commentary alone cannot serve the derivation: a window needs 252 returns a year, and
-a fresh installation has one day at most. The seed that states the interest rate
-blueprint assumes a history — "the grid is what the seeded history can support" — and
-no populate file states one.
+* The shapes a fix can take
 
-The decision the fix owes: does a fresh installation **seed** a history, the way it
-seeds the blueprint and the parties, or does the platform **accumulate** one by
-persisting the quotes its feeds already carry? The two answers serve different
-purposes, and the demonstration needs the first.
+Each keeps the derivation on a durable series and leaves the tick store to the live
+stream:
+
+- **The index fixing is the measured series, and the terms are projected.** One series per
+  currency — the overnight or term index fixing that already holds a decade — with the
+  short-rate model's closed form supplying each cell's term, as the FX smile supplies its
+  delta axis. It makes the two derivations symmetric and it is what the derivation task's
+  acceptance describes: "the projection to an expiry and a term is the closed form of the
+  short-rate model the currency's curve runs". It gives up a measured term structure.
+- **The published curve history is the measured series.** The curve the platform
+  bootstraps each day is a durable derived set whose discount points are durable
+  observations, and the swap rate at each term is read off each day's curve. It keeps the
+  term structure measured and makes the derivation depend on the calibration before it. It
+  needs the curve history to accumulate: this store holds two dates, because the
+  installation is a day old.
 
 * References
 
-- [[id:BC5069D0-90D0-4241-A3CC-EE6E038AA879][Publish a party's interest rate surfaces at provisioning]] — the task that found it, with the measurements and the by-hand proof.
+- [[id:BC5069D0-90D0-4241-A3CC-EE6E038AA879][Publish a party's interest rate surfaces at provisioning]] — the task that found it, with the measurements, the store model and the by-hand proof.
 - [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] — the story that carries the work.
 - [[file:doc/agile/product_backlog/inbox/derive_volatility_from_a_history/evidence/ir_swap_history.py][=ir_swap_history.py=]] — the generator that produced the history used for the proof.
 
 * See also
 
-- [[id:446F28DF-155A-47EC-8D66-FDB90A8FBFA7][Bootstrapping a curve: from quotes to a published set]] — "a missing observation is a refusal, not a zero".
+- [[id:E4736D88-03B2-4A40-B7F4-01B06B9B9FD7][Market series and observations]] — "a tick is not an observation", and who writes each.
+- [[id:A79C25FA-9F70-453B-A52E-780B4402ABAA][Bounded retention in the tick store]] — raw ticks live "a short window, such as a week".
+- [[id:86DA6985-C92E-40F6-AE43-71C4BBF126CB][Fixings: definition and distinction from quotes]] — a quote is a continuous price of an instrument; a fixing is one value of an index.
+- [[id:F24FA489-790A-4065-B8E1-DCC141595356][Synthetic generation of fixings]] — the durable path, and the generator that backfills a history.
 - [[id:4DB1ED0C-4BEA-4164-9129-5731AE559AE9][Delivery and entitlement of live ticks]] — why the quote belongs to the installation and not to a party.

@@ -144,15 +144,16 @@ struct swaption_pillar final {
  * @brief The factor a short rate's level is carried by, from today to a swaption's ATM.
  *
  * The factor is the bond-option approximation, not an exact swaption volatility. Its first term is
- * the variance of the short rate at the option's expiry, (1 - exp(-2 a T)) / (2 a), rooted; its
- * second is the damping a swap's tenor imposes by averaging the short rate over the swap's own
+ * the variance of the short rate at the option's expiry, (1 - exp(-2 a T)) / (2 a), over the
+ * expiry and rooted, so that the product is a normal volatility a year like the level it carries;
+ * its second is the damping a swap's tenor imposes by averaging the short rate over the swap's own
  * length, (1 - exp(-a tau)) / (a tau). The product is the projection.
  *
- * As a tends to zero the first term tends to sqrt(T) and the second to one, so a curve that runs no
- * mean reversion is read through the limit and not refused. That limit is the short rate's spread,
- * not the spread of the rate averaged over the tenor, whose driftless value would be
- * sqrt(T + tau / 3): the approximation understates a long tenor where mean reversion is small, and
- * a model fitted with no reversion should be read with that in mind.
+ * As a tends to zero both terms tend to one, so a curve that runs no mean reversion is read through
+ * the limit and not refused. That limit is the short rate's spread, not the spread of the rate
+ * averaged over the tenor, whose driftless value would be sqrt(1 + tau / (3 T)): the approximation
+ * understates a long tenor where mean reversion is small, and a model fitted with no reversion
+ * should be read with that in mind.
  *
  * Refused for a pillar that is not positive, because neither factor means anything without a
  * length, and for a negative mean reversion: the expression is continuous through it, but a rate

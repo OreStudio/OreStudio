@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :analytics:quant:volatility:bug:put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/quote-the-derived-swaption-volatility-a-year
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ A derived swaption quote is a normal volatility a year.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-11-30                               |
 
 * Acceptance
@@ -84,3 +84,19 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+=projection_factor= now divides the short rate's variance at expiry by the expiry before it takes
+the root, so the factor, and the ATM quote it carries, is a normal volatility a year. Before, a
+cell was wrong by the root of its expiry: a 3M cell read half its value and a 30Y cell 5.5 times
+it. The prototype of 30 November measured the effect on a history of known volatility: a median
+error of 116% before the fix and 2.0% after it (the story's =evidence/derived_surface_*.txt=).
+
+The tests that pinned the old value now pin the annual one. A zero mean reversion now gives a
+factor of one at every expiry, a 5Y by 10Y cell at a reversion of 0.05 gives 0.69809, and a 3M
+cell is no longer half its level; the old code fails that 3M case. =IR_VOL_DERIVATION= rises
+to version 2, in the code and in the seeded USD quote series, so a stored quote says which
+arithmetic made it. =ores.analytics.quant.tests= and =ores.synthetic.api.tests= pass.
+
+A later task reads each term's own history, which already carries its term's damping. That
+task must apply only the expiry part of this factor to it; the term part is for a short rate's
+history.

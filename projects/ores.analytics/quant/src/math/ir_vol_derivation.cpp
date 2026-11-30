@@ -94,12 +94,13 @@ std::expected<double, std::string> projection_factor(swaption_pillar pillar,
 
     const double a = model.mean_reversion;
     const bool has_reversion = a > minimum_mean_reversion;
-    const double variance = has_reversion ?
-                                (1.0 - std::exp(-2.0 * a * pillar.expiry_years)) / (2.0 * a) :
-                                pillar.expiry_years;
+    const double variance_a_year =
+        has_reversion ?
+            (1.0 - std::exp(-2.0 * a * pillar.expiry_years)) / (2.0 * a * pillar.expiry_years) :
+            1.0;
     const double average =
         has_reversion ? (1.0 - std::exp(-a * pillar.term_years)) / (a * pillar.term_years) : 1.0;
-    return std::sqrt(variance) * average;
+    return std::sqrt(variance_a_year) * average;
 }
 
 std::expected<ir_pillar_vol, std::string> atm_vol_of(double level,

@@ -1,0 +1,7 @@
+connect $ORES_NATS_URL
+login super_admin Secure-Password-123
+ir_vol_surface_operation calibrate-ir-vol-surface b2540879-be66-4c54-abb4-431132ced848 2026-11-27T17:00:00Z
+ir_vol_surface_operation publish-ir-vol-surface b2540879-be66-4c54-abb4-431132ced848 2026-11-27T17:00:00Z --reason "Prototype: surface derived from simulated CMS fixings fitted to Treasury realized vol."
+ir_vol_surface_operation get-published-ir-vol-surface b2540879-be66-4c54-abb4-431132ced848 2026-11-27T17:00:00Z --expiry 1Y --term 5Y
+ir_vol_surface_operation get-published-ir-vol-surface b2540879-be66-4c54-abb4-431132ced848 2026-11-27T17:00:00Z --expiry 10Y --term 10Y
+logout

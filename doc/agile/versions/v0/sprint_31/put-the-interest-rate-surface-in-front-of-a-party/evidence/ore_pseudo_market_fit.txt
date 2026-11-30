@@ -1,0 +1,5 @@
+ccy  date      cells  kappa   sigma_bp  rmse_bp  worst
+CHF  20160205    154  0.0105      77.3      6.9  3Mx7Y mkt 54.2 model 74.4
+EUR  20250930    280  0.0005      59.8      8.7  1Mx1Y mkt 21.3 model 59.8
+GBP  20250210    280  0.0005      75.3      0.2  30Yx30Y mkt 75.0 model 74.2
+USD  20250930    266  0.0075      84.6      3.1  1Mx1Y mkt 65.0 model 84.2

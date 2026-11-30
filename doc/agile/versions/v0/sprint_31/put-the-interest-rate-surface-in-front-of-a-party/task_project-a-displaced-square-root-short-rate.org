@@ -8,7 +8,7 @@
 #+filetags: :analytics:quant:volatility:ir:put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
 #+owner: marco
 #+branch: feature/project-a-displaced-square-root-short-rate
-#+pr:
+#+pr: 5352
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-30
@@ -75,7 +75,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5352][#5352]] | [quant] Project a displaced square-root short rate exactly |
 
 * Review
 

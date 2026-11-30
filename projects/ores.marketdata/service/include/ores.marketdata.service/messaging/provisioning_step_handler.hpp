@@ -1498,6 +1498,9 @@ private:
      * for is the derived source's first send, which follows the public FX
      * backfill, a fetch whose length the network sets. The first party named
      * bears that wait, and the parties after it find their series filled.
+     * Fifteen minutes sits inside the step's own budget of twenty,
+     * orchestrating_step_timeout, so the step names the blueprints still
+     * waiting before the workflow engine gives up on it.
      */
     void give_party_surface_blueprints(
         ores::service::messaging::workflow_step_context& wf,

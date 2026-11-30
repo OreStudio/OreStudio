@@ -33,11 +33,11 @@ from its members' metadata alone, never from a run.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                                 |
 | Parent story | [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] |
-| Now          | Built and being proved on 2026-11-30. The log names its run and the roster answers each member's newest one. |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Prove the two screens, then close.     |
+| Next         | Nothing. |
 | Last touched | 2026-11-30                               |
 
 * Acceptance
@@ -145,3 +145,37 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The coverage list draws a published count where it drew a dash, with the run's
+outcome beside it. On a provisioned tenant the =acme_group= bundle's eighteen
+members read as "1 Published", "4 Published", "453 Published", "0 Published with
+warnings" and "26 Published with warnings": a run that wrote nothing is visible as a
+zero, and a run that warned says so, which a bare count could not.
+
+What a person can do that they could not: read, for each dataset of a bundle, how
+many rows its newest publish landed, whether that run finished or warned, and when
+and by whom it ran, without leaving the coverage list.
+
+What changed:
+
+- =ores_dq_dataset_publications_tbl= states =instance_id=, and
+  =ores_dq_record_publication_fn= writes the instance it already received. A row
+  written before the column states none.
+- =ores_dq_bundle_datasets_list_fn= answers the newest recorded run of each member
+  beside its staged count: whether it ran, when, by whom, its outcome, its four
+  counts and its instance.
+- =bundle_roster_member= carries it as the nested =roster_member_last_run=, one
+  field rather than nine, because the member is already eleven and the roster's
+  limit is fifteen.
+- The coverage list draws inserted plus updated with the outcome beside it, and the
+  words where a member has never run; a dataset's page draws the same count where it
+  drew a dash.
+- The outcome's words moved to one module, =dq/outcome.ts=, because two screens now
+  state them and a third outcome would otherwise be added in two places.
+
+What is left alone: the log's rows, which are append-only and were not rewritten;
+the holding question, which no read can answer and task F57A5648 owns; and the
+receipt that reads a run by its instance, which is task BE40AF90's and now has the
+column it needs.
+
+

@@ -20,6 +20,7 @@
 #include "ores.marketdata.service/app/published_surface_reader.hpp"
 #include "ores.database/query_builder/execute.hpp"
 #include "ores.logging/logger.hpp"
+#include "ores.marketdata.service/app/set_withdrawal.hpp"
 #include "ores.platform/time/datetime.hpp"
 #include "ores.refdata.core/repository/party_repository.hpp"
 #include <boost/uuid/uuid_io.hpp>
@@ -71,6 +72,7 @@ constexpr std::size_t col_published_at = 19;
 constexpr std::size_t col_superseded_at = 20;
 constexpr std::size_t col_superseded_by_request = 21;
 constexpr std::size_t col_superseded_as_of = 22;
+constexpr std::size_t col_change_reason = 23;
 
 /**
  * @brief The publish record's facts, with the blueprint and its series joined.
@@ -87,7 +89,8 @@ constexpr const char* surface_columns =
     " sp.calibration_id::text, sp.calibration_version::text, sp.converged::text,"
     " sp.max_abs_error::text, sp.pillars_beyond_tolerance::text, sp.violation_count::text,"
     " sp.as_of::text, sp.published_by, sp.published_at::text, sp.superseded_at::text,"
-    " coalesce(sp.superseded_by_request_id::text, ''), sp.superseded_as_of::text";
+    " coalesce(sp.superseded_by_request_id::text, ''), sp.superseded_as_of::text,"
+    " sp.change_reason_code";
 
 constexpr const char* surface_from = " from ores_marketdata_fx_vol_surface_publishes_tbl sp"
                                      " left join ores_refdata_fx_vol_surface_blueprints_tbl b"
@@ -136,13 +139,16 @@ double number_at(const row& r, std::size_t column) {
 /**
  * @brief The state the record's own facts name.
  *
- * A surface ends by being superseded: the successor's publish writes the instant
- * and the request that replaced it. The state is read from those facts rather
- * than stored beside them, so the two cannot disagree.
+ * A surface ends by being superseded or by being withdrawn: a successor's
+ * publish writes the instant and the request that replaced it, and a withdrawal
+ * writes a new version whose reason says it left use. The state is read from
+ * those facts rather than stored beside them, so the two cannot disagree.
  */
 std::string state_of(const row& r) {
     if (instant_at(r, col_superseded_at))
         return "superseded";
+    if (text_at(r, col_change_reason) == withdrawal_reason_of(set_kind::surface))
+        return "withdrawn";
     if (instant_at(r, col_published_at))
         return "published";
     return "candidate";

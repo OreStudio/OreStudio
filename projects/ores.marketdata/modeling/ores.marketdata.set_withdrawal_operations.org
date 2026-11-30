@@ -1,0 +1,182 @@
+:PROPERTIES:
+:ID: 284E8752-0A2C-4C7F-9904-AD95F8D8293B
+:ores.cpp.wire-codec.enabled: true
+:END:
+#+title: ores.marketdata.set_withdrawal_operations
+#+description: Codegen operation model for taking a published forward set or a published volatility surface out of use.
+#+type: ores.codegen.operation
+#+component: marketdata
+#+subcomponent: api
+#+entity_singular: set_withdrawal_operation
+#+namespace: ores::marketdata::messaging
+#+brief: The withdrawal of a published set of a kind that carries no withdrawal columns.
+#+filetags: :model:operation:marketdata:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+
+A curve states its withdrawal in four columns of its own, so its own operation
+documents the act. A forward set and a surface state the same four facts in the
+columns every versioned row already carries, and one apply serves both, so the
+act is one pair of messages in one place: a caller names the kind it withdraws,
+and the kind is the parameter that choose which row the apply reads.
+
+The act writes a new version of the publish record. It ends nothing and deletes
+nothing: the record keeps its publisher and its published instant, and a reader
+sees beside them that the set left use, when, by whom and on what request.
+
+* Includes
+
+#+begin_src cpp :name includes
+#include <chrono>
+#include <optional>
+#include <string>
+#+end_src
+
+* Messages
+
+** withdraw_set_request
+:PROPERTIES:
+:subject:  marketdata.v1.ops.withdraw_set
+:response: withdraw_set_response
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Takes a published set out of use, as a new version of its record.
+ *
+ * A set already withdrawn, a set a later publish replaced, and a set that was
+ * never published are refused, and the refusal says which it found.
+ */
+#+end_src
+
+*** kind
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The kind of set being withdrawn: `forward` or `surface`.
+ *
+ * Both kinds are published sets and one apply serves them, because what differs
+ * between them is the table the record is read from and the reason code the
+ * withdrawal writes. The code names the kind because a screen states which set
+ * it is showing, and a caller that named the wrong kind must be told rather than
+ * served a set of another kind.
+ */
+#+end_src
+
+*** publish_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The publish record that leaves use.
+ */
+#+end_src
+
+*** reason_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Why the set leaves use, in the catalogue's words.
+ *
+ * An empty reason is refused: a withdrawal that said nothing would leave the
+ * next reader to guess whether the set was wrong, stale or replaced.
+ */
+#+end_src
+
+*** comment
+:PROPERTIES:
+:cpp_type: std::string
+:default:  ""
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief What the withdrawing account wants its readers to know.
+ */
+#+end_src
+
+*** approval_request_id
+:PROPERTIES:
+:cpp_type: std::string
+:default:  ""
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The approval request that permitted the act, or empty when none did.
+ *
+ * A tenant may let a trader withdraw alone or require a second pair of eyes,
+ * as it may for a publish. Empty means the tenant let the trader act alone; a
+ * named request must be an approved withdrawal request, and one that already
+ * ended a set ends nothing else.
+ */
+#+end_src
+
+** withdraw_set_response
+
+#+begin_src cpp :name comment
+/**
+ * @brief What the withdrawal came to, in the words a screen shows.
+ *
+ * The answer states the withdrawal the record now carries, so the screen that
+ * asked draws the new state without a second read.
+ */
+#+end_src
+
+*** publish_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The record that left use.
+ */
+#+end_src
+
+*** withdrawn_at
+:PROPERTIES:
+:cpp_type: std::optional<std::chrono::system_clock::time_point>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The instant the withdrawal's version carries, when the act succeeded.
+ */
+#+end_src
+
+*** withdrawn_by
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The account that withdrew the set, when the act succeeded.
+ */
+#+end_src
+
+*** success
+:PROPERTIES:
+:cpp_type: bool
+:default: false
+:END:
+
+*** message
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The reason a withdrawal was refused. Empty on success.
+ */
+#+end_src

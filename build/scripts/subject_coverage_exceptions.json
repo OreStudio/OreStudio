@@ -154,16 +154,6 @@
       "subject": "iam.v1.roles_permissions.put",
       "reason": "subscribed, and the handler returns without replying, so a caller waits until it times out",
       "task": "2737CE30-B0AB-44F2-AB6A-F29BC7834259"
-    },
-    {
-      "subject": "scheduler.v1.capacity.list",
-      "reason": "declared by the housekeeping screen's probes and served by no registrar yet; the work that declares them owns the responder",
-      "task": "8D2AD473-21AE-4999-A6D0-BBF31BEE4E6F"
-    },
-    {
-      "subject": "scheduler.v1.tables.list",
-      "reason": "declared by the housekeeping screen's probes and served by no registrar yet; the work that declares them owns the responder",
-      "task": "8D2AD473-21AE-4999-A6D0-BBF31BEE4E6F"
     }
   ]
 }

@@ -7,13 +7,13 @@
 #+level: s1
 #+filetags: :withdraw_a_published_set_of_any_kind:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/carry-the-withdrawal-for-the-forward-set-and-the-surface
+#+pr: 5350
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-24
-#+updated: 2026-11-24
-#+environment: bright_faraday
+#+updated: 2026-11-29
+#+environment: solid_dirac
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:A3C64267-3320-4CD1-944E-EB2CB79E43A1][Withdraw a published set of any kind]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,12 +26,12 @@ A withdrawal of a forward set or of a surface records the withdrawing account, t
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:A3C64267-3320-4CD1-944E-EB2CB79E43A1][Withdraw a published set of any kind]] |
-| Now          | Not yet started.                       |
+| Now          | The act, its route, its notice and its control are live and proven in the browser. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-24                               |
+| Next         | The sibling task seeds the approval kinds; the notices already shipped here. |
+| Last touched | 2026-11-29                               |
 
 * Acceptance
 
@@ -41,9 +41,60 @@ A withdrawal of a forward set or of a surface records the withdrawing account, t
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+- *No new columns.* Curves carry four withdrawal columns, and the generator
+  cannot be made to add them to the forward and surface publish models right now:
+  `compass generate` parses the models, reports the pending-model codec, and
+  writes nothing, and `compass-ng sync` refuses for want of a database. The two
+  rows are already bitemporal and already carry the four facts the acceptance
+  asks for — `modified_by` is the withdrawing account, the new version's instant
+  is the withdrawal, `change_reason_code` is the reason and `change_commentary`
+  carries the request — and supersession on these very tables is already marked
+  by a reason code, `system.surface_superseded`. The withdrawal follows that
+  pattern: a new version whose reason is `system.surface_withdrawn` or
+  `system.forward_withdrawn`, whose commentary names the request, and whose
+  state a reader reads from the reason.
+- One apply serves both kinds, beside the one that supersedes them, so a
+  withdrawal of either is the same act the curve withdrawal is.
+- The refusal names which of the two cases it found: a set already withdrawn, or
+  one whose withdrawal request is still open.
+- The notice is written in the transaction that writes the version, as the
+  publisher's notice is.
+- The control lives on the screen that shows a published set, and is live.
+
+* What shipped
+
+- =withdraw_set= in =set_withdrawal.{hpp,cpp}= writes a new version of the
+  forward or the surface publish record: =modified_by= is the withdrawing
+  account, the version's own instant is the withdrawal, =change_reason_code= is
+  =system.forward_withdrawn= or =system.surface_withdrawn=, and
+  =change_commentary= carries the reason the person chose and the request that
+  permitted the act, as =Withdrawn as <reason>: <comment> (request <id>)=.
+- The act is one pair of messages, =withdraw_set_request= and
+  =withdraw_set_response=, in =ores.marketdata.set_withdrawal_operations=,
+  served by =set_withdrawal_handler= on =marketdata.v1.ops.withdraw_set=. The
+  caller names the kind, =forward= or =surface=, because a screen states which
+  set it shows and a caller that named another kind must be refused.
+- The permission the act asks is the publish kind's maker permission, so the
+  account that may publish a set may take one out of use. The withdrawal kinds
+  are not seeded yet and the act does not depend on them.
+- The gateway route is =POST /api/published-sets/withdraw= in
+  =published_set_routes=, and the screen is the published surface's record page:
+  a panel names the act, asks why the set leaves use and what to tell its
+  readers, and the button stays inert until a reason is stated.
+- The record page states the end: =Out of use=, =Left use= and =Taken out of
+  use by=, read from the record's own version, so a reload after the act says
+  the same as the answer did. A set that left use offers no control.
+- The notice is raised in the same transaction, as the publisher's is: a new
+  kind per set, =marketdata.surface_withdrawn= and
+  =marketdata.fx_forward_withdrawn=, seeded in
+  =marketdata_notification_kinds_populate.sql= with their web copy, and the
+  notice links the surface record page.
+- The surface list read now names the withdrawn state, and the surface record
+  read names the record's own id and its state, so the control has a record to
+  name and the page has a state to draw. The record read states them as a
+  `surface_state` and a `surface_grid`, each a type of its own: the answer was at
+  the ceiling the wide-type check records, and a set of loose members both
+  breached it and made every reader spell four names to ask one question.
 
 * Measurements
 
@@ -57,9 +108,71 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| the act's own cases | 6 cases, 28 assertions, all pass | `./build/output/linux-clang-release-ninja/publish/bin/ores.marketdata.service.tests "[set_withdrawal]"` | f1784bd9f1 |
+| the surface's own cases | 18 cases, 103 assertions, all pass, the act's among them | `./build/output/linux-clang-release-ninja/publish/bin/ores.marketdata.service.tests "[set_withdrawal],[published_surface]"` | f1784bd9f1 |
+| the surface page's cases | 3 cases pass | `npx vitest run packages/web/src/marketdata/publishedSurfaceScreen.test.tsx` (in `projects/ores.web`) | f1784bd9f1 |
+| the compiled tree | api, service, gateway, service tests, http server and the web bundle all build | `./compass.sh build ores.marketdata.service.tests ores.http.marketdata.tests ores.http.server ores.marketdata.service.exe`, `./compass.sh build ores_web_bundle` | f1784bd9f1 |
+| the wide-type ceiling | the answer is 15 fields, so its recorded row is gone | `compass-ng check --ratchet 326531d63c8ce2c1318bb12b9c47a6d02c8d7cd4` | f1784bd9f1 |
+| the subject catalogue | 210 of 241 declared requests answered, every exception accounted for | `python3 build/scripts/check_subject_coverage.py` | f1784bd9f1 |
+
+* Proof in the browser
+
+Driven with Playwright against the running environment, signed in as
+`super_admin`, on a surface published for the purpose
+(`EURUSD_SSVI_PROOF`, blueprint `5c3be1ec-05c8-44a0-b081-348857b6b114`, as-of
+`2026-11-30 13:14:12.699708+00`):
+
+- The record page said `In use`, drew the grid (2 expiries and 3 strikes,
+  9.5000% and 8.5000% among the cells), and showed the panel *Take this set out
+  of use* with the button disabled and the hint *Say why the set leaves use
+  before you take it out of use.*
+- With the reason `The 1M smile was mispriced` and the comment `Checked against
+  the broker run`, the button became enabled and the click answered.
+- The same page then said `Out of use`, `Left use Nov 30, 2026, 1:16 PM`,
+  `Taken out of use by super_admin`, and offered no control.
+- The record holds version 2 with `system.surface_withdrawn` and the commentary
+  `Withdrawn as The 1M smile was mispriced: Checked against the broker run`.
+- The notice `marketdata.surface_withdrawn` was raised to `super_admin` with
+  `market-data/published-surfaces/oresmd%3A%2F%2Ffx%2FEUR...` as its link, so
+  the bell points at the record that left use.
+
+The environment's own tenants hold no published surface yet -- the starting
+point's surface step waits on the synthetic feeds -- so the proof surface was
+copied into the Root Tenant from a test fixture by a script under `tmp/`, and a
+party was associated with `super_admin` so the record read resolves a session
+party. The fixture is the environment's, not the branch's. The act was driven
+twice: once on the loose response members and again after the answer grouped
+them into a `surface_state` and a `surface_grid`, and both runs state the same
+facts.
+
+* The gate
+
+`./compass.sh check` on this branch:
+
+| Check | Result |
+|-------+--------|
+| build, db, ctest (116 suites), ticks smoke, pgTAP (124 files, 1158 tests), step consumers, subject coverage, the compass-ng ratchet, clang-format, lint, the web typecheck and its suites | pass |
+| answer shapes | one finding, and it is not this branch's: `GET /api/reporting/runs/{}/readiness` has no corpus entry, and the route arrived with main's reporting work (`a1e1023989`) |
 
 * Notes
+
+Done: `withdraw_set` in =set_withdrawal.{hpp,cpp}= writes a new version of the
+forward or surface publish record whose =change_reason_code= is
+=system.forward_withdrawn= or =system.surface_withdrawn=, whose =modified_by= is
+the withdrawing account and whose commentary names the request; it refuses an
+empty set or reason, an unknown set, one never published, one already withdrawn
+and one superseded. The two reasons are seeded, and six cases in
+=app_set_withdrawal_tests.cpp= pass.
+
+The two notice kinds are seeded here rather than left to the story's sibling
+task, because a notice the act raises is part of the act: an act that told nobody
+would be half a withdrawal. The sibling task is owned by another environment and
+still holds the approval kinds; the notice rows it would add are already there,
+and its own statement is =on conflict do nothing=, so it finds them and moves on.
+
+Left: the forward set has no record page yet, so its withdrawal has no control
+of its own. The act serves it and its notice is raised, and the control arrives
+with the screen that shows a forward set.
 
 * Test Scenarios
 
@@ -76,7 +189,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5350][#5350]] | [marketdata,web] Take a published set out of use over the wire |
 
 * Review
 
@@ -85,3 +198,10 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The forward set and the surface leave use through the same act a curve does, and
+a person reaches it from the record page of the set. The act writes the four
+facts into the columns the record already carries, refuses the three states it
+cannot end in the words a person reads, tells the set's readers in the same
+transaction, and the screen states the end when the person comes back to it.
+

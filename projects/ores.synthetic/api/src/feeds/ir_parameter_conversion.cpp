@@ -132,10 +132,15 @@ ir_simple_reading ir_simple_from_parameters(const std::string& process_type,
     const double theta = named(parameters, "theta");
     const double start = named(parameters, "initial_rate");
 
+    // The square root runs on the rate plus its shift, so its level and its floor are both read
+    // there. The simple view writes no shift, so a shifted curve does not read back exactly.
+    const auto shift_found = parameters.find("shift");
+    const double shift = shift_found == parameters.end() ? 0.0 : shift_found->second;
+
     ir_simple_reading out;
     if (kind == engine::cox_ingersoll_ross) {
         const double sigma = named(parameters, "sigma");
-        if (sigma * sigma > 2.0 * kappa * theta)
+        if (sigma * sigma > 2.0 * kappa * (theta + shift))
             out.caution = "touches_zero";
     }
     if (!(kappa > 0.0)) {
@@ -153,12 +158,15 @@ ir_simple_reading ir_simple_from_parameters(const std::string& process_type,
             view.yearly_move_bp = named(parameters, "sigma") / basis_point;
             break;
         case engine::cox_ingersoll_ross:
-            if (!(theta > 0.0)) {
-                out.reason = "This engine needs a long-run rate above zero.";
+            if (!(theta + shift > 0.0)) {
+                out.reason = "This engine needs a long-run rate above minus its shift.";
                 return out;
             }
+            if (shift != 0.0)
+                out.reason = "The shift is set by hand.";
             view.long_run_rate = theta;
-            view.yearly_move_bp = named(parameters, "sigma") * std::sqrt(theta) / basis_point;
+            view.yearly_move_bp =
+                named(parameters, "sigma") * std::sqrt(theta + shift) / basis_point;
             break;
         case engine::black_karasinski:
             view.long_run_rate = std::exp(theta);

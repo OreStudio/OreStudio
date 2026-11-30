@@ -166,6 +166,53 @@ export interface FxVolSurfacePoint {
 }
 
 /**
+ * @brief The state of the publish record the answer was read from.
+ */
+export interface SurfaceState {
+    /**
+     * @brief The publish record the surface was read from.
+     */
+    publish_id: string;
+    /**
+     * @brief `published`, `withdrawn` or `superseded`.
+     *
+     * The state is read from the record's own facts rather than stored beside them,
+     * so the two cannot disagree. A withdrawn set is still the set the as-of
+     * resolves, which is why the grid is answered and the state says it left use.
+     */
+    state_code: string;
+    /**
+     * @brief The instant the set left use, or nothing while it is in use.
+     */
+    ended_at: string | null;
+    /**
+     * @brief The account that took the set out of use, or empty while it is in use.
+     *
+     * A supersession is written by the successor's publish and not by a person, so
+     * the account is stated for a withdrawal and left empty for a supersession.
+     */
+    ended_by: string;
+}
+
+/**
+ * @brief The expiries, the strikes and the points of one published surface.
+ */
+export interface SurfaceGrid {
+    /**
+     * @brief The expiries the answer holds, shortest first.
+     */
+    expiries: string[];
+    /**
+     * @brief The strikes the answer holds, in the blueprint's order.
+     */
+    strikes: string[];
+    /**
+     * @brief The points, expiry by expiry, each expiry's strikes in order.
+     */
+    points: FxVolSurfacePoint[];
+}
+
+/**
  * @brief Reads the published surface of a blueprint of the caller's party: the newest published set at or before the as-of, exactly as it was published. Naming an expiry reads that expiry across the strikes; naming a strike reads that strike across the expiries. A candidate is never read.
  */
 export interface GetPublishedFxVolSurfaceRequest {
@@ -221,17 +268,17 @@ export interface GetPublishedFxVolSurfaceResponse {
     published_by: string;
     superseded_at: string | null;
     /**
-     * @brief The expiries the answer holds, shortest first.
+     * @brief The record the grid was read from, and whether it is still in use.
+     *
+     * The grid answers from one record and the record is what a screen names when
+     * it takes the set out of use, so the record's own id and its state travel
+     * together and not as four loose members.
      */
-    expiries: string[];
+    state: SurfaceState;
     /**
-     * @brief The strikes the answer holds, in the blueprint's order.
+     * @brief The expiries, the strikes and the fitted volatility at each.
      */
-    strikes: string[];
-    /**
-     * @brief The points, expiry by expiry, each expiry's strikes in order.
-     */
-    points: FxVolSurfacePoint[];
+    grid: SurfaceGrid;
 }
 
 /**

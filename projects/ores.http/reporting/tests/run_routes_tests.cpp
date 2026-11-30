@@ -211,17 +211,18 @@ TEST_CASE("what_a_run_left_out_is_stated_book_by_book", "[run]") {
     CHECK(refused.find(named) != std::string::npos);
 }
 
-TEST_CASE("a_readiness_read_refuses_an_address_that_names_no_book", "[run]") {
+TEST_CASE("a_readiness_read_without_books_judges_the_whole_population", "[run]") {
     auto lg(make_logger(test_suite));
     ORES_LOG_SEV(lg, info) << "Testing a readiness read that names no book";
 
-    // Which books are judged is the caller's to say, so an address that names
-    // none is refused rather than answered about a population nobody named.
+    // Naming no book is the whole population, so the route reads the party's
+    // books first. On a client that is not connected that read is what fails,
+    // which is how this proves the route went looking for them.
     CHECK(answer_at<run_routes>(http_method::get,
                                 "/api/reporting/market-readiness",
                                 http_request{},
                                 "/api/reporting/market-readiness")
-              .status == http_status::bad_request);
+              .status == http_status::bad_gateway);
 }
 
 TEST_CASE("what_the_market_makes_of_a_book_set_is_stated_with_its_breaks", "[run]") {

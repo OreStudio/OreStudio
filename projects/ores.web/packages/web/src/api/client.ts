@@ -125,6 +125,7 @@ import {
     gridViewSchema,
     appVersionPageViewSchema,
     reportBookReadinessViewSchema,
+    marketReadinessViewSchema,
     reportRunDetailViewSchema,
     reportRunErrorViewSchema,
     reportRunFileInfoViewSchema,
@@ -166,6 +167,7 @@ import {
     type GridUsageView,
     type AppVersionPageView,
     type ReportBookReadinessView,
+    type MarketReadinessView,
     type ReportRunDetailView,
     type ReportRunErrorView,
     type ReportRunFileInfoView,
@@ -429,6 +431,21 @@ const publishedSurfacePointSchema = z.object({
 
 export type PublishedSurfacePoint = z.infer<typeof publishedSurfacePointSchema>;
 
+/** The state of the publish record a surface was read from. */
+const publishedSurfaceStateSchema = z.object({
+    publish_id: z.string().default(''),
+    state_code: z.string().default(''),
+    ended_at: nullableWireTimestampSchema,
+    ended_by: z.string().default(''),
+});
+
+/** The expiries, the strikes and the points of one published surface. */
+const publishedSurfaceGridOfSchema = z.object({
+    expiries: z.array(z.string()).default([]),
+    strikes: z.array(z.string()).default([]),
+    points: z.array(publishedSurfacePointSchema).default([]),
+});
+
 /** One surface read exactly as it was published, with the grid it was fitted on. */
 const publishedSurfaceGridSchema = z.object({
     blueprint_name: z.string().default(''),
@@ -442,9 +459,17 @@ const publishedSurfaceGridSchema = z.object({
     published_at: nullableWireTimestampSchema,
     published_by: z.string().default(''),
     superseded_at: nullableWireTimestampSchema,
-    expiries: z.array(z.string()).default([]),
-    strikes: z.array(z.string()).default([]),
-    points: z.array(publishedSurfacePointSchema).default([]),
+    state: publishedSurfaceStateSchema.optional().default({
+        publish_id: '',
+        state_code: '',
+        ended_at: null,
+        ended_by: '',
+    }),
+    grid: publishedSurfaceGridOfSchema.optional().default({
+        expiries: [],
+        strikes: [],
+        points: [],
+    }),
 });
 
 export type PublishedSurfaceGrid = z.infer<typeof publishedSurfaceGridSchema>;
@@ -3876,6 +3901,44 @@ export const api = {
         );
     },
 
+    /**
+     * Takes a published forward set or surface out of use.
+     *
+     * The kind names which record the id belongs to, because the two kinds are
+     * published sets served by one act. The answer states the account and the
+     * instant the record now holds, so the screen shows what the record says
+     * rather than its own clock.
+     */
+    async withdrawPublishedSet(request_: {
+        readonly kind: 'forward' | 'surface';
+        readonly publishId: string;
+        readonly reasonCode: string;
+        readonly comment?: string;
+        readonly approvalRequestId?: string;
+    }): Promise<{ readonly withdrawnAt: string; readonly withdrawnBy: string }> {
+        const answer = z
+            .object({
+                publish_id: z.string().default(''),
+                withdrawn_at: wireTimestampSchema,
+                withdrawn_by: z.string().default(''),
+                message: z.string().default(''),
+            })
+            .parse(
+                await request('/api/published-sets/withdraw', {
+                    method: 'POST',
+                    headers: JSON_HEADERS,
+                    body: JSON.stringify({
+                        kind: request_.kind,
+                        publish_id: request_.publishId,
+                        reason_code: request_.reasonCode,
+                        comment: request_.comment ?? '',
+                        approval_request_id: request_.approvalRequestId ?? '',
+                    }),
+                }),
+            );
+        return { withdrawnAt: answer.withdrawn_at, withdrawnBy: answer.withdrawn_by };
+    },
+
     /** One act of publishing. */
     async publication(id: string): Promise<PublicationAct> {
         return publicationActSchema.parse(
@@ -4748,6 +4811,22 @@ export const api = {
             }),
         );
         return reply.books.map((one) => reportBookReadinessViewSchema.parse(one));
+    },
+
+    /**
+     * What the market makes of this party's trades, at a date.
+     *
+     * The numbers are the server's: the three counts partition the population and
+     * the breaks are derived from the same decision a run records. Naming no book
+     * judges the whole population of the party the session acts for, which is the
+     * check a person makes after a provisioning. Nothing is written, so the screen
+     * asks again whenever it needs to.
+     */
+    async reportMarketReadiness(asOf?: string): Promise<MarketReadinessView> {
+        const query = asOf === undefined || asOf === '' ? '' : `?as_of=${encodeURIComponent(asOf)}`;
+        return marketReadinessViewSchema.parse(
+            await request(`/api/reporting/market-readiness${query}`, { method: 'GET' }),
+        );
     },
 
     /** One app version with its packages and the other versions of its app. */

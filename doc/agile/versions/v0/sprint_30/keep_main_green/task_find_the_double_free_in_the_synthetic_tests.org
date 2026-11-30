@@ -28,9 +28,9 @@ Find what the gcc build frees twice in ores.synthetic.service.tests, and fix it 
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:4FCC628C-551E-4F7C-B1D7-69546174A9CD][Keep main green]] |
-| Now          | The crash is named and the clang tree exonerated; the gcc reproduction is building. |
-| Waiting on   | Nothing.                               |
-| Next         | Run the suite on the gcc build and read the first invalid free. |
+| Now          | The crash is named, the clang tree exonerated, and the sanitizer leg is on main as #5362. |
+| Waiting on   | the sanitizer leg's first nightly, which names the free. |
+| Next         | Read that run and read the first invalid free it reports. |
 | Last touched | 2026-11-30                               |
 
 * Acceptance
@@ -158,3 +158,16 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The defect is not fixed. What this task has is the evidence and the instrument:
+
+- The nightly's own log names the fault: `free(): double free detected in tcache
+  2`, on the NATS dispatch thread inside `calibrate_class`, in the one case that
+  previews a calibration.
+- The clang tree passes the case alone, the whole suite, six repeats under load,
+  and the handler's cases under valgrind; a g++-compiled test translation unit
+  linked against the clang libraries also passes. The ownership the second free
+  names is in a library, not in the handler's own inline code.
+- The sanitizer leg merged as #5362 runs the suites under gcc with
+  `-fsanitize=address` on the next nightly. It aborts at the first bad free with
+  a stack, which is the statement this task has been waiting for.

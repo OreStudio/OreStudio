@@ -370,4 +370,78 @@ void announce_forward_publish(const ores::database::context& ctx,
                  {});
 }
 
+namespace {
+
+/**
+ * @brief Tells a surface's readers that the set they priced from left use.
+ *
+ * The subject and the link are the publish notice's, because the reader goes to
+ * the same record either way; what the notice adds is the act: when the set
+ * left, who took it out and why.
+ */
+void announce_surface_withdrawal_of(const ores::database::context& ctx,
+                                    const boost::uuids::uuid& party_id,
+                                    const boost::uuids::uuid& output_series_id,
+                                    datum::field identity,
+                                    const std::string& published_by,
+                                    const boost::uuids::uuid& request_id,
+                                    std::chrono::system_clock::time_point as_of,
+                                    std::chrono::system_clock::time_point withdrawn_at,
+                                    const std::string& withdrawn_by,
+                                    const std::string& reason) {
+    repository::market_series_repository repo;
+    const auto series = repo.read_latest(ctx, boost::uuids::to_string(output_series_id));
+    const auto uri = series.empty() ? "series " + boost::uuids::to_string(output_series_id) :
+                                      series.front().oresmd_uri;
+    raise_notice(ctx,
+                 surface_withdrawn_kind_code,
+                 party_id,
+                 {{.name = "surface", .value = series_display_name_of(uri, identity)},
+                  {.name = "series", .value = uri},
+                  {.name = "party", .value = party_name_of(ctx, party_id)},
+                  {.name = "as_of", .value = instant_of(as_of)},
+                  {.name = "published_by", .value = published_by},
+                  {.name = "request", .value = boost::uuids::to_string(request_id)},
+                  {.name = "withdrawn_at", .value = instant_of(withdrawn_at)},
+                  {.name = "withdrawn_by", .value = withdrawn_by},
+                  {.name = "reason", .value = reason}},
+                 "market-data/published-surfaces/" + escape_path(uri));
+}
+
+}
+
+void announce_surface_withdrawal(const ores::database::context& ctx,
+                                 const domain::fx_vol_surface_publish& withdrawn,
+                                 std::chrono::system_clock::time_point withdrawn_at,
+                                 const std::string& reason) {
+    announce_surface_withdrawal_of(ctx,
+                                   withdrawn.party_id,
+                                   withdrawn.output_series_id,
+                                   datum::field::surface_id,
+                                   withdrawn.published_by,
+                                   withdrawn.request_id,
+                                   withdrawn.as_of,
+                                   withdrawn_at,
+                                   withdrawn.modified_by,
+                                   reason);
+}
+
+void announce_forward_withdrawal(const ores::database::context& ctx,
+                                 const domain::fx_forward_publish& withdrawn,
+                                 std::chrono::system_clock::time_point withdrawn_at,
+                                 const std::string& reason) {
+    raise_notice(ctx,
+                 forward_withdrawn_kind_code,
+                 withdrawn.party_id,
+                 {{.name = "pair", .value = withdrawn.pair_code},
+                  {.name = "party", .value = party_name_of(ctx, withdrawn.party_id)},
+                  {.name = "as_of", .value = instant_of(withdrawn.as_of)},
+                  {.name = "published_by", .value = withdrawn.published_by},
+                  {.name = "request", .value = boost::uuids::to_string(withdrawn.request_id)},
+                  {.name = "withdrawn_at", .value = instant_of(withdrawn_at)},
+                  {.name = "withdrawn_by", .value = withdrawn.modified_by},
+                  {.name = "reason", .value = reason}},
+                 {});
+}
+
 }

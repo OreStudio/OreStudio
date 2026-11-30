@@ -33,6 +33,7 @@ set(files
     "domain_curve_template_validation_tests.cpp"
     "domain_generation_options_tests.cpp"
     "domain_synthetic_catalog_tests.cpp"
+    "domain_yield_curve_process_parameter_mapping_tests.cpp"
     "fault_operation_protocol_codec_roundtrip_tests.cpp"
     "feed_config_protocol_codec_roundtrip_tests.cpp"
     "feed_factory_tests.cpp"

@@ -236,13 +236,26 @@ end $$;
 -- Default Cuts
 -- =============================================================================
 
--- The cut a pair's options expire at unless their terms name another. A
--- PLN or HUF pair takes its regional cut; every other fiat pair takes the New
--- York 10:00 cut. A metal has no WM/R cut, so it takes none.
+-- The cut a pair's options expire at unless their terms name another. A pair
+-- takes the cut of the session that states its market: Tokyo for the yen,
+-- London at the close for sterling and at noon for the euro, New York midday
+-- for the Canadian and Mexican dollars, Warsaw and Budapest for their own
+-- currencies, and the New York 10:00 cut for everything else. A metal has no
+-- WM/R cut, so it takes none.
+--
+-- The assignment exists so that every cut the catalogue offers is one a pair
+-- takes, and therefore one the fixing catalogue stages a source and an item
+-- for. It states the session, not a benchmark: a pair whose terms fix at
+-- another cut names that cut in its own terms.
 update ores_dq_currency_pairs_artefact_tbl
 set default_cut_code = case
         when 'PLN' in (base_currency, quote_currency) then 'WAR1100'
         when 'HUF' in (base_currency, quote_currency) then 'BUD1200'
+        when 'JPY' in (base_currency, quote_currency) then 'TKY1500'
+        when 'GBP' in (base_currency, quote_currency) then 'LON1600'
+        when 'EUR' in (base_currency, quote_currency) then 'LON1200'
+        when 'CAD' in (base_currency, quote_currency) then 'NYC1230'
+        when 'MXN' in (base_currency, quote_currency) then 'NYC1230'
         when classification = 'commodity' then null
         else 'NYC1000'
     end

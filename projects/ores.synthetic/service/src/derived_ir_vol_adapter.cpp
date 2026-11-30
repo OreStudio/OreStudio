@@ -276,10 +276,8 @@ derived_ir_vol_adapter::terms_of(const std::string& ccy) {
     // One series states a term: where the store holds more than one, the one covering the most
     // days states it, so the choice does not depend on the order the store listed them in. The
     // key breaks a tie, so two runs over one store read the same series.
-    std::vector<std::string> terms;
-    terms.reserve(by_term.size());
-    history_storage_.clear();
-    history_storage_.reserve(by_term.size());
+    std::vector<feed::derived_ir_history> histories;
+    histories.reserve(by_term.size());
     for (const auto& [term, conventions] : by_term) {
         const auto best = std::ranges::max_element(conventions, [](const auto& a, const auto& b) {
             return a.second.size() != b.second.size() ? a.second.size() < b.second.size() :
@@ -289,23 +287,13 @@ derived_ir_vol_adapter::terms_of(const std::string& ccy) {
         levels.reserve(best->second.size());
         for (const auto& [day, level] : best->second)
             levels.push_back({.date = day, .level = level});
-        terms.push_back(term);
-        history_storage_.push_back(std::move(levels));
+        histories.push_back({.term = term, .levels = std::move(levels)});
     }
-
-    // The spans are taken once every buffer is in place, so a later term's storage growing the
-    // vector cannot leave an earlier term's span pointing at nothing.
-    std::vector<feed::derived_ir_history> histories;
-    histories.reserve(terms.size());
-    for (std::size_t i = 0; i < terms.size(); ++i)
-        histories.push_back({.term = terms[i], .levels = history_storage_[i]});
     return histories;
 }
 
 feed::derived_ir_readers derived_ir_vol_adapter::make_readers() {
-    return {.terms = [this](const std::string& ccy) {
-        return terms_of(ccy);
-    }};
+    return {.terms = [this](const std::string& ccy) { return terms_of(ccy); }};
 }
 
 feed::derived_ir_store derived_ir_vol_adapter::make_store() {

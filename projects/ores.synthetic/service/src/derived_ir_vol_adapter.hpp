@@ -121,13 +121,6 @@ private:
     derived_ir_vol_timing timing_;
     /// The swap quote series the store lists, read once before the feed asks for a history.
     std::vector<quote_series> series_;
-    /**
-     * @brief What the spans the reader hands the feed point into.
-     *
-     * The feed reads a currency's histories and derives from them without copying, so the levels
-     * must outlive the call. Only the loop thread touches this, which is the thread that asks.
-     */
-    std::vector<std::vector<ores::analytics::quant::math::dated_level>> history_storage_;
     /// Touched by the loop alone, but for its universe, which is set once before it runs.
     feed::derived_ir_vol_feed feed_;
     std::optional<std::string> system_party_;

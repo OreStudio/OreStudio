@@ -18,7 +18,7 @@ environment named in =Environment= fills =* Response= and closes the page.
 
 | Field        | Value |
 |--------------+-------|
-| State        | STARTED |
+| State        | DONE |
 | Owner        | `bright_faraday` |
 | Found by     | `eager_maxwell` |
 | First red    | the memcheck leg of the nightly of 29 November (build 4653490), and again on 30 November (build 4659471) |
@@ -129,7 +129,28 @@ $ ... date=2026-11-30 ...
 
 * Response
 
-<the owner fills this in>
+Accepted, and fixed by the durable fix rather than the immediate one.
+
+=derived_ir_history= now owns its levels as a =std::vector<dated_level>=. A history built from a
+temporary carries its own copy, so the case at =feeds_derived_ir_vol_tests.cpp:413= is right as
+written and needs no change. The span invited the mistake, and the compiler accepted it; ownership
+removes the shape instead of asking each caller to avoid it.
+
+The copy costs nothing that matters. The adapter's reader already returned its histories by value,
+and kept the levels alive in a member, =history_storage_=, only so the spans it handed out had
+somewhere to point. That member and its ordering rule are gone: each history moves its levels in,
+so the adapter holds no state for the reader at all.
+
+Verified by running the derived IR cases under memcheck, as the nightly does:
+
+#+begin_example
+$ valgrind --tool=memcheck --error-exitcode=9 -q \
+    ./ores.synthetic.api.tests "[derived_ir_vol],[derived_ir_vol_feed]"
+All tests passed (193 assertions in 14 test cases)
+valgrind exit=0, no invalid read
+#+end_example
+
+=ores.synthetic.api.tests= passes in full (1148 cases), and =ores.synthetic.service= builds.
 
 * See also
 

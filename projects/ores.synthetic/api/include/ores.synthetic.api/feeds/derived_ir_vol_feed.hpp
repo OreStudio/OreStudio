@@ -50,6 +50,12 @@ struct derived_ir_readers final {
     std::function<std::expected<std::vector<derived_ir_history>, std::string>(
         const std::string& ccy)>
         terms;
+    /// The short-rate model a currency's levels are carried through: the process of the curve
+    /// that discounts the currency, as its config states it. A currency whose curve states no
+    /// model the projection can carry is refused by name.
+    std::function<std::expected<ores::analytics::quant::math::short_rate_projection, std::string>(
+        const std::string& ccy)>
+        model;
 };
 
 /// One quote of one day, as the store keeps it.
@@ -102,7 +108,6 @@ public:
     derived_ir_vol_feed(std::string source_name,
                         std::string provider_code,
                         derived_ir_readers readers,
-                        ores::analytics::quant::math::short_rate_projection model,
                         ores::analytics::quant::math::measurement_settings settings = {},
                         std::optional<derived_ir_store> store = {});
 
@@ -150,7 +155,6 @@ private:
     std::string source_name_;
     std::string provider_code_;
     derived_ir_readers readers_;
-    ores::analytics::quant::math::short_rate_projection model_;
     ores::analytics::quant::math::measurement_settings settings_;
     std::optional<derived_ir_store> store_;
     std::vector<std::string> currencies_;

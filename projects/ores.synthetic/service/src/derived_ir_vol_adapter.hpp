@@ -52,10 +52,11 @@ struct derived_ir_vol_timing final {
  * method and the version that computed it, so a stored quote says how it was made without reading
  * this code.
  *
- * The input is a swap rate's history, one per term, taken from the swap quote series the store
- * lists. Where more than one series carries a term, the one covering the most days states it, so
- * the choice does not depend on the order the store listed them in. A currency whose terms are
- * carried by more than one source is a mixed surface, and the task records it as one.
+ * The input is the fixing history of each term's own rate. A currency reads its terms from one
+ * source, the first of a stated order that holds any: a government par yield curve where the
+ * store holds one, such as the US Treasury's, then the swap rates its administrator fixes. One
+ * source keeps the terms on one day, which a surface needs. The model the levels are carried
+ * through is the process of the curve that discounts the currency, as its config states it.
  *
  * Every input is already stored: the source fetches nothing from outside, and it publishes no
  * tick. It states its quotes in its own series and stops there.
@@ -88,28 +89,25 @@ public:
     }
 
 private:
-    /// One stored swap quote series a currency's terms may be read from.
-    struct quote_series final {
+    /// One stored fixing series of a term's rate a currency's surface may be read from.
+    struct term_series final {
         std::string ccy;
+        std::string term;
+        /// The place of the series' source in the stated order: the lowest a currency holds wins.
+        int rank = 0;
         std::string uri;
         std::string provider_code;
-        std::string party_id;
-        std::string series_id;
-    };
-
-    /// One point a stored series holds: the day, the term its coordinate names, and the rate.
-    struct read_point final {
-        std::chrono::year_month_day day;
-        std::string term;
-        double level = 0.0;
     };
 
     feed::derived_ir_readers make_readers();
     feed::derived_ir_store make_store();
     std::expected<std::string, std::string> system_party();
-    std::expected<std::vector<read_point>, std::string> read_series(const quote_series& series);
+    std::expected<std::vector<ores::analytics::quant::math::dated_level>, std::string>
+    read_fixings(const term_series& series);
     std::expected<std::vector<feed::derived_ir_history>, std::string>
     terms_of(const std::string& ccy);
+    std::expected<ores::analytics::quant::math::short_rate_projection, std::string>
+    model_of(const std::string& ccy);
     bool load_universe();
     void refresh();
     void loop();
@@ -119,8 +117,8 @@ private:
     std::string source_name_;
     std::string provider_code_;
     derived_ir_vol_timing timing_;
-    /// The swap quote series the store lists, read once before the feed asks for a history.
-    std::vector<quote_series> series_;
+    /// The term fixing series the store lists, read once before the feed asks for a history.
+    std::vector<term_series> series_;
     /// Touched by the loop alone, but for its universe, which is set once before it runs.
     feed::derived_ir_vol_feed feed_;
     std::optional<std::string> system_party_;

@@ -22,6 +22,7 @@
 #include <cmath>
 #include <format>
 #include <tuple>
+#include <utility>
 
 namespace ores::synthetic::feed {
 
@@ -118,6 +119,49 @@ std::optional<derived_ir_quote_id> parse_derived_ir_external_id(std::string_view
                                .expiry = std::string(fields[1]),
                                .term = std::string(fields[2]),
                                .strike = std::string(fields[3])};
+}
+
+std::expected<qm::short_rate_projection, std::string>
+short_rate_projection_of(std::string_view process_type,
+                         const std::map<std::string, double>& parameters) {
+    using qm::short_rate_model;
+    static const std::map<std::string_view, short_rate_model> models{
+        {"VASICEK", short_rate_model::vasicek},
+        {"HULL_WHITE", short_rate_model::hull_white},
+        {"COX_INGERSOLL_ROSS", short_rate_model::cox_ingersoll_ross},
+        {"BLACK_KARASINSKI", short_rate_model::black_karasinski},
+        {"TWO_FACTOR_GAUSSIAN", short_rate_model::two_factor_gaussian}};
+    const auto model = models.find(process_type);
+    if (model == models.end())
+        return std::unexpected(
+            std::format("the process {} names no short-rate model", process_type));
+
+    const auto required = [&](const std::string& name) -> std::expected<double, std::string> {
+        const auto found = parameters.find(name);
+        if (found == parameters.end())
+            return std::unexpected(std::format("the process {} states no {}", process_type, name));
+        return found->second;
+    };
+    const auto kappa =
+        required(model->second == short_rate_model::two_factor_gaussian ? "kappa_x" : "kappa");
+    if (!kappa)
+        return std::unexpected(kappa.error());
+    qm::short_rate_projection out{.model = model->second, .mean_reversion = *kappa};
+    if (model->second != short_rate_model::cox_ingersoll_ross)
+        return out;
+
+    for (const auto& [name, field] :
+         {std::pair{"sigma", &qm::short_rate_projection::sigma},
+          std::pair{"theta", &qm::short_rate_projection::long_run_rate},
+          std::pair{"initial_rate", &qm::short_rate_projection::rate}}) {
+        const auto value = required(name);
+        if (!value)
+            return std::unexpected(value.error());
+        out.*field = *value;
+    }
+    const auto shift = parameters.find("shift");
+    out.shift = shift == parameters.end() ? 0.0 : shift->second;
+    return out;
 }
 
 std::string derived_ir_series_uri(std::string_view ccy) {

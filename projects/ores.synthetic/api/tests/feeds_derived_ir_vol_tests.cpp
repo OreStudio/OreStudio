@@ -16,6 +16,8 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
+#include "ores.analytics.quant/math/ir_vol_derivation.hpp"
+#include "ores.analytics.quant/service/processes/vasicek_process.hpp"
 #include "ores.marketdata.api/datum/oresmd_uri_codec.hpp"
 #include "ores.synthetic.api/feeds/derived_ir_vol.hpp"
 #include "ores.synthetic.api/feeds/derived_ir_vol_feed.hpp"
@@ -24,6 +26,7 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <expected>
 #include <map>
@@ -65,6 +68,18 @@ derived_ir_quote_id quote_at(const derived_ir_derivation& run,
     });
     REQUIRE(found != run.quotes.end());
     return found->id;
+}
+
+}
+
+namespace {
+
+/// The Hull-White model at a mean reversion of 0.05, as a currency's curve might state it.
+std::expected<ores::analytics::quant::math::short_rate_projection, std::string>
+hull_white_at_005() {
+    return ores::analytics::quant::math::short_rate_projection{
+        .model = ores::analytics::quant::math::short_rate_model::hull_white,
+        .mean_reversion = 0.05};
 }
 
 }
@@ -123,7 +138,7 @@ TEST_CASE("a_derived_series_states_the_method_the_kind_table_declares", "[derive
     // The declaration is the class's, and the source keeps no copy of it: the code, the version
     // and the identifier are read through.
     CHECK(ir_vol_derivation().code == "IR_VOL_DERIVATION");
-    CHECK(ir_vol_derivation().version == 2);
+    CHECK(ir_vol_derivation().version == 3);
     CHECK(ir_vol_derivation().asset_class == "interest_rates");
     CHECK(ir_vol_derivation().transform ==
           ores::analytics::quant::math::volatility_transform::difference);
@@ -373,9 +388,8 @@ TEST_CASE("the_source_keeps_a_currency_surface_once_and_a_second_run_writes_noth
                  return std::expected<std::vector<derived_ir_history>, std::string>(
                      std::vector<derived_ir_history>{{.term = "2Y", .levels = held[0]},
                                                      {.term = "5Y", .levels = held[1]}});
-             }},
-        {.model = ores::analytics::quant::math::short_rate_model::hull_white,
-         .mean_reversion = 0.05},
+             },
+         .model = [](const std::string&) { return hull_white_at_005(); }},
         {},
         store.as_store());
     feed.set_universe({"USD", "GBP"}, {"3M"});
@@ -412,9 +426,8 @@ TEST_CASE("a_day_a_failed_write_left_part_done_is_finished_by_the_next_run",
                      std::vector<derived_ir_history>{
                          {.term = "2Y", .levels = ir_wandering_rate(400, 7)},
                          {.term = "5Y", .levels = ir_wandering_rate(400, 8)}});
-             }},
-        {.model = ores::analytics::quant::math::short_rate_model::hull_white,
-         .mean_reversion = 0.05},
+             },
+         .model = [](const std::string&) { return hull_white_at_005(); }},
         {},
         store.as_store());
     feed.set_universe({"USD"}, {"3M"});
@@ -447,11 +460,128 @@ TEST_CASE("a_source_with_no_store_or_no_universe_keeps_nothing_and_says_why",
              [](const std::string&) {
                  return std::expected<std::vector<derived_ir_history>, std::string>(
                      std::vector<derived_ir_history>{});
-             }},
-        {});
+             },
+         .model = [](const std::string&) { return hull_white_at_005(); }});
     feed.set_universe({"USD"}, {"3M"});
     CHECK(feed.persist() == 0);
     REQUIRE(feed.failures().size() == 1);
     CHECK(feed.failures().front() ==
           "derived_ir_vol: the source holds no store, so it keeps nothing");
+}
+
+TEST_CASE("a_term_history_from_a_known_process_derives_its_closed_form_swaption",
+          "[derived_ir_vol]") {
+    // Thirty years of a Vasicek short rate, one business day a step, read as the 10Y zero yield:
+    // the yield moves by sigma B(10) / 10, which the history holds, and the swaption on it at a
+    // 10Y expiry carries that spread by the expiry's part of the projection alone.
+    using ores::analytics::quant::math::short_rate_model;
+    using ores::analytics::quant::math::short_rate_projection;
+    const double kappa = 0.05;
+    const double sigma = 0.009;
+    ores::analytics::quant::service::vasicek_process process(
+        kappa,
+        0.04,
+        sigma,
+        0.04,
+        ores::analytics::quant::math::rng_stream(ores::analytics::quant::math::stream_key{
+            .run_seed = 3,
+            .series = 9,
+            .purpose = ores::analytics::quant::math::draw_purpose::market}),
+        1.0 / 252.0);
+    std::vector<ores::analytics::quant::math::dated_level> ten_year;
+    for (auto day = sys_days{std::chrono::year{1996} / January / 2}; ten_year.size() < 30u * 252u;
+         day += std::chrono::days{1}) {
+        const std::chrono::weekday weekday{day};
+        if (weekday == std::chrono::Saturday || weekday == std::chrono::Sunday)
+            continue;
+        process.next();
+        ten_year.push_back({.date = std::chrono::year_month_day{day},
+                            .level = -std::log(process.discount_factor(10 * 252)) / 10.0});
+    }
+
+    const short_rate_projection model{.model = short_rate_model::vasicek, .mean_reversion = kappa};
+    const std::vector<std::string> expiries{"10Y"};
+    const std::vector<derived_ir_history> histories{{.term = "10Y", .levels = ten_year}};
+    const auto run = derive_ir_quotes({.ccy = "USD",
+                                       .histories = histories,
+                                       .expiries = expiries,
+                                       .model = model,
+                                       .settings = {}});
+    REQUIRE(run);
+    const auto atm = std::ranges::find_if(
+        run->quotes, [](const auto& q) { return q.id.expiry == "10Y" && q.id.term == "10Y"; });
+    REQUIRE(atm != run->quotes.end());
+
+    const double closed_form = sigma * *ores::analytics::quant::math::projection_factor(
+                                           {.expiry_years = 10.0, .term_years = 10.0}, model);
+    CHECK(atm->atm == Catch::Approx(closed_form).epsilon(0.03));
+    // The loading is applied once: carried by the whole factor again, the ATM would be lower by
+    // the 10Y loading, about 21%.
+    CHECK(atm->atm > closed_form * 0.9);
+}
+
+TEST_CASE("a_currency_whose_curve_states_no_model_is_refused_by_name", "[derived_ir_vol_feed]") {
+    ir_fake_store store;
+    derived_ir_vol_feed feed(
+        "derived_ir_vol",
+        "orestudio",
+        {.terms =
+             [](const std::string&) {
+                 return std::expected<std::vector<derived_ir_history>, std::string>(
+                     std::vector<derived_ir_history>{
+                         {.term = "2Y", .levels = ir_wandering_rate(400, 7)}});
+             },
+         .model =
+             [](const std::string&) {
+                 return std::expected<ores::analytics::quant::math::short_rate_projection,
+                                      std::string>(
+                     std::unexpected("no curve that runs a process discounts USD"));
+             }},
+        {},
+        store.as_store());
+    feed.set_universe({"USD"}, {"3M"});
+    CHECK(feed.persist() == 0);
+    CHECK(store.written.empty());
+    REQUIRE_FALSE(feed.failures().empty());
+    CHECK(std::ranges::any_of(feed.failures(), [](const auto& f) {
+        return f == "USD: no curve that runs a process discounts USD";
+    }));
+}
+
+TEST_CASE("a_curve_process_states_its_model_and_refuses_a_parameter_it_lacks_by_name",
+          "[derived_ir_vol]") {
+    using ores::analytics::quant::math::short_rate_model;
+    const auto cir = short_rate_projection_of("COX_INGERSOLL_ROSS",
+                                              {{"kappa", 0.01},
+                                               {"theta", 0.04},
+                                               {"sigma", 0.0502},
+                                               {"initial_rate", 0.04},
+                                               {"shift", 0.0082}});
+    REQUIRE(cir);
+    CHECK(cir->model == short_rate_model::cox_ingersoll_ross);
+    CHECK(cir->mean_reversion == 0.01);
+    CHECK(cir->sigma == 0.0502);
+    CHECK(cir->shift == 0.0082);
+    CHECK(cir->long_run_rate == 0.04);
+    CHECK(cir->rate == 0.04);
+
+    // A missing shift is none; a missing kappa or sigma is never read as zero.
+    const auto unshifted = short_rate_projection_of(
+        "COX_INGERSOLL_ROSS",
+        {{"kappa", 0.01}, {"theta", 0.04}, {"sigma", 0.05}, {"initial_rate", 0.04}});
+    REQUIRE(unshifted);
+    CHECK(unshifted->shift == 0.0);
+    const auto no_sigma = short_rate_projection_of(
+        "COX_INGERSOLL_ROSS", {{"kappa", 0.01}, {"theta", 0.04}, {"initial_rate", 0.04}});
+    REQUIRE_FALSE(no_sigma);
+    CHECK(no_sigma.error() == "the process COX_INGERSOLL_ROSS states no sigma");
+    const auto no_kappa = short_rate_projection_of("VASICEK", {{"theta", 0.04}, {"sigma", 0.01}});
+    REQUIRE_FALSE(no_kappa);
+    CHECK(no_kappa.error() == "the process VASICEK states no kappa");
+
+    CHECK(short_rate_projection_of("HULL_WHITE", {{"kappa", 0.05}})->model ==
+          short_rate_model::hull_white);
+    CHECK(short_rate_projection_of("TWO_FACTOR_GAUSSIAN", {{"kappa_x", 0.05}})->mean_reversion ==
+          0.05);
+    CHECK_FALSE(short_rate_projection_of("A_PROCESS_NOBODY_NAMED", {{"kappa", 0.05}}));
 }

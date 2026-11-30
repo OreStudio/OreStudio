@@ -77,68 +77,84 @@ bool has_closed_form(short_rate_model model) noexcept {
 
 namespace {
 
-/// The exact factor of a displaced square-root short rate; see projection_factor.
-std::expected<double, std::string> cir_projection_factor(swaption_pillar pillar,
-                                                         short_rate_projection model) {
-    const double level = model.rate + model.shift;
-    const double long_run = model.long_run_rate + model.shift;
+/// Why a displaced square-root model cannot be projected through, or nothing when it can.
+std::optional<std::string> cir_refusal(short_rate_projection model) {
     if (!std::isfinite(model.sigma) || model.sigma < 0.0)
-        return std::unexpected("the square-root volatility must be finite and not negative");
+        return "the square-root volatility must be finite and not negative";
     if (!std::isfinite(model.shift) || model.shift < 0.0)
-        return std::unexpected("the shift must be finite and not negative");
+        return "the shift must be finite and not negative";
+    const double level = model.rate + model.shift;
     if (!(level > 0.0) || !std::isfinite(level))
-        return std::unexpected("the rate today must lie above minus the shift");
+        return "the rate today must lie above minus the shift";
+    const double long_run = model.long_run_rate + model.shift;
     if (!(long_run > 0.0) || !std::isfinite(long_run))
-        return std::unexpected("the long-run rate must lie above minus the shift");
+        return "the long-run rate must lie above minus the shift";
+    return std::nullopt;
+}
 
+/// How a zero yield of the pillar's term moves with the short rate, B(tau) / tau.
+double term_loading(swaption_pillar pillar, short_rate_projection model) {
     const double a = model.mean_reversion;
     const double tau = pillar.term_years;
+    if (model.model == short_rate_model::cox_ingersoll_ross) {
+        const double gamma = std::sqrt(a * a + 2.0 * model.sigma * model.sigma);
+        if (!(gamma > minimum_mean_reversion))
+            return 1.0;
+        return -2.0 * std::expm1(-gamma * tau) /
+               ((gamma + a) * -std::expm1(-gamma * tau) + 2.0 * gamma * std::exp(-gamma * tau)) /
+               tau;
+    }
+    return a > minimum_mean_reversion ? -std::expm1(-a * tau) / (a * tau) : 1.0;
+}
+
+/// The spread of the short rate at the expiry, a year and against today's, rooted.
+double expiry_spread(swaption_pillar pillar, short_rate_projection model) {
+    const double a = model.mean_reversion;
     const double expiry = pillar.expiry_years;
-    const double gamma = std::sqrt(a * a + 2.0 * model.sigma * model.sigma);
-    const double loading =
-        gamma > minimum_mean_reversion ?
-            -2.0 * std::expm1(-gamma * tau) /
-                ((gamma + a) * -std::expm1(-gamma * tau) + 2.0 * gamma * std::exp(-gamma * tau)) :
-            tau;
-    const double spread_a_year =
-        a > minimum_mean_reversion ?
-            ((std::exp(-a * expiry) - std::exp(-2.0 * a * expiry)) / a +
-             long_run / level * std::expm1(-a * expiry) * std::expm1(-a * expiry) / (2.0 * a)) /
-                expiry :
-            1.0;
-    return loading / tau * std::sqrt(spread_a_year);
+    if (!(a > minimum_mean_reversion))
+        return 1.0;
+    if (model.model == short_rate_model::cox_ingersoll_ross) {
+        const double ratio = (model.long_run_rate + model.shift) / (model.rate + model.shift);
+        return std::sqrt(((std::exp(-a * expiry) - std::exp(-2.0 * a * expiry)) / a +
+                          ratio * std::expm1(-a * expiry) * std::expm1(-a * expiry) / (2.0 * a)) /
+                         expiry);
+    }
+    return std::sqrt(-std::expm1(-2.0 * a * expiry) / (2.0 * a * expiry));
+}
+
+/// Why the model cannot carry a level to the pillar's expiry, or nothing when it can.
+std::optional<std::string> model_refusal(swaption_pillar pillar, short_rate_projection model) {
+    if (!(pillar.expiry_years > 0.0) || !std::isfinite(pillar.expiry_years))
+        return "the expiry must be positive and finite";
+    if (!std::isfinite(model.mean_reversion) || model.mean_reversion < 0.0)
+        return "the mean reversion must be finite and not negative";
+    // The model is one statement about every cell, so it is read before any cell is: a batch with
+    // no quoted cells must still refuse a model the projection cannot project through.
+    if (!has_closed_form(model.model))
+        return std::format("the model {} is not one this projection is closed form for, and it "
+                           "is not approximated",
+                           name_of(model.model));
+    if (model.model == short_rate_model::cox_ingersoll_ross)
+        return cir_refusal(model);
+    return std::nullopt;
 }
 
 }
 
 std::expected<double, std::string> projection_factor(swaption_pillar pillar,
                                                      short_rate_projection model) {
-    if (!(pillar.expiry_years > 0.0) || !std::isfinite(pillar.expiry_years))
-        return std::unexpected("the expiry must be positive and finite");
+    if (const auto refused = model_refusal(pillar, model))
+        return std::unexpected(*refused);
     if (!(pillar.term_years > 0.0) || !std::isfinite(pillar.term_years))
         return std::unexpected("the term must be positive and finite");
-    if (!std::isfinite(model.mean_reversion) || model.mean_reversion < 0.0)
-        return std::unexpected("the mean reversion must be finite and not negative");
-    // The model is one statement about every cell, so it is read before any cell is: a batch with
-    // no quoted cells must still refuse a model the projection cannot project through.
-    if (!has_closed_form(model.model))
-        return std::unexpected(std::format("the model {} is not one this projection is closed form "
-                                           "for, and it is not approximated",
-                                           name_of(model.model)));
-    if (!std::isfinite(model.mean_reversion) || model.mean_reversion < 0.0)
-        return std::unexpected("the mean reversion must be finite and not negative");
+    return term_loading(pillar, model) * expiry_spread(pillar, model);
+}
 
-    if (model.model == short_rate_model::cox_ingersoll_ross)
-        return cir_projection_factor(pillar, model);
-
-    const double a = model.mean_reversion;
-    const bool has_reversion = a > minimum_mean_reversion;
-    const double variance_a_year = has_reversion ? -std::expm1(-2.0 * a * pillar.expiry_years) /
-                                                       (2.0 * a * pillar.expiry_years) :
-                                                   1.0;
-    const double average =
-        has_reversion ? -std::expm1(-a * pillar.term_years) / (a * pillar.term_years) : 1.0;
-    return std::sqrt(variance_a_year) * average;
+std::expected<double, std::string> expiry_factor(swaption_pillar pillar,
+                                                 short_rate_projection model) {
+    if (const auto refused = model_refusal(pillar, model))
+        return std::unexpected(*refused);
+    return expiry_spread(pillar, model);
 }
 
 std::expected<ir_pillar_vol, std::string> atm_vol_of(double level,
@@ -148,7 +164,9 @@ std::expected<ir_pillar_vol, std::string> atm_vol_of(double level,
                                                      return_shape horizon_shape) {
     if (!std::isfinite(level) || level < 0.0)
         return std::unexpected("the level must be finite and not negative");
-    const auto factor = projection_factor(pillar, model);
+    // The level is the spread of the term's own rate, which already moves by the term's loading,
+    // so only the expiry's part of the projection carries it to the swaption.
+    const auto factor = expiry_factor(pillar, model);
     if (!factor)
         return std::unexpected(factor.error());
     const double atm = level * *factor;

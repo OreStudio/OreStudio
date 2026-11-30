@@ -74,7 +74,7 @@ series_evolution_reader::read(const ores::database::context& ctx,
         return refuse("the range ends before it starts");
 
     repository::market_series_identity_reader resolver;
-    const auto series = resolver.read(ctx, request.identity);
+    const auto series = resolver.read(ctx, request.series_identity);
     if (series.empty()) {
         // No series carries the identity, which is not an error: a scope may
         // hold no series of that kind yet, and the answer is an empty matrix.

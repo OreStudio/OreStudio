@@ -127,7 +127,7 @@ export const curves = {
     async evolution(identity: CurveIdentity, range: CurveRange): Promise<CurveEvolution> {
         return curveEvolutionSchema.parse(
             await post('/api/curves/evolution', {
-                identity,
+                series_identity: identity,
                 from_instant: range.from,
                 to_instant: range.to,
             }),
@@ -148,7 +148,7 @@ export const curves = {
     ): Promise<void> {
         emptyReply.parse(
             await post('/api/curves/manual-point', {
-                identity,
+                series_identity: identity,
                 coordinates,
                 value,
                 change_reason_code: reasonCode,
@@ -159,13 +159,21 @@ export const curves = {
 
     /** Clears the manual point on one node, so the feed value shows again. */
     async clearPoint(identity: CurveIdentity, coordinates: readonly string[]): Promise<void> {
-        emptyReply.parse(await post('/api/curves/manual-point/clear', { identity, coordinates }));
+        emptyReply.parse(
+            await post('/api/curves/manual-point/clear', {
+                series_identity: identity,
+                coordinates,
+            }),
+        );
     },
 
     /** The object as it stands now, with where each value came from when asked. */
     async snapshot(identity: CurveIdentity, provenance: boolean): Promise<CurveSnapshot> {
         return curveSnapshotSchema.parse(
-            await post('/api/curves/snapshot', { identity, include_provenance: provenance }),
+            await post('/api/curves/snapshot', {
+                series_identity: identity,
+                include_provenance: provenance,
+            }),
         );
     },
 };

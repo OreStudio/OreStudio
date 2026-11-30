@@ -94,7 +94,7 @@ const PARTY = '88888888-8888-4888-8888-888888888888';
 
 const LISTED: ListedSeries = {
     series_id: '77777777-7777-4777-8777-777777777777',
-    identity: {
+    series_identity: {
         asset: 'fx',
         scope: 'EUR',
         instrument_type: 'fx_option',
@@ -117,16 +117,19 @@ describe('the series picker helpers', () => {
         expect(form.fields).toBe('ccy=USD');
         expect(form.partyId).toBe(PARTY);
         const identity = identityOf(form);
-        expect(identity.ok && identity.identity).toEqual(LISTED.identity);
+        expect(identity.ok && identity.identity).toEqual(LISTED.series_identity);
     });
 
     it('round-trips a series whose field value holds an equals sign', () => {
         const tricky: ListedSeries = {
             ...LISTED,
-            identity: { ...LISTED.identity, fields: [{ name: 'curve_id', text: 'A=B' }] },
+            series_identity: {
+                ...LISTED.series_identity,
+                fields: [{ name: 'curve_id', text: 'A=B' }],
+            },
         };
         const identity = identityOf(formFrom(tricky));
-        expect(identity.ok && identity.identity).toEqual(tricky.identity);
+        expect(identity.ok && identity.identity).toEqual(tricky.series_identity);
     });
 
     it('keeps the provider of a picked series, so the read names that series and no other', () => {

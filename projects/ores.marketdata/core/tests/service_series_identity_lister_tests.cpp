@@ -84,7 +84,7 @@ std::vector<listed_series> with_curve(const std::vector<listed_series>& all,
                                       const std::string& curve_id) {
     std::vector<listed_series> found;
     for (const auto& s : all) {
-        for (const auto& f : s.identity.fields) {
+        for (const auto& f : s.series_identity.fields) {
             if (f.name == "curve_id" && f.text == curve_id)
                 found.push_back(s);
         }
@@ -112,15 +112,15 @@ TEST_CASE("a_listed_identity_names_the_series_it_was_listed_for",
     const auto mine = with_curve(listed.series, curve);
     REQUIRE(mine.size() == 1);
     CHECK(mine[0].series_id == boost::uuids::to_string(written.id));
-    CHECK(mine[0].identity.asset == "ir");
-    CHECK(mine[0].identity.scope == "EUR");
-    CHECK(mine[0].identity.instrument_type == "zero");
-    CHECK(mine[0].identity.quote_type == "rate");
-    CHECK(mine[0].identity.party_id == boost::uuids::to_string(party));
-    CHECK(mine[0].identity.provider_code == "ore");
+    CHECK(mine[0].series_identity.asset == "ir");
+    CHECK(mine[0].series_identity.scope == "EUR");
+    CHECK(mine[0].series_identity.instrument_type == "zero");
+    CHECK(mine[0].series_identity.quote_type == "rate");
+    CHECK(mine[0].series_identity.party_id == boost::uuids::to_string(party));
+    CHECK(mine[0].series_identity.provider_code == "ore");
 
     // The identity is what the curve reads take: resolving it finds the series.
-    const auto resolved = market_series_identity_reader::read(h.context(), mine[0].identity);
+    const auto resolved = market_series_identity_reader::read(h.context(), mine[0].series_identity);
     REQUIRE(resolved.size() == 1);
     CHECK(resolved[0].id == written.id);
 }
@@ -144,10 +144,11 @@ TEST_CASE("each_provider_of_one_identity_is_listed_and_resolves_to_its_own_serie
     const auto mine = with_curve(listed.series, curve);
     REQUIRE(mine.size() == 2);
     for (const auto& entry : mine) {
-        const auto resolved = market_series_identity_reader::read(h.context(), entry.identity);
+        const auto resolved =
+            market_series_identity_reader::read(h.context(), entry.series_identity);
         REQUIRE(resolved.size() == 1);
         CHECK(boost::uuids::to_string(resolved[0].id) == entry.series_id);
-        CHECK(resolved[0].provider_code == entry.identity.provider_code);
+        CHECK(resolved[0].provider_code == entry.series_identity.provider_code);
     }
 }
 
@@ -170,13 +171,13 @@ TEST_CASE("a_party_is_listed_its_own_series_and_not_another_partys",
         series_identity_lister::list(parties.a_context, list_series_identities_request{});
     const auto seen_by_a = with_curve(as_a.series, curve);
     REQUIRE(seen_by_a.size() == 1);
-    CHECK(seen_by_a[0].identity.party_id == boost::uuids::to_string(parties.a));
+    CHECK(seen_by_a[0].series_identity.party_id == boost::uuids::to_string(parties.a));
 
     const auto as_b =
         series_identity_lister::list(parties.b_context, list_series_identities_request{});
     const auto seen_by_b = with_curve(as_b.series, curve);
     REQUIRE(seen_by_b.size() == 1);
-    CHECK(seen_by_b[0].identity.party_id == boost::uuids::to_string(parties.b));
+    CHECK(seen_by_b[0].series_identity.party_id == boost::uuids::to_string(parties.b));
 }
 
 TEST_CASE("naming_a_party_narrows_the_list_to_it", "[service][series_identity_lister]") {
@@ -198,7 +199,7 @@ TEST_CASE("naming_a_party_narrows_the_list_to_it", "[service][series_identity_li
     const auto only_second = series_identity_lister::list(h.context(), narrowed);
     const auto found = with_curve(only_second.series, curve);
     REQUIRE(found.size() == 1);
-    CHECK(found[0].identity.party_id == boost::uuids::to_string(second));
+    CHECK(found[0].series_identity.party_id == boost::uuids::to_string(second));
 }
 
 TEST_CASE("a_party_is_named_whatever_way_its_uuid_is_spelled",
@@ -248,7 +249,7 @@ TEST_CASE("a_fixing_series_is_not_listed", "[service][series_identity_lister]") 
 
     REQUIRE(listed.success);
     for (const auto& s : listed.series) {
-        for (const auto& f : s.identity.fields)
+        for (const auto& f : s.series_identity.fields)
             CHECK(f.text != name);
     }
 }
@@ -276,7 +277,7 @@ TEST_CASE("a_series_lists_the_axes_its_shape_declares", "[service][series_identi
 
     bool found_surface = false;
     for (const auto& s : listed.series) {
-        if (s.identity.instrument_type == "fx_option" && s.identity.scope == "SGD") {
+        if (s.series_identity.instrument_type == "fx_option" && s.series_identity.scope == "SGD") {
             found_surface = true;
             CHECK(s.axes == std::vector<std::string>{"expiry", "strike_label"});
         }

@@ -171,7 +171,7 @@ describe('the curve read routes', () => {
             },
         });
         const response = await send(server, sessionId, 'POST', '/api/curves/series', {
-            identity: IDENTITY,
+            series_identity: IDENTITY,
         });
         expect(response.statusCode).toBe(200);
         expect(response.json()).toEqual({ series: [{ id: 'a' }] });
@@ -187,7 +187,9 @@ describe('the curve read routes', () => {
             },
         });
         const identity = { ...IDENTITY, provider_code: 'bloomberg' };
-        const response = await send(server, sessionId, 'POST', '/api/curves/series', { identity });
+        const response = await send(server, sessionId, 'POST', '/api/curves/series', {
+            series_identity: identity,
+        });
         expect(response.statusCode).toBe(200);
         expect(calls[0]?.body).toMatchObject({ provider_code: 'bloomberg' });
     });
@@ -200,7 +202,10 @@ describe('the curve read routes', () => {
             series: [
                 {
                     series_id: '77777777-7777-4777-8777-777777777777',
-                    identity: { ...IDENTITY, party_id: '88888888-8888-4888-8888-888888888888' },
+                    series_identity: {
+                        ...IDENTITY,
+                        party_id: '88888888-8888-4888-8888-888888888888',
+                    },
                     axes: ['expiry', 'strike_label'],
                 },
             ],
@@ -275,12 +280,12 @@ describe('the curve read routes', () => {
             'marketdata.v1.curve_snapshot.get': SNAPSHOT,
         });
         const response = await send(server, sessionId, 'POST', '/api/curves/snapshot', {
-            identity: IDENTITY,
+            series_identity: IDENTITY,
         });
         expect(response.statusCode).toBe(200);
         expect(response.json().values).toEqual(['0.080']);
         expect(response.json()).not.toHaveProperty('success');
-        expect(calls[0]?.body).toEqual({ identity: IDENTITY, include_provenance: false });
+        expect(calls[0]?.body).toEqual({ series_identity: IDENTITY, include_provenance: false });
     });
 
     it('forwards a request for provenance', async () => {
@@ -288,10 +293,10 @@ describe('the curve read routes', () => {
             'marketdata.v1.curve_snapshot.get': SNAPSHOT,
         });
         await send(server, sessionId, 'POST', '/api/curves/snapshot', {
-            identity: IDENTITY,
+            series_identity: IDENTITY,
             include_provenance: true,
         });
-        expect(calls[0]?.body).toEqual({ identity: IDENTITY, include_provenance: true });
+        expect(calls[0]?.body).toEqual({ series_identity: IDENTITY, include_provenance: true });
     });
 
     it('reads one slice over a range', async () => {
@@ -306,7 +311,7 @@ describe('the curve read routes', () => {
             'marketdata.v1.ops.get_series_slice': slice,
         });
         const request = {
-            identity: IDENTITY,
+            series_identity: IDENTITY,
             component_field: 'strike_label',
             component_value: 'ATM',
             from_instant: '2026-10-01 00:00:00Z',
@@ -322,13 +327,13 @@ describe('the curve read routes', () => {
             'marketdata.v1.ops.get_series_evolution': EVOLUTION,
         });
         const response = await send(server, sessionId, 'POST', '/api/curves/evolution', {
-            identity: IDENTITY,
+            series_identity: IDENTITY,
             from_instant: '2026-10-01 00:00:00Z',
             to_instant: '2026-10-09 00:00:00Z',
         });
         expect(response.json().nodes[0].status).toBe('persistent');
         expect(calls[0]?.body).toEqual({
-            identity: IDENTITY,
+            series_identity: IDENTITY,
             from_instant: '2026-10-01 00:00:00Z',
             to_instant: '2026-10-09 00:00:00Z',
             instants: [],
@@ -340,11 +345,11 @@ describe('the curve read routes', () => {
             'marketdata.v1.ops.get_series_evolution': EVOLUTION,
         });
         await send(server, sessionId, 'POST', '/api/curves/evolution', {
-            identity: IDENTITY,
+            series_identity: IDENTITY,
             instants: ['2026-09-30 00:00:00Z'],
         });
         expect(calls[0]?.body).toEqual({
-            identity: IDENTITY,
+            series_identity: IDENTITY,
             from_instant: '1970-01-01 00:00:00Z',
             to_instant: '1970-01-01 00:00:00Z',
             instants: ['2026-09-30 00:00:00Z'],
@@ -354,7 +359,7 @@ describe('the curve read routes', () => {
     it('refuses an evolution that states neither instants nor a range, without asking the server', async () => {
         const { server, sessionId, calls } = buildTestServer({});
         const response = await send(server, sessionId, 'POST', '/api/curves/evolution', {
-            identity: IDENTITY,
+            series_identity: IDENTITY,
         });
         expect(response.statusCode).toBe(400);
         expect(calls).toHaveLength(0);
@@ -363,7 +368,7 @@ describe('the curve read routes', () => {
     it('refuses an instant that is not a wire timestamp', async () => {
         const { server, sessionId, calls } = buildTestServer({});
         const response = await send(server, sessionId, 'POST', '/api/curves/evolution', {
-            identity: IDENTITY,
+            series_identity: IDENTITY,
             instants: ['yesterday'],
         });
         expect(response.statusCode).toBe(400);
@@ -373,7 +378,7 @@ describe('the curve read routes', () => {
     it('refuses a request that names a field the route does not know', async () => {
         const { server, sessionId, calls } = buildTestServer({});
         const response = await send(server, sessionId, 'POST', '/api/curves/snapshot', {
-            identity: IDENTITY,
+            series_identity: IDENTITY,
             as_of: '2026-10-01 00:00:00Z',
         });
         expect(response.statusCode).toBe(400);
@@ -388,7 +393,7 @@ describe('the curve read routes', () => {
             },
         });
         const response = await send(server, sessionId, 'POST', '/api/curves/evolution', {
-            identity: IDENTITY,
+            series_identity: IDENTITY,
             instants: ['2026-09-30 00:00:00Z'],
         });
         expect(response.statusCode).toBe(422);
@@ -402,13 +407,13 @@ describe('the curve read routes', () => {
             'marketdata.v1.ops.get_series_evolution': EVOLUTION,
         });
         await send(server, sessionId, 'POST', '/api/curves/evolution', {
-            identity: IDENTITY,
+            series_identity: IDENTITY,
             from_instant: '2026-10-01 00:00:00Z',
             to_instant: '2026-10-09 00:00:00Z',
             instants: ['2026-09-30 00:00:00Z'],
         });
         expect(calls[0]?.body).toEqual({
-            identity: IDENTITY,
+            series_identity: IDENTITY,
             from_instant: '1970-01-01 00:00:00Z',
             to_instant: '1970-01-01 00:00:00Z',
             instants: ['2026-09-30 00:00:00Z'],
@@ -418,12 +423,12 @@ describe('the curve read routes', () => {
     it('refuses a range that ends before it starts, without asking the server', async () => {
         const { server, sessionId, calls } = buildTestServer({});
         const evolution = await send(server, sessionId, 'POST', '/api/curves/evolution', {
-            identity: IDENTITY,
+            series_identity: IDENTITY,
             from_instant: '2026-10-09 00:00:00Z',
             to_instant: '2026-10-01 00:00:00Z',
         });
         const slice = await send(server, sessionId, 'POST', '/api/curves/slice', {
-            identity: IDENTITY,
+            series_identity: IDENTITY,
             component_field: 'strike_label',
             component_value: 'ATM',
             from_instant: '2026-10-09 00:00:00Z',
@@ -442,14 +447,14 @@ describe('the curve read routes', () => {
             ),
         });
         const response = await send(server, sessionId, 'POST', '/api/curves/snapshot', {
-            identity: IDENTITY,
+            series_identity: IDENTITY,
         });
         expect(response.statusCode).toBe(403);
         expect(response.json().code).toBe('forbidden');
     });
 
     const KEY = {
-        identity: IDENTITY,
+        series_identity: IDENTITY,
         coordinates: ['2Y', 'ATM'],
         value: '0.090',
         change_reason_code: 'system.test',
@@ -506,7 +511,7 @@ describe('the curve read routes', () => {
         const { server, sessionId, calls } = buildTestServer({
             'marketdata.v1.ops.clear_manual_point': { success: true, message: '' },
         });
-        const body = { identity: IDENTITY, coordinates: ['2Y', 'ATM'] };
+        const body = { series_identity: IDENTITY, coordinates: ['2Y', 'ATM'] };
         const response = await send(
             server,
             sessionId,
@@ -526,7 +531,7 @@ describe('the curve read routes', () => {
             },
         });
         const response = await send(server, sessionId, 'POST', '/api/curves/manual-point/clear', {
-            identity: IDENTITY,
+            series_identity: IDENTITY,
             coordinates: ['2Y', 'ATM'],
         });
         expect(response.statusCode).toBe(422);
@@ -537,7 +542,7 @@ describe('the curve read routes', () => {
         const response = await server.inject({
             method: 'POST',
             url: '/api/curves/snapshot',
-            payload: { identity: IDENTITY },
+            payload: { series_identity: IDENTITY },
         });
         expect(response.statusCode).toBeGreaterThanOrEqual(401);
         expect(response.statusCode).toBeLessThan(500);

@@ -7,13 +7,13 @@
 #+level: s1
 #+filetags: :clear_the_market_data_snags:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/rename-the-series-identity-field
+#+pr: 5349
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
 #+updated: 2026-11-28
-#+environment:
+#+environment: clever_dijkstra
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,12 +26,12 @@ A request names a series by a field whose name says so, in every read of the mar
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] |
-| Now          | Not yet started.                       |
+| Now          | DONE. The rename is end to end and every suite is green. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-28                               |
+| Next         | Nothing. PR #5349 delivers it.         |
+| Last touched | 2026-11-29                               |
 
 * Acceptance
 
@@ -40,9 +40,24 @@ A request names a series by a field whose name says so, in every read of the mar
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+One commit, because a rename of one request would leave the reads differing from
+each other.
+
+- The seven fields in the operations model become =series_identity=, so the
+  generated C++ and TypeScript protocol follow in one regeneration. The type
+  =resolve_series_identity_request= and the table that already say series keep
+  their names.
+- The readers, handlers, the shell command and the tests move with it. The field
+  of a listed series is renamed too, so a screen reads the same word the requests
+  take.
+- The gateway's request bodies and the BFF's say =series_identity=, and the
+  screen sends it. No old field is kept.
+- One glossary entry says what a series identity is, and the terminology register
+  retires the bare word =identity= for it.
+
+The round trip is proven by the C++ protocol round-trip suite, by the gateway's
+route tests, which post a body with the new field, and by the web suites, which
+read the listed series and send the field back.
 
 * Measurements
 
@@ -56,7 +71,12 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Requests renamed in the model | 7, all of type =resolve_series_identity_request= | =grep -c "^\*\*\* series_identity$" projects/ores.marketdata/modeling/ores.marketdata.operations.org= | 04c3ffa848 |
+| Generated files rewritten | 2: the C++ protocol and the TypeScript protocol | =compass-ng generate= | 04c3ffa848 |
+| Files the rename touched | 39, across the model, both protocols, the C++, the shell, the gateway, the BFF and the screen | =git show --stat 04c3ffa848= | 04c3ffa848 |
+| C++ suites | http.server 5.16 s, marketdata.api 4.40 s, marketdata.core 872.79 s; all passed | =compass test run -- -R "ores\\.(marketdata\\.core|marketdata\\.api|http\\.server)\\.tests"= | 04c3ffa848 |
+| Web suites | 1371, 24, 61, 2869 and 234 tests, all passed | =npm test= in =projects/ores.web= | 04c3ffa848 |
+| Web typecheck and formatting | both clean | =npm run typecheck= and =npm run format:check= | 04c3ffa848 |
 
 * Notes
 
@@ -75,7 +95,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5349][#5349]] | [marketdata,web] Name a series by series_identity |
 
 * Review
 
@@ -84,6 +104,26 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+A market data request names a series by =series_identity= in the model, in both
+generated protocols, in the readers and handlers, in the shell, in the gateway's
+request bodies, in the BFF and in the screen. No field called =identity= is left
+in the operations model, and the listed series carries the same word, so the
+screen reads and writes one name.
+
+The rename moved together, in one commit, for the reason the capture gave: a
+rename of one request would have left seven reads saying different things. It
+touched 39 files and rewrote two generated files, and every C++ suite the change
+reaches and every web suite pass.
+
+The round trip is proven from both ends: the protocol round-trip suite encodes
+and decodes each request with the new field, the gateway's route tests post a
+body that names =series_identity= and are refused when it is missing or carries
+an unknown member, and the web suites read a listed series and send it back
+through the form.
+
+One glossary entry now says what a series identity is, and the terminology
+register lists the bare word among the retired synonyms.
 
 * Promoted from capture
 

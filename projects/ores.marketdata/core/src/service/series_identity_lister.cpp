@@ -146,7 +146,7 @@ series_identity_lister::list(const ores::database::context& ctx,
             continue;
         messaging::listed_series row;
         row.series_id = boost::uuids::to_string(series.id);
-        row.identity = std::move(*identity);
+        row.series_identity = std::move(*identity);
         if (const auto found = axes.find(row.series_id); found != axes.end())
             row.axes = found->second;
         response.series.push_back(std::move(row));
@@ -161,15 +161,16 @@ series_identity_lister::list(const ores::database::context& ctx,
     keyed.reserve(response.series.size());
     for (auto& row : response.series) {
         std::string fields;
-        for (const auto& f : row.identity.fields)
+        for (const auto& f : row.series_identity.fields)
             fields += f.name + "=" + f.text + ";";
-        keyed.emplace_back(std::tuple(row.identity.asset,
-                                      row.identity.scope,
-                                      row.identity.instrument_type,
-                                      row.identity.quote_type,
-                                      std::move(fields),
-                                      row.identity.party_id + "/" + row.identity.provider_code),
-                           std::move(row));
+        keyed.emplace_back(
+            std::tuple(row.series_identity.asset,
+                       row.series_identity.scope,
+                       row.series_identity.instrument_type,
+                       row.series_identity.quote_type,
+                       std::move(fields),
+                       row.series_identity.party_id + "/" + row.series_identity.provider_code),
+            std::move(row));
     }
     std::ranges::sort(keyed, [](const auto& a, const auto& b) { return a.first < b.first; });
     response.series.clear();

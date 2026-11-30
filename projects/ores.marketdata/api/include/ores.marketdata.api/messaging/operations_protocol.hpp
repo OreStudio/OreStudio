@@ -344,7 +344,7 @@ struct list_series_identities_request {
  */
 struct listed_series {
     std::string series_id;
-    resolve_series_identity_request identity;
+    resolve_series_identity_request series_identity;
     /** The declared coordinate fields in order. Empty when no shape is declared. */
     std::vector<std::string> axes;
 
@@ -1063,7 +1063,7 @@ struct get_series_slice_request {
      */
     static constexpr bool requires_session = true;
     /** The object, as the typed identity the resolver already takes. */
-    resolve_series_identity_request identity;
+    resolve_series_identity_request series_identity;
     /**
      * @brief The axis the component fixes, an oresmd field code such as
      * strike_label.
@@ -1181,7 +1181,7 @@ struct get_series_evolution_request {
      */
     static constexpr bool requires_session = true;
     /** The object, as the typed identity the resolver already takes. */
-    resolve_series_identity_request identity;
+    resolve_series_identity_request series_identity;
     /** The first market instant of the range, inclusive, when instants is empty. */
     std::chrono::system_clock::time_point from_instant;
     /** The last market instant of the range, inclusive, when instants is empty. */
@@ -1284,7 +1284,7 @@ struct get_curve_snapshot_request {
      */
     static constexpr bool requires_session = true;
     /** The object, as the typed identity the resolver already takes. */
-    resolve_series_identity_request identity;
+    resolve_series_identity_request series_identity;
     /**
      * @brief Whether the response states where each value came from.
      *
@@ -1768,7 +1768,7 @@ struct key_manual_point_request {
      */
     static constexpr bool requires_session = true;
     /** The object, as the typed identity the reads take. */
-    resolve_series_identity_request identity;
+    resolve_series_identity_request series_identity;
     /** The node: one coordinate per declared axis, in the shape's order. */
     std::vector<std::string> coordinates;
     /** The value to key, as a number written in text. */
@@ -1807,7 +1807,7 @@ struct clear_manual_point_request {
      */
     static constexpr bool requires_session = true;
     /** The object, as the typed identity the reads take. */
-    resolve_series_identity_request identity;
+    resolve_series_identity_request series_identity;
     /** The node: one coordinate per declared axis, in the shape's order. */
     std::vector<std::string> coordinates;
 
@@ -1946,7 +1946,7 @@ struct get_series_ticks_request {
      * reads this rather than assuming every call carries a token.
      */
     static constexpr bool requires_session = true;
-    resolve_series_identity_request identity;
+    resolve_series_identity_request series_identity;
     std::chrono::system_clock::time_point from_instant;
     std::optional<std::chrono::system_clock::time_point> to_instant;
     std::vector<std::string> coordinates;
@@ -2419,7 +2419,7 @@ struct get_requirement_coverage_response {
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<listed_series>) {
     return ::ores::utility::codec::field_list{
         ::ores::utility::codec::field{"series_id", &listed_series::series_id},
-        ::ores::utility::codec::field{"identity", &listed_series::identity},
+        ::ores::utility::codec::field{"series_identity", &listed_series::series_identity},
         ::ores::utility::codec::field{"axes", &listed_series::axes},
     };
 }
@@ -3061,7 +3061,8 @@ struct get_requirement_coverage_response {
  */
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<get_series_slice_request>) {
     return ::ores::utility::codec::field_list{
-        ::ores::utility::codec::field{"identity", &get_series_slice_request::identity},
+        ::ores::utility::codec::field{"series_identity",
+                                      &get_series_slice_request::series_identity},
         ::ores::utility::codec::field{"component_field",
                                       &get_series_slice_request::component_field},
         ::ores::utility::codec::field{"component_value",
@@ -3130,7 +3131,8 @@ struct get_requirement_coverage_response {
  */
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<get_series_evolution_request>) {
     return ::ores::utility::codec::field_list{
-        ::ores::utility::codec::field{"identity", &get_series_evolution_request::identity},
+        ::ores::utility::codec::field{"series_identity",
+                                      &get_series_evolution_request::series_identity},
         ::ores::utility::codec::field{"from_instant", &get_series_evolution_request::from_instant},
         ::ores::utility::codec::field{"to_instant", &get_series_evolution_request::to_instant},
         ::ores::utility::codec::field{"instants", &get_series_evolution_request::instants},
@@ -3189,7 +3191,8 @@ struct get_requirement_coverage_response {
  */
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<get_curve_snapshot_request>) {
     return ::ores::utility::codec::field_list{
-        ::ores::utility::codec::field{"identity", &get_curve_snapshot_request::identity},
+        ::ores::utility::codec::field{"series_identity",
+                                      &get_curve_snapshot_request::series_identity},
         ::ores::utility::codec::field{"include_provenance",
                                       &get_curve_snapshot_request::include_provenance},
     };
@@ -3453,7 +3456,8 @@ wire_fields(std::type_identity<export_market_data_to_storage_response>) {
  */
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<key_manual_point_request>) {
     return ::ores::utility::codec::field_list{
-        ::ores::utility::codec::field{"identity", &key_manual_point_request::identity},
+        ::ores::utility::codec::field{"series_identity",
+                                      &key_manual_point_request::series_identity},
         ::ores::utility::codec::field{"coordinates", &key_manual_point_request::coordinates},
         ::ores::utility::codec::field{"value", &key_manual_point_request::value},
         ::ores::utility::codec::field{"change_reason_code",
@@ -3488,7 +3492,8 @@ wire_fields(std::type_identity<export_market_data_to_storage_response>) {
  */
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<clear_manual_point_request>) {
     return ::ores::utility::codec::field_list{
-        ::ores::utility::codec::field{"identity", &clear_manual_point_request::identity},
+        ::ores::utility::codec::field{"series_identity",
+                                      &clear_manual_point_request::series_identity},
         ::ores::utility::codec::field{"coordinates", &clear_manual_point_request::coordinates},
     };
 }
@@ -3577,7 +3582,8 @@ wire_fields(std::type_identity<export_market_data_to_storage_response>) {
  */
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<get_series_ticks_request>) {
     return ::ores::utility::codec::field_list{
-        ::ores::utility::codec::field{"identity", &get_series_ticks_request::identity},
+        ::ores::utility::codec::field{"series_identity",
+                                      &get_series_ticks_request::series_identity},
         ::ores::utility::codec::field{"from_instant", &get_series_ticks_request::from_instant},
         ::ores::utility::codec::field{"to_instant", &get_series_ticks_request::to_instant},
         ::ores::utility::codec::field{"coordinates", &get_series_ticks_request::coordinates},

@@ -63,7 +63,7 @@ an API publishes no area, so it is counted under =(none)=.
 
 | Area | Owner components | Routes | Kinds |
 |------+------------------+--------+-------|
-|  | api, fixing-observations, housekeeping, iam, marketdata, refdata, scheduler, series-identity-shapes, synthetic, vault | 46 | unclassified 46 |
+|  | api, fixing-observations, housekeeping, iam, marketdata, refdata, scheduler, series-identity-shapes, synthetic, vault | 49 | unclassified 49 |
 | access | iam, server | 109 | composed view 2, resource 107 |
 | agile | agile-routes | 6 | composed view 2, resource 4 |
 | analytics | analytics, sensitivity-templates | 12 | resource 12 |
@@ -522,7 +522,7 @@ against the answer the BFF gives.
 
 * The inventory
 
-1565 routes: 350 answered by the BFF and 1215 by ores.http.
+1568 routes: 350 answered by the BFF and 1218 by ores.http.
 
 | Kind | Area | Method | Path | Server | Where | Note |
 |------+------+--------+------+--------+-------+------|
@@ -581,9 +581,12 @@ against the answer the BFF gives.
 | resource | workflow | get | =/api/approvals-mode= | ores.http | projects/ores.http/workflow/src/routes/workflow/lookup_routes.cpp:72 | Whether the tenant enforces approvals at the address and in the shape the BFF answered: the mode read as whether it auto-approves, with its scope and the person who set it, when and why. |
 | resource | auth | get | =/api/auth-events= | bff | projects/ores.web/packages/bff/src/audit.ts:114 | The tenant's authentication events, newest first, with the account filter the read takes though the screen does not offer it. |
 | resource | auth | get | =/api/auth-events= | ores.http | projects/ores.http/iam/src/routes/iam/audit_routes.cpp:161 | An audit screen's read or an administrator's end of a session, at the address and in the shape the BFF answered, forwarded to IAM as the caller. |
-|  |  | get | =/api/auth/providers= | ores.http | projects/ores.http/iam/src/routes/iam/external_sign_in_routes.cpp:211 |  |
-|  |  | get | =/api/auth/{code}/callback= | ores.http | projects/ores.http/iam/src/routes/iam/external_sign_in_routes.cpp:237 |  |
-|  |  | get | =/api/auth/{code}/start= | ores.http | projects/ores.http/iam/src/routes/iam/external_sign_in_routes.cpp:224 |  |
+|  |  | get | =/api/auth/links= | ores.http | projects/ores.http/iam/src/routes/iam/external_sign_in_routes.cpp:327 |  |
+|  |  | delete | =/api/auth/links/{id}= | ores.http | projects/ores.http/iam/src/routes/iam/external_sign_in_routes.cpp:340 |  |
+|  |  | get | =/api/auth/providers= | ores.http | projects/ores.http/iam/src/routes/iam/external_sign_in_routes.cpp:273 |  |
+|  |  | get | =/api/auth/{code}/callback= | ores.http | projects/ores.http/iam/src/routes/iam/external_sign_in_routes.cpp:299 |  |
+|  |  | post | =/api/auth/{code}/link= | ores.http | projects/ores.http/iam/src/routes/iam/external_sign_in_routes.cpp:312 |  |
+|  |  | get | =/api/auth/{code}/start= | ores.http | projects/ores.http/iam/src/routes/iam/external_sign_in_routes.cpp:286 |  |
 | composed view | trading | get | =/api/blotter= | bff | projects/ores.web/packages/bff/src/blotter.ts:295 | One page of trades with the rail that groups them: books, portfolios, structures and structure members, counterparties, trade types, instrument codes and asset classes, eight collection reads before the page. |
 | composed view | trading | get | =/api/blotter= | ores.http | projects/ores.http/trading/src/routes/trading/trading_view_routes.cpp:539 | One page of trades with the rail that groups them, answered by ores.trading from the summaries, the structures, the members, the books, the portfolios, the counterparties and the catalogues, every row read whole before the page is cut. |
 | resource | trading | post | =/api/book-changes= | bff | projects/ores.web/packages/bff/src/book-changes.ts:90 | A proposal of writes to a book: the preview runs them through the real service and writes nothing, and the write raises one request holding them. |

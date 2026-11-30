@@ -8,7 +8,7 @@
 #+filetags: :marketdata:official:ir:fixings:put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
 #+owner: marco
 #+branch: feature/read-the-treasury-par-yield-curve-as-fixings
-#+pr:
+#+pr: 5351
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-30
@@ -75,7 +75,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5351][#5351]] | [marketdata] Read the US Treasury par yield curve as fixings |
 
 * Review
 

@@ -693,18 +693,18 @@ void marketdata_commands::process_ticks(std::ostream& out,
     }
 
     marketdata::messaging::get_series_ticks_request req;
-    req.identity.asset = parsed->flag("asset");
-    req.identity.scope = parsed->flag("scope");
-    req.identity.instrument_type = parsed->flag("instrument");
-    req.identity.quote_type = parsed->flag("quote");
-    req.identity.party_id = parsed->flag("party");
-    req.identity.provider_code = parsed->flag("provider");
+    req.series_identity.asset = parsed->flag("asset");
+    req.series_identity.scope = parsed->flag("scope");
+    req.series_identity.instrument_type = parsed->flag("instrument");
+    req.series_identity.quote_type = parsed->flag("quote");
+    req.series_identity.party_id = parsed->flag("party");
+    req.series_identity.provider_code = parsed->flag("provider");
     const auto fields = parse_identity_fields(parsed->flag("fields"));
     if (!fields) {
         fail(out) << "--fields: " << fields.error() << std::endl;
         return;
     }
-    req.identity.fields = *fields;
+    req.series_identity.fields = *fields;
     if (parsed->flag("from").empty()) {
         req.from_instant = std::chrono::system_clock::now() - std::chrono::minutes(10);
     } else {
@@ -726,8 +726,8 @@ void marketdata_commands::process_ticks(std::ostream& out,
     if (!parsed->flag("coordinate").empty())
         req.coordinates.push_back(parsed->flag("coordinate"));
 
-    ORES_LOG_SEV(lg(), info) << "Reading the ticks of the " << req.identity.instrument_type
-                             << " series of " << req.identity.scope;
+    ORES_LOG_SEV(lg(), info) << "Reading the ticks of the " << req.series_identity.instrument_type
+                             << " series of " << req.series_identity.scope;
     auto result = do_auth_request<marketdata::messaging::get_series_ticks_response>(
         out, session, std::string(req.nats_subject), req);
     if (!result)

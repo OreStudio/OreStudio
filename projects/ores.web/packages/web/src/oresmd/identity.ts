@@ -109,7 +109,7 @@ export function seriesPageOf(listed: ListedSeries): string {
 
 /** Whether a listed series is the one a form names: the same four words and the same identity fields. */
 function isTheSeries(listed: ListedSeries, form: IdentityForm): boolean {
-    const { asset, scope, instrument_type, quote_type, fields } = listed.identity;
+    const { asset, scope, instrument_type, quote_type, fields } = listed.series_identity;
     if (
         asset !== form.asset ||
         scope !== form.scope ||

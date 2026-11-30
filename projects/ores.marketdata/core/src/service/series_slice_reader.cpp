@@ -75,7 +75,7 @@ series_slice_reader::read(const ores::database::context& ctx,
     // The object, named the way the resolver names one, so no caller builds an
     // oresmd URI and none matches on one.
     repository::market_series_identity_reader resolver;
-    const auto series = resolver.read(ctx, request.identity);
+    const auto series = resolver.read(ctx, request.series_identity);
     if (series.empty()) {
         // No series carries the identity. That is not an error: a scope may hold
         // no series of that kind yet, and the answer is an empty slice.

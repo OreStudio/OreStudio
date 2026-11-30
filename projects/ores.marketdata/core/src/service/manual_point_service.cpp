@@ -131,7 +131,7 @@ manual_point_service::key(const ores::database::context& ctx,
     if (request.change_commentary.empty())
         return refuse("A manual point needs a commentary that says why.");
 
-    const auto at = locate(ctx, request.identity, request.coordinates);
+    const auto at = locate(ctx, request.series_identity, request.coordinates);
     if (!at)
         return refuse(at.error());
 
@@ -152,7 +152,7 @@ messaging::clear_manual_point_response
 manual_point_service::clear(const ores::database::context& ctx,
                             const messaging::clear_manual_point_request& request) {
     messaging::clear_manual_point_response response;
-    const auto at = locate(ctx, request.identity, request.coordinates);
+    const auto at = locate(ctx, request.series_identity, request.coordinates);
     if (!at) {
         response.message = at.error();
         return response;

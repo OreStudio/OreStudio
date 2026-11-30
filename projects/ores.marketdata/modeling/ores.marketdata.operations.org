@@ -709,7 +709,7 @@ One series in the list, with the identity that names it to the curve reads.
 
 The series' id.
 
-*** identity
+*** series_identity
 :PROPERTIES:
 :cpp_type: resolve_series_identity_request
 :END:
@@ -2324,7 +2324,7 @@ caller builds an oresmd URI.
  */
 #+end_src
 
-*** identity
+*** series_identity
 :PROPERTIES:
 :cpp_type: resolve_series_identity_request
 :END:
@@ -2578,7 +2578,7 @@ URI.
  */
 #+end_src
 
-*** identity
+*** series_identity
 :PROPERTIES:
 :cpp_type: resolve_series_identity_request
 :END:
@@ -2842,7 +2842,7 @@ now; the evolution read answers a question about the past.
  */
 #+end_src
 
-*** identity
+*** series_identity
 :PROPERTIES:
 :cpp_type: resolve_series_identity_request
 :END:
@@ -3763,7 +3763,7 @@ intended: the history keeps every correction, and a clear releases them all.
  */
 #+end_src
 
-*** identity
+*** series_identity
 :PROPERTIES:
 :cpp_type: resolve_series_identity_request
 :END:
@@ -3850,7 +3850,7 @@ again. The object and the node are named as for keying.
  */
 #+end_src
 
-*** identity
+*** series_identity
 :PROPERTIES:
 :cpp_type: resolve_series_identity_request
 :END:
@@ -4114,7 +4114,7 @@ ticks that follow; it merges the two itself.
  */
 #+end_src
 
-*** identity
+*** series_identity
 :PROPERTIES:
 :cpp_type: resolve_series_identity_request
 :END:

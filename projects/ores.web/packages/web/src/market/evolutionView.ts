@@ -399,7 +399,7 @@ export function canBeShown(listed: ListedSeries): boolean {
  */
 export function formFrom(listed: ListedSeries): IdentityForm {
     const { asset, scope, instrument_type, quote_type, fields, party_id, provider_code } =
-        listed.identity;
+        listed.series_identity;
     return {
         asset,
         scope,

@@ -127,6 +127,22 @@ that generates it plays the vendor, and curves are derived data a party owns
 instead, which is what makes the FX forward of step 4 available without
 publishing anything; see [[#the-forward-a-surface-is-struck-against][where the forward comes from]].
 
+The USD curves' process is fitted rather than authored. A displaced square-root
+short rate (Cox, Ingersoll and Ross 1985; Brigo and Mercurio 2006) is fitted to
+the US Treasury par yields the store holds by
+=projects/ores.synthetic/tools/fit_curve_process.py=: the shift to the
+square-root law of the five-year term's quarterly spreads, a constant plus
+0.5 log(level + shift), and the mean reversion and sigma to the realised normal
+volatility of the two- to thirty-year terms, with the mean reversion searched
+from a stated floor. Over the ten years to November 2026 the fit gives a shift of
+0.82%, sigma 0.0502 and a mean reversion of 0.01, at its floor, with an RMSE of
+7.7 basis points; a one-factor process cannot state the one-year term's
+volatility, which sits below the two-year's, and the fit understates the thirty-
+year term, 62 basis points against 80 realised. The ten-year term then moves
+0.93 times as much as the two-year, where the authored parameters moved it a
+third as much. The other currencies keep authored parameters with a 1% shift,
+and each curve's description says which it carries.
+
 ** FX spot and forwards
 
 | Asset class | ORE quote types | Primary technique | Notes |
@@ -225,8 +241,9 @@ The GMM step needs a history of ATM normal volatilities, and no free public sour
 one ([[id:3F9D6EAE-9FB8-4A0D-9BAF-1EA3EA93AB4F][Free public sources for synthetic price calibration]]).
 Until such a history is held, the starting quotes of a swaption surface come from a derived
 source of the platform's own. It measures the daily history of each swap or constant maturity
-term and projects it through the short-rate model of the currency's curve, as the FX surface's
-starting quotes are inferred from spot fixings in
+term and carries it to the expiry through the short-rate model of the currency's curve, as
+[[id:CD714EEF-ABFF-46B1-A7D0-48E6BCE8E072][Derivation of interest rate volatility quotes from per-term fixings]] states; the FX
+surface's starting quotes are inferred from spot fixings in the same way, in
 [[id:099697A6-8526-48E0-A63D-DB3932C06468][Derivation of FX volatility quotes from historical fixings]].
 The GMM, SABR and frozen pool steps of "Resolution for swaption and cap/floor vol surfaces"
 apply once a history of ATM volatilities exists; until then they describe a design, not the
@@ -1195,7 +1212,8 @@ begins.
 * References
 
 Cited in the option vol surfaces section on where the skew and curvature
-parameters come from.
+parameters come from, and in the interest rate curves section on the fitted
+process.
 
 - Andrès, H., Boumezoued, A., and Jourdain, B. (2023). The implied volatility
   surface (also) is path-dependent. arXiv preprint.
@@ -1204,12 +1222,17 @@ parameters come from.
   skew laws, and the differential pricing of individual equity options.
   /Review of Financial Studies/, 16(1), 101-143.
   [[https://doi.org/10.1093/rfs/16.1.0101][doi:10.1093/rfs/16.1.0101]].
+- Brigo, D., and Mercurio, F. (2006). /Interest Rate Models: Theory and
+  Practice/, 2nd edition. Springer.
 - Carr, P., and Wu, L. (2007). Stochastic skew in currency options. /Journal of
   Financial Economics/, 86(1), 213-247.
   [[https://doi.org/10.1016/j.jfineco.2006.03.010][doi:10.1016/j.jfineco.2006.03.010]].
 - Commodity Futures Trading Commission (2023). Parts 43 and 45 technical
   specification, version 3.3, 13 December 2023.
   [[https://cftc.gov/media/9921/Part43_45TechnicalSpecification12132023CLEAN/download][cftc.gov]].
+- Cox, J. C., Ingersoll, J. E., and Ross, S. A. (1985). A theory of the term
+  structure of interest rates. /Econometrica/, 53(2), 385-407.
+  [[https://doi.org/10.2307/1911242][doi:10.2307/1911242]].
 - Della Corte, P., Ramadorai, T., and Sarno, L. (2016). Volatility risk premia
   and exchange rate predictability. /Journal of Financial Economics/, 120(1),
   21-40. [[https://doi.org/10.1016/j.jfineco.2016.02.015][doi:10.1016/j.jfineco.2016.02.015]].

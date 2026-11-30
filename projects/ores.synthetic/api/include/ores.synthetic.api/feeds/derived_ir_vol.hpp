@@ -33,6 +33,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace ores::synthetic::feed {
@@ -136,6 +137,35 @@ ORES_SYNTHETIC_API_EXPORT
 std::expected<ores::analytics::quant::math::short_rate_projection, std::string>
 short_rate_projection_of(std::string_view process_type,
                          const std::map<std::string, double>& parameters);
+
+/// One fixing series a currency's surface reads one term of.
+struct derived_ir_term_source final {
+    std::string ccy;
+    std::string term;
+    std::string uri;
+    std::string provider_code;
+};
+
+/// The term series each currency's surface reads, and the currencies that wait for theirs.
+struct derived_ir_term_selection final {
+    std::vector<derived_ir_term_source> sources;
+    /// The currencies whose government curve the store does not hold yet, with the curve's name.
+    std::vector<std::pair<std::string, std::string>> waiting;
+};
+
+/**
+ * @brief The term fixing series each currency's surface reads, from the series the store lists.
+ *
+ * @p listed holds the stored series as an address and the provider that publishes it; a series a
+ * store lists twice, by party or version, is read once. A term's rate is a government par yield,
+ * such as the US Treasury's for USD, or the swap rate its administrator fixes. A currency reads
+ * its terms from one of the two, so they reach one day: a currency with a government curve reads
+ * that curve and no other, and waits while the store does not hold it, because its swap rates are
+ * the run's own simulation and a surface read from them would state the wrong market under the
+ * currency's newest day. A currency with no government curve reads its swap rates.
+ */
+ORES_SYNTHETIC_API_EXPORT derived_ir_term_selection
+derived_ir_term_sources(std::span<const std::pair<std::string, std::string>> listed);
 
 /// One term's history, as the caller read it: the term's label and its dated levels. It owns
 /// the levels, so a history built from a temporary cannot outlive what it reads.

@@ -662,6 +662,7 @@ http_response external_sign_in_routes::callback(const http_request& req) {
     login.principal = "@" + host_of(req);
     login.provider_issuer = found->issuer;
     login.provider_subject = claims->subject;
+    login.provider_email = claims->email;
     const auto answer = ores::http::forwarding::forward(req, session_, login);
     if (!answer.success || answer.token.empty())
         return back_to_the_screen(req,

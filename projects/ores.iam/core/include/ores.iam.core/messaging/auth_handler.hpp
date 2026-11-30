@@ -1024,33 +1024,40 @@ public:
     }
 
     /**
-     * @brief The account a provider's proof names, or a refusal.
+     * @brief The provider this tenant enables for an issuer, or a refusal.
      *
-     * The provider must be one this tenant enables, and the pair of issuer and
-     * subject must be one its links hold. A pair that holds none is refused
-     * rather than registered: a sign-in through a provider never attaches to an
-     * account that exists.
+     * A proof for an issuer the tenant does not offer is refused before any
+     * account is looked at: the deployment answers which doors it has, and a
+     * door it does not have is not a person it does not know.
+     */
+    domain::identity_provider enabled_provider(const ores::database::context& login_ctx,
+                                               const std::string& issuer) {
+        repository::identity_provider_repository providers;
+        const auto configured = providers.read_latest(login_ctx);
+        const auto offered =
+            std::find_if(configured.begin(), configured.end(), [&](const auto& provider) {
+                return provider.is_enabled && provider.issuer == issuer;
+            });
+        if (offered == configured.end())
+            throw service::login_error(
+                ores::utility::serialization::error_code::invalid_request,
+                "No provider this deployment enables signs in with that issuer.");
+        return *offered;
+    }
+
+    /**
+     * @brief The account a provider's proof names, or nothing when ORE has never
+     * seen the pair.
      *
      * The links are read for the tenant and matched here, because the natural
      * key's own read is not generated: a tenant's links are bounded by the
      * people it has admitted, and a read that walks them is affordable while a
      * repository query for the pair is not yet written.
      */
-    domain::account external_identity_account(const ores::database::context& login_ctx,
-                                              const login_request& req) {
-        const auto issuer = req.provider_issuer.value_or(std::string{});
-        const auto subject = req.provider_subject.value_or(std::string{});
-        repository::identity_provider_repository providers;
-        const auto configured = providers.read_latest(login_ctx);
-        const auto enabled =
-            std::any_of(configured.begin(), configured.end(), [&](const auto& provider) {
-                return provider.is_enabled && provider.issuer == issuer;
-            });
-        if (!enabled)
-            throw service::login_error(
-                ores::utility::serialization::error_code::invalid_request,
-                "No provider this deployment enables signs in with that issuer.");
-
+    std::optional<domain::account>
+    external_identity_account(const ores::database::context& login_ctx,
+                              const std::string& issuer,
+                              const std::string& subject) {
         repository::external_identity_repository links;
         for (const auto& link : links.read_latest(login_ctx)) {
             if (link.issuer != issuer || link.subject != subject)
@@ -1061,10 +1068,94 @@ public:
             if (!rows.empty())
                 return rows.front();
         }
-        throw service::login_error(
-            ores::utility::serialization::error_code::authentication_failed,
-            "No account is linked to that provider account. Sign in with your password and link "
-            "it first.");
+        return std::nullopt;
+    }
+
+    /**
+     * @brief The deployment's own name, which is the author of an act whose
+     * person has no account yet.
+     *
+     * The account row records who made it, and the store refuses a name that is
+     * no account and no service. A person registering for the first time has no
+     * account to be named by, so the act is the service's: the deployment's own
+     * database account, which the store knows.
+     */
+    std::string service_actor() const {
+        if (!ctx_.service_account().empty())
+            return ctx_.service_account();
+        return ctx_.actor();
+    }
+
+    /**
+     * @brief Registers the account a first sign-in through a provider names, or
+     * refuses with the policy's own answer.
+     *
+     * The deployment's policy is the one the form asks at, asked in the same
+     * order: whether the door is open, where the account lands, and what it may
+     * hold. The account, its login tracking, the tenant's role, its party and
+     * the link are written through one unit of work, so a failure between them
+     * leaves neither the account nor the link.
+     *
+     * @throws service::login_error with the policy's code and sentence when it
+     * refuses.
+     */
+    domain::account register_external_account(const ores::database::context& login_ctx,
+                                              const domain::identity_provider& provider,
+                                              const std::string& subject,
+                                              const std::string& email) {
+        const auto destination = auth_registration_destination(login_ctx);
+        bool signups_enabled = false;
+        bool waits_for_approval = false;
+        try {
+            variability::service::system_settings_service flags(
+                ctx_, database::service::tenant_context::system_tenant_id);
+            flags.refresh();
+            signups_enabled = flags.is_user_signups_enabled();
+            waits_for_approval = flags.is_signup_requires_authorization_enabled();
+        } catch (const std::exception& e) {
+            /*
+             * A deployment that cannot say whether it accepts registrations does
+             * not accept them, and one that cannot say whether it approves them
+             * by hand does approve them: a session it did not mean to grant is
+             * worse than an account that waits.
+             */
+            ORES_LOG_SEV(auth_handler_lg(), warn)
+                << "The registration flags could not be read, so the door is shut: " << e.what();
+            signups_enabled = false;
+            waits_for_approval = true;
+        }
+
+        ores::database::repository::unit_of_work work(login_ctx);
+        const auto& tx = work.ctx();
+        auto flags = std::make_shared<variability::service::system_settings_service>(
+            ctx_, database::service::tenant_context::system_tenant_id);
+        auto auth_svc = std::make_shared<service::authorization_service>(tx);
+        service::signup_service registration(tx, flags, auth_svc);
+        const auto result = registration.register_external_user(provider.issuer,
+                                                                subject,
+                                                                provider.id,
+                                                                email,
+                                                                destination,
+                                                                // The act is the deployment's on
+                                                                // the person's behalf: the
+                                                                // sign-in has no account yet.
+                                                                service_actor(),
+                                                                signups_enabled,
+                                                                waits_for_approval);
+        if (!result.success)
+            throw service::login_error(result.error_code, result.error_message);
+        work.commit();
+
+        ORES_LOG_SEV(auth_handler_lg(), info)
+            << "Registered an account for a first sign-in through " << provider.issuer << " in "
+            << result.account_status;
+        repository::account_repository accounts;
+        const auto rows =
+            accounts.read_latest(login_ctx, boost::uuids::to_string(result.account_id));
+        if (rows.empty())
+            throw service::login_error(ores::utility::serialization::error_code::database_error,
+                                       "The account that registered could not be read back.");
+        return rows.front();
     }
 
     void login(ores::nats::message msg) {
@@ -1114,7 +1205,26 @@ public:
             bool password_reset_required = false;
             std::optional<std::chrono::system_clock::time_point> previous_login;
             if (req->provider_subject && !req->provider_subject->empty()) {
-                acct = external_identity_account(login_ctx, *req);
+                /*
+                 * The proof names a pair. A pair that names a link signs in; a
+                 * pair ORE has never seen asks the deployment's policy whether it
+                 * registers, and in what state.
+                 */
+                const auto provider = enabled_provider(login_ctx, *req->provider_issuer);
+                const auto linked =
+                    external_identity_account(login_ctx, provider.issuer, *req->provider_subject);
+                if (linked) {
+                    acct = *linked;
+                } else {
+                    const auto email = req->provider_email.value_or(std::string{});
+                    if (email.empty())
+                        throw service::login_error(
+                            ores::utility::serialization::error_code::invalid_request,
+                            "The provider stated no address for this person, so no account can be "
+                            "registered for them.");
+                    acct = register_external_account(
+                        login_ctx, provider, *req->provider_subject, email);
+                }
                 if (const auto refusal = auth_external_account_refusal(login_ctx, acct); refusal)
                     throw service::login_error(refusal->first, refusal->second);
             } else {

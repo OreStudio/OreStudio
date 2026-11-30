@@ -7,12 +7,12 @@
 #+level: s1
 #+filetags: :sign_a_person_up_and_in_through_an_external_identity_provider:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/register-the-first-sign-in-through-the-policy
+#+pr: 5371
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-25
-#+updated: 2026-11-25
+#+updated: 2026-11-30
 #+environment: brave_hopper
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -26,11 +26,11 @@ A provider account whose subject ORE has never seen registers through the same d
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-11-25                               |
 
 * Acceptance
@@ -43,9 +43,45 @@ A provider account whose subject ORE has never seen registers through the same d
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The policy already exists, because the password form asks it: the deployment's
+two flags (=system.user_signups=, =system.signup_requires_authorization=) and the
+tenant's nominated party and role. The provider door asks the same questions and
+answers with the same codes, so a person meets one policy however they arrive.
+
+1. *The decision*: the failure the door answers today — =no account is linked to
+   that provider account, sign in with your password and link it first= — becomes
+   a question to the policy, asked in the order the form asks it: is the door
+   open, where does the account land, and what may it hold.
+2. *The act*: one transaction writes the account, its login tracking, the
+   tenant's role, the tenant's party and the link. A failure between them leaves
+   neither, and the pair's unique index closes the race two callbacks have.
+3. *The identity is the pair, and the address is not*: a subject ORE has never
+   seen registers even when the address is one that already has an account —
+   and then refuses, because a second account with that address would collide,
+   and attaching to the first is the act this story forbids. The sentence points
+   at the link flow, which is how that person gets the provider attached.
+4. *The state the form does not have*: a deployment that approves accounts by
+   hand leaves a *pending* account rather than refusing, because the account
+   already exists and the person can be told what it waits for. The answer is a
+   code the screen shows, =awaiting_approval=, and no session.
+5. *The proof*: a suite over the service for the account, the role, the party,
+   the link, a second call that creates nothing, and the waiting and refusing
+   cases; then the whole act by hand on the deployment, with the policy opened,
+   set to approve by hand, and closed.
+
+** The username
+
+The provider states an opaque subject and an address, so the username is derived
+from the address's local part, made safe and made unique by suffix. The person
+never types it, and it is theirs to change: it is a label, not the identity, and
+the pair of issuer and subject is what the door matches.
+
+** What is not written
+
+The account holds no password credential at all, rather than a row holding an
+empty hash. A row that states no hash is a password that nobody set; the absence
+of the row is the account saying it has no password, which is what the last-way-in
+rule and the password sign-in both already read.
 
 * Measurements
 
@@ -59,9 +95,38 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| The suite over the registration | =ores.iam.core.tests= passes, 312 cases, five of them this task's | =ctest -R ores.iam.core.tests= | this tree |
+| A first sign-in registers | signed in through a public test provider at =http://127.0.0.1:20500= as a subject ORE had never seen: the callback answered =302= to =/= **with** =ores_web_session=, and =GET /api/v1/auth/sessions/me= answered =approver=, =approver@example.com=, on the party the tenant nominated, holding the nominated role's permissions | =curl -s -D - -b jar -c jar --resolve acme_corporation:20401:127.0.0.1 http://acme_corporation:20401/api/auth/test2/start=, then the provider's authorize address, then the callback it answers with | this tree |
+| A second sign-in registers nothing | the same sequence again answered =302= to =/= with a session for the *same* account id, and the store held one account named =approver= and one link for the pair | =select count(*) from ores_iam_accounts_tbl where username='approver'= and the link count for the issuer | this tree |
+| A deployment that approves by hand waits | with =system.signup_requires_authorization= true, the callback answered =302= to =/?auth=account_pending= and set **no** session cookie, and the account was written in the =pending= state | the same sequence through a second provider | this tree |
+| A closed door refuses | with =system.user_signups= false, the callback answered =302= to =/?auth=signup_disabled= and no account was written | the same sequence through a third provider | this tree |
 
 * Notes
+
+** What the run found
+
+Two things that reading the code had not.
+
+The store refuses a row whose author is no account: =modified_by= must name an
+existing account username or a service role, and it allows anything only while
+the tenant holds no user account at all. A person registering for the first time
+is, by definition, not an account yet, so the act is recorded as the
+deployment's own service account, which is what =ctx_.service_account()= names.
+The *form*'s registration has the same problem and no suite, which is captured as
+[[id:BC427C9F-4C52-4FE9-8A28-9B630E6EF816][The signup form cannot write its own account row]].
+
+The login handler's own context carries no actor, and the tenant-resolved context
+it builds for the sign-in carries none either, so the first attempt failed with
+an empty author. That is what the service now refuses with a sentence rather than
+letting the store's error escape as an internal failure.
+
+** The state the person sees
+
+The three answers are the codes the password form already states: =signup_disabled=
+when the deployment takes no registrations, =account_pending= when it approves
+them by hand and the account waits, and a session when the policy admits at once.
+The callback answers all three the same way, which is a redirect to the screen
+with the code in the address, so the person never reads a protocol.
 
 * Test Scenarios
 
@@ -78,7 +143,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5371][#5371]] | [iam] Register the first sign-in through the policy |
 
 * Review
 
@@ -87,3 +152,25 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+A person who signs in through a provider for the first time is no longer refused
+because ORE has never seen them. The deployment's policy — the same one the
+password form asks — decides: it registers the account in the tenant the address
+names, gives it the tenant's nominated party and role, and writes its link in the
+same transaction, so a failure between them leaves neither. A policy that refuses
+registration refuses the person with a code the screen states; a policy that
+approves by hand creates the account waiting and the person is told so rather
+than handed a session. A second callback finds the link and signs the same person
+in, so the pair registers one account however many times the browser retries.
+
+The identity is the pair of issuer and subject and never the address: a subject
+ORE has never seen registers even when the address already has an account, and
+that case refuses with a sentence naming the link flow, because attaching to the
+account that holds the address is the act the story forbids and a second account
+at that address would collide with it.
+
+Five cases carry the service: registration, the second call that writes nothing,
+the waiting state, the closed door, and the address already held. What is left is
+the approval workflow itself — a policy that waits asks an administrator to act,
+and the screen that lists the waiting accounts exists while the decision does
+not.

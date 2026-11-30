@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :documentation:knowledge:volatility:ir:put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/describe-the-interest-rate-volatility-derivation
+#+pr: 5375
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-30
@@ -26,11 +26,11 @@ The knowledge pages describe the interest rate derivation as built.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-11-30                               |
 
 * Acceptance
@@ -75,12 +75,40 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5375][#5375]] | [doc] Describe the interest rate volatility derivation |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The product of two factors is approximate | page | accept | Stated: exact for a zero yield; a par swap rate's loading is an annuity-weighted average, and reading it as the zero yield's is the approximation made. |
+| 2 | 0.995 and 0.975 are the Gaussian form | page | accept | Checked: at theta_x / x0 of one the square root's factor equals the Gaussian one to five places (0.99502, 0.97551); the page says so and why. |
+| 3 | Ragged wrap | page | accept | Both paragraphs reflowed. |
+| 4 | A section number for Brigo and Mercurio | page | none | The chapter is cited; a section number not checked against the book is not cited. |
+| 5 | Evidence path under a sprint | page | none | The numbers are stated in the page; the path is supporting material. |
 
 * Result
+
+The knowledge page
+[[id:CD714EEF-ABFF-46B1-A7D0-48E6BCE8E072][Derivation of interest rate volatility quotes from per-term fixings]]
+describes the derivation as built, with a component diagram, and three pages carry its inputs.
+
+- The page argues that a term's own history is carried to the expiry by the expiry's factor
+  alone, derives it from the one-factor decomposition (Vasicek 1977; Hull and White 1990), states
+  the Gaussian and the displaced square-root factors in closed form (Cox, Ingersoll and Ross
+  1985; Brigo and Mercurio 2006), and states its source order, its measurement with the break
+  rule and the four decades, its model of the curve, and its limits. The structure note lists
+  it, and the FX derivation page links it.
+- =synthetic_generation_of_fixings= gains the simulated swap rates read from one short-rate path
+  a currency; =synthetic_market_data_generation_approach= the fitted USD process and the link
+  from its swaption section; =acme_market_data_providers_and_sources= the two providers that
+  hold the term rates. =real_and_simulated_sources= names no provider and needed no edit.
+- The plan's frozen-level approximation is not described: the projection is exact.
+
+Review with =compass-doc-review-academic=: the summary's meta opening was cut so its first
+sentence is the claim; "spread" is defined once; the business-day count shows its derivation;
+the Brigo and Mercurio citation names the chapter rather than a section number not checked;
+and the evidence layer found an error carried from the derivation task, the 30Y loading under
+the fitted CIR stated as 0.42, which recomputes to 0.66 (gamma 0.0717), so applying the loading
+twice understated a 30Y quote by a third, not a half. The page and the derivation task's Result
+are corrected.

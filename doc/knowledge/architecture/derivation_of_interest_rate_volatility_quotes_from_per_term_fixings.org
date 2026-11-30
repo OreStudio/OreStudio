@@ -1,0 +1,179 @@
+:PROPERTIES:
+:ID: CD714EEF-ABFF-46B1-A7D0-48E6BCE8E072
+:END:
+#+title: Derivation of interest rate volatility quotes from per-term fixings
+#+description: Swaption volatilities from each term's own fixing history, carried to the expiry by the curve's short-rate model.
+#+type: knowledge
+#+level: cross
+#+filetags: :marketdata:synthetic:architecture:ir:volatility:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+
+* Summary
+
+A swaption volatility derived from the fixing history of the swap's own term is
+carried to the option's expiry by the expiry's part of the short-rate projection
+alone. A term's rate already moves with the short rate by the term's loading, so
+a spread measured from its history holds the loading, and applying the whole
+projection would apply it twice. The derived source reads each term's fixings from one source a
+currency, measures the spread over a window as long as the expiry, and carries
+it through the model of the curve that discounts the currency. It is the
+interest rate counterpart of
+[[id:099697A6-8526-48E0-A63D-DB3932C06468][Derivation of FX volatility quotes from historical fixings]], and it
+keeps its quotes under the same derived source identity.
+
+* Detail
+
+** The shape
+
+#+caption: The components an interest rate volatility quote passes through, from the fixing publishers and the curve config, through the derived source's selection, measurement, model and projection, to the derived series a surface blueprint reads.
+[[proj:doc/knowledge/architecture/derivation_of_interest_rate_volatility_quotes_from_per_term_fixings.png]]
+
+Source: [[./derivation_of_interest_rate_volatility_quotes_from_per_term_fixings.puml][=derivation_of_interest_rate_volatility_quotes_from_per_term_fixings.puml=]].
+Regenerate with
+=plantuml -tpng doc/knowledge/architecture/derivation_of_interest_rate_volatility_quotes_from_per_term_fixings.puml=.
+
+The publishers write each term's rate as a fixing series of its own. The derived
+source selects one source a currency, measures each term's history, reads the
+model of the currency's curve, and states one day's quotes, at the money and on
+the smile, under a series that names the method and its version. A surface
+blueprint reads those quotes as it reads a vendor's.
+
+** One source a currency
+
+A term's rate is either a government par yield, such as the US Treasury's
+constant maturity par yields, or the swap rate its administrator fixes, such as
+the ICE Swap Rate. A currency reads its terms from one of the two. Two sources
+would state their last fixings on different days, and a surface whose terms
+came from both would state two days as one. A currency with a government par
+yield curve reads that curve and no other, and while the store does not hold it
+the source states no surface for the currency and logs that it waits for it. A
+currency with no such curve reads its swap rates.
+
+** The measurement
+
+Each term's history is read as daily differences, because a rate may cross zero
+and has no logarithm there. A term's spread, as this page uses the word, is the
+standard deviation of those differences over a window, scaled to a year. Each
+expiry reads a window of 252 differences a year of its length, and a publisher
+fixes on its own business days: the US Treasury fixed 2496 days in the ten years
+to November 2026, about 250 a year. A ten-year expiry therefore needs more than
+ten calendar years of fixings, and the source reads four decades. A history that
+breaks for more than two weeks is read from after its last break: a difference
+across years of silence is not a day's move, and read as one it would inflate
+every window that spans it. The US Treasury's 30-year par yield is the case in point, with no
+fixing between 15 February 2002 and 9 February 2006 in the store. An expiry whose
+window the history cannot fill is refused by name, with the count it needed and
+the count it held.
+
+** The projection
+
+Under a one-factor short-rate model whose bond prices are exponential-affine in
+the short rate (Vasicek 1977; Cox, Ingersoll and Ross 1985; Hull and White 1990),
+the volatility of a swaption on a swap of term τ that starts at the expiry T is,
+to first order, the product of two factors. The first is the short rate's spread
+at the expiry, a year, against its spread today; the second is the term's
+loading, B(τ)/τ, the amount a zero yield of the term moves when the short rate
+moves by one. The product is exact for a zero yield. A par swap rate is an
+annuity-weighted average of the zero yields up to its term, so its loading is an
+average of theirs, and reading it as the loading of the term's zero yield is the
+approximation this projection makes. For a Gaussian
+short rate with mean reversion a,
+
+- the expiry's factor is sqrt((1 - exp(-2aT)) / (2aT));
+- the loading is (1 - exp(-aτ)) / (aτ).
+
+For a square-root rate on x = r + s, displaced by a shift s so that the rate may
+fall to -s (Brigo and Mercurio 2006), the zero yields are affine in x (Cox,
+Ingersoll and Ross 1985), so both factors are closed form as well:
+
+- the loading is the square-root bond's, 2(1 - e^(-γτ)) / ((γ + a)(1 - e^(-γτ)) + 2γ e^(-γτ)) / τ,
+  with γ = sqrt(a² + 2σ²);
+- the expiry's factor is the root of the conditional variance of x at the
+  expiry, over σ² x₀ T, which the same paper states:
+  [(e^(-aT) - e^(-2aT)) / a + (θ_x / x₀)(1 - e^(-aT))² / (2a)] / T,
+  where θ_x is the long-run level of x and x₀ its level today.
+
+Both factors tend to one as a tends to zero, so a curve with no mean reversion
+is read through the limit rather than refused.
+
+The derivation's input is not the short rate. It is the history of the term's
+own rate, and that rate has moved with the short rate by the loading on every
+day of the history. Its measured spread is therefore the short rate's spread
+times the loading already. At the expiry the forward swap is a spot swap of the
+term, whose rate moves with the short rate as the history's did, so the history
+is carried to the swaption by the expiry's factor alone. Applying the whole
+projection would apply the loading twice. Under the square-root model fitted to
+the USD curve, a mean reversion of 0.01 and a sigma of 0.0502, γ is 0.0717 and the
+30-year loading is 0.66, so the 30-year quotes would come out a third too low.
+
+The live derivation states exactly this relation. Every USD ATM quote at a one-
+and a five-year expiry equals the realised spread of the term over the expiry's
+window times the expiry's factor of the curve's model, to the first decimal of a
+basis point. That factor is 0.995 at one year and 0.975 at five for the fitted
+mean reversion of 0.01. The curve starts at its long-run rate, so θ_x / x₀ is
+one, and at that ratio the square root's expiry factor equals the Gaussian one
+at the same mean reversion to five places; a curve away from its long-run level
+moves the square root's factor, as /Limits/ states. The measurements are in
+=doc/agile/versions/v0/sprint_31/put-the-interest-rate-surface-in-front-of-a-party/evidence/derived_ir_live.txt=.
+
+** The model of the curve
+
+The model and its parameters are the curve's: the process of the curve that
+discounts the currency, as its config states it, with its mean reversion, and
+for a square root its sigma, shift, long-run rate and starting rate. A parameter
+the model needs and the config does not state refuses the currency by name,
+rather than being read as zero; a missing shift is read as none. A model this
+projection holds no closed form for, a log-normal or a two-factor one, is
+refused by name and not approximated. How the curve's parameters were fitted is
+the subject of the synthetic generation pages, linked below.
+
+** Limits
+
+The model has one factor. It cannot state a term structure of volatility that
+rises from one year to two, as the US Treasury's realised volatility does, and a
+fit across the curve understates the longest terms; a smile from a one-factor
+history is nearly flat. The expiry's factor reads today's level against the
+long-run level, so a quote moves with the level as well as with the history. A
+term that began publishing late, or restarted after a break, quotes only the
+expiries its history fills.
+
+** In the code
+
+- =ores::analytics::quant::math::expiry_factor= and =projection_factor= in
+  =ores.analytics.quant/math/ir_vol_derivation.hpp= state the two factors;
+  =atm_vol_of= carries a measured level by the expiry's factor.
+- =derive_ir_quotes=, =derived_ir_term_sources= and =short_rate_projection_of= in
+  =ores.synthetic.api/feeds/derived_ir_vol.hpp= read each term after its last
+  break, select one source a currency, and read the curve's parameters.
+- =derived_ir_vol_adapter= in =ores.synthetic.service= reads the fixing store
+  and the curve config, and keeps the quotes under the derivation's method
+  =IR_VOL_DERIVATION=.
+
+* See also
+
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the structure note that orders this cluster.
+- [[id:099697A6-8526-48E0-A63D-DB3932C06468][Derivation of FX volatility quotes from historical fixings]] — completes: the same derived source for the FX class.
+- [[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Public publishers publish daily fixings through a supplier session]] — completes: how a government par yield curve reaches the fixing store.
+- [[id:F24FA489-790A-4065-B8E1-DCC141595356][Synthetic generation of fixings]] — completes: how a swap rate's history is generated where no public one is held.
+- [[id:BB2B7C4C-FD4E-4DCA-BF1D-00F929622B87][Synthetic market data generation: approach]] — completes: how a curve's process parameters are fitted.
+- [[id:2350DE1D-00F7-4909-8308-D91831F4C0EA][Cox-Ingersoll-Ross (CIR) Process]] — exemplifies: the square-root process whose bond loading and conditional variance the projection reads.
+- [[id:6FD62097-BF1C-4A29-AD6A-88281F457812][Vasicek Process]] — exemplifies: the Gaussian short rate whose factors are stated above.
+- [[id:FCC37EB3-D654-4333-B110-3BF4AFA3A237][Swaption]] — answers: what the derived quotes price.
+
+* Sources
+
+- Brigo, D. and Mercurio, F. (2006). /Interest Rate Models: Theory and Practice/,
+  2nd edition. Springer. Chapter 3, the deterministic-shift extension of a
+  time-homogeneous short-rate model.
+- Cox, J. C., Ingersoll, J. E. and Ross, S. A. (1985). A theory of the term
+  structure of interest rates. /Econometrica/ 53(2), 385–407.
+  https://doi.org/10.2307/1911242
+- Hull, J. and White, A. (1990). Pricing interest-rate-derivative securities.
+  /The Review of Financial Studies/ 3(4), 573–592.
+  https://doi.org/10.1093/rfs/3.4.573
+- US Department of the Treasury. Daily Treasury Par Yield Curve Rates.
+  https://home.treasury.gov/resource-center/data-chart-center/interest-rates
+- Vasicek, O. (1977). An equilibrium characterization of the term structure.
+  /Journal of Financial Economics/ 5(2), 177–188.
+  https://doi.org/10.1016/0304-405X(77)90016-2

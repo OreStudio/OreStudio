@@ -26,7 +26,8 @@ namespace ores::marketdata::official::domain {
 source_feed::source_feed(hosted_source source, fetcher& reader, int backfill_days)
     : source_(std::move(source))
     , reader_(reader)
-    , backfill_days_(backfill_days) {}
+    , backfill_days_(source_.backfill_days ? static_cast<int>(*source_.backfill_days) :
+                                             backfill_days) {}
 
 std::expected<void, std::string> source_feed::load_universe() {
     auto universe = reader_.universe(source_.key);

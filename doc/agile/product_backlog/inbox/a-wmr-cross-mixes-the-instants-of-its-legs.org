@@ -1,0 +1,51 @@
+:PROPERTIES:
+:ID: 159D579B-1994-4CDC-B264-C2050C5D051B
+:END:
+#+title: A WM/R cross mixes the instants of its legs
+#+description: Since the pairs take their session's cut, a party's wmr source holds USD legs fixed at four instants, and a cross composed through USD reads two of them.
+#+type: capture
+#+level: cross
+#+filetags: :marketdata:fixings:fx:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+PR #5361 gave each pair the cut of the session that states its market, so the
+simulated WM/R publisher now fixes USD legs at four instants: EURUSD at LON1200,
+GBPUSD at LON1600, USDJPY at TKY1500, USDCAD at NYC1230, and the rest at NYC1000.
+
+=read_fixing_sources= (=ores.marketdata.service/src/app/fixing_sources.cpp=) groups a
+party's FX fixing series by provider, not by cut, and keys its items by currency. A
+=wmr= source with a single base therefore composes a cross through USD from legs fixed
+at different times of day: EURJPY reads a 12:00 London EURUSD and a 15:00 Tokyo USDJPY.
+Before #5361 every USD pair fixed at NYC1000, so a cross through USD read one instant.
+A =wmr= source whose series quote against two bases is left out of the party
+altogether, which the yen crosses at TKY1500 can cause.
+
+* Why
+
+A fixing cross is a rate at one instant; one composed from two instants carries the
+market's move between them as noise, which the derived FX volatility reads as variance,
+and a trade fixing at a cut reads a level no publisher stated at that cut.
+
+Owner's call of 30 November: the publisher fixes every pair at every major cut, whether
+or not any pair's default names the cut, as WM/R itself does. A pair's default cut then
+chooses which fixing a trade reads, and does not decide which fixings exist. A party's
+fixing source composes a cross within one cut, so its legs share an instant.
+
+This changes the staging rule #5361 kept: a cut is staged for every pair, not only for
+the pairs whose default names it, so the catalogue's =fixfx= lines come from the cuts and
+the pairs, not from the pairs' default cuts.
+
+* References
+
+- PR #5361, "Give every WM/R cut code its fixing item".
+- =projects/ores.marketdata/service/src/app/fixing_sources.cpp=, =read_fixing_sources=.
+- =projects/ores.marketdata/service/src/app/pair_levels.cpp=, =compose_pair_levels=.
+
+* See also
+
+-

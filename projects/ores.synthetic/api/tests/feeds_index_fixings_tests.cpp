@@ -17,12 +17,15 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
+#include "ores.analytics.quant/service/processes/vasicek_process.hpp"
 #include "ores.synthetic.api/feeds/index_fixing_feed.hpp"
 #include "ores.synthetic.api/feeds/index_fixings.hpp"
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
+#include <memory>
 #include <set>
 #include <string>
 #include <vector>
@@ -203,4 +206,104 @@ TEST_CASE("the_curves_serve_one_address_each_and_the_meeting_dated_curve_none",
           "oresmd://ir/USD?type=fixing&index=ibor&name=SOFR");
     CHECK_FALSE(curve_fixing_uri(curve("USD", "sofr", "FOMC")).has_value());
     CHECK_FALSE(curve_fixing_uri(curve("", "libor", "6M")).has_value());
+}
+
+namespace {
+
+/// A Vasicek short rate stepping one business day, from the draws of a currency's path.
+std::unique_ptr<ores::analytics::quant::service::vasicek_process>
+usd_short_rate(std::uint64_t run_seed, double initial_rate = 0.04) {
+    return std::make_unique<ores::analytics::quant::service::vasicek_process>(
+        0.05,
+        0.04,
+        0.009,
+        initial_rate,
+        swap_rate_path_stream(run_seed, "USD"),
+        1.0 / business_days_a_year);
+}
+
+/// The changes of a history's values from one day to the next.
+std::vector<double> daily_changes(const std::vector<index_fixing>& history) {
+    std::vector<double> out;
+    for (std::size_t i = 1; i < history.size(); ++i)
+        out.push_back(std::stod(history[i].value) - std::stod(history[i - 1].value));
+    return out;
+}
+
+double spread_a_year(const std::vector<double>& changes) {
+    double mean = 0.0;
+    for (const auto c : changes)
+        mean += c;
+    mean /= static_cast<double>(changes.size());
+    double sum = 0.0;
+    for (const auto c : changes)
+        sum += (c - mean) * (c - mean);
+    return std::sqrt(sum / static_cast<double>(changes.size() - 1) * business_days_a_year);
+}
+
+}
+
+TEST_CASE("a_swap_rate_history_moves_as_its_process_prices_the_term", index_fixings_tags) {
+    // Thirty years of one Vasicek path: each term's spread is sigma times how much its par rate
+    // moves with the short rate, which two processes a basis point apart state at the start. That
+    // loading is read at 4%, and a par rate's loading moves with the level the path wanders to,
+    // by about 3% at 30 years, so the spread is held within 5%. A walk per term would give every
+    // term one spread, while these loadings differ several times over.
+    for (const int term : {2, 5, 10, 30}) {
+        auto process = usd_short_rate(11);
+        const auto history =
+            derive_swap_rate_history(0.04, a_friday, swap_rate_history_days, term, *process, {})
+                .value();
+        REQUIRE(history.size() == static_cast<std::size_t>(swap_rate_history_days));
+
+        const double bump = 1e-4;
+        const auto low = usd_short_rate(11, 0.04);
+        const auto high = usd_short_rate(11, 0.04 + bump);
+        const double loading = (*process_swap_rate(*high, term, business_days_a_year) -
+                                *process_swap_rate(*low, term, business_days_a_year)) /
+                               bump;
+        INFO("term " << term << "Y");
+        CHECK(spread_a_year(daily_changes(history)) ==
+              Catch::Approx(0.009 * loading).epsilon(0.05));
+    }
+}
+
+TEST_CASE("the_terms_of_a_currency_move_together_and_end_at_their_level", index_fixings_tags) {
+    auto two = usd_short_rate(11);
+    auto ten = usd_short_rate(11);
+    const auto two_year = derive_swap_rate_history(0.035, a_friday, 2000, 2, *two, {}).value();
+    const auto ten_year = derive_swap_rate_history(0.041, a_friday, 2000, 10, *ten, {}).value();
+    CHECK(two_year.back().value == "0.035000");
+    CHECK(ten_year.back().value == "0.041000");
+    CHECK(two_year.back().date == a_friday);
+
+    // One short rate drives both terms, so their daily changes are all but perfectly correlated.
+    const auto a = daily_changes(two_year);
+    const auto b = daily_changes(ten_year);
+    double ab = 0.0, aa = 0.0, bb = 0.0;
+    for (std::size_t i = 0; i < a.size(); ++i) {
+        ab += a[i] * b[i];
+        aa += a[i] * a[i];
+        bb += b[i] * b[i];
+    }
+    CHECK(ab / std::sqrt(aa * bb) > 0.99);
+}
+
+TEST_CASE("a_swap_rate_history_holds_business_days_and_leaves_held_ones_out", index_fixings_tags) {
+    auto process = usd_short_rate(11);
+    const std::set<chr::year_month_day> held{a_friday};
+    const auto history = derive_swap_rate_history(0.04, a_friday, 10, 5, *process, held).value();
+    CHECK(history.size() == 9);
+    for (const auto& fixing : history) {
+        const chr::weekday day{chr::sys_days{fixing.date}};
+        CHECK(day != chr::Saturday);
+        CHECK(day != chr::Sunday);
+        CHECK(fixing.date != a_friday);
+    }
+}
+
+TEST_CASE("a_swap_rate_needs_a_positive_term", index_fixings_tags) {
+    const auto process = usd_short_rate(11);
+    CHECK_FALSE(process_swap_rate(*process, 0, business_days_a_year));
+    CHECK(process_swap_rate(*process, 1, business_days_a_year));
 }

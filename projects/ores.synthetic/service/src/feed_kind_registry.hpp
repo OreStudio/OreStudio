@@ -148,6 +148,14 @@ struct feed_kind_candidate final {
      * not run a process.
      */
     std::optional<ores::synthetic::feed::derived_fixing> derived;
+    /**
+     * @brief The curve and the process a currency's swap rate fixings are stated from, when this
+     * config runs the process of the curve that discounts its currency.
+     *
+     * The simulated swap rate publisher reads today's par rate from the curve on the board, and
+     * the history from one path of the process. Other configs leave it empty.
+     */
+    std::optional<ores::synthetic::feed::swap_rate_fixing> swap_rates;
     std::map<std::string, surface_view> views;
 
     /**

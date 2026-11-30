@@ -122,7 +122,8 @@ inline std::vector<generator_offer> fixing_offers(const std::vector<feed_start_t
     const auto offer = [&](std::string item,
                            ores::analytics::quant::domain::market_member_kind kind,
                            std::vector<std::string> level_codes,
-                           fixing_time when) {
+                           fixing_time when,
+                           std::optional<swap_rate_fixing> swap_rate = std::nullopt) {
         if (!served.contains(item))
             return;
         if (!offered.insert(item).second)
@@ -131,7 +132,14 @@ inline std::vector<generator_offer> fixing_offers(const std::vector<feed_start_t
             adapter_id, provider_code, vendor::index_fixing{.item = item}, faults);
         if (!target)
             return;
-        auto make = [&build, target = *target, item, kind, level_codes, when, held = inputs.held] {
+        auto make = [&build,
+                     target = *target,
+                     item,
+                     kind,
+                     level_codes,
+                     when,
+                     swap_rate,
+                     held = inputs.held] {
             return std::shared_ptr<ores::marketdata::domain::i_feed>(
                 std::make_shared<index_fixing_feed>(
                     build.nats,
@@ -140,7 +148,10 @@ inline std::vector<generator_offer> fixing_offers(const std::vector<feed_start_t
                                             .item = item,
                                             .level_kind = kind,
                                             .level_codes = level_codes,
+                                            .swap_rate = swap_rate,
                                             .when = when,
+                                            .history_days =
+                                                swap_rate ? swap_rate_history_days : 520,
                                             .run_seed = build.market.loop().run_seed(),
                                             .held = held},
                     build.market));
@@ -155,6 +166,40 @@ inline std::vector<generator_offer> fixing_offers(const std::vector<feed_start_t
             target.row.kind->kind == fx_spot_feed_kind)
             pair_spots[*target.row.candidate.fx_pair].push_back(
                 spot_member_code(target.row.candidate.source_name));
+
+    // A swap rate, a CMS index, is fixed from the curve that discounts its currency: the curve
+    // that starts with the service if one does, or any that can start. Every term of the
+    // currency reads the same curve and the same path of its process.
+    std::map<std::string, swap_rate_fixing> swap_curves;
+    for (const auto& target : targets) {
+        const auto& candidate = target.row.candidate;
+        if (!target.startable() || !target.container_is_system || !candidate.swap_rates)
+            continue;
+        const auto& currency = candidate.swap_rates->currency;
+        if (!swap_curves.contains(currency) || candidate.auto_start)
+            swap_curves.insert_or_assign(currency, *candidate.swap_rates);
+    }
+    for (const auto& item : served) {
+        const auto index = datum::oresmd_uri_codec::read_index(item);
+        if (!index || index->family() != datum::index_family::swap)
+            continue;
+        const auto curve = swap_curves.find(index->subject());
+        const auto* tenor = index->get("tenor");
+        if (curve == swap_curves.end() || tenor == nullptr || tenor->size() < 2 ||
+            tenor->back() != 'Y')
+            continue;
+        auto swap_rate = curve->second;
+        try {
+            swap_rate.term_years = std::stoi(tenor->substr(0, tenor->size() - 1));
+        } catch (const std::exception&) {
+            continue;
+        }
+        offer(item,
+              ores::analytics::quant::domain::market_member_kind::curve,
+              {},
+              {},
+              std::move(swap_rate));
+    }
 
     for (const auto& target : targets) {
         const auto& candidate = target.row.candidate;

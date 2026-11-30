@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :synthetic:fixings:ir:put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/publish-simulated-swap-rate-fixings-for-each-term
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ The simulated source publishes a CMS fixing for each term, backfilled from one s
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-11-30                               |
 
 * Acceptance
@@ -84,3 +84,57 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The simulator publishes the ICE swap rate of USD, EUR and GBP at every term their overnight
+curve quotes a swap of, 1Y to 30Y, with thirty years of history read from one short-rate path
+of the curve's own process (=evidence/swap_rate_fixings_live.txt=).
+
+- =derive_swap_rate_history= steps a fresh copy of the curve's process one business day at a
+  time and reads the term's par rate at each state from the process's own bond prices,
+  (1 - P(T)) / sum P(i), annual fixed leg. The draws are keyed by the currency, not the term,
+  so every term of a currency reads the same path: the daily 2Y and 10Y changes of USD
+  correlate at 1.0000, where a walk per term gave every term one spread. The history is moved
+  by one amount so its last day equals today's par rate on the board's curve.
+- Today's fixing is the par rate of the term on the curve the board holds; it agrees with the
+  curve's live 10Y quote once both are compounded alike (3.8577% annual against 3.8009%
+  quarterly, which is 3.855% annual).
+- A curve that runs the process of the curve that discounts its currency carries a factory
+  for that process on its candidate; the fixing offers read it, preferring the curve that
+  starts with the service.
+- ICE's notation writes and reads a swap rate as =CCY.ISR.<n>Y=, field =value=. The vendor
+  catalogue stages a =fixswap= line for each IRS term of each overnight curve and names ICE
+  the administrator of the USD, EUR and GBP swap rates only, the currencies it publishes; no
+  other currency gets a swap rate, because no administrator publishes one. The regenerated
+  fixing block holds 97 fixings, main's 70 and the 27 swap rates.
+
+Scope chosen for realism: the ICE Swap Rate is published for three currencies, and stating
+28 currencies' swap rates under an administrator that publishes three would not be. It also
+keeps the store at 211,410 fixings rather than about two million.
+
+The vendor catalogue's query, while regenerating against a fresh database:
+- The tool header's copy joined a table the pillar sources replaced; it now matches the seed
+  header's, which runs.
+- The seed header's =fixir= clause filtered to process curves, which drops the derived COP IBR
+  3M index whose banrep adapter needs its id; the filter is removed, and both generated blocks
+  now regenerate byte-identically from a freshly populated database. That also confirms the
+  WM/R block of PR #5361 against a fresh database.
+
+Verification, on a fresh database at the head:
+- 27 series of 7830 business days each, 1996-11-26 to 2026-11-30, under =ice=, no weekend day;
+  after a restart of the synthetic service every series still holds 7830 rows over all
+  versions, so no history is stated twice.
+- USD realised volatility falls from 83.5 bp at 1Y to 60.8 bp at 30Y, 10Y over 2Y 0.93, the
+  shape PR-12's fit states. EUR and GBP move 3 to 29 bp a year on their authored parameters,
+  which is captured (=the-authored-curves-leave-eur-and-gbp-rates-almost-still=).
+- The backfill of 27 terms took 9.5 s, inside the plan's 60 s budget; it was not timed at trunk,
+  which has no swap rate to time.
+- Unit: a 30 year Vasicek path's par rates move within 5% of sigma times the par loading at
+  each term (the loading moves with the level the path wanders to, about 3% at 30Y); the terms
+  correlate above 0.99 and end at their levels; weekends and held days are left out; ICE's
+  notation round-trips a swap rate and refuses an IBOR setting, a term in months and a bid
+  field. =ores.synthetic.api.tests= (1156 cases) and =ores.marketdata.core.tests= (502) pass.
+
+Observed on the same run, not caused here: each party publishes 28 of 35 FX surfaces, where the
+morning's run before PR #5361 published 30. EURUSD and NZDUSD are held back with one pillar
+just over tolerance (0.0026 and 0.0023). EURUSD's fixing moved to WMR1200LON in #5361, which
+changes its walk; NZDUSD's item did not move, and an A/B run would be needed to attribute it.

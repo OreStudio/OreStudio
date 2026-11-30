@@ -110,6 +110,15 @@ index_fixing_feed::index_fixing_feed(ores::nats::service::client& nats,
     , input_(std::move(input))
     , market_(market)
     , series_uris_{input_.item} {
+    if (input_.swap_rate) {
+        if (input_.swap_rate->term_years <= 0 || !input_.swap_rate->process)
+            throw std::invalid_argument("index_fixing_feed: '" + input_.item +
+                                        "' names no term or no process to state its swap rate.");
+        curve_member_ =
+            market_.values().member_of(ores::analytics::quant::domain::market_member_kind::curve,
+                                       input_.swap_rate->curve_code);
+        return;
+    }
     if (input_.derived) {
         curve_member_ = market_.values().member_of(
             ores::analytics::quant::domain::market_member_kind::curve, input_.derived->curve_code);
@@ -165,7 +174,45 @@ discount_factor_of(const std::vector<ores::analytics::quant::service::bootstrapp
 
 }
 
+ores::analytics::quant::math::rng_stream swap_rate_path_stream(std::uint64_t run_seed,
+                                                               const std::string& currency) {
+    using namespace ores::analytics::quant::math;
+    return rng_stream(stream_key{.run_seed = run_seed,
+                                 .series = series_key("swap_rate_path." + currency),
+                                 .purpose = draw_purpose::market});
+}
+
+std::optional<double> index_fixing_feed::swap_rate_level() const {
+    const auto& swap = *input_.swap_rate;
+    if (!curve_member_)
+        return std::nullopt;
+    const auto view = market_.values().view(*curve_member_);
+    if (!view.published || view.points.empty())
+        return std::nullopt;
+
+    std::vector<ores::analytics::quant::service::bootstrapped_point> points;
+    points.reserve(view.points.size());
+    for (const auto& point : view.points)
+        points.push_back({"", point.date, point.discount_factor});
+
+    // A spot-starting swap that pays a fixed rate once a year, each year's accrual a full year.
+    const auto start = view.spot_date;
+    std::vector<double> fixed_leg;
+    std::vector<double> accruals;
+    for (int year = 1; year <= swap.term_years; ++year) {
+        fixed_leg.push_back(discount_factor_of(
+            points,
+            ores::analytics::quant::service::calendar_arithmetic::add_period(
+                start, {ores::analytics::quant::domain::period_unit::year, year})));
+        accruals.push_back(1.0);
+    }
+    return ores::analytics::quant::service::curve_instrument_pricer::swap_par_rate(
+        discount_factor_of(points, start), fixed_leg.back(), fixed_leg, accruals);
+}
+
 std::optional<double> index_fixing_feed::level_rate() const {
+    if (input_.swap_rate)
+        return swap_rate_level();
     if (!input_.derived) {
         for (const auto member : level_members_) {
             const auto view = market_.values().view(member);
@@ -282,13 +329,22 @@ std::string index_fixing_feed::tick(const ores::analytics::quant::service::tick_
                 << "', so it states no history.";
             return "0";
         }
-        const auto history = derive_fixing_history(*level,
-                                                   to,
-                                                   input_.history_days,
-                                                   input_.run_seed,
-                                                   input_.item,
-                                                   held,
-                                                   walk_for(input_.level_kind));
+        auto history = [&]() -> std::expected<std::vector<index_fixing>, std::string> {
+            if (!input_.swap_rate)
+                return derive_fixing_history(*level,
+                                             to,
+                                             input_.history_days,
+                                             input_.run_seed,
+                                             input_.item,
+                                             held,
+                                             walk_for(input_.level_kind));
+            auto process = input_.swap_rate->process(
+                swap_rate_path_stream(input_.run_seed, input_.swap_rate->currency));
+            if (!process)
+                return std::unexpected("the curve's process could not be built");
+            return derive_swap_rate_history(
+                *level, to, input_.history_days, input_.swap_rate->term_years, *process, held);
+        }();
         if (!history) {
             ORES_LOG_SEV(index_fixing_feed_lg(), warn)
                 << "The history of '" << input_.item << "' is not stated: " << history.error();

@@ -484,6 +484,30 @@ feed_kind make_ir_curve_kind() {
                         << " rate of " << c.derived->curve_code << " over "
                         << c.derived->term_months << " month(s).";
             }
+            // The curve that discounts its currency runs the process its swap rates are read
+            // from. The process is built when a fixing asks for it, from the parameters the
+            // config holds then, stepping one business day.
+            if (cfg.rate_source == "process" && feed::ir_curve_discounts_its_currency(cfg))
+                c.swap_rates = feed::swap_rate_fixing{
+                    .currency = cfg.currency_code,
+                    .curve_code = feed::curve_member_code(cfg.source_name),
+                    .term_years = 0,
+                    .process = [ctx, cfg](ores::analytics::quant::math::rng_stream stream) {
+                        repo::ir_curve_generation_config_process_parameter_value_repository
+                            value_repo;
+                        std::vector<ores::synthetic::domain::
+                                        ir_curve_generation_config_process_parameter_value>
+                            values;
+                        for (auto& v : value_repo.read_latest(ctx))
+                            if (v.config_id == cfg.id)
+                                values.push_back(std::move(v));
+                        return ores::synthetic::domain::map_parameters_to_yield_curve_process(
+                            cfg.process_type,
+                            read_definition_catalogue(ctx),
+                            values,
+                            std::move(stream),
+                            1.0 / feed::business_days_a_year);
+                    }};
             for (const auto& e : all_entries)
                 if (e.ir_curve_config_id == cfg.id)
                     c.pillars.push_back(vendor::ir_curve_pillar{cfg.currency_code,

@@ -1,0 +1,49 @@
+:PROPERTIES:
+:ID: BDFF1FEB-AF28-4D0F-BB7F-0CC72478F033
+:END:
+#+title: Story: Publish the discount curve, and build projection curves off it
+#+description: A curve has one canonical oresmd address, and ORE's naming is a mapping onto it. Today the platform builds and publishes index-named curves, configures a <CCY>1D discount curve that no build fills, and bootstraps projection curves as if they discounted themselves. This story gives the parties their discount curve at the one address their trades name, and makes a projection curve discount off it.
+#+type: story
+#+level: s2
+#+filetags: :marketdata:curves:oresmd:sprint_31:v0:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+#+environment: jolly_knuth
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+A party holds a discount curve that a trade's reference resolves to, published under the address the oresmd grammar gives it, and a projection curve that discounts off that curve rather than off itself.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | STARTED                              |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | Not yet started.                       |
+| Waiting on    | Nothing.                               |
+| Next          | Break the story into tasks.            |
+| Last touched  | 2026-11-30                               |
+
+* Acceptance
+
+- A curve has one canonical address, and the configuration publish, the build and the validator all write and accept that one form.
+- Each party's discount curve is published under the id ORE's discounting role names, with points.
+- A projection curve is solved with the funding curve's discount factors, and a test that can fail proves it is not a self-discounting curve.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:F9C6F0BB-B3DA-4834-8E5B-B3F9F33CAF9E][Scaffold story: Publish the discount curve, and build projection curves off it]] | STARTED | 2026-11-30 | | Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR. |
+| [[id:52C65B81-A286-4368-8008-8DA833570005][Publish each party's discount curve at its one address]] | BACKLOG | | | Initial task for: Publish the discount curve, and build projection curves off it |
+| [[id:1FDECD04-44A9-4816-8703-520465DFA8F8][Build a projection curve that discounts off the funding curve]] | BACKLOG | | | Task for: Publish the discount curve, and build projection curves off it |
+
+* Decisions
+
+* Out of scope
+
+-

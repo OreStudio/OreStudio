@@ -11,6 +11,19 @@
 
 A point-in-time record, written while the story that commissioned it was open, of an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] into what the synthetic generators can be calibrated from. It is a snapshot, not a description of the system. Whatever it concludes that the code must keep doing belongs on the page that owns the subject; cite that page from code, recipes and models, not this one.
 
+* Corrections of 30 November
+
+A review of 30 November rechecked this investigation against the code, the documentation and
+a recreated store. Eight of its claims are wrong, and its recommendations are superseded. The
+section "The earlier notes on this task and its investigation" of
+[[id:BC5069D0-90D0-4241-A3CC-EE6E038AA879][Publish a party's interest rate surfaces at provisioning]]
+lists each claim with the evidence against it. In short: the datum model names a swap rate
+fixing at a term (=index_family::swap=, =USD-CMS-10Y=) and a constant maturity bond yield
+(=index_family::cmb=), so a durable per-term history can exist; the term structure of rate
+volatility is identifiable from the US Treasury par yield curve; and the simulated fixings
+move by a fixed two basis points a day because the backfill passes no walk, not because the
+series were fabricated. The text below is kept as written.
+
 * Context
 
 The story set out to put an interest rate volatility surface in front of a party. The

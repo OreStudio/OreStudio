@@ -26,6 +26,16 @@ England and Bank of Canada fixings, values a market can check. Eleven of the 47 
 fixing series are public and 36 are simulated; of the 168 FX series, 131 are public and 36 are
 simulated.
 
+* Root cause
+
+=index_fixing_feed.cpp= calls =derive_fixing_history= with no walk, so every series takes the
+default =fixing_walk= of =index_fixings.hpp=: an absolute step of 0.0002 a day with a
+reversion of 0.01. Every rate series therefore moves about two basis points a day, whatever
+its index or term, with the moments of independent Gaussian noise. The documentation states
+that the backfill walks a rate by amount and a price by proportion. This explains the rate
+family. The WM/R FX family comes from another generator, and its cause is not yet traced.
+Found by the review of 30 November.
+
 * Why
 
 The demonstration parties route to the simulated sources, so these are the series a party's

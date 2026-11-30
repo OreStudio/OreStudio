@@ -26,11 +26,11 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:BDFF1FEB-AF28-4D0F-BB7F-0CC72478F033][Publish the discount curve, and build projection curves off it]] |
-| Now          | Not yet started.                       |
+| Now          | Closed: the story and its two tasks are on the board. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Start the discount curve task; the projection curve follows it. |
 | Last touched | 2026-11-30                               |
 
 * Acceptance
@@ -83,3 +83,15 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The story and its two tasks, in the order the platform needs them: the discount
+curve at the one address a trade's reference resolves to, then a projection curve
+solved with that curve's discount factors. The address was settled from the
+grammar before the story was written, and the two captures that led here —
+[[id:F8670A04-2804-422E-A0F4-131FCFAABD00][A curve has two addresses, and one is empty]]
+and [[id:3F21F248-93E5-4E20-9947-ECAD6DC77AFF][Publish a bond fixing the platform never had]] —
+stay in the backlog as the evidence.
+
+The first task carries the naming, the canonical form, the validator and the
+migration; the second carries the pricer and the engine, because the orchestration
+it needs already exists and runs.

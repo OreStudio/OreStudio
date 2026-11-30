@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :dq:web:publishing:sprint_31:v0:show_and_drive_the_dq_pipeline:
 #+owner: marco
-#+branch:
+#+branch: feature/publish-a-bundle-as-a-run-a-person-reads
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -36,7 +36,7 @@ read rather than a sentence about a gap.
 
 | Field        | Value                                                                                   |
 |--------------+-----------------------------------------------------------------------------------------|
-| State        | BACKLOG                                                                                 |
+| State        | STARTED                                                                                 |
 | Parent story | [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] |
 | Now          | Specified on 2026-11-29 against the signed-off prototype and the publish handler.       |
 | Waiting on   | the run identifier on the log (16FD5B35)                                                |
@@ -86,6 +86,17 @@ read rather than a sentence about a gap.
 3. The receipt read: the run's log rows, which is task 16FD5B35's read filtered by the
    instance this run answered.
 4. Tests at the route, at the page, and one for the refusal the screen must show.
+
+Written on 2026-11-30, when the work started, and done as two halves:
+
+1. *The route.* =POST /api/v1/dq/publish_bundle= forwards the verb and answers the
+   service's own answer -- the workflow instance and the count -- so a screen can
+   follow the run it started. It checks no permission itself: the service owns
+   =dq::datasets:write= and refuses in its own words, which is what the screen draws.
+   A body that names no bundle, and a body the codec cannot read, are refused before
+   the bus is asked. Built and tested.
+2. *The rail*, next: the five steps, drawn from the prototype and the roster the
+   coverage screen already calls.
 
 * Measurements
 

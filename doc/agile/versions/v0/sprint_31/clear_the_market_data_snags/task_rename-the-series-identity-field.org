@@ -8,7 +8,7 @@
 #+filetags: :clear_the_market_data_snags:sprint_31:v0:
 #+owner: marco
 #+branch: feature/rename-the-series-identity-field
-#+pr:
+#+pr: 5349
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
@@ -95,7 +95,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5349][#5349]] | [marketdata,web] Name a series by series_identity |
 
 * Review
 

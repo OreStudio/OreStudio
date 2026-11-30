@@ -130,14 +130,18 @@ jobs:
         # dies before it has compiled half the tree. It saves no compiler
         # cache, so it never gets faster either.
         #
-        # The sanitizer leg is the gcc one: it exists because a double free in
-        # the synthetic service suite raised its head only under gcc's code
-        # generation, and a sanitizer names the free instead of leaving the
-        # next reader to bisect it. It needs no clang twin, and every leg costs
-        # a runner and three hours.
+        # The one gcc leg is the sanitized one. It compiles and runs everything
+        # the release leg did, at the same optimisation, so a second gcc leg
+        # would spend a runner, a night and a cache entry saying the same thing
+        # twice. The sanitizer is why the leg exists: a double free in the
+        # synthetic service suite raised its head only under gcc's code
+        # generation, and address sanitizer names the free instead of leaving
+        # the next reader to bisect it. clang needs no sanitized twin.
         exclude:
           - name: linux-gcc
             buildtype: debug
+          - name: linux-gcc
+            buildtype: release
           - name: linux-clang
             buildtype: asan
         include:

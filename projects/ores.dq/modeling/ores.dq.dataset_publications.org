@@ -9,13 +9,20 @@
 #+subcomponent: api
 #+entity_singular: dataset_publications
 #+namespace: ores::dq::messaging
-#+brief: Reports the runs that published one dataset, with what each wrote and what it said.
+#+brief: Reports the runs that published one dataset, or the rows one run wrote, with what each wrote and what it said.
 #+filetags: :model:operation:dq:
 #+created: 2026-11-25
-#+updated: 2026-11-25
+#+updated: 2026-12-01
 
-The dataset publications verb: one request that names a dataset, and one reply
-that carries every run that published it, newest first.
+The dataset publications verb: one request that names a dataset or a run, and one
+reply that carries every row the log holds for it, newest first.
+
+It answers two questions with one read because they are the same rows read by two
+keys. A dataset's page asks what published it, and the log answers by dataset. A
+run's receipt asks what it wrote, and the log answers by instance: one row per
+dataset dispatched, each carrying the counts, the outcome and the messages the
+step produced. Nothing else states a run's result, so a screen that draws a
+receipt reads it here rather than by a window of time.
 
 It is an operation rather than an entity verb because the answer is read by a
 dataset's own page and by nothing else: the log is append-only, it is read by
@@ -52,7 +59,22 @@ serves it stays hand-written beside this model.
 
 #+begin_src cpp :name comment
 /**
- * @brief The dataset whose runs to read.
+ * @brief The dataset whose runs to read, or empty to read a run's own rows.
+ */
+#+end_src
+
+*** instance_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The run whose rows to read, or empty to read one dataset's runs.
+ *
+ * A run dispatches many datasets and the log records one row per dataset, so the
+ * receipt of a run is every row that carries its instance. A caller that names
+ * both reads the run, because the narrower question is the one a person asked.
  */
 #+end_src
 
@@ -63,6 +85,31 @@ serves it stays hand-written beside this model.
 #+begin_src cpp :name comment
 /**
  * @brief One run that published a dataset.
+ */
+#+end_src
+
+*** dataset_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The dataset the row published.
+ *
+ * Stated per row because a run's receipt holds one row per dataset and the
+ * request names none of them.
+ */
+#+end_src
+
+*** instance_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The workflow instance the run ran under, or empty.
  */
 #+end_src
 

@@ -19,6 +19,7 @@
  */
 #include "ores.dq.core/messaging/registrar.hpp"
 #include "ores.dq.api/messaging/artefact_type_protocol.hpp"
+#include "ores.dq.api/messaging/bundle_publish_plan_protocol.hpp"
 #include "ores.dq.api/messaging/bundle_roster_protocol.hpp"
 #include "ores.dq.api/messaging/catalog_protocol.hpp"
 #include "ores.dq.api/messaging/change_reason_category_protocol.hpp"
@@ -80,6 +81,7 @@
 #include "ores.dq.core/messaging/nature_dimension_registrar.hpp"
 #include "ores.dq.core/messaging/origin_dimension_history_provider_registrar.hpp"
 #include "ores.dq.core/messaging/origin_dimension_registrar.hpp"
+#include "ores.dq.core/messaging/plan_handler.hpp"
 #include "ores.dq.core/messaging/publication_log_handler.hpp"
 #include "ores.dq.core/messaging/publication_registrar.hpp"
 #include "ores.dq.core/messaging/publish_from_dq_handler.hpp"
@@ -299,6 +301,19 @@ registrar::register_handlers(ores::nats::service::client& nats,
     subs.push_back(nats.queue_subscribe(
         bundle_roster_request::nats_subject, queue_group, [rosh](ores::nats::message msg) {
             rosh->bundle_roster(std::move(msg));
+        }));
+
+    // =========================================================================
+    // The plan verb reads the run a bundle publish would start: the members and
+    // the datasets they depend on, in the order the closure dispatches them. It
+    // is what a screen reads before it asks for the run, so it asks for the read.
+    // =========================================================================
+
+    auto plan = std::make_shared<plan_handler>(nats, ctx, verifier);
+
+    subs.push_back(nats.queue_subscribe(
+        bundle_publish_plan_request::nats_subject, queue_group, [plan](ores::nats::message msg) {
+            plan->bundle_publish_plan(std::move(msg));
         }));
 
     // =========================================================================

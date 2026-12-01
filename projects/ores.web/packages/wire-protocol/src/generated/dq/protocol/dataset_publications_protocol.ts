@@ -27,15 +27,34 @@
  */
 export interface DatasetPublicationsRequest {
     /**
-     * @brief The dataset whose runs to read.
+     * @brief The dataset whose runs to read, or empty to read a run's own rows.
      */
     dataset_code: string;
+    /**
+     * @brief The run whose rows to read, or empty to read one dataset's runs.
+     *
+     * A run dispatches many datasets and the log records one row per dataset, so the
+     * receipt of a run is every row that carries its instance. A caller that names
+     * both reads the run, because the narrower question is the one a person asked.
+     */
+    instance_id: string;
 }
 
 /**
  * @brief One run that published a dataset.
  */
 export interface DatasetPublication {
+    /**
+     * @brief The dataset the row published.
+     *
+     * Stated per row because a run's receipt holds one row per dataset and the
+     * request names none of them.
+     */
+    dataset_code: string;
+    /**
+     * @brief The workflow instance the run ran under, or empty.
+     */
+    instance_id: string;
     /**
      * @brief When the run finished, as the store records it.
      */

@@ -59,11 +59,11 @@ public:
         , verifier_(std::move(verifier)) {}
 
     void dataset_publications(ores::nats::message msg) {
-        ORES_LOG_SEV(lg(), debug) << "Handling " << msg.subject;
+        ORES_LOG_SEV(lg(), logging::debug) << "Handling " << msg.subject;
 
         auto req = decode<dataset_publications_request>(msg);
         if (!req) {
-            ORES_LOG_SEV(lg(), warn) << "Failed to decode: " << msg.subject;
+            ORES_LOG_SEV(lg(), logging::warn) << "Failed to decode: " << msg.subject;
             return;
         }
         auto ctx_expected = ores::service::service::make_request_context(ctx_, msg, verifier_);
@@ -80,10 +80,10 @@ public:
         dataset_publications_response resp;
         try {
             service::publish_service svc(ctx);
-            resp.publications = svc.list_dataset_publications(req->dataset_code);
+            resp.publications = svc.list_dataset_publications(req->dataset_code, req->instance_id);
             resp.success = true;
         } catch (const std::exception& e) {
-            ORES_LOG_SEV(lg(), error) << "Failed to read the publications: " << e.what();
+            ORES_LOG_SEV(lg(), logging::error) << "Failed to read the publications: " << e.what();
             resp.success = false;
             resp.error_message = e.what();
         }

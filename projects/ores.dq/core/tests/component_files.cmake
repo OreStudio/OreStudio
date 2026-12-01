@@ -34,6 +34,7 @@ set(files
     "generators_tests.cpp"
     "main.cpp"
     "message_codec_tests.cpp"
+    "messaging_bundle_publish_plan_tests.cpp"
     "messaging_bundle_roster_tests.cpp"
     "messaging_dataset_contents_tests.cpp"
     "messaging_dataset_profile_tests.cpp"

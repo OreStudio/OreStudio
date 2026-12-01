@@ -20,6 +20,7 @@
 #include "ores.marketdata.official/app/official_adapter.hpp"
 #include "ores.marketdata.api/domain/adapter_subjects.hpp"
 #include "ores.nats/domain/wire_codec.hpp"
+#include "ores.platform/concurrency/backoff.hpp"
 #include "ores.service/messaging/handler_helpers.hpp"
 #include "ores.utility/version/version.hpp"
 #include <algorithm>
@@ -221,7 +222,9 @@ bool official_adapter::serve(served& s, clock::time_point now, bool may_refresh)
     }
     if (!sent) {
         ++s.failed_reads;
-        const auto wait = backoff_after(s.failed_reads, timing_);
+        const ores::platform::concurrency::exponential_backoff backoff{
+            timing_.retry_interval, timing_.failure_backoff_ceiling};
+        const auto wait = backoff.after(s.failed_reads);
         ORES_LOG_SEV(lg(), warn) << "Failed to refresh '" << name << "' (" << s.failed_reads
                                  << " failed read(s) in a row, next in " << wait.count()
                                  << "ms): " << sent.error();
@@ -251,13 +254,6 @@ void official_adapter::loop() {
         }
         std::this_thread::sleep_for(slice);
     }
-}
-
-std::chrono::milliseconds backoff_after(std::size_t failures, const adapter_timing& timing) {
-    auto wait = timing.retry_interval;
-    for (std::size_t i = 1; i < failures && wait < timing.failure_backoff_ceiling; ++i)
-        wait *= 2;
-    return std::min(wait, timing.failure_backoff_ceiling);
 }
 
 }

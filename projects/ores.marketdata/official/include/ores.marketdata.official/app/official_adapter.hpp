@@ -61,17 +61,6 @@ struct adapter_timing final {
 };
 
 /**
- * @brief How long a source waits after @p failures reads of its publisher failed one after
- * another.
- *
- * The first failure waits @c retry_interval, and each failure after it doubles the wait, up to
- * @c failure_backoff_ceiling. A publisher that answers an error is therefore asked once, and
- * then less and less often, rather than every few seconds.
- */
-[[nodiscard]] ORES_MARKETDATA_OFFICIAL_EXPORT std::chrono::milliseconds
-backoff_after(std::size_t failures, const adapter_timing& timing);
-
-/**
  * @brief Serves each hosted source over the adapter contract, through the fetcher of its
  * adapter.
  *

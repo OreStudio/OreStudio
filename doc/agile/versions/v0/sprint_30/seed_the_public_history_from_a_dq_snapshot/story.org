@@ -1,0 +1,62 @@
+:PROPERTIES:
+:ID: 2C9B21A6-217C-474B-B334-7188E6FA6641
+:END:
+#+title: Story: Seed the public history from a DQ snapshot with a moving horizon
+#+description: Every environment and every machine fetches the same years of daily public history from the publishers again. A static DQ snapshot carries that history with a horizon that moves forward on each release, and the adapters ask only for the days after it.
+#+type: story
+#+level: s2
+#+filetags: :sprint_30:v0:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+#+environment: merry_newton
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:9F7C5484-E2D1-40E0-B24D-AD1B69A057F5][Sprint 30]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+Every environment reaches the same years of daily public history without asking the publishers for it again. One DQ snapshot carries that history. Its horizon moves forward on each release. The adapters ask a publisher only for the days after the horizon, so a new environment costs a short fetch instead of a full backfill.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | STARTED                              |
+| Parent sprint | [[id:9F7C5484-E2D1-40E0-B24D-AD1B69A057F5][Sprint 30]] |
+| Now           | The story is broken into tasks. The inventory comes first. |
+| Waiting on    | The inventory, which prices the rest.  |
+| Next          | Do the inventory. Then decide the DQ staging shape. |
+| Last touched  | 2026-12-01                               |
+
+* Acceptance
+
+- The inventory names every source, item and window we download today, and says for each whether its terms allow us to store and pass on the values.
+- Every environment loads the history from the DQ snapshot, and fetches only the days after the snapshot's horizon.
+- The snapshot's tables come from codegen flags on the models that own the rows, not from hand-written SQL.
+- One committed script turns a downloaded file into SQL inserts, and the same input yields the same rows on every machine.
+- One recorded step moves the horizon forward on each release.
+- The load runs twice without storing a row twice.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:62180FA1-4BE5-4E3E-AD41-CBE8CC6B41CD][Scaffold story: Seed the public history from a DQ snapshot with a moving horizon]] | STARTED | 2026-12-01 | | Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR. |
+| [[id:74C5EB1D-D2A0-4A12-B056-30A5D9FFA7F2][Inventory and classify the data we download]] | BACKLOG | | | A census of every series we download today, with its publisher, item, window and terms, and a classification that decides what the snapshot may carry. |
+| [[id:3AE2E6B7-4023-4A75-B8EB-9273A026B645][Decide where the public history lives in DQ]] | BACKLOG | | | Choose the staging shape for the fixings history and name the owner model for each table, so the tables come from codegen flags rather than hand-written SQL. |
+| [[id:7BCED0BB-9BF9-4EBB-974C-163F75C25040][Turn on the DQ artefact flags for the history]] | BACKLOG | | | Add the entity-model and codegen changes that stage the history tables, following the one documented way from an entity model to a published row. |
+| [[id:2DF7F6C2-B141-4E3D-A06E-38839BCEAE2C][Transform a download into SQL inserts]] | BACKLOG | | | A committed script reads a downloaded publisher file and writes the SQL inserts for its staging table, so the same input yields the same rows on every machine. |
+| [[id:7920683F-42B4-4351-8FDC-8B022ACE2DD1][Move the snapshot horizon forward on each release]] | BACKLOG | | | One recorded step moves the horizon to the release date, so the history grows by a known window and the gap the adapters fetch stays short. |
+| [[id:980B665E-8E1F-4F7F-B7D3-D943594DFC41][Load the history from the snapshot and fetch only the gap]] | BACKLOG | | | The adapter reads the stored history instead of the publishers, and asks each publisher only for the days after the horizon. |
+
+* Decisions
+
+- This story supersedes [[id:1226D830-9285-4C45-9F5C-72F72AFC7352][Seed the public fixings history from a DQ snapshot]], abandoned on 2026-11-17. Its one task moved to [[id:0E718054-03B7-43A5-9289-61E505235BBD][Run a report on the generated trades with the market data they need]], where it generates synthetic fixings from curves. That task does not store a public history, so the snapshot work stopped there. This story takes it up again with the scope the inventory gives it.
+- The database is already a cache of the history, per environment. Each session carries =backfill_days= 400 and the store skips what it holds, so one environment fetches 400 days once. The waste is between environments and machines: every one of them fetches the same 400 days for itself.
+- The stored values are the same values the publisher sent. A transform may reorder, type and name them, and may not smooth, fill or rescale them.
+
+* Out of scope
+
+- Reading the history in a calibration. This story only makes it available.
+- A live feed. The publishers publish once a day.
+- The terms themselves. The provider columns hold them already.

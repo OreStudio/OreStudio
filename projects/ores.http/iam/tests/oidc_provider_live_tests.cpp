@@ -35,74 +35,59 @@ using namespace ores::logging;
 namespace {
 
 /**
- * @brief An environment variable, or nothing when the run states none.
- */
-std::optional<std::string> stated_by_the_run(const char* name) {
-    auto value = ores::platform::environment::environment::get_value(name);
-    if (value && !value->empty())
-        return value;
-    return std::nullopt;
-}
-
-/**
- * @brief One query parameter out of an address, or nothing.
+ * @brief One value out of the query string of an address, read as a form reads it.
  *
- * The provider answers the authorization request with no body at all: the code
- * and the state are in the =Location= it states.
+ * The gateway's own parser is the session's and is private, and the route's is a
+ * path decoder that keeps a plus as a plus, so a redirect carrying a form-encoded
+ * code is read here: the provider escapes the code it states, and posting it as
+ * it arrived would escape it a second time.
  */
-std::optional<std::string> query_parameter(const std::string& url, const std::string& name) {
+std::optional<std::string> query_value(const std::string& url, std::string_view name) {
     const auto from = url.find('?');
     if (from == std::string::npos)
         return std::nullopt;
-    auto rest = url.substr(from + 1);
+    auto rest = std::string_view(url).substr(from + 1);
     const auto hash = rest.find('#');
-    if (hash != std::string::npos)
-        rest.erase(hash);
-    const auto key = name + "=";
-    std::size_t at = 0;
-    while (at < rest.size()) {
-        const auto end = rest.find('&', at);
-        const auto pair = rest.substr(at, end == std::string::npos ? std::string::npos : end - at);
-        if (pair.starts_with(key))
-            return pair.substr(key.size());
-        if (end == std::string::npos)
+    if (hash != std::string_view::npos)
+        rest = rest.substr(0, hash);
+    while (!rest.empty()) {
+        const auto end = rest.find('&');
+        const auto pair = rest.substr(0, end);
+        const auto equals = pair.find('=');
+        if (equals != std::string_view::npos && pair.substr(0, equals) == name) {
+            std::string value;
+            for (std::size_t i = equals + 1; i < pair.size(); ++i) {
+                if (pair[i] == '+' && i + 1 <= pair.size()) {
+                    value.push_back(' ');
+                    continue;
+                }
+                if (pair[i] == '%' && i + 2 < pair.size()) {
+                    const auto hex = [](char c) -> int {
+                        if (c >= '0' && c <= '9')
+                            return c - '0';
+                        if (c >= 'a' && c <= 'f')
+                            return c - 'a' + 10;
+                        if (c >= 'A' && c <= 'F')
+                            return c - 'A' + 10;
+                        return -1;
+                    };
+                    const auto high = hex(pair[i + 1]);
+                    const auto low = hex(pair[i + 2]);
+                    if (high >= 0 && low >= 0) {
+                        value.push_back(static_cast<char>(high * 16 + low));
+                        i += 2;
+                        continue;
+                    }
+                }
+                value.push_back(pair[i]);
+            }
+            return value;
+        }
+        if (end == std::string_view::npos)
             break;
-        at = end + 1;
+        rest = rest.substr(end + 1);
     }
     return std::nullopt;
-}
-
-/**
- * @brief @p text with its =%XX= escapes read back, as the form's own decoder
- * would read them.
- *
- * The provider states the code in the address it redirects to, so the code
- * arrives escaped; posting it as it arrived would escape it a second time and
- * the provider would not recognise its own grant.
- */
-std::string percent_decoded(const std::string& text) {
-    static constexpr auto hex = "0123456789abcdef";
-    std::string out;
-    out.reserve(text.size());
-    for (std::size_t i = 0; i < text.size(); ++i) {
-        if (text[i] == '+') {
-            out.push_back(' ');
-        } else if (text[i] == '%' && i + 2 < text.size()) {
-            const auto high = std::string_view(hex).find(
-                static_cast<char>(std::tolower(static_cast<unsigned char>(text[i + 1]))));
-            const auto low = std::string_view(hex).find(
-                static_cast<char>(std::tolower(static_cast<unsigned char>(text[i + 2]))));
-            if (high != std::string_view::npos && low != std::string_view::npos) {
-                out.push_back(static_cast<char>(high * 16 + low));
-                i += 2;
-                continue;
-            }
-            out.push_back(text[i]);
-        } else {
-            out.push_back(text[i]);
-        }
-    }
-    return out;
 }
 
 /// The address the provider sends the browser back to. Nothing serves it here:
@@ -118,33 +103,35 @@ constexpr std::string_view redirect_uri = "http://localhost:1/callback";
  * needed — the provider is a process the run started, and
  * =build/scripts/test_oidc_provider.py= is the one this deployment uses.
  *
- * The case states the address to prove against and skips when nothing answers
- * it, because a working tree with no provider running is the normal state of a
- * checkout and a failure there would be noise rather than a signal. To run it:
- *
- * #+begin_example
- * python3 build/scripts/test_oidc_provider.py --port 20499 &
- * ORES_TEST_OIDC_ISSUER=http://127.0.0.1:20499 ores.http.iam.tests "[oidc]"
- * #+end_example
+ * A run that states no provider skips, because a working tree with none running
+ * is the normal state of a checkout; a run that states one and cannot reach it
+ * fails, because that is the failure this case exists to catch.
  */
 TEST_CASE("the_relying_partys_half_runs_against_a_provider", "[oidc][live]") {
     auto lg(make_logger(test_suite));
 
-    const auto configured = stated_by_the_run("ORES_TEST_OIDC_ISSUER");
+    const auto configured = test_suite_environment("ORES_TEST_OIDC_ISSUER");
     if (!configured)
         SKIP("This run states no provider: set ORES_TEST_OIDC_ISSUER to prove the flow");
 
     const auto issuer = *configured;
     const auto client_id =
-        stated_by_the_run("ORES_TEST_OIDC_CLIENT_ID").value_or("ores-test-client");
-    const auto secret = stated_by_the_run("ORES_TEST_OIDC_CLIENT_SECRET").value_or(std::string{});
+        test_suite_environment("ORES_TEST_OIDC_CLIENT_ID").value_or("ores-test-client");
+    const auto secret =
+        test_suite_environment("ORES_TEST_OIDC_CLIENT_SECRET").value_or(std::string{});
     ORES_LOG_SEV(lg, info) << "Proving the relying party's half against " << issuer;
 
     ores::http::client::net::beast_transport transport;
 
+    /*
+     * The run stated a provider, so one that does not answer is a failure and
+     * not a skip: a suite that skipped here would go green on a broken relying
+     * party or a broken transport, which is the one thing this case exists to
+     * catch. Only a run that states no provider at all skips.
+     */
     const auto discovery = transport.get(issuer + "/.well-known/openid-configuration");
-    if (!discovery || discovery->status != 200)
-        SKIP("No provider answers " + issuer + ": start build/scripts/test_oidc_provider.py");
+    REQUIRE(discovery.has_value());
+    REQUIRE(discovery->status == 200);
     const auto metadata = ores::http::oidc::parse_discovery(discovery->body);
     REQUIRE(metadata.has_value());
     CHECK(metadata->issuer == issuer);
@@ -167,16 +154,17 @@ TEST_CASE("the_relying_partys_half_runs_against_a_provider", "[oidc][live]") {
     const auto location = approved->headers.find("location");
     REQUIRE(location != approved->headers.end());
     CHECK(location->second.starts_with(std::string(redirect_uri)));
-    const auto stated = query_parameter(location->second, "code");
-    REQUIRE(stated.has_value());
-    const auto code = percent_decoded(*stated);
-    CHECK(query_parameter(location->second, "state").value_or("") == request.state);
+    const auto code = query_value(location->second, "code");
+    REQUIRE(code.has_value());
+    const auto echoed = query_value(location->second, "state");
+    REQUIRE(echoed.has_value());
+    CHECK(*echoed == request.state);
 
     const auto exchanged = transport.post(
         metadata->token_endpoint,
         "application/x-www-form-urlencoded",
         ores::http::oidc::token_request_body(
-            code, std::string(redirect_uri), client_id, secret, request.code_verifier));
+            *code, std::string(redirect_uri), client_id, secret, request.code_verifier));
     REQUIRE(exchanged.has_value());
     REQUIRE(exchanged->status == 200);
     const auto id_token = ores::http::oidc::id_token_of(exchanged->body);

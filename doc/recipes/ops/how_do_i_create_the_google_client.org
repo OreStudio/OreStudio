@@ -2,10 +2,10 @@
 :ID: 23DEFC15-F927-4AED-9240-0AC8342BF715
 :END:
 #+title: How do I create the Google client a sign-in uses?
-#+description: The steps only a person can take: a Google Cloud project, a consent screen in testing mode, the loopback redirect a development deployment needs, the test users, and the client secret the deployment keeps in its vault.
+#+description: The Google Cloud steps a sign-in needs: project, consent screen, the redirect, the secret and the row.
 #+type: recipe
 #+level: cross
-#+filetags: 
+#+filetags: :recipe:ops:identity:oidc:
 #+created: 2026-12-01
 #+updated: 2026-12-01
 
@@ -69,8 +69,19 @@ For the Acme demonstration tenant, the redirect the deployment serves is:
 http://acme_corporation:20401/api/auth/google-1/callback
 #+end_example
 
-That host is not one Google accepts over plain HTTP: a local proof needs the
-deployment behind TLS on a name that resolves to it, or a =localhost= redirect.
+That host is not one Google accepts over plain HTTP, so a development deployment
+that is not behind TLS uses the loopback form instead, which Google does accept:
+
+#+begin_example
+http://localhost:20401/api/auth/google-1/callback
+#+end_example
+
+The two are not interchangeable: the gateway resolves the tenant from the
+hostname the browser used, so the loopback form signs a person in to whichever
+tenant the deployment nominates for a registration, and the named form signs them
+in to the tenant that hostname names. A local proof that must reach one tenant
+either puts the deployment behind TLS on that name, or gives =localhost= that
+tenant by writing the row that names it.
 
 ** The secret, into the vault
 

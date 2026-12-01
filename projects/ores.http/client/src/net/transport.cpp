@@ -52,10 +52,16 @@ namespace beast = boost::beast;
 namespace bhttp = boost::beast::http;
 using tcp = asio::ip::tcp;
 
-bool names_a_secret(std::string_view name) {
-    std::string lower(name);
+/// @p text in lower case, which is how a header's name is read and compared.
+std::string lowercased(std::string_view text) {
+    std::string out(text);
     std::ranges::transform(
-        lower, lower.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        out, out.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    return out;
+}
+
+bool names_a_secret(std::string_view name) {
+    const auto lower = lowercased(name);
     return std::ranges::any_of(
         std::array<std::string_view, 5>{"key", "token", "secret", "pass", "user"},
         [&](std::string_view word) { return lower.contains(word); });

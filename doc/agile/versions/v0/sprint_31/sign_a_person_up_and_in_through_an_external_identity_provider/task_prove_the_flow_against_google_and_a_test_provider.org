@@ -28,8 +28,8 @@ Prove the flow twice. In the gate and the suites, against a provider the fleet r
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
-| Now          | The recipe is written, the second provider is recorded, and the relying party's half runs in a suite; the manual sign-in is open. |
-| Waiting on   | A person with a Google account for the manual sign-in. |
+| Now          | The recipe is written and the relying party's half runs in a suite; the manual sign-in is open and the fleet-run provider the story asks for is not built. |
+| Waiting on   | A person with a Google account for the manual sign-in, and the product owner's answer on whether the provider becomes a unit of the fleet, which the story's decision says it is. |
 | Next         | Take the Google steps the recipe states, and record the sign-in here. |
 | Last touched | 2026-12-01                               |
 
@@ -44,13 +44,18 @@ Prove the flow twice. In the gate and the suites, against a provider the fleet r
 
 The task is four claims, and only two of them are a machine's to make.
 
-1. *A provider, with no Google and no network* (done). The relying party's half
-   is a suite of its own: discovery, PKCE, the authorization request, the code,
-   the token exchange, the published key set, the ID token's checks, and the
-   audience refusal. It runs against =build/scripts/test_oidc_provider.py= and
-   skips when the run states no provider, so a working tree with none is quiet
-   rather than red. The provider is not a unit of the fleet, and the note below
-   says why.
+1. *A provider the fleet runs* (not met). The story's decision is the product
+   owner's: the gate and the suites sign in through a provider the fleet runs.
+   What exists instead is the relying party's half in a suite — discovery, PKCE,
+   the authorization request, the code, the token exchange, the published key
+   set, the ID token's checks, and the audience refusal — run against
+   =build/scripts/test_oidc_provider.py=, which the run starts and which states
+   its own address. That proves the library and the protocol, and it does *not*
+   sign a person in: no registration, no session, no gateway route. The gate
+   skips it unless the run states a provider, so the gate alone proves nothing
+   about a sign-in through one. Meeting the decision is a unit of the fleet that
+   speaks the protocol, which is work and a decision of its own, and the note
+   below says why it is not this task's to take.
 2. *The manual sign-in to Google* (open). It needs a Google account and a
    browser, so it is a person's. The recipe below states every step; the run
    itself is recorded here when a person has taken them.
@@ -73,11 +78,10 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| One flow, a second provider, no code change | a public test provider at =http://127.0.0.1:20500= registered an account through the policy and opened a session, from one row and nothing else; a second and a third at =:20501= and =:20502= answered the waiting and the closed states | the sequence recorded on [[id:9105FD2D-5DDD-482A-BD96-1E1885208ECA][Register the first sign-in through the policy]] | =dacdfd48f2= |
-| A provider the tenant enables, through the door | =GET /api/auth/providers= answers ={"providers":[{"code":"test","display_name":"Test provider"}]}= | =curl -s -H 'Host: acme_corporation:20401' http://127.0.0.1:20401/api/auth/providers= | this tree |
-| The recipe | =doc/recipes/ops/how_do_i_create_the_google_client.org=, linked from ops | =compass lint= | this tree |
-| The relying party's half, against a provider | 26 assertions pass: discovery, PKCE, the authorization redirect, the code, the token exchange, the key set, the ID token's issuer/audience/nonce, and a token for another client refused | =ORES_TEST_OIDC_ISSUER=http://127.0.0.1:20510 ores.http.iam.tests "[oidc]"=, with =build/scripts/test_oidc_provider.py --port 20510= running | this tree |
-| The same case with no provider | skipped, not failed, so a checkout with no provider stays quiet | =ores.http.iam.tests= (tallies 179 cases, 2 skipped) | this tree |
+| One flow through one provider row, and a session | a public test provider at =http://127.0.0.1:20500= registered an account through the policy and opened a session, from one row and nothing else; the store held one account and one link after the callback was repeated | the sequence recorded on [[id:9105FD2D-5DDD-482A-BD96-1E1885208ECA][Register the first sign-in through the policy]], measured at =dacdfd48f2= | =dacdfd48f2= |
+| The relying party's half, against a provider | 26 assertions pass: discovery, PKCE, the authorization redirect, the code, the token exchange, the key set, the ID token's issuer/audience/nonce, and a token minted for another client refused | =ORES_TEST_OIDC_ISSUER=http://127.0.0.1:20510 ./build/output/linux-clang-release-ninja/publish/bin/ores.http.iam.tests "[oidc]"=, with =build/scripts/test_oidc_provider.py --port 20510= running | =9a657b32e0= |
+| The same case with no provider | skipped, so a checkout with no provider stays quiet; =ores.http.iam.tests= tallies 179 cases with 2 skipped, this one and the fleet sign-in | =./build/output/linux-clang-release-ninja/publish/bin/ores.http.iam.tests= | =9a657b32e0= |
+| The recipe | =doc/recipes/ops/how_do_i_create_the_google_client.org=, linked from the ops index | =compass lint= | =aee04893d8= |
 
 * Notes
 

@@ -44,10 +44,12 @@ struct request_limits final {
 /**
  * @brief What a server answered.
  *
- * The headers are kept as the server stated them, in lower case, because a
- * protocol whose answer is a redirect states where it points in one: an
- * OpenID Connect provider answers the authorization request with no body at all
- * and a =Location= carrying the code.
+ * The headers are kept by name in lower case, one value per name, because a
+ * protocol whose answer is a redirect states where it points in one: an OpenID
+ * Connect provider answers the authorization request with no body at all and a
+ * =Location= carrying the code. Where a server repeats a field, the last value
+ * is the one kept, which is what a caller reading a single value would do
+ * anyway.
  */
 struct response final {
     unsigned status = 0;

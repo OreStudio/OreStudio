@@ -1,0 +1,68 @@
+:PROPERTIES:
+:ID: CD503A10-B85D-405C-8456-1E5A6B64CB7D
+:END:
+#+title: A party's quote series holds no point for its surface to calibrate from
+#+description: The delivery gives a party its series of the derived quotes and leaves them empty: the quotes are ticks, the calibration reads observations, so no party's volatility surface can calibrate in a fresh environment, for either kind.
+#+type: capture
+#+level: cross
+#+filetags: :marketdata:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+A party that subscribes to a derived feed receives its own series of the quotes and no point in
+it. The quotes arrive as **ticks**, which the store holds for a week, and every surface
+calibration reads **observations**, which nothing writes for a party. Measured on the
+provisioning of =bright_faraday= on 1 December, after the Smokehouse tenant's fifteen steps ran:
+
+| Holder | Provider | Volatility series | Points |
+|---|---|---|---|
+| System Party | =orestudio= | 35, the derived source's own | 11,275 |
+| Smokehouse Trading Ltd | =orestudio= | 35, the same items | **0** |
+
+The interest rate side is the same shape: the party holds
+=oresmd://ir/USD?type=series&instrument=swaption&quote=rate_nvol= with 0 points, while the
+system party's holds the 180 the derived source wrote.
+
+The effect is not subtle. The FX pass of =publish_party_surfaces= refused the one blueprint the
+tenant holds with "The quotes of EURGBP_SSVI are refused: 0 expiries fitted, 3 needed; 1W: no
+pillar quoted; ..." — every expiry of the grid, for want of any point to fit.
+
+* Why
+
+The store model is explicit: "An ingest writes each tick once, as a point of its source's stream,
+and writes no observation row... The observation table holds the points that people and processes
+state" ([[id:E4736D88-03B2-4A40-B7F4-01B06B9B9FD7][Market series and observations]]). So a feed's
+quote is a tick by design, and the ingest is right to write no observation.
+
+The calibration is the side that reads the other store: =read_party_quotes= and
+=read_ir_vol_quotes= both read =market_observations= for the series the blueprint names. A
+party's series is empty, so the surface has nothing to fit — for both kinds, in a fresh
+environment, without any hand work.
+
+That leaves two shapes, and the decision is not this capture's:
+
+- the derivation reads the tick store for the quotes it fits, which is where a feed's quotes
+  live, and the observation store keeps only what a process states; or
+- the delivery states a party's quotes as observations, which contradicts the rule above unless
+  the rule is changed to say that a subscription's delivery is a process that states points.
+
+The system party's series hold points because the derived source writes them itself, through
+=marketdata.v1.ops.put_observations=, as a process stating what it derived. A party is not a
+process, and its delivery is an ingest.
+
+* References
+
+- =projects/ores.marketdata/service/src/app/fx_vol_surface_calibration_service.cpp=
+  (=read_party_quotes=, =read_as_of_all=)
+- =projects/ores.marketdata/service/src/app/ir_vol_surface_calibration_service.cpp=
+  (=read_ir_vol_quotes=, =read_as_of=)
+- =projects/ores.marketdata/service/src/app/feed_ingest_loop.cpp=
+- [[id:E4736D88-03B2-4A40-B7F4-01B06B9B9FD7][Market series and observations]]
+
+* See also
+
+- [[id:BC5069D0-90D0-4241-A3CC-EE6E038AA879][Task: Publish a party's interest rate surfaces at provisioning]]

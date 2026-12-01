@@ -15,20 +15,21 @@
 Every derived market object — an interest rate curve, an FX forward set, an FX
 volatility surface and an interest rate volatility surface — is produced by one
 chain, and the adapter seam divides that chain into two sides. On the
-/generation/ side a producer makes a value: a vendor's adapter, the simulator
-standing in for a vendor, or a derived source that computes the value from data
-the platform already holds. On the /consumption/ side the market data service
+/production/ side a producer makes a value in one of three modes: /acquisition/
+of the market's observations through a vendor's or publisher's adapter,
+/generation/ in the simulator standing in for a vendor, or /derivation/ in a
+derived source that computes the value from data the platform already holds. On the /consumption/ side the market data service
 records the value once, delivers it to each party entitled to it, and the party
 builds and publishes its own sets from what it received. The consumption side
 never asks which producer made a value, so a live vendor replaces a simulated
-one by a change on the generation side alone. A kind is an instance of the chain,
+one by a change on the production side alone, from generation to acquisition. A kind is an instance of the chain,
 and it departs from the chain only where this page states the reason.
 
 * Detail
 
 ** The two sides of the adapter seam
 
-#+caption: The producers of the generation side meet the consumption side at one seam of four messages, and every stage below the seam reads only what the stage above it left.
+#+caption: The producers of the production side meet the consumption side at one seam of four messages, and every stage below the seam reads only what the stage above it left.
 #+attr_html: :width 60%
 [[proj:doc/knowledge/architecture/production_chain_of_derived_market_data_sides.png]]
 
@@ -37,33 +38,34 @@ Regenerate with
 =plantuml -tpng doc/knowledge/architecture/production_chain_of_derived_market_data_sides.puml=.
 
 The seam is a module boundary in the sense of Parnas (1972): it hides the one
-decision most likely to change, which is where a value comes from. A producer
+decision most likely to change, which is how a value is produced. A producer
 speaks the four messages of
 [[id:5DFA094B-4F9F-4190-8251-8D4D0B77A5C7][An adapter and the service meet at four messages]]
 and nothing else, and the service learns no more of a producer than its feed.
-Three producers stand behind the seam, and they differ only there:
+Three modes of production stand behind the seam, and they differ only there:
 
-- a /vendor adapter/ speaks a supplier's protocol for a session at that supplier
+- /acquisition/: a vendor's or publisher's adapter speaks a supplier's protocol
+  for a session at that supplier, and takes the market's own observations
   ([[id:AC0C19EF-158C-4766-8661-A1DCECE3D424][Vendor adapters]]);
-- the /simulator/ stands in for a vendor, quoting the vendor's own ids from a
-  synthetic market ([[id:69287DA4-3558-4EAE-972B-82BC7F9296E9][The simulator stops at the adapter seam]]);
-- a /derived source/ quotes what the platform computes from the data it already
-  holds ([[id:D77749C9-D863-460E-BC7B-8C95D8E78555][Derived sources of market quotes]]).
+- /generation/: the simulator stands in for a vendor, quoting the vendor's own
+  ids from a synthetic market ([[id:69287DA4-3558-4EAE-972B-82BC7F9296E9][The simulator stops at the adapter seam]]);
+- /derivation/: a derived source quotes what the platform computes from the data
+  it already holds ([[id:D77749C9-D863-460E-BC7B-8C95D8E78555][Derived sources of market quotes]]).
 
-What the consumption side reads is the same for all three: a feed of a
+What the consumption side reads is the same for all three modes: a feed of a
 publisher, a stream of ticks, and the series a party holds of each item. That
 sameness is the property the rest of this page depends on, and it is argued in
 [[id:5ABE694A-7F87-46A9-943E-B6734B3B6EF9][A live and a simulated source differ only inside the adapter]].
 
 ** The stages
 
-A value passes through eight stages. The first two are generation; the other six
+A value passes through eight stages. The first two are production; the other six
 are consumption, and each is owned by the page in the last column.
 
 | Stage | Side | What happens | Owner |
 |-------+------+--------------+-------|
-| Input | generation | The producer reads what it quotes from: a supplier's wire, the synthetic market, or the stored fixings and reference data a derivation reads | the producer's own page |
-| Produce | generation | The producer announces its ids, answers the demand for them, and sends one tick for each value | [[id:083D4B54-549B-4D56-AE89-430A8A4277FF][Demand drives what an adapter produces]] |
+| Input | production | The producer reads what it quotes from: a supplier's wire, the synthetic market, or the stored fixings and reference data a derivation reads | the producer's own page |
+| Produce | production | The producer announces its ids, answers the demand for them, and sends one tick for each value | [[id:083D4B54-549B-4D56-AE89-430A8A4277FF][Demand drives what an adapter produces]] |
 | Record | consumption | The ingest maps each vendor id to an item, checks the value, and stores it once in the stream of its feed | [[id:00D63182-C7FF-4AC9-8A83-9A5D984B2876][The ingest loop and the one pipeline]] |
 | Deliver | consumption | A party with a subscription to the publisher and a route to the feed for the asset class holds its own series of the item, which points at the stream and is read under that entitlement | [[id:D71F9446-C62E-48A6-A87B-136EF598A59E][Storage and entitlement of stored ticks]] |
 | Blueprint | consumption | The party holds its own copy of each catalogue blueprint it builds from, and the copy names the party's own series as its sources | this page |
@@ -131,8 +133,8 @@ surfaces, and a publication run applies its sets in it.
 | Interest rate volatility surface | swaption quotes | none | surface blueprint | [[id:53D14F31-EE32-493E-BBEB-140AA4906BE4][the calibration]] | |
 
 The producers of a kind's quotes are not a column, because the consumption side
-does not know them. A vendor, the simulator and a derived source may each quote
-the same item, and the party's route chooses which one it reads.
+does not know them. An acquiring, a generating and a deriving producer may each
+quote the same item, and the party's route chooses which one it reads.
 
 ** Limits
 

@@ -22,7 +22,7 @@ title A derived source behind the adapter seam
 skinparam componentStyle rectangle
 skinparam packageStyle rectangle
 
-package "Generation" {
+package "Production: derivation" {
     database "Stored fixings\nand reference data" as store_in
     component "Derived source adapter\nsession derived-local\nfeed derived-fx-vol or derived-ir-vol\npublisher orestudio" as adapter
 }

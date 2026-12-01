@@ -11,12 +11,13 @@
 
 * Summary
 
-The system handles real vendor data, synthetic data and the platform's own
-derived quotes in the same way. The only differences are inside the adapter, in
+The system handles the three modes of production in the same way: acquisition
+of real vendor data, generation of synthetic data, and derivation of the
+platform's own quotes. The only differences are inside the adapter, in
 the rate card of the source, and in the kind label that a person can read.
 Everything in =ores.marketdata=, and everything that consumes market data, is
-identical, which is what lets live vendors replace the simulator without a change
-to consumption. The whole chain this sameness protects is drawn in
+identical, which is what lets acquisition from live vendors replace generation without a
+change to consumption. The whole chain this sameness protects is drawn in
 [[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]].
 
 * Detail
@@ -43,7 +44,7 @@ Source: [[proj:doc/knowledge/architecture/real_and_simulated_adapters.puml][=rea
 
 ** What differs
 
-| Part | Live adapter | Simulator | Derived source |
+| Part | Acquisition: a live adapter | Generation: the simulator | Derivation: a derived source |
 |------+--------------+-----------+----------------|
 | Where values come from | A vendor session | A generator run in the adapter | A computation over the fixings and reference data the store holds |
 | Credentials | Vendor credentials held by the adapter | None | None |

@@ -22,10 +22,10 @@ title The two sides of the adapter seam
 skinparam componentStyle rectangle
 skinparam packageStyle rectangle
 
-package "Generation: the producers" as gen {
-    component "Vendor adapter\n(a live supplier session)" as vendor
-    component "Simulator\n(stands in for a vendor)" as sim
-    component "Derived source\n(the platform's own arithmetic)" as derived
+package "Production: the producers" as gen {
+    component "Acquisition\nvendor or publisher adapter" as vendor
+    component "Generation\nthe simulator, standing\nin for a vendor" as sim
+    component "Derivation\na derived source, the\nplatform's own arithmetic" as derived
 }
 
 interface "Adapter seam" as seam

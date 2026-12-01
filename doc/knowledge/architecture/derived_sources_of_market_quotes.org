@@ -12,8 +12,8 @@
 
 * Summary
 
-A derived source is a producer that quotes what the platform computes from data
-it already holds, and it is a producer like a vendor's adapter in every respect
+A derived source is the producer of the /derivation/ mode: it quotes what the
+platform computes from data it already holds, and it is a producer like a vendor's adapter in every respect
 past its computation. It reads stored fixings and reference data through the
 market data reader, computes quotes of the same items a vendor quotes, and sends
 them through the adapter seam on a catalogued feed of the publisher =orestudio=.
@@ -34,7 +34,7 @@ Source: [[./derived_sources_of_market_quotes.puml][=derived_sources_of_market_qu
 Regenerate with
 =plantuml -tpng doc/knowledge/architecture/derived_sources_of_market_quotes.puml=.
 
-A derived source is the third producer of
+A derived source is the derivation mode of
 [[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]], and it
 takes the producer's whole contract:
 
@@ -141,7 +141,7 @@ better source wherever a party can take one.
 - [[id:5ABE694A-7F87-46A9-943E-B6734B3B6EF9][A live and a simulated source differ only inside the adapter]] — completes: a derived source differs from both only inside its adapter as well.
 - [[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Public sources publish daily fixings through an adapter]] — completes: the producer whose fixings a derived source reads.
 - [[id:78B65BF0-C003-48F6-84E3-615A36D39266][Lineage and provenance]] — completes: a provenance that says its values were computed, not observed.
-- [[id:D4C7C4A7-CD2D-4307-AB06-DA9BE3C3A334][Synthetic contributor observations of a latent surface]] — one improbable neighbour: the simulator's surface generator reads the derived quotes too, as the level it calibrates its latent surface to, so a value made past the seam returns to the generation side as an input.
+- [[id:D4C7C4A7-CD2D-4307-AB06-DA9BE3C3A334][Synthetic contributor observations of a latent surface]] — one improbable neighbour: the simulator's surface generator reads the derived quotes too, as the level it calibrates its latent surface to, so a value derived past the seam returns to generation as an input.
 
 * Sources
 

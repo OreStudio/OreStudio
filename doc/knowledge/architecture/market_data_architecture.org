@@ -11,14 +11,17 @@
 
 * Summary
 
-Market data has two sides, and one seam divides them. /Generation/ is every
-producer of a value: a vendor's adapter, the simulator standing in for a vendor,
-and the derived sources that compute values from data the platform already holds.
+Market data has two sides, and one seam divides them. /Production/ is every
+producer of a value, and a producer works in one of three modes. /Acquisition/
+takes the market's own observations from a vendor or a publisher through its
+adapter; /generation/ makes the values ourselves, in the simulator that stands in
+for a vendor; /derivation/ computes values from data the platform already holds,
+in a derived source.
 /Consumption/ is everything that happens to a value after it crosses the seam:
 it is recorded, delivered to each party entitled to it, built into the party's
 curves and surfaces, published, and read. Consumption is written against the seam
 and never against a producer, so the synthetic market that feeds the platform
-today is replaced by live vendors on the generation side alone, and consumption
+today is replaced by acquisition from live vendors on the production side alone, and consumption
 keeps working unchanged.
 [[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]]
 draws both sides as one chain; read it first.
@@ -44,7 +47,7 @@ what the reader can do after each section.
 
 The subject splits into six sections. The first says why the service exists and
 what rule keeps it honest. The second gives the model. The third follows a tick.
-The fourth covers the producers of the generation side: real, simulated and derived sources. The fifth covers the
+The fourth covers the producers of the production side: acquisition, generation and derivation. The fifth covers the
 governance of usage and cost. The sixth covers the surfaces a person uses and the
 stored data.
 
@@ -62,7 +65,8 @@ code use them. Each word has one meaning and one example.
 | Word | Meaning | Example |
 |------+---------+---------|
 | /Publisher/ | Owns the ids, the credit and the terms. It may be a central bank, a treasury, an exchange or a data vendor. It is a party, not an act: a value travels under its identity, and it need not be the administrator of the item nor the producer of the value. | =ecb=, =imf=, =ust=, =bloomberg= for its own data |
-| /Producer/ | Emits a value: a vendor's adapter, the simulator standing in for a vendor, or our own derivation. A producer quotes a price or fixes a benchmark, and it never publishes. | the =synthetic= adapter for a vendor, the =derived= adapter for our own quotes |
+| /Producer/ | Emits a value, in one of three modes: /acquisition/ of the market's observations through a vendor's or publisher's adapter, /generation/ in the simulator standing in for a vendor, or /derivation/ in a derived source. A producer quotes a price or fixes a benchmark, and it never publishes. | the =frankfurter= adapter acquires, the =synthetic= adapter generates, the =derived= adapter derives |
+| /Production/ | The side of the adapter seam where producers make values; its other side is /consumption/. Distinct from the =production= environment of a session. | a vendor's adapter producing ticks for its feed |
 | /Administrator/ | The body that sets the benchmark or index an item belongs to. Every fixing names one. A value we compute may be of an item that nobody administers. | =wmr=, =iba=, =emmi=, =nyfed= |
 | /Supplier/ | Who we contract with and connect to. A supplier may also be a publisher. | =frankfurter= (an aggregator), =synthetic= (the platform's own) |
 | /Adapter/ | A code class that speaks one supplier protocol. The release defines it with a version, a description and a configuration schema; an installation claims it when the class announces itself. | =frankfurter= 0.0.29, =synthetic= 0.0.29 |
@@ -110,7 +114,7 @@ Read this section first. The remaining pages make sense only if the service owns
 the seam and the rule holds.
 
 1. [[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]]. The map of the whole subject: the
-   producers of the generation side, the seam, and the stages of the consumption
+   producers of the production side, the seam, and the stages of the consumption
    side from the stored tick to the party's published set, with every kind as an
    instance of one chain. Every later section details one part of this map.
 2. [[id:3183ED5C-D5BB-40C0-ABB1-78439F52779D][The market data service as the boundary between vendors and parties]]. The service is the only place where vendor data becomes party
@@ -166,10 +170,10 @@ After this section a reader is competent at tracing a tick from a vendor id to a
 stored tick and the party stream, at saying which stage drops a bad tick, and at
 saying which two calls a chart makes to read a series.
 
-* The producers: real, simulated and derived sources
+* The producers: acquisition, generation and derivation
 
-Read this section to know the generation side: the three producers that stand
-behind the adapter seam, and why they differ only inside the adapter.
+Read this section to know the production side: the three modes of producing a
+value behind the adapter seam, and why they differ only inside the adapter.
 
 1. [[id:5ABE694A-7F87-46A9-943E-B6734B3B6EF9][A live and a simulated source differ only inside the adapter]]. The side-by-side account.
 2. [[id:AC0C19EF-158C-4766-8661-A1DCECE3D424][Vendor adapters]]. What a live adapter adds behind the seam.
@@ -235,10 +239,10 @@ every part of the service from a screen or from the shell.
 
 * Synthetic generation
 
-Read this section to author a generator. It is the inside of the simulator, one
-producer of the generation side, and no section of the consumption side depends
-on it: replacing the simulator with live vendors removes this section's subject
-and changes nothing the other sections describe.
+Read this section to author a generator. It is the inside of the simulator, the
+producer of the generation mode, and no section of the consumption side depends
+on it: replacing generation with acquisition from live vendors removes this
+section's subject and changes nothing the other sections describe.
 
 1. [[id:49943F4F-D4E4-4A69-9A90-82AA1080818D][The generation config collection and folders]]. The collection and the folder tree.
 2. [[id:0CB45982-0B4C-49DC-87AA-C69C6B7E7A98][The FX spot generation config]], then [[id:7493D798-DD0D-43A5-8DAB-6E63377253DC][The GMM component]], then [[id:46FF8EF4-3874-4C9A-9222-69DA691E793F][The FX spot producer]]. One asset class end to end.

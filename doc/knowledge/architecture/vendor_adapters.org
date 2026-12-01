@@ -46,7 +46,7 @@ them.
 
 One provider can have more than one live adapter: for example a production
 session and a vendor test environment. Each has a source of its own kind (=live=
-or =test=). Routes choose between them. See [[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a party to one source for each provider]].
+or =test=). Routes choose between them. See [[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a feed to a party]].
 
 ** Fit with the rest
 

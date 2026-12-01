@@ -2,12 +2,12 @@
 :ID: D46E4DEF-7431-419B-BA88-476AA7B98D24
 :END:
 #+title: User Journey: Manage market data subscriptions
-#+description: A party administrator decides which providers a party takes, with which rights, and which source serves each provider, sees the usage and cost, and reads who changed it.
+#+description: A party administrator decides which providers a party takes, with which rights, and which feed serves it, sees the usage and cost, and reads who changed it.
 #+type: user_journey
 #+level: cross
 #+filetags: :user_journey:marketdata:
 #+created: 2026-10-13
-#+updated: 2026-10-22
+#+updated: 2026-12-01
 #+startup: inlineimages
 
 This page documents a [[id:F44766FA-1E9C-416F-849A-E131101B2ECA][user journey]]: A party administrator decides which providers a party takes, with which rights, and which source serves each provider, sees the usage and cost, and reads who changed it.
@@ -22,8 +22,8 @@ each step needs.
 "I want to say which providers of market data my party takes, to choose where
 each provider's data comes from, and to see what that costs, without asking
 someone to run a script." The journey is done when the person has a subscription
-for each provider the party needs, each subscription has a route to a source,
-and the person can read the usage and the bill of each.
+for each provider the party needs, each subscription has a route for each feed
+the party takes, and the person can read the usage and the bill of each.
 
 * Actor and trigger
 
@@ -42,8 +42,9 @@ the person leaves the screen.
 
 Three facts shape the screens.
 
-- A subscription names a provider and never a source. A route picks the source.
-  See [[id:31BCA3F8-31AD-49C2-9B6B-F2312EE7DECB][Market data subscriptions]] and [[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a party to one source for each provider]].
+- A subscription names a provider and never a source. A route names the feed the
+  party takes, and a party may take several feeds of one provider.
+  See [[id:31BCA3F8-31AD-49C2-9B6B-F2312EE7DECB][Market data subscriptions]] and [[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a feed to a party]].
 - A source has a kind: live, replay, test, simulated or derived. The screens show
   it as a badge and a filter and change nothing else. See [[id:F64DB34E-084D-4437-B536-392AA26D8B77][Simulated sources as data rather than code paths]].
 - The party does not own any feed. Every provider's data is system data. The
@@ -57,23 +58,23 @@ journey adds no layout of its own.
 
 1. *List the subscriptions.* The person opens *Market data* and then
    *Subscriptions*. The system lists the party's subscriptions: provider first,
-   then rights, the routed source with its kind badge, the state of the source,
-   whether the subscription is enabled, and when the source last ticked for the
+   then rights, the feeds the party takes, each with its kind badge and state,
+   whether the subscription is enabled, and when each feed last ticked for the
    party.
 2. *Search and filter.* The person searches by provider or source and filters by
    source kind. A search that matches nothing says so and offers to clear it.
 3. *Open a subscription.* A click on a row opens the record page on its Details
-   tab. The system shows the provider, the rights, the period, the route, the
-   source's kind and state, and who last changed it, when and why.
+   tab. The system shows the provider, the rights, the period, the routes, each
+   feed's kind and state, and who last changed it, when and why.
 4. *Add a subscription.* The person chooses *Add*. The dialog asks for the
    provider, chosen from the catalogue, the rights, and the period. The new
-   subscription routes to the provider's default source. The system opens its page.
+   subscription routes to the provider's default feed. The system opens its page.
 5. *Change the rights.* The person chooses *Edit*. A right that a composite or a
    demand needs cannot be removed, and the dialog names the user of the right.
-6. *Change the source.* The person chooses *Change source* on the route. The
-   dialog lists the provider's sources with kind badge and state, asks for an
-   effective date and a reason, and says that the series and the consumers stay
-   as they are. See [[id:FA280E9B-7E00-4747-8D29-42B3D4258873][Switching the source of a market data provider]]. A source that is not ready is not offered.
+6. *Take another feed, or leave one.* The person chooses *Add feed* or *End
+   feed* on a route. The dialog lists the provider's feeds with kind badge and
+   state, asks for an effective date and a reason, and says that the series and
+   the consumers stay as they are. See [[id:FA280E9B-7E00-4747-8D29-42B3D4258873][Switching the source of a market data provider]]. A feed that is not ready is not offered.
 7. *Read the usage.* The person opens the *Usage* tab. The system shows demand,
    deliveries and the bill by period. For a simulated source the bill is a shadow
    bill, and the tab says so. See [[id:1B8A3DB7-006A-4E14-AC11-57FA3741222D][Rate cards and the allocation of market data cost]].
@@ -98,8 +99,8 @@ change source. The wireframe and the prototype are still to be drawn.
 | Entity | What it contributes |
 |--------+---------------------|
 | =market_data_subscription= | The party, the provider, the rights and the period |
-| =market_data_route= | The source that serves the subscription, with its period |
-| =market_data_source= | The source's name, kind, state and rate card |
+| =market_data_route= | The feed the party takes, with its period |
+| =market_data_source= | The feed's name, kind, state and rate card |
 | =provider= | The provider and its default source |
 | =market_data_usage= | Demand, delivery and cost events |
 
@@ -110,8 +111,8 @@ change source. The wireframe and the prototype are still to be drawn.
 |------+-----------+---------+--------|
 | List, read | List and read subscriptions | =marketdata.v1.subscriptions.list=, =.get= | planned |
 | Add, edit, delete | Write and delete a subscription | =marketdata.v1.subscriptions.put=, =.delete= | planned |
-| Change source | Write a route | =marketdata.v1.routes.put= | planned |
-| Change source | List the sources of a provider | =marketdata.v1.sources.list= | planned |
+| Add or end a feed | Write a route | =marketdata.v1.routes.put= | planned |
+| Add or end a feed | List the feeds of a provider | =marketdata.v1.sources.list= | planned |
 | Read the usage | List usage by period | =marketdata.v1.ops.list_usage= | planned |
 | See who changed | List and read versions | =marketdata.v1.subscriptions_versions.list=, =.get= | planned |
 
@@ -124,7 +125,7 @@ change source. The wireframe and the prototype are still to be drawn.
 * Related knowledge
 
 - [[id:31BCA3F8-31AD-49C2-9B6B-F2312EE7DECB][Market data subscriptions]]
-- [[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a party to one source for each provider]]
+- [[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a feed to a party]]
 - [[id:B746D4F2-F1B5-4563-A6E4-D36BDF8E6BBE][Display, non-display and derived market data rights]]
 - [[id:3E51B0BD-D22B-4790-821F-E2FED44D152C][Event-based metering of market data usage]]
 - [[id:1FC08F40-A345-4F8A-821C-008ED4030AF9][The Market data menu and its four areas]]

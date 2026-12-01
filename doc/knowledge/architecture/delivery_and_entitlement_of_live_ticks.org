@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :marketdata:ticks:routing:entitlement:
 #+created: 2026-11-18
-#+updated: 2026-11-27
+#+updated: 2026-12-01
 
 * Summary
 
@@ -19,6 +19,15 @@ tenant and no party. A party reaches a feed through its route, which picks the
 feed, and its subscription, which grants the right. The check is made where a
 watch starts, because the broker does not check subjects. The system tenant
 watches every feed.
+
+#+caption: Who may watch a feed, and where the check is made: the question asked where a watch starts, the ticks delivered once on the feed's subject, and the right checked again where a read is served.
+#+attr_html: :width 100%
+[[proj:doc/knowledge/architecture/delivery_and_entitlement_of_live_ticks.png]]
+
+Source: [[proj:doc/knowledge/architecture/delivery_and_entitlement_of_live_ticks.puml][=delivery_and_entitlement_of_live_ticks.puml=]]. Regenerate with
+=plantuml -tpng doc/knowledge/architecture/delivery_and_entitlement_of_live_ticks.puml=.
+The diagram states the two places the rule is applied, and the fact that the
+broker checks no subject.
 
 Delivery is not publication. The ingest delivers a value it took in; publication
 is the act that makes a derived set current for a party, with a record, a version
@@ -48,7 +57,7 @@ marketdata.v1.ops.market_tick.<provider>.<feed>.<instrument_type>.<series_token>
 
 - =<provider>= is the feed's publisher code, and =<feed>= is the feed id. A
   provider can have several feeds, such as real time, delayed and end of day, and
-  a party's route picks one of them, so the feed is part of the key.
+  a party holds a route for each feed it takes, so the feed is part of the key.
 - The subject carries no tenant and no party. A feed belongs to the installation,
   and its ticks are the same for every party that reaches it.
 - The series token and the coordinate token are apart, as
@@ -72,15 +81,19 @@ is dropped.
 
 A party may watch a feed when two records agree:
 
-- its route for the provider picks that feed, and
-- its subscription to the provider holds the right that the use needs.
+- it holds a route to that feed, which is the feed it takes, and
+- its subscription to the feed's provider holds the right that the use needs.
 
 The use decides the right. A screen shows the ticks to a person, so a watch for a
 screen needs the display right. A service that uses the ticks with no screen
 needs the display right or the non-display right. A vendor licenses the two uses
 apart, and the non-display right does not allow a screen.
 
-Two parties with the same routes and subscriptions see the same ticks. The
+Two parties with the same routes and subscriptions see the same ticks. A party
+that takes two feeds of one provider watches both, and its series for an item
+both feeds carry stays one row, because the source is recorded on the observation
+and not on the series
+([[id:D71F9446-C62E-48A6-A87B-136EF598A59E][Storage and entitlement of stored ticks]]). The
 system tenant watches every feed, because it runs the installation.
 
 The history read applies the same rule through =may_read_ticks=

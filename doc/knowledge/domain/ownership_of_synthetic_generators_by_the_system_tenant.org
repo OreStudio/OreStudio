@@ -43,11 +43,11 @@ simulated.
 
 It does not. A generator serves the simulator's universe. The simulator publishes
 ticks. The service delivers them according to subscriptions and routes. See
-[[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a party to one source for each provider]].
+[[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a feed to a party]].
 
 * See also
 
 - [[id:E1B34352-4F09-493A-9F71-A5EB689FF5B3][The synthetic market data simulator]] — the structure note that orders this cluster.
 - [[id:54C9E31E-26FF-4530-A868-0850FCE1FE30][The synthetic market data simulator: adapter and authoring tools]] — completes: the component that runs the generators.
 - [[id:922C155B-6733-4D2B-A675-A7361A5BDC63][Installation of the market data catalogue and the simulator universe]] — completes: how the generators arrive.
-- [[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a party to one source for each provider]] — answers: how a party gets simulated data without owning it.
+- [[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a feed to a party]] — answers: how a party gets simulated data without owning it.

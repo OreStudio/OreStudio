@@ -127,7 +127,7 @@ not what it is called.
 
 Tracks it: the subscription, its rights, the route and the computed demand.
 See [[id:31BCA3F8-31AD-49C2-9B6B-F2312EE7DECB][Market data subscriptions]],
-[[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a party to one source for each provider]],
+[[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a feed to a party]],
 [[id:083D4B54-549B-4D56-AE89-430A8A4277FF][Demand drives what an adapter publishes]] and
 [[id:7D1DE23F-AA14-44AB-81D5-9961EF02533C][Preconditions for ticking market data: ownership, demand and a smoke check]].
 
@@ -264,7 +264,7 @@ output series within the blueprint lifecycle.
 - [[id:316F0EA0-2DA4-4E96-87D5-F4EAE7490938][The IR curve generation config]]
 - [[id:FB57F761-0FC3-4283-AD32-CCF2FE68AD2E][The IR curve producer]]
 - [[id:31BCA3F8-31AD-49C2-9B6B-F2312EE7DECB][Market data subscriptions]]
-- [[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a party to one source for each provider]]
+- [[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a feed to a party]]
 - [[id:083D4B54-549B-4D56-AE89-430A8A4277FF][Demand drives what an adapter publishes]]
 - [[id:7D1DE23F-AA14-44AB-81D5-9961EF02533C][Preconditions for ticking market data: ownership, demand and a smoke check]]
 - [[id:7AE57098-08D4-4D4A-83D6-918FE520B68E][Market series identity in curve pillars]]

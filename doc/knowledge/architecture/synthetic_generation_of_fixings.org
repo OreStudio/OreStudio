@@ -96,7 +96,7 @@ again adds nothing.
 
 A fixing item has one producer at a time: the source to which the system party
 routes the item's publisher, live or simulated. The route decides, as it does
-for quotes; see [[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a party to one source for each provider]].
+for quotes; see [[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a feed to a party]].
 An overnight rate with a public adapter is therefore never simulated, and a
 cut source such as WM/R, which is licensed, is always simulated.
 

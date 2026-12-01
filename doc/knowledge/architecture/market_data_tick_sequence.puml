@@ -17,12 +17,13 @@
 '
 @startuml
 
-title One tick, from the demand to the party's stream
+title One tick, from the demand to the feed's subject
 
 hide footbox
 skinparam sequenceMessageAlign left
 
 participant "Party" as p
+queue "Feed subject" as b
 participant "Routing" as r
 participant "Adapter\n(live or simulated)" as a
 participant "Mapping" as m
@@ -32,7 +33,7 @@ participant "Fan-out" as f
 participant "Metering" as mt
 
 p -> r : subscribe to provider (rights)
-r -> r : check entitlement, resolve source
+r -> r : check the subscription, resolve the feed
 r -> mt : subscription interval opens
 r -> a : demand(set of external ids)\nrequest/reply
 a --> r : accepted, rejected ids
@@ -43,10 +44,10 @@ loop every vendor update
     m -> m : (provider, scheme, id, field) to item
     m -> q : item, value
     q -> q : range check, staleness, conflation
-    q -> s : write (item, provider, party)\nfor each party routed to the source
+    q -> s : write the point once,\nin the source's stream
     s -> f : stored
-    f -> p : market_tick on the party stream
-    f -> mt : delivery counted per party
+    f -> b : market_tick on the feed subject, once
+    f -> mt : delivery counted for each route\nthat names the feed
 end
 
 @enduml

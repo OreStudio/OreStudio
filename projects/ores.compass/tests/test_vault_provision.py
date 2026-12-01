@@ -48,7 +48,7 @@ OFFICIAL = {
 
 
 def build(services, tmp_path, environment="development"):
-    return vault_provision.build_document(services, tmp_path,
+    return vault_provision.build_document(services, tmp_path, tmp_path,
                                           announce=lambda _: None,
                                           environment=environment)
 
@@ -207,7 +207,7 @@ def test_a_publisher_key_a_person_placed_is_stored_for_the_account(tmp_path):
 def test_a_declared_key_with_no_file_is_named_rather_than_invented(tmp_path):
     place_publisher_key(tmp_path, "banxico_api_key", "issued-token")
     said = []
-    document, _ = vault_provision.build_document([PUBLISHING], tmp_path,
+    document, _ = vault_provision.build_document([PUBLISHING], tmp_path, tmp_path,
                                                  announce=said.append)
 
     # The Riksbank's key was never placed, so the run says so: a deployment that

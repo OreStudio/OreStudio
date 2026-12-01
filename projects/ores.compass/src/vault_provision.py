@@ -49,6 +49,13 @@ from service_registry import load_service_registry
 # key a write uses. The service reads them from here, and so does provisioning.
 KEYS_DIRECTORY = "build/keys"
 
+# Where a person keeps the secrets only they can issue: one directory per placed
+# folder, and nothing generated. A checkout that states no other directory reads
+# them from build/keys, which is where they were kept before this was a setting;
+# the point of stating one is that a secret issued by a provider or a publisher
+# need not be copied into every checkout that resolves it.
+PLACED_SECRETS_VARIABLE = "ORES_SECRETS_DIR"
+
 # How a service's own key pair is named under the keys directory.
 KEY_SUFFIX = ".vault.key"
 
@@ -132,7 +139,7 @@ def placed_secret_folders(service) -> list[str]:
     return [name.strip() for name in raw.split(",") if name.strip()]
 
 
-def build_document(services, keys_dir: Path, announce,
+def build_document(services, keys_dir: Path, placed_dir: Path, announce,
                    environment: str = "development") -> tuple[dict, list[dict]]:
     """The document the vault writes, and the roles it belongs with.
 
@@ -201,7 +208,7 @@ def build_document(services, keys_dir: Path, announce,
             "public_key": base64.b64encode(public.read_bytes()).decode("ascii"),
         })
         for folder in placed_secret_folders(service):
-            placed = keys_dir / folder
+            placed = placed_dir / folder
             if not placed.is_dir():
                 announce(f"  keys    {folder}/: no directory at {placed}, so this unit's "
                          f"secrets are placed by hand or not at all")
@@ -217,7 +224,10 @@ def build_document(services, keys_dir: Path, announce,
                 })
 
         for name in declared_publisher_keys(service):
-            path = keys_dir / PUBLISHER_KEY_DIRECTORY / name
+            # A publisher's key is placed by the same rule as a provider's
+            # secret: a person reads it out of a console, so it is read from the
+            # store a person fills and not from the checkout.
+            path = placed_dir / PUBLISHER_KEY_DIRECTORY / name
             if not path.is_file():
                 announce(f"  keys    {name}: no file at {path}, so this publisher "
                          f"is placed by hand or not at all")
@@ -426,17 +436,26 @@ def run(argv, project_root: Path, env_file: Path | None = None) -> int:
                          "ORES_PRESET from .env)")
     pv.add_argument("--keys-dir", default=None,
                     help=f"Where the key pairs live (default: {KEYS_DIRECTORY})")
+    pv.add_argument("--secrets-dir", default=None,
+                    help=f"Where the secrets only a person can issue are kept, one "
+                         f"directory per placed folder (default: {PLACED_SECRETS_VARIABLE} "
+                         f"from .env, else the keys directory)")
 
     args = ap.parse_args(argv)
     env = load_env(project_root, env_file)
     keys_dir = Path(args.keys_dir) if args.keys_dir else project_root / KEYS_DIRECTORY
     keys_dir.mkdir(parents=True, exist_ok=True)
+    # The placed secrets are read, never written: a directory that is not there
+    # is a deployment that has not been given them, which the run says.
+    placed_dir = (Path(args.secrets_dir) if args.secrets_dir
+                  else Path(env[PLACED_SECRETS_VARIABLE]) if env.get(PLACED_SECRETS_VARIABLE)
+                  else keys_dir)
 
     def announce(message):
         print(message)
 
     services = load_service_registry(project_root)
-    document, roles = build_document(services, keys_dir, announce,
+    document, roles = build_document(services, keys_dir, placed_dir, announce,
                                      env.get("ORES_ENV_TYPE", "development"))
 
     if not document["consumers"]:

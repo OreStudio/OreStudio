@@ -18,9 +18,11 @@
  *
  */
 #include "ores.marketdata.official/domain/published_text.hpp"
+#include "ores.logging/logger.hpp"
 #include <algorithm>
 #include <array>
 #include <charconv>
+#include <chrono>
 #include <format>
 #include <iterator>
 #include <utility>
@@ -29,9 +31,70 @@ namespace ores::marketdata::official::domain {
 
 namespace {
 
+auto& published_text_lg() {
+    static auto instance =
+        ores::logging::make_logger("ores.marketdata.official.domain.published_text");
+    return instance;
+}
+
 // Publishers write their months in English whatever the locale, so the table is fixed.
 constexpr std::array<std::string_view, 12> month_names{
     "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+
+/// A read that took long enough to state at info whatever the log's level: a publisher that
+/// answers in whole seconds is the first sign of the fault this log is for.
+constexpr auto slow_read = std::chrono::seconds{5};
+
+std::string_view name_of(http::client::net::failure_kind kind) {
+    switch (kind) {
+    case http::client::net::failure_kind::bad_url:
+        return "bad_url";
+    case http::client::net::failure_kind::network:
+        return "network";
+    case http::client::net::failure_kind::tls:
+        return "tls";
+    case http::client::net::failure_kind::timeout:
+        return "timeout";
+    case http::client::net::failure_kind::too_large:
+        return "too_large";
+    }
+    return "unknown";
+}
+
+/**
+ * @brief Reads one publisher, and states the read whether it worked or not.
+ *
+ * A publisher's API that hangs, times out, refuses a certificate or answers an error is the
+ * thing this log exists to explain. The address, the status, the size of the answer and the
+ * time it took are what say which of those happened, so they are written for every read, and
+ * a read that took seconds is written at info rather than at debug.
+ */
+std::expected<http::client::net::response, http::client::net::failure>
+read_once(http::client::net::transport& transport, const std::string& url) {
+    const auto started = std::chrono::steady_clock::now();
+    const auto seconds = [&started] {
+        return std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
+    };
+    ORES_LOG_SEV(published_text_lg(), ores::logging::debug) << "Reading " << http::client::net::redacted(url);
+    auto answer = transport.get(url);
+    if (!answer) {
+        ORES_LOG_SEV(published_text_lg(), ores::logging::warn)
+            << "The read of " << http::client::net::redacted(url) << " failed in " << seconds()
+            << "s (" << name_of(answer.error().kind) << "): " << answer.error().message;
+        return answer;
+    }
+    const auto took = seconds();
+    if (took >= std::chrono::duration<double>(slow_read).count())
+        ORES_LOG_SEV(published_text_lg(), ores::logging::info)
+            << "The read of " << http::client::net::redacted(url) << " answered "
+            << answer->status << " with " << answer->body.size() << " byte(s) in " << took
+            << "s, which is slow";
+    else
+        ORES_LOG_SEV(published_text_lg(), ores::logging::debug) << "The read of " << http::client::net::redacted(url)
+                                  << " answered " << answer->status << " with "
+                                  << answer->body.size() << " byte(s) in " << took << "s";
+    return answer;
+}
 
 }
 
@@ -168,7 +231,7 @@ std::string iso(std::chrono::year_month_day date) {
 
 std::expected<std::string, std::string> read_body(http::client::net::transport& transport,
                                                   const std::string& url) {
-    auto answer = transport.get(url);
+    auto answer = read_once(transport, url);
     if (!answer)
         return std::unexpected(answer.error().message);
     if (answer->status != 200)
@@ -178,10 +241,26 @@ std::expected<std::string, std::string> read_body(http::client::net::transport& 
 }
 
 std::expected<std::optional<std::string>, std::string>
+read_body_or_absent(http::client::net::transport& transport, const std::string& url) {
+    auto answer = read_once(transport, url);
+    if (!answer)
+        return std::unexpected(answer.error().message);
+    if (answer->status == 200)
+        return std::optional<std::string>(std::move(answer->body));
+    if (answer->status == 404) {
+        ORES_LOG_SEV(published_text_lg(), ores::logging::info)
+            << "The publisher holds no file at " << http::client::net::redacted(url);
+        return std::optional<std::string>{};
+    }
+    return std::unexpected(
+        std::format("{} answered {}", http::client::net::redacted(url), answer->status));
+}
+
+std::expected<std::optional<std::string>, std::string>
 read_window(http::client::net::transport& transport,
             const std::string& window_url,
             const std::string& latest_url) {
-    auto answer = transport.get(window_url);
+    auto answer = read_once(transport, window_url);
     if (!answer)
         return std::unexpected(answer.error().message);
     if (answer->status == 200)
@@ -189,7 +268,7 @@ read_window(http::client::net::transport& transport,
     if (answer->status != 404)
         return std::unexpected(
             std::format("{} answered {}", http::client::net::redacted(window_url), answer->status));
-    auto latest = transport.get(latest_url);
+    auto latest = read_once(transport, latest_url);
     if (!latest)
         return std::unexpected(latest.error().message);
     if (latest->status != 200)

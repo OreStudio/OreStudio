@@ -196,7 +196,12 @@ bool official_adapter::serve(served& s, clock::time_point now, bool may_refresh)
     }
     if (taken) {
         s.feed->demand(*taken);
-        s.next_refresh = now;
+        // A new demand asks for the quotes at once, unless the publisher is failing: then the
+        // wait the failure set stands. The service repeats a demand for every route it sees, and
+        // a demand that restarted a failing read would ask a publisher that is refusing us one
+        // window after another, which is the storm the backoff exists to stop.
+        if (s.failed_reads == 0)
+            s.next_refresh = now;
     }
     if (!may_refresh || now < s.next_refresh)
         return false;
@@ -215,10 +220,15 @@ bool official_adapter::serve(served& s, clock::time_point now, bool may_refresh)
         sent = std::unexpected(std::string(e.what()));
     }
     if (!sent) {
-        ORES_LOG_SEV(lg(), warn) << "Failed to refresh '" << name << "': " << sent.error();
-        s.next_refresh = now + timing_.retry_interval;
+        ++s.failed_reads;
+        const auto wait = backoff_after(s.failed_reads, timing_);
+        ORES_LOG_SEV(lg(), warn) << "Failed to refresh '" << name << "' (" << s.failed_reads
+                                 << " failed read(s) in a row, next in " << wait.count()
+                                 << "ms): " << sent.error();
+        s.next_refresh = now + wait;
         return true;
     }
+    s.failed_reads = 0;
     if (*sent > 0)
         ORES_LOG_SEV(lg(), info) << "Sent " << *sent << " fixing(s) of '" << name << "'";
     s.next_refresh = now + timing_.poll_interval;
@@ -241,6 +251,13 @@ void official_adapter::loop() {
         }
         std::this_thread::sleep_for(slice);
     }
+}
+
+std::chrono::milliseconds backoff_after(std::size_t failures, const adapter_timing& timing) {
+    auto wait = timing.retry_interval;
+    for (std::size_t i = 1; i < failures && wait < timing.failure_backoff_ceiling; ++i)
+        wait *= 2;
+    return std::min(wait, timing.failure_backoff_ceiling);
 }
 
 }

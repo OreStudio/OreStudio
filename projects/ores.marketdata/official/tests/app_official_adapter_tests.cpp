@@ -85,3 +85,19 @@ TEST_CASE("two_fetchers_of_one_adapter_are_refused", "[app][official_adapter]") 
     CHECK_THROWS_AS(app::official_adapter(nats, one_source("nyfed"), {&first, &second}, 1, {}),
                     std::invalid_argument);
 }
+
+TEST_CASE("a_failing_read_backs_off_up_to_its_ceiling", "[app][official_adapter]") {
+    using namespace std::chrono;
+    app::adapter_timing timing;
+    timing.retry_interval = milliseconds{5000};
+    timing.failure_backoff_ceiling = minutes{15};
+
+    // The first failure waits the retry interval, and each one after it doubles the wait.
+    CHECK(app::backoff_after(1, timing) == milliseconds{5000});
+    CHECK(app::backoff_after(2, timing) == milliseconds{10000});
+    CHECK(app::backoff_after(3, timing) == milliseconds{20000});
+
+    // A publisher that keeps failing is asked every quarter of an hour, never less often.
+    CHECK(app::backoff_after(20, timing) == minutes{15});
+    CHECK(app::backoff_after(1000, timing) == minutes{15});
+}

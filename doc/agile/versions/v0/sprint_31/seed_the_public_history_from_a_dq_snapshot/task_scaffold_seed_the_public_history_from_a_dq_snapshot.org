@@ -8,7 +8,7 @@
 #+filetags: :seed_the_public_history_from_a_dq_snapshot:sprint_31:v0:
 #+owner: marco
 #+branch: feature/seed-the-public-history-from-a-dq-snapshot
-#+pr:
+#+pr: 5394
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-01
@@ -74,7 +74,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5394][#5394]] | [agile] Open the stories that cache the public history from DQ |
 
 * Review
 

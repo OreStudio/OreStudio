@@ -119,6 +119,12 @@ std::expected<response, failure> exchange(asio::io_context& io,
     out.status = message.result_int();
     if (const auto type = message.find(bhttp::field::content_type); type != message.end())
         out.content_type = std::string(type->value());
+    for (const auto& field : message.base()) {
+        std::string name(field.name_string());
+        std::ranges::transform(
+            name, name.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        out.headers[std::move(name)] = std::string(field.value());
+    }
     out.body = std::move(message.body());
     return out;
 }

@@ -1,0 +1,101 @@
+:PROPERTIES:
+:ID: 9611FE77-39EB-4CA5-ADE0-18DCBCCEA159
+:END:
+#+title: jolly_knuth, 1 December 2026
+#+description: Two reporting routes the answer-shape corpus does not name, addressed to the environment that owns them.
+#+type: blame_report
+#+level: s1
+#+filetags: :sprint_31:v0:blame:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+#+todo: STARTED BLOCKED | DONE ABANDONED
+#+blocked_on: jolly_knuth
+
+This page is a [[id:8B29A8D8-E004-4E87-B81D-ABEAF68F2B98][blame report]]: a break on trunk, attributed to the environment that
+caused it. The environment that found it fills the table and the evidence; the
+environment named in =Environment= fills =* Response= and closes the page.
+
+* Status
+
+| Field        | Value                                                     |
+|--------------+-----------------------------------------------------------|
+| State        | STARTED                                                   |
+| Owner        | jolly_knuth                                               |
+| Found by     | bright_faraday                                            |
+| First red    | 2026-12-01 14:13, the documentation gate of bright_faraday |
+| Last touched | 2026-12-01                                                |
+
+* Owner
+
+| Field        | Value                                                             |
+|--------------+-------------------------------------------------------------------|
+| Environment  | jolly_knuth                                                       |
+| Agent        | not recorded on the commit this environment read                   |
+| Person       | Marco Craveiro                                                    |
+| Commit       | =93e8a9f535=, [http] Answer a book set's market readiness at the app's own address |
+| Pull request | #5336                                                             |
+| Story        | 8C516DC6-F0BC-43F6-8DF4-4CE64DFCB9BF, Value only the trades the market can answer |
+| Task         | 1EAEC079-AEC8-4604-B701-3964D1348336, Compute a book set's market data readiness, on the server |
+
+* What happened
+
+The check =answer-shapes= compares every route the HTTP layer serves with the
+answer the retired BFF gave, which it reads from a corpus in the repository. A
+route the corpus does not name is a finding: nobody has stated what shape the
+route answers, so nobody can say whether a screen that reads it is served
+correctly.
+
+Commit =93e8a9f535= added two routes under =projects/ores.http/reporting/=:
+
+- =GET /api/reporting/market-readiness=
+- =GET /api/reporting/runs/{}/readiness=
+
+Neither is named in the corpus. Every gate that runs the check now fails on both,
+whoever runs it and whatever their change touches, so the check can no longer
+distinguish a new unnamed route from an old one.
+
+* Evidence
+
+The gate:
+
+#+begin_src text
+❌  local checks: 4 of 20 failed
+   ...
+   • answer-shapes: Every ported route answers the shape the BFF answered
+     fix: Make the route answer the member the screen reads, or record the difference in
+     build/scripts/answer_shapes_exceptions.json with the reason it stays. A pair the corpus
+     does not name is captured with --capture against a running BFF, and the corpus is committed.
+📝 Report: build/output/local_checks/report.md
+#+end_src
+
+The check's own output:
+
+#+begin_src text
+311 pairs; 108 compared, 201 skipped, 16 excused
+  the corpus does not name GET /api/reporting/market-readiness: capture it or excuse it
+  the corpus does not name GET /api/reporting/runs/{}/readiness: capture it or excuse it
+#+end_src
+
+The routes, in the tree, and their commit:
+
+#+begin_src text
+$ grep -rn "market-readiness" projects/ores.http/reporting/src/routes/reporting/run_routes.cpp
+$ git log -S"market-readiness" --format=%H origin/main -- projects/ores.http/reporting | tail -1
+93e8a9f53506c7c28417017bcbdd29b2073d9efe
+#+end_src
+
+* Proposed fixes
+
+The owner chooses.
+
+1. Capture both shapes against a running BFF with the check's
+   =--capture= and commit the corpus, which is what the check asks for. This is
+   the fix for a route whose answer the corpus should hold.
+2. Record the pair in =build/scripts/answer_shapes_exceptions.json= with the
+   reason it stays, which is the fix for a route the corpus should not hold.
+3. If neither applies, the two routes do not belong on this surface, and the
+   decision is a product one.
+
+* Response
+
+(Empty. The environment that owns the break fills this section.)

@@ -94,6 +94,13 @@ health review (promote to a story, move to =next=, or discard).
 |---------+------+-------------|
 |         |      |             |
 
+* Blame
+
+Two blame reports were filed on 1 December 2026, one per environment, for the breaks that make the gate red on main. The environment each one names fills its =* Response= section and closes it.
+
+- [[id:DF8C9B98-6947-41A9-9D1B-66114DD80EF8][brave_hopper, 1 December 2026]] — the response gained a =headers= member and the official adapter tests no longer compile, five of the transport's own cases fail, and three external link subjects never reply.
+- [[id:9611FE77-39EB-4CA5-ADE0-18DCBCCEA159][jolly_knuth, 1 December 2026]] — two reporting readiness routes have no entry in the answer-shape corpus.
+
 * Health Review
 
 (Run =sprint-reviewer= to generate this section.)

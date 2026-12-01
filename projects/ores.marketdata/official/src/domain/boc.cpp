@@ -80,6 +80,53 @@ parse_valet_observations(std::string_view json, std::string_view series) {
     return read;
 }
 
+std::expected<std::map<std::string, std::vector<published_fixing>, std::less<>>, std::string>
+parse_valet_series_text(std::string_view json, const std::vector<std::string>& series) {
+    boost::system::error_code ec;
+    const auto doc = boost::json::parse(json, ec);
+    if (ec)
+        return std::unexpected("the observations are not JSON: " + ec.message());
+    const auto* top = doc.if_object();
+    const auto* rows = top == nullptr ? nullptr : top->if_contains("observations");
+    if (rows == nullptr || !rows->is_array())
+        return std::unexpected("the answer holds no list of observations");
+    // The answer lists every series it holds, whether or not the window gave it a value, so a
+    // series it does not list is one the Bank no longer publishes under that name.
+    const auto* detail = top->if_contains("seriesDetail");
+    for (const auto& one : series)
+        if (detail == nullptr || !detail->is_object() ||
+            detail->as_object().if_contains(one) == nullptr)
+            return std::unexpected("the answer names no series '" + one + "'");
+
+    std::map<std::string, std::vector<published_fixing>, std::less<>> out;
+    for (const auto& one : series)
+        out.emplace(one, std::vector<published_fixing>{});
+    for (const auto& item : rows->as_array()) {
+        const auto* row = item.if_object();
+        if (row == nullptr)
+            return std::unexpected("an observation is not an object");
+        const auto* date = row->if_contains("d");
+        if (date == nullptr || !date->is_string())
+            return std::unexpected("an observation lacks its date");
+        auto parsed = date_of(date->as_string());
+        if (!parsed)
+            return std::unexpected(parsed.error());
+        for (const auto& one : series) {
+            const auto* cell = row->if_contains(one);
+            if (cell == nullptr)
+                continue;
+            const auto* value = cell->is_object() ? cell->as_object().if_contains("v") : nullptr;
+            if (value == nullptr || !value->is_string())
+                return std::unexpected("the observation of " + std::string(date->as_string()) +
+                                       " holds no value as text");
+            if (value->as_string().empty())
+                continue;
+            out[one].push_back({*parsed, one, std::string(value->as_string())});
+        }
+    }
+    return out;
+}
+
 std::optional<std::string> pair_of_valet_series(std::string_view series) {
     const auto capitals = [](char c) {
         return c >= 'A' && c <= 'Z';
@@ -185,14 +232,14 @@ std::expected<std::vector<published_fixing>, std::string> boc_fx_fetcher::fixing
                                       iso(to)));
     if (!body)
         return std::unexpected(body.error());
+    auto read = parse_valet_series_text(*body, *series);
+    if (!read)
+        return std::unexpected(read.error());
     std::vector<published_fixing> out;
     for (const auto& one : *series) {
-        auto read = parse_valet_text_observations(*body, one);
-        if (!read)
-            return std::unexpected(read.error());
         // The series states its pair, so every value of it is that pair's, whichever series
         // cell the answer happened to name.
-        for (auto& fixing : *read) {
+        for (auto& fixing : (*read)[one]) {
             if (fixing.date < from || fixing.date > to)
                 continue;
             fixing.external_id = *pair_of_valet_series(one);

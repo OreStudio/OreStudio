@@ -25,6 +25,8 @@
 #include "ores.marketdata.official/export.hpp"
 #include <chrono>
 #include <expected>
+#include <functional>
+#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -56,6 +58,18 @@ namespace ores::marketdata::official::domain {
 [[nodiscard]] ORES_MARKETDATA_OFFICIAL_EXPORT
     std::expected<std::vector<published_fixing>, std::string>
     parse_valet_text_observations(std::string_view json, std::string_view series);
+
+/**
+ * @brief The values of each of @p series in a JSON answer of the Bank of Canada's Valet API,
+ * as the publisher states them, keyed by the series it holds them under.
+ *
+ * A series the answer does not list is an error, so a renamed series is not read as an empty
+ * one. A listed series whose window holds no observation has none: the Bank drops a currency
+ * from its daily rates and keeps the series, so an empty window is a fact and not a fault.
+ */
+[[nodiscard]] ORES_MARKETDATA_OFFICIAL_EXPORT
+    std::expected<std::map<std::string, std::vector<published_fixing>, std::less<>>, std::string>
+    parse_valet_series_text(std::string_view json, const std::vector<std::string>& series);
 
 /**
  * @brief The pair a Valet exchange-rate series states, such as =IDR/CAD= for =FXIDRCAD=, or

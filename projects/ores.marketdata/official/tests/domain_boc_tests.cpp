@@ -210,6 +210,46 @@ TEST_CASE("the_exchange_rate_fetcher_reads_every_series_of_its_key", "[domain][b
           std::string::npos);
 }
 
+
+namespace {
+
+/// What the Valet API sent for a window in which the rupiah published and the rouble did not:
+/// the rouble's series is listed, and its observations carry no value.
+const std::string fx_partial_window =
+    R"({"seriesDetail":{"FXIDRCAD":{"label":"IDR/CAD"},"FXRUBCAD":{"label":"RUB/CAD"}},)"
+    R"("observations":[{"d":"2026-11-17","FXIDRCAD":{"v":"12820.5128"},"FXRUBCAD":{"v":""}},)"
+    R"({"d":"2026-11-18","FXIDRCAD":{"v":"12658.2278"},"FXRUBCAD":{"v":""}}]})";
+
+}
+
+TEST_CASE("a_series_the_answer_lists_with_no_observation_has_none", "[domain][boc]") {
+    const auto read = parse_valet_series_text(fx_partial_window, {"FXIDRCAD", "FXRUBCAD"});
+
+    REQUIRE(read.has_value());
+    CHECK((*read).at("FXIDRCAD").size() == 2);
+    CHECK((*read).at("FXRUBCAD").empty());
+}
+
+TEST_CASE("a_series_the_answer_does_not_list_is_an_error", "[domain][boc]") {
+    const auto read = parse_valet_series_text(fx_partial_window, {"FXIDRCAD", "FXJPYCAD"});
+
+    REQUIRE_FALSE(read.has_value());
+    CHECK(read.error().find("names no series 'FXJPYCAD'") != std::string::npos);
+}
+
+TEST_CASE("a_window_that_holds_no_observation_of_a_listed_series_reads_as_none", "[domain][boc]") {
+    boc_transport transport;
+    transport.answers.push_back({200, "application/json", fx_partial_window});
+    boc_fx_fetcher fetcher(transport, "https://www.bankofcanada.ca");
+
+    const auto fixings =
+        fetcher.fixings("FXIDRCAD,FXRUBCAD", boc_day(2026, 11, 17), boc_day(2026, 11, 18));
+
+    REQUIRE(fixings.has_value());
+    REQUIRE(fixings->size() == 2);
+    CHECK((*fixings)[0].external_id == "IDR/CAD");
+}
+
 TEST_CASE("the_exchange_rate_fetcher_refuses_a_key_that_is_no_pair_series", "[domain][boc]") {
     boc_transport transport;
     boc_fx_fetcher fetcher(transport, "https://www.bankofcanada.ca");

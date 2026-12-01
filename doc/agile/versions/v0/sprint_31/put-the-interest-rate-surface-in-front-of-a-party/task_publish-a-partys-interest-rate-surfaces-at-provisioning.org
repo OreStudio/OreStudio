@@ -12,7 +12,7 @@
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
-#+updated: 2026-11-30
+#+updated: 2026-12-01
 #+environment: bright_faraday
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -35,7 +35,7 @@ and never reaches a party.
 | Now          | The derived source is a producer behind a catalogued feed: it serves the 180 ids the interest rate blueprint states, subscribes to its demand and beats. No quote is stated yet, because no US Treasury fixing arrives: the publisher answers 404 for every year of its par yield export. |
 | Waiting on   | Nothing. The recovery tasks the story cut are done, and this task owns the rest. |
 | Next         | The blueprint copy, the calibration and the publish at provisioning, testable against a store seeded by hand; then the read. The Treasury's archive is a separate matter: it answers 404 for every year. |
-| Last touched | 2026-11-30 |
+| Last touched | 2026-12-01 |
 
 * Acceptance
 
@@ -700,9 +700,19 @@ that turns this into changes is at
 
 * Review
 
+The review of PR #5392 ran twice. It found three defects, which the round fixed, and four
+points it left open, each of which is stated here because the task page outlives the pull
+request.
+
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | A cell went out once and never again: the feed skipped a cell it had sent on any day, where the FX source compares the day | =derived_ir_vol_feed.cpp= | Fixed | The feed compares the day now, and a test grows a history by a day and checks the second quote. =ac63fab7a1= |
+| 2 | 72 of the 180 mappings named =strike_level=+1= where the source states =1= | =marketdata_derived_inventory_populate.sql= | Fixed | The level is the number the source writes, and a fresh populate maps all 180 to the addresses the source states. =ac63fab7a1= |
+| 3 | A feed whose scopes cannot be read stopped every derived source of its derivation in silence | =application.cpp= | Fixed | It states at error what that costs and which grant reads them. =ac63fab7a1= |
+| 4 | Neither derived adapter has a test | =derived_fx_vol_adapter.cpp=, =derived_ir_vol_adapter.cpp= | Accepted, filed | [[id:E7A9D9AA-5362-48BC-B660-D53832CA2C7F][The derived adapters share one shape and carry no test]] |
+| 5 | The two adapters repeat the port, and the service keeps a vector and a stop loop for each | =application.cpp= | Accepted, filed | The same capture as 4: one interface over both is the fix for both. |
+| 6 | The wing's label-to-distance rule is stated by the seed as well as by the code | =marketdata_derived_inventory_populate.sql= | Accepted, filed | [[id:6822904F-9D64-432F-9620-1DA8A79584E5][The strike level's distance is stated in two places]] |
+| 7 | The day-advance test states an as-of date its history never reaches | =feeds_derived_ir_vol_tests.cpp= | Disputed | The history runs from 2026-01-01, so 400 points end on 2027-02-04 and 401 on 2027-02-05. The as-of is 2027-12-31, and both days precede it, which is what the test needs: the second day must be visible at the same as-of as the first. |
 
 * Result
 

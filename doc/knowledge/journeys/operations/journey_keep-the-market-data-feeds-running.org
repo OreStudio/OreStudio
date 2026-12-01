@@ -116,4 +116,4 @@ wireframe is still to be drawn.
 - [[id:083D4B54-549B-4D56-AE89-430A8A4277FF][Demand drives what an adapter publishes]]
 - [[id:98E49FCD-10E4-4DCE-9099-E728359B6D60][Quality checks on ingested market data]]
 - [[id:5ABE694A-7F87-46A9-943E-B6734B3B6EF9][Modes of market data production: acquisition, derivation and generation]]
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]]
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]]

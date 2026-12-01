@@ -45,5 +45,5 @@ the [[id:48F6FD8D-56C7-4FF7-A369-CD13D08A6057][CRM]].
 
 - [[id:0C37CE80-6795-4DEB-A318-975C53A21A0C][Volatility surface driving]] — where correlations are consumed.
 - [[id:48F6FD8D-56C7-4FF7-A369-CD13D08A6057][Cross-rates matrix (CRM)]] — the sibling spot structure in marketdata.
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — marketdata owns correlations + derivation.
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — marketdata owns correlations + derivation.
 - [[id:5B513D53-5DF7-4540-99C0-60D909678873][FX Volatility Surface]] — the surface whose ATM vol these correlations drive.

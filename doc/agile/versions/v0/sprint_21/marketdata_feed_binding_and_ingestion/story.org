@@ -13,7 +13,7 @@
 
 This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C34A07B2-6BE6-40E5-B1A5-640D5369CECD][Sprint 21]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
 
-The authority half of the [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]].
+The authority half of the [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]].
 
 * Goal
 

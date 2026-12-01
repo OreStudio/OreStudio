@@ -544,4 +544,4 @@ design. The lanes, the conflation and the window are not in that story.
 - [[id:10E479D2-990E-4627-95A2-1DA0FA5D68D5][Charting a series from its history and its live stream]], how a client reads the window and the store.
 - [[id:E1A582A6-9E12-4074-877E-91ACD7E64301][Range reads of tick history]], the contract of that read.
 - [[id:31BCA3F8-31AD-49C2-9B6B-F2312EE7DECB][Market data subscriptions]], the source of the fan-out.
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]], the hub for this cluster.
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]], the hub for this cluster.

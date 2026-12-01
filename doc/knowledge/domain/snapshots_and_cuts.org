@@ -180,7 +180,7 @@ itself. See [[id:B5214F3A-A72E-421E-82BC-79338B2E95CB][Cuts]].
 * See also
 
 
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the structure note that orders this cluster, and where to read this page in it.
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — the structure note that orders this cluster, and where to read this page in it.
 - [[id:CEC7844C-B3AE-4858-BF67-71F511007F82][Market Data Snapshot]], the resolution-side snapshot this note is not about.
 - [[id:B5214F3A-A72E-421E-82BC-79338B2E95CB][Cuts]], the structure note for the cluster: a cut is a label for a timepoint and the object it fixes, and this read is one piece of such an object.
 - [[id:E4736D88-03B2-4A40-B7F4-01B06B9B9FD7][Series and observation]], what the reads return rows from.

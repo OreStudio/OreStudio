@@ -223,7 +223,7 @@ quote the same item, and the party's route chooses which one it reads.
 
 The page states the shape and not the inside of a stage. Three subjects lie
 outside it. How the simulator makes its values belongs to the synthetic
-generation section of [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]]. A fixing
+generation section of [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]]. A fixing
 is an input to a producer and to the fixing process rather than a derived
 object, and it is owned by
 [[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Public sources publish daily fixings through an adapter]].
@@ -232,7 +232,7 @@ withdrawal — are owned by [[id:B74CEF18-B533-45A1-B65E-F7DF836988D6][Publishin
 
 * See also
 
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the structure note that orders this cluster; this page is its map of the whole.
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — the structure note that orders this cluster; this page is its map of the whole.
 - [[id:5ABE694A-7F87-46A9-943E-B6734B3B6EF9][Modes of market data production: acquisition, derivation and generation]] — completes: the argument that the port hides the producer.
 - [[id:D77749C9-D863-460E-BC7B-8C95D8E78555][Derived sources of market quotes]] — completes: the third producer, behind the same port.
 - [[id:25EFBB1D-95C3-4BB3-8F63-E88FEE5648E7][Publication run of a party's derived market data sets]] — completes: the publish stage.

@@ -48,7 +48,7 @@ fact.
 
 
 - [[id:FDD02CA9-1DAD-4162-95AC-C7C5C611DDDC][The market data path: a public fixing, a curve, a report]] — the structure note that orders this cluster, and where to read this page in it.
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the structure note that orders this cluster.
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — the structure note that orders this cluster.
 - [[id:5DFA094B-4F9F-4190-8251-8D4D0B77A5C7][The market data adapter contract]] — completes: the message that carries the set.
 - [[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a party to one source for each provider]] — completes: the input that decides which adapter a party uses.
 - [[id:3E51B0BD-D22B-4790-821F-E2FED44D152C][Event-based metering of market data usage]] — completes: the use of demand intervals as a driver of cost.

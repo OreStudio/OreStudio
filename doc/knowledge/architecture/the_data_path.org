@@ -76,7 +76,7 @@ The order follows dependency: each page needs the one before it.
 * Exclusions
 
 - The bus, its subjects and its message contract: [[id:4682A7D5-04FC-494B-BD7C-6816500EB3C9][Message Queue]].
-- The market data model, from vendor to party: [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]].
+- The market data model, from vendor to party: [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]].
 - Which store a value belongs in: [[id:F1BC2C10-B23B-4979-9692-8FA7C29319CB][Data storage]].
 
 * See also

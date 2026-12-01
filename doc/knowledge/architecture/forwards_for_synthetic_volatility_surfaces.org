@@ -302,7 +302,7 @@ re-measured whenever the bootstrap changes.
 * See also
 
 
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the structure note that orders this cluster, and where to read this page in it.
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — the structure note that orders this cluster, and where to read this page in it.
 - [[id:BB2B7C4C-FD4E-4DCA-BF1D-00F929622B87][Synthetic market data generation: approach]] -- constraints 1 and 3, the
   dependency order, and the measure split this page applies.
 - [[id:4825DEE0-D3E4-4E38-B46F-0C5EA838F1E0][Forwards for synthetic volatility surfaces]] -- the investigation

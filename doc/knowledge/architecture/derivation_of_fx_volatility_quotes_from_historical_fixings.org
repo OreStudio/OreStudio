@@ -53,7 +53,7 @@ for the latest day its legs hold; =derived_fx_vol_adapter= in
 
 * See also
 
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the structure note that orders this cluster.
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — the structure note that orders this cluster.
 - [[id:D77749C9-D863-460E-BC7B-8C95D8E78555][Derived sources of market quotes]] — the shape this derivation is an instance of.
 - [[id:CD714EEF-ABFF-46B1-A7D0-48E6BCE8E072][Derivation of interest rate volatility quotes from per-term fixings]] — completes: the same derived source for the interest rate class.
 - [[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Public sources publish daily fixings through an adapter]] — completes: an adapter that reads the fixings that adapter stores.

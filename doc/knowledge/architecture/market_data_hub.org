@@ -1,13 +1,13 @@
 :PROPERTIES:
 :ID: DF2B616F-E112-4C57-A73B-69F85BE96EF4
 :END:
-#+title: Market Data Architecture
-#+description: The structure note for market data: its production and consumption sides, the model, the pipeline, the three modes of production, the governance of cost, and the stored data.
+#+title: Market data
+#+description: Structure note for market data: the three components of the architecture, the seven hubs that order the pages of each, and the one chain every value follows.
 #+type: knowledge
 #+level: cross
 #+filetags: :architecture:marketdata:nats:synthetic:adapters:structure_note:
 #+created: 2026-06-28
-#+updated: 2026-11-27
+#+updated: 2026-12-01
 
 * Summary
 

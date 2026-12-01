@@ -47,7 +47,7 @@ Ornstein-Uhlenbeck in particular.
 - Ornstein-Uhlenbeck (mean-reverting) is implemented as a synthetic
   process, matching the design already recorded in
   the processes in [[id:E1C64302-FA31-4C25-8E92-38265013F644][The generator library]] and
-  the [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] (=synthetic_ou=), or the
+  the [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] (=synthetic_ou=), or the
   decision to defer it is recorded with rationale.
 
 * Tasks

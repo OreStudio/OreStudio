@@ -133,5 +133,5 @@ route]] and its diagram. The providers and which source serves each is
 - [[id:BAE0F052-CCA6-43FB-A139-03518CE2D929][Ownership of vendor instrument mappings by the provider]] — completes: why the mapping count equals the instrument count.
 - [[id:E4736D88-03B2-4A40-B7F4-01B06B9B9FD7][Market series and observations]] — completes: the shape the 341 series take.
 - [[id:083D4B54-549B-4D56-AE89-430A8A4277FF][Demand drives what an adapter publishes]] — completes: why the series count follows the demonstration's use.
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the structure note for the whole subject, of which this page is one demonstration's instance.
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — the structure note for the whole subject, of which this page is one demonstration's instance.
 - [[id:7474935C-95D1-3034-B833-83DCD9FB3A09][Knowledge]] — the index of every knowledge hub.

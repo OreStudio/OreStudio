@@ -54,6 +54,6 @@ party. An adapter acts in none, so there is nothing to agree.
 
 * See also
 
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the structure note that orders this cluster.
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — the structure note that orders this cluster.
 - [[id:5DFA094B-4F9F-4190-8251-8D4D0B77A5C7][The market data adapter contract]] — completes: the messages the identity is checked for.
 - [[id:78B82824-0BBB-4442-A9FA-E1F265DF57BD][Run grants and run tokens]] — contradicts: the grant model that an adapter does not use.

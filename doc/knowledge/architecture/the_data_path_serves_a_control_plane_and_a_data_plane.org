@@ -61,4 +61,4 @@ one path makes the slower plane set the cost of the faster one.
 * See also
 
 - [[id:CE41E828-18EB-4E88-BB02-6A4930E7B67C][The data path]] — the structure note that orders this cluster.
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — completes: the market data the data plane carries, from vendor to party.
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — completes: the market data the data plane carries, from vendor to party.

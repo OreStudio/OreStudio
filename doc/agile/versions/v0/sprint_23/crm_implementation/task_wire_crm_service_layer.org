@@ -23,7 +23,7 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 Wire the =ores.analytics.quant= CRM engine into =ores.marketdata=,
 consuming the config entities from [[id:72FEB0B2-7E8B-4FD9-B9A4-3A27D4416999][the prior task]]
 (=crm_topology_config=, =crm_driver_pair=, =crm_enabled_derived_pair=),
-following the [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] doc's "drivers in, derived rates
+following the [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] doc's "drivers in, derived rates
 out" section -- without the naive design of republishing every derived
 pair as an official tick on every driver movement (an O(n^2) fan-out for
 no real benefit, since triangulation is cheap and deterministic and

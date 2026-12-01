@@ -75,5 +75,5 @@ and gives a worse experience than a proper endpoint would.
 
 * See also
 
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the producer/authority/consumer remap
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — the producer/authority/consumer remap
   pattern relevant to where this endpoint should live.

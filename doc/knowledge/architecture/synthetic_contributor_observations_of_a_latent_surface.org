@@ -24,7 +24,7 @@ behind the adapter port.
 The latent market is the internal value of the model: it is consumed by the
 contributors alone, no tick carries it, and it never becomes a series. A
 contributor's quotes are external, because a party may be entitled to them.
-[[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] states the
+[[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] states the
 two standings.
 
 * Detail
@@ -129,7 +129,7 @@ requires, so a real vendor replaces a contributor by a change of route.
 
 * See also
 
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the structure note that orders this cluster.
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — the structure note that orders this cluster.
 - [[id:69287DA4-3558-4EAE-972B-82BC7F9296E9][Scope of the market data simulator]] — completes: stale values, gaps and bad ticks per contributor and per point, where that note's fault injection works per generator.
 - [[id:53D14F31-EE32-493E-BBEB-140AA4906BE4][Constructing a volatility surface: from quotes to a published set]] — completes: the construction a tenant performs on the quotes the contributors make.
 - [[id:F64DB34E-084D-4437-B536-392AA26D8B77][Simulated sources as data rather than code paths]] — exemplifies: noise that lives entirely behind the port.

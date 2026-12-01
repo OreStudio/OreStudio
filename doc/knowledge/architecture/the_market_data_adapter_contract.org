@@ -60,7 +60,7 @@ port only, and not the vendor protocol. See [[id:69287DA4-3558-4EAE-972B-82BC7F9
 
 * See also
 
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the structure note that orders this cluster.
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — the structure note that orders this cluster.
 - [[id:3183ED5C-D5BB-40C0-ABB1-78439F52779D][The market data service as the boundary between vendors and parties]] — completes: the service on the other side of the port.
 - [[id:97208391-AE4B-4032-9744-8F8B228FD567][The adapter subjects]] — completes: the subject grammar and the token rule.
 - [[id:AC0C19EF-158C-4766-8661-A1DCECE3D424][Vendor adapters]] — exemplifies: what a live adapter adds behind the port.

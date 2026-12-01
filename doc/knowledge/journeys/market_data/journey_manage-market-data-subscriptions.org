@@ -128,4 +128,4 @@ change source. The wireframe and the prototype are still to be drawn.
 - [[id:B746D4F2-F1B5-4563-A6E4-D36BDF8E6BBE][Display, non-display and derived market data rights]]
 - [[id:3E51B0BD-D22B-4790-821F-E2FED44D152C][Event-based metering of market data usage]]
 - [[id:1FC08F40-A345-4F8A-821C-008ED4030AF9][The Market data menu and its four areas]]
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]]
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]]

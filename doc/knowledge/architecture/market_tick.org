@@ -50,6 +50,6 @@ feed. See
 
 * See also
 
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the structure note that orders this cluster.
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — the structure note that orders this cluster.
 - [[id:97208391-AE4B-4032-9744-8F8B228FD567][The adapter subjects]] — completes: the first half of a tick's journey.
 - [[id:00D63182-C7FF-4AC9-8A83-9A5D984B2876][The market data ingest loop]] — completes: the loop that builds this tick.

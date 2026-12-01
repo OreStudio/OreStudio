@@ -99,7 +99,7 @@ config screen -- and keyed the viewer off a synthetic
 directly contradicts this task's own Goal text ("not synthetic-specific,
 and not dependent on any producer-side batch/generation identifier")
 and the codebase's market-data architecture principle that consumers
-are source-independent (see [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]]): a curve
+are source-independent (see [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]]): a curve
 sourced from a real vendor feed (e.g. Bloomberg) would have no
 synthetic config row, so the viewer would be unreachable for it.
 

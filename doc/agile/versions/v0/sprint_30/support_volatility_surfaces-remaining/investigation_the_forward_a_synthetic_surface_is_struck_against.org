@@ -297,7 +297,7 @@ their subjects were corrected where they were ambiguous:
 - [[id:53D14F31-EE32-493E-BBEB-140AA4906BE4][Constructing a volatility surface: from quotes to a published set]] -- "the
   published curves of the two currencies" is now explicitly the party's own, with
   the bootstrap difference stated.
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] -- the new page is item 4 of the synthetic
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] -- the new page is item 4 of the synthetic
   generation reading order.
 
 The owner accepted the path and its four choices on 2026-11-13. No code changed

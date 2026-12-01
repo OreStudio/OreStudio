@@ -83,7 +83,7 @@ The supported sources are listed in
 
 - [[id:F24FA489-790A-4065-B8E1-DCC141595356][Synthetic generation of fixings]] — completes: how the synthetic data generation produces observations.
 - [[id:784D9D97-721A-42EC-BA91-A85764979CD0][Fixings]] — the structure note.
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — completes: the market data components this model would extend.
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — completes: the market data components this model would extend.
 
 * Sources
 

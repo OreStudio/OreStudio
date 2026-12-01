@@ -45,6 +45,6 @@ the adapter. See [[id:5ABE694A-7F87-46A9-943E-B6734B3B6EF9][Modes of market data
 
 * See also
 
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the structure note that orders this cluster.
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — the structure note that orders this cluster.
 - [[id:5DFA094B-4F9F-4190-8251-8D4D0B77A5C7][The market data adapter contract]] — completes: the messages that cause the changes.
 - [[id:083D4B54-549B-4D56-AE89-430A8A4277FF][Demand-driven production in market data adapters]] — completes: the set sent on the move to =serving=.

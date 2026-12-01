@@ -157,7 +157,7 @@ differ, and neither is the other's error.
   chain whose last link is the run this page classifies.
 - [[id:080B3871-8BAA-4AAA-A98F-3E79F4B83BAA][ores.reporting.report_error_event]] — exemplifies: the table that carries
   the scope, and the model that argues the scope is the engine's.
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the structure note of the market data cluster,
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — the structure note of the market data cluster,
   to which the readiness record belongs.
 - [[id:8C516DC6-F0BC-43F6-8DF4-4CE64DFCB9BF][Value only the trades the market can answer]] — answers: the story that
   builds the attribution this page states.

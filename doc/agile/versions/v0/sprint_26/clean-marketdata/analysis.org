@@ -721,7 +721,7 @@ handlers test. The four hand-written handlers check =crm:read=,
   at all -- neither side of it sets =:list_by:=, which is the junction
   messaging gate's condition. That is also why its shell command includes
   a header nothing generates.
-- =market_data_architecture.org= documents a subject set the code no
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] documents a subject set the code no
   longer matches.
 - The NATS wire is ORE-shaped: tick subjects are
   =marketdata.v1.tick.<tenant>.<workspace>.<party>.<lowercased ore key

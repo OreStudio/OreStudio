@@ -58,6 +58,6 @@ that branches on it breaks the rule, and the review test catches it.
 
 * See also
 
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the structure note that orders this cluster.
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — the structure note that orders this cluster.
 - [[id:5ABE694A-7F87-46A9-943E-B6734B3B6EF9][Modes of market data production: acquisition, derivation and generation]] — exemplifies: the rule applied part by part.
 - [[id:C6D75337-0EA6-40F0-8E8B-52737558851D][The source kind]] — completes: where the kind is stored.

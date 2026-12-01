@@ -76,7 +76,7 @@ See [[id:922C155B-6733-4D2B-A675-A7361A5BDC63][Installation of the market data c
 
 * See also
 
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the structure note that orders this cluster.
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — the structure note that orders this cluster.
 - [[id:F64DB34E-084D-4437-B536-392AA26D8B77][Simulated sources as data rather than code paths]] — completes: the rule that this page applies.
 - [[id:69287DA4-3558-4EAE-972B-82BC7F9296E9][Scope of the market data simulator]] — completes: how far the simulator goes.
 - [[id:FA280E9B-7E00-4747-8D29-42B3D4258873][Switching the source of a market data provider]] — exemplifies: moving a party between the two.

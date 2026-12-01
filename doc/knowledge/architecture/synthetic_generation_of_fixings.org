@@ -170,7 +170,7 @@ The implementation is tracked by the story
 
 * See also
 
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the structure note that orders this cluster.
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — the structure note that orders this cluster.
 - [[id:784D9D97-721A-42EC-BA91-A85764979CD0][Fixings]] — completes: what a fixing is.
 - [[id:39057B64-8F85-4882-9B66-D2D4FC7468E4][The synthetic runner]] — completes: how demand starts a generator.
 - [[id:3EF67CE4-6AF2-45FC-AA9B-D543550EF8C2][Ownership of synthetic generators by the system tenant]] — completes: why the system party owns the generators.

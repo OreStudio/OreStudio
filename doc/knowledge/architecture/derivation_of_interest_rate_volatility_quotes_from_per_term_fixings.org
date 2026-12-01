@@ -156,7 +156,7 @@ expiries its history fills.
 
 * See also
 
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the structure note that orders this cluster.
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — the structure note that orders this cluster.
 - [[id:D77749C9-D863-460E-BC7B-8C95D8E78555][Derived sources of market quotes]] — the shape this derivation is an instance of.
 - [[id:099697A6-8526-48E0-A63D-DB3932C06468][Derivation of FX volatility quotes from historical fixings]] — completes: the FX instance of the same shape.
 - [[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Acquisition of daily fixings from public publishers]] — completes: how a government par yield curve reaches the fixing store.

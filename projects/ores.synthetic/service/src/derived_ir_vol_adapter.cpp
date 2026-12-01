@@ -259,7 +259,10 @@ derived_ir_vol_adapter::model_of(const std::string& ccy) {
 
 feed::derived_ir_readers derived_ir_vol_adapter::make_readers() {
     return {.terms = [this](const std::string& ccy) { return terms_of(ccy); },
-            .model = [this](const std::string& ccy) { return model_of(ccy); }};
+            .model =
+                [this](const std::string& ccy) {
+                    return model_of(ccy);
+                }};
 }
 
 feed::derived_ir_store derived_ir_vol_adapter::make_store() {

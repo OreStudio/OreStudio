@@ -308,6 +308,41 @@ the tree's, and a fresh database is recreated before any code of this task lands
 
 * Notes
 
+** The step that publishes a party's interest rate surface
+
+The publish step knows one kind. It builds its recipes from
+=ores::marketdata::service::app::fx_vol_surface_calibration_service::read_party_recipes=,
+calibrates through the FX service and raises
+=derived_kind::fx_vol_surface= alone
+(=provisioning_step_handler.hpp=, =publish_party_surfaces=). The interest rate
+kind is declared in the kinds table, the calibration service and the published
+reader exist (=ir_vol_surface_calibration_service::calibrate= and
+=ir_vol_surface_published_reader::read_published=), and the lifecycle already
+serves =derived_kind::ir_vol_surface=, so what is missing is the step's own work,
+in this order:
+
+1. Read the system tenant's blueprints,
+   =ores::refdata::repository::ir_vol_surface_blueprint_repository::read_latest=,
+   once, as =read_surface_catalogue= reads the FX ones.
+2. Give each named party its own copy, named by
+   =party_copy_id(party, "ir_vol_surface_blueprint", system blueprint id)=, with
+   its own output series under the party. Its =source_series_id= names the
+   party's own series of the item the system blueprint reads, found by the
+   =oresmd_uri= and =provider_code= of the system's series, as
+   =plan_party_surfaces= rebinds an FX pillar source. A party that holds no such
+   series holds no quote, and the step states that as a warning and publishes
+   nothing for it, which is the acceptance's fourth item.
+3. Calibrate the copy through =ir_vol_surface_calibration_service::calibrate= at
+   the present instant, and publish it through
+   =raise_publication(party_ctx, derived_kind::ir_vol_surface, requests, ...)=,
+   then apply the decision as the FX set does. A blueprint whose surface is
+   already published at the as-of is named as such, so a rerun publishes only
+   what is still missing.
+4. Test it against a store seeded by hand: a party holding a quote series of the
+   item publishes one surface with a row in
+   =ores_marketdata_ir_vol_surface_publishes_tbl=, and a party holding none
+   states the warning. Neither needs the Treasury's archive.
+
 ** The source crossed the port, and the feed is the catalogue's
 
 The source stated its quotes straight into the series of the system party. No

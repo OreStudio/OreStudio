@@ -54,8 +54,14 @@ struct request_limits final {
 struct response final {
     unsigned status = 0;
     std::string content_type;
-    std::unordered_map<std::string, std::string> headers;
     std::string body;
+    /*
+     * Last, so a response a test states as three values still reads as the
+     * three it names: a member inserted before them turns every
+     * ={200, "application/json", json}= into a compile error at the far end of
+     * the tree. A caller that wants the headers names the member.
+     */
+    std::unordered_map<std::string, std::string> headers;
 };
 
 /**

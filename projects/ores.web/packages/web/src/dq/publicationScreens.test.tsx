@@ -151,6 +151,7 @@ describe('the door a publish starts at', () => {
                         description: '',
                         level: 'tenant',
                         dataset_count: 4,
+                        caller_may_publish: true,
                         members: [],
                     },
                     {
@@ -159,6 +160,9 @@ describe('the door a publish starts at', () => {
                         description: '',
                         level: 'world',
                         dataset_count: 40,
+                        // The rail is signed in as a tenant, so a world bundle
+                        // is not its to publish and the screen says so.
+                        caller_may_publish: false,
                         members: [],
                     },
                 ],
@@ -170,6 +174,13 @@ describe('the door a publish starts at', () => {
         expect(html).toContain('4 datasets');
         // Choosing a bundle opens the rail that reads its run.
         expect(html).toContain('/data-quality/publish/tenant_defaults');
-        expect(html).toContain('/data-quality/publish/world');
+        // Every bundle is a link to what it carries, so it can be read in a tab
+        // of its own while the run is read here.
+        expect(html).toContain('/data-quality/coverage?bundle=tenant_defaults');
+        expect(html).toContain('/data-quality/coverage?bundle=world');
+        // A world bundle is not this tenant's to publish: it states the refusal
+        // and offers no run, rather than a run that would be refused later.
+        expect(html).toContain('Only the system tenant publishes this bundle');
+        expect(html).not.toContain('/data-quality/publish/world');
     });
 });

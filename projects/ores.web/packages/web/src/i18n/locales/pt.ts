@@ -9050,7 +9050,12 @@ const pt: SourceCatalogue = {
                 lead: 'Escolha um conjunto e leia a execução antes de acontecer: os seus conjuntos de dados, o modo, a preparação, a execução em si, e o que escreveu.',
             },
             openRun: 'Abrir a execução',
+            notPublishable:
+                'Este conjunto publica no inquilino de sistema, e só o inquilino de sistema o pode publicar. Está a trabalhar em {tenant}, por isso esta não é uma execução que possa iniciar; as suas linhas leem-se na biblioteca.',
             start: {
+                notPublishable:
+                    'Só o inquilino de sistema publica este conjunto: um inquilino lê estas linhas onde estão.',
+                details: 'Abrir o conjunto na biblioteca',
                 level: {
                     tenant: 'Os do inquilino',
                     world: 'Dados de referência mundiais',

@@ -20,9 +20,10 @@
 
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
+import { Link } from 'react-router';
 import { readBundleRoster } from '../api/dq.js';
 import { useTranslation } from '../i18n/Provider.js';
-import { bundlePublishPath } from '../shell/paths.js';
+import { bundlePublishPath, coveragePath } from '../shell/paths.js';
 import { AreaTrail } from '../shell/AreaTrail.js';
 import { LinkButton, Notice, PageHeader } from '../ui/Primitives.js';
 
@@ -88,9 +89,19 @@ export function PublishStartPage(): ReactNode {
                                         className="flex items-center gap-3 border-b border-line-subtle px-4 py-2 last:border-b-0"
                                     >
                                         <span className="min-w-0 flex-1">
-                                            <span className="block font-mono text-xs">
+                                            {/*
+                                             * The code is a link, so the bundle opens
+                                             * in a tab of its own and a person can read
+                                             * what it carries beside the run they are
+                                             * about to start.
+                                             */}
+                                            <Link
+                                                className="block font-mono text-xs text-accent hover:text-accent-bright"
+                                                to={`${coveragePath()}?bundle=${encodeURIComponent(bundle.code)}`}
+                                                title={t('dq.publish.start.details')}
+                                            >
                                                 {bundle.code}
-                                            </span>
+                                            </Link>
                                             <span className="block text-xs text-ink-faint">
                                                 {bundle.name} ·{' '}
                                                 {t('dq.publish.start.members', {
@@ -98,9 +109,24 @@ export function PublishStartPage(): ReactNode {
                                                 })}
                                             </span>
                                         </span>
-                                        <LinkButton size="sm" to={bundlePublishPath(bundle.code)}>
-                                            {t('dq.publish.start.choose')}
-                                        </LinkButton>
+                                        {bundle.caller_may_publish ? (
+                                            <LinkButton
+                                                size="sm"
+                                                to={bundlePublishPath(bundle.code)}
+                                            >
+                                                {t('dq.publish.start.choose')}
+                                            </LinkButton>
+                                        ) : (
+                                            /*
+                                             * The level admits the system tenant alone, so
+                                             * there is no run to offer here. Saying so now is
+                                             * the point: the publish would refuse it after the
+                                             * person had read the whole run.
+                                             */
+                                            <span className="max-w-[22rem] text-right text-xs text-ink-faint">
+                                                {t('dq.publish.start.notPublishable')}
+                                            </span>
+                                        )}
                                     </li>
                                 ))}
                             </ul>

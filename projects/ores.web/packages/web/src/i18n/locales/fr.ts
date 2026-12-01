@@ -9121,7 +9121,12 @@ const fr: SourceCatalogue = {
                 lead: 'Choisissez un lot et lisez l’exécution avant qu’elle n’ait lieu : ses jeux de données, le mode, la préparation, l’exécution elle-même, et ce qu’elle a écrit.',
             },
             openRun: 'Ouvrir l’exécution',
+            notPublishable:
+                'Ce lot publie dans le locataire système, et seul le locataire système peut le publier. Vous travaillez dans {tenant} : ce n’est pas une exécution que vous pouvez lancer ; ses lignes se lisent dans la bibliothèque.',
             start: {
+                notPublishable:
+                    'Seul le locataire système publie ce lot : un locataire lit ces lignes là où elles se trouvent.',
+                details: 'Ouvrir le lot dans la bibliothèque',
                 level: {
                     tenant: 'Ceux du locataire',
                     world: 'Données de référence mondiales',

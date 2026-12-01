@@ -206,6 +206,13 @@ export function PublishBundlePage(): ReactNode {
     const entries = plan.data.entries;
     const run = inTheRun(plan.data);
     const leftOut = entries.filter((entry) => !entry.in_run);
+    /*
+     * Whether the bundle's level admits this tenant as a publisher, as the roster
+     * states it. A screen that let a person read the whole run and only then be
+     * refused would spend their time on an operation that cannot happen; the
+     * refusal is named where the operation is offered.
+     */
+    const mayPublish = bundle?.caller_may_publish !== false;
     const settled = !OPEN_RUN.has(progress.data?.status ?? '');
     const title = t('dq.publish.title', { bundle: code });
 
@@ -278,9 +285,17 @@ export function PublishBundlePage(): ReactNode {
                     </div>
                 ) : null}
 
+                {mayPublish ? null : (
+                    <div className="px-4 pb-4">
+                        <Notice tone="warn">
+                            {t('dq.publish.notPublishable', { tenant: tenantName })}
+                        </Notice>
+                    </div>
+                )}
+
                 <Foot
                     step={step}
-                    canPublish={run.length > 0}
+                    canPublish={run.length > 0 && mayPublish}
                     publishing={publish.isPending}
                     settled={settled}
                     onPublish={() => publish.mutate()}

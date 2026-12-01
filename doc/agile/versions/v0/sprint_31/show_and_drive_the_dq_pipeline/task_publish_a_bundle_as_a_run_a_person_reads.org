@@ -65,7 +65,10 @@ read rather than a sentence about a gap.
   the run's own page, so the two cannot disagree.
 - The area holds three cards: *Data library* (the screen that was called Reference
   data coverage), *Publications*, and the workflow *Publish a bundle*,
-  which chooses the bundle at =/data-quality/publish= before the rail reads it.
+  which chooses the bundle at =/data-quality/publish= before the rail reads it. Each
+  bundle's code links to the library opened on that bundle, and a bundle whose level
+  does not admit the caller states so where the run would be offered: the roster
+  answers =caller_may_publish=, so the refusal is read before the run is read.
 - The screen is the prototype's five steps: contents, options, readiness, run, and
   receipt. The rail is walked forwards only, as a run is, and a link reopens the
   same step.

@@ -8992,7 +8992,12 @@ export const en: SourceCatalogue = {
                 lead: 'Choose a bundle and read the run before it happens: its datasets, the mode, the readiness, the run itself, and what it wrote.',
             },
             openRun: 'Open the run',
+            notPublishable:
+                'This bundle publishes into the system tenant, and only the system tenant may publish it. You are working in {tenant}, so this is not a run you can start; its rows are readable in the library.',
             start: {
+                notPublishable:
+                    'Only the system tenant publishes this bundle: a tenant reads these rows where they lie.',
+                details: 'Open the bundle in the library',
                 level: {
                     tenant: 'The tenant’s own',
                     world: 'World reference data',

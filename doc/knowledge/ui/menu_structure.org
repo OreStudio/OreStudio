@@ -361,7 +361,11 @@ the log grouped by instance. A run opens at
 =/data-quality/publications/:instance=, which states the run and draws the rows it
 wrote, each row linking to its dataset.
 
-*Publish a bundle*, at =/data-quality/publish=, is the workflow. It wears the hue
+*Publish a bundle*, at =/data-quality/publish=, is the workflow, and it lists the
+bundles by level with each code linking to the library, so the bundle can be read in
+a tab of its own. A bundle whose level does not admit the caller states that and
+offers no run, because the level is a fact the roster carries and not a refusal to be
+discovered at the end. It wears the hue
 and the tag of a workflow because it starts a run of steps rather than opening a
 record: it chooses the bundle, and the rail that follows reads the run before it
 happens at =/data-quality/publish/:code=.

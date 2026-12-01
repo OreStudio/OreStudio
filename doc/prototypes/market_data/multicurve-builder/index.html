@@ -27,7 +27,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .fact .v{font-size:.86rem}
 .fact.act{margin-left:auto;justify-items:end;text-align:right}
 .fact.act .faint{font-size:.7rem}
-.tag{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:0 7px;font-size:.68rem;line-height:1.55;color:var(--ink-dim);white-space:nowrap}
+.tag{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:0 7px;font-size:.68rem;line-height:1.55;color:var(--ink-dim);white-space:nowrap;letter-spacing:0;text-transform:none}
 .tag.ok{color:var(--ok);border-color:#1f4d29}.tag.warn{color:var(--warn);border-color:#4a3a17}
 .tag.bad{color:var(--bad);border-color:#5a2320}.tag.acc{color:var(--accent);border-color:#1f3d5c}
 .btn{display:inline-block;background:var(--panel-2);border:1px solid var(--line);border-radius:6px;padding:5px 11px;font-size:.8rem;white-space:nowrap}
@@ -221,6 +221,7 @@ const FAMILIES = [
    ]},
   {key: 'usd', basis: 'USD', what: 'USD collateral', variant: 'b', state: 'deferred', at: '16:02',
    note: 'reads the USD OIS anchor, then discounts in USD collateral',
+   deferred: 'It reads the USD OIS anchor, which has no published set.',
    members: [
      member('ANCHOR', null, 'GBP-SONIA-USD', 'GBP-SONIA', 'deferred', null),
      member('PROJECTION', '1M', 'GBP-SONIA-USD-1M', 'GBP-SONIA-1M', 'deferred', null),
@@ -294,7 +295,7 @@ function familiesBand(){
     const last = family.state === 'built'
       ? `${STATE_TAG('built')} <span class="faint mono">${family.at}</span><div class="faint">set ${SET}</div>`
       : family.state === 'deferred'
-      ? `${STATE_TAG('deferred')} <span class="faint mono">${family.at}</span><div class="faint">It reads the USD OIS anchor, which has no published set.</div>`
+      ? `${STATE_TAG('deferred')} <span class="faint mono">${family.at}</span><div class="faint">${family.deferred}</div>`
       : `${STATE_TAG('failed')} <span class="faint mono">${family.at}</span><div class="faint">${family.failure}</div>`;
     const open = family.variant
       ? `<a class="btn" href="?variant=${family.variant}"${family.variant === VARIANT ? ' aria-current="page"' : ''} title="Show the ${family.basis} family alone: ?variant=${family.variant}">Open</a>`
@@ -302,7 +303,7 @@ function familiesBand(){
     return `
     <tr${isSelected ? ' class="sel" data-selected="true"' : ''}>
       <td><div class="anchor mono">${family.members[0].id}</div><div class="faint">${family.note}</div></td>
-      <td><span class="mono">${family.basis}</span><div class="faint">${family.what}</div></td>
+      <td><span class="mono">${family.basis}</span>${family.legacy ? ' <span class="tag">legacy</span>' : ''}<div class="faint">${family.what}</div></td>
       <td class="num">${family.members.length}<div class="faint">1 + ${projections}</div></td>
       <td class="last">${last}</td>
       <td class="act">${isSelected ? '<span class="tag acc">selected</span> ' : ''}${open}</td>
@@ -394,7 +395,7 @@ function deferredBanner(){
 function legacyBanner(){
   return `<div class="banner legacy">
     <strong>Legacy case.</strong> One curve used to do both jobs: it projected GBP-LIBOR-3M and discounted the cash it projected.
-    <p>The family keeps that shape. The anchor and the four projection members all project GBP-LIBOR-3M and all discount themselves, so the five columns hold the same points: where two columns differ, the build is at fault, not the basis. It is kept so a reader can see what the split changed &mdash; the roles became separate curves, the identities stopped being interchangeable, and discounting moved to the OIS family.</p>
+    <p>The family keeps that shape. The anchor and the four projection members all project GBP-LIBOR-3M and all discount themselves, so the five columns hold the same points: where two columns differ, the build is at fault, not the basis. It is kept so a reader can see what the split changed &mdash; the roles became separate curves, the identities stopped being interchangeable, and a desk now prices from the OIS family unless it asks for the legacy case.</p>
     <p>The index is a three-month term rate, so it quotes no overnight or one-week point: an empty cell there is a tenor the index does not hold, not a missing build.</p>
   </div>`;
 }
@@ -402,14 +403,14 @@ function legacyBanner(){
 function familyBand(){
   const info = VARIANT_INFO[VARIANT];
   const family = FAMILIES.find(f => f.key === info.family);
-  const banner = VARIANT === 'b' ? deferredBanner() : family.legacy ? legacyBanner() : '';
+  const banner = family.state === 'deferred' ? deferredBanner() : family.legacy ? legacyBanner() : '';
   const rows = TENORS.map((tenor, ti) => `<tr>
       <th scope="row" class="ten">${tenor}</th>
       ${family.members.map(m => cell(m, ti)).join('')}
     </tr>`).join('');
   return `
   <section class="panel" id="family">
-    <h2>Family &mdash; ${family.basis} <span class="right">${family.members[0].id} &middot; ${family.members.length} members &middot; ${family.state} ${family.at}</span></h2>
+    <h2>Family &mdash; ${family.basis}${family.legacy ? ' <span class="tag">legacy</span>' : ''} <span class="right">${family.members[0].id} &middot; ${family.members.length} members &middot; ${family.state} ${family.at}</span></h2>
     <div class="band-head">
       <p>One column per member: the anchor first, then the projection members in index-tenor order. One row per tenor, short to long. A cell that holds no point stays empty.</p>
       <button class="btn primary" type="button" disabled aria-disabled="true" title="Disabled: no backend serves this control yet. This is a static prototype, so nothing is written.">Build</button>

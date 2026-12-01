@@ -150,3 +150,72 @@ TEST_CASE("observations_of_which_none_names_the_series_are_an_error", "[domain][
             R"({"observations":[{"d":"2026-11-05","AVG.INTWO2":{"v":"2.51"}}]})", "AVG.INTWO")
             .has_value());
 }
+
+namespace {
+
+/// What the Valet API sent for two exchange rate series on 2026-11-18.
+const std::string fx_json =
+    R"({"terms":{"url":"https://www.bankofcanada.ca/terms/"},)"
+    R"("seriesDetail":{"FXIDRCAD":{"label":"IDR/CAD"},"FXUSDCAD":{}},)"
+    R"("observations":[{"d":"2026-11-16","FXIDRCAD":{"v":"12820.5128"},"FXUSDCAD":{"v":"1.4372"}},)"
+    R"({"d":"2026-11-17","FXIDRCAD":{"v":"12820.5128"},"FXUSDCAD":{"v":"1.4369"}}]})";
+
+}
+
+TEST_CASE("a_pair_series_states_its_pair_in_the_publishers_order", "[domain][boc]") {
+    CHECK(pair_of_valet_series("FXIDRCAD") == std::optional<std::string>("IDR/CAD"));
+    CHECK(pair_of_valet_series("FXCADIDR") == std::optional<std::string>("CAD/IDR"));
+    CHECK_FALSE(pair_of_valet_series("AVG.INTWO").has_value());
+    CHECK_FALSE(pair_of_valet_series("FXIDR").has_value());
+    CHECK_FALSE(pair_of_valet_series("FXidrcad").has_value());
+}
+
+TEST_CASE("an_exchange_rate_answer_keeps_the_digits_the_bank_published", "[domain][boc]") {
+    const auto fixings = parse_valet_text_observations(fx_json, "FXIDRCAD");
+
+    REQUIRE(fixings.has_value());
+    REQUIRE(fixings->size() == 2);
+    CHECK((*fixings)[0].value == "12820.5128");
+    CHECK((*fixings)[0].external_id == "FXIDRCAD");
+}
+
+TEST_CASE("the_percent_reader_divides_an_exchange_rate_and_the_text_reader_does_not",
+          "[domain][boc]") {
+    // A rate series read as a percent is a hundred times too small, which is why the exchange
+    // rate fetcher reads text.
+    const auto as_percent = parse_valet_observations(fx_json, "FXIDRCAD");
+
+    REQUIRE(as_percent.has_value());
+    CHECK((*as_percent)[0].value == "128.205128");
+}
+
+TEST_CASE("the_exchange_rate_fetcher_reads_every_series_of_its_key", "[domain][boc]") {
+    boc_transport transport;
+    transport.answers.push_back({200, "application/json", fx_json});
+    boc_fx_fetcher fetcher(transport, "https://www.bankofcanada.ca");
+
+    const auto universe = fetcher.universe("FXIDRCAD,FXUSDCAD");
+    const auto fixings =
+        fetcher.fixings("FXIDRCAD,FXUSDCAD", boc_day(2026, 11, 16), boc_day(2026, 11, 17));
+
+    REQUIRE(universe.has_value());
+    CHECK(*universe == std::vector<std::string>{"IDR/CAD", "USD/CAD"});
+    REQUIRE(fixings.has_value());
+    REQUIRE(fixings->size() == 4);
+    CHECK((*fixings)[0].external_id == "IDR/CAD");
+    CHECK((*fixings)[0].value == "12820.5128");
+    CHECK((*fixings)[2].external_id == "USD/CAD");
+    CHECK(transport.asked.size() == 1);
+    CHECK(transport.asked.front().find("/valet/observations/FXIDRCAD,FXUSDCAD/json") !=
+          std::string::npos);
+}
+
+TEST_CASE("the_exchange_rate_fetcher_refuses_a_key_that_is_no_pair_series", "[domain][boc]") {
+    boc_transport transport;
+    boc_fx_fetcher fetcher(transport, "https://www.bankofcanada.ca");
+
+    CHECK_FALSE(fetcher.universe("AVG.INTWO").has_value());
+    CHECK_FALSE(fetcher.universe("FXIDRCAD,AVG.INTWO").has_value());
+    CHECK_FALSE(fetcher.fixings("", boc_day(2026, 11, 16), boc_day(2026, 11, 17)).has_value());
+    CHECK(transport.asked.empty());
+}

@@ -25,6 +25,7 @@
 #include "ores.marketdata.official/export.hpp"
 #include <chrono>
 #include <expected>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -43,6 +44,29 @@ namespace ores::marketdata::official::domain {
 [[nodiscard]] ORES_MARKETDATA_OFFICIAL_EXPORT
     std::expected<std::vector<published_fixing>, std::string>
     parse_valet_observations(std::string_view json, std::string_view series);
+
+/**
+ * @brief The values of the series @p series in a JSON answer of the Bank of Canada's Valet API,
+ * as the publisher states them.
+ *
+ * The Bank states a rate series in its own unit, such as Canadian dollars per rupiah, and a
+ * rate is not a percent, so its text is kept exactly as published. @c parse_valet_observations
+ * is the percent series' reader and builds on this one.
+ */
+[[nodiscard]] ORES_MARKETDATA_OFFICIAL_EXPORT
+    std::expected<std::vector<published_fixing>, std::string>
+    parse_valet_text_observations(std::string_view json, std::string_view series);
+
+/**
+ * @brief The pair a Valet exchange-rate series states, such as =IDR/CAD= for =FXIDRCAD=, or
+ * nothing when @p series is not one.
+ *
+ * The Bank names an exchange rate series =FX= followed by the currency of its base and of its
+ * quote, three letters each, in the order the Bank states them. That order is the publisher's
+ * and not the market's: the caller normalises it to the pair's convention.
+ */
+[[nodiscard]] ORES_MARKETDATA_OFFICIAL_EXPORT std::optional<std::string>
+pair_of_valet_series(std::string_view series);
 
 /**
  * @brief Reads a series of the Bank of Canada's Valet API.
@@ -71,6 +95,49 @@ public:
     universe(std::string_view key) override;
 
     /// The fixings of the series @p key from @p from to @p to, both included.
+    [[nodiscard]] std::expected<std::vector<published_fixing>, std::string>
+    fixings(std::string_view key,
+            std::chrono::year_month_day from,
+            std::chrono::year_month_day to) override;
+
+private:
+    http::client::net::transport& transport_;
+    std::string base_url_;
+};
+
+/**
+ * @brief Reads the Bank of Canada's exchange rate series, in the pair the publisher states.
+ *
+ * A source's key is an exchange rate series name, such as =FXIDRCAD= for the rupiah in
+ * Canadian dollars. The Bank states the pair in the series' name, base first, so the id of the
+ * value is the pair the Bank states, =IDR/CAD=, and the value is the rate the Bank publishes
+ * for it: a rate and not a percent, kept exactly as published.
+ *
+ * The pair is the publisher's and not the market's. A caller that files the value under an item
+ * normalises it to the pair's market convention; see the pair conventions in the reference
+ * data.
+ */
+class ORES_MARKETDATA_OFFICIAL_EXPORT boc_fx_fetcher final : public fetcher {
+public:
+    boc_fx_fetcher(http::client::net::transport& transport, std::string base_url);
+
+    [[nodiscard]] std::string_view adapter_code() const override {
+        return "boc_valet_fx";
+    }
+
+    [[nodiscard]] std::string_view id_scheme() const override {
+        return "pair";
+    }
+
+    [[nodiscard]] std::string_view field() const override {
+        return "v";
+    }
+
+    /// The pair the exchange rate series @p key states, or why @p key is not one.
+    [[nodiscard]] std::expected<std::vector<std::string>, std::string>
+    universe(std::string_view key) override;
+
+    /// The rates of the series @p key from @p from to @p to, both included.
     [[nodiscard]] std::expected<std::vector<published_fixing>, std::string>
     fixings(std::string_view key,
             std::chrono::year_month_day from,

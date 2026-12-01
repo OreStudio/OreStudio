@@ -1,0 +1,143 @@
+:PROPERTIES:
+:ID: 23DEFC15-F927-4AED-9240-0AC8342BF715
+:END:
+#+title: How do I create the Google client a sign-in uses?
+#+description: The steps only a person can take: a Google Cloud project, a consent screen in testing mode, the loopback redirect a development deployment needs, the test users, and the client secret the deployment keeps in its vault.
+#+type: recipe
+#+level: cross
+#+filetags: 
+#+created: 2026-12-01
+#+updated: 2026-12-01
+
+The gateway is a relying party to Google's OpenID Connect provider. Its half of
+the shape is fixed — an authorization code with PKCE, the ID token verified
+against Google's published keys — so what a deployment needs from a person is the
+client Google issues and the secret that goes with it. This recipe is those steps
+and nothing else; the deployment's side is
+[[id:9831E5CC-9666-4EAB-B27C-7F9CB0804678][How do I provision the deployment's
+secrets into the vault?]] and the row that names them is the shell's
+=identity_providers add=.
+
+* Question
+
+How do I create the Google client a sign-in uses?
+
+* Answer
+
+Only a person can take these steps, because they need a Google account, and the
+console moves. The shape below is stable; the screens are not.
+
+** A project
+
+Create a project in the Google Cloud console, or reuse one, and select it. The
+OAuth client belongs to a project, and the consent screen is the project's.
+
+** The consent screen
+
+Under =APIs & Services > OAuth consent screen=:
+
+- *User type*: =External=. An =Internal= screen admits only accounts in the same
+  Google Workspace organisation, which is not what a deployment that admits its
+  own people wants.
+- *Scopes*: =openid=, =.../auth/userinfo.email= and =.../auth/userinfo.profile=.
+  The gateway asks for exactly these and verifies that the answer carries an
+  email, so a screen missing them refuses the sign-in.
+- *Publishing status*: =Testing= is enough for a deployment under trial. A screen
+  in =Testing= admits only the *test users* it names, so add one per person who
+  will sign in, and remember that Google expires a test sign-in after a while.
+- *App domain* is not used by an OpenID Connect flow; leave it empty.
+
+** The client
+
+Under =APIs & Services > Credentials > Create credentials > OAuth client ID=:
+
+- *Application type*: =Web application=, because the gateway holds the secret and
+  exchanges the code on the server.
+- *Authorized redirect URIs*: the exact address the gateway answers on, which is
+  =<scheme>://<the tenant's hostname>:<port>/api/auth/<provider code>/callback=.
+  Google refuses a URI that is not byte-for-byte the one the sign-in asks for, so
+  a trailing slash or another port is a refusal that reads as a provider error.
+- Google requires =https= for every host but =localhost=, so a development
+  deployment either terminates TLS on a name that resolves to it, or is reached
+  at =http://localhost:<port>=. The second only works when the gateway resolves
+  =localhost= to the tenant being signed in to; otherwise the person is signed in
+  to whichever tenant the deployment nominates for a registration.
+
+For the Acme demonstration tenant, the redirect the deployment serves is:
+
+#+begin_example
+http://acme_corporation:20401/api/auth/google-1/callback
+#+end_example
+
+That host is not one Google accepts over plain HTTP: a local proof needs the
+deployment behind TLS on a name that resolves to it, or a =localhost= redirect.
+
+** The secret, into the vault
+
+Google shows the client's secret once. It is the deployment's, not a person's, so
+it goes into the vault rather than into a settings file:
+
+#+begin_src sh :results verbatim
+mkdir -p build/keys/identity_providers
+chmod 700 build/keys/identity_providers
+printf '%s' '<the secret Google showed>' > build/keys/identity_providers/google
+chmod 600 build/keys/identity_providers/google
+./compass.sh vault provision
+#+end_src
+
+The gateway reads it as =identity_providers/google= and never writes it down, so
+a deployment that has not placed it refuses the token exchange with
+=secret-unavailable= rather than failing obscurely. The three paths and the
+labels the vault applies are in
+[[id:9831E5CC-9666-4EAB-B27C-7F9CB0804678][How do I provision the deployment's
+secrets into the vault?]].
+
+** The row that names them
+
+The provider is a row in the deployment, written through the shell so the change
+carries its reason:
+
+#+begin_example
+identity_providers add google \
+  'Google' \
+  'https://accounts.google.com' \
+  '<the client id Google showed>' \
+  'identity_providers/google' \
+  'openid email profile' \
+  '<the domains this tenant accepts, or empty for any>' \
+  true \
+  system.new_record \
+  'The provider a person signs in with.'
+#+end_example
+
+=issuer= is Google's own, =https://accounts.google.com=, and it is what the ID
+token's =iss= is checked against; =code= is what appears in the route, so the
+redirect URI above carries =google= and not =google-1= unless the row was written
+with that code.
+
+** What proves it
+
+#+begin_src sh :results verbatim
+curl -s -H 'Host: acme_corporation:20401' http://127.0.0.1:20401/api/auth/providers
+#+end_src
+
+answers the providers the tenant enables, and =GET /api/auth/google/start= sends a
+browser to Google with a state, a nonce and an S256 challenge. The rest is the
+person: signing in at Google, coming back to the redirect, and finding either the
+session or the code that says why not.
+
+* Script
+
+Nothing runs these steps. They are a person's, in a console, with an account.
+
+* Tested by
+
+Stated from Google's documented behaviour for a web client and from this
+deployment's own route shapes; the manual sign-in this recipe serves is recorded
+on [[id:F0098AC4-46BA-4F10-97AA-DACD382D93CB][Prove the flow against Google and
+a test provider]] once a person has taken the steps.
+
+* See also
+
+- [[id:9831E5CC-9666-4EAB-B27C-7F9CB0804678][How do I provision the deployment's secrets into the vault?]]
+- [[id:5C687895-E089-51BC-975E-0992CFF7A49A][How do I run the identity_providers commands from the shell?]]

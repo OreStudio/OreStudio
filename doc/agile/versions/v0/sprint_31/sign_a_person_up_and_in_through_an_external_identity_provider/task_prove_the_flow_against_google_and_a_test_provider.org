@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :sign_a_person_up_and_in_through_an_external_identity_provider:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/prove-the-flow-against-google-and-a-test-provider
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,12 +26,12 @@ Prove the flow twice. In the gate and the suites, against a provider the fleet r
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-25                               |
+| Now          | The recipe is written and the second provider is recorded; the manual sign-in and a provider the fleet runs are open. |
+| Waiting on   | A person with a Google account for the manual sign-in, and a decision on whether a test provider becomes a unit the fleet runs. |
+| Next         | Decide how the fleet runs a provider, then take the Google steps the recipe states. |
+| Last touched | 2026-12-01                               |
 
 * Acceptance
 
@@ -42,9 +42,25 @@ Prove the flow twice. In the gate and the suites, against a provider the fleet r
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The task is four claims, and only two of them are a machine's to make.
+
+1. *A provider the fleet runs* (open). The suites must sign in through a provider
+   with no Google credentials and no network. Today they do not: the door's own
+   suites cover the route without a provider, and the live suite signs in with a
+   password. What is missing is a provider the fleet starts, which is a unit of
+   its own rather than a test fixture: a service that speaks the four OpenID
+   Connect answers, declared in the service registry, placed beside =vault= and
+   =nats=, and pointed at by a provider row the suites can read. That is a
+   decision before it is work, which is why this task is waiting on it.
+2. *The manual sign-in to Google* (open). It needs a Google account and a
+   browser, so it is a person's. The recipe below states every step; the run
+   itself is recorded here when a person has taken them.
+3. *The recipe* (done). =How do I create the Google client a sign-in uses?=
+   states the project, the consent screen, the client, the redirect, the secret
+   and the row.
+4. *A second provider with no code change* (done). Proven when the registration
+   was built: three public providers at three ports stood in for Google, each a
+   row and nothing else, and each ran the whole flow through the same code.
 
 * Measurements
 
@@ -58,9 +74,19 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| One flow, a second provider, no code change | a public test provider at =http://127.0.0.1:20500= registered an account through the policy and opened a session, from one row and nothing else; a second and a third at =:20501= and =:20502= answered the waiting and the closed states | the sequence recorded on [[id:9105FD2D-5DDD-482A-BD96-1E1885208ECA][Register the first sign-in through the policy]] | =dacdfd48f2= |
+| A provider the tenant enables, through the door | =GET /api/auth/providers= answers ={"providers":[{"code":"test","display_name":"Test provider"}]}= | =curl -s -H 'Host: acme_corporation:20401' http://127.0.0.1:20401/api/auth/providers= | this tree |
+| The recipe | =doc/recipes/ops/how_do_i_create_the_google_client.org=, linked from ops | =compass lint= | this tree |
 
 * Notes
+
+** What a person has to do
+
+The recipe states the steps; the evidence this task asks for is what those steps
+produce. When the client exists, the run is: open the sign-in screen, choose
+Google, sign in as a test user, and record what the callback answered and what
+=GET /api/v1/auth/sessions/me= states — the account, the party, and the fact that
+it was created under the registration policy. The page then carries the record.
 
 * Test Scenarios
 

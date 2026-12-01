@@ -13,7 +13,7 @@
 #+blocked_since:
 #+created: 2026-12-01
 #+updated: 2026-12-01
-#+environment:
+#+environment: jolly_knuth
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,7 +26,7 @@ The address says which family a curve belongs to and which member it is, so a re
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
@@ -41,9 +41,55 @@ The address says which family a curve belongs to and which member it is, so a re
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The address is the datum schema's, and the schema is data: an instrument type is
+a row in =schema.hpp=, and the series identity is a projection of the URI the
+codec parses. So the work moves from the schema outward, and each slice leaves
+the tree buildable.
+
+** The fields
+
+=role= and =basis= join =field= in =datum/schema.hpp=, both of them text, and
+both land on the =discount= and =zero= rows as =id_or_none= rather than =id=.
+Optional at the codec, because the parser must still read an address written
+before the change; required by the shapes, which is where the platform refuses a
+curve series that states neither.
+
+The projection and its proof come from the codec's own rules, which
+=marketdata_identity_columns= enforces: the identity table holds one column per
+identity field, the projector places each in its own column, and the asset-class
+views expose them. A schema field without a column, or a column without a switch
+case, fails that check, so the slices below cannot drift apart.
+
+** The slices
+
+1. The schema. =role= and =basis= in the enum, the kinds, the names and the two
+   curve rows.
+2. The projection. The entity model gains the two columns,
+   =compass-ng generate= writes the entity and the SQL, and the projector gains
+   its two cases.
+3. The shapes. =ir.yield= requires =role= and =basis=.
+4. The conditional rule. A projection states =index= and =index_tenor= and a
+   funding states neither. A shape states what a field must be on every row of
+   its family, so it cannot state a rule that turns on =role=; the rule is a
+   check constraint on the identity table, written beside the table's other hand
+   written guards.
+5. The seeds. Every curve series address the platform seeds gains the two
+   fields, and the functions that build one emit them:
+   =ores_marketdata_curve_pillar_series_uri_fn= for a pillar's series and
+   =ores_marketdata_publish_curve_series_fn= for a curve's own.
+6. The reads. Nothing composes an address from a curve's name: the grid, the
+   family read and the export read the identity columns.
+
+** What the address states
+
+| Role | Basis | Index and tenor |
+|------+-------+-----------------|
+| =funding= | one of =OIS=, =USD=, =UNSECURED=, =ONSHORE-<JUR>= | neither |
+| =projection= | the basis of the anchor it discounts off | both, the benchmark and its tenor |
+
+The basis on a projection is the anchor's, restated so a reader can find a
+family's members without reading the anchor. The two are kept in step by the
+build, which refuses a projection whose anchor states another basis.
 
 * Measurements
 

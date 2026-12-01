@@ -110,10 +110,12 @@ enum class field : std::uint8_t {
     rating_name,
     from_rating,
     to_rating,
-    surface_id
+    surface_id,
+    role,
+    basis
 };
 
-inline constexpr std::size_t field_count = 62;
+inline constexpr std::size_t field_count = 64;
 
 /// Which of the value types a field holds.
 enum class value_kind : std::uint8_t { text, term, decimal, strike, code, strike_label };
@@ -161,6 +163,8 @@ constexpr value_kind kind_of(field f) {
         case field::from_rating:
         case field::to_rating:
         case field::surface_id:
+        case field::role:
+        case field::basis:
             return value_kind::text;
         case field::term:
         case field::fwd_start:
@@ -308,8 +312,21 @@ constexpr field_spec at_or_none(field f) {
 
 using f = field;
 
-inline constexpr std::array zero{id(f::ccy), id(f::curve_id), id(f::day_counter), at(f::term)};
-inline constexpr std::array discount{id(f::ccy), id(f::curve_id), at(f::term)};
+inline constexpr std::array zero{id(f::ccy),
+                                 id(f::curve_id),
+                                 id(f::day_counter),
+                                 id_or_none(f::role),
+                                 id_or_none(f::basis),
+                                 id_or_none(f::index),
+                                 id_or_none(f::index_tenor),
+                                 at(f::term)};
+inline constexpr std::array discount{id(f::ccy),
+                                     id(f::curve_id),
+                                     id_or_none(f::role),
+                                     id_or_none(f::basis),
+                                     id_or_none(f::index),
+                                     id_or_none(f::index_tenor),
+                                     at(f::term)};
 inline constexpr std::array mm{
     id(f::ccy), id_or_none(f::index_name), id(f::fwd_start), at(f::term)};
 inline constexpr std::array mm_future{

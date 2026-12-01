@@ -63,6 +63,8 @@ namespace ores::marketdata::domain {
         utility::codec::field{"contract", &market_series_identity::contract},
         utility::codec::field{"contract_name", &market_series_identity::contract_name},
         utility::codec::field{"curve_id", &market_series_identity::curve_id},
+        utility::codec::field{"role", &market_series_identity::role},
+        utility::codec::field{"basis", &market_series_identity::basis},
         utility::codec::field{"day_counter", &market_series_identity::day_counter},
         utility::codec::field{"delivery", &market_series_identity::delivery},
         utility::codec::field{"delivery_end", &market_series_identity::delivery_end},

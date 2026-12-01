@@ -2,7 +2,7 @@
 :ID: DF2B616F-E112-4C57-A73B-69F85BE96EF4
 :END:
 #+title: Market Data Architecture
-#+description: The one structure note for market data. It argues why one service stands between suppliers and parties, then orders the model, the pipeline, real and simulated feeds, the governance of cost, and the stored data.
+#+description: The structure note for market data: its production and consumption sides, the model, the pipeline, the three modes of production, the governance of cost, and the stored data.
 #+type: knowledge
 #+level: cross
 #+filetags: :architecture:marketdata:nats:synthetic:adapters:structure_note:
@@ -52,8 +52,8 @@ what the reader can do after each section.
 #+attr_html: :width 100%
 [[proj:doc/knowledge/architecture/market_data_components.png]]
 
-The subject splits into six sections. The first says why the service exists and
-what rule keeps it honest. The second gives the model. The third follows a tick.
+The subject splits into six sections. The first states the architectural
+foundations. The second gives the model. The third follows a tick.
 The fourth covers the producers of the production side: acquisition, derivation and generation. The fifth covers the
 governance of usage and cost. The sixth covers the surfaces a person uses and the
 stored data.
@@ -118,10 +118,13 @@ acquisition could supply is /external/: a party may receive it. Why the line is
 drawn there is argued in
 [[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]].
 
-* Why one service and one rule
+* Architectural foundations
 
-Read this section first. The remaining pages make sense only if the service owns
-the seam and the rule holds.
+Read this section first. It states the three foundations every later section
+depends on: the chain that divides market data into production and consumption;
+the market data service as the only place where a produced value becomes a
+party's data; and the principle that the mode of production is recorded as data
+and never tested by a branch of code.
 
 1. [[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]]. The map of the whole subject: the
    producers of the production side, the seam, and the stages of the consumption
@@ -129,11 +132,12 @@ the seam and the rule holds.
    instance of one chain. Every later section details one part of this map.
 2. [[id:3183ED5C-D5BB-40C0-ABB1-78439F52779D][The market data service as the boundary between vendors and parties]]. The service is the only place where vendor data becomes party
    data. This page shows the components.
-3. [[id:F64DB34E-084D-4437-B536-392AA26D8B77][Simulated sources as data rather than code paths]]. The rule that decides every later design question: the
+3. [[id:F64DB34E-084D-4437-B536-392AA26D8B77][Simulated sources as data rather than code paths]]. The principle that decides every later design question: the
    source kind is data and never a branch.
 
-After this section a reader is competent at saying what the service owns, and at
-spotting a change that would break the rule.
+After this section a reader is competent at drawing the two sides of market data,
+at saying what the service owns, and at spotting a change that would make
+consumption depend on the mode of production.
 
 * The model
 

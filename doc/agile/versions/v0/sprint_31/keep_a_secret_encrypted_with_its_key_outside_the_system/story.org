@@ -69,6 +69,7 @@ Then the store is modelled, served, wired into the provider registry and proven 
 | [[id:78EF27A5-3146-4D44-8835-862C52900668][Let a secret carry its own labels]] | DONE | | 2026-11-28 | A secret carried a name, an owner, a description and a value, and nothing that says what it is: a family of API keys could only be told apart by reading its names. The shape the owner chose pairs the path with custom metadata, as a key-value store has it, so the labels are the second half of that decision. |
 | [[id:CB4D7C9D-0112-40E4-8FCD-C3251B26C5AD][Walk the vault by path, and name the server accounts by one]] | DONE | | 2026-11-28 | The vault's list answered a page from anywhere in the namespace, so a person could not see what sits under one folder and the provisioned secrets carried flat dotted names. A path names a secret and a screen has to walk it a folder at a time. |
 | [[id:730B04F7-7E42-4D50-951D-3DEB58B7161E][Document the vault as a cluster of its own]] | BACKLOG | | | A structure note for the secrets cluster, and the page that states where each value comes from and when it is written. |
+| [[id:406F98B9-FE60-407D-A1C2-353083AD2614][Package the host's config store for another host]] | BACKLOG | | | One script that packages ~/.config/ores, installs an archive, and deploys the store over SSH. |
 
 * Decisions
 

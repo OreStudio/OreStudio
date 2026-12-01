@@ -1,0 +1,114 @@
+:PROPERTIES:
+:ID: 406F98B9-FE60-407D-A1C2-353083AD2614
+:END:
+#+title: Task: Package the host's config store for another host
+#+description: One script that packages ~/.config/ores, installs an archive, and deploys the store over SSH.
+#+type: task
+#+level: s1
+#+filetags: :keep_a_secret_encrypted_with_its_key_outside_the_system:sprint_31:v0:
+#+owner: marco
+#+branch: refactor/provision-placed-secrets-from-the-config-store
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+#+environment: brave_hopper
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:9D20C630-1504-4E5C-9110-C83D00DB03A1][Keep a secret encrypted, with its key outside the system]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Move the values only a person can issue from the host that obtained them to the host that will serve them, without a copy left on disk and without a hand-run tar command.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | STARTED                              |
+| Parent story | [[id:9D20C630-1504-4E5C-9110-C83D00DB03A1][Keep a secret encrypted, with its key outside the system]] |
+| Now          | The script, its inventory row and the recipe's pointer are written. |
+| Waiting on   | Nothing.                               |
+| Next         | Raise the PR, then close the task on the merge. |
+| Last touched | 2026-12-01                               |
+
+* Acceptance
+
+- The script packages the store as a mode 0600 archive with a checksum, and installs it with the modes the vault expects.
+- The deploy verb streams the store over SSH and refuses a store that is not empty unless --force is passed, keeping the replaced tree beside it.
+- No verb prints a value, and the archiving, refusal and forced-replace paths are exercised against a scratch directory.
+
+* Plan
+
+One script, three verbs, because the three share the guards. =package= writes a
+mode 0600 archive and a checksum beside it; =install= verifies the checksum,
+refuses an entry that would leave the store, and replaces an occupied directory
+only with =--force=, keeping the old tree as =<path>.bak-<timestamp>=; =deploy=
+sends the same tar stream over SSH, so no archive exists on either disk and the
+remote half needs nothing but =tar=.
+
+The store is =~/.config/ores= by default and =--store= or =--remote-store=
+override it, which is what makes the paths testable against a scratch directory
+rather than only against a real home.
+
+A checksum file that names a different archive is refused rather than trusted:
+verifying whatever the sums file happens to list is not verifying the archive the
+operator asked to install.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+The archive carries the store's contents under =.=, so it restores into whatever
+directory =--store= names. An archive whose listing names anything outside the
+store is refused before extraction, and a sums file whose recorded name is not
+the archive's is refused before it is used.
+
+=deploy= streams =tar -cpzf -= into =ssh host '<guard; tar -xpzf ->'=. The guard
+refuses a non-empty store with exit 3, so =pipefail= surfaces it locally as the
+same failure. =--force= moves the remote tree aside first, so a deploy replaces
+rather than merges.
+
+Tested against a scratch directory: a package then install round trip (contents
+and modes compared with the source store), the non-empty refusal, the forced
+install with its backup, a truncated archive, a checksum naming another file, and
+a deploy through a stub =ssh=. Nothing was run against a real home directory but
+this one.

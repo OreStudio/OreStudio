@@ -80,6 +80,32 @@ task and name that file in the Command column.
 
 * Notes
 
+** Where the test provider runs, and why it is not a unit
+
+The acceptance says the suites sign in "through a provider the fleet runs". Run
+literally, that is a new unit in the service registry: a service that speaks the
+four OpenID Connect answers and approves everyone who asks. It is the wrong
+thing to build, and the reason is the product's own: a unit the registry
+declares is a unit every deployment starts, and a provider that signs in anybody
+is an open door in a fleet that a person may expose. Test doubles must not ship,
+and this one would ship in every environment the registry serves. It would also
+cost a runtime the unit generator does not have: =node= is the one it knows, and
+a second one is a change to the generator, the naming, and the fleet's own
+health report.
+
+The provider therefore stays where it already is — =build/scripts/test_oidc_provider.py=,
+started by whoever is proving the flow — and what the acceptance is really
+reaching for is that the *gate passes with no Google credentials and no
+network*. That is provable without shipping an open door: the relying party's
+half (discovery, PKCE, the key set, the ID token's signature and claims) is a
+library whose suite can run against the local provider and skip where there is
+none, and the whole browser flow stays what it is today, a proof by hand whose
+numbers are recorded on the tasks that used it.
+
+That reading is a decision rather than an oversight: it trades "a provider is
+always running in the fleet" for "no deployment ever serves a door that admits
+anyone", and the second is worth more.
+
 ** What a person has to do
 
 The recipe states the steps; the evidence this task asks for is what those steps

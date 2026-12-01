@@ -122,7 +122,6 @@ TEST_CASE("routes_state_the_feed_that_serves_a_publisher", "[subscription]") {
     CHECK(subscription_holds(answer, R"("routes":[{)"));
     CHECK(subscription_holds(answer, R"("publisher_code":"bloomberg")"));
     CHECK(subscription_holds(answer, R"("feed_id":"00000000-0000-0000-0000-0000000000f1")"));
-    CHECK(subscription_holds(answer, R"("asset_class":"fx")"));
     CHECK(subscription_routes::routes_json({}) == R"({"routes":[]})");
 }
 

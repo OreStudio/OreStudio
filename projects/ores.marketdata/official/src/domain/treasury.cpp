@@ -147,9 +147,25 @@ parse_treasury_par_yields(std::string_view text) {
     return out;
 }
 
+bool treasury_fetcher::reads_its_format() const {
+    return std::ranges::find(formats(), format_) != formats().end();
+}
+
 const std::vector<std::string>& treasury_fetcher::formats() {
     static const std::vector<std::string> known{"csv"};
     return known;
+}
+
+namespace {
+
+/// The formats treasury_fetcher reads, as one line, such as =csv=.
+std::string treasury_formats_line(const std::vector<std::string>& formats) {
+    std::string line;
+    for (const auto& format : formats)
+        line += (line.empty() ? "" : ", ") + format;
+    return line;
+}
+
 }
 
 treasury_fetcher::treasury_fetcher(http::client::net::transport& transport,
@@ -160,17 +176,12 @@ treasury_fetcher::treasury_fetcher(http::client::net::transport& transport,
     , format_(std::move(format)) {
     while (!base_url_.empty() && base_url_.back() == '/')
         base_url_.pop_back();
-    // A setting that names a shape this build cannot read is a fault of the setting, and it is
-    // stated when the fetcher is built rather than at the first window, so the log names it once.
-    if (std::ranges::find(formats(), format_) == formats().end()) {
-        std::string known;
-        for (const auto& f : formats())
-            known += (known.empty() ? "" : ", ") + f;
+    // The setting is stated once here, so the log names it even when no window is asked for, and
+    // every window is refused until it names a shape this build reads.
+    if (!reads_its_format())
         ORES_LOG_SEV(treasury_lg(), ores::logging::warn)
-            << "The US Treasury's par yield curve is asked for in the format '" << format_
-            << "', which this build does not read (" << known
-            << "): its reads will state that until the setting names a format it does";
-    }
+            << "The US Treasury's par yield curve is set to be read as '" << format_
+            << "', and this build reads only " << treasury_formats_line(formats());
 }
 
 std::expected<std::vector<std::string>, std::string>
@@ -186,18 +197,14 @@ std::expected<std::vector<published_fixing>, std::string> treasury_fetcher::fixi
     std::string_view key, std::chrono::year_month_day from, std::chrono::year_month_day to) {
     if (auto known = universe(key); !known)
         return std::unexpected(known.error());
-    // The CSV export is the one shape this build reads. Another shape, such as the data API the
+    // The export is the one shape this build reads. Another shape, such as the data API the
     // publisher's site now also states, is a reader beside this one and a setting that names it.
-    if (std::ranges::find(formats(), format_) == formats().end()) {
-        std::string known;
-        for (const auto& f : formats())
-            known += (known.empty() ? "" : ", ") + f;
+    if (!reads_its_format())
         return std::unexpected(std::format(
             "the US Treasury's par yield curve is set to be read as '{}', and this build reads "
             "only {}: no window is read until the setting names one of them",
             format_,
-            known));
-    }
+            treasury_formats_line(formats())));
     // A year that cannot be read fails the whole window rather than leaving a hole in it. The
     // source sends each term only past the last day it sent, so the next poll reads the window
     // again and loses nothing.

@@ -60,9 +60,9 @@ namespace ores::marketdata::official::domain {
  *
  * The publisher states the same curve in more than one shape, and it changes the shape without
  * asking its readers, so the shape is a setting rather than a compile-time choice: the format
- * @c csv reads the yearly export, and a format this build has no reader for is refused by name
- * when the fetcher is built, so a setting that expects a shape we do not read says so at start
- * up instead of reading nothing.
+ * @c csv reads the yearly export. A format this build has no reader for is stated once when the
+ * fetcher is built and refused by name at every window, so a setting that names a shape we do not
+ * read says so instead of reading nothing.
  */
 class ORES_MARKETDATA_OFFICIAL_EXPORT treasury_fetcher final : public fetcher {
 public:
@@ -96,6 +96,9 @@ public:
             std::chrono::year_month_day to) override;
 
 private:
+    /// Whether the format this fetcher was built with is one it reads.
+    [[nodiscard]] bool reads_its_format() const;
+
     http::client::net::transport& transport_;
     std::string base_url_;
     std::string format_;

@@ -108,13 +108,9 @@ struct options final {
      */
     std::string treasury_url;
     /**
-     * @brief The format the US Treasury's par yield curve is read in. A publisher changes the
-     * shape of what it serves without asking its readers, so the shape is chosen here
-     * and not compiled in: csv reads the yearly daily-treasury-rates.csv export, one
-     * file a year, and any other value is refused by name when the adapter starts,
-     * which says what this build reads rather than guessing at a file it cannot parse.
-     * The publisher's site now states a data API beside the export, so a format for it
-     * is one reader beside this one and one change here.
+     * @brief The format the US Treasury's par yield curve is read in, csv reading the
+     * yearly export. A publisher changes the shape of what it serves without asking
+     * its readers, so the shape is chosen here rather than compiled in.
      */
     std::string treasury_format{"csv"};
     /**

@@ -502,8 +502,13 @@ private:
         ores::marketdata::client::market_data_client catalogue(svc_nats_);
         const auto scopes = catalogue.list_feed_scopes(source.id);
         if (!scopes) {
-            ORES_LOG_SEV(lg(), warn) << "The derived source '" << source.name
-                                     << "' has no items to read: " << scopes.error();
+            // The items a feed carries are what says which derivation serves it, so a feed whose
+            // items cannot be read is served by nothing: the alternative is an adapter that
+            // announces one notation under a feed that carries another.
+            ORES_LOG_SEV(lg(), error) << "The derived source '" << source.name
+                                      << "' has no items to read: " << scopes.error()
+                                      << ", so no derived source serves it. Reading them needs the "
+                                      << "grant marketdata::feed_scopes:read for this service.";
             return;
         }
         const auto instruments = catalogue.list_vendor_instruments(source.publisher_code);

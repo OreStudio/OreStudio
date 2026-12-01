@@ -364,7 +364,7 @@ feed::derived_ir_store derived_ir_vol_adapter::make_store() {
         }};
 }
 
-void derived_ir_vol_adapter::keep() {
+void derived_ir_vol_adapter::persist_history() {
     read_ = {};
     const auto started = clock::now();
     const auto written = feed_.persist();
@@ -518,7 +518,7 @@ void derived_ir_vol_adapter::serve(clock::time_point now) {
     // The history is kept beside the demand loop, so a party that asks for a quote while the
     // store is written is answered on the next pass rather than after every currency.
     try {
-        keep();
+        persist_history();
         history_pending_ = false;
     } catch (const std::exception& e) {
         ORES_LOG_SEV(lg(), warn) << "Failed to keep the history of '" << source_name_

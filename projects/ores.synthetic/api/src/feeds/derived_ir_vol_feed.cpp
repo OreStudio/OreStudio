@@ -147,6 +147,12 @@ derived_ir_vol_feed::owed_ticks(const derived_ir_derivation& run,
         const auto external = derived_ir_external_id(quote.id);
         if (std::ranges::find(owed, external) == owed.end())
             continue;
+        // A cell the run states for a day it has already gone out for is not sent again: the day
+        // is compared, not the fact that the cell was sent once, or a party would receive the
+        // first day it joined and nothing after it.
+        const auto sent = last_sent_.find(external);
+        if (sent != last_sent_.end() && sent->second >= run.as_of)
+            continue;
         if (!std::isfinite(quote.volatility))
             continue;
         ticks.push_back({.id_scheme = std::string(derived_ir_id_scheme),
@@ -167,8 +173,6 @@ std::size_t derived_ir_vol_feed::refresh(std::chrono::year_month_day today,
     std::map<std::string, std::vector<std::string>> owed;
     std::map<std::string, std::set<std::string>> ladders;
     for (const auto& external : demanded_) {
-        if (last_sent_.contains(external))
-            continue;
         const auto found = universe_.find(external);
         if (found == universe_.end())
             continue;

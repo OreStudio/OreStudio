@@ -112,7 +112,8 @@ private:
     bool announce();
     void demand_message(const ores::nats::message& msg);
     void serve(std::chrono::steady_clock::time_point now);
-    void keep();
+    /// Derives every currency's surface and keeps the day it states, once.
+    void persist_history();
     void loop();
     void heartbeat_loop();
 

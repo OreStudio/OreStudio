@@ -137,11 +137,19 @@ public:
         return provider_code_;
     }
 
+    /// The universe as the service checks it: one id of the source's notation per cell.
     [[nodiscard]] marketdata::messaging::adapter_announce_request announcement() const;
 
+    /// The demand's ids the source serves, and the rest with the reason it does not.
     [[nodiscard]] marketdata::messaging::adapter_demand_response
     answer(const marketdata::messaging::adapter_demand_request& request) const;
 
+    /**
+     * @brief Takes the demand, which replaces the last one, and answers it.
+     *
+     * A cell a party needs for the first time is named in the demand's image, and is sent again
+     * with the day it already went out, as a vendor sends a new subscriber its last value.
+     */
     marketdata::messaging::adapter_demand_response
     demand(const marketdata::messaging::adapter_demand_request& request);
 
@@ -149,8 +157,10 @@ public:
      * @brief Publishes the quotes of each demanded currency's latest day not yet sent.
      *
      * A currency's surface is derived once, over the expiries its demanded cells name, and only
-     * the cells that are owed go out. A currency the store holds no history for is left out and
-     * named in failures(); the others are still sent. Returns how many ticks went out.
+     * the cells the day makes owed go out: a cell whose day has already gone out is not sent
+     * again, and a cell whose histories reach a newer day is. A currency the store holds no history
+     * for is left out and named in failures(); the others are still sent. Returns how many ticks
+     * went out.
      */
     std::size_t refresh(std::chrono::year_month_day today, const publish_fn& publish);
 
@@ -189,7 +199,7 @@ private:
     std::expected<derived_ir_derivation, std::string>
     derive(const std::string& ccy, const std::vector<std::string>& ladder);
 
-    /// The quotes of one currency's run that are owed, as the ticks a party receives.
+    /// The quotes of one currency's run that the day makes owed, as the ticks a party receives.
     std::vector<marketdata::messaging::adapter_tick>
     owed_ticks(const derived_ir_derivation& run, const std::vector<std::string>& owed) const;
 

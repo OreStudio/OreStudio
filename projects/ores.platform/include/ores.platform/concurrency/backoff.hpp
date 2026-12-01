@@ -62,14 +62,6 @@ public:
         return std::min(wait, ceiling_);
     }
 
-    [[nodiscard]] std::chrono::milliseconds first() const {
-        return first_;
-    }
-
-    [[nodiscard]] std::chrono::milliseconds ceiling() const {
-        return ceiling_;
-    }
-
 private:
     std::chrono::milliseconds first_;
     std::chrono::milliseconds ceiling_;

@@ -125,9 +125,7 @@ options_description make_options_description() {
         "Address of the US Treasury's site, which serves its par yield curve files")(
         treasury_format_arg.c_str(),
         value<std::string>()->default_value("csv"),
-        "Format the US Treasury's par yield curve is read in: csv, one file a year. A publisher "
-        "changes the shape of what it serves without asking its readers, so the shape is chosen "
-        "here and not compiled in")(
+        "Format the US Treasury's par yield curve is read in: csv, one file a year")(
         source_arg.c_str(),
         value<std::vector<std::string>>()->composing(),
         "A source to host, as <source name>:<provider code>:<adapter code>:<key>[:<backfill "

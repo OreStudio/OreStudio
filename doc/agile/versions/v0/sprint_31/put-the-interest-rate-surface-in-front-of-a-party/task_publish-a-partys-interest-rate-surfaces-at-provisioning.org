@@ -32,7 +32,7 @@ and never reaches a party.
 |--------------+-------|
 | State        | STARTED |
 | Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
-| Now          | The derived source is a producer behind a catalogued feed: it serves the 180 ids the interest rate blueprint states, subscribes to its demand and beats. Its quotes wait on the US Treasury fetch, which hangs. |
+| Now          | The derived source is a producer behind a catalogued feed: it serves the 180 ids the interest rate blueprint states, subscribes to its demand and beats. No quote is stated yet, because no US Treasury fixing arrives: the publisher answers 404 for every year of its par yield export. |
 | Waiting on   | The recovery tasks of the story, which run first; the table "Which task fixes each issue" names them. |
 | Next         | The blueprint copy and the publish at provisioning, once the Treasury fixings arrive; then the read. |
 | Last touched | 2026-11-30 |
@@ -671,13 +671,20 @@ the code's. Across a fresh recreate the source announces 180 ids with 0 unknown,
 subscribes to its demand and beats; the system party and the demonstration's four
 parties are subscribed to the feed.
 
-No party holds an interest rate surface yet. USD reads its terms from the US
-Treasury, and the Treasury's par yield export answers 404 for every year, from
-this host and from an independent network, and to the address the publisher's own
-download button builds. [[id:C2FB8933-65A7-4466-92C4-D2B5C0B08854][The Treasury par yield fetch states no fixing]]
-carries the evidence and the one reading a browser can make in a minute. So the
-surface, the party's series of it and the step that publishes it are not measured
-here, and the task stays open for them.
+Two of the task's four acceptance items are not in this round, and they are not
+built rather than merely unmeasured: the step that copies the system's interest
+rate blueprint to each party, calibrates and publishes it is absent, and so is its
+warning for a party that holds no quote. Both are the task's own work and stay in
+it. Neither could be proved end to end without a quote, but each can be written and
+tested against a store seeded by hand, which is the next round.
+
+No party holds an interest rate surface, for a second reason on top of that. USD
+reads its terms from the US Treasury, and the Treasury's par yield export answers
+404 for every year, from this host and from an independent network, and to the
+address the publisher's own download button builds.
+[[id:C2FB8933-65A7-4466-92C4-D2B5C0B08854][The Treasury par yield fetch states no fixing]] carries the evidence and the one reading a browser can
+make in a minute. So the party's series of a quote is the one item this round does
+not measure at all.
 
 Reading that fault was impossible at first, because a read of a publisher wrote
 nothing to the log. A read now states its source, window, address, status and

@@ -798,3 +798,41 @@ TEST_CASE("a_currency_the_store_holds_no_history_for_is_refused_by_name",
     CHECK(feed.refresh(today, [&](const auto& tick) { sent.push_back(tick); }) == 1);
     CHECK(feed.failures().empty());
 }
+
+TEST_CASE("a_cell_goes_out_once_for_each_day_the_histories_reach",
+          "[derived_ir_vol][derived_ir_vol_feed]") {
+    // The history grows by a day between the two reads, and the level it reaches is the same walk
+    // one step longer, so the second read states the day after the first.
+    std::vector<ores::analytics::quant::math::dated_level> two_year = ir_wandering_rate(400, 7);
+    derived_ir_vol_feed feed(
+        "derived_ir_vol",
+        "orestudio",
+        {.terms =
+             [&](const std::string&) {
+                 return std::expected<std::vector<derived_ir_history>, std::string>(
+                     std::vector<derived_ir_history>{{.term = "2Y", .levels = two_year}});
+             },
+         .model = [](const std::string&) { return hull_white_at_005(); }});
+    feed.set_universe({"USD/3M/2Y/ATM"});
+    feed.demand({.ids = {{.id_scheme = "derived_ir_vol",
+                          .external_id = "USD/3M/2Y/ATM",
+                          .field = "rate_nvol"}},
+                 .image = {}});
+
+    std::vector<ores::marketdata::messaging::adapter_tick> sent;
+    const auto publish = [&](const ores::marketdata::messaging::adapter_tick& tick) {
+        sent.push_back(tick);
+    };
+    const auto today =
+        std::chrono::year_month_day{sys_days{std::chrono::year{2027} / std::chrono::December / 31}};
+    CHECK(feed.refresh(today, publish) == 1);
+    const auto first_day = sent.back().vendor_time;
+
+    // The same day again is nothing: the cell has gone out for it.
+    CHECK(feed.refresh(today, publish) == 0);
+
+    // A newer day is a new quote, and a party that joined on the first day receives it.
+    two_year = ir_wandering_rate(401, 7);
+    CHECK(feed.refresh(today, publish) == 1);
+    CHECK(sent.back().vendor_time > first_day);
+}

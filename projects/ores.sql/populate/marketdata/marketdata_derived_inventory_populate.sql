@@ -139,31 +139,28 @@ where v.tenant_id = ores_utility_system_tenant_id_fn()
 -- A currency's interest rate ladder is the grid its blueprint states: every expiry, term and
 -- strike level the published blueprint reads is a quote the source serves. The money states no
 -- level and a wing states its distance from it, which is what the swaption datum's dimension
--- says, so the level is the label of the wing and the label ATM names the money.
+-- says. The level is a number, and a wing's label is its distance with the sign the source writes
+-- it with: +1 is stated as 1, which is what the source's own address holds.
 create temporary table t_derived_ir_inventory (
     external_id text, oresmd_uri text
 ) on commit drop;
 
 insert into t_derived_ir_inventory (external_id, oresmd_uri)
-select b.currency_code || '/' || trim(e.expiry) || '/' || trim(t.term) || '/' || trim(s.strike),
+select distinct
+       b.currency_code || '/' || trim(e.expiry) || '/' || trim(t.term) || '/' || trim(s.strike),
        'oresmd://ir/' || b.currency_code
            || '?type=quote&instrument=swaption&quote=rate_nvol'
            || '&expiry=' || trim(e.expiry) || '&term=' || trim(t.term)
            || case
                   when trim(s.strike) = 'ATM' then '&dimension=ATM'
-                  else '&dimension=Smile&strike_level=' || trim(s.strike)
+                  else '&dimension=Smile&strike_level=' || (trim(s.strike)::numeric)::text
               end
 from ores_refdata_ir_vol_surface_blueprints_tbl b
 cross join lateral unnest(string_to_array(b.output_expiries, ',')) as e(expiry)
 cross join lateral unnest(string_to_array(b.output_terms, ',')) as t(term)
 cross join lateral unnest(string_to_array(b.output_strike_levels, ',')) as s(strike)
 where b.tenant_id = ores_utility_system_tenant_id_fn()
-  and b.valid_to = ores_utility_infinity_timestamp_fn()
-  and not exists (
-      select 1 from t_derived_ir_inventory i
-      where i.external_id =
-          b.currency_code || '/' || trim(e.expiry) || '/' || trim(t.term) || '/' || trim(s.strike)
-  );
+  and b.valid_to = ores_utility_infinity_timestamp_fn();
 
 do $$
 begin

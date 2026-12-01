@@ -26,11 +26,11 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-01                               |
 
 * Acceptance
@@ -83,3 +83,13 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The story and its eight tasks were scaffolded on 2026-12-01, and the scaffolding
+rode the pull request the first task raised.
+
+- The story states the eight decisions the work turns on, the sequence with the
+  reason each task waits, and the coverage table the seed measures against.
+- The eight tasks carry a goal and acceptance an implementer can be held to, and
+  each has its branch.
+- [[id:77EB14F3-04A6-4308-8194-CA27214BE1F1][Reconcile the multicurve docs with the target state]] closed on the same
+  pull request, which is PR #5389.

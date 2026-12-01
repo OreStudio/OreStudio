@@ -20,13 +20,17 @@
 #include "ores.database/service/tenant_context.hpp"
 #include "ores.marketdata.api/datum/market_index.hpp"
 #include "ores.marketdata.api/datum/oresmd_uri_codec.hpp"
+#include "ores.marketdata.api/domain/adapter_subjects.hpp"
 #include "ores.marketdata.api/messaging/fixing_read_operations_protocol.hpp"
 #include "ores.marketdata.api/messaging/market_observation_protocol.hpp"
 #include "ores.marketdata.api/messaging/market_series_protocol.hpp"
 #include "ores.marketdata.api/messaging/observation_read_operations_protocol.hpp"
 #include "ores.marketdata.client/market_data_client.hpp"
+#include "ores.nats/domain/wire_codec.hpp"
 #include "ores.platform/numeric/floating_point.hpp"
 #include "ores.refdata.core/repository/party_repository.hpp"
+#include "ores.service/messaging/handler_helpers.hpp"
+#include "ores.synthetic.api/feeds/adapter_demand.hpp"
 #include "ores.synthetic.api/feeds/ir_curve_template_resolver.hpp"
 #include "ores.synthetic.core/repository/ir_curve_generation_config_process_parameter_value_repository.hpp"
 #include "ores.synthetic.core/repository/ir_curve_generation_config_repository.hpp"
@@ -43,6 +47,7 @@
 #include <map>
 #include <optional>
 #include <set>
+#include <span>
 #include <string_view>
 #include <utility>
 
@@ -54,14 +59,9 @@ using std::chrono::year_month_day;
 namespace qm = ores::analytics::quant::math;
 namespace datum = ores::marketdata::datum;
 namespace mm = ores::marketdata::messaging;
+namespace subjects = ores::marketdata::domain;
 
 namespace {
-
-/// The expiries the source quotes: the ladder the market states for a swaption surface, from the
-/// shortest to the longest. The source states every one of them and refuses by name those it
-/// cannot measure, which is what tells a person whether the ladder or the history is short.
-constexpr std::array<std::string_view, 12> expiry_labels{
-    "1M", "3M", "6M", "1Y", "2Y", "3Y", "5Y", "7Y", "10Y", "15Y", "20Y", "30Y"};
 
 /// The calendar days one read of a fixing history covers: a decade, the widest window the store
 /// answers.
@@ -84,15 +84,19 @@ std::optional<boost::uuids::uuid> id_of(const std::string& text) {
 
 }
 
-derived_ir_vol_adapter::derived_ir_vol_adapter(ores::nats::service::nats_client& svc_nats,
+derived_ir_vol_adapter::derived_ir_vol_adapter(ores::nats::service::client& nats,
+                                               ores::nats::service::nats_client& svc_nats,
                                                const ores::database::context& db_ctx,
                                                std::string source_name,
                                                std::string provider_code,
+                                               boost::uuids::uuid feed_id,
                                                derived_ir_vol_timing timing)
-    : svc_nats_(svc_nats)
+    : nats_(nats)
+    , svc_nats_(svc_nats)
     , db_ctx_(db_ctx)
     , source_name_(std::move(source_name))
     , provider_code_(std::move(provider_code))
+    , feed_id_(feed_id)
     , timing_(timing)
     // The readers and the store capture this and run only once the loop starts, after every
     // member they use is built; feed_ is declared after all of them.
@@ -116,6 +120,20 @@ std::expected<std::string, std::string> derived_ir_vol_adapter::system_party() {
 bool derived_ir_vol_adapter::load_universe() {
     try {
         ores::marketdata::client::market_data_client client(svc_nats_);
+        // The universe is what the catalogue holds for the source: each id names a currency, an
+        // expiry, a term and a strike level, and a currency's ids are the ladder it quotes.
+        const auto instruments = client.list_vendor_instruments(provider_code_);
+        if (!instruments) {
+            ORES_LOG_SEV(lg(), warn)
+                << "Cannot read the universe of '" << source_name_ << "': " << instruments.error();
+            return false;
+        }
+        std::vector<std::string> ids;
+        ids.reserve(instruments->size());
+        for (const auto& v : *instruments)
+            if (v.id_scheme == feed::derived_ir_id_scheme && v.field == feed::derived_ir_field)
+                ids.push_back(v.external_id);
+
         const auto listed = client.list_series();
         if (!listed) {
             ORES_LOG_SEV(lg(), warn) << "Cannot read the store's series for '" << source_name_
@@ -133,22 +151,14 @@ bool derived_ir_vol_adapter::load_universe() {
                 << "The derived interest rate source waits for the " << curve << " fixings of "
                 << ccy << ", which the store does not hold yet";
         series_ = selection.sources;
-        std::set<std::string> currencies;
-        for (const auto& s : series_)
-            currencies.insert(s.ccy);
 
-        std::vector<std::string> universe(currencies.begin(), currencies.end());
-        std::vector<std::string> ladder;
-        ladder.reserve(expiry_labels.size());
-        for (const auto label : expiry_labels)
-            ladder.emplace_back(label);
-        feed_.set_universe(std::move(universe), std::move(ladder));
+        feed_.set_universe(ids);
         ORES_LOG_SEV(lg(), info) << "The derived interest rate source '" << source_name_
-                                 << "' reads " << series_.size() << " term fixing series over "
-                                 << currencies.size() << " currenc(ies)";
+                                 << "' serves " << ids.size() << " quote(s), reading "
+                                 << series_.size() << " term fixing series";
         return feed_.has_universe();
     } catch (const std::exception& e) {
-        ORES_LOG_SEV(lg(), warn) << "Cannot read the store's series for '" << source_name_
+        ORES_LOG_SEV(lg(), warn) << "Cannot read the universe of '" << source_name_
                                  << "': " << e.what();
         return false;
     }
@@ -348,22 +358,16 @@ feed::derived_ir_store derived_ir_vol_adapter::make_store() {
                                  .oresmd_uri = feed::derived_ir_quote_uri(observation.id),
                                  .value = std::format("{}", observation.volatility),
                                  .source = provider_code_,
-                                 // The source serves no catalogue feed, so no feed is metered
-                                 // for these quotes and no entitlement names one.
-                                 .feed_id = boost::uuids::nil_uuid()});
+                                 .feed_id = feed_id_});
             }
             return flush();
         }};
 }
 
-void derived_ir_vol_adapter::refresh() {
-    if (!load_universe()) {
-        next_refresh_ = clock::now() + timing_.retry_interval;
-        return;
-    }
+void derived_ir_vol_adapter::keep() {
     read_ = {};
     const auto started = clock::now();
-    last_written_ = feed_.persist();
+    const auto written = feed_.persist();
     const auto took = std::chrono::duration<double>(clock::now() - started).count();
     for (const auto& failure : feed_.failures())
         ORES_LOG_SEV(lg(), debug) << "The derived interest rate source left out " << failure;
@@ -372,8 +376,8 @@ void derived_ir_vol_adapter::refresh() {
     // held, what it left out, and what the read cost. A source that keeps nothing has two ordinary
     // readings -- the day is already kept, or the histories state no cell -- and a person reading
     // the log must be able to tell them apart from a source that is failing.
-    std::string outcome = last_written_ > 0 ? std::format("kept {} quote(s)", last_written_) :
-                                              std::string("kept nothing");
+    std::string outcome =
+        written > 0 ? std::format("kept {} quote(s)", written) : std::string("kept nothing");
     outcome +=
         std::format(" in {:.1f}s, over {} day(s) already held", took, feed_.days_already_held());
     if (!feed_.failures().empty())
@@ -383,41 +387,172 @@ void derived_ir_vol_adapter::refresh() {
         "; read {} series, {} point(s) in {:.1f}s", read_.series, read_.points, read_.seconds);
     ORES_LOG_SEV(lg(), info) << "The derived interest rate source '" << source_name_
                              << "': " << outcome;
-
-    // A refresh that kept nothing may be a market with no new day, or a store that could not be
-    // written. The first is the ordinary case, so the next attempt is a refresh away either way
-    // and the line above says which it was.
-    next_refresh_ = clock::now() + timing_.refresh_interval;
 }
 
 void derived_ir_vol_adapter::start() {
+    const auto subject = subjects::adapter_demand_subject(source_name_);
     ORES_LOG_SEV(lg(), info) << "Starting the derived interest rate source '" << source_name_
-                             << "', kept under provider '" << provider_code_ << "'";
+                             << "': demand on '" << subject << "'";
+    demand_sub_ =
+        nats_.subscribe(subject, [this](ores::nats::message msg) { demand_message(msg); });
     thread_ = std::thread(&derived_ir_vol_adapter::loop, this);
+    heartbeat_thread_ = std::thread(&derived_ir_vol_adapter::heartbeat_loop, this);
 }
 
 void derived_ir_vol_adapter::stop() {
     stop_.store(true, std::memory_order_relaxed);
+    demand_sub_.reset();
     if (thread_.joinable())
         thread_.join();
+    if (heartbeat_thread_.joinable())
+        heartbeat_thread_.join();
 }
 
-void derived_ir_vol_adapter::loop() {
-    constexpr auto slice = std::chrono::milliseconds(100);
+void derived_ir_vol_adapter::demand_message(const ores::nats::message& msg) {
+    auto request = ores::nats::default_wire_codec().decode<mm::adapter_demand_request>(msg.data);
+    if (!request) {
+        ORES_LOG_SEV(lg(), warn) << "Failed to decode a demand on '" << msg.subject
+                                 << "': " << request.error().what();
+        return;
+    }
+    // Until the universe is read the source has not announced, and it refuses every id as not
+    // ready; the service sends the demand again once it announces. Once ready, the universe no
+    // longer changes, so the answer reads it while the loop refreshes.
+    mm::adapter_demand_response response;
+    if (!ready_.load(std::memory_order_acquire)) {
+        for (const auto& id : request->ids)
+            response.rejected.push_back({id, "not_ready"});
+    } else {
+        response = feed_.answer(*request);
+        std::lock_guard lock(mu_);
+        pending_ = pending_ ? feed::coalesce_demands(std::move(*pending_), std::move(*request)) :
+                              std::move(*request);
+    }
+    ores::service::messaging::reply(nats_, msg, response);
+}
+
+bool derived_ir_vol_adapter::announce() {
+    try {
+        auto request = feed_.announcement();
+        request.adapter_code = "derived";
+        request.module_version = ORES_VERSION;
+        const auto bytes = ores::nats::default_wire_codec().encode(request);
+        const auto reply = nats_.request_sync(subjects::adapter_announce_subject(),
+                                              std::span<const std::byte>(bytes),
+                                              {},
+                                              timing_.reply_timeout);
+        const auto response =
+            ores::nats::default_wire_codec().decode<mm::adapter_announce_response>(reply.data);
+        if (!response || !response->success) {
+            ORES_LOG_SEV(lg(), warn)
+                << "The service refused the announce of '" << source_name_
+                << "': " << (response ? response->message : response.error().what());
+            return false;
+        }
+        ORES_LOG_SEV(lg(), info) << "Announced '" << source_name_ << "': " << response->served_count
+                                 << " served, " << response->unknown_count << " unknown";
+        return true;
+    } catch (const std::exception& e) {
+        ORES_LOG_SEV(lg(), debug) << "The announce of '" << source_name_
+                                  << "' got no answer: " << e.what();
+        return false;
+    }
+}
+
+void derived_ir_vol_adapter::serve(clock::time_point now) {
+    if (!ready_.load(std::memory_order_relaxed)) {
+        if (now < next_universe_)
+            return;
+        if (!load_universe()) {
+            next_universe_ = now + timing_.retry_interval;
+            return;
+        }
+        ready_.store(true, std::memory_order_release);
+    }
+    if (now >= next_announce_) {
+        const bool announced = announce();
+        announced_.store(announced, std::memory_order_release);
+        next_announce_ = now + (announced ? timing_.reannounce_interval : timing_.retry_interval);
+    }
+    if (!announced_.load(std::memory_order_acquire))
+        return;
+
+    std::optional<mm::adapter_demand_request> taken;
+    {
+        std::lock_guard lock(mu_);
+        taken.swap(pending_);
+    }
+    if (taken) {
+        feed_.demand(*taken);
+        next_refresh_ = now;
+    }
+
+    const auto today = std::chrono::year_month_day{
+        std::chrono::floor<std::chrono::days>(std::chrono::system_clock::now())};
+    // A publish that fails, such as on a lost connection, ends this refresh: the currency it was
+    // sending is sent again on the next, since its day is recorded only once sent. The latest
+    // quotes go out before the history is kept: a party's series of a derived quote exists only
+    // once a quote reaches it, and a fresh history takes many minutes to write, during which
+    // provisioning waits for those series.
+    if (now >= next_refresh_) {
+        try {
+            const auto sent = feed_.refresh(today, [&](const mm::adapter_tick& tick) {
+                nats_.publish(subjects::adapter_ingress_subject(source_name_, tick.external_id),
+                              ores::nats::default_wire_codec().encode(tick));
+            });
+            for (const auto& failure : feed_.failures())
+                ORES_LOG_SEV(lg(), warn) << "The derived source left out " << failure;
+            if (sent > 0)
+                ORES_LOG_SEV(lg(), info)
+                    << "Sent " << sent << " derived quote(s) of '" << source_name_ << "'";
+            history_pending_ = true;
+            next_refresh_ = now + timing_.refresh_interval;
+        } catch (const std::exception& e) {
+            ORES_LOG_SEV(lg(), warn) << "Failed to refresh '" << source_name_ << "': " << e.what();
+            next_refresh_ = now + timing_.retry_interval;
+            return;
+        }
+    }
+    if (!history_pending_ || now < next_history_)
+        return;
+    // The history is kept beside the demand loop, so a party that asks for a quote while the
+    // store is written is answered on the next pass rather than after every currency.
+    try {
+        keep();
+        history_pending_ = false;
+    } catch (const std::exception& e) {
+        ORES_LOG_SEV(lg(), warn) << "Failed to keep the history of '" << source_name_
+                                 << "': " << e.what();
+        next_history_ = now + timing_.retry_interval;
+    }
+}
+
+void derived_ir_vol_adapter::heartbeat_loop() {
+    constexpr auto slice = std::chrono::milliseconds(50);
     auto next = clock::now();
     while (!stop_.load(std::memory_order_relaxed)) {
         const auto now = clock::now();
-        if (now >= next) {
+        if (now >= next && announced_.load(std::memory_order_acquire)) {
             try {
-                next = clock::now();
-                refresh();
-                next = next_refresh_;
+                mm::adapter_heartbeat beat;
+                beat.adapter_id = source_name_;
+                beat.counter = ++beats_;
+                nats_.publish(subjects::adapter_heartbeat_subject(source_name_),
+                              ores::nats::default_wire_codec().encode(beat));
             } catch (const std::exception& e) {
                 ORES_LOG_SEV(lg(), warn)
-                    << "Failed to refresh '" << source_name_ << "': " << e.what();
-                next = clock::now() + timing_.retry_interval;
+                    << "Failed to send the heartbeat of '" << source_name_ << "': " << e.what();
             }
+            next = now + timing_.heartbeat_interval;
         }
+        std::this_thread::sleep_for(slice);
+    }
+}
+
+void derived_ir_vol_adapter::loop() {
+    constexpr auto slice = std::chrono::milliseconds(50);
+    while (!stop_.load(std::memory_order_relaxed)) {
+        serve(clock::now());
         std::this_thread::sleep_for(slice);
     }
 }

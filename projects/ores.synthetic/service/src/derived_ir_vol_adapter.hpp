@@ -22,13 +22,20 @@
 #include "ores.analytics.quant/math/volatility_measurement.hpp"
 #include "ores.database/domain/context.hpp"
 #include "ores.logging/logger.hpp"
+#include "ores.marketdata.api/messaging/adapter_operation_protocol.hpp"
+#include "ores.nats/domain/message.hpp"
+#include "ores.nats/service/client.hpp"
 #include "ores.nats/service/nats_client.hpp"
+#include "ores.nats/service/subscription.hpp"
 #include "ores.synthetic.api/feeds/derived_ir_vol_feed.hpp"
 #include "ores.synthetic.service/export.hpp"
+#include <boost/uuid/uuid.hpp>
 #include <atomic>
 #include <chrono>
 #include <cstddef>
+#include <cstdint>
 #include <expected>
+#include <mutex>
 #include <optional>
 #include <string>
 #include <thread>
@@ -38,28 +45,32 @@ namespace ores::synthetic::service {
 
 /** The timing of the derived interest rate source, as a seam so a test runs in milliseconds. */
 struct derived_ir_vol_timing final {
+    /** The time between two heartbeats. The service expires an adapter after 15 seconds. */
+    std::chrono::milliseconds heartbeat_interval{5000};
+    /** The time between two announces once one succeeded. */
+    std::chrono::milliseconds reannounce_interval{60000};
+    /** The time between two attempts while an announce or the universe fails. */
+    std::chrono::milliseconds retry_interval{30000};
     /** The time between two refreshes: a day's rates arrive once, so an hour is ample. */
     std::chrono::milliseconds refresh_interval{3600000};
-    /** The time between two attempts while the store cannot be read. */
-    std::chrono::milliseconds retry_interval{600000};
+    /** How long the adapter waits for the reply to an announce. */
+    std::chrono::milliseconds reply_timeout{2000};
 };
 
 /**
- * @brief The derived source of interest rate quotes, as the service runs it.
+ * @brief The derived source of interest rate quotes, as an adapter of the market data service.
  *
- * It reads the rate histories the store holds and keeps one series of the quotes it derives from
- * them under the producer of the platform's own arithmetic. Each series it writes states the
- * method and the version that computed it, so a stored quote says how it was made without reading
- * this code.
+ * It reads its universe from the catalogue, each currency's term histories from the store as the
+ * system party, and the process of the curve that discounts the currency from the synthetic
+ * config. It states each quote at the day its histories reach, publishes the demanded cells
+ * through the adapter's four messages, and keeps the day's quotes as the observations of a series
+ * of its own under its feed. It fetches nothing from outside: every input is already stored.
  *
  * The input is the fixing history of each term's own rate. A currency reads its terms from one
  * source, the first of a stated order that holds any: a government par yield curve where the
  * store holds one, such as the US Treasury's, then the swap rates its administrator fixes. One
  * source keeps the terms on one day, which a surface needs. The model the levels are carried
  * through is the process of the curve that discounts the currency, as its config states it.
- *
- * Every input is already stored: the source fetches nothing from outside, and it publishes no
- * tick. It states its quotes in its own series and stops there.
  */
 class ORES_SYNTHETIC_SERVICE_EXPORT derived_ir_vol_adapter final {
 private:
@@ -70,10 +81,12 @@ private:
     }
 
 public:
-    derived_ir_vol_adapter(ores::nats::service::nats_client& svc_nats,
+    derived_ir_vol_adapter(ores::nats::service::client& nats,
+                           ores::nats::service::nats_client& svc_nats,
                            const ores::database::context& db_ctx,
                            std::string source_name,
                            std::string provider_code,
+                           boost::uuids::uuid feed_id,
                            derived_ir_vol_timing timing = {});
     ~derived_ir_vol_adapter();
 
@@ -82,11 +95,6 @@ public:
 
     void start();
     void stop();
-
-    /// How many observations the last refresh kept, for a caller that waits on one run.
-    [[nodiscard]] std::size_t last_written() const {
-        return last_written_;
-    }
 
 private:
     using term_series = feed::derived_ir_term_source;
@@ -101,30 +109,52 @@ private:
     std::expected<ores::analytics::quant::math::short_rate_projection, std::string>
     model_of(const std::string& ccy);
     bool load_universe();
-    void refresh();
+    bool announce();
+    void demand_message(const ores::nats::message& msg);
+    void serve(std::chrono::steady_clock::time_point now);
+    void keep();
     void loop();
+    void heartbeat_loop();
 
+    ores::nats::service::client& nats_;
     ores::nats::service::nats_client& svc_nats_;
     ores::database::context db_ctx_;
     std::string source_name_;
     std::string provider_code_;
+    boost::uuids::uuid feed_id_;
     derived_ir_vol_timing timing_;
+    /** Guards the demand the NATS thread hands to the loop, and nothing else. */
+    std::mutex mu_;
     /// The term fixing series the store lists, read once before the feed asks for a history.
     std::vector<term_series> series_;
-    /// Touched by the loop alone, but for its universe, which is set once before it runs.
+    /// Touched by the loop alone, but for its universe, which is set once before ready_.
     feed::derived_ir_vol_feed feed_;
+    std::optional<marketdata::messaging::adapter_demand_request> pending_;
     std::optional<std::string> system_party_;
-    std::atomic<bool> stop_{false};
-    std::size_t last_written_ = 0;
-    /// What the last refresh read, so its cost is in the log and not inferred from a clock.
+    /// What the last keep pass read, so its cost is in the log and not inferred from a clock.
     struct read_measurement final {
         std::size_t series = 0;
         std::size_t points = 0;
         double seconds = 0.0;
     };
     read_measurement read_;
+    std::atomic<bool> stop_{false};
+    std::atomic<bool> ready_{false};
+    /// Read by the heartbeat thread, which beats only while the source is announced.
+    std::atomic<bool> announced_{false};
+    std::uint64_t beats_ = 0;
+    std::chrono::steady_clock::time_point next_universe_{};
+    std::chrono::steady_clock::time_point next_announce_{};
     std::chrono::steady_clock::time_point next_refresh_{};
+    /// Whether the history may still lack a currency's days, so the next pass keeps another.
+    bool history_pending_ = false;
+    std::chrono::steady_clock::time_point next_history_{};
+    std::optional<ores::nats::service::subscription> demand_sub_;
     std::thread thread_;
+    /// The heartbeats run on their own thread: a refresh derives a currency's surface from years
+    /// of fixings, and a heartbeat that waited for it would let the service mark the source stale
+    /// and drop the quotes the refresh sends.
+    std::thread heartbeat_thread_;
 };
 
 }

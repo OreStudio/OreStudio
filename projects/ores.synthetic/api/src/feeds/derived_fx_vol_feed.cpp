@@ -97,14 +97,6 @@ derived_fx_vol_feed::answer(const mm::adapter_demand_request& request) const {
     return response;
 }
 
-mm::adapter_demand_request coalesce_demands(mm::adapter_demand_request earlier,
-                                            mm::adapter_demand_request later) {
-    later.image.insert(later.image.end(),
-                       std::make_move_iterator(earlier.image.begin()),
-                       std::make_move_iterator(earlier.image.end()));
-    return later;
-}
-
 mm::adapter_demand_response derived_fx_vol_feed::demand(const mm::adapter_demand_request& request) {
     auto response = answer(request);
     demanded_.clear();

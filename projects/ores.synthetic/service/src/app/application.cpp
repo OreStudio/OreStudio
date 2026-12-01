@@ -82,6 +82,8 @@ namespace feed = ores::synthetic::feed;
 namespace {
 constexpr std::string_view service_name = "ores.synthetic.service";
 constexpr std::string_view service_version = ORES_VERSION;
+/// The session the catalogue files the platform's own derived sources under.
+constexpr std::string_view derived_session_code = "derived-local";
 } // namespace
 
 // Named, and outside the anonymous namespace, because application::run() is a
@@ -175,18 +177,11 @@ public:
         , build_(build)
         , faults_(std::move(faults))
         , journal_(std::move(journal))
-        , worker_([this](ores::platform::concurrency::stop_token stop) { run(stop); }) {
-        // The derived interest rate source reads the rate histories the store already holds, so
-        // it needs no catalogue row and no feed of its own, and it starts with the service
-        // rather than with the catalogue the simulator waits for. Its loop tries again until
-        // marketdata answers.
-        derived_ir_ = std::make_unique<ores::synthetic::service::derived_ir_vol_adapter>(
-            svc_nats_, db_ctx_, "derived-ir-vol", "orestudio");
-        derived_ir_->start();
-    }
+        , worker_([this](ores::platform::concurrency::stop_token stop) { run(stop); }) {}
 
     ~adapter_fleet() override {
-        derived_ir_->stop();
+        for (auto& one : derived_ir_)
+            one->stop();
         worker_.request_stop();
         if (worker_.joinable())
             worker_.join();
@@ -484,20 +479,72 @@ private:
         halt_what_the_stops_starve();
         // A derived source serves what the store already holds, so it runs beside the
         // simulator on the same catalogue: one for each feed of its session.
-        for (const auto& source : sources) {
-            if (source.session_code != "derived-local")
-                continue;
-            auto one = std::make_unique<ores::synthetic::service::derived_fx_vol_adapter>(
-                nats_, svc_nats_, db_ctx_, source.name, source.publisher_code, source.id);
-            one->start();
-            derived_.push_back(std::move(one));
-        }
+        for (const auto& source : sources)
+            if (source.session_code == derived_session_code)
+                start_derived(source);
         if (adapters_.empty())
             ORES_LOG_SEV(lg(), warn)
                 << "The catalogue holds no simulated source, so the simulator serves no adapter.";
         else
             ORES_LOG_SEV(lg(), info)
                 << adapters_.size() << " simulated source(s) served as adapters";
+    }
+
+    /**
+     * @brief Runs the derivation that writes the notation @p source's own items are named in.
+     *
+     * A derived feed carries items, its scopes state which, and an item's id scheme is the
+     * notation its source writes. So the scheme says which derivation serves the feed: a feed
+     * whose items no derivation of this service writes is named and left alone, because an
+     * adapter that does not write its notation would carry nothing.
+     */
+    void start_derived(const ores::marketdata::domain::feed& source) {
+        ores::marketdata::client::market_data_client catalogue(svc_nats_);
+        const auto scopes = catalogue.list_feed_scopes(source.id);
+        if (!scopes) {
+            ORES_LOG_SEV(lg(), warn) << "The derived source '" << source.name
+                                     << "' has no items to read: " << scopes.error();
+            return;
+        }
+        const auto instruments = catalogue.list_vendor_instruments(source.publisher_code);
+        if (!instruments) {
+            ORES_LOG_SEV(lg(), warn)
+                << "Cannot read the notation of '" << source.name << "': " << instruments.error();
+            return;
+        }
+        std::map<boost::uuids::uuid, std::string> notation_of;
+        for (const auto& instrument : *instruments)
+            notation_of.emplace(instrument.id, instrument.id_scheme);
+        std::set<std::string> notations;
+        for (const auto& scope : *scopes) {
+            const auto found = notation_of.find(scope.vendor_instrument_id);
+            if (found != notation_of.end())
+                notations.insert(found->second);
+        }
+
+        if (notations.size() != 1) {
+            ORES_LOG_SEV(lg(), warn)
+                << "The derived source '" << source.name << "' serves " << notations.size()
+                << " notation(s) of the " << scopes->size() << " item(s) it carries: a "
+                << "derivation serves one, so no adapter serves it";
+            return;
+        }
+        const auto& notation = *notations.begin();
+        if (notation == ores::synthetic::feed::derived_fx_id_scheme) {
+            auto one = std::make_unique<ores::synthetic::service::derived_fx_vol_adapter>(
+                nats_, svc_nats_, db_ctx_, source.name, source.publisher_code, source.id);
+            one->start();
+            derived_.push_back(std::move(one));
+        } else if (notation == ores::synthetic::feed::derived_ir_id_scheme) {
+            auto one = std::make_unique<ores::synthetic::service::derived_ir_vol_adapter>(
+                nats_, svc_nats_, db_ctx_, source.name, source.publisher_code, source.id);
+            one->start();
+            derived_ir_.push_back(std::move(one));
+        } else {
+            ORES_LOG_SEV(lg(), warn) << "The derived source '" << source.name << "' carries items "
+                                     << "of the notation '" << notation
+                                     << "', which no derivation of this service writes";
+        }
     }
 
     void run(ores::platform::concurrency::stop_token stop) {
@@ -531,10 +578,10 @@ private:
     ores::nats::service::nats_client& svc_nats_;
     ores::database::context db_ctx_;
     generator_fleet& generators_;
+    /// The derived sources of one notation each: one adapter for every feed the derived session
+    /// carries, of the derivation its items name.
     std::vector<std::unique_ptr<ores::synthetic::service::derived_fx_vol_adapter>> derived_;
-    /// The derived interest rate source, which serves no feed of the catalogue and states its
-    /// quotes in its own series.
-    std::unique_ptr<ores::synthetic::service::derived_ir_vol_adapter> derived_ir_;
+    std::vector<std::unique_ptr<ores::synthetic::service::derived_ir_vol_adapter>> derived_ir_;
     const feed_kind_registry& registry_;
     const ores::synthetic::feed::feed_build_context& build_;
     std::shared_ptr<ores::synthetic::feed::fault_state> faults_;

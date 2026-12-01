@@ -21,6 +21,7 @@
 #define ORES_MARKETDATA_CLIENT_MARKET_DATA_CLIENT_HPP
 
 #include "ores.marketdata.api/domain/feed.hpp"
+#include "ores.marketdata.api/domain/feed_scope.hpp"
 #include "ores.marketdata.api/domain/market_data_vendor_instrument.hpp"
 #include "ores.marketdata.api/domain/market_observation.hpp"
 #include "ores.marketdata.api/domain/market_series.hpp"
@@ -189,6 +190,16 @@ public:
      */
     [[nodiscard]] std::expected<std::vector<domain::market_data_vendor_instrument>, std::string>
     list_vendor_instruments(const std::string& provider_code);
+
+    /**
+     * @brief The items one feed serves.
+     *
+     * Sends marketdata.v1.feed_scopes.list filtered to the feed. A feed's scopes are the items
+     * it carries, so an adapter reads which notation a feed is written in from them rather than
+     * from its name.
+     */
+    [[nodiscard]] std::expected<std::vector<domain::feed_scope>, std::string>
+    list_feed_scopes(const boost::uuids::uuid& feed_id);
 
     /// The series of one provider. Sends marketdata.v1.market_series.list.
     [[nodiscard]] std::expected<std::vector<domain::market_series>, std::string>

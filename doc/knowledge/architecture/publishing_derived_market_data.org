@@ -49,7 +49,7 @@ The approval record and its rules are [[id:0FE6BDD9-EB24-4B07-8B0C-D816AAF1BEBF]
 
 * See also
 
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]]
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — orders this hub, and names the six beside it.
 - [[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]] — completes: the chain whose last stage this cluster is.
 - [[id:FDD02CA9-1DAD-4162-95AC-C7C5C611DDDC][Tracking market data identity from fixing to report]]
 - [[id:0FE6BDD9-EB24-4B07-8B0C-D816AAF1BEBF][Approval requests]]

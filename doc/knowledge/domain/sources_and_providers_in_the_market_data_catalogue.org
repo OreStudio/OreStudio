@@ -58,7 +58,7 @@ source. See [[id:31BCA3F8-31AD-49C2-9B6B-F2312EE7DECB][Market data subscriptions
 
 * See also
 
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — the structure note that orders this cluster.
+- [[id:B3DAE7D2-7859-45DD-9982-FF61BBB2C03F][The market data service]] — the structure note that orders this cluster.
 - [[id:C6D75337-0EA6-40F0-8E8B-52737558851D][The source kind]] — completes: the kind of each source.
 - [[id:5297997A-5175-43E9-861B-2A11D003CD35][Identification of vendor instruments]] — completes: the ids a provider publishes.
 - [[id:922C155B-6733-4D2B-A675-A7361A5BDC63][Installation of the market data catalogue and the simulator universe]] — completes: how the rows arrive.

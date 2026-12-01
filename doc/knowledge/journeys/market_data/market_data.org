@@ -66,6 +66,7 @@ the provenance is what tells them apart.
 * Related
 
 - [[id:6EA42D11-94F4-4D3A-9A51-024EC56EFC44][Funding and Projection Curves]]
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — the cluster these journeys walk through, hub of hubs.
 - [[id:E808F432-2FDA-47E8-B003-1E8B908870FE][Interest Rate Curves]]
 - [[id:573F9165-C20B-463C-B0B3-F324AFE4E81F][Curve Point Provenance]]
 - [[id:D602E114-F896-42CA-893A-841AD6FC3221][User Journeys]]

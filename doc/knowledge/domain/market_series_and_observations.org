@@ -103,9 +103,9 @@ per-observation lineage row in [[id:78B65BF0-C003-48F6-84E3-615A36D39266][Lineag
 * See also
 
 
-- [[id:784D9D97-721A-42EC-BA91-A85764979CD0][Fixings]] — the structure note that orders this cluster, and where to read this page in it.
-- [[id:FDD02CA9-1DAD-4162-95AC-C7C5C611DDDC][One identity from fixing to report: provenance and publication of market data]] — the structure note that orders this cluster, and where to read this page in it.
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — the structure note that orders this cluster.
+- [[id:784D9D97-721A-42EC-BA91-A85764979CD0][Fixings]] — completes: the fixing subject a series of fixings serves.
+- [[id:FDD02CA9-1DAD-4162-95AC-C7C5C611DDDC][Tracking market data identity from fixing to report]] — completes: the identity a datum keeps through the chain.
+- [[id:B3DAE7D2-7859-45DD-9982-FF61BBB2C03F][The market data service]] — the structure note that orders this cluster.
 - [[id:78B65BF0-C003-48F6-84E3-615A36D39266][Lineage and provenance]] — completes: the extra row of a derived observation.
 - [[id:CE99CD2A-B31F-4306-865F-CBC519FBC1B8][The oresmd datum identity]] — completes: where the stored URIs come from.
 - [[id:00D63182-C7FF-4AC9-8A83-9A5D984B2876][The market data ingest loop]] — completes: the writer of the tick table.

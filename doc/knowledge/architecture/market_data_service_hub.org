@@ -1,0 +1,138 @@
+:PROPERTIES:
+:ID: B3DAE7D2-7859-45DD-9982-FF61BBB2C03F
+:END:
+#+title: The market data service
+#+description: Structure note for the service: what it owns, the catalogue behind the port, and what a party holds.
+#+type: knowledge
+#+level: cross
+#+filetags: :architecture:marketdata:catalogue:structure_note:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+
+* Summary
+
+=ores.marketdata= is the only place where vendor data becomes party data. It
+owns five things: the catalogue of what each provider offers, the ingest that
+maps and stores a tick, the routing that says which source a party reads, the
+series a party holds, and the record of what each party used. No party reads an
+adapter, and no adapter knows a party, so the service is the single point at
+which an outside identity becomes an inside one.
+
+This hub orders what the service knows and stores. It states the component and
+what sits outside it, then the catalogue from the provider down to the item, then
+the notation of each vendor whose ids the catalogue carries, and last the side a
+party holds: its series, the identity of a datum, the lineage behind it, its
+subscription, its rights and its route. What the service does with a tick is
+[[id:B7FBE26F-EDE2-4017-9915-8931B54FB473][The market data pipeline]].
+
+* Reading order
+
+** The component
+
+[[id:3183ED5C-D5BB-40C0-ABB1-78439F52779D][The market data service as the boundary between vendors and parties]]
+comes first because it draws the line the rest of the hub fills in: what the
+service owns, and that the adapters, the simulator and the consumers sit outside
+it. A reader who has not seen that line will read the catalogue pages as schema
+documentation rather than as the service's contract with its parties.
+
+** The catalogue
+
+[[id:68CE1E1D-7568-4911-BB71-CCF5A9E07BB7][Sources and providers in the market data catalogue]]
+is the top of the tree: the provider as the vendor and the namespace of its ids,
+the rows the catalogue holds, and the system tenant that owns them.
+
+[[id:C6D75337-0EA6-40F0-8E8B-52737558851D][The source kind]]
+then states the one column that records how a value is produced, and why a
+reader of it may look and no branch of code may test it.
+
+[[id:5297997A-5175-43E9-861B-2A11D003CD35][Identification of vendor instruments]]
+descends one level: the scheme, the id and the field, in the vendor's own
+notation, and the =minted= flag that separates an id we chose from one we were
+given.
+
+[[id:7C994EDE-829A-4F82-A095-D9E5198E2AD9][Provider notation classes and their round trip]]
+then states the classes that read and write those ids, and the corpus that proves
+a read and a write return the same string.
+
+[[id:3D0E46BD-02A4-4A2F-863A-B948B7E44FCD][The vendor instrument mapping inventory]]
+is read after the notation because it is the rows themselves: what the bundle
+installs, which of them need a check, and what is deliberately not inventoried.
+
+[[id:BAE0F052-CCA6-43FB-A139-03518CE2D929][Ownership of vendor instrument mappings by the provider]]
+closes the descent at the item: the link from a vendor instrument to an internal
+identity belongs to the provider, so a second vendor of the same item maps to the
+item and not to the first vendor.
+
+** The notation of each provider
+
+The five pages below are the catalogue's reference band. Each states one vendor's
+id scheme, its fields and its mapping, against the vendor's own document. They are
+read in the order the platform supports the vendors, and a reader changing one
+vendor reads one page.
+
+[[id:89B7883C-6F06-457B-A9A5-B78257C5C9FC][Bloomberg data format]],
+then [[id:A5EC1229-18D7-4F2F-8E9D-2D02768B6E0D][LSEG data format]],
+then [[id:72848BB7-9ADE-49CF-8D33-008ED7C1DF29][ICE data format]],
+then [[id:22DDAB03-5CD7-4E14-B1B0-23DB61F2DC95][Tradeweb data format]],
+then [[id:810811DC-1F60-4808-A224-1690374CEEC4][ORE data format]].
+
+[[id:922C155B-6733-4D2B-A675-A7361A5BDC63][Installation of the market data catalogue and the simulator universe]]
+follows the five because it says where each of their definitions lives and which
+component installs it, and because it draws the rule that an adapter's announced
+universe is checked against the catalogue and never defines it.
+
+** The party's series and entitlements
+
+[[id:E4736D88-03B2-4A40-B7F4-01B06B9B9FD7][Market series and observations]]
+turns from what a provider offers to what a party holds: the key of a series, the
+stream it points at, and the observations that make up its history.
+
+[[id:CE99CD2A-B31F-4306-865F-CBC519FBC1B8][The oresmd datum identity]]
+then states the name of one value, which is what lets a series of one provider and
+a series of another be compared without a vendor's spelling.
+
+[[id:78B65BF0-C003-48F6-84E3-615A36D39266][Lineage and provenance]]
+is read after the identity because it records what the identity cannot: which
+values a datum was made from, and by which act it became current.
+
+[[id:31BCA3F8-31AD-49C2-9B6B-F2312EE7DECB][Market data subscriptions]]
+opens the entitlement side: a party's right to a provider, without which its
+series are neither delivered nor stored for it.
+
+[[id:B746D4F2-F1B5-4563-A6E4-D36BDF8E6BBE][Display, non-display and derived market data rights]]
+then states what a subscription grants, which is a licence question and not a
+permission question, and why a derived value needs its own right.
+
+[[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a party to one source for each provider]]
+closes the hub at the decision itself: one active source for each pair of party and
+provider, and the audit record of each change to it.
+
+** Driving it
+
+[[id:1FC08F40-A345-4F8A-821C-008ED4030AF9][The Market data menu and its four areas]]
+states the screens that show the four areas this hub and its neighbours describe,
+and which role writes in each.
+
+* Exclusions
+
+What the service does with a tick is
+[[id:B7FBE26F-EDE2-4017-9915-8931B54FB473][The market data pipeline]]: the ingest
+loop, the tick a party receives, the reads over the stored series and the usage a
+delivery records. This hub states the rows those pages read and write.
+
+The producers behind the port are
+[[id:2E3F9D9B-7A19-4448-B90C-C50D1757FB23][Market data production]], and the two
+simulator hubs. The store, its write path and its retention are
+[[id:CE41E828-18EB-4E88-BB02-6A4930E7B67C][The data path]]. The logical need for
+market data, and how it becomes a concrete item, is
+[[id:FD427B5B-BDC5-4803-AFCD-97A59E31FE25][Market Data Requirements and Resolution]].
+That cluster owns the requirement, the identifier and the snapshot of a need, and
+this hub owns the item a provider quotes.
+
+* See also
+
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — orders this hub, and the six beside it.
+- [[id:C54174E4-D926-4A30-B15B-6549265CE76F][Construction of a party's curves and surfaces]] — completes: what a party builds out of the series and rights this hub records.
+- [[id:B74CEF18-B533-45A1-B65E-F7DF836988D6][Publishing derived market data]] — completes: how the objects a party builds become authoritative.
+- [[id:F6094D03-3914-4046-8E57-3FF4AA14764B][The Acme market data catalogue]] — exemplifies: one installed catalogue, provider by provider.
+- [[id:4B7E9471-F9A8-461E-B50C-C7B9A57C6D04][Spot rate blending]] — completes: the business case for the composite whose usage the pipeline attributes.

@@ -127,7 +127,7 @@ operation permission exists.
 * See also
 
 
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — the structure note that orders this cluster, and where to read this page in it.
+- [[id:E1B34352-4F09-493A-9F71-A5EB689FF5B3][The synthetic market data simulator]] — the structure note that orders this cluster, and where to read this page in it.
 - [[id:5779B40E-1C82-478D-951E-C81C13F7DFEA][Synthetic data generation screens]], the two editors that call these operations.
 - [[id:E1C64302-FA31-4C25-8E92-38265013F644][The generator library]], the process interface and factory both simulations build on.
 - The simulate handler is

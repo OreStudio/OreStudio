@@ -55,7 +55,7 @@ from simulated quotes is =derived= by one axis and =simulated= by the other.
 
 * See also
 
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — the structure note that orders this cluster.
+- [[id:B3DAE7D2-7859-45DD-9982-FF61BBB2C03F][The market data service]] — the structure note that orders this cluster.
 - [[id:F64DB34E-084D-4437-B536-392AA26D8B77][Simulated sources as data rather than code paths]] — completes: the rule for how the kind may be used.
 - [[id:68CE1E1D-7568-4911-BB71-CCF5A9E07BB7][Sources and providers in the market data catalogue]] — completes: the provider that owns the source.
 - [[id:6FA21D8B-F95A-47BE-BD16-26048798A164][Derivation Kind]] — completes: the sibling axis of observed against computed.

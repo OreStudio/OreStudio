@@ -50,6 +50,6 @@ factory cannot build, so the two cannot drift.
 
 * See also
 
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — the structure note that orders this cluster.
+- [[id:E1B34352-4F09-493A-9F71-A5EB689FF5B3][The synthetic market data simulator]] — the structure note that orders this cluster.
 - [[id:B7A03C80-6566-4E97-9D45-14A69726C381][Adding an asset class]] — completes: the edits a new kind needs.
 - [[id:39057B64-8F85-4882-9B66-D2D4FC7468E4][The synthetic runner]] — completes: the caller of the factory.

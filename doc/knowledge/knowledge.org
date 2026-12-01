@@ -76,7 +76,7 @@ Finance concepts the codebase relies on.
 | [[id:130A3261-E788-4222-9BD7-371AD92982FB][Book]] | Classification, the book and portfolio distinction, groups, lifecycle, ledger connection |
 | [[id:CA299D08-AC97-4A37-B3F2-A5927F379326][Sweep]] | Cash centralisation, and the spot and ledger sweep types built on it |
 | [[id:A8C46639-0639-4587-B07D-B8B006C46618][Stochastic Processes]] | The processes behind the quant generators: Wiener, Ito, and the mean-reverting family |
-| [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] | How a tick becomes a stored observation, how a config becomes a running synthetic feed, the verbs and screens that drive it, and the vendor and stored data side |
+| [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] | The hub of hubs: the producers, the service, and the party's own curves and surfaces, and the seven hubs that order the pages of each |
 | [[id:B5214F3A-A72E-421E-82BC-79338B2E95CB][Cuts]] | The label, the timepoint and the object a cut fixes; the kinds of cut; the data a cut must freeze, reference data included; the market data, deal and expiry components |
 | [[id:784D9D97-721A-42EC-BA91-A85764979CD0][Fixings]] | The agreed observations contracts settle on: sources and their administrators, the products that need them, the fixing process and its controls, storage, valuation and P&L effects, and the data model they imply |
 | [[id:C9887852-42C9-48BE-8E8C-BB66FCC48E83][Expiries]] | How an option ends at its cut: outcomes and exercise styles, pin risk, defaults and structures, the cut-by-cut process, undo and states, controls and valuation |
@@ -110,7 +110,7 @@ How the codebase is put together.
 | [[id:DFC57D4F-9AB2-4428-BDEC-BF44D106A75D][Scheduler]] | The cron expression, the loop that evaluates it, the firing and its record, and the actions a firing performs |
 | [[id:EA249899-6611-407F-A43A-B37019EBD1A7][Service architecture patterns]] | The pattern language of service interaction: the established patterns the platform uses, by group, with their sources, failure handling and pitfalls |
 | [[id:47B179BF-C982-4BB1-AF4F-35E00B9D2750][Delegated Access for LLM Agents]] | Agents acting for a person through ores.http: the one door, the grant and the token that name the agent, MCP and the catalogue, the record of what it did, and six eyes on its writes |
-| [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] | Producers, the marketdata authority, feed configs, source-independent consumers |
+| [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] | Producers, ores.marketdata, feed configs, and source-independent consumers |
 | [[id:7DFE57DE-70C9-4EB6-AF94-DCEC65ADB494][The ORE XML infrastructure]] | How an ORE document becomes rows and comes back, in six notes: the codec that owns the shape, the mapper's conversion, the export's asymmetry, the three leaf maps, the value sets, and the guards that refuse a value |
 | [[id:FDD02CA9-1DAD-4162-95AC-C7C5C611DDDC][Tracking market data identity from fixing to report]] | The target state: identities that distinguish observed, generated, derived and published data, and reports that reference published curves |
 | [[id:446F28DF-155A-47EC-8D66-FDB90A8FBFA7][Bootstrapping a curve: from quotes to a published set]] | The recipe, the quotes it reads, the solve, the checks, the candidate and its publication |

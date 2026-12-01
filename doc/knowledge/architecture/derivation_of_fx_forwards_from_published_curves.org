@@ -33,7 +33,8 @@ A forward set belongs to a party, and so do the two funding curves it reads. The
 
 * See also
 
-- [[id:9FB155A4-54FD-57D5-93A1-1FECB3A05F95][FX forwards]] — the structure note.
+- [[id:C54174E4-D926-4A30-B15B-6549265CE76F][Construction of a party's curves and surfaces]] — the structure note that orders this cluster.
+- [[id:9FB155A4-54FD-57D5-93A1-1FECB3A05F95][FX forwards]] — completes: the domain of the forward this page derives.
 - [[id:B74CEF18-B533-45A1-B65E-F7DF836988D6][Publishing derived market data]] — completes: how the set is published, superseded and withdrawn.
 - [[id:47E963BF-2299-5565-BAE7-4F8C9BBA421C][The US dollar as the anchor of FX forward curves]] — exemplifies: the hub this scope starts from.
 - [[id:5498FC33-2DDA-5E17-99E0-F524BFACA460][Backing out FX-implied curves from forward points]] — contradicts: the other direction, which holds the basis.

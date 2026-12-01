@@ -106,6 +106,7 @@ contains.
 
 * See also
 
+- [[id:C54174E4-D926-4A30-B15B-6549265CE76F][Construction of a party's curves and surfaces]] — the structure note that orders this cluster.
 - [[id:C573A598-52FF-46F7-A1C0-D008F4364601][Market Data Dependency Resolution]] — the closure and the theory of the order.
 - [[id:7CB0024B-84FB-4AE0-ADF2-763079E888D5][Multi-Curve Construction]] — the funding-then-projection edge and its cycle caveat.
 - [[id:6EA42D11-94F4-4D3A-9A51-024EC56EFC44][Funding and Projection Curves]] — the family whose edge the plan reads.

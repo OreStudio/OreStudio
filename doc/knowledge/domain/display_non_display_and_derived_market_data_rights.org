@@ -49,7 +49,7 @@ users, are not modelled. A later change adds them as new rights or new limits.
 
 * See also
 
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — the structure note that orders this cluster.
+- [[id:B3DAE7D2-7859-45DD-9982-FF61BBB2C03F][The market data service]] — the structure note that orders this cluster.
 - [[id:31BCA3F8-31AD-49C2-9B6B-F2312EE7DECB][Market data subscriptions]] — completes: the row that carries the rights.
 - [[id:41D84AD1-0058-4135-9B9D-BDE08BE8169A][Usage attribution of a composite to the providers of its inputs]] — completes: the main user of the derived right.
 - [[id:1B8A3DB7-006A-4E14-AC11-57FA3741222D][Rate cards and the allocation of market data cost]] — completes: how a right becomes a charge.

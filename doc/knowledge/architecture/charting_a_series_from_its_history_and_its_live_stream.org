@@ -78,7 +78,7 @@ it needs the history of ticks, and the live stream.
 
 * See also
 
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — the structure note that orders this cluster.
+- [[id:B7FBE26F-EDE2-4017-9915-8931B54FB473][The market data pipeline]] — the structure note that orders this cluster.
 - [[id:E1A582A6-9E12-4074-877E-91ACD7E64301][Range reads of tick history]] — completes: the contract of the call that this client makes.
 - [[id:6F3F1A80-5B4C-4F33-ADF0-F42CDE8FF8C2][The tick ingest pipeline: prioritisation of freshness]] — completes: the live subject, the conflation and the window that the two calls read.
 - [[id:1F609D0D-5C72-4A21-B988-6957F18D426F][The market tick]] — completes: the tick that the live subscription delivers.

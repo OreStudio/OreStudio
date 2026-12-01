@@ -5,7 +5,7 @@
 #+description: The target state: identities that distinguish observed, generated, derived and published data, lineage that connects them, and reports that reference published curves.
 #+type: knowledge
 #+level: cross
-#+filetags: :marketdata:path:oresmd:publish:report:structure_note:
+#+filetags: :marketdata:path:oresmd:publish:report:
 #+created: 2026-10-28
 #+updated: 2026-10-30
 
@@ -280,7 +280,7 @@ output series within the blueprint lifecycle.
 - [[id:A85B6C4E-0F93-4410-BF2E-7167722849ED][Decide a publish]]
 - [[id:53F31919-86FA-4E35-8594-9E72197C4A3B][Publish the approved set]]
 - [[id:B05A31CC-FA22-4534-848E-601A30822992][Withdraw or replace a published curve]]
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]]
+- [[id:B7FBE26F-EDE2-4017-9915-8931B54FB473][The market data pipeline]]
 - [[id:446F28DF-155A-47EC-8D66-FDB90A8FBFA7][Bootstrapping a curve: from quotes to a published set]]
 - [[id:7474935C-95D1-3034-B833-83DCD9FB3A09][Knowledge]]
 

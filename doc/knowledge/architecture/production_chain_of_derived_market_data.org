@@ -49,7 +49,7 @@ Three modes of production stand behind the port, and they differ only there:
 - /acquisition/: an adapter obtains market observations from a source outside
   the platform, a free public publisher or a paid vendor, speaking that
   supplier's protocol ([[id:AC0C19EF-158C-4766-8661-A1DCECE3D424][Vendor adapters]],
-  [[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Public sources publish daily fixings through an adapter]]);
+  [[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Acquisition of daily fixings from public publishers]]);
 - /derivation/: a derived source applies a stated method to primary data the
   platform already holds, such as a history of fixings, and quotes the derived
   data it creates ([[id:D77749C9-D863-460E-BC7B-8C95D8E78555][Derived sources of market quotes]]);
@@ -222,11 +222,12 @@ quote the same item, and the party's route chooses which one it reads.
 ** Limits
 
 The page states the shape and not the inside of a stage. Three subjects lie
-outside it. How the simulator makes its values belongs to the synthetic
-generation section of [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]]. A fixing
+outside it. How the simulator makes its values belongs to
+[[id:E1B34352-4F09-493A-9F71-A5EB689FF5B3][The synthetic market data simulator]] and
+[[id:247B72A6-EE85-46BD-B0F2-20A807782719][Synthetic generators and their configuration]]. A fixing
 is an input to a producer and to the fixing process rather than a derived
 object, and it is owned by
-[[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Public sources publish daily fixings through an adapter]].
+[[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Acquisition of daily fixings from public publishers]].
 The acts of publication — the raise, the decision, the apply and the
 withdrawal — are owned by [[id:B74CEF18-B533-45A1-B65E-F7DF836988D6][Publishing derived market data]].
 

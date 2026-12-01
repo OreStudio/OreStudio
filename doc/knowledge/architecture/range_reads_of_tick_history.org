@@ -152,7 +152,7 @@ neither the reply nor the buffer.
 
 * See also
 
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — the structure note that orders this cluster.
+- [[id:B7FBE26F-EDE2-4017-9915-8931B54FB473][The market data pipeline]] — the structure note that orders this cluster.
 - [[id:10E479D2-990E-4627-95A2-1DA0FA5D68D5][Charting a series from its history and its live stream]] — completes: the client that makes this call and merges its reply.
 - [[id:4EE26B23-003B-4DF1-AA83-1196CC6810C3][Snapshots and cuts]] — contrasts: the reads that value a series at a date, and the ceiling rule this call follows.
 - [[id:3A3752D7-9322-45F0-9932-762B727642E1][Throttling]] — exemplifies, from another cluster: a limit on what one caller may ask for.

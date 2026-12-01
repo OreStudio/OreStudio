@@ -51,7 +51,7 @@ live adapter, and it needs no change in the service.
 
 * See also
 
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — the structure note that orders this cluster.
+- [[id:E1B34352-4F09-493A-9F71-A5EB689FF5B3][The synthetic market data simulator]] — the structure note that orders this cluster.
 - [[id:5DFA094B-4F9F-4190-8251-8D4D0B77A5C7][The market data adapter contract]] — completes: the port where the simulator stops.
 - [[id:54C9E31E-26FF-4530-A868-0850FCE1FE30][The synthetic market data simulator: adapter and authoring tools]] — completes: what the simulator builds up to that limit.
 - [[id:5ABE694A-7F87-46A9-943E-B6734B3B6EF9][Modes of market data production: acquisition, derivation and generation]] — completes: the differences that remain.

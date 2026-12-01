@@ -59,6 +59,6 @@ payload is described in [[id:1F609D0D-5C72-4A21-B988-6957F18D426F][The market ti
 
 * See also
 
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — the structure note that orders this cluster.
+- [[id:2E3F9D9B-7A19-4448-B90C-C50D1757FB23][Market data production]] — the structure note that orders this cluster.
 - [[id:5DFA094B-4F9F-4190-8251-8D4D0B77A5C7][The market data adapter contract]] — completes: the messages these subjects carry.
 - [[id:1F609D0D-5C72-4A21-B988-6957F18D426F][The market tick]] — completes: the payload of the party stream.

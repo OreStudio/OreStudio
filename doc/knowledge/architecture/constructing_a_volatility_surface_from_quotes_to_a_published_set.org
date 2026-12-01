@@ -272,7 +272,7 @@ two ways a surface differs from a curve.
 - [[id:239E4C3C-12E7-4A87-9DE3-16B9F093BC14][Ask for a publish to be approved]]
 - [[id:A85B6C4E-0F93-4410-BF2E-7167722849ED][Decide a publish]]
 - [[id:53F31919-86FA-4E35-8594-9E72197C4A3B][Publish the approved set]]
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]]
+- [[id:C54174E4-D926-4A30-B15B-6549265CE76F][Construction of a party's curves and surfaces]]
 - [[id:7474935C-95D1-3034-B833-83DCD9FB3A09][Knowledge]]
 
 * Patterns used

@@ -406,4 +406,4 @@ tick, so a curve's move does not yet reach the surface's quotes
 - [[id:69287DA4-3558-4EAE-972B-82BC7F9296E9][Scope of the market data simulator]] -- why no generator writes a table.
 - [[id:94471941-E1D7-4796-9BB0-44C96667FE57][Preview and simulate]] -- the dry-run operations that exercise a process without a
   run.
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] -- the structure note that orders this cluster.
+- [[id:247B72A6-EE85-46BD-B0F2-20A807782719][Synthetic generators and their configuration]] -- the structure note that orders this cluster.

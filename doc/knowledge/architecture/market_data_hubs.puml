@@ -1,0 +1,56 @@
+' -*- mode: plantuml; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+'
+' Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+'
+' This program is free software; you can redistribute it and/or modify it under
+' the terms of the GNU General Public License as published by the Free Software
+' Foundation; either version 3 of the License, or (at your option) any later
+' version.
+'
+' This program is distributed in the hope that it will be useful, but WITHOUT
+' ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+' FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+'
+' You should have received a copy of the GNU General Public License along with
+' this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
+' Street, Fifth Floor, Boston, MA 02110-1301, USA.
+'
+@startuml
+
+title The three components of the market data architecture and the seven hubs
+
+left to right direction
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
+skinparam ArrowColor #444444
+skinparam nodesep 30
+skinparam ranksep 40
+
+package "The value is made" as prod {
+    component "Market data production" as h1
+    component "The synthetic market data simulator" as h2
+    component "Synthetic generators and\ntheir configuration" as h3
+}
+
+package "The service takes it in" as svc {
+    component "The market data service" as h4
+    component "The market data pipeline" as h5
+}
+
+package "The party builds and publishes" as party {
+    component "Construction of a party's\ncurves and surfaces" as h6
+    component "Publishing derived market data" as h7
+}
+
+interface "The adapter port" as port
+
+h3 --> h2 : the recipes
+h2 .> h1 : implements the port
+h1 --> port
+port --> h5 : a tick
+h4 --> h5 : the catalogue rows
+h4 .> h1 : feed and mapping
+h5 --> h6 : the series
+h6 --> h7 : a candidate
+
+@enduml

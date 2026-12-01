@@ -259,5 +259,5 @@ publish, so every quote a provisioned ACME holds is answered.
 - [[id:F55B08E3-0ADA-4267-8CB9-127FF1814549][Bootstrap or refresh a curve]] — answers: the build this page changes the input of.
 - [[id:73A5FAA1-377C-45A6-999E-4AD4DE406F78][ores.refdata.ir_curve_bootstrap_config]] — exemplifies: the blueprint whose output series is already named.
 - [[id:5DC8A225-A2FD-4ECC-8284-C1D333F0EB3A][ores.refdata.ir_curve_bootstrap_pillar]] — exemplifies: the row this decision adds a field to.
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — completes: how a series is stored and identified.
+- [[id:C54174E4-D926-4A30-B15B-6549265CE76F][Construction of a party's curves and surfaces]] — completes: how a series is stored and identified.
 - [[id:C3E053CA-0D4B-480B-9119-E11530160EC1][oresmd: ORE Studio Market Data URI]] — completes: the identity a named series carries.

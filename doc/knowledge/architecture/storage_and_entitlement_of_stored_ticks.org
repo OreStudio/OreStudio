@@ -64,7 +64,7 @@ row-level security, so closed chunks compress ([[id:A79C25FA-9F70-453B-A52E-780B
 * See also
 
 - [[id:CE41E828-18EB-4E88-BB02-6A4930E7B67C][The data path]] — the structure note that orders this cluster, and where to read this page in it.
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — the structure note for market data, which reads this page for the shape of the store.
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — completes: what the ticks in this store mean, which the pipeline states.
 - [[id:E4736D88-03B2-4A40-B7F4-01B06B9B9FD7][Market series and observations]] — completes: the party's own row that points at a stream.
 - [[id:5A5D6490-AF64-4AAF-8B3D-48EF3EDAF3D2][Tenant ownership and the information flow]] — completes: the points are the installation's, the series are the party's.
 - [[id:BCD7D253-8B1E-4887-B476-EDD3EDE01BE6][Ticks reach the store through sharded binary COPY in bounded batches]] — how the points are written.

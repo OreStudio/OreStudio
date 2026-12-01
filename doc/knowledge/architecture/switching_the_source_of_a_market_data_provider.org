@@ -51,7 +51,7 @@ switch. That is a market fact.
 
 * See also
 
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — the structure note that orders this cluster.
+- [[id:2E3F9D9B-7A19-4448-B90C-C50D1757FB23][Market data production]] — the structure note that orders this cluster.
 - [[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a party to one source for each provider]] — completes: the entity that changes.
 - [[id:E4736D88-03B2-4A40-B7F4-01B06B9B9FD7][Market series and observations]] — completes: why one series survives the switch.
 - [[id:083D4B54-549B-4D56-AE89-430A8A4277FF][Demand drives what an adapter publishes]] — completes: the demand sets that move.

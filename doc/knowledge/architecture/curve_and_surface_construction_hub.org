@@ -1,0 +1,91 @@
+:PROPERTIES:
+:ID: C54174E4-D926-4A30-B15B-6549265CE76F
+:END:
+#+title: Construction of a party's curves and surfaces
+#+description: Structure note for the build stage: the plan that orders the artefacts, then the kinds in the order it builds them.
+#+type: knowledge
+#+level: cross
+#+filetags: :architecture:marketdata:curves:volatility:structure_note:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+
+* Summary
+
+A party's derived objects are built and not fetched. A discount curve is
+bootstrapped from quotes, an FX forward set from a spot and two published curves,
+and a volatility surface from quotes and the forwards that place their strikes.
+Each object therefore has inputs, and each input must be live before the object
+that reads it is built. The build is one stage of the chain, it runs in the
+party's own tenant, and it reads the party's own series and published sets and no
+other party's. What it produces is a candidate: a stored, versioned object with
+its lineage and its checks, which nobody has yet made authoritative.
+
+This hub orders the blueprint and the build. It states the plan that orders the
+artefacts, then the kinds in the order the plan builds them, discount curve first
+and surface last. The stage that follows the candidate is
+[[id:B74CEF18-B533-45A1-B65E-F7DF836988D6][Publishing derived market data]].
+
+* Reading order
+
+** The plan
+
+[[id:12FEEA51-92A0-45C1-A9DA-67C7DB670C2C][Market Data Build Order]]
+comes first because it is the argument the rest of the hub instantiates. Each
+artefact declares the artefacts it reads, the plan orders them, and a node whose
+input is not live is deferred rather than failed. Every builder uses that plan,
+so a reader who has not seen it will read the kinds below as unrelated recipes.
+
+** The curve
+
+[[id:446F28DF-155A-47EC-8D66-FDB90A8FBFA7][Bootstrapping a curve: from quotes to a published set]]
+is the first kind: the blueprint that states the recipe, the pillars that name the
+series they read, the solve that turns quotes into discount factors, the checks and
+the candidate.
+
+[[id:0220F3F7-C674-47EE-91CE-1C04804B4558][Tenor and Curve Bootstrapping Architecture]]
+is read immediately after it because a pillar is a tenor pair before it is a
+series, and because the tenor vocabulary, the calendars and the resolution of a
+label to a date are what make a blueprint buildable at all.
+
+[[id:7AE57098-08D4-4D4A-83D6-918FE520B68E][Market series identity in curve pillars]]
+closes the band on the one rule a pillar must not break: the identity a pillar
+carries at runtime is an oresmd URI, and an ORE key lives only at the ORE XML
+boundary.
+
+** The forward set
+
+[[id:AB7A0BE5-7EB8-5B44-B98D-05E0CD58E51D][Derivation of FX forwards from published curves]]
+is a kind with no blueprint: a forward is one spot and two published funding
+curves under covered interest parity. It is read after the curve because it reads
+a published curve, and before the surface because a surface's strikes are placed
+by its pair's forwards.
+
+** The surface
+
+[[id:53D14F31-EE32-493E-BBEB-140AA4906BE4][Constructing a volatility surface: from quotes to a published set]]
+closes the hub with the kind that differs most from the curve: a calibration in
+the place of a bootstrap, a check of the result as well as of the recipe, and
+quotes whose strikes name a delta and therefore need the forward set above.
+
+* Exclusions
+
+The acts that make a candidate authoritative are not here. The raise, the decision,
+the apply, the withdrawal and the read of a published set are
+[[id:B74CEF18-B533-45A1-B65E-F7DF836988D6][Publishing derived market data]].
+
+The series a build reads, the blueprints the system tenant catalogues and the
+rights a party needs are
+[[id:B3DAE7D2-7859-45DD-9982-FF61BBB2C03F][The market data service]].
+
+The mathematics of a curve is
+[[id:FA45D3D1-C3D9-4FDB-B03B-8AB724D71092][Interest Rate Curves]], and the
+concept of a surface is
+[[id:576D0E28-E783-44D4-9C0F-C7ADD307539E][Volatility]]. Those hubs own the
+domain. This one owns the path from a blueprint to a stored candidate.
+
+* See also
+
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — orders this hub, and the six beside it.
+- [[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]] — completes: the order of the kinds as one stage of the chain.
+- [[id:C1C37A35-7DE8-4FD2-8A2F-E7E2CF08EED4][Manual correction of a derived market data set]] — contradicts on its face: a build writes automatically, and a hand value owns its coordinate against every automatic write.
+- [[id:573F9165-C20B-463C-B0B3-F324AFE4E81F][Curve Point Provenance]] — completes: the quotes a built point came from.

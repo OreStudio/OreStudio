@@ -107,7 +107,7 @@ class. See [[id:6F3F1A80-5B4C-4F33-ADF0-F42CDE8FF8C2][The tick ingest pipeline]]
 
 * See also
 
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — the structure note that orders this cluster.
+- [[id:B7FBE26F-EDE2-4017-9915-8931B54FB473][The market data pipeline]] — the structure note that orders this cluster.
 - [[id:3183ED5C-D5BB-40C0-ABB1-78439F52779D][The market data service as the boundary between vendors and parties]] — completes: the service around the loop.
 - [[id:1F609D0D-5C72-4A21-B988-6957F18D426F][The market tick]] — completes: the per-party tick this loop delivers.
 - [[id:E1A582A6-9E12-4074-877E-91ACD7E64301][Range reads of tick history]] — completes: how a client reads the ticks this loop stores.

@@ -542,6 +542,7 @@ important as the platform's output is used for something other than display.
 
 * See also
 
+- [[id:E1B34352-4F09-493A-9F71-A5EB689FF5B3][The synthetic market data simulator]] — the structure note that orders this cluster.
 - [[id:AC70CC11-7819-419A-A317-E543DE837160][Carry a market-wide arrival regime]] — the
   story that carried the factor into the clock, and the constraint this note builds on.
 - [[id:D72B9899-C7EC-4F27-BE17-89AE6FC18A7A][Hawkes Process]] — the single-stream

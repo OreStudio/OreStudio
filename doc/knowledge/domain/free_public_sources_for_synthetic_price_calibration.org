@@ -194,7 +194,7 @@ The 2016 ORE sample vintage no longer calibrates any generator. The datasets tha
 
 
 - [[id:FDD02CA9-1DAD-4162-95AC-C7C5C611DDDC][The market data path: a public fixing, a curve, a report]] — the structure note that orders this cluster, and where to read this page in it.
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — the structure note that orders this cluster.
+- [[id:247B72A6-EE85-46BD-B0F2-20A807782719][Synthetic generators and their configuration]] — the structure note that orders this cluster.
 - [[id:3EF67CE4-6AF2-45FC-AA9B-D543550EF8C2][Ownership of synthetic generators by the system tenant]] — completes: who owns the configs that carry the calibration entry.
 - [[id:3D0E46BD-02A4-4A2F-863A-B948B7E44FCD][The vendor instrument mapping inventory]] — completes: the vendor ids the calibrated generators publish.
 - [[id:DCB34BC0-8125-43A1-B99F-074BC280975D][Paper summary: accounting for biases in Black-Scholes]] — the smile the starting surface is read from.

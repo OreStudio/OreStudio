@@ -124,8 +124,9 @@ process differs between live and synthetic data. A general knowledge page
 therefore states its point independently of where the data comes from: it does
 not describe sources as observed or simulated, and it does not explain how a
 value is generated. Synthetic data generation is a subject of its own, owned by
-the pages of the synthetic generation section of
-[[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]]. A general page refers to it by a link
+[[id:E1B34352-4F09-493A-9F71-A5EB689FF5B3][The synthetic market data simulator]] and
+[[id:247B72A6-EE85-46BD-B0F2-20A807782719][Synthetic generators and their configuration]].
+A general page refers to it by a link
 alone, such as a =* See also= entry, and the synthetic page owns every detail.
 A page mentions synthetic data in its text only when its point depends on a
 property of the synthetic data itself.

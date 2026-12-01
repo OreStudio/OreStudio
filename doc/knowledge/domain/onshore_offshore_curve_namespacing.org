@@ -51,7 +51,8 @@ them differently because they are different.
   same one.
 
 Naming both by basis would collide. A KRW curve under USD collateral and an
-offshore KRW curve are two objects, and only the second is another currency. So
+offshore KRW curve are two objects, and only the offshore one is another
+currency. So
 the basis names restricted cash, and the pseudo code names an offshore market.
 
 This is also why the curve does not take a pseudo code where a basis will do: the

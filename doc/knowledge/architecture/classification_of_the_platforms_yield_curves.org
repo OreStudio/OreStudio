@@ -1,8 +1,8 @@
 :PROPERTIES:
 :ID: a0ca38e7-12bb-4a4e-b7d6-86379cff6adb
 :END:
-#+title: A map of the platform's yield curves
-#+description: Every yield curve the platform holds, which side of the delivery boundary it sits on, whether it has an address, and what reads it: the latent curve, the run's board, the quote series, the bootstrapped family and the derived curve.
+#+title: Classification of the platform's yield curves
+#+description: The five curve objects the platform holds, the side that holds each, whether each has an address, and what reads it.
 #+type: knowledge
 #+level: cross
 #+filetags: :marketdata:curves:surfaces:fx:architecture:
@@ -12,17 +12,18 @@
 
 * Summary
 
-The platform holds curves in more than one sense, and the words "yield curve"
-do not say which one a page or a person means. A short-rate process implies a
-curve that nobody can read. A run writes dated discount factors to a board
-inside itself. A producer publishes the quotes a curve is built from. A party
-bootstraps its own curve from those quotes and publishes a set. And a curve can
-be derived from another market, from forward points or from a compounded
-overnight rate.
+The word "yield curve" names five different objects here, and only some of them
+are what a party prices from. A short-rate process implies a curve that nobody
+can read. A run writes dated discount factors to a board inside itself. A
+producer publishes the quotes a curve is built from. A party bootstraps its own
+curve from those quotes and publishes a set. A curve can also be derived from
+another market, from forward points or from a compounded overnight rate.
 
-This page maps them. It states the five objects, which side of the delivery
-boundary each one sits on, whether it has an address, and what reads it. The
-rule the map exists to make visible: a curve a party prices from is a published
+Three properties separate the five. The side of the port that holds them: the
+producer's run, or the party. Whether they carry an address: a series carries
+one, and a process state does not. And what reads them, which is what a change to
+one of them breaks. Only the objects a party holds carry an address, and only
+those can be what a party prices from. A curve a party prices from is a published
 set of the party's own series, and no value from the producer's side reaches a
 party except as a delivered datum.
 
@@ -88,10 +89,9 @@ producer publishes no curve for the rates a party bootstraps from. It publishes
 the quotes, and a vendor of the same quotes is interchangeable with it, which is
 what makes a party's build the same act whoever supplied the data.
 
-So the delivery boundary falls between a quote series and everything the
-producer holds. Above the boundary a value is a state or a board, and no address
-reaches it. Below it every value is a datum of a series, and the party's own
-copies are what a build reads. The rule is the one
+The port falls between a quote series and everything the producer holds. Above
+it a value is a state or a board, and no address reaches it. Below it every value
+is a datum of a series, and the party's own copies are what a build reads. The rule is the one
 [[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][the production chain]] states: a
 value that acquisition could not supply is not a party's value.
 
@@ -153,7 +153,7 @@ together, and a party that prices on two bases holds two forward sets.
 
 ** What this page does not settle
 
-The producer's own curves are the exception the map leaves open. Today the
+The producer's own curves are the case this account leaves open. Today the
 platform's service bootstraps each party's blueprint and writes the party's
 series, so a curve exists on the consumer's side and is written by the
 platform's code. That is the consumer's build performed by the platform, and it
@@ -163,7 +163,7 @@ not decided here.
 
 * See also
 
-- [[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]] — the chain this map's boundary belongs to.
+- [[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]] — the chain whose port this account places its curves on.
 - [[id:446F28DF-155A-47EC-8D66-FDB90A8FBFA7][Bootstrapping a curve: from quotes to a published set]] — how a member is built.
 - [[id:f9945224-7199-47ca-9897-a67c0c4105c4][The Funding Basis of a Curve Family]] — the key a family and a forward set share.
 - [[id:675E89FC-B5AA-4250-8B86-78062F0F22BC][Forwards for synthetic volatility surfaces]] — the board, and why a surface reads the overnight curve.

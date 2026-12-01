@@ -250,7 +250,7 @@ withdrawal — are owned by [[id:B74CEF18-B533-45A1-B65E-F7DF836988D6][Publishin
 * See also
 
 - [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — the hub of hubs; this page is its map of the whole.
-- [[id:a0ca38e7-12bb-4a4e-b7d6-86379cff6adb][A map of the platform's yield curves]] — completes: the curves above and below the delivery boundary, and what reads each.
+- [[id:a0ca38e7-12bb-4a4e-b7d6-86379cff6adb][Classification of the platform's yield curves]] — completes: the curves above and below the port, and what reads each.
 - [[id:5ABE694A-7F87-46A9-943E-B6734B3B6EF9][Modes of market data production: acquisition, derivation and generation]] — completes: the argument that the port hides the producer.
 - [[id:D77749C9-D863-460E-BC7B-8C95D8E78555][Derived sources of market quotes]] — completes: the third producer, behind the same port.
 - [[id:25EFBB1D-95C3-4BB3-8F63-E88FEE5648E7][Publication run of a party's derived market data sets]] — completes: the publish stage.

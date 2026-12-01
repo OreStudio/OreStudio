@@ -53,21 +53,21 @@ it.
 | =UNSECURED= | The currency's unsecured interbank rate | The index's own swaps, which self-discount |
 | =ONSHORE-<JUR>= | The onshore rate of one jurisdiction | The onshore swap points against that country's anchor, or a public forward term structure the jurisdiction publishes |
 
-The first is the arrangement a domestic collateral agreement produces, and it is
-the one the post-2008 framework made standard. The second is the same argument
-applied to a collateral currency that is not the trade's own: the discounting
+The =OIS= basis is the arrangement a domestic collateral agreement produces, and
+the one the post-2008 framework made standard. The =USD= basis applies the same
+argument to a collateral currency that is not the trade's own: the discounting
 comes from the collateral currency's overnight curve and from the basis between
-the two currencies. The third is the pre-2008 arrangement, and the page returns
-to why the platform keeps it. The fourth is what a jurisdiction that restricts
-its cash produces, and
+the two currencies. The =UNSECURED= basis is the pre-2008 arrangement, and a
+later section returns to why the platform keeps it. The =ONSHORE-<JUR>= basis is
+what a jurisdiction that restricts its cash produces, and
 [[id:D1A196C0-DD73-4B0E-B7C3-9768FCA2CCE7][onshore/offshore namespacing]]
 states the mechanics. It is not the only thing a jurisdiction produces: the
 offshore market of a restricted currency is a pseudo currency under the =USD=
 basis, because it has its own fixing and its own spot, and not a basis of its
 own.
 
-The first two are derived claims, not citations: each is Piterbarg's argument
-applied to the currency the collateral is held in.
+The =OIS= and =USD= rows are derived claims and not citations: each is
+Piterbarg's argument applied to the currency the collateral is held in.
 
 ** A projection is an index under a basis
 

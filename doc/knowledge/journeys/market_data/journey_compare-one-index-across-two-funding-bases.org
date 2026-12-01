@@ -134,7 +134,7 @@ where the anchor and the projections project one index.
 - [[id:f9945224-7199-47ca-9897-a67c0c4105c4][The Funding Basis of a Curve Family]] — why the same index appears twice.
 - [[id:7CB0024B-84FB-4AE0-ADF2-763079E888D5][Multi-Curve Construction]] — what the split changed and why.
 - [[id:5170B17B-188B-45CA-A1B6-1F27A97E1CF8][Interest Rate Benchmark Types]] — the index each side projects.
-- [[id:a0ca38e7-12bb-4a4e-b7d6-86379cff6adb][A map of the platform's yield curves]] — where the two members sit.
+- [[id:a0ca38e7-12bb-4a4e-b7d6-86379cff6adb][Classification of the platform's yield curves]] — where the two members sit.
 - [[id:A26CFA71-21C0-4E98-ABC4-25F0EAD517E3][Multicurve Management]] — the grid the two sides are read on.
 
 * See also

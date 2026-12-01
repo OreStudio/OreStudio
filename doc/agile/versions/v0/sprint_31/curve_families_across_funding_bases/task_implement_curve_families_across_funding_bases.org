@@ -44,7 +44,7 @@ follow from the model.
 - The construction page states the blueprint's basis and role, and the address that follows from them.
 - The build-order page and the run page state one ordering rule between them: the plan orders the artefacts and the builder decides what is live, and a family's funding member is built before its projections in the same run.
 - The IBOR case is stated in the domain: one curve for discounting and projection, and beside it the same index split across two families.
-- A new map page states every yield curve the platform holds, on which side of the delivery boundary each sits, what reads it, and where the multi-curve family stands among them.
+- A new page classifies every yield curve the platform holds, by the side that holds it and by whether it carries an address, and states what reads each.
 - Three journeys and their wireframes state the currency screen, the family builder and the basis comparison, each with a prototype.
 - The domain hub, the construction hub and the publish hub each link the pages this task adds.
 
@@ -85,10 +85,10 @@ The architecture.
     =publishing_derived_market_data= state a family as many members of one kind,
     built and published as one act.
 
-The map.
+The classification.
 
-13. A new page, =a_map_of_the_platforms_yield_curves=, states the curves the
-    platform holds across the delivery boundary: the latent curve, the run's
+13. A new page, =classification_of_the_platforms_yield_curves=, states the
+    curves the platform holds across the port: the latent curve, the run's
     board, the quote series, the family member and the derived curve. It carries
     a figure of the two sides and a plot of two members of one currency.
 

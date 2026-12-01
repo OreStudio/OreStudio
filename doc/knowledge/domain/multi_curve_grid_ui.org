@@ -12,19 +12,19 @@
 
 * Summary
 
-Constructing a [[id:6EA42D11-94F4-4D3A-9A51-024EC56EFC44][curve family]] is
-only half the problem a curve-management interface must solve. Once a currency
-holds an anchor and its dependent curves, a user still needs to inspect them as
-a coherent whole, rather than visiting each curve in turn and losing sight of how
-they relate. A currency holds more than one family, too, because its cash earns
-more than one rate, so the whole a reviewer wants is not one family but the
-families of one currency and the relations between their anchors.
+Constructing a [[id:6EA42D11-94F4-4D3A-9A51-024EC56EFC44][curve family]]
+answers how one curve is built. It does not answer what a currency's curves are
+together: an anchor, its dependent curves, the relations between the families the
+currency holds, and the members of each. A reviewer needs that second answer, and
+visiting each curve in turn does not give it, because a currency holds more than
+one family, since its cash earns more than one rate.
 
 The screen is therefore scoped to a currency and shows three bands in order: the
 families the currency holds, the relations between their anchors, and the
-members of the family a person selects. This page states what each band answers
-and why review is a read-only activity. It does not state the layout of a
-screen; the journeys do that.
+members of the family a person selects. Each band answers one question, and no
+band edits what it shows. Reviewing is a read-only activity because a published
+curve is what a report prices from, and an edit on the screen would change one
+without a decision.
 
 * Detail
 
@@ -114,10 +114,10 @@ to bootstrap a curve are its curve template, the same pillar selection that
 [[id:E808F432-2FDA-47E8-B003-1E8B908870FE][Interest Rate Curves]] introduces,
 here a named, inspectable artefact rather than a one-off input to a run.
 
-The second part is the curve's revision history, including time travel to a prior
-state and a comparison against the previous version. Absent either part, a
-reviewer sees a curve's current values and cannot account for why they take those
-values or how they changed.
+The curve's revision history completes the record. It carries time travel to a
+prior state and a comparison against the previous version, so a reviewer can
+account for how a curve reached its present values and not only for what those
+values are.
 
 * See also
 

@@ -94,14 +94,14 @@ export function CoveragePage(): ReactNode {
         enabled: current !== '',
     });
 
-    const trail = <AreaTrail area="dq" screen={t('dq.coverage.title')} />;
+    const trail = <AreaTrail area="dq" screen={t('dq.library.title')} />;
 
     if (roster.isError) {
         return (
             <ScreenFrame
                 trail={trail}
-                title={t('dq.coverage.title')}
-                description={t('dq.coverage.lead')}
+                title={t('dq.library.title')}
+                description={t('dq.library.lead')}
             >
                 <Notice tone="error">{roster.error.message}</Notice>
             </ScreenFrame>
@@ -111,8 +111,8 @@ export function CoveragePage(): ReactNode {
         return (
             <ScreenFrame
                 trail={trail}
-                title={t('dq.coverage.title')}
-                description={t('dq.coverage.lead')}
+                title={t('dq.library.title')}
+                description={t('dq.library.lead')}
             >
                 <p className="text-sm text-ink-muted">{t('common.loading')}</p>
             </ScreenFrame>
@@ -129,8 +129,8 @@ export function CoveragePage(): ReactNode {
             <div>
                 {trail}
                 <PageHeader
-                    title={t('dq.coverage.title')}
-                    description={t('dq.coverage.lead')}
+                    title={t('dq.library.title')}
+                    description={t('dq.library.lead')}
                     actions={
                         <RefreshQueries
                             keys={[

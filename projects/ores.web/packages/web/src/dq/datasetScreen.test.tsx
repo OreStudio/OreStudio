@@ -212,7 +212,7 @@ describe('the dataset page', () => {
         expect(html).toContain('iso.currencies');
         expect(html).toContain('Home');
         expect(html).toContain('Data quality');
-        expect(html).toContain('Reference data coverage');
+        expect(html).toContain('Data library');
         expect(html).toContain('world');
     });
 
@@ -363,6 +363,51 @@ describe('the dataset page', () => {
         expect(html).toContain('tenant_admin');
         expect(html).toContain('Published with warnings');
         expect(html).toContain('2 row(s) were skipped');
+    });
+
+    it('leads from a run to the run itself, and says so when it names none', () => {
+        const instance = '0f5d3d2c-1f6a-4a4b-9b0e-7a2f5f0f9c11';
+        const html = render(
+            WORLD,
+            '/data-quality/datasets/iso.currencies?tab=publications',
+            'iso.currencies',
+            [
+                {
+                    dataset_code: 'iso.currencies',
+                    instance_id: instance,
+                    published_at: '2026-12-01 10:00:07.825Z',
+                    published_by: 'tenant_admin',
+                    mode: 'upsert',
+                    target_table: 'dq_currencies_artefact_tbl',
+                    records_inserted: 160,
+                    records_updated: 0,
+                    records_skipped: 0,
+                    records_deleted: 0,
+                    outcome: 'published',
+                    messages: '[]',
+                },
+                {
+                    dataset_code: 'iso.currencies',
+                    instance_id: '',
+                    published_at: '2026-11-27 15:49:00.000Z',
+                    published_by: 'tenant_admin',
+                    mode: 'upsert',
+                    target_table: 'dq_currencies_artefact_tbl',
+                    records_inserted: 1,
+                    records_updated: 0,
+                    records_skipped: 0,
+                    records_deleted: 0,
+                    outcome: 'published',
+                    messages: '[]',
+                },
+            ],
+        );
+
+        // The row that names its run opens it; the row from before the log named
+        // an instance states why it cannot.
+        expect(html).toContain(`/data-quality/publications/${instance}`);
+        expect(html).toContain('This run recorded no instance');
+        expect(html).toContain('Receipt');
     });
 
     it('lists the tables the dataset stages into, with their columns and counts', () => {

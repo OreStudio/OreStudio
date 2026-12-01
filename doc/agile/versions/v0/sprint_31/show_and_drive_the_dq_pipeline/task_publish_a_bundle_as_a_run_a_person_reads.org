@@ -2,7 +2,7 @@
 :ID: BE40AF90-534D-4A6A-B103-6AF9056E8E06
 :END:
 #+title: Task: Publish a bundle as a run a person reads
-#+description: The publish-a-bundle prototype as a screen: the members in the closure's order, the optional ones, the mode, the readiness the server can answer, the run, and the receipt the run left in the publication log.
+#+description: The publish-a-bundle prototype as a screen, the history its receipt belongs to, and the cards that reach both: the run in the closure's order, the options, the readiness the server can answer, the run, and the rows it wrote.
 #+type: task
 #+level: s1
 #+filetags: :dq:web:publishing:sprint_31:v0:show_and_drive_the_dq_pipeline:
@@ -12,7 +12,7 @@
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-25
-#+updated: 2026-11-29
+#+updated: 2026-12-01
 #+environment: swift_curie
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -38,7 +38,7 @@ read rather than a sentence about a gap.
 |--------------+-----------------------------------------------------------------------------------------|
 | State        | STARTED                                                                                 |
 | Parent story | [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] |
-| Now          | Built and proven live on 2026-12-01: the route, the plan read, the five-step rail, and a publish of =tenant_defaults= that wrote four log rows under one instance. |
+| Now          | Built and proven live on 2026-12-01: the route, the plan read, the five-step rail, the history the receipts belong to, the three data quality cards, and a publish of =tenant_defaults= that wrote four log rows under one instance. |
 | Waiting on   | nothing                                                                                 |
 | Next         | Raise the PR.                                                                           |
 | Last touched | 2026-12-01                                                                              |
@@ -57,6 +57,15 @@ read rather than a sentence about a gap.
 - The audit log of one run is read by the instance the publish answered, which is how
   the receipt is the log and not a window of time: =dq.v1.ops.dataset_publications=
   takes a run's identifier as well as a dataset's code.
+- The log has a home. =dq.v1.ops.publication_runs= groups the tenant's rows by the
+  instance that names each run and states what it wrote, and the area draws a
+  *Publications* card that lists them: a run opens at
+  =/data-quality/publications/:instance=, and a dataset's publication row opens the
+  same page. One receipt component draws the run for the rail's fifth step and for
+  the run's own page, so the two cannot disagree.
+- The area holds three cards: *Data library* (the screen that was called Reference
+  data coverage), *Publications*, and the workflow *Publish a bundle*,
+  which chooses the bundle at =/data-quality/publish= before the rail reads it.
 - The screen is the prototype's five steps: contents, options, readiness, run, and
   receipt. The rail is walked forwards only, as a run is, and a link reopens the
   same step.
@@ -115,6 +124,11 @@ Written on 2026-11-30, when the work started, and done as three parts:
    travel in the address, so a link reopens the screen where it was. The run is
    followed by the workflow read the provisioning journeys already use, and the
    receipt is the log read by instance.
+4. *The history, and the doors.* The log is grouped by instance into runs, listed at
+   =/data-quality/publications= and drawn one at a time under it; a dataset's
+   publication row and the rail's receipt both open that page, which draws the same
+   receipt component. The area's one card becomes three: the library, the history,
+   and the workflow that starts a publish.
 
 * Measurements
 
@@ -127,6 +141,8 @@ Written on 2026-11-30, when the work started, and done as three parts:
 | Datasets =acme_uk= lists, and dispatches  | 18 members, 30 in the closure                                | a recursive CTE over =ores_dq_dataset_dependencies_tbl=                          | 2026-12-01 |
 | Datasets =world= lists, and dispatches    | 40 members, 41 in the closure                                | the same CTE                                                                     | 2026-12-01 |
 | A live publish of =tenant_defaults=       | 4 datasets, 0 inserted, 386 updated, 4 log rows, one instance | the screen, against the demo tenant, instance =766cddd0-…=                       | 2026-12-01 |
+| Runs the ACME tenant's log held, after the gate recreated the database | 1, then 3 after three publishes | =dq.v1.ops.publication_runs=                                                     | 2026-12-01 |
+| Rows in the log that name no instance     | 0                                                            | =select count(*) from ores_dq_dataset_publications_tbl where instance_id is null= | 2026-12-01 |
 
 * Notes
 
@@ -153,6 +169,12 @@ dataset rows -- the same dataset staged in the system tenant and in a caller's -
 the roster states both, one of them with an artefact type that names no subject. The
 plan keeps the member that can run, because that is the one the closure dispatches;
 the other is a copy the publish never sees.
+
+The history is one read of the same rows and not a second record of them. The log
+has no run table, so a run is the rows that share an instance, and the two reads
+divide the work by what each can answer: the runs read states a run, and the rows
+read states the datasets inside one. A run whose steps never reached a target
+service writes no row, so it appears in neither, which is the truth about it.
 
 The rail is walked forwards only and the address is its state: the step, the mode, the
 opted-in members and the instance are the query string, so a reload or a shared link

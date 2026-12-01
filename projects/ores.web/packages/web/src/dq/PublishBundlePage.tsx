@@ -20,7 +20,7 @@
 
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import type { BundlePublishPlanEntry } from '@ores/wire-protocol/generated/dq/protocol/bundle_publish_plan_protocol';
 import type { WorkflowProgress } from '@ores/wire-protocol/browser';
 import type { DatasetPublication } from '@ores/wire-protocol/generated/dq/protocol/dataset_publications_protocol';
@@ -35,11 +35,11 @@ import {
     reasonOf,
     type PublishMode,
 } from '../api/dq.js';
-import { outcomeLabel } from './outcome.js';
+import { RunReceipt } from './RunReceipt.js';
 import { REASON_KEY } from './readiness.js';
 import { useTranslation } from '../i18n/Provider.js';
 import { useSession } from '../session/SessionProvider.js';
-import { coveragePath } from '../shell/paths.js';
+import { coveragePath, publicationRunPath } from '../shell/paths.js';
 import { AreaTrail } from '../shell/AreaTrail.js';
 import { ScreenFrame } from '../shell/ScreenFrame.js';
 import { Button, Fact, Notice, PageHeader, Tag } from '../ui/Primitives.js';
@@ -264,6 +264,7 @@ export function PublishBundlePage(): ReactNode {
                     ) : null}
                     {step === 'receipt' ? (
                         <Receipt
+                            instanceId={instanceId}
                             rows={receipt.data ?? []}
                             failure={receipt.isError ? receipt.error.message : ''}
                             loading={receipt.isPending}
@@ -644,93 +645,41 @@ function Run({
     );
 }
 
+/**
+ * The fifth step: what the run wrote, as the run's own page states it.
+ *
+ * The rows are the log read by the instance the publish answered, drawn by the
+ * component the run's page uses, so the end of a rail and the run's record cannot
+ * disagree. The step links to that record rather than keeping a copy of it: a run
+ * outlives the screen that started it.
+ */
 function Receipt({
+    instanceId,
     rows,
     failure,
     loading,
 }: {
+    readonly instanceId: string;
     readonly rows: readonly DatasetPublication[];
     readonly failure: string;
     readonly loading: boolean;
 }): ReactNode {
     const { t } = useTranslation();
-    if (failure !== '') {
-        return <Notice tone="error">{failure}</Notice>;
-    }
-    if (rows.length === 0) {
-        return (
-            <>
-                <h2 className="text-sm font-medium">{t('dq.publish.receipt.title')}</h2>
-                <Notice tone="info">
-                    {loading ? t('common.loading') : t('dq.publish.receipt.none')}
-                </Notice>
-            </>
-        );
-    }
     return (
         <>
-            <h2 className="text-sm font-medium">{t('dq.publish.receipt.title')}</h2>
-            <p className="text-sm text-ink-muted">{t('dq.publish.receipt.lead')}</p>
-            <table className="w-full text-left text-sm">
-                <thead>
-                    <tr className="border-b border-line text-xs text-ink-muted">
-                        <th className="px-3 py-2 font-medium">{t('dq.publish.dataset')}</th>
-                        <th className="px-3 py-2 text-right font-medium">
-                            {t('dq.publish.receipt.inserted')}
-                        </th>
-                        <th className="px-3 py-2 text-right font-medium">
-                            {t('dq.publish.receipt.updated')}
-                        </th>
-                        <th className="px-3 py-2 text-right font-medium">
-                            {t('dq.publish.receipt.skipped')}
-                        </th>
-                        <th className="px-3 py-2 text-right font-medium">
-                            {t('dq.publish.receipt.deleted')}
-                        </th>
-                        <th className="px-3 py-2 font-medium">{t('dq.publish.receipt.outcome')}</th>
-                        <th className="px-3 py-2 font-medium">{t('dq.publish.receipt.when')}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {rows.map((row) => (
-                        <tr
-                            key={row.dataset_code}
-                            className="border-b border-line-subtle last:border-b-0"
-                        >
-                            <td className="px-3 py-1.5">
-                                <span className="block font-mono text-xs">{row.dataset_code}</span>
-                                {row.messages !== '' && row.messages !== '[]' ? (
-                                    <span className="block text-[11px] text-ink-faint">
-                                        {row.messages}
-                                    </span>
-                                ) : null}
-                            </td>
-                            <td className="px-3 py-1.5 text-right font-mono text-xs">
-                                {row.records_inserted.toLocaleString()}
-                            </td>
-                            <td className="px-3 py-1.5 text-right font-mono text-xs">
-                                {row.records_updated.toLocaleString()}
-                            </td>
-                            <td className="px-3 py-1.5 text-right font-mono text-xs">
-                                {row.records_skipped.toLocaleString()}
-                            </td>
-                            <td className="px-3 py-1.5 text-right font-mono text-xs">
-                                {row.records_deleted.toLocaleString()}
-                            </td>
-                            <td className="px-3 py-1.5 text-xs">{outcomeLabel(t, row.outcome)}</td>
-                            <td className="px-3 py-1.5 text-xs text-ink-faint">
-                                {row.published_at}
-                            </td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
-            <p className="text-xs text-ink-faint">
-                {t('dq.publish.receipt.who', {
-                    by: rows[0]?.published_by ?? '',
-                    when: rows[0]?.published_at ?? '',
-                })}
-            </p>
+            <h2 className="text-sm font-medium">{t('dq.receipt.title')}</h2>
+            <p className="text-sm text-ink-muted">{t('dq.receipt.lead')}</p>
+            <RunReceipt rows={rows} failure={failure} loading={loading} />
+            {instanceId === '' ? null : (
+                <p className="text-xs">
+                    <Link
+                        className="text-accent hover:text-accent-bright"
+                        to={publicationRunPath(instanceId)}
+                    >
+                        {t('dq.publish.openRun')}
+                    </Link>
+                </p>
+            )}
         </>
     );
 }

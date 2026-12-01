@@ -97,6 +97,7 @@ export const PATHS = {
     dataQualityCoverage: '/data-quality/coverage',
     dataQualityDatasets: '/data-quality/datasets',
     dataQualityPublish: '/data-quality/publish',
+    dataQualityPublications: '/data-quality/publications',
     secrets: '/operations/secrets',
     secretsConsumers: '/operations/secrets/consumers',
 } as const;
@@ -131,6 +132,18 @@ export function coveragePath(): string {
  */
 export function bundlePublishPath(bundleCode: string): string {
     return `${PATHS.dataQualityPublish}/${encodeURIComponent(bundleCode)}`;
+}
+
+/**
+ * The address of one run: the log's rows that share an instance, and what each of
+ * them wrote.
+ *
+ * A run has a page of its own because it has an identity: the instance is what
+ * names it, and it is the same address wherever the run is met — from the history,
+ * from a dataset's publication row, or from the end of the rail that started it.
+ */
+export function publicationRunPath(instanceId: string): string {
+    return `${PATHS.dataQualityPublications}/${encodeURIComponent(instanceId)}`;
 }
 
 /** The address of one dataset's page, under the coverage area. */

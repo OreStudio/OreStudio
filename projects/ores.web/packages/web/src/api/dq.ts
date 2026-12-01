@@ -29,6 +29,10 @@ import type {
     BundlePublishPlanResponse,
 } from '@ores/wire-protocol/generated/dq/protocol/bundle_publish_plan_protocol';
 import type { PublishBundleResponse } from '@ores/wire-protocol/generated/dq/protocol/publish_bundle_protocol';
+import type {
+    PublicationRun,
+    PublicationRunsResponse,
+} from '@ores/wire-protocol/generated/dq/protocol/publication_runs_protocol';
 import { workflowProgressSchema, type WorkflowProgress } from '@ores/wire-protocol/browser';
 import type { DatasetProfileResponse } from '@ores/wire-protocol/generated/dq/protocol/dataset_profile_protocol';
 import type { DatasetTable } from '@ores/wire-protocol/generated/dq/protocol/dataset_contents_protocol';
@@ -270,6 +274,50 @@ export async function readRunPublications(
         throw new Error(answer.error_message);
     }
     return answer.publications;
+}
+
+/**
+ * The runs this tenant's log holds, newest first.
+ *
+ * A run is not a row: the log records one row per dataset per publish, and the
+ * server groups them by the instance each row names. This is the read a person
+ * starts from, because they remember when a publish ran and not which dataset to
+ * ask about. The total is the whole history's, so a page can say how much of it
+ * the screen is showing.
+ */
+export async function readPublicationRuns(
+    limit = 50,
+    offset = 0,
+    instanceId = '',
+): Promise<PublicationRunsResponse> {
+    const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+    if (instanceId !== '') {
+        params.set('instance_id', instanceId);
+    }
+    const answer = z
+        .object({
+            success: z.boolean(),
+            error_message: z.string(),
+            total: z.number(),
+            runs: z.array(z.looseObject({})),
+        })
+        .parse(
+            await request(`${CPP}/api/v1/dq/publication_runs?${params.toString()}`, {
+                method: 'GET',
+            }),
+        ) as unknown as PublicationRunsResponse;
+    if (!answer.success) {
+        throw new Error(answer.error_message);
+    }
+    return answer;
+}
+
+/** One run, or undefined when the log holds none with that instance. */
+export function runOf(
+    runs: readonly PublicationRun[],
+    instanceId: string,
+): PublicationRun | undefined {
+    return runs.find((run) => run.instance_id === instanceId);
 }
 
 /**

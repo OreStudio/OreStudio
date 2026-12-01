@@ -94,7 +94,7 @@ describe('the coverage screen', () => {
     it('draws the bundles of each level beside the table of one bundle', () => {
         const html = render(WORLD);
 
-        expect(html).toContain('Reference data coverage');
+        expect(html).toContain('Data library');
         expect(html).toContain('world');
         expect(html).toContain('World reference data');
         expect(html).toContain('data-quality');

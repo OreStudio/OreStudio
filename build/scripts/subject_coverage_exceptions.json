@@ -76,11 +76,6 @@
       "task": "2737CE30-B0AB-44F2-AB6A-F29BC7834259"
     },
     {
-      "subject": "iam.v1.ops.login",
-      "reason": "subscribed, and the handler returns without replying, so a caller waits until it times out",
-      "task": "2737CE30-B0AB-44F2-AB6A-F29BC7834259"
-    },
-    {
       "subject": "iam.v1.ops.reset_password",
       "reason": "subscribed, and the handler returns without replying, so a caller waits until it times out",
       "task": "2737CE30-B0AB-44F2-AB6A-F29BC7834259"
@@ -112,11 +107,6 @@
     },
     {
       "subject": "iam.v1.ops.set_reporting_line",
-      "reason": "subscribed, and the handler returns without replying, so a caller waits until it times out",
-      "task": "2737CE30-B0AB-44F2-AB6A-F29BC7834259"
-    },
-    {
-      "subject": "iam.v1.ops.signup",
       "reason": "subscribed, and the handler returns without replying, so a caller waits until it times out",
       "task": "2737CE30-B0AB-44F2-AB6A-F29BC7834259"
     },

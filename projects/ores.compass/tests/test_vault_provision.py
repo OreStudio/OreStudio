@@ -47,8 +47,14 @@ OFFICIAL = {
 }
 
 
-def build(services, tmp_path, environment="development"):
+def build(services, tmp_path, environment="development", placed_dir=None):
+    """The document for @p services, with the keys and the store kept apart.
+
+    A caller that names no store reads the same directory for both, which is
+    what a checkout with nothing configured does; a caller that names one is
+    exercising the separation."""
     return vault_provision.build_document(services, tmp_path,
+                                          placed_dir or tmp_path,
                                           announce=lambda _: None,
                                           environment=environment)
 
@@ -194,9 +200,10 @@ PUBLISHING = {
 
 
 def test_a_publisher_key_a_person_placed_is_stored_for_the_account(tmp_path):
-    place_publisher_key(tmp_path, "banxico_api_key", "issued-token")
+    store = tmp_path / "store"
+    place_publisher_key(store, "banxico_api_key", "issued-token")
 
-    document, _ = build([PUBLISHING], tmp_path)
+    document, _ = build([PUBLISHING], tmp_path, placed_dir=store)
 
     stored = {s["name"]: s for s in document["secrets"]}
     assert stored["publishers/banxico_api_key"]["value"] == "issued-token"
@@ -204,10 +211,73 @@ def test_a_publisher_key_a_person_placed_is_stored_for_the_account(tmp_path):
     assert stored["publishers/banxico_api_key"]["labels"] == {"kind": "api_key"}
 
 
-def test_a_declared_key_with_no_file_is_named_rather_than_invented(tmp_path):
-    place_publisher_key(tmp_path, "banxico_api_key", "issued-token")
+HTTP_GATEWAY = {
+    "name": "ores.http.server",
+    "email": "http_user@system.ores",
+    "vault_consumer": "http_gateway",
+    "placed_secrets": "identity_providers",
+}
+
+
+def test_the_placed_folders_are_read_from_the_store_not_the_keys_directory(tmp_path):
+    """One copy of a secret serves every checkout.
+
+    The provider's secret is in the store a person fills and not under the
+    checkout's keys, which is the whole point of stating the two separately."""
+    store = tmp_path / "store"
+    (store / "identity_providers").mkdir(parents=True)
+    (store / "identity_providers" / "google").write_text("issued-by-google")
+    keys = tmp_path / "keys"
+    keys.mkdir()
     said = []
-    document, _ = vault_provision.build_document([PUBLISHING], tmp_path,
+
+    document, _ = vault_provision.build_document(
+        [HTTP_GATEWAY], keys, store, announce=said.append)
+
+    placed = [s for s in document["secrets"]
+              if s["name"] == "identity_providers/google"]
+    assert len(placed) == 1
+    assert placed[0]["value"] == "issued-by-google"
+    assert not (keys / "identity_providers").exists()
+
+
+def test_the_store_is_chosen_by_the_flag_then_the_environment(tmp_path, monkeypatch):
+    """The four steps of the resolution, in the order they win.
+
+    A flag beats the variable, the variable beats the convention, and a checkout
+    with none of the three reads its own keys."""
+    monkeypatch.setenv("HOME", str(tmp_path))
+    keys = tmp_path / "keys"
+    store = tmp_path / "store"
+    home = tmp_path / ".config" / "ores" / "secrets"
+
+    assert vault_provision.placed_directory(str(store), str(home), keys) == store
+    assert vault_provision.placed_directory(None, str(home), keys) == home
+    assert vault_provision.placed_directory(None, "", keys) == keys
+
+    home.mkdir(parents=True)
+    assert vault_provision.placed_directory(None, "", keys) == home
+
+
+def test_the_store_defaults_to_the_persons_config_home(tmp_path, monkeypatch):
+    """A checkout that states nothing reads the person's store when it exists.
+
+    The directory is a convention rather than a setting, so a new environment
+    gets the pattern by having it, and a checkout with neither keeps reading
+    the folders under its own keys."""
+    monkeypatch.setenv("HOME", str(tmp_path))
+    assert vault_provision.default_placed_secrets_dir() is None
+
+    store = tmp_path / ".config" / "ores" / "secrets"
+    store.mkdir(parents=True)
+    assert vault_provision.default_placed_secrets_dir() == store
+
+
+def test_a_declared_key_with_no_file_is_named_rather_than_invented(tmp_path):
+    store = tmp_path / "store"
+    place_publisher_key(store, "banxico_api_key", "issued-token")
+    said = []
+    document, _ = vault_provision.build_document([PUBLISHING], tmp_path, store,
                                                  announce=said.append)
 
     # The Riksbank's key was never placed, so the run says so: a deployment that

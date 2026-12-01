@@ -96,7 +96,9 @@ task and name that file in the Command column.
 | Distinct values of the Bank's reciprocal series in a year | 9 in 499 observations | =curl -s ".../FXCADIDR/json?start_date=2024-01-01&end_date=2025-12-31"= | e142a70a8c |
 | The Bank's exchange rate series the catalogue keeps | 27 | =curl -s ".../valet/observations/FXAUDCAD,...,FXZARCAD/json"= | e142a70a8c |
 | The rupiah's rounding convention | =Closest=, 2 places | =grep "'IDR'" projects/ores.sql/populate/iso/iso_currencies_artefact_populate.sql= | e142a70a8c |
-| The value the ingest stores | 12987.01 | =ores.analytics.quant.tests "[fx_rate_normaliser]"= | (this branch) |
+| The value the ingest derives | 12987.01 | =ores.analytics.quant.tests "[fx_rate_normaliser]"= | (this branch) |
+| The stored series after a live acquisition run | 2,473 fixings, 27 distinct values, 9708.74 to 12987.01 | =select count(*), count(distinct value), min(value::numeric), max(value::numeric) from ores_marketdata_market_fixings_tbl f join ores_marketdata_market_series_tbl s on s.id=f.series_id where s.oresmd_uri='oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=IDR' and f.valid_to=ores_utility_infinity_timestamp_fn()= | (this branch, environment clever_dijkstra) |
+| The fixings the adapter sent in its backfill | 59,272 across the 27 pairs | =Sent 59272 fixing(s) of 'boc-fx'= in =ores.marketdata.official.0.log= | (this branch, environment clever_dijkstra) |
 
 * Notes
 
@@ -166,10 +168,19 @@ The Bank's own rates are read, and the platform states the reciprocal.
   is claimed twice.
 
 The stored value of =oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=IDR= on
-a day the Bank states 0.000077 is 12987.01, and the suites assert it. The Bank's
-two significant figures remain the limit of the series, as the measurements
-record: the fix states the rule the value is derived by and keeps the digits the
-publisher publishes, and it cannot invent the digits the publisher did not.
+a day the Bank states 0.000077 is 12987.01, and the suites assert it. A live
+acquisition run stores 2,473 fixings of the pair between 9708.74 and 12987.01:
+the Bank's own text, turned to the item's pair by the rupiah's convention.
+
+The Bank's two significant figures remain the limit of the series, as the
+measurements record: the fix states the rule the value is derived by and keeps
+the digits the publisher publishes, and it cannot invent the digits the publisher
+did not.
+
+The run needed one act outside this task: the public providers' terms were
+accepted in this environment, on the operator's instruction, for the sixteen
+providers that state a terms page. Before that no public fixing was fetched at
+all, because the demand refuses a provider whose terms are unaccepted.
 
 * Promoted from capture
 

@@ -48,7 +48,7 @@ Switch with the bottom bar, or =?variant=.
 
 | Variant | Name | The question it answers |
 |---------+------+-------------------------|
-| =a= | The overnight family | What a currency whose families are all built looks like. |
+| =a= | The overnight family | What the ordinary screen looks like: the selected family built, and the others in the states they are in. |
 | =b= | A deferred anchor | What a person reads when a family cannot build because the anchor it reads has no published set. |
 | =c= | The legacy family | What the single-curve case looks like: the anchor and the projections project one index. |
 
@@ -63,8 +63,9 @@ The families band is one row per basis the currency quotes, each with its anchor
 its member count and the state of its last build. The relations band draws the
 edges the build reads, so the picture cannot disagree with what a build would do.
 The family band is the grid: one column per member with the anchor first, one row
-per tenor, and a cell holding a point's date and discount factor. An empty cell is
-a tenor the member does not quote, and no cell is interpolated from its neighbour.
+per tenor, and a cell holding a point's date and the zero rate its discount factor
+implies. An empty cell is a tenor the member does not quote, and no cell is
+interpolated from its neighbour.
 
 ** What is fake
 

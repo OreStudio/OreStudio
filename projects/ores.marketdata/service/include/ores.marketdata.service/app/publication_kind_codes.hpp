@@ -41,6 +41,20 @@ inline constexpr std::string_view ir_vol_surface_publish_kind_code =
     "marketdata.ir_vol_surface_publish";
 
 /**
+ * @brief The approval kind each kind of derived set leaves use under.
+ *
+ * A withdrawal asks a request of its own kind and not the publish's, because a
+ * tenant may require the second pair of eyes for the end of a set and not for its
+ * publish, and because one decision authorises one act. The curve's kind lives
+ * beside its own apply in curve_withdrawal.hpp, because the curve states its end
+ * in columns of its own.
+ */
+inline constexpr std::string_view fx_forward_withdrawal_kind_code =
+    "marketdata.fx_forward_withdrawal";
+inline constexpr std::string_view fx_vol_surface_withdrawal_kind_code =
+    "marketdata.fx_vol_surface_withdrawal";
+
+/**
  * @brief The words a publish answers with, in the response's own status field.
  *
  * A person's publish and the sweep share them, so the two cannot report the same

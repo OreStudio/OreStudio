@@ -51,13 +51,15 @@ enum class set_kind { forward, surface };
 [[nodiscard]] std::optional<set_kind> set_kind_of(std::string_view name);
 
 /**
- * @brief The approval kind whose maker permission permits withdrawing this kind.
+ * @brief The approval kind a withdrawal of this kind is raised under.
  *
- * A tenant may require a second pair of eyes for a publish and not for a
- * withdrawal, so the act asks the permission the publish kind names: the account
- * that may publish a set may take one out of use.
+ * A withdrawal is an act of its own and not the reverse of a publish, so it asks
+ * a request of its own kind: the kind names the maker who may ask, the decider
+ * who may answer and the window the apply holds. The forward set and the surface
+ * keep the permission their publish names, because the person who may publish a
+ * set is the person who may take one out of use.
  */
-[[nodiscard]] std::string_view publish_kind_of(set_kind kind);
+[[nodiscard]] std::string_view withdrawal_kind_of(set_kind kind);
 
 /// The reason a withdrawal writes, which is also how a reader knows the set ended.
 [[nodiscard]] constexpr std::string_view withdrawal_reason_of(set_kind kind) {
@@ -84,8 +86,9 @@ struct set_withdrawal_result {
  * by whom and why.
  *
  * Refused, with the words a person reads: an empty set or reason, a set that does
- * not exist, one that was never published, one that already left use, and one a
- * later publish replaced.
+ * not exist, one that was never published, one that already left use, a request
+ * that is not a withdrawal request of this kind, one nobody has approved yet, and
+ * one that already ended a set.
  */
 set_withdrawal_result withdraw_set(const ores::database::context& ctx,
                                    set_kind kind,

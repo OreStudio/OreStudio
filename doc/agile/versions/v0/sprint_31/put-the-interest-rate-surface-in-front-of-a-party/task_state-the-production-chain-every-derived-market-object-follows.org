@@ -26,11 +26,11 @@ One architecture page states the production chain as the shape of every kind, wi
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                                   |
 | Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-01                               |
 
 * Acceptance
@@ -42,9 +42,11 @@ One architecture page states the production chain as the shape of every kind, wi
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Three units, each ending in a state a reader can check.
+
+1. The chain page, [[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]]: the eight stages, the two sides of the port, the six rules that keep a kind on the chain, provenance and lineage, the order of the kinds and the table of kinds that records each departure.
+2. The structure note split. One hub of hubs, naming the three components and the seven hubs, and six sub-hubs that order the pages of each: production, the simulator, the generators, the service, the pipeline, and the construction of a party's curves and surfaces. Each argues its own order and names what it excludes, and no page is ordered twice.
+3. The runbook family. One index runbook for an asset class and six seam runbooks: the provider, the official source, the vendor adapter, the derived source, the generator kind and the published kind, listed in the hub under =* Related runbooks=.
 
 * Measurements
 
@@ -58,9 +60,17 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Links in the structure note before the split | 100, of them 92 unique | =git show 6aed44d35c^:doc/knowledge/architecture/market_data_architecture.org | grep -c '\[\[id:'= | 6aed44d35c |
+| Sub-hubs after the split | 7 | =ls doc/knowledge/architecture/*_hub.org= | 43e7c010e5 |
+| Pages whose back-link moved to their sub-hub | 76 retargeted, 8 added | the retarget script's own count in =tmp/retarget.py= | 43e7c010e5 |
+| Runbooks in the market data family | 1 index and 6 seams | =ls doc/llm/runbooks/add_a_*/runbook.org= | 62c523d7cd |
+| Documentation gate | 5 of 5 checks passed | =./compass.sh check --class docs --exclude-heavy= | 66f1efb334 |
 
 * Notes
+
+- The hub was a list of 100 links in seven sections, five of them repeated, carrying a glossary and a stage table its own pages already stated. It is now a hub of hubs, and the glossary that answered for the catalogue belongs to the catalogue hub.
+- The IR vol work is not in line with the chain, and the chain page now shows it. The IR derived source crosses no port and carries a nil feed id; its quotes and its blueprint belong to the system party; the published-surface read is per kind. The findings and their evidence are in the reply of 1 December, and the fix order is: deliver through the feed, give the IR source its feed and port behaviour, rebind the blueprint by URI, one read for every kind, correct the derivation page, provisioning publishes every due set.
+- The full gate is red on four checks that are on main and not on this branch: the build, ctest, subject-coverage and answer-shapes. Each is blamed to the environment that owns it in the sprint's =* Blame= section, and PR #5383 merged the reports.
 
 * Test Scenarios
 
@@ -86,3 +96,8 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Done. The chain page states the shape every derived market object follows, and the market data structure note is a hub of hubs: three components and seven sub-hubs, each arguing its own order, with every page ordered once and the collisions resolved (the two fixing pages, the build order, the FX forwards derivation, the tick store pages, the simulator screens). A family of seven runbooks turns the subject into procedures: the index for an asset class, and one seam runbook each for the provider, the official source, the vendor adapter, the derived source, the generator kind and the published kind.
+
+The documentation gate passes. The full gate is red on four checks that belong to other environments, blamed in the sprint's =* Blame= section and merged in PR #5383. The review of the interest rate volatility surface against the new chain found the interest rate producer does not cross the port, carries a nil feed, and leaves its quotes and blueprint under the system party; the findings are recorded above and are the work of the tasks that follow this one.
+

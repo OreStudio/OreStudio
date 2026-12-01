@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :web:ux:standards:
 #+created: 2026-10-05
-#+updated: 2026-10-25
+#+updated: 2026-12-01
 
 * Summary
 
@@ -837,4 +837,5 @@ decides differently, on purpose.
 - [[id:F489BD14-CB2D-445F-9EDC-0CF4AC7F2A42][Change notification]]
 - [[id:DD0C6CEB-A285-40F5-8A97-B39DA6953B20][ores.web component specification]] — the routes the record screens use
 - [[id:C650CBC9-FDED-4C68-981F-7902E296928E][NATS Entity Protocol Specification]] — the list contract: offset, limit, total and order
+- [[id:04473B83-6A54-42BF-8577-48A3BB8A345B][Secrets and the Vault]] — the cluster that leaves how a secret is kept to itself and how its screen looks to this page.
 - [[id:D602E114-F896-42CA-893A-841AD6FC3221][User Journeys]]

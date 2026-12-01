@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :knowledge:user_journey:security:vault:
 #+created: 2026-11-28
-#+updated: 2026-11-28
+#+updated: 2026-12-01
 
 The vault is the one place a value ORE must present to somebody else is kept, and
 almost nothing a person does with it is routine. A deployment puts the values
@@ -44,6 +44,9 @@ area once the owner has signed the journey off.
   screens of the journey, each state at its own address, with its design note.
 - [[id:D602E114-F896-42CA-893A-841AD6FC3221][User Journeys]] — the index this
   group belongs to.
+- [[id:04473B83-6A54-42BF-8577-48A3BB8A345B][Secrets and the Vault]] — the structure note of the cluster the
+  area belongs to: what the vault is, and the mechanisms these screens put a face
+  on.
 - [[id:F9F1A2BA-94C2-4DAA-8689-F0871AA56801][Secret Custody in the Vault]] — what
   the vault is and what it decides.
 - [[id:4F28F755-7DA1-4EDD-9983-256622B6088A][Sealed Delivery of a Secret to Its

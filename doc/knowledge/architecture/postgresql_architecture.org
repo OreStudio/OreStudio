@@ -533,3 +533,5 @@ Defined in =ores.sql/create/utility/utility_functions_create.sql=:
 - [[id:B28747DF-A735-1C84-4E43-11ADFA8B05E3][PostgreSQL Row-Level Security]] — tenant isolation and service-role separation via RLS.
 - [[id:4AAD3581-CFA7-4B44-A2DD-0236784E939F][Time and Timestamps: Architecture and Conventions]] — bitemporality, the infinity sentinel, and the full timestamp type chain.
 - [[id:608675E1-4284-4902-99AC-4DA565390AFB][Entity lifecycle]] — how C++ domain, mapper, service, and handler layers connect to the DB.
+- [[id:04473B83-6A54-42BF-8577-48A3BB8A345B][Secrets and the Vault]] — the cluster that keeps the password
+  which opens the roles this page defines, and the connection those roles serve.

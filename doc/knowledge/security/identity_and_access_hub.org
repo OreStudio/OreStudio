@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :knowledge:security:structure_note:identity:access:
 #+created: 2026-09-10
-#+updated: 2026-10-06
+#+updated: 2026-12-01
 
 * Summary
 
@@ -134,19 +134,11 @@ The sections above decide who may do what. They do not answer where a value
 lives when ORE must present it to somebody else and cannot keep only a hash of
 it: a provider's client secret, a database role's password, a signing key.
 
-[[id:F9F1A2BA-94C2-4DAA-8689-F0871AA56801][Secret Custody in the Vault]] —
-where such a value is kept, why the custody is a component of its own, and where
-the boundary with IAM runs. Read it after the role model, because it takes the
-permission codes for granted and adds only the place.
-
-[[id:4F28F755-7DA1-4EDD-9983-256622B6088A][Sealed Delivery of a Secret to Its
-Consumer]] — how the value reaches the service that needs it without a plaintext
-crossing the bus. Read it with the page above, because custody without delivery
-would still leave the value in a message.
-
-[[id:DBF20EC5-63BB-4DE5-957C-5322DE0E487F][Secrets Register]] — every value the
-workspace holds today and the phase that moves it. Read it when the question is
-"where does this one go" rather than "how does this work".
+That question has a cluster of its own, because it runs from custody through
+provisioning to delivery, and none of those steps is an identity decision.
+[[id:04473B83-6A54-42BF-8577-48A3BB8A345B][Secrets and the Vault]] is its
+structure note. Read it after the role model here, because it takes the permission
+codes for granted and adds only the place.
 
 ** What a person does with it
 

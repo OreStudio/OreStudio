@@ -8,7 +8,7 @@
 #+filetags: :keep_main_green:sprint_30:v0:
 #+owner: marco
 #+branch:
-#+pr:
+#+pr: 5387
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-01
@@ -84,7 +84,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5387][#5387]] | [database] Check the instant's form without a regex |
 
 * Review
 

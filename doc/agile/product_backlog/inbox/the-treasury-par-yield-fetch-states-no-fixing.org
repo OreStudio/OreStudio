@@ -40,24 +40,32 @@ archive used to fail whole, because the Treasury answers 404 for a year it holds
 no file for. A 404 year now states nothing and costs nothing, and only a window
 whose every year is missing fails, which is what a refused caller looks like.
 
-**What is still open, and only the operator can settle.** The Treasury now
+**What is still open, and it is the publisher's.** The Treasury now
 answers 404 for the CSV of every year while its HTML pages answer 200: the
 whole =daily-treasury-rates.csv/{year}/all= path, with the query the Treasury
 documents, for 1989 through 2026, with and without a cache-busting parameter.
 At 15:52 on 1 December the 2026 file answered 200; the first 404s appear at
 about 15:56, while the adapter was asking every five seconds, and the answer is
-a CloudFront error page whose =age= grows, so the edge has cached it. Either the
-publisher has moved or withdrawn the CSV objects, or its edge is refusing this
-caller after the storm. The publisher's own page links no CSV address: its
-download button is scripted. So a person has to open
+a CloudFront error page whose =age= grows, so the edge has cached it.
+
+It is not this caller: an independent network reads the same 404, and so does the
+address the publisher's own page builds. Its download button is scripted, and the
+script it loads (=/js/dfu-textview.min...js=) builds the same
+=daily-treasury-rates.csv/{year}/all?type=...&page=&_format=csv= this fetcher
+builds, so the publisher's own export fails the same way. The page's data
+control also names a new base, =data-dfu-textview-api-base=/api/rates=, and
+=/api/rates= and its neighbours answer 404 as well, so the archive looks mid
+migration from a CSV export to an API. Nothing else about the site changed: its
+pages answer 200. To settle it, open
 
 #+begin_example
 https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2026/all?type=daily_treasury_yield_curve&field_tdr_date_value=2026&page&_format=csv
 #+end_example
 
-from another network, or wait out the block, and say which it is. A 200 elsewhere
-means the caller is blocked and the politeness above is the fix; a 404 there
-means the archive moved and the fetcher needs its new address.
+in a browser and read what the download button does, or read the network panel
+of that page. A working CSV means we were refused and the politeness above is
+the fix; a 404 there, as here, means the archive moved and this fetcher needs the
+new address, which a person with the page's network panel will have in a minute.
 
 * Why
 

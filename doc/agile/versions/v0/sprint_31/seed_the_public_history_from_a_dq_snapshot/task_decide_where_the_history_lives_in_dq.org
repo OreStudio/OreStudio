@@ -39,6 +39,8 @@ Each publisher's history has a dataset of its own, staged on the model that owns
 - One publisher is one dataset, and the task states the dataset's code and name, so an install can name one without ambiguity.
 - The install is the ordinary publication: the dataset's artefact rows, the owning service's =publish_from_dq= function, and the provenance DQ records for every dataset. The cache adds no second path.
 - The task states whether a cache dataset joins a bundle, given that a dataset joins one bundle today and a bundle publishes at provisioning into the tenant its level fixes. Nothing installs a cache at provisioning.
+- The task names the bundle: =historical_frankfurter_cached= carries the history read through Frankfurter, which is the ECB, the IMF, the Bank of Canada and the TCMB.
+- The task says where the other caches go. The overnight rates and the Treasury history are small and read from their own APIs, so they may join that bundle or take one of their own, and the answer is stated rather than left to the next reader.
 
 * Plan
 

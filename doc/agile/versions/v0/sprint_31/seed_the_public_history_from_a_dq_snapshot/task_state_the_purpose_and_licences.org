@@ -20,7 +20,7 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-(Describe what user-visible-or-internal change this task produces.)
+A reader of the cache learns three things without being told: that the values are cached copies held to spare the publishers' APIs, that they are not published, and that installing them requires the terms of every publisher they carry to be accepted. The dataset and the bundle it joins both say so.
 
 * Status
 
@@ -30,12 +30,15 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 | Parent story | [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Write the bundle's description first, because it is what a person reads before installing. |
 | Last touched | 2026-12-01                               |
 
 * Acceptance
 
--
+- The bundle =historical_frankfurter_cached= states, in its description and in words a reader cannot miss, that its values are cached to spare the publishers' API calls and are not published, and that it may be installed only where the terms have been accepted.
+- Each dataset's business context says the same in its own terms, naming the publisher whose values it carries.
+- Each dataset names the licences it carries, through the link that [[id:091D8AD3-5408-40C1-BE6D-08E3CD0DE33A][the acceptance gate]] checks, and not only as free text.
+- The bundle's credits name every publisher whose values it carries, so a person can attribute the data without leaving the screen.
 
 * Plan
 

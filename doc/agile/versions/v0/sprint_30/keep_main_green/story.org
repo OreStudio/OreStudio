@@ -91,6 +91,7 @@ carries the remaining work from sprint 30's close. This story ships
 | [[id:D56A7E1F-603B-41DA-B4EE-103517069859][Make the one gcc leg the sanitized one]] | DONE | | 2026-11-30 | Task for: Keep main green |
 | [[id:A81F4EED-7FAA-4586-B6ED-FEBDEC4AA5C0][Install the compass the Windows runner can run]] | BACKLOG | | | Task for: Keep main green |
 | [[id:B779C674-375D-418F-AF44-693428AA3F06][Fire every nightly at midnight]] | DONE | | 2026-12-01 | Task for: Keep main green |
+| [[id:DCE08151-F0DD-4D5E-8F6B-0CAA85A6BCAD][Validate the instant without a regex]] | DONE | | 2026-12-01 | Task for: Keep main green |
 
 * Decisions
 

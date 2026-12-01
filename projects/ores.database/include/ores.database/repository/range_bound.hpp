@@ -24,7 +24,6 @@
 #include <chrono>
 #include <exception>
 #include <optional>
-#include <regex>
 #include <string>
 
 namespace ores::database::repository {
@@ -74,8 +73,7 @@ inline bool is_calendar_date(const std::string& text) {
  */
 inline std::optional<std::string>
 range_bound(const std::string& text, range_end end, bool timestamp_column) {
-    static const std::regex date_form(R"(\d{4}-\d{2}-\d{2})");
-    if (std::regex_match(text, date_form)) {
+    if (is_date_form(text)) {
         if (!is_calendar_date(text))
             return std::nullopt;
         if (!timestamp_column)

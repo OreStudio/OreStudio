@@ -33,8 +33,8 @@ and never reaches a party.
 | State        | STARTED |
 | Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
 | Now          | The derived source is a producer behind a catalogued feed: it serves the 180 ids the interest rate blueprint states, subscribes to its demand and beats. No quote is stated yet, because no US Treasury fixing arrives: the publisher answers 404 for every year of its par yield export. |
-| Waiting on   | The recovery tasks of the story, which run first; the table "Which task fixes each issue" names them. |
-| Next         | The blueprint copy and the publish at provisioning, once the Treasury fixings arrive; then the read. |
+| Waiting on   | Nothing. The recovery tasks the story cut are done, and this task owns the rest. |
+| Next         | The blueprint copy, the calibration and the publish at provisioning, testable against a store seeded by hand; then the read. The Treasury's archive is a separate matter: it answers 404 for every year. |
 | Last touched | 2026-11-30 |
 
 * Acceptance
@@ -227,9 +227,11 @@ never writes for a quote.
 * Plan
 
 #+begin_quote
-The plan below is what this task began with, and the sections above supersede it: the
-catalogue row, the route, the profile subscriptions and the instrument inventory are
-reverted, and the store the derivation reads comes before the step.
+The plan below is what this task began with. Its first steps, the catalogue row, the
+route, the profile subscriptions and the instrument inventory, are what this round
+built; the step that copies the blueprint and publishes is the next round; and its
+first paragraph, the store the derivation reads, was settled by the story's decision
+that a term's rate is a fixing.
 #+end_quote
 
 The prerequisite is the part that is easy to miss. The derived catalogue states
@@ -297,6 +299,7 @@ the tree's, and a fresh database is recreated before any code of this task lands
 | The source's announce | =Announced 'derived-ir-vol': 180 served, 0 unknown= | the synthetic service log | the branch of this task |
 | The Treasury route's demand, before its terms were accepted | 0 ids, refused =terms_not_accepted= | the marketdata service log | the branch of this task |
 | The same demand, after they were | 13 ids accepted | the marketdata service log | the branch of this task |
+| The mappings a fresh populate writes, against the addresses the source states | 180 of 180 agree, the wing =USD/10Y/2Y/+1= mapped to =...&term=2Y&dimension=Smile&strike_level=1= | a query that rebuilds each address from the blueprint grid and compares it with the mapping | the branch of this task |
 | The Treasury fixings in the store | 0, after twelve minutes and two restarts, the adapter beating and logging nothing | =select count(*) from ores_marketdata_market_fixings_tbl f join ores_marketdata_market_series_tbl s on s.id = f.series_id where s.oresmd_uri like '%index=cmb%'= | the branch of this task |
 | What the source does with no term fixing | =kept nothing ... leaving out 1 (the first: USD: the store holds no term fixing of USD)= | the synthetic service log | the branch of this task |
 | What the Treasury read states, after the logging | =The read of 'ustreasury-par-yield', key PAR_YIELD, from 1989-11-30 to 2026-12-01 failed in 14.4s: the Treasury held no par yield file for any of the 38 year(s)= | the official adapter log | the branch of this task |
@@ -319,8 +322,16 @@ The ids are read from the interest rate blueprint's grid, so the ladder stays in
 one place: the blueprint states the expiries, the terms and the strike levels,
 and every cell of that grid is one id and one item. A wing states its distance
 from the money and the money states none, which is the swaption datum's own
-=dimension=, so the seed carries no second copy of the distance the derivation
-reads.
+=dimension=. The level is a number, so the seed states the wing's label as the
+number the source writes: =+1= becomes =strike_level=1=. That leaves the
+label-to-distance rule in two places, which the task owes a decision on: the
+blueprint should state the distance beside the label, or the service should write
+its own instruments.
+
+A database populated before this round keeps the mappings it was given, so it
+needs a recreate to state the addresses the source does. The recreate of 1
+December did, and the 180 mappings all agree with the addresses the source
+states.
 
 The service no longer builds this source by name. It builds one derived adapter
 for each feed of the derived session, of the derivation that feed's items are

@@ -18,6 +18,7 @@
  *
  */
 #include "ores.marketdata.official/domain/treasury.hpp"
+#include "ores.logging/logger.hpp"
 #include "ores.marketdata.official/domain/published_text.hpp"
 #include <array>
 #include <charconv>
@@ -32,6 +33,11 @@ namespace ores::marketdata::official::domain {
 namespace {
 
 constexpr std::string_view par_yield_key = "PAR_YIELD";
+
+auto& treasury_lg() {
+    static auto instance = ores::logging::make_logger("ores.marketdata.official.domain.treasury");
+    return instance;
+}
 
 /// A column of the Treasury's file and the tenor code it publishes.
 struct term_column final {
@@ -141,11 +147,41 @@ parse_treasury_par_yields(std::string_view text) {
     return out;
 }
 
-treasury_fetcher::treasury_fetcher(http::client::net::transport& transport, std::string base_url)
+bool treasury_fetcher::reads_its_format() const {
+    return std::ranges::find(formats(), format_) != formats().end();
+}
+
+const std::vector<std::string>& treasury_fetcher::formats() {
+    static const std::vector<std::string> known{"csv"};
+    return known;
+}
+
+namespace {
+
+/// The formats treasury_fetcher reads, as one line, such as =csv=.
+std::string treasury_formats_line(const std::vector<std::string>& formats) {
+    std::string line;
+    for (const auto& format : formats)
+        line += (line.empty() ? "" : ", ") + format;
+    return line;
+}
+
+}
+
+treasury_fetcher::treasury_fetcher(http::client::net::transport& transport,
+                                   std::string base_url,
+                                   std::string format)
     : transport_(transport)
-    , base_url_(std::move(base_url)) {
+    , base_url_(std::move(base_url))
+    , format_(std::move(format)) {
     while (!base_url_.empty() && base_url_.back() == '/')
         base_url_.pop_back();
+    // The setting is stated once here, so the log names it even when no window is asked for, and
+    // every window is refused until it names a shape this build reads.
+    if (!reads_its_format())
+        ORES_LOG_SEV(treasury_lg(), ores::logging::warn)
+            << "The US Treasury's par yield curve is set to be read as '" << format_
+            << "', and this build reads only " << treasury_formats_line(formats());
 }
 
 std::expected<std::vector<std::string>, std::string>
@@ -161,28 +197,66 @@ std::expected<std::vector<published_fixing>, std::string> treasury_fetcher::fixi
     std::string_view key, std::chrono::year_month_day from, std::chrono::year_month_day to) {
     if (auto known = universe(key); !known)
         return std::unexpected(known.error());
+    // The export is the one shape this build reads. Another shape, such as the data API the
+    // publisher's site now also states, is a reader beside this one and a setting that names it.
+    if (!reads_its_format())
+        return std::unexpected(std::format(
+            "the US Treasury's par yield curve is set to be read as '{}', and this build reads "
+            "only {}: no window is read until the setting names one of them",
+            format_,
+            treasury_formats_line(formats())));
     // A year that cannot be read fails the whole window rather than leaving a hole in it. The
     // source sends each term only past the last day it sent, so the next poll reads the window
     // again and loses nothing.
     std::vector<published_fixing> out;
+    std::size_t years = 0;
+    std::size_t absent = 0;
     for (auto y = from.year(); y <= to.year(); ++y) {
+        ++years;
         const auto year = static_cast<int>(y);
-        auto body = read_body(transport_,
-                              std::format("{}/resource-center/data-chart-center/interest-rates/"
-                                          "daily-treasury-rates.csv/{}/all?type="
-                                          "daily_treasury_yield_curve&field_tdr_date_value={}"
-                                          "&page&_format=csv",
-                                          base_url_,
-                                          year,
-                                          year));
+        // The Treasury's archive begins in 1990, and a window that reaches before it asks for
+        // years the publisher holds no file for. Such a year holds nothing and costs nothing;
+        // a window wider than the archive is a window, not a fault.
+        auto body = read_body_or_absent(transport_,
+                                        std::format("{}/resource-center/data-chart-center/"
+                                                    "interest-rates/daily-treasury-rates.csv/{}/all"
+                                                    "?type=daily_treasury_yield_curve"
+                                                    "&field_tdr_date_value={}&page&_format=csv",
+                                                    base_url_,
+                                                    year,
+                                                    year));
         if (!body)
             return std::unexpected(body.error());
-        auto read = parse_treasury_par_yields(*body);
-        if (!read)
+        if (!body->has_value()) {
+            ++absent;
+            ORES_LOG_SEV(treasury_lg(), ores::logging::debug)
+                << "The Treasury held no par yield file for " << year;
+            continue;
+        }
+        auto read = parse_treasury_par_yields(**body);
+        if (!read) {
+            ORES_LOG_SEV(treasury_lg(), ores::logging::warn)
+                << "The par yield file of " << year << " cannot be read: " << read.error();
             return std::unexpected(read.error());
+        }
+        ORES_LOG_SEV(treasury_lg(), ores::logging::debug)
+            << "The par yield file of " << year << " held " << read->size() << " fixing(s)";
         for (auto& f : *read)
             if (f.date >= from && f.date <= to)
                 out.push_back(std::move(f));
+    }
+    // A window whose every year is missing is not a quiet window: the publisher holds no file
+    // for a date range the source was told to read, which is a fault of the window or of the
+    // publisher's archive. It fails, so the source states it, waits longer before asking again,
+    // and asks for the same window rather than moving on as if it had been read.
+    if (years > 0 && absent == years) {
+        const auto why = std::format("the Treasury held no par yield file for any of the {} "
+                                     "year(s) from {} to {}",
+                                     years,
+                                     from,
+                                     to);
+        ORES_LOG_SEV(treasury_lg(), ores::logging::warn) << why;
+        return std::unexpected(why);
     }
     return out;
 }

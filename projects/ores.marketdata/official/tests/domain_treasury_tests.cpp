@@ -171,3 +171,72 @@ TEST_CASE("a_window_that_ends_before_it_starts_reads_nothing", "[domain][treasur
     CHECK(fixings->empty());
     CHECK(transport.asked.empty());
 }
+
+TEST_CASE("a_window_that_reaches_before_the_archive_keeps_the_years_it_holds",
+          "[domain][treasury]") {
+    treasury_transport transport;
+    // The window starts a year the Treasury holds no file for, and the year after it does.
+    transport.answers.push_back({404, "text/html", "not found"});
+    transport.answers.push_back({200, "text/csv", treasury_file_2026});
+    treasury_fetcher fetcher(transport, "https://home.treasury.gov");
+
+    const auto fixings =
+        fetcher.fixings("PAR_YIELD", treasury_day(2025, 12, 1), treasury_day(2026, 11, 30));
+
+    // A year the publisher does not hold costs nothing: the year it does hold is read.
+    REQUIRE(fixings.has_value());
+    CHECK(fixings->size() == 26);
+    REQUIRE(transport.asked.size() == 2);
+    CHECK(transport.asked.front().find("/2025/") != std::string::npos);
+    CHECK(transport.asked.back().find("/2026/") != std::string::npos);
+}
+
+TEST_CASE("a_yearly_file_the_publisher_refuses_is_an_error", "[domain][treasury]") {
+    treasury_transport transport;
+    transport.answers.push_back({500, "text/html", "Server Error"});
+    treasury_fetcher fetcher(transport, "https://home.treasury.gov");
+
+    // Only a 404 states a year with no file. An error is an error, and the window fails.
+    const auto fixings =
+        fetcher.fixings("PAR_YIELD", treasury_day(2026, 11, 26), treasury_day(2026, 11, 30));
+    CHECK_FALSE(fixings.has_value());
+    CHECK(fixings.error().find("answered 500") != std::string::npos);
+}
+
+TEST_CASE("a_window_whose_every_year_is_missing_is_an_error", "[domain][treasury]") {
+    treasury_transport transport;
+    transport.answers.push_back({404, "text/html", "not found"});
+    treasury_fetcher fetcher(transport, "https://home.treasury.gov");
+
+    // The publisher holds no file for any year of the window, which is not a quiet window: it
+    // fails, so the source waits and asks for the same window again.
+    const auto fixings =
+        fetcher.fixings("PAR_YIELD", treasury_day(2026, 11, 26), treasury_day(2026, 11, 30));
+    REQUIRE_FALSE(fixings.has_value());
+    CHECK(fixings.error().find("held no par yield file for any of the 1 year(s)") !=
+          std::string::npos);
+}
+
+TEST_CASE("the_format_is_a_setting_and_a_format_this_build_cannot_read_is_refused",
+          "[domain][treasury]") {
+    treasury_transport transport;
+    transport.answers.push_back({200, "text/csv", treasury_file_2026});
+
+    // The export is the shape this build reads, and it is what a source gets by default.
+    treasury_fetcher csv(transport, "https://home.treasury.gov");
+    const auto fixings =
+        csv.fixings("PAR_YIELD", treasury_day(2026, 11, 26), treasury_day(2026, 11, 30));
+    CHECK(fixings.has_value());
+    CHECK(transport.asked.size() == 1);
+
+    // The publisher's next shape is a setting, and a setting this build has no reader for is
+    // refused by name rather than read as if it were the export.
+    treasury_fetcher api(transport, "https://home.treasury.gov", "api");
+    const auto refused =
+        api.fixings("PAR_YIELD", treasury_day(2026, 11, 26), treasury_day(2026, 11, 30));
+    REQUIRE_FALSE(refused.has_value());
+    CHECK(refused.error().find("'api'") != std::string::npos);
+    CHECK(refused.error().find("csv") != std::string::npos);
+    // No request went out for a shape it cannot read.
+    CHECK(transport.asked.size() == 1);
+}

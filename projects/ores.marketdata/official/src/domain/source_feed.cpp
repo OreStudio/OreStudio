@@ -18,10 +18,22 @@
  *
  */
 #include "ores.marketdata.official/domain/source_feed.hpp"
+#include "ores.logging/logger.hpp"
 #include <algorithm>
+#include <chrono>
 #include <utility>
 
 namespace ores::marketdata::official::domain {
+
+namespace {
+
+auto& source_feed_lg() {
+    static auto instance =
+        ores::logging::make_logger("ores.marketdata.official.domain.source_feed");
+    return instance;
+}
+
+}
 
 source_feed::source_feed(hosted_source source, fetcher& reader, int backfill_days)
     : source_(std::move(source))
@@ -93,9 +105,26 @@ std::expected<std::size_t, std::string> source_feed::refresh(std::chrono::year_m
     if (from > today)
         return 0;
 
+    // Every read of a publisher states the window it asks for and what came back, so a
+    // publisher that hangs, times out or answers an error is a line in the log rather than a
+    // silence between two polls.
+    const auto started = std::chrono::steady_clock::now();
+    const auto seconds = [&started] {
+        return std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
+    };
+    ORES_LOG_SEV(source_feed_lg(), ores::logging::info)
+        << "Reading '" << source_.source_name << "', key " << source_.key << ", from " << from
+        << " to " << today << ", for " << demanded_.size() << " id(s)";
     auto fixings = reader_.fixings(source_.key, from, today);
-    if (!fixings)
+    if (!fixings) {
+        ORES_LOG_SEV(source_feed_lg(), ores::logging::warn)
+            << "The read of '" << source_.source_name << "', key " << source_.key << ", from "
+            << from << " to " << today << " failed in " << seconds() << "s: " << fixings.error();
         return std::unexpected(fixings.error());
+    }
+    ORES_LOG_SEV(source_feed_lg(), ores::logging::info)
+        << "Read " << fixings->size() << " fixing(s) of '" << source_.source_name << "', key "
+        << source_.key << ", from " << from << " to " << today << " in " << seconds() << "s";
     std::ranges::stable_sort(*fixings, {}, &published_fixing::date);
     std::size_t sent = 0;
     for (const auto& fixing : *fixings) {

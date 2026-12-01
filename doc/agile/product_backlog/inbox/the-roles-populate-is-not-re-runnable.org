@@ -1,0 +1,50 @@
+:PROPERTIES:
+:ID: DA158527-4F32-40A1-85A3-6698C723981D
+:END:
+#+title: The roles populate is not re-runnable
+#+description: Running iam_roles_populate.sql a second time raises already_exists for two of its 1729 permissions, though the script states it is idempotent, so a permission added to it cannot be applied to a running environment.
+#+type: capture
+#+level: cross
+#+filetags: :iam:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+Running =projects/ores.sql/populate/iam/iam_roles_populate.sql= a second time
+against a populated database raises =already_exists= for two of its 1729
+assignments, and its header states it is idempotent. The two are
+=ReportRun / reporting::run_documents:read= and
+=AgentDelegator / iam::agent_grants:create=.
+
+The cost is that a permission added to the script cannot be applied to a running
+environment through the script: the run aborts part way, and the new assignment
+may be among the ones it never reaches. On 1 December the new
+=SyntheticService / marketdata::feed_scopes:read= had to be assigned by hand for
+that reason.
+
+* Why
+
+Every assignment is made by
+=ores_iam_role_permissions_assign_fn(. , role, permission)=, which inserts a row
+per pair. The insert refuses a pair that already holds a current row, so the
+second run raises rather than replacing. That helper is right to refuse a blind
+write; the seed's call of it is what is not idempotent.
+
+The two that fail while 1727 pass suggest something else states those two
+differently, such as a different =valid_from= or actor, and the repair is worth
+finding rather than special-casing: either the seed tolerates a row it already
+stated, or the rows are written once by whichever script owns them.
+
+Found on 1 December, in the environment =bright_faraday=.
+
+* References
+
+- =projects/ores.sql/populate/iam/iam_roles_populate.sql=
+- =ores::iam::roles::assign_permission=
+
+* See also
+
+-

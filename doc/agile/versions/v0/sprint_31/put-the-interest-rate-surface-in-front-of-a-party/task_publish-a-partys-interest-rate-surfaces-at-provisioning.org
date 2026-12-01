@@ -8,7 +8,7 @@
 #+filetags: :put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
 #+owner: marco
 #+branch: feature/publish-the-ir-surfaces-at-provisioning
-#+pr: 5332
+#+pr: 5392
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
@@ -32,9 +32,9 @@ and never reaches a party.
 |--------------+-------|
 | State        | STARTED |
 | Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
-| Now          | Reviewed on 30 November: every source is stated, the issues are listed, and a prototype published a USD surface of realistic size from per-term fixings. |
-| Waiting on   | The recovery tasks of the story, which run first; the table "Which task fixes each issue" names them. |
-| Next         | Run the plan's stack, starting with the documentation and the projection's square root of the expiry. |
+| Now          | The derived source is a producer behind a catalogued feed: it serves the 180 ids the interest rate blueprint states, subscribes to its demand and beats. No quote is stated yet, because no US Treasury fixing arrives: the publisher answers 404 for every year of its par yield export. |
+| Waiting on   | Nothing. The recovery tasks the story cut are done, and this task owns the rest. |
+| Next         | The blueprint copy, the calibration and the publish at provisioning, testable against a store seeded by hand; then the read. The Treasury's archive is a separate matter: it answers 404 for every year. |
 | Last touched | 2026-11-30 |
 
 * Acceptance
@@ -227,9 +227,11 @@ never writes for a quote.
 * Plan
 
 #+begin_quote
-The plan below is what this task began with, and the sections above supersede it: the
-catalogue row, the route, the profile subscriptions and the instrument inventory are
-reverted, and the store the derivation reads comes before the step.
+The plan below is what this task began with. Its first steps, the catalogue row, the
+route, the profile subscriptions and the instrument inventory, are what this round
+built; the step that copies the blueprint and publishes is the next round; and its
+first paragraph, the store the derivation reads, was settled by the story's decision
+that a term's rate is a fixing.
 #+end_quote
 
 The prerequisite is the part that is easy to miss. The derived catalogue states
@@ -293,8 +295,62 @@ the tree's, and a fresh database is recreated before any code of this task lands
 | The adapter, after the reverted feed row | =Announced 'derived-ir-vol': 2275 served, 0 unknown=, and =accepted 2275 and rejected 0 of 2275 id(s)= | the synthetic and marketdata logs | the branch of this task, since reverted |
 | The quotes the party then holds | still 0 | the =rate_nvol= count again | the branch of this task, since reverted |
 | The derived source's instruments | 2,275, all three-field FX ids, and 0 four-field interest rate ids | =select count(*) from ores_marketdata_market_data_vendor_instruments_tbl where provider_code='orestudio' and external_id like '%/%/%/%'= | the branch of this task |
+| The derived interest rate feed, its items and its scopes | 1 feed, 180 vendor ids, 180 mappings, 180 scopes | =select count(*) from ores_marketdata_feed_scopes_tbl where feed_id = '7c4f9a12-3d6e-4b58-9e21-0a8f4d6c1b73' and valid_to = ores_utility_infinity_timestamp_fn()= | the branch of this task |
+| The source's announce | =Announced 'derived-ir-vol': 180 served, 0 unknown= | the synthetic service log | the branch of this task |
+| The Treasury route's demand, before its terms were accepted | 0 ids, refused =terms_not_accepted= | the marketdata service log | the branch of this task |
+| The same demand, after they were | 13 ids accepted | the marketdata service log | the branch of this task |
+| The mappings a fresh populate writes, against the addresses the source states | 180 of 180 agree, the wing =USD/10Y/2Y/+1= mapped to =...&term=2Y&dimension=Smile&strike_level=1= | a query that rebuilds each address from the blueprint grid and compares it with the mapping | the branch of this task |
+| The Treasury fixings in the store | 0, after twelve minutes and two restarts, the adapter beating and logging nothing | =select count(*) from ores_marketdata_market_fixings_tbl f join ores_marketdata_market_series_tbl s on s.id = f.series_id where s.oresmd_uri like '%index=cmb%'= | the branch of this task |
+| What the source does with no term fixing | =kept nothing ... leaving out 1 (the first: USD: the store holds no term fixing of USD)= | the synthetic service log | the branch of this task |
+| What the Treasury read states, after the logging | =The read of 'ustreasury-par-yield', key PAR_YIELD, from 1989-11-30 to 2026-12-01 failed in 14.4s: the Treasury held no par yield file for any of the 38 year(s)= | the official adapter log | the branch of this task |
+| The wait between failed reads | 5s, 10s, 20s, 40s, 80s, 160s, and then the fifteen minute ceiling | the official adapter log | the branch of this task |
+| The Treasury's CSV, from this host and from an independent network | 404 for 1989 and 2026 alike, while its pages answer 200 | =curl= of both | the branch of this task |
 
 * Notes
+
+** The source crossed the port, and the feed is the catalogue's
+
+The source stated its quotes straight into the series of the system party. No
+feed carried them, so no party was ever delivered one, and nothing metered them:
+the chain's first rule says a producer's values enter the store only through the
+marketdata service and under its feed. The catalogue now holds the feed
+=derived-ir-vol= of the session =derived-local=, the system party's route to it
+for =interest_rates=, and the 180 vendor ids the source serves, with their
+mappings and the feed's scopes.
+
+The ids are read from the interest rate blueprint's grid, so the ladder stays in
+one place: the blueprint states the expiries, the terms and the strike levels,
+and every cell of that grid is one id and one item. A wing states its distance
+from the money and the money states none, which is the swaption datum's own
+=dimension=. The level is a number, so the seed states the wing's label as the
+number the source writes: =+1= becomes =strike_level=1=. That leaves the
+label-to-distance rule in two places, which the task owes a decision on: the
+blueprint should state the distance beside the label, or the service should write
+its own instruments.
+
+A database populated before this round keeps the mappings it was given, so it
+needs a recreate to state the addresses the source does. The recreate of 1
+December did, and the 180 mappings all agree with the addresses the source
+states.
+
+The service no longer builds this source by name. It builds one derived adapter
+for each feed of the derived session, of the derivation that feed's items are
+named in, and learns which from the feed's scopes. Both sources hold the demand
+that arrives before their loop takes it, so that rule moved into
+=adapter_demand.hpp=.
+
+The source now announces 180 ids, 0 unknown, subscribes to its demand subject and
+beats. What it cannot yet state is one quote: USD reads its terms from the US
+Treasury, and no Treasury fixing arrives, because the publisher's par yield CSV
+answers 404 for every year, from this host and from an independent one, and the
+address the publisher's own page builds answers 404 too. The capture in the inbox
+carries the evidence and the one reading left that only a browser can make.
+
+Reading that fault was impossible at first because a publisher read wrote nothing
+to the log. Every read now states its source, window, address, status and time, a
+read of five seconds or more is stated at info, and a failing read backs off from
+five seconds to fifteen minutes instead of being retried every five seconds for a
+service that repeats its demand.
 
 **The naming layer has no interest rate rows, and that is the real gate.** The
 derived source's instruments are the catalogue's =orestudio= rows: 2,275 vendor
@@ -604,6 +660,7 @@ that turns this into changes is at
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5392][#5392]] | [marketdata] Catalogue the IR feed and log publisher reads |
 | [[https://github.com/OreStudio/OreStudio/pull/5332][#5332]] | [agile] Cut the interest rate surface story into its three tasks |
 
 * Review
@@ -613,3 +670,37 @@ that turns this into changes is at
 |   |                 |      |          |       |
 
 * Result
+
+The derived interest rate source is a producer behind a catalogued feed. The
+catalogue holds the feed =derived-ir-vol= of the session =derived-local=, the
+system party's route to it for =interest_rates=, and the 180 vendor ids the source
+serves, with their mappings and the feed's scopes, all read from the interest rate
+blueprint's grid so the ladder stays in one place. The service builds one derived
+adapter for each feed of the derived session, of the derivation that feed's items
+are named in, so which derivation a feed runs is the catalogue's statement and not
+the code's. Across a fresh recreate the source announces 180 ids with 0 unknown,
+subscribes to its demand and beats; the system party and the demonstration's four
+parties are subscribed to the feed.
+
+Two of the task's four acceptance items are not in this round, and they are not
+built rather than merely unmeasured: the step that copies the system's interest
+rate blueprint to each party, calibrates and publishes it is absent, and so is its
+warning for a party that holds no quote. Both are the task's own work and stay in
+it. Neither could be proved end to end without a quote, but each can be written and
+tested against a store seeded by hand, which is the next round.
+
+No party holds an interest rate surface, for a second reason on top of that. USD
+reads its terms from the US Treasury, and the Treasury's par yield export answers
+404 for every year, from this host and from an independent network, and to the
+address the publisher's own download button builds.
+[[id:C2FB8933-65A7-4466-92C4-D2B5C0B08854][The Treasury par yield fetch states no fixing]] carries the evidence and the one reading a browser can
+make in a minute. So the party's series of a quote is the one item this round does
+not measure at all.
+
+Reading that fault was impossible at first, because a read of a publisher wrote
+nothing to the log. A read now states its source, window, address, status and
+time; a failing one backs off from five seconds to fifteen minutes by the rule
+=ores::platform::concurrency::exponential_backoff= states once for both of its
+callers; and the shape the Treasury is read in is a setting, =--treasury-format=,
+seeded in the service registry beside its source, so the publisher's next format
+is a change to that data plus one reader beside the export.

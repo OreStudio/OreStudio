@@ -1241,8 +1241,11 @@ BEGIN
     -- A feed whose price source is "fixing" reads the latest public fixing, which is a tick
     -- class of its own on a table of its own, so the read is granted by its own name.
     PERFORM ores_iam_role_permissions_assign_fn(ores_utility_system_tenant_id_fn(), 'SyntheticService', 'marketdata::market_fixings:read');
-    -- The derived source's universe is the vendor instruments the catalogue holds for it.
+    -- The derived source's universe is the vendor instruments the catalogue holds for it, and the
+    -- items of the feed it serves are the feed's scopes: the notation a feed is written in is read
+    -- from them, so the service learns which derivation runs a feed without naming it.
     PERFORM ores_iam_role_permissions_assign_fn(ores_utility_system_tenant_id_fn(), 'SyntheticService', 'marketdata::market_data_vendor_instruments:read');
+    PERFORM ores_iam_role_permissions_assign_fn(ores_utility_system_tenant_id_fn(), 'SyntheticService', 'marketdata::feed_scopes:read');
     -- The derived source keeps its quotes as the observations of a series of its own.
     PERFORM ores_iam_role_permissions_assign_fn(ores_utility_system_tenant_id_fn(), 'SyntheticService', 'marketdata::market_series:write');
     PERFORM ores_iam_role_permissions_assign_fn(ores_utility_system_tenant_id_fn(), 'SyntheticService', 'marketdata::market_observations:write');

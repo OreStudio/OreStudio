@@ -172,7 +172,7 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
     domain::bcch_fetcher bcch(transport, cfg.bcch_url, read_bcch_account(vault));
     domain::cnb_fetcher cnb(transport, cfg.cnb_url);
     domain::mas_fetcher mas(transport, cfg.mas_url);
-    domain::treasury_fetcher treasury(transport, cfg.treasury_url);
+    domain::treasury_fetcher treasury(transport, cfg.treasury_url, cfg.treasury_format);
     adapter_timing timing;
     timing.poll_interval = std::chrono::minutes(cfg.poll_minutes);
     official_adapter adapter(nats,

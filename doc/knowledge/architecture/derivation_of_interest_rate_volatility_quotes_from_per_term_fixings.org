@@ -151,8 +151,10 @@ expiries its history fills.
 - =derived_ir_vol_adapter= in =ores.synthetic.service= reads the fixing store
   and the curve config, quotes on the feed =derived-ir-vol= of the session
   =derived-local=, and keeps the history under the derivation's method
-  =IR_VOL_DERIVATION=. The catalogue rows are in
-  =marketdata_derived_catalogue_populate.sql=.
+  =IR_VOL_DERIVATION=. The feed and the system party's route to it are in
+  =marketdata_derived_catalogue_populate.sql=, and the vendor ids it serves, their
+  mappings and the feed's scopes in =marketdata_derived_inventory_populate.sql=,
+  which reads the blueprint's grid.
 
 * See also
 

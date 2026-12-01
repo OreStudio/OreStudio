@@ -598,6 +598,73 @@ publish_service::list_dataset_publications(const std::string& dataset_code,
     return runs;
 }
 
+messaging::publication_runs_response
+publish_service::list_publication_runs(int limit, int offset, const std::string& instance_id) {
+    messaging::publication_runs_response resp;
+
+    // A run is the rows that share an instance, so it is read by grouping them.
+    // The newest row of a run is the last dataset it dispatched, which is the
+    // instant a person means by "when that publish happened". A caller that names
+    // an instance asks for that run and no other, which is what the run's own page
+    // does: a page that read the newest fifty and searched them would answer
+    // nothing at all for an older run.
+    const auto one_run = !instance_id.empty();
+    const auto sql = std::format(
+        "SELECT instance_id::text, "
+        "to_char(max(published_at) at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS.MS\"Z\"'), "
+        "max(published_by), max(mode), count(*), "
+        "coalesce(sum(records_inserted), 0), coalesce(sum(records_updated), 0), "
+        "coalesce(sum(records_skipped), 0), coalesce(sum(records_deleted), 0), "
+        "count(*) filter (where outcome = 'failed') "
+        "FROM ores_dq_dataset_publications_tbl "
+        "WHERE tenant_id = ores_iam_current_tenant_id_fn() AND instance_id IS NOT NULL {}"
+        "GROUP BY instance_id "
+        "ORDER BY max(published_at) DESC, instance_id "
+        "LIMIT $1 OFFSET $2",
+        one_run ? "AND instance_id = $3::uuid " : "");
+    const auto rows = ores::database::query_builder::execute_parameterized_multi_column_query(
+        ctx_,
+        sql,
+        one_run ?
+            std::vector<std::optional<std::string>>{
+                std::to_string(limit), std::to_string(offset), instance_id} :
+            std::vector<std::optional<std::string>>{std::to_string(limit), std::to_string(offset)},
+        lg(),
+        std::format("Reading publication runs from {} ({})", offset, limit));
+
+    resp.runs.reserve(rows.size());
+    for (const auto& row : rows) {
+        messaging::publication_run run;
+        run.instance_id = text_of(row, 0);
+        run.published_at = text_of(row, 1);
+        run.published_by = text_of(row, 2);
+        run.mode = text_of(row, 3);
+        run.dataset_count = number_of(row, 4);
+        run.records_inserted = number_of(row, 5);
+        run.records_updated = number_of(row, 6);
+        run.records_skipped = number_of(row, 7);
+        run.records_deleted = number_of(row, 8);
+        run.failed_count = number_of(row, 9);
+        resp.runs.push_back(std::move(run));
+    }
+
+    // The count is of runs and not of rows, because that is what a page counts:
+    // a list of 40 runs is not 40 rows of the log.
+    const auto total = ores::database::query_builder::execute_parameterized_multi_column_query(
+        ctx_,
+        std::format("SELECT count(distinct instance_id) FROM ores_dq_dataset_publications_tbl "
+                    "WHERE tenant_id = ores_iam_current_tenant_id_fn() "
+                    "AND instance_id IS NOT NULL {}",
+                    one_run ? "AND instance_id = $1::uuid" : ""),
+        one_run ? std::vector<std::optional<std::string>>{instance_id} :
+                  std::vector<std::optional<std::string>>{},
+        lg(),
+        "Counting the publication runs");
+    resp.total = total.empty() ? 0 : number_of(total.front(), 0);
+    resp.success = true;
+    return resp;
+}
+
 messaging::dataset_contents_response publish_service::read_dataset_contents(
     const std::string& dataset_code, const std::string& table_name, int limit, int offset) {
     messaging::dataset_contents_response resp;

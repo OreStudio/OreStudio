@@ -91,6 +91,7 @@ set(files
     "origin_dimension_protocol_codec_roundtrip_tests.cpp"
     "publication_codec_roundtrip_tests.cpp"
     "publication_protocol_codec_roundtrip_tests.cpp"
+    "publication_runs_protocol_codec_roundtrip_tests.cpp"
     "publish_bundle_protocol_codec_roundtrip_tests.cpp"
     "publish_datasets_protocol_codec_roundtrip_tests.cpp"
     "publish_from_dq_protocol_codec_roundtrip_tests.cpp"

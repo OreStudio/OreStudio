@@ -30,6 +30,7 @@
 #include "ores.dq.api/messaging/dataset_protocol.hpp"
 #include "ores.dq.api/messaging/lei_entity_summary_protocol.hpp"
 #include "ores.dq.api/messaging/publication_protocol.hpp"
+#include "ores.dq.api/messaging/publication_runs_protocol.hpp"
 #include "ores.dq.api/messaging/publish_bundle_protocol.hpp"
 #include "ores.dq.api/messaging/publish_datasets_protocol.hpp"
 #include "ores.dq.api/messaging/publish_from_dq_protocol.hpp"
@@ -326,6 +327,13 @@ registrar::register_handlers(ores::nats::service::client& nats,
     subs.push_back(nats.queue_subscribe(
         dataset_publications_request::nats_subject, queue_group, [publog](ores::nats::message msg) {
             publog->dataset_publications(std::move(msg));
+        }));
+
+    // The same log read by the other key: the runs a tenant's history holds,
+    // grouped by the instance that names each one.
+    subs.push_back(nats.queue_subscribe(
+        publication_runs_request::nats_subject, queue_group, [publog](ores::nats::message msg) {
+            publog->publication_runs(std::move(msg));
         }));
 
     // =========================================================================

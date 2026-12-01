@@ -31,6 +31,7 @@
 #include "ores.dq.api/messaging/dataset_contents_protocol.hpp"
 #include "ores.dq.api/messaging/dataset_profile_protocol.hpp"
 #include "ores.dq.api/messaging/dataset_publications_protocol.hpp"
+#include "ores.dq.api/messaging/publication_runs_protocol.hpp"
 #include "ores.dq.core/export.hpp"
 #include "ores.dq.core/repository/artefact_type_repository.hpp"
 #include "ores.dq.core/repository/dataset_dependency_repository.hpp"
@@ -227,6 +228,24 @@ public:
      */
     std::vector<messaging::dataset_publication>
     list_dataset_publications(const std::string& dataset_code, const std::string& instance_id = "");
+
+    /**
+     * @brief Reads the runs this tenant's log holds, newest first.
+     *
+     * A run is not a row: the log records one row per dataset per publish, and a
+     * run is the rows that share an instance. This groups them, so a person can
+     * ask what a publish did without first knowing which dataset to ask about.
+     *
+     * A row that names no instance is not a run and is left out. What it holds is
+     * reachable from its dataset's own page.
+     *
+     * @param limit The most runs to answer.
+     * @param offset How many runs to skip before the ones answered.
+     * @param instance_id The one run to answer, or empty for a page of them.
+     * @return The runs, and how many the log holds in total.
+     */
+    messaging::publication_runs_response
+    list_publication_runs(int limit, int offset, const std::string& instance_id = "");
 
     /**
      * @brief Reads what a dataset has staged: the tables its artefact type

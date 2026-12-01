@@ -59,6 +59,7 @@ set(files
     "repository_treatment_dimension_repository_tests.cpp"
     "service_methodology_batch_tests.cpp"
     "service_publication_order_tests.cpp"
+    "service_publication_runs_tests.cpp"
     "subject_area_eventing_integration_tests.cpp"
     "treatment_dimension_eventing_integration_tests.cpp"
 )

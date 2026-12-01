@@ -28,40 +28,56 @@ An inverted rate keeps the precision its publisher states, so the stored fixing 
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] |
-| Now          | Started: the item and the path that fills it are found; the inversion site is not. |
+| Now          | Built: the Bank's own rates are read, and the ingest inverts and rounds them. |
 | Waiting on   | Nothing.                               |
-| Next         | Find where a six-decimal rate is inverted and rounded, then fix the direction there. |
+| Next         | Run the gate, then the live acquisition run. |
 | Last touched | 2026-12-01                               |
 
 * Acceptance
 
-- The CAD/IDR fixing from BOC holds the distinct values its source publishes, and the inversion is asserted against a sample of them.
-- The ingestion states the precision it inverts at, so another pair cannot repeat the loss.
+- The CAD/IDR fixing holds the rate the Bank publishes, turned to the item's pair by a stated rule: 0.000077 becomes 12987.01, and the two suites assert it.
+- The ingestion states the precision it inverts at, so another pair cannot repeat the loss: the currency's rounding type and number of decimal places, read from the reference data, and a currency that states none is dropped rather than rounded by guess.
 
 * Plan
 
-Reading the path before changing the catalogue, because the capture's first
-option assumes where the value comes from.
+Reading the path changed the capture's premise. Nothing in the platform inverted
+the rate, and no inversion can recover the digits.
 
-- The item is =oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=IDR=, one of
-  a block of BOC items all quoted =fx/CAD= against the currency.
-- The BOC publisher's feed is =boc-frankfurter=, on the session
-  =frankfurter-eu=, service =end_of_day=, source =BOC=. So the fixing is read
-  through Frankfurter and not through the Valet adapter that also exists.
-- Frankfurter states a provider's universe as a pivot and the currencies it
-  quotes against it, and its =fixings= read keeps only rates whose base is the
-  pivot; a rate based on anything else is refused and counted. It neither
-  divides nor rounds: the value it publishes is the value it hands on.
+- *The vendor inverts, not the platform.* Frankfurter answers
+  =/v2/providers/boc/rates?base=CAD= with =IDR= at 12987, already the rupiah
+  price of a Canadian dollar and already rounded. Nothing in the fetcher, the
+  translator or the store does arithmetic on a rate.
+- *The vendor states five significant figures.* Every rate of the Bank of Canada
+  it serves is five significant figures: 1.0191, 110.74, 12987. So a published
+  0.000077 becomes 12987 and the four places the Bank states after the point are
+  gone.
+- *The Bank states two significant figures.* =FXIDRCAD= is 0.000077 and
+  =FXCADIDR= is 12987.0130, and a year of the reciprocal series holds nine
+  distinct values, because the Bank computes it from its six-decimal text. The
+  grid is the publisher's: no inversion makes it finer.
 
-So the inversion and the rounding to units are downstream of the adapter, in
-whatever turns a pivot rate into the item's rate. That is where the fix goes,
-and it decides which of the capture's options is right: if the path states IDR
-per CAD already, the item is right and the downstream is wrong; if it states CAD
-per IDR, the item is the wrong way round and option 1 applies.
+So the fix is to read the Bank's own rates and to do the inversion ourselves,
+under the conventions the system holds:
 
-Proving it needs the live path: the series is filled by an acquisition run
-against the publisher, not by the seed, so the acceptance's "the stored fixing
-holds the distinct values its source publishes" is measured after a run.
+- *The inversion is shared.* =ores.analytics.quant= already states the reciprocal
+  of a rate for the cross-rates matrix; =fx_rate_normaliser= builds on it and
+  rounds the derived rate. One place decides what the reciprocal of a published
+  rate is.
+- *The adapter reads the direction the Bank states.* The Bank names an exchange
+  rate series for its direction, =FXIDRCAD=, so the id of a value is the pair the
+  Bank states. The exchange rate fetcher reads a list of the Bank's series in one
+  request, because the Bank answers a list.
+- *The ingest turns it to the item's pair.* The item states the market's
+  direction, =fx/CAD= against the currency. Where the two are reverses the ingest
+  inverts and rounds; where they agree the published text is stored as it stands.
+- *The conventions are the reference data's.* The currency's rounding type and
+  its number of decimal places decide the rounding, and the ingest reads them,
+  because the conventions live where the tenant is and the adapter holds none.
+
+The Bank's series keep 27 levels whatever the platform does, because the Bank
+states the pair to two significant figures. A finer series needs a publisher that
+states IDR with more digits, which is the cross-rates machinery and not this
+task.
 
 * Measurements
 
@@ -75,31 +91,35 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| The rupiah's rate as Frankfurter serves it | 12987, five significant figures | =curl -s "https://api.frankfurter.dev/v2/providers/boc/rates?from=2026-11-01&to=2026-11-30&base=CAD"= | e142a70a8c |
+| The rupiah's rate as the Bank states it | =FXIDRCAD= 0.000077, =FXCADIDR= 12987.0130 | =curl -s "https://www.bankofcanada.ca/valet/observations/FXCADIDR/json?start_date=2026-11-01&end_date=2026-11-20"= | e142a70a8c |
+| Distinct values of the Bank's reciprocal series in a year | 9 in 499 observations | =curl -s ".../FXCADIDR/json?start_date=2024-01-01&end_date=2025-12-31"= | e142a70a8c |
+| The Bank's exchange rate series the catalogue keeps | 27 | =curl -s ".../valet/observations/FXAUDCAD,...,FXZARCAD/json"= | e142a70a8c |
+| The rupiah's rounding convention | =Closest=, 2 places | =grep "'IDR'" projects/ores.sql/populate/iso/iso_currencies_artefact_populate.sql= | e142a70a8c |
+| The value the ingest stores | 12987.01 | =ores.analytics.quant.tests "[fx_rate_normaliser]"= | (this branch) |
 
 * Notes
 
-** What is not yet known
+** What the measurement settled
 
-Where a six-decimal rate is inverted and rounded to whole units. The stored
-values are exactly =1 000 000 / k= for integers 77 to 103, which is the shape of
-a reciprocal taken of a six-decimal number: too precise for a coincidence and
-too coarse for anything else in the path.
+The capture read the stored values as =round(1 000 000 / k)= for integers 77 to
+103 and concluded that the platform inverted a six-decimal rate and rounded the
+result to units. Both halves of that are the publisher's: the Bank states CAD per
+IDR at six decimals, and Frankfurter states the reciprocal at five significant
+figures. The platform did neither.
 
-The candidates, in the order they should be read:
+So the three options the capture listed are now decided by measurement: option 1
+(the item the other way round) contradicts the market convention the catalogue
+keeps; option 2 (another publisher) needs a cross rate, which another story owns;
+option 3 (stop rounding) cannot help, because the vendor's five significant
+figures and the Bank's two are the limit.
 
-1. the code that turns a Frankfurter pivot rate into the item's rate — the
-   place the inversion must be, because the adapter does no arithmetic;
-2. the synthetic fixing derivation, which states a value for the item when the
-   run computes it, and which a development database's BOC series may come from;
-3. the text precision the published value is written with before it is read.
+** The Bank's exchange rates
 
-** The BOC items
-
-All of them are quoted the same way, =fx/CAD= against the currency, so a change
-of direction for one is a change of the block's convention and not a one-line
-edit. Twenty-six pairs are seeded this way, and only IDR shows the loss because
-only its rate is small enough for six decimals to quantise the reciprocal.
+The feed =boc-fx= names the Bank's 27 exchange rate series, one per pair, and
+reads them in one request. The item keeps =fx/CAD= against the currency, which is
+the market's direction, so every one of the 27 is stored as the reciprocal the
+ingest takes.
 
 * Test Scenarios
 
@@ -125,6 +145,31 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The Bank's own rates are read, and the platform states the reciprocal.
+
+- =ores.analytics.quant= holds the normalisation: a rounding convention beside
+  the five the reference data states, and =fx_rate_normaliser=, which resolves
+  the pair through =rate_reciprocator= and rounds a derived rate by the
+  convention its caller supplies. A rate the publisher states in the pair's own
+  direction keeps every published digit.
+- =ores.marketdata.official= reads the Bank's exchange rate series: the Valet
+  reader has a text form beside its percent form, because a rate is not a
+  percent, and =boc_fx_fetcher= reads one series or a list of them in one
+  request, naming each value by the pair the Bank states.
+- =ores.marketdata.service= turns a fixing to the item's pair as it is ingested,
+  rounding by the currency's type and places. A currency that states no rounding
+  is dropped as =no_convention=; a rate that cannot be inverted as
+  =not_normalisable=.
+- The catalogue reads the Bank from =boc-fx=, one feed over the 27 series, and
+  the Frankfurter inventory no longer holds the Bank's exchange rates, so no item
+  is claimed twice.
+
+The stored value of =oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=IDR= on
+a day the Bank states 0.000077 is 12987.01, and the suites assert it. The Bank's
+two significant figures remain the limit of the series, as the measurements
+record: the fix states the rule the value is derived by and keeps the digits the
+publisher publishes, and it cannot invent the digits the publisher did not.
 
 * Promoted from capture
 

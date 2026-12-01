@@ -8,7 +8,7 @@
 #+filetags: :put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
 #+owner: marco
 #+branch: feature/state-the-production-chain-every-derived-market-object-follows
-#+pr:
+#+pr: 5384
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-01
@@ -87,7 +87,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5384][#5384]] | [doc] State the market data chain and split its hub |
 
 * Review
 

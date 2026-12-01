@@ -1,0 +1,100 @@
+:PROPERTIES:
+:ID: d245ce13-d1cd-46f4-9ff9-e8a29bc667bc
+:END:
+#+title: Multicurve builder prototype
+#+description: A currency's curve families on one screen, the relations between their anchors, and the selected family as a grid of members, in three mock worlds
+#+type: knowledge
+#+level: cross
+#+filetags: :prototype:ui:market_data:curves:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+
+| Item          | Where                              |
+|---------------+------------------------------------|
+| Prototype     | [[file:multicurve-builder/][the prototype]] |
+| Gemini review | none |
+| Group         | [[file:index.org][Market data prototypes]] |
+
+* Summary
+
+The prototype argues that the unit of a curve screen is the currency, not the
+curve. A currency holds several
+[[id:f9945224-7199-47ca-9897-a67c0c4105c4][families]], one per funding
+basis, their anchors are not independent of each other, and the members of one
+family are read as one grid. Three mock worlds switch the screen, so the
+families, the relations and the grid are judged together.
+
+It is throwaway, with every value mock data, and it answers
+[[id:9cae5752-ae4c-4ed5-9fd3-7935299d0b83][Assemble a currency's curve
+families]]. Open the [[file:multicurve-builder/][builder]].
+
+* Detail
+
+** The question
+
+The journey settles what a person does: choose a currency, read its families, add
+or remove a member. It does not settle what the screen shows, and three failures
+follow from a screen that is scoped to a curve instead. A reviewer cannot see that
+a currency holds four families. A reviewer cannot see which anchor reads another,
+which is the mistake the bands exist to prevent. And a reviewer reads one member
+at a time, so a family looks like four unrelated curves.
+
+One move answers all three: put the currency at the top, its families in a band,
+their relations in a second band, and the selected family's grid in the third.
+
+** The variants
+
+Switch with the bottom bar, or =?variant=.
+
+| Variant | Name | The question it answers |
+|---------+------+-------------------------|
+| =a= | The overnight family | What a currency whose families are all built looks like. |
+| =b= | A deferred anchor | What a person reads when a family cannot build because the anchor it reads has no published set. |
+| =c= | The legacy family | What the single-curve case looks like: the anchor and the projections project one index. |
+
+They are not alternatives. The first is the ordinary state, the second is the
+deferral the build order produces, and the third is the teaching case the legacy
+basis exists for. A screen that cannot show the second cannot explain a build that
+did not run, and a screen that cannot show the third cannot show what 2008 changed.
+
+** The bands
+
+The families band is one row per basis the currency quotes, each with its anchor,
+its member count and the state of its last build. The relations band draws the
+edges the build reads, so the picture cannot disagree with what a build would do.
+The family band is the grid: one column per member with the anchor first, one row
+per tenor, and a cell holding a point's date and discount factor. An empty cell is
+a tenor the member does not quote, and no cell is interpolated from its neighbour.
+
+** What is fake
+
+Everything. There is no server, no session and no build step, and nothing is
+published or stored. Rates, dates and states are hard-coded, *Build* and *Build
+this currency* are drawn and disabled, and the only request the page makes is
+none.
+
+** Where the code lives
+
+=doc/prototypes/market_data/multicurve-builder/=. One file, =index.html=, holding
+the markup, the CSS and the mock data, with no framework, no external asset and no
+build step. The site copies the directory as it stands.
+
+** What it does not settle
+
+The add and remove flows. The page draws the grid and the family, so how a member
+is added, which quotes it will read, and what a removal refuses are the journey's
+open questions and not the prototype's.
+
+The families of a currency that holds more than four. The mock currency holds four,
+one of which has a single member, so the layout is not tested against a currency
+with three families of twelve curves each.
+
+The relations beyond one hop. The page draws a family that reads another
+currency's anchor, and it does not draw what would read a family in turn.
+
+* See also
+
+- [[id:9cae5752-ae4c-4ed5-9fd3-7935299d0b83][User Journey: Assemble a currency's curve families]] — the journey this prototype answers.
+- [[id:A26CFA71-21C0-4E98-ABC4-25F0EAD517E3][Multicurve Management]] — the three bands the page draws.
+- [[id:f9945224-7199-47ca-9897-a67c0c4105c4][The Funding Basis of a Curve Family]] — the rows of the families band.
+- [[file:index.org][Market data prototypes]] — the group page, and the row for this prototype.

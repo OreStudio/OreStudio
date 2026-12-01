@@ -1,0 +1,144 @@
+:PROPERTIES:
+:ID: dcc641b6-54fe-4f9f-857f-ce8fa9fc6237
+:END:
+#+title: User Journey: Compare one index across two funding bases
+#+description: A reviewer reads one index under two funding bases at one as-of, sees that the quotes are the same and the discounting is not, and reads what the split changed.
+#+type: user_journey
+#+level: cross
+#+filetags: :user_journey:marketdata:curves:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+#+startup: inlineimages
+
+This page documents a [[id:F44766FA-1E9C-416F-849A-E131101B2ECA][user journey]]: a reviewer reads one index under two funding bases at one as-of, sees that the quotes are the same and the discounting is not, and reads what the split changed.
+
+A user journey describes what one person is trying to do, before anything is
+built. It is a design document that outlives any sprint, so it names the
+screens, the entity fields each screen shows, and the operations and messages
+each step needs.
+
+* Goal
+
+"I want to see what the split did to this index." The journey is done when one
+index is shown under two
+[[id:f9945224-7199-47ca-9897-a67c0c4105c4][funding bases]] at one as-of, the
+quotes the two members share and the discounting that differs are both readable,
+and the difference between them is stated per tenor. Nothing is built and nothing
+is published.
+
+* Actor and trigger
+
+The actor is a trader or a reviewer who holds the read role, and the trigger is a
+question about pricing: which basis a trade should discount on, why two books
+disagree about one trade's value, or what the pre-2008 arrangement produces. The
+journey starts at a currency and ends at a read with nothing written.
+
+* Steps
+
+1. *Open the currency and choose Compare.* The screen takes an index, a tenor and
+   two bases. The as-of defaults to now.
+2. *Choose the index.* The person chooses the index the two members project, for
+   example the 3M interbank rate of the currency. The choice is the same for both
+   sides, because the point of the comparison is that the index does not change.
+3. *Choose two bases.* The screen offers the bases the currency quotes. The person
+   chooses the legacy basis and the domestic overnight basis, which is the pair
+   that shows what 2008 changed.
+4. *Read the two grids.* Each side shows the member's points, one row per tenor,
+   the anchor of its family stated above it. A cell holds the point's date and
+   discount factor.
+5. *Read what does not differ.* Both sides read the same quote series. The screen
+   states the series once, so a person sees that the inputs are shared.
+6. *Read what differs.* Each side states the curve that discounts it. The legacy
+   member discounts itself; the domestic member discounts on the currency's
+   overnight anchor. That line is the whole difference in the input, and the rest
+   follows from it.
+7. *Read the difference.* The screen states the zero rate each side implies at
+   every tenor and the difference between them. The person reads how the gap
+   changes along the curve, which no single number states.
+8. *Leave.* The screen is a read. Nothing is computed, no candidate is written and
+   nothing is published.
+
+* Screens and wireframes
+
+One screen, two grids, one statement of what differs. The two grids share their
+tenor rows, so a person reads across a row rather than between two screens, and
+the difference is stated where the row ends.
+
+#+caption: Compare one index across two funding bases: the same quotes on both sides, what discounts each member, and the zero rate each implies at every tenor.
+#+attr_html: :width 100%
+[[proj:doc/knowledge/journeys/market_data/wireframe_compare-one-index-across-two-funding-bases.png]]
+
+Source: [[proj:doc/knowledge/journeys/market_data/wireframe_compare-one-index-across-two-funding-bases.puml][=wireframe_compare-one-index-across-two-funding-bases.puml=]].
+Regenerate with
+=plantuml -tpng doc/knowledge/journeys/market_data/wireframe_compare-one-index-across-two-funding-bases.puml=.
+
+* Prototype
+
+Two pages answer this journey. A static page at
+=doc/prototypes/market_data/ibor-beside-overnight/index.html= puts a term curve
+beside the overnight curve of one currency, with both convention strips, the
+pillars listed with the gap between them and what makes it, and a panel on why
+one discounts and one projects. A second, at
+=doc/prototypes/market_data/multicurve-builder/index.html=, shows the two as
+members of two families of one currency: =?variant=c= selects the legacy family,
+where the anchor and the projections project one index.
+
+- Screens :: =?variant=c= the legacy family, beside =variant=a= the overnight family
+- Source :: =doc/prototypes/market_data/multicurve-builder/index.html=
+- Open :: =/OreStudio/doc/prototypes/market_data/multicurve-builder/= once the site is built, or the file directly
+
+* Entities composed
+
+#+ATTR_HTML: :class hug-leading
+| Entity | What it contributes | Model |
+|--------+---------------------+-------|
+| =ir_curve_bootstrap_config= | One member per side: its basis, its anchor and its output series | [[id:73A5FAA1-377C-45A6-999E-4AD4DE406F78][ores.refdata.ir_curve_bootstrap_config]] |
+| =ir_curve_bootstrap_pillar= | The pillars of each side, and the series they share | [[id:5DC8A225-A2FD-4ECC-8284-C1D333F0EB3A][ores.refdata.ir_curve_bootstrap_pillar]] |
+| =curve_publish= | The published set of each side, and the as-of both are read at | [[id:EEE9DBF4-F190-4FCD-8193-40B583184BD4][Marketdata publish record]] |
+| =market_series= | The quote series both sides read, and the two output series | [[id:A1B2C3D4-E5F6-7890-A1B2-C3D4E5F67890][ores.marketdata.market_series]] |
+
+* Operations and messages
+
+#+ATTR_HTML: :class hug-leading
+| Step | Operation | Subject | Status |
+|------+-----------+---------+--------|
+| Choose the index | Read the indices a currency's families hold | none | missing |
+| Choose two bases | Read a currency's families | none | missing |
+| Read the grids | Read a member's published set at an as-of | =marketdata.v1.curve_snapshot.get= | partial |
+| Read the difference | Read two members and the difference between them | none | missing |
+
+* What is missing
+
+1. *The pair read.* No operation answers "this index under these two bases". The
+   screen reads two sets and joins them by tenor, and the join is the screen's
+   work rather than a stated one.
+2. *The difference.* Nothing states the zero rate a set implies, so the screen
+   computes it from the factors. Two screens, or two readers, may derive it
+   differently.
+3. *The legacy family.* The demonstration tenant holds no family whose anchor and
+   projections project one index, so the left-hand side of this journey has
+   nothing to read until the seed states it.
+4. *As-of alignment.* The two sets must be read at one as-of, and no read takes an
+   as-of for a family, so the screen reads each member at the as-of it is given
+   and cannot tell whether the two agree.
+
+* Related journeys
+
+- [[id:9cae5752-ae4c-4ed5-9fd3-7935299d0b83][Assemble a currency's curve families]] — where the two members are stated.
+- [[id:39df5a0d-5cbc-46ba-93dd-c0e1452b5109][Build and publish a currency's families]] — where the two members are built and decided.
+- [[id:3AC1CC5B-3366-428A-A604-C5921CBEE2C8][Check a curve's fit]] — one member against its own quotes.
+- [[id:AB04B01E-7EAA-4C98-97A9-681194AB0395][Manage a curve's blueprint]] — the recipe each side follows.
+
+* Related knowledge
+
+- [[id:f9945224-7199-47ca-9897-a67c0c4105c4][The Funding Basis of a Curve Family]] — why the same index appears twice.
+- [[id:7CB0024B-84FB-4AE0-ADF2-763079E888D5][Multi-Curve Construction]] — what the split changed and why.
+- [[id:5170B17B-188B-45CA-A1B6-1F27A97E1CF8][Interest Rate Benchmark Types]] — the index each side projects.
+- [[id:a0ca38e7-12bb-4a4e-b7d6-86379cff6adb][A map of the platform's yield curves]] — where the two members sit.
+- [[id:A26CFA71-21C0-4E98-ABC4-25F0EAD517E3][Multicurve Management]] — the grid the two sides are read on.
+
+* See also
+
+- [[id:446F28DF-155A-47EC-8D66-FDB90A8FBFA7][Bootstrapping a curve: from quotes to a published set]] — the structure note that orders this cluster, and where to read this page in it.
+- [[id:EF205EF7-4413-4315-818C-6118F9A40DBD][Market data journeys]]
+- [[id:D602E114-F896-42CA-893A-841AD6FC3221][User Journeys]]

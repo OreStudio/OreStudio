@@ -23,8 +23,9 @@ salt
   --
   {
     As-of | "2026-10-06 11:30" | [ Compute candidate ]
-    Output series | oresmd://ir/USD?type=curve&family=FUNDING
-    Discount curve | none for FUNDING
+    Output series | oresmd://ir/USD?type=series&instrument=discount&role=funding&basis=OIS
+    Funding basis | OIS, the currency's own collateral
+    Discount curve | none for an anchor
   }
   --
   {#

@@ -2,13 +2,13 @@
 :ID: 29F0F3B1-91A6-42BD-A53F-97F1E72A4FB9
 :END:
 #+title: Interest Rate Curve Families
-#+description: Hub note for how a currency's interest rate curves compose beyond a single curve: funding/projection families, multi-curve build order, storage grouping, the review UI, and onshore/offshore namespacing.
+#+description: Hub note for how a currency's interest rate curves compose beyond a single curve: the funding basis, funding/projection families, the graph between families, multi-curve build order, storage grouping, the review screen, and onshore/offshore namespacing.
 #+type: knowledge
 #+audience: user
 #+level: cross
 #+filetags: :knowledge:domain:finance:rates:curves:ore:
 #+created: 2026-07-11
-#+updated: 2026-07-12
+#+updated: 2026-12-01
 
 This is the hub note for interest rate curve families. Each linked note is a
 single focused concept; start here and follow the links.
@@ -20,11 +20,15 @@ is a *family* — one *Funding Curve* (the discounting anchor) plus a
 discrete set of *Projection Curves*, one per floating index tenor. Building
 that family is not order-free: the Funding Curve must exist before any
 Projection Curve can be repriced, which is the direct legacy of the
-pre-/post-2008 split between discounting and projection. Separately, a
-family is typically *stored* as one grouped set of time series, *displayed* as a
-tenor-by-curve-type grid, and — for onshore-restricted currencies —
-*namespaced* by booking jurisdiction rather than by tenor at all. This
-cluster covers what a currency's full curve picture *is*, as distinct from
+pre-/post-2008 split between discounting and projection.
+
+A currency holds more than one family as well, because its cash can earn more
+than one rate. What the anchor discounts for is the family's *funding basis*,
+and the families of one currency are related by the anchors they read. A family
+is also typically *stored* as one grouped set of time series, *reviewed* on a
+screen scoped to the currency, and — for onshore-restricted currencies —
+*namespaced* by booking jurisdiction. This cluster covers what a currency's full
+curve picture *is*, as distinct from
 [[id:E808F432-2FDA-47E8-B003-1E8B908870FE][how a single curve gets
 built]].
 
@@ -35,23 +39,25 @@ built]].
 - *The family itself* → [[id:6EA42D11-94F4-4D3A-9A51-024EC56EFC44][Funding and
   Projection Curves]] (Funding Curve + per-tenor Projection Curves; why
   curve identity is discrete, not a continuous axis).
+- *The basis* → [[id:f9945224-7199-47ca-9897-a67c0c4105c4][The Funding Basis of a
+  Curve Family]] (the four bases, why a family is keyed by currency and basis,
+  and the edges between the families of one currency).
 - *Benchmark types* → [[id:5170B17B-188B-45CA-A1B6-1F27A97E1CF8][Interest
   Rate Benchmark Types: IBOR vs. RFR]] (the two kinds of index a Projection
-  Curve can reference, and why the distinction forced multi-curve
-  construction).
+  Curve can reference, what a family holds of each, and why the distinction
+  forced multi-curve construction).
 - *How you get there* → [[id:7CB0024B-84FB-4AE0-ADF2-763079E888D5][Multi-Curve
   Construction]] (single-curve pre-2008 → dual-/multi-curve post-2008; the
-  Funding-Curve-first build order).
+  Funding-Curve-first build order, and the families of one currency).
 - *Storage* → [[id:71E4EB7A-20EA-46E1-8832-05D103C330EF][Curve Sets (Storage
   Grouping)]] (grouping small related time series into one series group).
-- *A multicurve UI* → [[id:A26CFA71-21C0-4E98-ABC4-25F0EAD517E3][Multicurve
-  Management]] (a description of a multicurve UI: the requirement that a
-  family be presentable as one whole, and a tenor × curve-identity lookup
-  grid attested elsewhere as one solution to it — not functionality ORE
-  Studio currently implements).
+- *The review screen* → [[id:A26CFA71-21C0-4E98-ABC4-25F0EAD517E3][Multicurve
+  Management]] (a screen scoped to a currency: its families, the relations
+  between their anchors, and the tenor by member grid of the one it selects).
 - *Jurisdictional split* →
   [[id:D1A196C0-DD73-4B0E-B7C3-9768FCA2CCE7][Onshore/Offshore Curve
-  Namespacing]] (pseudo-currency curves, e.g. onshore vs. offshore USD).
+  Namespacing]] (the jurisdiction as a funding basis, e.g. onshore vs.
+  offshore USD).
 - *Single-curve mechanics* (companion doc) →
   [[id:E808F432-2FDA-47E8-B003-1E8B908870FE][Interest Rate Curves]]
   (day-count conventions, pillar instruments, interpolation — what each
@@ -83,12 +89,10 @@ So: you follow the multi-curve *methodology* (documented in
 [[id:7CB0024B-84FB-4AE0-ADF2-763079E888D5][Multi-Curve Construction]]) to
 *construct* a curve *family*, which
 [[id:A26CFA71-21C0-4E98-ABC4-25F0EAD517E3][Multicurve Management]] then
-covers presenting to a user. One is a practice, the second is what that
-practice builds, the third is how it is reviewed. Within that third page,
-"Multi Curve Grid" names one specific attested solution, quoting the
-literal heading on the source screen it was observed on ("Multi Curve") —
-a proper noun for that one pattern, not a fourth meaning to reconcile with
-the other two.
+covers reviewing. One is a practice, the second is what that practice builds,
+the third is how it is read. The basis is a fourth term, and it belongs to the
+object rather than to either activity: it is what distinguishes the families of
+one currency.
 
 ** Further reading
 
@@ -125,5 +129,6 @@ the order a reader should approach them:
 - [[id:446F28DF-155A-47EC-8D66-FDB90A8FBFA7][Bootstrapping a curve: from quotes to a published set]] — the structure note that orders this cluster, and where to read this page in it.
 - [[id:FA45D3D1-C3D9-4FDB-B03B-8AB724D71092][Interest Rate Curves]] — the structure note that orders this cluster, and where to read this page in it.
 - [[id:E808F432-2FDA-47E8-B003-1E8B908870FE][Interest Rate Curves]] — the companion hub for single-curve bootstrapping mechanics.
+- [[id:f9945224-7199-47ca-9897-a67c0c4105c4][The Funding Basis of a Curve Family]] — what distinguishes the families of one currency, and the edges between their anchors.
 - [[id:5B513D53-5DF7-4540-99C0-60D909678873][FX Volatility Surface]] — a genuine bivariate surface, and the source of the forward-forward approximation technique reused here.
 - [[id:CD3E82C6-AE56-4D06-B949-0B3A5CE7A5FC][Deliverability and non-deliverable instruments]] — the pseudo currency code mechanism behind onshore/offshore namespacing.

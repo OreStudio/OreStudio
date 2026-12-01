@@ -204,6 +204,50 @@ def test_a_publisher_key_a_person_placed_is_stored_for_the_account(tmp_path):
     assert stored["publishers/banxico_api_key"]["labels"] == {"kind": "api_key"}
 
 
+HTTP_GATEWAY = {
+    "name": "ores.http.server",
+    "email": "http_user@system.ores",
+    "vault_consumer": "http_gateway",
+    "placed_secrets": "identity_providers",
+}
+
+
+def test_the_placed_folders_are_read_from_the_store_not_the_keys_directory(tmp_path):
+    """One copy of a secret serves every checkout.
+
+    The provider's secret is in the store a person fills and not under the
+    checkout's keys, which is the whole point of stating the two separately."""
+    store = tmp_path / "store"
+    (store / "identity_providers").mkdir(parents=True)
+    (store / "identity_providers" / "google").write_text("issued-by-google")
+    keys = tmp_path / "keys"
+    keys.mkdir()
+    said = []
+
+    document, _ = vault_provision.build_document(
+        [HTTP_GATEWAY], keys, store, announce=said.append)
+
+    placed = [s for s in document["secrets"]
+              if s["name"] == "identity_providers/google"]
+    assert len(placed) == 1
+    assert placed[0]["value"] == "issued-by-google"
+    assert not (keys / "identity_providers").exists()
+
+
+def test_the_store_defaults_to_the_persons_config_home(tmp_path, monkeypatch):
+    """A checkout that states nothing reads the person's store when it exists.
+
+    The directory is a convention rather than a setting, so a new environment
+    gets the pattern by having it, and a checkout with neither keeps reading
+    the folders under its own keys."""
+    monkeypatch.setenv("HOME", str(tmp_path))
+    assert vault_provision.default_placed_secrets_dir() is None
+
+    store = tmp_path / ".config" / "ores" / "secrets"
+    store.mkdir(parents=True)
+    assert vault_provision.default_placed_secrets_dir() == store
+
+
 def test_a_declared_key_with_no_file_is_named_rather_than_invented(tmp_path):
     place_publisher_key(tmp_path, "banxico_api_key", "issued-token")
     said = []

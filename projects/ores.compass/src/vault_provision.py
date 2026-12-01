@@ -56,6 +56,17 @@ KEYS_DIRECTORY = "build/keys"
 # need not be copied into every checkout that resolves it.
 PLACED_SECRETS_VARIABLE = "ORES_SECRETS_DIR"
 
+
+# Where a person keeps them when the checkout says nothing and the directory
+# exists: the platform's own config home, which is outside every checkout. It is
+# a convention rather than a setting so that a new environment gets the pattern
+# by having the directory, and a checkout that states nothing and has no
+# directory keeps reading build/keys, as it did before any of this.
+def default_placed_secrets_dir() -> Path | None:
+    candidate = Path.home() / ".config" / "ores" / "secrets"
+    return candidate if candidate.is_dir() else None
+
+
 # How a service's own key pair is named under the keys directory.
 KEY_SUFFIX = ".vault.key"
 
@@ -449,7 +460,7 @@ def run(argv, project_root: Path, env_file: Path | None = None) -> int:
     # is a deployment that has not been given them, which the run says.
     placed_dir = (Path(args.secrets_dir) if args.secrets_dir
                   else Path(env[PLACED_SECRETS_VARIABLE]) if env.get(PLACED_SECRETS_VARIABLE)
-                  else keys_dir)
+                  else default_placed_secrets_dir() or keys_dir)
 
     def announce(message):
         print(message)

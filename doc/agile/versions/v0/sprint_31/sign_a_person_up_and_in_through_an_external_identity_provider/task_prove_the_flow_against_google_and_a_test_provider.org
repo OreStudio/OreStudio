@@ -8,7 +8,7 @@
 #+filetags: :sign_a_person_up_and_in_through_an_external_identity_provider:sprint_31:v0:
 #+owner: marco
 #+branch: feature/prove-the-flow-against-google-and-a-test-provider
-#+pr:
+#+pr: 5382
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-25
@@ -130,7 +130,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5382][#5382]] | [http] Prove the relying party's half against a provider |
 
 * Review
 

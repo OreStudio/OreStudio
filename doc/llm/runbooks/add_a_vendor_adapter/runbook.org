@@ -75,6 +75,7 @@ A vendor's protocol sits behind the adapter port: a process of its own that anno
 
 * See also
 
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — the hub of hubs whose subject this runbook changes.
 - [[id:D1125E49-3C4E-48D4-B7F9-15CAA45B3ADD][Runbooks catalogue]] — the catalogue this runbook is listed in.
 - [[id:720DFD77-505A-4893-BC94-B2C8DEE4DD2A][Take a new asset class through the market data chain]] — completes: the umbrella whose phase 2 this runbook performs for an acquired class.
 - [[id:CB8C3C3B-4A30-4DF1-BDF6-0A936D4830C4][Add a public source to the official adapter]] — contrasts: the same port for an official publisher, inside one shared process.

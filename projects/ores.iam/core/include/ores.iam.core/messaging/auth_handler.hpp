@@ -22,6 +22,7 @@
 
 #include "ores.database/domain/context.hpp"
 #include "ores.database/query_builder/execute.hpp"
+#include "ores.database/repository/repository_exception.hpp"
 #include "ores.database/repository/unit_of_work.hpp"
 #include "ores.database/service/tenant_context.hpp"
 #include "ores.geo/service/geolocation_service.hpp"
@@ -1153,14 +1154,28 @@ public:
         } catch (const std::exception& e) {
             /*
              * Two callbacks for one person can both find no link and both write,
-             * and the pair's own unique index refuses the second: the winner has
-             * already registered, so its account is what the loser answers with
-             * rather than a database's words. A failure that left no link is a
-             * real one and is not swallowed.
+             * and the pair's own unique index refuses the second. Only that one
+             * refusal is a race: any other failure is the person's sign-in
+             * failing, and the store's own words are kept rather than read as
+             * another callback having won.
              */
+            const auto* refused =
+                dynamic_cast<const ores::database::repository::repository_exception*>(&e);
+            if (refused == nullptr || refused->sqlstate() != "23505") {
+                ORES_LOG_SEV(auth_handler_lg(), error) << "The registration failed: " << e.what();
+                throw;
+            }
             ORES_LOG_SEV(auth_handler_lg(), warn)
-                << "The registration was refused a row it shares: " << e.what();
-            if (const auto raced = external_identity_account(login_ctx, provider.issuer, subject))
+                << "Another callback registered the pair first: " << e.what();
+            std::optional<domain::account> raced;
+            try {
+                raced = external_identity_account(login_ctx, provider.issuer, subject);
+            } catch (const std::exception& again) {
+                ORES_LOG_SEV(auth_handler_lg(), error)
+                    << "The pair could not be read after the refusal (" << e.what()
+                    << "): " << again.what();
+            }
+            if (raced)
                 return *raced;
             throw;
         }

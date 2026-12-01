@@ -116,6 +116,18 @@ nine items and called the first and the fifth the ones to act on.
 | 8 | No cases for the derivation or the empty address | =service_external_registration_tests.cpp= | Fixed | Two cases, and the shared tenant's leftovers are out of the assertions so a case can run twice. |
 | 9 | The missing approval workflow belongs on the backlog | — | Filed | [[id:818B717B-A32F-4C92-85C1-16406055FF89][Nothing lets an administrator approve a waiting account]]. |
 
+The review of [[https://github.com/OreStudio/OreStudio/pull/5376][#5376]] then
+read the answers and raised six more, none blocking.
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | The race catch is wider than a unique violation | =auth_handler.hpp= | Fixed | The catch reads the SQLSTATE and treats only =23505= as a race; anything else is logged as the failure it is and re-thrown. The re-read has its own guard, so a pair that cannot be read afterwards keeps the first error's words. |
+| 2 | The dot collapse is wider than the comment says | =signup_service.cpp= | Fixed | The comment states that every run of dots collapses, including one the person wrote, and a case asserts =double..dot= is =double.dot=. |
+| 3 | The fallback name's assertion would pass for =personnel= | test file | Fixed | The case states the name is =person= followed by digits and nothing else. |
+| 4 | The derivation's cases depend on a leftover name | test file | Fixed | The base of the name is unique per run; what the case asserts is the suffix. |
+| 5 | The last assertion tests nothing | test file | Fixed | Dropped. |
+| 6 | The race has no test | test file | Answered | The re-read cannot be reached without two callbacks, but what the race path keys on can be: a case writes a second link for a pair that already holds one and asserts the refusal carries =23505=. |
+
 ** What is reasoned and not exercised
 
 The race is the one thing here with no observation behind it. Two callbacks for

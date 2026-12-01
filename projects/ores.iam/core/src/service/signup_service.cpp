@@ -67,9 +67,12 @@ std::string derived_username(const std::string& email) {
         const auto kept = std::isalnum(static_cast<unsigned char>(lower)) || lower == '.' ||
                           lower == '-' || lower == '_';
         const auto mapped = kept ? lower : '.';
-        // A character outside ASCII is more than one byte, and a run of them is
-        // one character and not a row of dots: the dots collapse to one, so
-        // "bob" spelled with an umlaut is "b.b" and not "b..b".
+        /*
+         * Every run of dots collapses to one, and not only the run a character
+         * outside ASCII leaves behind: such a character is more than one byte,
+         * so an umlaut would otherwise be two dots, and a name the person wrote
+         * as "a..b" reads the same as the "a.b" it means.
+         */
         if (mapped == '.' && !safe.empty() && safe.back() == '.')
             continue;
         safe.push_back(mapped);

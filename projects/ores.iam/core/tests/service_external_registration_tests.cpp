@@ -17,7 +17,9 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
+#include "ores.database/repository/repository_exception.hpp"
 #include "ores.dq.api/domain/change_reason_constants.hpp"
+#include "ores.iam.api/domain/external_identity.hpp"
 #include "ores.iam.api/generators/identity_provider_generator.hpp"
 #include "ores.iam.api/generators/role_generator.hpp"
 #include "ores.iam.core/repository/account_credential_repository.hpp"
@@ -35,9 +37,11 @@
 #include "ores.testing/scoped_database_helper.hpp"
 #include "ores.variability.core/service/system_settings_service.hpp"
 #include "test_suite.hpp"
+#include <boost/uuid/random_generator.hpp>
 #include <boost/uuid/uuid_io.hpp>
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
+#include <chrono>
 #include <memory>
 #include <string>
 
@@ -313,27 +317,30 @@ TEST_CASE("a_derived_username_is_safe_and_unique", "[service]") {
     auto sut = make_registration(h.context(), auth);
     const signup_destination destination{.party_id = party, .role_id = role};
 
+    // The tenant the cases share keeps what earlier runs left, so the base of
+    // the name is unique and the suffix is what the case asserts.
+    const auto base = unique_registration_name();
     const auto plain = sut.register_external_user(provider.issuer,
                                                   "subject-bob-a",
                                                   provider.id,
-                                                  "bob@one.example",
+                                                  base + "@one.example",
                                                   destination,
                                                   h.db_user(),
                                                   true,
                                                   false);
     REQUIRE(plain.success);
-    CHECK(plain.username == "bob");
+    CHECK(plain.username == base);
 
     const auto numbered = sut.register_external_user(provider.issuer,
                                                      "subject-bob-b",
                                                      provider.id,
-                                                     "bob@two.example",
+                                                     base + "@two.example",
                                                      destination,
                                                      h.db_user(),
                                                      true,
                                                      false);
     REQUIRE(numbered.success);
-    CHECK(numbered.username == "bob2");
+    CHECK(numbered.username == base + "2");
 
     const auto dotted = sut.register_external_user(provider.issuer,
                                                    "subject-dots",
@@ -357,8 +364,12 @@ TEST_CASE("a_derived_username_is_safe_and_unique", "[service]") {
     ORES_LOG_SEV(lg, info) << "A local part that yields nothing is called " << unnamed.username;
     REQUIRE(unnamed.success);
     // The tenant these cases share already holds a =person=, so the name is
-    // numbered: what is asserted is the derivation, not the number.
+    // numbered: the derivation is =person= and what follows it is digits.
     CHECK(unnamed.username.starts_with("person"));
+    const auto suffix = unnamed.username.substr(6);
+    const auto numbered_only =
+        suffix.empty() || suffix.find_first_not_of("0123456789") == std::string::npos;
+    CHECK(numbered_only);
 
     const auto unspeakable = sut.register_external_user(provider.issuer,
                                                         "subject-unspeakable",
@@ -371,11 +382,16 @@ TEST_CASE("a_derived_username_is_safe_and_unique", "[service]") {
     REQUIRE(unspeakable.success);
     CHECK(unspeakable.username == "b.b");
 
-    /*
-     * The same local part at another tenant would derive the same name, and the
-     * suffix is per tenant: nothing here reaches across one.
-     */
-    CHECK(numbered.account_id != plain.account_id);
+    const auto run = sut.register_external_user(provider.issuer,
+                                                "subject-dot-run",
+                                                provider.id,
+                                                "double..dot@example.com",
+                                                destination,
+                                                h.db_user(),
+                                                true,
+                                                false);
+    REQUIRE(run.success);
+    CHECK(run.username == "double.dot");
 }
 
 /**
@@ -414,6 +430,59 @@ TEST_CASE("a_registration_without_an_address_registers_nothing", "[service]") {
     for (const auto& link : links.read_latest(h.context())) {
         if (link.subject == "subject-no-address")
             FAIL("nothing may be linked for a registration with no address");
+    }
+}
+
+/**
+ * The pair is the link's natural key, and the store's refusal is what the
+ * sign-in's race path keys on: the exception carries the SQLSTATE of a unique
+ * violation, not only a sentence, so two callbacks that both wrote can be told
+ * from a database that could not be reached.
+ */
+TEST_CASE("a_link_the_pair_already_holds_is_refused_as_a_unique_violation", "[service]") {
+    auto lg(make_logger(test_suite));
+
+    scoped_database_helper h;
+    auto ctx = ores::testing::make_generation_context(h);
+    const auto provider = make_provider(ctx, h.context());
+    const auto party = make_party(ctx, h.context(), h.tenant_id());
+    const auto role = make_role(ctx, h.context());
+
+    std::shared_ptr<authorization_service> auth;
+    auto sut = make_registration(h.context(), auth);
+    const auto first =
+        sut.register_external_user(provider.issuer,
+                                   "subject-duplicate",
+                                   provider.id,
+                                   unique_registration_name() + "@example.com",
+                                   signup_destination{.party_id = party, .role_id = role},
+                                   h.db_user(),
+                                   true,
+                                   false);
+    REQUIRE(first.success);
+
+    domain::external_identity duplicate;
+    duplicate.version = 0;
+    duplicate.id = boost::uuids::random_generator()();
+    duplicate.tenant_id = h.tenant_id();
+    duplicate.issuer = provider.issuer;
+    duplicate.subject = "subject-duplicate";
+    duplicate.account_id = first.account_id;
+    duplicate.identity_provider_id = provider.id;
+    duplicate.email = "duplicate@example.com";
+    duplicate.email_verified = true;
+    duplicate.linked_at = std::chrono::system_clock::now();
+    duplicate.modified_by = h.db_user();
+    duplicate.performed_by = h.db_user();
+    duplicate.change_reason_code = "system.test";
+
+    external_identity_repository links;
+    try {
+        links.write(h.context(), duplicate);
+        FAIL("the store may not hold two links for one pair");
+    } catch (const ores::database::repository::repository_exception& e) {
+        ORES_LOG_SEV(lg, info) << "Refused with " << e.sqlstate() << ": " << e.what();
+        CHECK(e.sqlstate() == "23505");
     }
 }
 

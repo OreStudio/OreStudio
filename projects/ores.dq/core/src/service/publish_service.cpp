@@ -476,8 +476,8 @@ bool flag_of(const std::vector<std::optional<std::string>>& row, std::size_t at)
 } // namespace
 
 std::vector<messaging::bundle_roster_bundle> publish_service::list_bundle_roster() {
-    const auto sql = "SELECT bundle_code, bundle_name, description, level, dataset_count "
-                     "FROM ores_dq_bundles_list_fn()";
+    const auto sql = "SELECT bundle_code, bundle_name, description, level, dataset_count, "
+                     "caller_may_publish FROM ores_dq_bundles_list_fn()";
     const auto rows = ores::database::query_builder::execute_parameterized_multi_column_query(
         ctx_, sql, {}, lg(), "Reading the bundle roster");
 
@@ -490,6 +490,7 @@ std::vector<messaging::bundle_roster_bundle> publish_service::list_bundle_roster
         bundle.description = text_of(row, 2);
         bundle.level = text_of(row, 3);
         bundle.dataset_count = number_of(row, 4);
+        bundle.caller_may_publish = flag_of(row, 5);
         bundles.push_back(std::move(bundle));
     }
 

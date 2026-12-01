@@ -35,7 +35,14 @@ The fleet can run a provider that answers discovery, authorization, the token en
 
 * Acceptance
 
--
+- The registry declares =ores.test.provider= with =runtime: script= and the
+  generator writes a unit for it from the checkout root, with the registry's own
+  arguments rather than the compiled services' flags.
+- The unit is generated and is absent from the fleet target's =Wants= while the
+  row is disabled, so no deployment starts a provider that admits anyone.
+- With the row enabled for a run, the unit comes up as the fleet reports any
+  service, discovery answers, and the relying party's suite passes against it
+  without a provider started by hand.
 
 * Plan
 

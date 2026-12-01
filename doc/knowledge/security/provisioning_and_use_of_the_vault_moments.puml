@@ -1,0 +1,73 @@
+' -*- mode: plantuml; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+'
+' Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+'
+' This program is free software; you can redistribute it and/or modify it under
+' the terms of the GNU General Public License as published by the Free Software
+' Foundation; either version 3 of the License, or (at your option) any later
+' version.
+'
+' This program is distributed in the hope that it will be useful, but WITHOUT
+' ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+' FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+'
+' You should have received a copy of the GNU General Public License along with
+' this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
+' Street, Fifth Floor, Boston, MA 02110-1301, USA.
+'
+@startuml
+
+title The moments at which the vault is provisioned and its secrets are used
+
+skinparam sequenceMessageAlign left
+skinparam responseMessageBelowArrow true
+
+participant "a person" as person
+participant "compass" as compass
+participant "build/keys" as keys
+participant "the database" as db
+participant "ores.vault.service" as vault
+participant "a consumer unit" as consumer
+participant "the issuing party" as outside
+
+== M1: the units are generated ==
+
+person -> compass : services generate
+compass -> keys : invents the key that seals every\nvalue, and the transport pairs
+note right of keys : once per checkout; a later run\nleaves what exists alone
+
+== M2: the database is built ==
+
+person -> compass : db recreate
+compass -> db : the schema, and every role\nwith no password
+
+== M3: the vault is provisioned ==
+
+person -> compass : vault provision
+compass -> keys : reads what M1 made, and invents\na password and a pair per service
+compass -> db : sets each role's password
+compass -> vault : one sealed row per password\nand per placed secret
+note over compass : the placed files under\n~/.config/ores/secrets are read here
+
+== M4: a consumer starts ==
+
+consumer -> vault : proves which consumer it is,\nby the key it was given
+vault --> consumer : a token, sealed to that key
+note right of consumer : secure introduction;\nthe vault verifies the keyholder
+
+== M5: a secret is used ==
+
+consumer -> vault : resolves the name it needs
+vault --> consumer : the value, sealed to its key
+consumer -> outside : presents it
+note right of consumer : held in memory for the length\nof one exchange or session
+
+== M6: the database is recreated ==
+
+person -> compass : db recreate
+note over db : the sealed rows go\nwith the schema
+person -> compass : vault provision
+note over compass : the keys and the placed files\nsurvived, so the same command\nseals the same values again
+person -> compass : services restart
+
+@enduml

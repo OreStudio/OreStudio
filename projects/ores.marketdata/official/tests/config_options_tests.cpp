@@ -18,7 +18,9 @@
  *
  */
 #include "ores.marketdata.official/config/options.hpp"
+#include "ores.marketdata.official/config/parser.hpp"
 #include <catch2/catch_test_macros.hpp>
+#include <sstream>
 
 using ores::marketdata::official::config::parse_source;
 
@@ -51,4 +53,22 @@ TEST_CASE("a_source_may_state_its_own_history_in_days", "[config][options]") {
     CHECK(*treasury->backfill_days == 13515);
     // A source that states none takes the adapter's.
     CHECK_FALSE(parse_source("ecb-frankfurter:ecb:frankfurter:ECB")->backfill_days.has_value());
+}
+
+TEST_CASE("the_treasury_format_is_a_setting_with_the_export_by_default", "[config][options]") {
+    ores::marketdata::official::config::parser parser;
+    std::ostringstream info;
+    std::ostringstream error;
+
+    // A deployment that says nothing reads the export, the shape the publisher has served for
+    // years.
+    const auto by_default = parser.parse({"ores.marketdata.official"}, info, error);
+    REQUIRE(by_default.has_value());
+    CHECK(by_default->treasury_format == "csv");
+
+    // The publisher's next shape is chosen here, so moving to it is a change to this setting.
+    const auto chosen =
+        parser.parse({"ores.marketdata.official", "--treasury-format", "api"}, info, error);
+    REQUIRE(chosen.has_value());
+    CHECK(chosen->treasury_format == "api");
 }

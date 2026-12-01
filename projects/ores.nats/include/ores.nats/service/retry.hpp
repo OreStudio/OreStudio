@@ -21,6 +21,7 @@
 #define ORES_NATS_SERVICE_RETRY_HPP
 
 #include "ores.logging/logger.hpp"
+#include "ores.platform/concurrency/backoff.hpp"
 #include <boost/asio/awaitable.hpp>
 #include <boost/asio/steady_timer.hpp>
 #include <boost/asio/this_coro.hpp>
@@ -63,8 +64,9 @@ retry_with_backoff(Fn&& fn,
         return instance;
     }();
 
-    auto delay = initial_delay;
+    const ores::platform::concurrency::exponential_backoff backoff{initial_delay, max_delay};
     for (int attempt = 0;; ++attempt) {
+        const auto delay = backoff.after(static_cast<std::size_t>(attempt) + 1);
         bool failed = false;
         try {
             co_await fn();
@@ -96,7 +98,6 @@ retry_with_backoff(Fn&& fn,
             const auto ex = co_await boost::asio::this_coro::executor;
             boost::asio::steady_timer timer(ex, delay);
             co_await timer.async_wait(boost::asio::use_awaitable);
-            delay = std::min(delay * 2, max_delay);
         }
     }
 }

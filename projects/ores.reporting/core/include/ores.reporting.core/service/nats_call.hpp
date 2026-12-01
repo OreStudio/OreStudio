@@ -78,9 +78,8 @@ nats_call(ores::nats::service::nats_client& nats, const Req& request, std::strin
         }
         auto result = codec.decode<Resp>(msg.data);
         if (!result) {
-            out_error = std::format("Failed to parse response from {}: {}",
-                                    Req::nats_subject,
-                                    result.error().what());
+            out_error = std::format(
+                "Failed to parse response from {}: {}", Req::nats_subject, result.error().what());
             return std::nullopt;
         }
         return *result;

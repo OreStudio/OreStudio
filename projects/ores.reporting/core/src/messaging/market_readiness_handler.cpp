@@ -89,7 +89,8 @@ void market_readiness_handler::get_market_readiness(ores::nats::message msg) {
             return fail("bad_request", "The request carries no person to read the market for.");
 
         service::market_readiness_read_service svc(svc_nats_.with_delegation(token));
-        const auto summary = service::summarise_market_readiness(svc.read(req->book_ids, req->as_of));
+        const auto summary =
+            service::summarise_market_readiness(svc.read(req->book_ids, req->as_of));
 
         resp.booked = static_cast<std::int64_t>(summary.booked);
         resp.complete = static_cast<std::int64_t>(summary.complete);
@@ -105,16 +106,15 @@ void market_readiness_handler::get_market_readiness(ores::nats::message msg) {
                 .trades_freed = static_cast<std::int64_t>(one.trades_freed)});
         resp.books.reserve(summary.books.size());
         for (const auto& one : summary.books)
-            resp.books.push_back(market_readiness_book{
-                .book_id = one.book_id,
-                .booked = static_cast<std::int64_t>(one.booked),
-                .complete = static_cast<std::int64_t>(one.complete),
-                .excluded = static_cast<std::int64_t>(one.excluded)});
+            resp.books.push_back(
+                market_readiness_book{.book_id = one.book_id,
+                                      .booked = static_cast<std::int64_t>(one.booked),
+                                      .complete = static_cast<std::int64_t>(one.complete),
+                                      .excluded = static_cast<std::int64_t>(one.excluded)});
         resp.trades.reserve(summary.trades.size());
         for (const auto& one : summary.trades) {
-            market_readiness_trade trade{.book_id = one.book_id,
-                                         .trade_id = one.trade_id,
-                                         .complete = one.complete};
+            market_readiness_trade trade{
+                .book_id = one.book_id, .trade_id = one.trade_id, .complete = one.complete};
             trade.gaps.reserve(one.gaps.size());
             for (const auto& gap : one.gaps)
                 trade.gaps.push_back(market_readiness_gap{.oresmd_uri = gap.oresmd_uri,
@@ -129,7 +129,8 @@ void market_readiness_handler::get_market_readiness(ores::nats::message msg) {
     } catch (const std::invalid_argument& e) {
         fail("bad_request", e.what());
     } catch (const std::exception& e) {
-        ORES_LOG_SEV(market_readiness_handler_lg(), error) << msg.subject << " failed: " << e.what();
+        ORES_LOG_SEV(market_readiness_handler_lg(), error)
+            << msg.subject << " failed: " << e.what();
         fail("internal_error", e.what());
     }
 }

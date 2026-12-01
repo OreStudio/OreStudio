@@ -1,0 +1,131 @@
+:PROPERTIES:
+:ID: AF2E93D4-2BA3-4380-8142-04163ADF4C31
+:END:
+#+title: Task: Serve a test provider from the fleet
+#+description: A unit the registry declares speaks OpenID Connect and is disabled unless an environment opts in, so a suite proves a sign-in with no Google account and no network.
+#+type: task
+#+level: s1
+#+filetags: :sign_a_person_up_and_in_through_an_external_identity_provider:sprint_31:v0:
+#+owner: marco
+#+branch: feature/serve-a-test-provider-from-the-fleet
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+#+environment: brave_hopper
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The fleet can run a provider that answers discovery, authorization, the token endpoint and the key set; it is generated but not started unless an environment asks; and the suite that proves the relying party's half runs against it where it is stated.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-01                               |
+
+* Acceptance
+
+-
+
+* Plan
+
+The registry already knows two runtimes, and the second — =node= — is a unit
+whose entry point is a script rather than a binary. A provider that speaks the
+protocol is the same shape, so nothing here invents a service: it teaches the
+generator a third runtime and declares the unit.
+
+1. *The unit*: =ores.test.provider=, =runtime: script=, =entry_point:
+   build/scripts/test_oidc_provider.py=, running from the checkout root so the
+   path is stated once, with the registry's own arguments and none of the
+   compiled services' flags — an interpreter refuses =--log-enabled= and the
+   NATS certificate flags, which a first attempt proved by failing five times
+   and hitting the start limit.
+2. *The safety*: =enabled: false=. The unit is generated and not wanted by the
+   fleet's target, so no deployment starts a provider that admits anyone who
+   asks. An environment opts in by starting it itself, and says where it is in
+   =.env= for the suites to read.
+3. *The proof*: with the row enabled for the run, the unit came up as the fleet
+   reports a service (=running=, =active=), answered discovery, and the suite
+   that proves the relying party's half passed against it with 29 assertions and
+   no provider process anybody started by hand.
+
+** What the gate does and does not do
+
+The gate does not run component suites, so "the gate signs in through a
+provider" is not a thing the gate can do at all, whatever the fleet runs. What
+this task changes is the other half of the sentence: a suite now proves a
+sign-in against a provider the fleet runs, rather than against a script a person
+started, and the environment states the address it is at.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| The unit the fleet generates | =WorkingDirectory=/<checkout>=, =ExecStart=/bin/sh -c 'exec "<python3>" "<checkout>/build/scripts/test_oidc_provider.py" --port ${ORES_TEST_OIDC_PORT} --subject test-subject --email person@example.com'=, =PartOf= the fleet target, and absent from its =Wants= while the row is disabled | =compass services restart ores.test.provider= with the row enabled, then =systemctl --user cat ores.test.provider-brave_hopper.service= | this tree |
+| The provider the fleet runs | =running= / =active= in =compass services status=, and discovery answers =200= at =http://127.0.0.1:20520/.well-known/openid-configuration= | =compass services status= | this tree |
+| The suite against it | 29 assertions pass with no provider started by hand: =ORES_TEST_OIDC_ISSUER=http://127.0.0.1:20520 .../ores.http.iam.tests "[oidc]"= | the same command, with the unit running | this tree |
+| The generator's own suite | 35 cases pass, three of them this unit's | =pytest tests/test_systemd_generate.py= in =projects/ores.compass= | this tree |
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+The fleet can run the provider a suite proves a sign-in through, and does not
+run one unless it is asked. The registry declares =ores.test.provider= with
+=runtime: script=, and the generator learned that runtime: an interpreter from
+the checkout root with the registry's own arguments, a unit that the fleet's
+target does not want while the row is disabled, and a port the environment
+states.
+
+Proven with the row enabled for the run: the unit came up as the fleet reports
+any service, discovery answered, and the relying party's suite passed against it
+with 29 assertions and nothing started by hand. The row is disabled again, which
+is the state this task delivers: the unit exists, the fleet does not open it, and
+an environment that wants it says so.
+
+What it does not settle is the sentence that started this: the gate does not run
+component suites at all, so no run of the gate signs anybody in, whoever runs the
+provider. That is a property of the gate rather than of this unit.
+

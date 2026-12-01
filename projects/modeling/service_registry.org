@@ -578,6 +578,29 @@
 - --site-config ../web/environments.json
 - --cors-origins http://localhost:{http_port},http://localhost:{bff_port}
 
+* ores.test.provider
+:PROPERTIES:
+:description: An identity provider a suite proves a sign-in through
+:display_name: Test Identity Provider
+:summary:     Speaks OpenID Connect discovery, authorization, the token endpoint and the key set, and approves everyone who asks, so a suite proves a sign-in with no Google account and no network.
+:replicas:    1
+:enabled:     false
+:runtime:     script
+:entry_point: build/scripts/test_oidc_provider.py
+:END:
+
+It admits anyone who asks, on any address: that is what makes it a test
+provider and what makes it the wrong thing to start by default. =enabled: false=
+means the unit is generated and not wanted by the fleet's target, so no
+deployment runs it unless an environment starts it and says where it is, which
+it does by stating the provider's address in =.env= for the suites to read.
+
+** Extra args
+
+- --port {provider_port}
+- --subject test-subject
+- --email person@example.com
+
 * ores.web.service
 :PROPERTIES:
 :description: TypeScript web interface. One process serves the browser bundle and the HTTP API on ORES_WEB_PORT, and reaches the services over NATS.

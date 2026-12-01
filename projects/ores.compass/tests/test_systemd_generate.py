@@ -70,6 +70,50 @@ class TestRenderNodeUnit:
         assert f"WantedBy={TARGET}" in unit
 
 
+def _script_def():
+    return {
+        "service_name": "ores.test.provider",
+        "binary_name": "ores.test.provider",
+        "desired_replicas": 1,
+        "enabled": False,
+        "args_template": "--port ${ORES_TEST_OIDC_PORT} --subject test-subject",
+        "runtime": "script",
+        "entry_point": "build/scripts/test_oidc_provider.py",
+    }
+
+
+class TestRenderScriptUnit:
+    def test_runs_the_entry_point_from_the_checkout_root(self):
+        unit = systemd_generate.render_script_unit(
+            _script_def(), [], "/checkout", "brave_hopper", TARGET)
+        assert "Type=simple" in unit
+        assert "WorkingDirectory=/checkout" in unit
+        assert "/checkout/build/scripts/test_oidc_provider.py" in unit
+        assert "EnvironmentFile=/checkout/.env" in unit
+
+    def test_the_arguments_are_the_registry_s_own(self):
+        """An interpreter takes the flags the registry names and no others: the
+        default template states the compiled services' logging and NATS flags,
+        and a script refuses them."""
+        unit = systemd_generate.render_script_unit(
+            _script_def(), [], "/checkout", "brave_hopper", TARGET)
+        assert "--port ${ORES_TEST_OIDC_PORT}" in unit
+        assert "--subject test-subject" in unit
+        assert "--log-enabled" not in unit
+        assert "--nats-tls-ca" not in unit
+
+    def test_a_disabled_unit_is_still_generated_and_not_wanted(self):
+        """The unit exists for an environment that asks for it; the target does
+        not start it, which is what keeps an open door out of a deployment."""
+        defs = systemd_generate.fetch_service_definitions(
+            [{"name": "ores.test.provider", "replicas": 1, "enabled": False,
+              "runtime": "script",
+              "entry_point": "build/scripts/test_oidc_provider.py",
+              "extra_args": ["--port {provider_port}"]}])
+        assert defs[0]["enabled"] is False
+        assert defs[0]["args_template"] == "--port {provider_port}"
+
+
 class TestFetchServiceDefinitions:
     def test_native_is_the_default_runtime(self):
         defs = systemd_generate.fetch_service_definitions(

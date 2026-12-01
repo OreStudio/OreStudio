@@ -67,8 +67,14 @@ def test_twenty_two_fleet_processes(services):
     # ores.workspace.service went with the ores.workspace component, and the
     # official rates adapter, ores.marketdata.official, joined the fleet;
     # ores.vault.service joined it with the custody of ORE's secrets, so the
-    # registry names twenty-two fleet processes.
-    assert len(services) == 22
+    # registry names twenty-two fleet processes. The test provider the suites
+    # prove a sign-in through is in the registry and is not one of them: it
+    # admits anyone who asks, so it is disabled and only an environment that
+    # starts it runs it.
+    enabled = [name for name, row in services.items() if row.get("enabled", True)]
+    assert len(enabled) == 22
+    assert "ores.test.provider" in services
+    assert services["ores.test.provider"]["enabled"] is False
 
 
 def test_storage_service_shares_the_http_server_storage_root(services):

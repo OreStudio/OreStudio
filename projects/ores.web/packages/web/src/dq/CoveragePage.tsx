@@ -29,10 +29,10 @@ import { readBundleRoster, reasonOf } from '../api/dq.js';
 import { outcomeLabel } from './outcome.js';
 import { REASON_KEY } from './readiness.js';
 import { useTranslation } from '../i18n/Provider.js';
-import { datasetPath } from '../shell/paths.js';
+import { bundlePublishPath, datasetPath } from '../shell/paths.js';
 import { AreaTrail } from '../shell/AreaTrail.js';
 import { ScreenFrame } from '../shell/ScreenFrame.js';
-import { Notice, PageHeader, Tag } from '../ui/Primitives.js';
+import { Button, Notice, PageHeader, Tag } from '../ui/Primitives.js';
 import { RefreshQueries } from '../ui/RefreshButton.js';
 
 /** The levels a bundle publishes at, in the order the publication model names them. */
@@ -160,6 +160,20 @@ export function CoveragePage(): ReactNode {
                                           count: String(carried.dataset_count),
                                           level: carried.level,
                                       })}
+                            </span>
+                            <span className="ml-auto">
+                                <Button
+                                    size="sm"
+                                    variant="secondary"
+                                    disabled={carried === undefined}
+                                    onClick={() => {
+                                        if (carried !== undefined) {
+                                            navigate(bundlePublishPath(carried.code));
+                                        }
+                                    }}
+                                >
+                                    {t('dq.coverage.publish')}
+                                </Button>
                             </span>
                         </header>
                         <Filters text={text} state={state} onText={setText} onState={setState} />

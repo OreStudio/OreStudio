@@ -114,6 +114,7 @@ import { RefdataPage } from './refdata/RefdataPage.js';
 import { DqArea } from './dq/DqArea.js';
 import { CoveragePage } from './dq/CoveragePage.js';
 import { DatasetPage } from './dq/DatasetPage.js';
+import { PublishBundlePage } from './dq/PublishBundlePage.js';
 import { SecretsPage } from './vault/SecretsPage.js';
 import { SecretPage } from './vault/SecretPage.js';
 import { ConsumersPage } from './vault/ConsumersPage.js';
@@ -1599,6 +1600,18 @@ export function AppRoutes({
                     shell,
                     () => (
                         <CoveragePage />
+                    ),
+                    'workspace',
+                )}
+            />
+            <Route
+                path={`${PATHS.dataQualityPublish}/:code`}
+                element={signedIn(
+                    gate.version,
+                    session,
+                    shell,
+                    () => (
+                        <PublishBundlePage />
                     ),
                     'workspace',
                 )}

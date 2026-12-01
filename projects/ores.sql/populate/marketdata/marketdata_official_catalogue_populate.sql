@@ -437,13 +437,15 @@ begin
         'The system party takes the official rates of ECB for the calibration'
     ) on conflict do nothing;
     insert into ores_marketdata_routes_tbl (
-        id, tenant_id, version, party_id, publisher_code, asset_class, feed_id,
+        id, tenant_id, version, party_id, publisher_code, feed_id,
         modified_by, performed_by, change_reason_code, change_commentary
-    ) values (
-        'f5269153-1cd6-5a5d-bf07-f986533e85f9', ores_utility_system_tenant_id_fn(), 0, v_party, 'ecb', 'fx', '1cf1232c-7ce2-54f3-b55f-c57793caf5af',
+    ) values
+(
+        'f5269153-1cd6-5a5d-bf07-f986533e85f9', ores_utility_system_tenant_id_fn(), 0, v_party, 'ecb', '1cf1232c-7ce2-54f3-b55f-c57793caf5af',
         current_user, current_user, 'system.initial_load',
         'The system party reads the official rates of ECB through Frankfurter'
-    ) on conflict do nothing;
+    )
+    on conflict do nothing;
 
     insert into ores_marketdata_subscriptions_tbl (
         id, tenant_id, version, party_id, provider_code, display, non_display, derived,
@@ -454,13 +456,15 @@ begin
         'The system party takes the official rates of IMF for the calibration'
     ) on conflict do nothing;
     insert into ores_marketdata_routes_tbl (
-        id, tenant_id, version, party_id, publisher_code, asset_class, feed_id,
+        id, tenant_id, version, party_id, publisher_code, feed_id,
         modified_by, performed_by, change_reason_code, change_commentary
-    ) values (
-        '20873ae1-2a31-52d8-91b0-f2d29d544cb7', ores_utility_system_tenant_id_fn(), 0, v_party, 'imf', 'fx', 'da7d3d48-48af-5359-938e-9a6f0d7168e2',
+    ) values
+(
+        '20873ae1-2a31-52d8-91b0-f2d29d544cb7', ores_utility_system_tenant_id_fn(), 0, v_party, 'imf', 'da7d3d48-48af-5359-938e-9a6f0d7168e2',
         current_user, current_user, 'system.initial_load',
         'The system party reads the official rates of IMF through Frankfurter'
-    ) on conflict do nothing;
+    )
+    on conflict do nothing;
 
     insert into ores_marketdata_subscriptions_tbl (
         id, tenant_id, version, party_id, provider_code, display, non_display, derived,
@@ -471,10 +475,10 @@ begin
         'The system party takes the official rates of BOC for the calibration'
     ) on conflict do nothing;
     insert into ores_marketdata_routes_tbl (
-        id, tenant_id, version, party_id, publisher_code, asset_class, feed_id,
+        id, tenant_id, version, party_id, publisher_code, feed_id,
         modified_by, performed_by, change_reason_code, change_commentary
     ) values (
-        '180372bf-05a9-5e6c-8aba-81e2d04507ff', ores_utility_system_tenant_id_fn(), 0, v_party, 'boc', 'fx', '207857e2-7cf6-56db-a0e0-9aa774f82b23',
+        '180372bf-05a9-5e6c-8aba-81e2d04507ff', ores_utility_system_tenant_id_fn(), 0, v_party, 'boc', '207857e2-7cf6-56db-a0e0-9aa774f82b23',
         current_user, current_user, 'system.initial_load',
         'The system party reads the official rates of BOC from its own Valet API'
     ) on conflict do nothing;
@@ -488,12 +492,14 @@ begin
         'The system party takes the official rates of TCMB for the calibration'
     ) on conflict do nothing;
     insert into ores_marketdata_routes_tbl (
-        id, tenant_id, version, party_id, publisher_code, asset_class, feed_id,
+        id, tenant_id, version, party_id, publisher_code, feed_id,
         modified_by, performed_by, change_reason_code, change_commentary
-    ) values (
-        '59aa9dce-52b3-57d6-823e-c6aad4fc62aa', ores_utility_system_tenant_id_fn(), 0, v_party, 'tcmb', 'fx', '46fe8046-7d3a-59fa-80b8-1bf9ef7901fd',
+    ) values
+(
+        '59aa9dce-52b3-57d6-823e-c6aad4fc62aa', ores_utility_system_tenant_id_fn(), 0, v_party, 'tcmb', '46fe8046-7d3a-59fa-80b8-1bf9ef7901fd',
         current_user, current_user, 'system.initial_load',
         'The system party reads the official rates of TCMB through Frankfurter'
-    ) on conflict do nothing;
+    )
+    on conflict do nothing;
 
 end $$;

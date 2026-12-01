@@ -104,7 +104,7 @@ const CATALOGUE: Connectivity = {
                 {
                     party_id: '55555555-5555-5555-5555-555555555555',
                     publisher_code: 'ecb',
-                    asset_class: 'fx',
+                    feed_id: 'f0000000-0000-0000-0000-000000000001',
                 },
             ],
         },

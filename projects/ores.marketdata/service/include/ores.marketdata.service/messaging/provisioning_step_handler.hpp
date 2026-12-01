@@ -65,7 +65,6 @@
 #include "ores.marketdata.service/app/publication_kind_codes.hpp"
 #include "ores.marketdata.service/app/publication_lifecycle.hpp"
 #include "ores.marketdata.service/app/published_curve_reader.hpp"
-#include "ores.marketdata.service/app/routed_asset_classes.hpp"
 #include "ores.marketdata.service/app/synthetic_feed.hpp"
 #include "ores.marketdata.service/messaging/approval_gated_curve_publish_handler.hpp"
 #include "ores.nats/domain/delivery.hpp"
@@ -385,11 +384,7 @@ private:
                 std::string named;
                 for (const auto& feed : party_feeds) {
                     const auto feed_id = source_of(feed.provider, feed.source);
-                    subscribe_party(party_ctx,
-                                    party.id,
-                                    feed.provider,
-                                    feed_id,
-                                    routed_asset_classes(feed.provider, feed_id));
+                    subscribe_party(party_ctx, party.id, feed.provider, feed_id);
                     named += (named.empty() ? "" : ", ") + feed.provider;
                 }
                 wf.record(party.full_name + ": subscribed to " + named);
@@ -442,50 +437,8 @@ private:
             subscribe_party(party_ctx,
                             party_id,
                             std::string(service::app::synthetic_feed_provider),
-                            feed_id,
-                            {"fx"});
+                            feed_id);
         }
-    }
-
-    /**
-     * @brief The asset classes a party is routed to on one feed.
-     *
-     * The reads are here; the decision is app::routed_asset_classes, which states
-     * the rule and carries its cases.
-     */
-    [[nodiscard]] std::vector<std::string> routed_asset_classes(const std::string& provider,
-                                                                const boost::uuids::uuid& feed_id) {
-        // The catalogue is the installation's, not the tenant's: a party's session
-        // cannot read the mappings, so they are read where they live, as the curve
-        // blueprints are.
-        const auto system = ores::database::service::tenant_context::with_system_tenant(ctx_);
-
-        std::map<std::string, std::string> provider_of;
-        for (const auto& instrument :
-             ores::marketdata::repository::market_data_vendor_instrument_repository{}.read_latest(
-                 system))
-            provider_of.emplace(boost::uuids::to_string(instrument.id), instrument.provider_code);
-
-        std::set<std::string> classes;
-        for (const auto& mapping :
-             ores::marketdata::repository::market_data_mapping_repository{}.read_latest(system)) {
-            const auto owner =
-                provider_of.find(boost::uuids::to_string(mapping.vendor_instrument_id));
-            if (owner == provider_of.end() || owner->second != provider)
-                continue;
-            const auto asset_class = app::asset_class_of(mapping.oresmd_uri);
-            if (!asset_class)
-                continue;
-            classes.insert(*asset_class);
-        }
-
-        std::set<std::string> served;
-        for (const auto& scope :
-             ores::marketdata::repository::feed_scope_repository{}.read_latest(system))
-            if (scope.feed_id == feed_id)
-                served.insert(scope.asset_class);
-
-        return app::routed_asset_classes(classes, served);
     }
 
     /// Gives one party a subscription to a provider and a route to a source.
@@ -498,8 +451,7 @@ private:
     static void subscribe_party(const ores::database::context& party_ctx,
                                 const boost::uuids::uuid& party_id,
                                 const std::string& provider,
-                                const boost::uuids::uuid& source_id,
-                                const std::vector<std::string>& asset_classes) {
+                                const boost::uuids::uuid& source_id) {
         const auto party_text = boost::uuids::to_string(party_id);
         boost::uuids::random_generator uuid_gen;
         constexpr std::string_view commentary =
@@ -533,33 +485,27 @@ private:
                                          provider + "' was not saved: " + saved.result.message);
         }
 
-        // A route a publisher's catalogue supports for an asset class is written
-        // per class, so a party takes everything its vendor publishes and not only
-        // the FX its routes used to name.
+        // One route for each feed, because a route records that the party takes
+        // that feed and nothing about the classes the feed serves.
         const auto routes = ores::marketdata::repository::route_repository{}.read_latest(party_ctx);
-        for (const auto& asset_class : asset_classes) {
-            const bool has_route = std::ranges::any_of(routes, [&](const auto& r) {
-                return r.party_id == party_id && r.publisher_code == provider &&
-                       r.asset_class == asset_class;
-            });
-            if (has_route)
-                continue;
+        const bool has_route = std::ranges::any_of(routes, [&](const auto& r) {
+            return r.party_id == party_id && r.feed_id == source_id;
+        });
+        if (has_route)
+            return;
 
-            ores::marketdata::messaging::put_route_request put;
-            put.change.write.id = uuid_gen();
-            put.change.write.party_id = party_id;
-            put.change.write.publisher_code = provider;
-            put.change.write.asset_class = asset_class;
-            put.change.write.feed_id = source_id;
-            put.change.precondition = any;
-            put.intent.reason_code = "system.new_record";
-            put.intent.commentary = std::string(commentary);
-            const auto saved = ores::marketdata::service::route_service{party_ctx}.put_route(put);
-            if (saved.result.outcome != ores::utility::domain::outcome::ok)
-                throw std::runtime_error("The route of party " + party_text + " to '" + provider +
-                                         "' for '" + asset_class +
-                                         "' was not saved: " + saved.result.message);
-        }
+        ores::marketdata::messaging::put_route_request put;
+        put.change.write.id = uuid_gen();
+        put.change.write.party_id = party_id;
+        put.change.write.publisher_code = provider;
+        put.change.write.feed_id = source_id;
+        put.change.precondition = any;
+        put.intent.reason_code = "system.new_record";
+        put.intent.commentary = std::string(commentary);
+        const auto saved = ores::marketdata::service::route_service{party_ctx}.put_route(put);
+        if (saved.result.outcome != ores::utility::domain::outcome::ok)
+            throw std::runtime_error("The route of party " + party_text + " to '" + provider +
+                                     "' was not saved: " + saved.result.message);
     }
 
     /**

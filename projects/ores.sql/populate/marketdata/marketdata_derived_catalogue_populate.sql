@@ -111,20 +111,20 @@ begin
         'The system party takes the derived FX volatility quotes'
     ) on conflict do nothing;
     insert into ores_marketdata_routes_tbl (
-        id, tenant_id, version, party_id, publisher_code, asset_class, feed_id,
+        id, tenant_id, version, party_id, publisher_code, feed_id,
         modified_by, performed_by, change_reason_code, change_commentary
     ) values (
         '0ab9581e-a2c2-5be1-969e-7964b1352a55', ores_utility_system_tenant_id_fn(), 0, v_party,
-        'orestudio', 'fx', 'afd34349-1c6c-56b2-a686-97b623ee051a',
+        'orestudio', 'afd34349-1c6c-56b2-a686-97b623ee051a',
         current_user, current_user, 'system.initial_load',
         'The system party reads the derived FX volatility quotes through the derived source'
     ) on conflict do nothing;
     insert into ores_marketdata_routes_tbl (
-        id, tenant_id, version, party_id, publisher_code, asset_class, feed_id,
+        id, tenant_id, version, party_id, publisher_code, feed_id,
         modified_by, performed_by, change_reason_code, change_commentary
     ) values (
         'b8e2d174-5a3c-4f60-91d7-2c4e8a0b6f35', ores_utility_system_tenant_id_fn(), 0, v_party,
-        'orestudio', 'interest_rates', '7c4f9a12-3d6e-4b58-9e21-0a8f4d6c1b73',
+        'orestudio', '7c4f9a12-3d6e-4b58-9e21-0a8f4d6c1b73',
         current_user, current_user, 'system.initial_load',
         'The system party reads the derived interest rate volatility quotes through the derived source'
     ) on conflict do nothing;

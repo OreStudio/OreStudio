@@ -126,7 +126,6 @@ TEST_CASE("a_route_needs_a_subscription", route_tags) {
     route_repository routes;
     auto r = generate_synthetic_route(ctx);
     r.publisher_code = "ore";
-    r.asset_class = "fx";
     r.feed_id = catalogue::ore_import_feed_id();
     CHECK_THROWS_WITH(routes.write(h.context(), r),
                       Catch::Matchers::ContainsSubstring("holds no subscription"));
@@ -143,13 +142,12 @@ TEST_CASE("a_route_names_a_source_of_its_provider", route_tags) {
     auto r = generate_synthetic_route(ctx);
     r.party_id = s.party_id;
     r.publisher_code = "bloomberg";
-    r.asset_class = "fx";
     r.feed_id = catalogue::ore_import_feed_id();
     CHECK_THROWS_WITH(routes.write(h.context(), r),
                       Catch::Matchers::ContainsSubstring("is not a feed of publisher"));
 }
 
-TEST_CASE("a_party_has_one_route_for_a_provider", route_tags) {
+TEST_CASE("a_party_has_one_route_for_a_feed", route_tags) {
     database_helper h;
     auto ctx = ores::testing::make_generation_context(h);
 
@@ -160,15 +158,42 @@ TEST_CASE("a_party_has_one_route_for_a_provider", route_tags) {
     auto first = generate_synthetic_route(ctx);
     first.party_id = s.party_id;
     first.publisher_code = "ore";
-    first.asset_class = "fx";
     first.feed_id = catalogue::ore_import_feed_id();
     routes.write(h.context(), first);
 
+    // The same feed taken twice is one route, whatever the row's identity.
     auto second = first;
     second.id = ctx.generate_uuid();
-    second.feed_id = catalogue::ore_derived_feed_id();
     CHECK_THROWS_WITH(routes.write(h.context(), second),
                       Catch::Matchers::ContainsSubstring(unique_violation));
+}
+
+TEST_CASE("a_party_takes_two_feeds_of_one_provider", route_tags) {
+    database_helper h;
+    auto ctx = ores::testing::make_generation_context(h);
+
+    subscription_repository subscriptions;
+    route_repository routes;
+    auto s = subscribed(h, ctx, subscriptions, "ore");
+
+    auto imported = generate_synthetic_route(ctx);
+    imported.party_id = s.party_id;
+    imported.publisher_code = "ore";
+    imported.feed_id = catalogue::ore_import_feed_id();
+    routes.write(h.context(), imported);
+
+    // A provider that publishes more than one feed serves a party that takes
+    // each of them, and the one-value rule lives on the party's series instead.
+    auto derived = imported;
+    derived.id = ctx.generate_uuid();
+    derived.feed_id = catalogue::ore_derived_feed_id();
+    routes.write(h.context(), derived);
+
+    const auto held = routes.read_latest(h.context());
+    const auto of_party = std::ranges::count_if(held, [&](const auto& r) {
+        return r.party_id == s.party_id && r.publisher_code == "ore";
+    });
+    CHECK(of_party == 2);
 }
 
 TEST_CASE("a_party_changes_its_route_and_keeps_the_history", route_tags) {
@@ -182,7 +207,6 @@ TEST_CASE("a_party_changes_its_route_and_keeps_the_history", route_tags) {
     auto r = generate_synthetic_route(ctx);
     r.party_id = s.party_id;
     r.publisher_code = "ore";
-    r.asset_class = "fx";
     r.feed_id = catalogue::ore_import_feed_id();
     routes.write(h.context(), r);
 
@@ -210,7 +234,6 @@ TEST_CASE("a_route_cannot_move_to_a_provider_without_a_subscription", route_tags
     auto r = generate_synthetic_route(ctx);
     r.party_id = s.party_id;
     r.publisher_code = "ore";
-    r.asset_class = "fx";
     r.feed_id = catalogue::ore_import_feed_id();
     routes.write(h.context(), r);
 
@@ -218,7 +241,6 @@ TEST_CASE("a_route_cannot_move_to_a_provider_without_a_subscription", route_tags
     auto current = routes.read_latest(h.context(), id);
     REQUIRE(current.size() == 1);
     current.front().publisher_code = "lseg";
-    current.front().asset_class = "fx";
     current.front().change_reason_code = "system.test";
     CHECK_THROWS_WITH(routes.write(h.context(), current.front()),
                       Catch::Matchers::ContainsSubstring("holds no subscription"));
@@ -234,7 +256,6 @@ TEST_CASE("a_system_tenant_session_reads_no_route_of_another_tenant", route_tags
     auto r = generate_synthetic_route(ctx);
     r.party_id = s.party_id;
     r.publisher_code = "ore";
-    r.asset_class = "fx";
     r.feed_id = catalogue::ore_import_feed_id();
     routes.write(h.context(), r);
     const auto id = boost::uuids::to_string(r.id);

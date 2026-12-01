@@ -24,14 +24,19 @@
  *
  * Route Table
  *
- * A route names the one source that serves a party for a provider. A party has at most one
- * route for each provider, so it reads one value of each instrument and the mapping and the series
- * key stay unambiguous. A source switch is one new route and nothing else.
+ * A route records that one party takes one feed. A party holds one route for each feed it takes,
+ * and it may take several feeds of one provider, so a provider that publishes its product across
+ * feeds serves a party that routes each of them. A feed switch is one route ended and another
+ * opened, and nothing else.
  *
- * The source must belong to the provider of the route, and the party must hold a subscription to
- * the provider. A change of route is a new version with a reason and a commentary, and the history
- * keeps the earlier routes. The source must also be ready; the adapter state that says so is held by
- * the task that tracks adapters.
+ * The feed must belong to the provider of the route, and the party must hold a subscription to that
+ * provider. A change of route is a new version with a reason and a commentary, and the history keeps
+ * the earlier routes. The feed must also be ready; the adapter state that says so is held by the
+ * task that tracks adapters.
+ *
+ * The one-value rule is not the route's: a party's series is keyed by the party, the provider and
+ * the item, and each observation records the source that produced it, so two feeds of one provider
+ * keep one series and one history.
  */
 
 create table if not exists "ores_marketdata_routes_tbl" (
@@ -39,9 +44,8 @@ create table if not exists "ores_marketdata_routes_tbl" (
     "tenant_id" uuid not null,
     "version" integer not null,
     "party_id" uuid not null,
-    "publisher_code" text not null,
-    "asset_class" text not null,
     "feed_id" uuid not null,
+    "publisher_code" text not null,
     "modified_by" text not null,
     "performed_by" text not null,
     "acting_agent" text not null default '',
@@ -57,13 +61,12 @@ create table if not exists "ores_marketdata_routes_tbl" (
     ),
     check ("valid_from" < "valid_to"),
     check ("id" <> ores_utility_nil_uuid_fn()),
-    check ("publisher_code" <> ''),
-    check ("asset_class" <> '')
+    check ("publisher_code" <> '')
 );
 
 -- Composite natural key: unique combination for active records
-create unique index if not exists routes_party_id_publisher_code_asset_class_uniq_idx
-on "ores_marketdata_routes_tbl" (tenant_id, party_id, publisher_code, asset_class)
+create unique index if not exists routes_party_id_feed_id_uniq_idx
+on "ores_marketdata_routes_tbl" (tenant_id, party_id, feed_id)
 where valid_to = ores_utility_infinity_timestamp_fn();
 
 -- Version uniqueness for optimistic concurrency
@@ -114,26 +117,6 @@ begin
     ) then
         raise exception 'Invalid route: feed % is not a feed of publisher %.',
             NEW.feed_id, NEW.publisher_code
-            using errcode = '23514';
-    end if;
-
-    -- A feed that declares a scope must serve the class the route names. A
-    -- feed without scope rows, such as a simulator feed whose items come from
-    -- its generators, is not constrained by this check yet.
-    if exists (
-        select 1 from ores_marketdata_feed_scopes_tbl
-        where tenant_id = ores_utility_system_tenant_id_fn()
-          and feed_id = NEW.feed_id
-          and valid_to = ores_utility_infinity_timestamp_fn()
-    ) and not exists (
-        select 1 from ores_marketdata_feed_scopes_tbl
-        where tenant_id = ores_utility_system_tenant_id_fn()
-          and feed_id = NEW.feed_id
-          and asset_class = NEW.asset_class
-          and valid_to = ores_utility_infinity_timestamp_fn()
-    ) then
-        raise exception 'Invalid route: feed % serves no % scope.',
-            NEW.feed_id, NEW.asset_class
             using errcode = '23514';
     end if;
     -- Validate change_reason_code

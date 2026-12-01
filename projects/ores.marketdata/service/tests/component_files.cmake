@@ -53,7 +53,6 @@ set(files
     "app_published_curves_tests.cpp"
     "app_published_surface_reader_tests.cpp"
     "app_published_surface_tests.cpp"
-    "app_routed_asset_classes_tests.cpp"
     "app_set_withdrawal_tests.cpp"
     "app_staleness_policy_tests.cpp"
     "app_synthetic_feed_tests.cpp"

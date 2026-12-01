@@ -35,9 +35,8 @@ export interface RouteKey {
 export interface RouteWrite {
     id: string;
     party_id: string;
-    publisher_code: string;
-    asset_class: string;
     feed_id: string;
+    publisher_code: string;
 }
 
 export interface RouteChange {
@@ -57,14 +56,12 @@ export interface RouteLookup {
 
 export interface RoutesFilter {
     party_id: string | null;
-    publisher_code: string | null;
-    asset_class: string | null;
     feed_id: string | null;
+    publisher_code: string | null;
     id_one_of: string[] | null;
     party_id_one_of: string[] | null;
-    publisher_code_one_of: string[] | null;
-    asset_class_one_of: string[] | null;
     feed_id_one_of: string[] | null;
+    publisher_code_one_of: string[] | null;
 }
 
 export interface RouteEvent {

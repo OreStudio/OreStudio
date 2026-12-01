@@ -223,7 +223,6 @@ struct app_feed_ingest_loop_fixture {
         r.tenant_id = h.tenant_id();
         r.party_id = routed_party;
         r.publisher_code = "ore";
-        r.asset_class = "fx";
         r.feed_id = src.id;
         r.modified_by = h.db_user();
         r.performed_by = h.db_user();

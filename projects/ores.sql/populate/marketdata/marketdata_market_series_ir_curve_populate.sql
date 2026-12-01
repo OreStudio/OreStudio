@@ -154,21 +154,21 @@ where valid_to = ores_utility_infinity_timestamp_fn()
 do nothing;
 
 insert into ores_marketdata_routes_tbl (
-    id, tenant_id, version, party_id, publisher_code, asset_class, feed_id,
+    id, tenant_id, version, party_id, publisher_code, feed_id,
     modified_by, performed_by, change_reason_code, change_commentary
 )
-values (
+values
+(
     '5f0e2b7a-9c41-5d63-8a2f-3b6c9d1e4f03',
     ores_utility_system_tenant_id_fn(),
     0,
     ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
     'bloomberg',
-    'ir',
     '0a42775e-3da7-4c61-a732-6b62cb9f948f',
     current_user, current_user, 'system.initial_load',
     'The system party reads the simulated Bloomberg quotes through bloomberg-a'
 )
-on conflict (tenant_id, id)
+    on conflict (tenant_id, id)
 where valid_to = ores_utility_infinity_timestamp_fn()
 do nothing;
 

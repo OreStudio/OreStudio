@@ -498,7 +498,14 @@ public:
         [[maybe_unused]] const auto correlation_id = log_handler_entry(auth_handler_lg(), msg);
         auto req = decode<signup_request>(msg);
         if (!req) {
+            /*
+             * A request that cannot be read is answered rather than dropped: a
+             * caller that gets no reply waits until it times out, and a subject
+             * that never answers is indistinguishable from a service that is
+             * down.
+             */
             ORES_LOG_SEV(auth_handler_lg(), warn) << "Failed to decode: " << msg.subject;
+            error_reply(nats_, msg, ores::service::error_code::bad_request);
             return;
         }
 
@@ -774,7 +781,14 @@ public:
         [[maybe_unused]] const auto correlation_id = log_handler_entry(auth_handler_lg(), msg);
         auto req = decode<verify_my_password_request>(msg);
         if (!req) {
+            /*
+             * A request that cannot be read is answered rather than dropped: a
+             * caller that gets no reply waits until it times out, and a subject
+             * that never answers is indistinguishable from a service that is
+             * down.
+             */
             ORES_LOG_SEV(auth_handler_lg(), warn) << "Failed to decode: " << msg.subject;
+            error_reply(nats_, msg, ores::service::error_code::bad_request);
             return;
         }
         auto scope = caller_scope(msg);
@@ -826,7 +840,14 @@ public:
         [[maybe_unused]] const auto correlation_id = log_handler_entry(auth_handler_lg(), msg);
         auto req = decode<link_external_account_request>(msg);
         if (!req) {
+            /*
+             * A request that cannot be read is answered rather than dropped: a
+             * caller that gets no reply waits until it times out, and a subject
+             * that never answers is indistinguishable from a service that is
+             * down.
+             */
             ORES_LOG_SEV(auth_handler_lg(), warn) << "Failed to decode: " << msg.subject;
+            error_reply(nats_, msg, ores::service::error_code::bad_request);
             return;
         }
         auto scope = caller_scope(msg);
@@ -964,7 +985,14 @@ public:
         [[maybe_unused]] const auto correlation_id = log_handler_entry(auth_handler_lg(), msg);
         auto req = decode<unlink_external_account_request>(msg);
         if (!req) {
+            /*
+             * A request that cannot be read is answered rather than dropped: a
+             * caller that gets no reply waits until it times out, and a subject
+             * that never answers is indistinguishable from a service that is
+             * down.
+             */
             ORES_LOG_SEV(auth_handler_lg(), warn) << "Failed to decode: " << msg.subject;
+            error_reply(nats_, msg, ores::service::error_code::bad_request);
             return;
         }
         auto scope = caller_scope(msg);
@@ -1198,7 +1226,14 @@ public:
         [[maybe_unused]] const auto correlation_id = log_handler_entry(auth_handler_lg(), msg);
         auto req = decode<login_request>(msg);
         if (!req) {
+            /*
+             * A request that cannot be read is answered rather than dropped: a
+             * caller that gets no reply waits until it times out, and a subject
+             * that never answers is indistinguishable from a service that is
+             * down.
+             */
             ORES_LOG_SEV(auth_handler_lg(), warn) << "Failed to decode: " << msg.subject;
+            error_reply(nats_, msg, ores::service::error_code::bad_request);
             return;
         }
         /*

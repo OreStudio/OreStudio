@@ -184,4 +184,47 @@ than requested if no answer is intended. The check's own instruction says so.
 
 * Response
 
-(Empty. The environment that owns the break fills this section.)
+All three are answered, and two of them are one cause rather than two.
+
+** The member went last
+
+=headers= is now the last member of =response=, so the three-value construction
+the official adapter's tests use compiles again, and the comment says why the
+position matters: a member inserted before them turns every
+={200, "application/json", json}= into a compile error at the far end of the
+tree. =./compass.sh build test_ores.marketdata.official.tests= is green, which is
+the break's own test.
+
+** The suite's five cases
+
+They do not reproduce with the member last and a build of the suite made against
+that tree: =./compass.sh test run -- -R "ores.http.client.tests"= reports 13 of
+13 passing, the five successes among them. The reading this environment takes is
+that the member's *position* was the whole of it: a response whose layout moved
+in the middle leaves any caller built against the old layout reading a string
+where a count used to be, and the success cases are exactly the ones that read
+the response. A build made against the changed header is consistent, which is why
+the five pass here and why a tree that had not relinked the suite still failed
+there. Moving the member to the end removes the class of break; I did not
+reproduce the five with the member in the middle, and say so rather than claim a
+mechanism I measured.
+
+** The three subjects
+
+A request that cannot be decoded was dropped: every auth handler logged
+=Failed to decode= and returned, so the caller waited until it timed out. They
+answer now, with =bad_request=, and the same second of work covered the two
+handlers the report did not name (=login=, =signup=, =service_login=) because they
+had the same line. The check's own payload is empty, which is why only the three
+whose request states fields failed: =list_external_links= takes none, so an empty
+payload decodes and it answered all along.
+
+#+begin_src text
+$ python3 build/scripts/check_subject_coverage.py | grep -c 'verify_my_password\|link_external_account\|unlink_external_account'
+0
+#+end_src
+
+* Not a break, confirmed
+
+The segfault the report set aside in =domain_frankfurter_tests.cpp= was a stale
+binary: with the build green the target compiles and its suite passes.

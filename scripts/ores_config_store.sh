@@ -23,6 +23,7 @@
 #   --remote-store PATH the store on the remote host (default: ~/.config/ores)
 #   --force             replace a store that is not empty, keeping the old one
 #                       beside it as <path>.bak-<UTC timestamp>
+#   --allow-unverified  install an archive that has no .sha256 beside it
 #
 # Examples:
 #   ./scripts/ores_config_store.sh package
@@ -37,11 +38,15 @@
 #
 set -euo pipefail
 
-readonly DEFAULT_STORE="${HOME}/.config/ores"
+readonly DEFAULT_STORE="${HOME:-}"
 readonly DEFAULT_REMOTE_STORE="~/.config/ores"
 
+# An archive this script wrote always has a checksum beside it. Installing one
+# without is allowed, but only when the operator says so.
+ALLOW_UNVERIFIED=0
+
 die() {
-    printf 'error: %s\n' "$*" >&2
+    printf 'Error: %s\n' "$*" >&2
     exit 1
 }
 
@@ -50,12 +55,34 @@ usage() {
         "${BASH_SOURCE[0]}"
 }
 
+# A store path with no trailing separator, so that appending a suffix names a
+# sibling rather than a child. The root is refused: a store is a directory of
+# directories, never the filesystem.
+normalise_store() {
+    local store="$1"
+    while [[ "$store" == */ ]]; do
+        store="${store%/}"
+    done
+    [[ -n "$store" ]] || die "the store cannot be the root directory."
+    printf '%s' "$store"
+}
+
+# A store is read as the user who will run compass, and a path that names no
+# home cannot fall back to the convention.
+resolve_store() {
+    local store="$1"
+    [[ -n "$store" ]] || die "HOME is not set. Pass --store DIR."
+    normalise_store "$store"
+}
+
 require_cmd() {
     command -v "$1" >/dev/null 2>&1 || die "'$1' is not installed."
 }
 
 file_count() {
-    find "$1" -type f | wc -l | tr -d ' '
+    local dir="$1"
+    [[ -d "$dir" ]] || { printf '0'; return; }
+    find "$dir/." -type f | wc -l | tr -d ' '
 }
 
 # Every entry of an archive this script accepts is a relative path below the
@@ -87,13 +114,13 @@ check_archive_entries() {
 
 normalise_modes() {
     local dir="$1"
-    find "$dir" -type d -exec chmod 700 {} +
-    find "$dir" -type f -exec chmod 600 {} +
+    find "$dir/." -type d -exec chmod 700 {} +
+    find "$dir/." -type f -exec chmod 600 {} +
 }
 
 list_files() {
     local dir="$1"
-    find "$dir" -type f -printf '  %P\n' | sort
+    ( cd "$dir" && find . -type f | sed 's|^\./||' | sort | sed 's/^/  /' )
 }
 
 check_store() {
@@ -115,7 +142,8 @@ verify_checksum() {
     local archive="$1" sums recorded expected
     sums="${archive}.sha256"
     if [[ ! -f "$sums" ]]; then
-        printf 'warning: no %s; the archive is not verified.\n' "$(basename "$sums")" >&2
+        [[ "$ALLOW_UNVERIFIED" -eq 1 ]] || die "no $(basename "$sums"): the archive is not verified. Pass --allow-unverified to install it anyway."
+        printf 'warning: no %s; installing an unverified archive.\n' "$(basename "$sums")" >&2
         return
     fi
     expected="$(basename "$archive")"
@@ -127,7 +155,7 @@ verify_checksum() {
 }
 
 cmd_package() {
-    local store="$DEFAULT_STORE" out="$HOME" archive size
+    local store="$DEFAULT_STORE" out="${HOME:-}" archive size
     while [[ $# -gt 0 ]]; do
         case "$1" in
             --store) store="$2"; shift 2 ;;
@@ -138,6 +166,8 @@ cmd_package() {
     done
     require_cmd tar
     require_cmd sha256sum
+    [[ -n "$out" ]] || die "HOME is not set. Pass --out DIR."
+    store="$(resolve_store "$store")"
     check_store "$store"
     mkdir -p "$out"
     archive="${out%/}/$(basename "$store")-config-$(hostname -s)-$(date -u +%Y%m%dT%H%M%SZ).tar.gz"
@@ -162,6 +192,7 @@ cmd_install() {
         case "$1" in
             --store) store="$2"; shift 2 ;;
             --force) force=1; shift ;;
+            --allow-unverified) ALLOW_UNVERIFIED=1; shift ;;
             -h|--help) usage; exit 0 ;;
             -*) die "unknown option '$1' for install." ;;
             *) [[ -z "$archive" ]] || die "install takes one archive."; archive="$1"; shift ;;
@@ -169,6 +200,7 @@ cmd_install() {
     done
     [[ -n "$archive" ]] || die "install needs an archive. See --help."
     require_cmd tar
+    store="$(resolve_store "$store")"
     [[ -f "$archive" ]] || die "no archive at '$archive'."
     check_archive_entries "$archive"
     verify_checksum "$archive"
@@ -187,10 +219,11 @@ cmd_install() {
 }
 
 # The remote half of a deploy: the guards and the extraction, sent as one
-# command so that the archive arrives on standard input and touches no disk.
+# command so that the archive arrives on standard input and touches no disk. The
+# backup's name is built from the target as the remote shell expanded it, because
+# a tilde only expands before it is quoted.
 remote_command() {
-    local target="$1" force="$2" kept
-    kept="${target}.bak-$(date -u +%Y%m%dT%H%M%SZ)"
+    local target="$1" force="$2" stamp="$3"
     cat <<REMOTE
 set -eu
 t=$target
@@ -199,15 +232,16 @@ if [ -d "\$t" ] && [ -n "\$(ls -A "\$t" 2>/dev/null)" ]; then
         printf 'refusing: %s is not empty (pass --force)\n' "\$t" >&2
         exit 3
     fi
-    mv "\$t" "$kept"
-    printf 'kept the previous store as %s\n' "$kept"
+    kept="\$t.bak-$stamp"
+    mv "\$t" "\$kept"
+    printf 'kept the previous store as %s\n' "\$kept"
 fi
 mkdir -p "\$t"
 tar -C "\$t" -xpzf -
-find "\$t" -type d -exec chmod 700 {} +
-find "\$t" -type f -exec chmod 600 {} +
-printf 'installed %s file(s) into %s\n' "\$(find "\$t" -type f | wc -l | tr -d ' ')" "\$t"
-find "\$t" -type f -printf '  %P\n' | sort
+find "\$t/." -type d -exec chmod 700 {} +
+find "\$t/." -type f -exec chmod 600 {} +
+printf 'installed %s file(s) into %s\n' "\$(find "\$t/." -type f | wc -l | tr -d ' ')" "\$t"
+( cd "\$t" && find . -type f | sed 's|^\./||' | sort )
 REMOTE
 }
 
@@ -226,13 +260,16 @@ cmd_deploy() {
     [[ -n "$host" ]] || die "deploy needs a host. See --help."
     require_cmd ssh
     require_cmd tar
+    store="$(resolve_store "$store")"
+    remote="$(normalise_store "$remote")"
     check_store "$store"
     [[ "$host" =~ ^[A-Za-z0-9._@-]+$ ]] || die "'$host' is not a host name."
     [[ "$remote" =~ ^[A-Za-z0-9._/~-]+$ ]] || die "'$remote' is not a path."
     [[ "$remote" != "/" && "$remote" != *..* ]] || die "'$remote' is not a store path."
     printf 'deploying %s file(s) from %s to %s:%s\n' \
         "$(file_count "$store")" "$store" "$host" "$remote"
-    tar -C "$store" -cpzf - . | ssh "$host" "$(remote_command "$remote" "$force")"
+    tar -C "$store" -cpzf - . \
+        | ssh "$host" "$(remote_command "$remote" "$force" "$(date -u +%Y%m%dT%H%M%SZ)")"
     printf 'Next, on %s: provision the vault, which reads this store and seals it.\n' "$host"
 }
 

@@ -111,9 +111,12 @@ broker's word, and this model does not use it.
 
 ** Internal and external values
 
-A value is internal when only the generators read it and external when a party
-may receive it. The rule that decides which, and what follows from it, is stated
-in [[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]].
+Production needs intermediate values that the market never publishes, such as
+the latent market the simulator generates before it generates each vendor's
+quotes of it. Such a value is /internal/: it never reaches a party. A value
+acquisition could supply is /external/: a party may receive it. Why the line is
+drawn there is argued in
+[[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]].
 
 * Why one service and one rule
 

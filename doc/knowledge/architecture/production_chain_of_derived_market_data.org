@@ -86,9 +86,8 @@ Six rules keep every kind on the chain. Each closes a way a kind could leave it.
    write records the days before it. A producer that wrote a series any other
    way would be invisible to delivery, to metering and to every party.
 2. /A value a party builds from is external./ Its publisher is a provider a
-   party may subscribe to. A value that only the generators read is internal: it
-   never becomes a series, no party is entitled to it, and no bill meters it. The
-   feed graph tells the two apart, because only its latent nodes are internal.
+   party may subscribe to. An intermediate value of production is internal and
+   never reaches a party, for the reasons the next section states.
 3. /A party reads only what it was delivered or published./ A build in a party's
    tenant reads the party's own series and the party's own published sets, and
    never a series of the system tenant. The system party is a party like any
@@ -104,6 +103,45 @@ Six rules keep every kind on the chain. Each closes a way a kind could leave it.
    whose published sets it reads, as the next section draws.
 6. /A kind departs from the chain only where it states why./ The table of kinds
    below is the register of departures, and an empty cell means none.
+
+** Internal and external values
+
+Production needs values that are not market data. Generation shows why most
+plainly. A realistic synthetic market cannot be made by drawing each vendor's
+quotes on its own, because real vendors quote one market and their quotes agree
+to within their noise. The simulator therefore generates intermediate values
+first — the /latent market/: the state of each currency's short-rate model, each
+pair's volatility surface, and the shared random factors that move them
+together — and then generates each vendor's quotes as observations of that
+latent market, each with the vendor's own noise, gaps and bias
+([[id:D4C7C4A7-CD2D-4307-AB06-DA9BE3C3A334][Synthetic contributor observations of a latent surface]],
+[[id:25C467BE-07A3-432C-8CB8-6B194E748570][Shared Brownian factors give every synthetic series a signed correlation]]).
+Derivation has intermediate values as well: a term's spread, measured from its
+fixings, is an intermediate value until the projection carries it to the
+option's expiry and makes it a quote.
+
+A value is therefore /external/ when acquisition could supply it — a quote, a
+fixing, a derived quote of an item a vendor also quotes — and /internal/ when it
+is an intermediate value of production that the market never publishes. The
+line matters for three reasons.
+
+1. /It protects the seam./ No vendor sells the latent surface, because the real
+   market has none. A party that could receive it could build on a value
+   acquisition can never supply, and replacing generation with acquisition would
+   then break consumption, which is the property the seam exists to keep.
+2. /It keeps the answer hidden./ The latent market is the truth the synthetic
+   world is made from, and a test compares a party's marked surface against it.
+   A party that read it would mark from the answer instead of from contributor
+   quotes, and the marking, the calibration and the quality checks would be
+   tested against nothing.
+3. /It keeps entitlement honest./ An external value has a publisher a party
+   subscribes to, a licence and a meter. An internal value has none of them: it
+   is held under a provider of the kind =system=, such as =latent=, which no
+   tenant may name, no tick carries it, and it never becomes a party's series.
+
+The feed graph marks the internal values as its latent nodes, so the line is
+data and not a convention
+([[id:2376A086-4C3C-4D61-92E5-29B122DB6A41][Synthetic feed graph]]).
 
 ** Provenance, lineage and data quality
 

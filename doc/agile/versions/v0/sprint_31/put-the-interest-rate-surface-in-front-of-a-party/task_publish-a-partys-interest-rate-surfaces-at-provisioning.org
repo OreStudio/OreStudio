@@ -658,3 +658,30 @@ that turns this into changes is at
 |   |                 |      |          |       |
 
 * Result
+
+The derived interest rate source is a producer behind a catalogued feed. The
+catalogue holds the feed =derived-ir-vol= of the session =derived-local=, the
+system party's route to it for =interest_rates=, and the 180 vendor ids the source
+serves, with their mappings and the feed's scopes, all read from the interest rate
+blueprint's grid so the ladder stays in one place. The service builds one derived
+adapter for each feed of the derived session, of the derivation that feed's items
+are named in, so which derivation a feed runs is the catalogue's statement and not
+the code's. Across a fresh recreate the source announces 180 ids with 0 unknown,
+subscribes to its demand and beats; the system party and the demonstration's four
+parties are subscribed to the feed.
+
+No party holds an interest rate surface yet. USD reads its terms from the US
+Treasury, and the Treasury's par yield export answers 404 for every year, from
+this host and from an independent network, and to the address the publisher's own
+download button builds. [[id:C2FB8933-65A7-4466-92C4-D2B5C0B08854][The Treasury par yield fetch states no fixing]]
+carries the evidence and the one reading a browser can make in a minute. So the
+surface, the party's series of it and the step that publishes it are not measured
+here, and the task stays open for them.
+
+Reading that fault was impossible at first, because a read of a publisher wrote
+nothing to the log. A read now states its source, window, address, status and
+time; a failing one backs off from five seconds to fifteen minutes by the rule
+=ores::platform::concurrency::exponential_backoff= states once for both of its
+callers; and the shape the Treasury is read in is a setting, =--treasury-format=,
+seeded in the service registry beside its source, so the publisher's next format
+is a change to that data plus one reader beside the export.

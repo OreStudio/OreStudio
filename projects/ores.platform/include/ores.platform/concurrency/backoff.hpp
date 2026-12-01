@@ -47,8 +47,7 @@ public:
      * @param first The wait after the first failure. Zero waits at once.
      * @param ceiling The longest wait, however many failures there have been.
      */
-    explicit exponential_backoff(std::chrono::milliseconds first,
-                                 std::chrono::milliseconds ceiling)
+    explicit exponential_backoff(std::chrono::milliseconds first, std::chrono::milliseconds ceiling)
         : first_(first)
         , ceiling_(std::max(ceiling, first)) {}
 

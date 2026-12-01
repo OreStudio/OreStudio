@@ -116,6 +116,33 @@ keeps; option 2 (another publisher) needs a cross rate, which another story owns
 option 3 (stop rounding) cannot help, because the vendor's five significant
 figures and the Bank's two are the limit.
 
+** A feed that has stopped sending
+
+The run that proved the fix also showed what the platform could not say. The
+Bank's feed failed its daily refresh on every poll, and nothing reported it: the
+adapter kept its heartbeat, so the service's state stayed =serving=, and the only
+trace was one warning in the adapter's own log. A person watching the ingest saw a
+source whose ticks had stopped, which is indistinguishable from a publisher with
+nothing new to say.
+
+Three questions were being answered as one. Liveness is the adapter process, and
+the heartbeat answers it. Productivity is what the ingest reads, and it kept a
+per-source tick age that nothing compared with anything. Correctness is whether
+the fetch succeeded, which only the adapter knew, in a log line.
+
+The ingest now answers productivity: it holds each source to the cadence of its
+feed's service, five days for an end-of-day source and five seconds for a live
+one, and says so once when a source goes quiet and once when it returns. A service
+that states no cadence, such as an import, is not judged, because its silence is
+normal. The cause of a failure -- the publisher refusing the request, the window
+being wrong -- stays in the adapter's log; carrying it to the service needs a field
+on the adapter protocol, and that is a task of its own.
+
+A feed's silence is deliberately not recorded against its values. A fixing of a
+past date is true even when today's fetch failed, and a quote already ages out by
+its own rule; an error on the row would confuse a value that is wrong with a fetch
+that did not happen.
+
 ** The Bank's exchange rates
 
 The feed =boc-fx= names the Bank's 27 exchange rate series, one per pair, and
@@ -166,6 +193,11 @@ The Bank's own rates are read, and the platform states the reciprocal.
 - The catalogue reads the Bank from =boc-fx=, one feed over the 27 series, and
   the Frankfurter inventory no longer holds the Bank's exchange rates, so no item
   is claimed twice.
+- The ingest says when a feed has stopped sending. The live run found the gap: a
+  feed whose every fetch failed looked healthy, because an adapter is reported on
+  its heartbeat and a heartbeat says the process lives, not that the publisher
+  answers. Each source is now held to the cadence of its feed's service, and the
+  verdict is reported when it changes. See the note below.
 
 The stored value of =oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=IDR= on
 a day the Bank states 0.000077 is 12987.01, and the suites assert it. A live

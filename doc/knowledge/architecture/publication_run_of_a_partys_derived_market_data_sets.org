@@ -55,6 +55,15 @@ funding curves, and a surface reads the run's own forward set. A member whose
 inputs the run does not compute reads the party's published sets, as a compute
 outside a run does.
 
+The rule holds inside a kind as well, and a curve family is why. A family's
+anchor and its projections are members of one kind, so the run computes the
+anchor first and the projections read the run's own anchor. If a projection read
+only the published anchor, a family could not be decided as one market: the
+anchor would wait for its own request while the projections waited for the
+anchor. The same reading covers an anchor that reads a foreign currency's, so the
+order inside the kind is the plan's levels and not the order the members were
+named in.
+
 Reading the run's own candidates is what lets one decision cover the run. If a
 forward set read only the published curves, it could not be computed until the
 curves of the same run were decided and applied, and the run would need one

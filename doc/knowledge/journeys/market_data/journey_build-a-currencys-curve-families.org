@@ -1,0 +1,154 @@
+:PROPERTIES:
+:ID: 39df5a0d-5cbc-46ba-93dd-c0e1452b5109
+:END:
+#+title: User Journey: Build and publish a currency's families
+#+description: A trader computes every due member of a currency's families in one pass, reads which members were deferred and why, and puts one request to a decider that covers the whole market.
+#+type: user_journey
+#+level: cross
+#+filetags: :user_journey:marketdata:curves:
+#+created: 2026-12-01
++#+updated: 2026-12-01
+#+startup: inlineimages
+
+This page documents a [[id:F44766FA-1E9C-416F-849A-E131101B2ECA][user journey]]: a trader computes every due member of a currency's families in one pass, reads which members were deferred and why, and puts one request to a decider that covers the whole market.
+
+A user journey describes what one person is trying to do, before anything is
+built. It is a design document that outlives any sprint, so it names the
+screens, the entity fields each screen shows, and the operations and messages
+each step needs.
+
+* Goal
+
+"I want the currency's curves on today's market, and I want one decision to
+cover them." The journey is done when every due member of the currency has a
+candidate, each member's state and reason are readable, and one approval request
+names them all with the version of each. Nothing is published until the trader
+applies.
+
+* Actor and trigger
+
+The actor is a trader who holds the market-data management role, and the decider
+is a second person who holds the checker's. The trigger is the start of a trading
+day, a material market move, or a correction to a family's inputs. The journey
+starts at a currency and an as-of and ends at a request that names one market.
+
+* Steps
+
+1. *Open the currency and choose Build.* The person is on the currency screen
+   that [[id:9cae5752-ae4c-4ed5-9fd3-7935299d0b83][assembling a family]] ends
+   on, and chooses *Build this currency*. The as-of defaults to now and the person
+   may name another instant.
+2. *Read the plan.* The screen groups the due members into levels: the anchors
+   that discount themselves, the anchors that read a foreign currency's, and the
+   projection members. The levels are the plan the build will follow, so a person
+   knows the order before anything runs.
+3. *Compute.* The system reads every due blueprint, every pillar and every quote
+   it needs, once, solves each level in memory, and writes a candidate for every
+   member. The work is one read, one solve and one write, and the number of
+   members changes the work and not the number of round trips.
+4. *Read the outcome.* Each member is built, deferred or failed. A deferred member
+   names the input that kept it out, and the reason reads back to the first cause,
+   so a person is not sent from one deferral to the next.
+5. *Read one member.* The person opens a member to see its points, the quotes it
+   read with their age, and its checks. The points are discount factors dated at
+   the as-of, one per pillar, and the member's health states whether a check is
+   blocking.
+6. *Raise one request.* The system raises one request that names every member and
+   the candidate version of each. A member the raise refuses leaves the run with
+   every member computed from it, and the rest stay, so a refusal costs the
+   currency the members that depend on the refused one and no more.
+7. *Decide.* The decider reads the market as one: the levels, each member's state
+   and the checks. One decision covers the run, and a rule may close the request
+   where the desk states one.
+8. *Apply.* The trader applies the approved request. Each member is published in
+   the order the run computed it, each supersedes the set it replaces, and a
+   reader is told of the act as one line.
+9. *Read the family after.* The currency screen shows the family at the new
+   as-of, and every member of the family moved together because one decision
+   covered them.
+
+* Screens and wireframes
+
+One build screen on one currency. The plan band states the levels; the outcome
+band states each member's fate and reason; the request band names the maker, the
+reason and the decider. A member's own screen is the curve screen the single-curve
+journey already describes.
+
+#+caption: Build a currency's families: the members in the plan's levels, their states and reasons, and one request that names them all.
+#+attr_html: :width 100%
+[[proj:doc/knowledge/journeys/market_data/wireframe_build-a-currencys-curve-families.png]]
+
+Source: [[proj:doc/knowledge/journeys/market_data/wireframe_build-a-currencys-curve-families.puml][=wireframe_build-a-currencys-curve-families.puml=]].
+Regenerate with
+=plantuml -tpng doc/knowledge/journeys/market_data/wireframe_build-a-currencys-curve-families.puml=.
+
+* Prototype
+
+A static page at =doc/prototypes/market_data/multicurve-builder/index.html=:
+=?variant=b= shows a currency whose foreign-collateral anchor is deferred, with the
+banner that names the input, and the build control that would retry it.
+
+* Entities composed
+
+#+ATTR_HTML: :class hug-leading
+| Entity | What it contributes | Model |
+|--------+---------------------+-------|
+| =ir_curve_bootstrap_config= | One due member and the recipe its candidate follows | [[id:73A5FAA1-377C-45A6-999E-4AD4DE406F78][ores.refdata.ir_curve_bootstrap_config]] |
+| =curve_publish= | One member's publish record, and the act it names | [[id:EEE9DBF4-F190-4FCD-8193-40B583184BD4][Marketdata publish record]] |
+| =marketdata_publication= | The act: one firing, one party, one as-of | [[id:25EFBB1D-95C3-4BB3-8F63-E88FEE5648E7][Publication run of a party's derived market data sets]] |
+| =approval_request= | One decision that covers every member | [[id:0FE6BDD9-EB24-4B07-8B0C-D816AAF1BEBF][Approval requests]] |
+| =market_series= | The output series each member publishes into | [[id:A1B2C3D4-E5F6-7890-A1B2-C3D4E5F67890][ores.marketdata.market_series]] |
+
+* Operations and messages
+
+#+ATTR_HTML: :class hug-leading
+| Step | Operation | Subject | Status |
+|------+-----------+---------+--------|
+| Read the plan | Read the plan for a currency at an as-of | none | missing |
+| Compute | Compute every due member of a currency | none | missing |
+| Compute | Compute one member's candidate | =marketdata.v1.ops.compute_curve= | partial |
+| Read the outcome | Read a run's members and states | none | missing |
+| Read one member | Read a curve's points at an as-of | =marketdata.v1.curve_snapshot.get= | partial |
+| Raise one request | Raise an approval for a run | =inbox.v1.ops.raise_approval= | partial |
+| Decide | Decide a request | =inbox.v1.ops.decide= | exists |
+| Apply | Apply an approved request | =marketdata.v1.ops.republish_curve= | partial |
+
+* What is missing
+
+1. *The batch.* Every curve is computed and published on its own, through one
+   operation per configuration, so a currency of thirty members is thirty reads,
+   thirty solves and thirty writes. The batch is the task
+   [[id:93FC0174-5704-491F-A323-EEEE7E12BC9D][Build every due curve in one pass]].
+2. *The candidate.* A curve has no stored candidate: its numbers exist only when
+   the publish computes them, so a decider cannot read them first. The task
+   [[id:948957FE-4B3C-4A5E-909A-C99A05DC2438][Publish a curve from a stored
+   candidate]] closes that.
+3. *The run.* Curves are published one configuration at a time, so one decision
+   covers one curve. A run that names every member is
+   [[id:948957FE-4B3C-4A5E-909A-C99A05DC2438][the same task]].
+4. *The first cause of a deferral.* The publish answers with one curve's refusal.
+   A batch states which member starved it, and the screen reads that chain back.
+5. *The family after the act.* No read answers "this currency's families at this
+   as-of", so the screen joins members by the configuration identifiers it read.
+
+* Related journeys
+
+- [[id:9cae5752-ae4c-4ed5-9fd3-7935299d0b83][Assemble a currency's curve families]] — the act before this one.
+- [[id:dcc641b6-54fe-4f9f-857f-ce8fa9fc6237][Compare one index across two funding bases]] — the read that follows.
+- [[id:239E4C3C-12E7-4A87-9DE3-16B9F093BC14][Ask for a publish to be approved]] — the single-set case of the request this journey raises.
+- [[id:53F31919-86FA-4E35-8594-9E72197C4A3B][Publish the approved set]] — the single-set case of the apply.
+- [[id:F55B08E3-0ADA-4267-8CB9-127FF1814549][Bootstrap or refresh a curve]] — the single-member case of this build.
+
+* Related knowledge
+
+- [[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]] — the stages this journey walks.
+- [[id:25EFBB1D-95C3-4BB3-8F63-E88FEE5648E7][Publication run of a party's derived market data sets]] — the act the request covers.
+- [[id:24950B8E-7FC4-4F0A-8AA4-9603B344F970][Candidate computation and storage before publication]] — why the numbers exist before the request.
+- [[id:12FEEA51-92A0-45C1-A9DA-67C7DB670C2C][Market Data Build Order]] — the plan the levels come from.
+- [[id:f9945224-7199-47ca-9897-a67c0c4105c4][The Funding Basis of a Curve Family]] — why a currency has several families to build.
+
+* See also
+
+- [[id:446F28DF-155A-47EC-8D66-FDB90A8FBFA7][Bootstrapping a curve: from quotes to a published set]] — the structure note that orders this cluster, and where to read this page in it.
+- [[id:EF205EF7-4413-4315-818C-6118F9A40DBD][Market data journeys]]
+- [[id:D602E114-F896-42CA-893A-841AD6FC3221][User Journeys]]

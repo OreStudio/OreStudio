@@ -27,7 +27,7 @@ A candidate is keyed by its subject, its as-of and its version. A compute whose 
 
 ** The inputs
 
-A candidate records the published sets it was computed from, such as the two curve publishes a forward set reads, with the state of each at the compute. The apply refuses a candidate whose inputs were withdrawn after the compute ([[id:86D8986F-5247-4138-85C7-F8899C029F24][Application of an approved publish]]).
+A candidate records the inputs it was computed from, with the state of each at the compute: the published sets it read, such as the two curve publishes a forward set reads, and the candidates of the same [[id:25EFBB1D-95C3-4BB3-8F63-E88FEE5648E7][run]] where a member reads numbers the run itself computed. The apply refuses a candidate whose published inputs were withdrawn after the compute ([[id:86D8986F-5247-4138-85C7-F8899C029F24][Application of an approved publish]]).
 
 ** The checks
 
@@ -36,6 +36,17 @@ The compute runs the kind's checks and stores their result with the version. Eac
 ** Rationale for computation before the raise
 
 A decider approves what the trader saw. If the numbers were computed at the apply, the published set would be whatever the market held at that moment, and the approval would cover nothing in particular. If they were computed at the raise, a trader could not inspect them before asking.
+
+** Where the kinds stand today
+
+The rule is the target, and the kinds are on it to different degrees. A volatility surface stores its calibration before the raise, so the rule holds as stated. An FX forward set computes its ladder in the raise's own transaction, so the numbers exist before the decision but not before the request, and a trader cannot inspect them first. A curve computes its bootstrap at the apply, so its numbers exist only once the decision is spent, and its raise states none of the checks above.
+
+The curve is the case
+[[id:948957FE-4B3C-4A5E-909A-C99A05DC2438][Publish a curve from a stored candidate]]
+brings to the rule, and
+[[id:93FC0174-5704-491F-A323-EEEE7E12BC9D][Build every due curve in one pass]]
+is what makes it cheap: the batch writes every due member's candidate once, so
+the raise reads numbers that already exist rather than asking for a build.
 
 * See also
 

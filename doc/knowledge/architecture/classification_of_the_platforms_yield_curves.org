@@ -1,0 +1,181 @@
+:PROPERTIES:
+:ID: a0ca38e7-12bb-4a4e-b7d6-86379cff6adb
+:END:
+#+title: Classification of the platform's yield curves
+#+description: The five curve objects the platform holds, the side that holds each, whether each has an address, and what reads it.
+#+type: knowledge
+#+level: cross
+#+filetags: :marketdata:curves:surfaces:fx:architecture:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+#+startup: inlineimages
+
+* Summary
+
+The word "yield curve" names five different objects here, and only some of them
+are what a party prices from. A short-rate process implies a curve that nobody
+can read. A run writes dated discount factors to a board inside itself. A
+producer publishes the quotes a curve is built from. A party bootstraps its own
+curve from those quotes and publishes a set. A curve can also be derived from
+another market, from forward points or from a compounded overnight rate.
+
+Three properties separate the five. The side of the port that holds them: the
+producer's run, or the party. Whether they carry an address: a series carries
+one, and a process state does not. And what reads them, which is what a change to
+one of them breaks. Only the objects a party holds carry an address, and only
+those can be what a party prices from. A curve a party prices from is a published
+set of the party's own series, and no value from the producer's side reaches a
+party except as a delivered datum.
+
+* Detail
+
+** The five objects
+
+#+caption: Every curve the platform holds, by the side that builds it and the address it carries.
+#+attr_html: :width 100%
+[[proj:doc/knowledge/architecture/where_a_yield_curve_sits.png]]
+
+Source: [[./where_a_yield_curve_sits.puml][=where_a_yield_curve_sits.puml=]].
+Regenerate with
+=plantuml -tpng doc/knowledge/architecture/where_a_yield_curve_sits.puml=.
+
+| Object | Who holds it | Address | What reads it |
+|--------+--------------+---------+---------------|
+| The latent curve | The producer's run, in memory | None | The pillar pricing, and the run's board |
+| The run's board | The producer's run, in memory | None | A latent surface, for its strikes and deltas |
+| A quote series | The party, as delivered data | An oresmd URI | The party's bootstrap |
+| A family member | The party, as a published set | An oresmd URI | Forwards, surfaces, reports |
+| A derived curve | The party, as a published set | An oresmd URI | Whichever market it was derived for |
+
+** The latent curve
+
+A curve feed steps a short-rate process, and the process implies a discount
+factor at every maturity
+([[id:FB57F761-0FC3-4283-AD32-CCF2FE68AD2E][The IR curve producer]]). That
+curve is latent: it exists as the state of one process, it has no series, and it
+has no address. Every pillar quote the feed publishes is priced off that one
+state, so the quotes and the curve are two views of one object, and nothing is
+inferred in either direction.
+
+The config that names the process carries a role, =discount=, =projection= or
+=self_discounting=
+([[id:316F0EA0-2DA4-4E96-87D5-F4EAE7490938][The IR curve generation config]]).
+The role says what a consumer would use the curve for. It is not part of any
+address, so two curves of one currency and one index tenor share their vendor
+instruments and cannot run at once, whatever their role.
+
+** The run's board
+
+When a curve feed ticks it writes the dated discount factors its model implies
+to the run's board, one curve for each collection and currency
+([[id:675E89FC-B5AA-4250-8B86-78062F0F22BC][Forwards for synthetic volatility
+surfaces]]). Only the curve that discounts a currency writes it: a discount or
+self-discounting curve on the overnight index. A currency's other curves, such
+as its term curves and its meeting-dated short end, do not, because each of them
+ends before a surface's longest expiry.
+
+That rule is the sharpest statement of how surfaces and multiple curves relate.
+A surface's forward is =S P_f / P_d=, and both discount factors come from the
+board, which the overnight curve owns. A surface therefore reads the discounting
+curve and never a projection curve, and the reason is a horizon, not a
+preference.
+
+** The quote series, which is where the two sides meet
+
+A curve's pillars are published as quotes, one series per pillar: an =ir_swap=
+series carrying the currency, the forward start, the index tenor and the term
+([[id:FB57F761-0FC3-4283-AD32-CCF2FE68AD2E][The IR curve producer]]). The
+producer publishes no curve for the rates a party bootstraps from. It publishes
+the quotes, and a vendor of the same quotes is interchangeable with it, which is
+what makes a party's build the same act whoever supplied the data.
+
+The port falls between a quote series and everything the producer holds. Above
+it a value is a state or a board, and no address reaches it. Below it every value
+is a datum of a series, and the party's own copies are what a build reads. The rule is the one
+[[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][the production chain]] states: a
+value that acquisition could not supply is not a party's value.
+
+** The family member
+
+A party bootstraps its curve from the quotes it holds, writes the points as a
+discount series of its own, and publishes a set
+([[id:446F28DF-155A-47EC-8D66-FDB90A8FBFA7][Bootstrapping a curve: from quotes
+to a published set]]). That curve is one member of one
+[[id:6EA42D11-94F4-4D3A-9A51-024EC56EFC44][family]], and the family is the set
+of members that share one funding basis.
+
+Two members of one currency, at one instant, are close together and are not the
+same curve.
+
+#+caption: Two members of one currency's curves at one instant, drawn from the discount factors the platform held for two of the currency's series. The zero rate is what each factor implies, =−ln(P)/t=.
+#+attr_html: :width 100%
+[[proj:doc/knowledge/domain/two_curves_of_one_currency.png]]
+
+Source: [[proj:doc/knowledge/domain/two_curves_of_one_currency.gp][=two_curves_of_one_currency.gp=]].
+Regenerate with
+=gnuplot doc/knowledge/domain/two_curves_of_one_currency.gp=.
+
+The figure is the reason a family exists. The two curves differ by a few basis
+points at each maturity, and the sign of the difference changes along the curve.
+That is a property of the quotes the two were built from and not of the method,
+which is why a family keeps the two apart rather than deriving one from the
+other. Neither curve is a function of the other, and a reader who takes one for
+the other prices a trade at the wrong discount rate.
+
+** The derived curve
+
+Two further curves are built from other market data rather than from their own
+instrument quotes, and both are the party's.
+
+An FX-implied curve is backed out of forward points, and it holds the
+cross-currency basis that a parity forward cannot
+([[id:5498FC33-2DDA-5E17-99E0-F524BFACA460][Backing out FX-implied curves from
+forward points]]). It is the curve a party reads when it wants the market's
+basis rather than a parity one.
+
+A term fixing is compounded from an overnight curve's published points and
+published as a fixing series, which is how a compounded overnight index states a
+term rate at all
+([[id:F24FA489-790A-4065-B8E1-DCC141595356][Synthetic generation of
+fixings]]). It is a fixing rather than a curve, and it reads a published member
+of a family.
+
+** The curve a forward set reads
+
+An FX forward set is a party's object derived from one spot and two published
+curves under covered interest parity
+([[id:AB7A0BE5-7EB8-5B44-B98D-05E0CD58E51D][Derivation of FX forwards from
+published curves]]). Which two curves is now a question the funding basis
+answers. A parity forward between two currencies discounts each leg on the
+anchor of the basis the party prices on, so a forward set is stated per basis,
+just as the family is. A forward set and the family it reads therefore move
+together, and a party that prices on two bases holds two forward sets.
+
+** What this page does not settle
+
+The producer's own curves are the case this account leaves open. Today the
+platform's service bootstraps each party's blueprint and writes the party's
+series, so a curve exists on the consumer's side and is written by the
+platform's code. That is the consumer's build performed by the platform, and it
+does not change which side the curve belongs to. Whether the producer ever
+publishes a curve of its own, rather than the quotes a curve is built from, is
+not decided here.
+
+* See also
+
+- [[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]] — the chain whose port this account places its curves on.
+- [[id:446F28DF-155A-47EC-8D66-FDB90A8FBFA7][Bootstrapping a curve: from quotes to a published set]] — how a member is built.
+- [[id:f9945224-7199-47ca-9897-a67c0c4105c4][The Funding Basis of a Curve Family]] — the key a family and a forward set share.
+- [[id:675E89FC-B5AA-4250-8B86-78062F0F22BC][Forwards for synthetic volatility surfaces]] — the board, and why a surface reads the overnight curve.
+- [[id:AB7A0BE5-7EB8-5B44-B98D-05E0CD58E51D][Derivation of FX forwards from published curves]] — the forward set a family feeds.
+- [[id:2376A086-4C3C-4D61-92E5-29B122DB6A41][Synthetic feed graph]] — the producer's graph of feeds and the states they pass down.
+- [[id:FB57F761-0FC3-4283-AD32-CCF2FE68AD2E][The IR curve producer]] — the latent curve and the quotes it prices.
+- [[id:5498FC33-2DDA-5E17-99E0-F524BFACA460][Backing out FX-implied curves from forward points]] — the derived curve that holds the basis.
+- [[id:F24FA489-790A-4065-B8E1-DCC141595356][Synthetic generation of fixings]] — the derived fixing that reads a published curve.
+- [[id:12FEEA51-92A0-45C1-A9DA-67C7DB670C2C][Market Data Build Order]] — the plan the consumer's batch follows.
+- [[id:C54174E4-D926-4A30-B15B-6549265CE76F][Construction of a party's curves and surfaces]] — the hub that orders the build of each kind.
+
+* Sources
+
+- None outside this repository. The two figures are generated from the
+  repository's own PlantUML and gnuplot sources.

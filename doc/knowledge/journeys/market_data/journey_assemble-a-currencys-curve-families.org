@@ -1,0 +1,156 @@
+:PROPERTIES:
+:ID: 9cae5752-ae4c-4ed5-9fd3-7935299d0b83
+:END:
+#+title: User Journey: Assemble a currency's curve families
+#+description: A trader chooses a currency and a funding basis, reads the anchor and its members, adds a projection member and removes one, and publishes nothing.
+#+type: user_journey
+#+level: cross
+#+filetags: :user_journey:marketdata:curves:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+#+startup: inlineimages
+
+This page documents a [[id:F44766FA-1E9C-416F-849A-E131101B2ECA][user journey]]: a trader chooses a currency and a funding basis, reads the anchor and its members, adds a projection member and removes one, and publishes nothing.
+
+A user journey describes what one person is trying to do, before anything is
+built. It is a design document that outlives any sprint, so it names the
+screens, the entity fields each screen shows, and the operations and messages
+each step needs.
+
+* Goal
+
+"I want to say what this currency's family holds before anyone builds it." The
+journey is done when the family lists its anchor and its projection members, each
+new member states the quotes and pillars it will read, and a check says whether
+it would build. Nothing is published, and no curve is computed.
+
+* Actor and trigger
+
+The actor is a trader who holds the market-data management role. The trigger is a
+new index tenor the desk starts trading, a currency the desk adds, or a family
+that holds a member the market no longer quotes. The journey starts at a currency
+and ends at a family whose members are stated and not built.
+
+* Steps
+
+1. *Open the currency.* The person opens *Market data*, then *Curves*, and
+   chooses a currency. The screen lists the families the currency quotes, one row
+   per [[id:f9945224-7199-47ca-9897-a67c0c4105c4][funding basis]]: the anchor's
+   name, the basis, the number of members, and the state of the last build.
+2. *Read the relations.* The band below the list states which anchors read
+   another: the family on USD collateral reads the USD overnight anchor, and the
+   rest discount themselves. The drawing is the plan the build reads, so it
+   cannot disagree with what a build would do.
+3. *Choose a family.* The grid opens with the anchor first and the projection
+   members in tenor order, one row per tenor, and each cell holding a point's
+   date and discount factor. A member the market does not quote at a tenor has an
+   empty cell, and no cell is interpolated from its neighbour.
+4. *Add a projection.* The person chooses the index and the tenor. The system
+   states the family the member joins, the basis it takes from the anchor rather
+   than restating it, the quote series it will read and the pillar set it needs.
+5. *Check it.* The check names a quote series that holds no point at the as-of,
+   or says the member would build. Nothing is written by the check.
+6. *Save the member.* The blueprint and its pillars are written in the party's
+   tenant, and the member appears in the grid as never built.
+7. *Remove a member.* The system refuses while a published set of the member is
+   read by a forward set or bound by a report, and names what reads it. Otherwise
+   the member's blueprint is retired and its series stops being written.
+8. *Publish nothing.* This journey changes what the family holds. Building the
+   members, approving them and publishing them are
+   [[id:39df5a0d-5cbc-46ba-93dd-c0e1452b5109][Build and publish a currency's
+   families]].
+
+* Screens and wireframes
+
+One screen, three bands, on one currency. The families band answers what the
+currency holds; the relations band answers what reads what; the family band
+answers what one family's members are at each tenor. The person never leaves the
+currency, because the question being asked is about the currency and not about a
+curve.
+
+#+caption: Assemble a currency's families: the families the currency holds, the relations between their anchors, the selected family's grid, and the dialog that adds a projection member.
+#+attr_html: :width 100%
+[[proj:doc/knowledge/journeys/market_data/wireframe_assemble-a-currencys-curve-families.png]]
+
+Source: [[proj:doc/knowledge/journeys/market_data/wireframe_assemble-a-currencys-curve-families.puml][=wireframe_assemble-a-currencys-curve-families.puml=]].
+Regenerate with
+=plantuml -tpng doc/knowledge/journeys/market_data/wireframe_assemble-a-currencys-curve-families.puml=.
+
+* Prototype
+
+A static page at =doc/prototypes/market_data/multicurve-builder/index.html=: mock
+data only, no backend, no build step and no session. It argues that the currency
+is the unit of the screen, and that a family's members are read as one grid.
+
+- Screens :: =?variant=a= the overnight family selected and built, =?variant=b= a family whose anchor is deferred, =?variant=c= the legacy family
+- Source :: =doc/prototypes/market_data/multicurve-builder/index.html=
+- Open :: =/OreStudio/doc/prototypes/market_data/multicurve-builder/= once the site is built, or the file directly
+
+* Entities composed
+
+#+ATTR_HTML: :class hug-leading
+| Entity | What it contributes | Model |
+|--------+---------------------+-------|
+| =ir_curve_bootstrap_config= | One member: its currency, role, funding basis, index tenor, conventions and output series | [[id:73A5FAA1-377C-45A6-999E-4AD4DE406F78][ores.refdata.ir_curve_bootstrap_config]] |
+| =ir_curve_bootstrap_pillar= | The member's pillars, their order, and the series each reads | [[id:5DC8A225-A2FD-4ECC-8284-C1D333F0EB3A][ores.refdata.ir_curve_bootstrap_pillar]] |
+| =market_series= | The output series a member writes, and the input series a pillar reads | [[id:A1B2C3D4-E5F6-7890-A1B2-C3D4E5F67890][ores.marketdata.market_series]] |
+| =market_observation= | The point a pillar reads, and the points the grid shows | [[id:B2C3D4E5-F6A7-8901-B2C3-D4E5F6A78901][ores.marketdata.market_observation]] |
+
+A family is not an entity. It is the set of members that share an anchor, and the
+screen composes it from the basis on the anchor and the edge each projection
+declares.
+
+* Operations and messages
+
+#+ATTR_HTML: :class hug-leading
+| Step | Operation | Subject | Status |
+|------+-----------+---------+--------|
+| Open the currency | List the families of a currency, by basis | none | missing |
+| Read the relations | Read the plan the build would use for the currency | none | missing |
+| Choose a family | List the members of a family | =refdata.v1.ir_curve_bootstrap_configs.list= | partial |
+| Add a projection | Read the series a pillar will read | =marketdata.v1.market_series.list= | exists |
+| Add a projection | Read a series' points at an as-of | =marketdata.v1.market_observations.list_by_series_id= | exists |
+| Check it | Check that a blueprint would build | none | missing |
+| Save the member | Create the blueprint | =refdata.v1.ir_curve_bootstrap_configs.create= | exists |
+| Save the member | Create its pillars | =refdata.v1.ir_curve_bootstrap_pillars.create= | exists |
+| Remove a member | Read what binds the member's published set | none | missing |
+| Remove a member | Retire the blueprint | =refdata.v1.ir_curve_bootstrap_configs.update= | partial |
+
+* What is missing
+
+1. *The family read.* Nothing composes a currency's families. The configurations
+   carry a currency and a role, and no operation answers "the families of this
+   currency". The list is a filter over every configuration the party holds.
+2. *The basis.* The configuration has no funding basis, so two anchors of one
+   currency are told apart by their names alone, and a projection cannot state
+   which family it belongs to except by naming the anchor.
+3. *The check on a member's quotes.* The check tab holds the recipe's rules.
+   Nobody reports the series a pillar will read that hold no point at the as-of,
+   so a member is added and fails at its first build.
+4. *The member's address.* The output series is named by a free label, so the
+   grid joins a configuration to its series by the identifier it read, and a
+   reader cannot find a family without the configurations to hand.
+5. *Add and remove as acts.* Creating a blueprint is a row edit, and removing one
+   is not defined while a published set or a forward set reads it.
+
+* Related journeys
+
+- [[id:39df5a0d-5cbc-46ba-93dd-c0e1452b5109][Build and publish a currency's families]] — the next act: compute every due member and decide them as one market.
+- [[id:dcc641b6-54fe-4f9f-857f-ce8fa9fc6237][Compare one index across two funding bases]] — the read that shows what the split changed.
+- [[id:AB04B01E-7EAA-4C98-97A9-681194AB0395][Manage a curve's blueprint]] — author or amend the recipe of one member.
+- [[id:F55B08E3-0ADA-4267-8CB9-127FF1814549][Bootstrap or refresh a curve]] — build one member and read its points.
+- [[id:3AC1CC5B-3366-428A-A604-C5921CBEE2C8][Check a curve's fit]] — hold one member against the quotes it came from.
+
+* Related knowledge
+
+- [[id:29F0F3B1-91A6-42BD-A53F-97F1E72A4FB9][Interest Rate Curve Families]] — the hub.
+- [[id:A26CFA71-21C0-4E98-ABC4-25F0EAD517E3][Multicurve Management]] — the three bands this journey drives.
+- [[id:f9945224-7199-47ca-9897-a67c0c4105c4][The Funding Basis of a Curve Family]] — the rows of the families band.
+- [[id:6EA42D11-94F4-4D3A-9A51-024EC56EFC44][Funding and Projection Curves]] — the members the grid shows.
+- [[id:12FEEA51-92A0-45C1-A9DA-67C7DB670C2C][Market Data Build Order]] — the plan the relations band draws.
+
+* See also
+
+- [[id:446F28DF-155A-47EC-8D66-FDB90A8FBFA7][Bootstrapping a curve: from quotes to a published set]] — the structure note that orders this cluster, and where to read this page in it.
+- [[id:EF205EF7-4413-4315-818C-6118F9A40DBD][Market data journeys]]
+- [[id:D602E114-F896-42CA-893A-841AD6FC3221][User Journeys]]

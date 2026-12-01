@@ -37,15 +37,23 @@ Resolution]]; this page is its producer.
 
 ** The edge a curve declares
 
-An interest rate curve records the curve it discounts off. For a projection
-curve that record points at the funding curve of its currency, which is the
-one construction-time edge a
-[[id:6EA42D11-94F4-4D3A-9A51-024EC56EFC44][curve family]] has: the funding
-curve is bootstrapped against its own instruments, and every projection
-curve is repriced against it. A projection curve never names another
-projection curve, so the edge is one level deep and the
-[[id:7CB0024B-84FB-4AE0-ADF2-763079E888D5][build order it imposes]] is a
-funding level followed by an independent projection level.
+An interest rate curve declares two kinds of input. It declares the market
+series its pillars read, one series per pillar, so a quote that never arrived or
+never landed in the series is a deferral rather than a solve that fails. And it
+declares the curve it discounts off. For a projection curve that record points
+at the anchor of its own
+[[id:6EA42D11-94F4-4D3A-9A51-024EC56EFC44][family]], which is the funding curve
+of its currency and its
+[[id:f9945224-7199-47ca-9897-a67c0c4105c4][funding basis]]: the anchor is
+bootstrapped against its own instruments, and every projection curve is repriced
+against it. A projection curve never names another projection curve, so the edge
+is one level deep.
+
+The families are nodes as well, because an anchor can read another family's. The
+first level holds every anchor that discounts itself, the second every anchor
+that reads a foreign currency's, such as a family on USD collateral, and the
+third every projection of every family. A cycle is a configuration fault there
+too, and no market quotes one.
 
 ** Readiness is a question about data
 
@@ -56,6 +64,12 @@ attempted now. A curve whose discount curve has no live set is not ready
 even when the plan reaches it first; a curve whose quote series hold no
 observation is not ready either, and neither condition is a fault in the
 curve.
+
+One pass changes what "live" means, and only for the inputs it computes. A batch
+that builds a party's due curves together solves the anchor level first, and the
+projection level reads those anchors from memory rather than from the store, so
+an anchor the pass has just solved counts as live. An input the pass does not
+compute keeps the rule above: it must already have a published set.
 
 ** Three outcomes, and why deferral is one of them
 
@@ -82,11 +96,18 @@ database or a service.
 
 ** One planner serves every builder
 
-The scheduled sweep, a manual publish of one curve, and the provisioning
-step that publishes an environment's curves are the same operation applied
-to different sets. All three take their order from the plan, so a fresh
-environment builds the same rows in the same sequence as a running one, and
-the outcome vocabulary is the same wherever it is read.
+The scheduled sweep, a manual publish of one curve, the batch that computes a
+party's due curves at one as-of, and the provisioning step that publishes an
+environment's curves are the same operation applied to different sets. All four
+take their order from the plan, so a fresh environment builds the same rows in
+the same sequence as a running one, and the outcome vocabulary is the same
+wherever it is read.
+
+The batch differs only in what it does per level. The sweep takes one curve at a
+time through the publish path; the batch reads the configs, the pillars and the
+observations it needs once, solves a whole level in memory, and writes the level's
+candidates, so a party with a hundred curves costs one read and one write rather
+than a hundred of each.
 
 ** Within a level, order does not matter
 

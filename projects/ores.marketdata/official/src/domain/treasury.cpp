@@ -147,11 +147,30 @@ parse_treasury_par_yields(std::string_view text) {
     return out;
 }
 
-treasury_fetcher::treasury_fetcher(http::client::net::transport& transport, std::string base_url)
+const std::vector<std::string>& treasury_fetcher::formats() {
+    static const std::vector<std::string> known{"csv"};
+    return known;
+}
+
+treasury_fetcher::treasury_fetcher(http::client::net::transport& transport,
+                                   std::string base_url,
+                                   std::string format)
     : transport_(transport)
-    , base_url_(std::move(base_url)) {
+    , base_url_(std::move(base_url))
+    , format_(std::move(format)) {
     while (!base_url_.empty() && base_url_.back() == '/')
         base_url_.pop_back();
+    // A setting that names a shape this build cannot read is a fault of the setting, and it is
+    // stated when the fetcher is built rather than at the first window, so the log names it once.
+    if (std::ranges::find(formats(), format_) == formats().end()) {
+        std::string known;
+        for (const auto& f : formats())
+            known += (known.empty() ? "" : ", ") + f;
+        ORES_LOG_SEV(treasury_lg(), ores::logging::warn)
+            << "The US Treasury's par yield curve is asked for in the format '" << format_
+            << "', which this build does not read (" << known
+            << "): its reads will state that until the setting names a format it does";
+    }
 }
 
 std::expected<std::vector<std::string>, std::string>
@@ -167,6 +186,18 @@ std::expected<std::vector<published_fixing>, std::string> treasury_fetcher::fixi
     std::string_view key, std::chrono::year_month_day from, std::chrono::year_month_day to) {
     if (auto known = universe(key); !known)
         return std::unexpected(known.error());
+    // The CSV export is the one shape this build reads. Another shape, such as the data API the
+    // publisher's site now also states, is a reader beside this one and a setting that names it.
+    if (std::ranges::find(formats(), format_) == formats().end()) {
+        std::string known;
+        for (const auto& f : formats())
+            known += (known.empty() ? "" : ", ") + f;
+        return std::unexpected(std::format(
+            "the US Treasury's par yield curve is set to be read as '{}', and this build reads "
+            "only {}: no window is read until the setting names one of them",
+            format_,
+            known));
+    }
     // A year that cannot be read fails the whole window rather than leaving a hole in it. The
     // source sends each term only past the last day it sent, so the next poll reads the window
     // again and loses nothing.

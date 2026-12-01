@@ -216,3 +216,27 @@ TEST_CASE("a_window_whose_every_year_is_missing_is_an_error", "[domain][treasury
     CHECK(fixings.error().find("held no par yield file for any of the 1 year(s)") !=
           std::string::npos);
 }
+
+TEST_CASE("the_format_is_a_setting_and_a_format_this_build_cannot_read_is_refused",
+          "[domain][treasury]") {
+    treasury_transport transport;
+    transport.answers.push_back({200, "text/csv", treasury_file_2026});
+
+    // The export is the shape this build reads, and it is what a source gets by default.
+    treasury_fetcher csv(transport, "https://home.treasury.gov");
+    const auto fixings =
+        csv.fixings("PAR_YIELD", treasury_day(2026, 11, 26), treasury_day(2026, 11, 30));
+    CHECK(fixings.has_value());
+    CHECK(transport.asked.size() == 1);
+
+    // The publisher's next shape is a setting, and a setting this build has no reader for is
+    // refused by name rather than read as if it were the export.
+    treasury_fetcher api(transport, "https://home.treasury.gov", "api");
+    const auto refused =
+        api.fixings("PAR_YIELD", treasury_day(2026, 11, 26), treasury_day(2026, 11, 30));
+    REQUIRE_FALSE(refused.has_value());
+    CHECK(refused.error().find("'api'") != std::string::npos);
+    CHECK(refused.error().find("csv") != std::string::npos);
+    // No request went out for a shape it cannot read.
+    CHECK(transport.asked.size() == 1);
+}

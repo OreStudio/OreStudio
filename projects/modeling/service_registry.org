@@ -701,6 +701,15 @@ or of the overnight rates catalogue,
 =projects/ores.sql/populate/marketdata/marketdata_overnight_rates_catalogue_populate.sql=,
 named with the adapter that reads it.
 
+=--treasury-format csv= is the shape the US Treasury's par yield curve is read in. A
+publisher changes the shape of what it serves without asking its readers: the site
+states a data API beside the yearly export, and the export has already answered an
+error for every year while the site's own download button, which builds the same
+address, failed the same way. So the shape is a setting and not a build, and a
+format this build has no reader for is refused by name when the adapter starts. A
+deployment that moves to the API changes this one argument once the reader for it
+exists, and nothing else.
+
 =--backfill-days 3650= is the longest window the adapter accepts for every source, ten years. A
 source may state its own history as a fifth part of its =--source=, in days. The US Treasury's
 par yields state 13515, about 37 years, which reaches 1990, the first year the Treasury publishes
@@ -712,6 +721,7 @@ thirty-year expiry needs thirty years and more.
 ** Extra args
 
 - --backfill-days 3650
+- --treasury-format csv
 - --source ecb-frankfurter:ecb:frankfurter:ECB
 - --source imf-frankfurter:imf:frankfurter:IMF
 - --source boc-frankfurter:boc:frankfurter:BOC

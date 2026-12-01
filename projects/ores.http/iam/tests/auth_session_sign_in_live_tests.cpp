@@ -40,14 +40,6 @@ using namespace ores::logging;
 
 namespace {
 
-/// An environment variable, or nothing when the deployment has not set it.
-std::optional<std::string> env(const char* name) {
-    auto value = ores::platform::environment::environment::get_value(name);
-    if (value && !value->empty())
-        return value;
-    return std::nullopt;
-}
-
 /**
  * @brief A client for the running fleet, or nothing when there is none.
  *
@@ -55,11 +47,11 @@ std::optional<std::string> env(const char* name) {
  * certificate, and the account a person signs in with.
  */
 std::optional<ores::nats::config::nats_options> fleet_options() {
-    auto url = env("ORES_NATS_URL");
-    auto ca = env("ORES_SHELL_NATS_TLS_CA");
-    auto cert = env("ORES_SHELL_NATS_TLS_CERT");
-    auto key = env("ORES_SHELL_NATS_TLS_KEY");
-    auto prefix = env("ORES_SHELL_NATS_SUBJECT_PREFIX");
+    auto url = test_suite_environment("ORES_NATS_URL");
+    auto ca = test_suite_environment("ORES_SHELL_NATS_TLS_CA");
+    auto cert = test_suite_environment("ORES_SHELL_NATS_TLS_CERT");
+    auto key = test_suite_environment("ORES_SHELL_NATS_TLS_KEY");
+    auto prefix = test_suite_environment("ORES_SHELL_NATS_SUBJECT_PREFIX");
     if (!url || !ca || !cert || !key)
         return std::nullopt;
 
@@ -104,8 +96,8 @@ TEST_CASE("a_person_signs_in_and_the_token_stays_with_the_server", "[auth_sessio
     ORES_LOG_SEV(lg, info) << "Testing the sign-in round trip against the running fleet";
 
     const auto options = fleet_options();
-    const auto username = env("ORES_SHELL_LOGIN_USERNAME");
-    const auto password = env("ORES_SHELL_LOGIN_PASSWORD");
+    const auto username = test_suite_environment("ORES_SHELL_LOGIN_USERNAME");
+    const auto password = test_suite_environment("ORES_SHELL_LOGIN_PASSWORD");
     if (!options || !username || !password)
         SKIP("This checkout has no fleet to sign in to");
 

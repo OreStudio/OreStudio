@@ -32,6 +32,10 @@ environments. New recipes go in this folder; edit this inventory to add a link.
 
 - [[id:9831E5CC-9666-4EAB-B27C-7F9CB0804678][How do I provision the deployment's secrets into the vault?]]
 
+* Identity
+
+- [[id:23DEFC15-F927-4AED-9240-0AC8342BF715][How do I create the Google client a sign-in uses?]]
+
 * See also
 
 - [[id:C4E8A2F1-D7B3-4A9C-8E6F-5B1D9C0A3E7F][SQL recipes]] — query-level SQL how-tos.

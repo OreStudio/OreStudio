@@ -8,7 +8,7 @@
 #+filetags: :withdraw_a_published_set_of_any_kind:sprint_31:v0:
 #+owner: marco
 #+branch:
-#+pr:
+#+pr: 5372
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-24
@@ -76,7 +76,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5372][#5372]] | [marketdata,sql] Route a party's synthetic feeds and give the starting point its surfaces |
 
 * Review
 

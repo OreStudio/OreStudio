@@ -51,7 +51,7 @@ Read, not run. The documents and code read, and what each contributed:
 | [[id:BB2B7C4C-FD4E-4DCA-BF1D-00F929622B87][Synthetic market data generation: approach]] | OD-1 and its three options; the joint GMM as a P-measure building block; daily snapshots from change vectors; derivations (forwards from spot and curves) re-derived each step; Phase 5; the limit of descriptive regimes |
 | [[id:7A6E2C55-3F1B-4E8D-9C7A-2B5E8D4F1A63][Market Arrival Regime]] | the market factor already shared: an exogenous calm/active state =S(t)= and an endogenous heat =C(t)=, made rank one so the cost stays linear; one clock per run |
 | [[id:9D778F72-8FF6-4F01-AF4B-696DC7BA855A][The market's volatility channel]] | the factor's planned reach into prices: one simulated speed =v= for the run, business time, a volatility loading with exponent gamma, a variance-preserving tail tilt, the composition with daily GARCH, and the bivariate Hawkes left out of scope |
-| [[id:F135B9AF-902F-46C5-847C-0820D8C92D28][One scheduler draws every feed's gaps from its arrival law]] | one loop owns the market and a heap of series; a series ticks when operational time tau reaches its mark; a tick body is told its elapsed wall and simulated time and the tail tilt; how elapsed time reaches a process |
+| [[id:F135B9AF-902F-46C5-847C-0820D8C92D28][Tick arrival scheduling in synthetic feeds]] | one loop owns the market and a heap of series; a series ticks when operational time tau reaches its mark; a tick body is told its elapsed wall and simulated time and the tail tilt; how elapsed time reaches a process |
 | [[id:D72B9899-C7EC-4F27-BE17-89AE6FC18A7A][Hawkes Process]] | per-series self-excitation, branching ratio and stability |
 | [[id:E1C64302-FA31-4C25-8E92-38265013F644][The generator library]], [[id:46FF8EF4-3874-4C9A-9222-69DA691E793F][The FX spot producer]], [[id:351CB816-28F5-428A-A289-414B6F4B9F36][Volatility clustering and GARCH models]] | the process interfaces, the mixture and its GARCH variance, how a process owns its randomness |
 | [[id:D4C7C4A7-CD2D-4307-AB06-DA9BE3C3A334][A synthetic contributor publishes noisy observations of a latent surface]] | the latent-market and observer split already chosen for surfaces |
@@ -324,4 +324,4 @@ chosen design once it is decided, since the knowledge pages state the target.
 - [[id:BB2B7C4C-FD4E-4DCA-BF1D-00F929622B87][Synthetic market data generation: approach]]
 - [[id:7A6E2C55-3F1B-4E8D-9C7A-2B5E8D4F1A63][Market Arrival Regime]]
 - [[id:9D778F72-8FF6-4F01-AF4B-696DC7BA855A][The market's volatility channel]]
-- [[id:F135B9AF-902F-46C5-847C-0820D8C92D28][One scheduler draws every feed's gaps from its arrival law]]
+- [[id:F135B9AF-902F-46C5-847C-0820D8C92D28][Tick arrival scheduling in synthetic feeds]]

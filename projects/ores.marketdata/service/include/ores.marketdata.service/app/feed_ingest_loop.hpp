@@ -104,7 +104,8 @@ namespace ores::marketdata::service::app {
  * store. A shutdown stops the subscription first, then works through the queued
  * ticks for a short time and drops the rest.
  *
- * @see The tick ingest pipeline (doc/knowledge/architecture/tick_ingest_pipeline.org)
+ * @see The tick ingest pipeline
+ * (doc/knowledge/architecture/the_tick_ingest_pipeline_prioritisation_of_freshness.org)
  */
 class ORES_MARKETDATA_SERVICE_EXPORT feed_ingest_loop {
 private:

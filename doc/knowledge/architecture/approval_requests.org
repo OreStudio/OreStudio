@@ -33,7 +33,7 @@ is the third, with one caution set out below.
 
 * Detail
 
-** Why a record, and not a waiting workflow
+** Rationale for a record over a waiting workflow
 
 The journey first held a role request as a workflow instance that waits. The
 workflow engine cannot wait on a person: its states are pending, in progress,
@@ -201,7 +201,7 @@ kind:
 - *One open request per subject.* A second request for the same subject while one
   waits is refused, so a person cannot flood the queue.
 
-** How an approval is applied
+** Application of an approval
 
 The role request applies by reconciliation, as described below. For refdata changes the
 [[id:E21DFC83-9F3F-45BE-AD3F-48262126DFAC][four-eyes framework]] applies an approved request through a workflow instead, because an
@@ -228,7 +228,7 @@ A request is approved as it is raised, without a person, only under a stated rul
 
 A published market object, such as a curve, is applied by the trader who raised it, through the lifecycle every such object shares ([[id:186B44DD-51EA-45AA-971E-0C2D4D21A6DD][Publication of derived market data sets]]).
 
-** What is generic and what a kind adds
+** Generic parts and kind-specific parts
 
 Set against the operational authorisation queue, the role request and the
 deferred four-eyes item, almost all of the queue is the same for every kind.
@@ -254,7 +254,7 @@ permission that decides it, its comment and hold rules, its expiry, and the
 operation that applies an approval. The record, the lifecycle, the rules, the
 queue, the reports and the notifications are written once.
 
-** Where it lives
+** Location of the implementation
 
 In one new component, =ores.inbox=, beside the notifications: the things that
 wait for a person and the things a person is told. It belongs to no business
@@ -279,7 +279,7 @@ Folding it in means one request per trade, raised by the system on arrival.
 That fits the record, but its volume and its reports are the trade queue's own,
 so the trade kind is designed with Operations before it is built.
 
-** What notifications add
+** Role of notifications
 
 A request waits until somebody looks. The queue's count on the menu is the only
 signal today. Telling the decider that something waits, and telling the person

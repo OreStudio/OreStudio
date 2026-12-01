@@ -1,7 +1,7 @@
 :PROPERTIES:
 :ID: 1B8A3DB7-006A-4E14-AC11-57FA3741222D
 :END:
-#+title: A rate card on the source turns usage into a bill the platform shares
+#+title: Rate cards and the allocation of market data cost
 #+description: How vendors charge, the rate card that models it, how rating and allocation produce a bill for each party, and why a simulated source gets a shadow bill.
 #+type: knowledge
 #+level: cross
@@ -27,7 +27,7 @@ real one.
 Source: [[proj:doc/knowledge/architecture/market_data_cost_flow.puml][=market_data_cost_flow.puml=]]. Regenerate with
 =plantuml -tpng doc/knowledge/architecture/market_data_cost_flow.puml=.
 
-** How vendors charge
+** Vendor charging models
 
 Vendors charge on several axes together.
 
@@ -77,7 +77,7 @@ component.
   among the active subscribers of the period. The policy is replaceable.
 
 A composite has no card. Its demand counts as demand on its input providers, so
-their components allocate its cost. See [[id:41D84AD1-0058-4135-9B9D-BDE08BE8169A][A composite attributes its use to the providers of its inputs]].
+their components allocate its cost. See [[id:41D84AD1-0058-4135-9B9D-BDE08BE8169A][Usage attribution of a composite to the providers of its inputs]].
 
 ** Real bill and shadow bill
 
@@ -97,4 +97,4 @@ contract holder changes who owns the card and not the model.
 - [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the structure note that orders this cluster.
 - [[id:3E51B0BD-D22B-4790-821F-E2FED44D152C][Event-based metering of market data usage]] — completes: the events that rating reads.
 - [[id:B746D4F2-F1B5-4563-A6E4-D36BDF8E6BBE][Display, non-display and derived market data rights]] — completes: the rights that some components charge for.
-- [[id:5ABE694A-7F87-46A9-943E-B6734B3B6EF9][A live and a simulated source differ only inside the adapter]] — exemplifies: the rate card is a difference that remains.
+- [[id:5ABE694A-7F87-46A9-943E-B6734B3B6EF9][Modes of market data production: acquisition, derivation and generation]] — exemplifies: the rate card is a difference that remains.

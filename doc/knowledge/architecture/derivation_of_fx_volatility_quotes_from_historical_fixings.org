@@ -22,7 +22,7 @@ measures, the smile it fits, and the one simplification it makes.
 
 * Detail
 
-** What the FX class supplies
+** Inputs of the FX class
 
 | Input | FX |
 |-------+----|
@@ -35,7 +35,7 @@ The measurement that turns those inputs into quotes is the one every derived
 volatility shares, and its rules are stated in
 [[id:D77749C9-D863-460E-BC7B-8C95D8E78555][Derived sources of market quotes]].
 
-** The forward is the spot
+** The spot as the forward
 
 The FX derivation reads no curves, so it takes the spot as the forward. A quote
 under a forward delta or a forward at-the-money convention is therefore read

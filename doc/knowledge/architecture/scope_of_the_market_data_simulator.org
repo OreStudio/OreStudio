@@ -1,7 +1,7 @@
 :PROPERTIES:
 :ID: 69287DA4-3558-4EAE-972B-82BC7F9296E9
 :END:
-#+title: The simulator stops at the adapter seam
+#+title: Scope of the market data simulator
 #+description: How far the simulator goes to imitate a vendor, why it stops at the data and the adapter contract, and what fault injection adds.
 #+type: knowledge
 #+level: cross
@@ -26,21 +26,21 @@ Elektron wire formats or vendor authentication.
 | Adapter contract | Announce, demand, tick, heartbeat | Build |
 | Vendor protocol | Sessions, wire formats, authentication | Do not build |
 
-** Why the seam is the limit
+** The port as the limit
 
 - A live adapter turns a vendor protocol into the adapter contract. Everything
-  behind the seam is the service's own. A protocol simulator would test only the
+  behind the port is the service's own. A protocol simulator would test only the
   translation code of a live adapter.
 - Vendor protocols are large and they change. A copy would be a project of its
   own.
-- The rule in [[id:F64DB34E-084D-4437-B536-392AA26D8B77][Simulated sources as data rather than code paths]] holds at the seam.
+- The rule in [[id:F64DB34E-084D-4437-B536-392AA26D8B77][Simulated sources as data rather than code paths]] holds at the port.
 
 ** Fault injection
 
 The simulator can fail the way a vendor fails. A generator can drop a
 connection, delay ticks, repeat ticks, send a value outside the range, or reject
 an id with =not_entitled=. These faults go through the adapter contract, so the
-checks in [[id:98E49FCD-10E4-4DCE-9099-E728359B6D60][Quality checks run between mapping and storage and ignore the source kind]] and the state changes in [[id:B4729C76-4D88-4F3C-B3D3-5FC7BD62D158][The adapter lifecycle]] are tested
+checks in [[id:98E49FCD-10E4-4DCE-9099-E728359B6D60][Quality checks on ingested market data]] and the state changes in [[id:B4729C76-4D88-4F3C-B3D3-5FC7BD62D158][The adapter lifecycle]] are tested
 against them.
 
 ** Replay
@@ -52,6 +52,6 @@ live adapter, and it needs no change in the service.
 * See also
 
 - [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the structure note that orders this cluster.
-- [[id:5DFA094B-4F9F-4190-8251-8D4D0B77A5C7][An adapter and the service meet at four messages]] — completes: the seam where the simulator stops.
+- [[id:5DFA094B-4F9F-4190-8251-8D4D0B77A5C7][The market data adapter contract]] — completes: the port where the simulator stops.
 - [[id:54C9E31E-26FF-4530-A868-0850FCE1FE30][The synthetic market data simulator: adapter and authoring tools]] — completes: what the simulator builds up to that limit.
-- [[id:5ABE694A-7F87-46A9-943E-B6734B3B6EF9][A live and a simulated source differ only inside the adapter]] — completes: the differences that remain.
+- [[id:5ABE694A-7F87-46A9-943E-B6734B3B6EF9][Modes of market data production: acquisition, derivation and generation]] — completes: the differences that remain.

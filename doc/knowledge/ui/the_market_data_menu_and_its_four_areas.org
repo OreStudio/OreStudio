@@ -1,7 +1,7 @@
 :PROPERTIES:
 :ID: 1FC08F40-A345-4F8A-821C-008ED4030AF9
 :END:
-#+title: Four areas of the Market data menu cover the service
+#+title: The Market data menu and its four areas
 #+description: The screens of the market data service: the catalogue, subscriptions and routes, usage and cost, and the simulator.
 #+type: knowledge
 #+level: cross

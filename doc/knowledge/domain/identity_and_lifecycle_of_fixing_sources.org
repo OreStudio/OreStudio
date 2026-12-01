@@ -88,7 +88,7 @@ source that has been removed. See
 
 ORE Studio names an FX fixing by its ORE index, =FX-SOURCE-CCY1-CCY2=, so the
 source is part of the identity of the fixing series, as
-[[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Public publishers publish daily fixings through a supplier session]]
+[[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Acquisition of daily fixings from public publishers]]
 explains. It does not yet hold the source's other attributes as data; see
 [[id:2400E0FE-AEF0-4F9A-8392-F7D2E0E2A1E2][A data model for fixings]].
 

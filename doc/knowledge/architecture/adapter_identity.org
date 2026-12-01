@@ -29,7 +29,7 @@ parties it serves. A person never starts an adapter on behalf of a party.
 The adapter answers none of the last two. This is what keeps a tick free of
 tenant and party.
 
-** What a restart restores
+** State restored on restart
 
 The state of an adapter is its connection and its demand set. Neither is stored
 in the adapter. After a restart the adapter announces again. The service then
@@ -41,9 +41,9 @@ person and no stored consent.
 The simulator reads public fixings from the market data service to start and
 calibrate its generators. It reads them as the system tenant, with a service identity. No
 per-collection grant exists. Authoring a generator is a separate act of a person
-with the permission of the system tenant. See [[id:3EF67CE4-6AF2-45FC-AA9B-D543550EF8C2][Generators belong to the system tenant and the system party]].
+with the permission of the system tenant. See [[id:3EF67CE4-6AF2-45FC-AA9B-D543550EF8C2][Ownership of synthetic generators by the system tenant]].
 
-** Why no run grant
+** The absence of a run grant
 
 A run grant records that a person agreed that something acts in a tenant and
 party. An adapter acts in none, so there is nothing to agree.
@@ -55,5 +55,5 @@ party. An adapter acts in none, so there is nothing to agree.
 * See also
 
 - [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the structure note that orders this cluster.
-- [[id:5DFA094B-4F9F-4190-8251-8D4D0B77A5C7][An adapter and the service meet at four messages]] — completes: the messages the identity is checked for.
+- [[id:5DFA094B-4F9F-4190-8251-8D4D0B77A5C7][The market data adapter contract]] — completes: the messages the identity is checked for.
 - [[id:78B82824-0BBB-4442-A9FA-E1F265DF57BD][Run grants and run tokens]] — contradicts: the grant model that an adapter does not use.

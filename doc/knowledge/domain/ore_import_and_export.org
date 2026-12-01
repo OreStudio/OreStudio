@@ -33,7 +33,7 @@ It tells one import from another, for example =ore.reference= for a named ORE
 example vintage. An empty tag keeps the untagged behaviour that existed
 before the field was added.
 
-** What the import does with a key
+** Treatment of a key on import
 
 The ORE key codec is the authority on what a key means.
 =datum::ore_key_codec::read= is asked to read each key, and a key the codec

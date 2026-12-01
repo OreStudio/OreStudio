@@ -26,18 +26,18 @@ it. See [[id:F64DB34E-084D-4437-B536-392AA26D8B77][Simulated sources as data rat
 | =replay= | The adapter replays recorded vendor ticks. |
 | =test= | The adapter is a vendor-supplied test environment or a harness. |
 | =simulated= | The adapter generates values. |
-| =derived= | The values are computed from data the platform already holds: a composite inside the service, or a [[id:D77749C9-D863-460E-BC7B-8C95D8E78555][derived source]] behind the adapter seam. |
+| =derived= | The values are computed from data the platform already holds: a composite inside the service, or a [[id:D77749C9-D863-460E-BC7B-8C95D8E78555][derived source]] behind the adapter port. |
 
 The model is =projects/ores.refdata/modeling/ores.refdata.source_kind.org=. The
 column on the source is validated against the table. A new code is a data
 change and not a code change.
 
-** What a source row holds
+** Contents of a source row
 
 A source has an id, a readable name such as =bloomberg-sim=, a provider, a kind,
 and an optional rate card. The name is a label. No code parses it.
 
-** How the kind reaches a reader
+** Visibility of the kind to a reader
 
 - A source screen shows the kind as a badge.
 - An observation records its =source_id=, so the series page can show where each
@@ -46,7 +46,7 @@ and an optional rate card. The name is a label. No code parses it.
   source, so one series can hold values from more than one source over time. See
   [[id:E4736D88-03B2-4A40-B7F4-01B06B9B9FD7][Market series and observations]] and [[id:FA280E9B-7E00-4747-8D29-42B3D4258873][Switching the source of a market data provider]].
 
-** How it differs from derivation_kind
+** Distinction from derivation_kind
 
 =source_kind= says what kind of adapter produced a value. =derivation_kind= says
 whether a stored series is observed or computed by a mechanism such as
@@ -57,6 +57,6 @@ from simulated quotes is =derived= by one axis and =simulated= by the other.
 
 - [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the structure note that orders this cluster.
 - [[id:F64DB34E-084D-4437-B536-392AA26D8B77][Simulated sources as data rather than code paths]] — completes: the rule for how the kind may be used.
-- [[id:68CE1E1D-7568-4911-BB71-CCF5A9E07BB7][Every source belongs to a provider in the catalogue]] — completes: the provider that owns the source.
+- [[id:68CE1E1D-7568-4911-BB71-CCF5A9E07BB7][Sources and providers in the market data catalogue]] — completes: the provider that owns the source.
 - [[id:6FA21D8B-F95A-47BE-BD16-26048798A164][Derivation Kind]] — completes: the sibling axis of observed against computed.
 - [[id:D774690E-B214-42B0-94FC-B636C49F6F37][ores.refdata]] — the component the vocabulary lives in.

@@ -1,7 +1,7 @@
 :PROPERTIES:
 :ID: BAE0F052-CCA6-43FB-A139-03518CE2D929
 :END:
-#+title: The mapping belongs to the provider and not to the source
+#+title: Ownership of vendor instrument mappings by the provider
 #+description: How a vendor instrument becomes an internal item, why the mapping is on the provider, and what that allows.
 #+type: knowledge
 #+level: cross
@@ -29,16 +29,16 @@ party change its source and keep its series.
 The mapping is many-to-one. Several vendor instruments, of different providers,
 can map to one item. That is how two providers quote one EUR/USD spot.
 
-** Why provider and not source
+** Rationale for ownership by the provider
 
 If the mapping were on the source, =bloomberg-live= and =bloomberg-sim= would
 need two mappings that must stay equal. A drift between them would make the
 simulated run a worse test of the live run. One mapping rules this out.
 
-** What the mapping replaces
+** Predecessors of the mapping
 
 An adapter never publishes an oresmd URI. The service applies the mapping at
-ingest. See [[id:00D63182-C7FF-4AC9-8A83-9A5D984B2876][The ingest loop and the one pipeline]]. This is the same job that a Calypso feed address does:
+ingest. See [[id:00D63182-C7FF-4AC9-8A83-9A5D984B2876][The market data ingest loop]]. This is the same job that a Calypso feed address does:
 it links an internal quote name to a vendor instrument and field.
 
 ** Changing a mapping

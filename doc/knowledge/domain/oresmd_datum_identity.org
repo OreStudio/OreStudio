@@ -19,7 +19,7 @@ URI grammar. This note states the datum the URI names.
 
 * Detail
 
-** The schema row is the authority
+** The schema row as the authority
 
 A datum is built only through =market_datum::make= or
 =market_datum::make_series=, both declared in

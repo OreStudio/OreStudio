@@ -15,13 +15,13 @@ ORE Studio derives each FX forward from one spot and two published funding curve
 
 * Detail
 
-** Why
+** Rationale
 
 The calculation is a pure function of its inputs, and the curves already pass through a publish per currency. The published set records what the firm used at an as-of: the numbers, the spot, both curve publishes, the convention, the method and the approval. A later change to an input does not alter it. The set is a record of a decision, so it does not go stale. It can only be superseded.
 
 The calculation uses dates and discount factors, so different day-count conventions do not enter it. See [[id:9CDD445B-964A-5C7E-8E65-DB9967E99F55][FX forward calculations run on discount factors and not quoted rates]].
 
-** What this costs
+** Costs
 
 - A market forward holds the basis, and the BIS documents a persistent basis since 2007. A quoted forward and an ORE price under a cross-currency curve will differ.
 - Points are outputs. See [[id:F1F326CE-5384-559E-AF4A-88DBBC4EC557][Equivalence of swap points and interest rate differentials]].

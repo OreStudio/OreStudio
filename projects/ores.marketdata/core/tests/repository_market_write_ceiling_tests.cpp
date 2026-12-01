@@ -69,7 +69,8 @@
  * its rows there, because the delete trigger only closes rows. Run it against a test
  * database that the gate rebuilds.
  *
- * @see The tick ingest pipeline (doc/knowledge/architecture/tick_ingest_pipeline.org)
+ * @see The tick ingest pipeline
+ * (doc/knowledge/architecture/the_tick_ingest_pipeline_prioritisation_of_freshness.org)
  */
 namespace {
 

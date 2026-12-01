@@ -17,7 +17,7 @@
 '
 @startuml
 
-title The two sides of the adapter seam
+title The two sides of the adapter port
 
 skinparam componentStyle rectangle
 skinparam packageStyle rectangle
@@ -28,7 +28,7 @@ package "Production: the producers" as gen {
     component "Generation\nthe simulator: synthetic\nmarket observations" as sim
 }
 
-interface "Adapter seam" as seam
+interface "Adapter port" as port
 
 package "Consumption: ores.marketdata and its readers" as con {
     component "Ingest\nmap, check, record once\nin the feed's stream" as ingest
@@ -39,10 +39,10 @@ package "Consumption: ores.marketdata and its readers" as con {
     component "Readers\nas-of read, reports,\nannouncements" as readers
 }
 
-vendor --> seam
-derived --> seam
-sim --> seam
-seam --> ingest
+vendor --> port
+derived --> port
+sim --> port
+port --> ingest
 ingest --> series
 series --> blueprint : names its sources
 blueprint --> build
@@ -50,8 +50,8 @@ build --> run : candidates
 run --> readers : published sets
 run ..> build : a later kind reads\nan earlier kind's sets
 
-note right of seam
-  Four messages cross the seam:
+note right of port
+  Four messages cross the port:
   announce, demand, tick, heartbeat.
   Nothing below it knows which
   producer sent a value.

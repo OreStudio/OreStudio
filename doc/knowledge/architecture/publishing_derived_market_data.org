@@ -28,7 +28,7 @@ The order follows dependency: each page needs the one before it.
 5. [[id:BF14C932-D699-4224-98DA-0481E49FA394][Raising a publish request for a candidate version]] — how a run's request is raised, and what it refuses for each member.
 6. [[id:71146F3F-B884-4E61-BA8B-A8A0731703C6][Rules for the automatic approval of requests]] — when a raised request closes without a person, and why.
 7. [[id:F8559BFA-9FF8-4F6D-8D70-780ECE9C5737][Automatic approval during provisioning]] — the grant a provisioning run holds so its own publishes close without a person, and how it ends.
-8. [[id:86D8986F-5247-4138-85C7-F8899C029F24][The trader applies an approved publish, which supersedes the live set and tells its readers]] — how an approved request becomes the live set, and how readers learn of it.
+8. [[id:86D8986F-5247-4138-85C7-F8899C029F24][Application of an approved publish]] — how an approved request becomes the live set, and how readers learn of it.
 9. [[id:E474FB93-2ACE-4981-9761-33E214B3D268][Withdrawal of published market data sets]] — how a live set is taken out of use.
 10. [[id:86158AAD-423A-421A-8BE2-CC5123109297][As-of resolution of published market data sets]] — what every reader is given.
 11. [[id:A541CB69-7CB6-4FF6-9AF5-DA0179C59B5E][Retrieval of a published market data set]] — the list, the record, the comparison and the values, as a party reads them.

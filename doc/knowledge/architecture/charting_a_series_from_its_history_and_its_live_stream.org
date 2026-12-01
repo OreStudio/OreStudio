@@ -54,7 +54,7 @@ one key are the same tick, and the client keeps one of a pair.
 The overlap between the reply and the buffer is harmless. It is the safe side of the race
 between the two calls.
 
-** What a chart does
+** Behaviour of a chart
 
 - *On open.* Subscribe, then call for the span the chart shows, then merge.
 - *On reconnect.* Subscribe again, then call with =from= set to the newest tick the client
@@ -68,7 +68,7 @@ in several spans, one after the other, and merges each reply.
 No call repeats a span that the client holds. Each call returns everything its span holds,
 so a chart never loops on pages.
 
-** Where the other reads stand
+** Status of the other reads
 
 A tick is not an observation, so the list of observations never returns one. See
 [[id:E4736D88-03B2-4A40-B7F4-01B06B9B9FD7][Market series and observations]].
@@ -79,6 +79,6 @@ it needs the history of ticks, and the live stream.
 * See also
 
 - [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the structure note that orders this cluster.
-- [[id:E1A582A6-9E12-4074-877E-91ACD7E64301][The history call returns every tick of a range in one reply, or refuses the range]] — completes: the contract of the call that this client makes.
-- [[id:6F3F1A80-5B4C-4F33-ADF0-F42CDE8FF8C2][The tick ingest pipeline: freshness first]] — completes: the live subject, the conflation and the window that the two calls read.
+- [[id:E1A582A6-9E12-4074-877E-91ACD7E64301][Range reads of tick history]] — completes: the contract of the call that this client makes.
+- [[id:6F3F1A80-5B4C-4F33-ADF0-F42CDE8FF8C2][The tick ingest pipeline: prioritisation of freshness]] — completes: the live subject, the conflation and the window that the two calls read.
 - [[id:1F609D0D-5C72-4A21-B988-6957F18D426F][The market tick]] — completes: the tick that the live subscription delivers.

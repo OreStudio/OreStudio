@@ -65,7 +65,7 @@ two levels are set out in [[id:FA5C96A3-1F8E-4F9B-8973-40D92055D7DD][System-leve
 ORE Studio keeps the two apart. A quote is a tick of a source's stream; a
 fixing is a value of an index for a date, stored durably in the fixing series
 of the index. [[id:E4736D88-03B2-4A40-B7F4-01B06B9B9FD7][Market series and observations]]
-describes the quote side, and [[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Public publishers publish daily fixings through a supplier session]]
+describes the quote side, and [[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Acquisition of daily fixings from public publishers]]
 describes the fixing side, including why the publisher is part of an FX
 fixing's identity. The oresmd URI names a fixing with =type=fixing=; see
 [[id:C3E053CA-0D4B-480B-9119-E11530160EC1][oresmd: ORE Studio Market Data URI]].

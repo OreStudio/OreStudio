@@ -46,7 +46,7 @@ and the correlations/vol surfaces built on the same pattern.
 - *Volatility* → [[id:0C37CE80-6795-4DEB-A318-975C53A21A0C][Volatility surface driving]] and [[id:C39E7B78-B305-4E14-A46B-29EF85BFCBCC][Correlation management]]
   reuse the driver/derived pattern for vol rather than spot.
 
-** Where it fits the market data architecture
+** Place in the market data architecture
 
 The CRM is the *consistency engine* inside the =ores.marketdata= authority (see
 [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]]). It refines the "subscribe → persist → remap" role:

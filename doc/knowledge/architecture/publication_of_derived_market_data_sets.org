@@ -86,7 +86,7 @@ Six acts make up the lifecycle, and each is documented once for every kind.
 | Compute | Writes the candidate and its checks as a version, before any person is asked | [[id:24950B8E-7FC4-4F0A-8AA4-9603B344F970][Candidate computation and storage before publication]] |
 | Raise | Asks, once for a whole run, for each member's candidate version to become the set of its series at its as-of | [[id:BF14C932-D699-4224-98DA-0481E49FA394][Raising a publish request for a candidate version]] |
 | Decide | A second person answers, or a stated rule closes the request | [[id:71146F3F-B884-4E61-BA8B-A8A0731703C6][Rules for the automatic approval of requests]], [[id:0FE6BDD9-EB24-4B07-8B0C-D816AAF1BEBF][Approval requests]] |
-| Apply | Publishes the set, supersedes the sets it replaces and writes the notice, in one transaction | [[id:86D8986F-5247-4138-85C7-F8899C029F24][The trader applies an approved publish, which supersedes the live set and tells its readers]] |
+| Apply | Publishes the set, supersedes the sets it replaces and writes the notice, in one transaction | [[id:86D8986F-5247-4138-85C7-F8899C029F24][Application of an approved publish]] |
 | Withdraw | Takes a published set out of use, with its reason kept | [[id:E474FB93-2ACE-4981-9761-33E214B3D268][Withdrawal of published market data sets]] |
 | Read | Answers with the set the as-of rule selects, and never with a candidate | [[id:86158AAD-423A-421A-8BE2-CC5123109297][As-of resolution of published market data sets]] |
 
@@ -96,7 +96,7 @@ that moves a published set tells its readers
 ([[id:C1C37A35-7DE8-4FD2-8A2F-E7E2CF08EED4][Manual correction of a derived market data set]],
 [[id:B3F03DBB-EBD1-4649-94E5-6C5C1B67A084][Announcement of change in a published market data set]]).
 
-** What a kind supplies
+** Contributions of a kind
 
 A kind is a declaration and never a copy of the lifecycle. It states four things.
 
@@ -126,7 +126,7 @@ owns.
 | FX volatility surface | a surface blueprint | the calibration | the recipe, and the result's freedom from arbitrage | =marketdata::fx_vol_surface:publish= | =marketdata.fx_vol_surface_withdrawal= |
 | Interest rate volatility surface | a surface blueprint | the calibration | the recipe, and the result's freedom from arbitrage | =marketdata::ir_vol_surface:publish= | =marketdata.ir_vol_surface_withdrawal= |
 
-** What is the same for every kind
+** Properties common to every kind
 
 | Part | Page |
 |------+------|
@@ -134,7 +134,7 @@ owns.
 | The run a set is published in | [[id:25EFBB1D-95C3-4BB3-8F63-E88FEE5648E7][Publication run of a party's derived market data sets]] |
 | The raise, its refusals, and its single transaction | [[id:BF14C932-D699-4224-98DA-0481E49FA394][Raising a publish request for a candidate version]] |
 | Auto-approval | [[id:71146F3F-B884-4E61-BA8B-A8A0731703C6][Rules for the automatic approval of requests]] |
-| The apply, the supersession and the notice | [[id:86D8986F-5247-4138-85C7-F8899C029F24][The trader applies an approved publish, which supersedes the live set and tells its readers]] |
+| The apply, the supersession and the notice | [[id:86D8986F-5247-4138-85C7-F8899C029F24][Application of an approved publish]] |
 | The withdrawal | [[id:E474FB93-2ACE-4981-9761-33E214B3D268][Withdrawal of published market data sets]] |
 | The read | [[id:86158AAD-423A-421A-8BE2-CC5123109297][As-of resolution of published market data sets]] |
 | The record and its subject part | [[id:EEE9DBF4-F190-4FCD-8193-40B583184BD4][Publication record of a derived market data set]] |
@@ -150,7 +150,7 @@ reader of any kind reads one shape. The record holds no values and no checks,
 because those belong to the candidate version the decision covered
 ([[id:EEE9DBF4-F190-4FCD-8193-40B583184BD4][Publication record of a derived market data set]]).
 
-** Where it lives
+** Location of the implementation
 
 =ores.marketdata.service= holds the one implementation. A kind is a declaration
 beside it, never a copy of it: its subject part, its compute operation, its

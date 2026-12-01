@@ -28,7 +28,7 @@ fields, proposed below and not yet implemented.
 
 * Detail
 
-** Why market data needs more than the standard fields
+** Rationale for fields beyond the standard set
 
 A term structure point changes constantly (every tick, potentially), and
 unlike a reference-data record, its *trustworthiness at the moment it is

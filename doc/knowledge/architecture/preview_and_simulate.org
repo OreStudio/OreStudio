@@ -21,7 +21,7 @@ saved, and they are the read side of the surface the Market Simulator drives.
 
 * Detail
 
-** What each operation returns
+** Results of each operation
 
 =simulate_fx_spot_paths_request= carries the GMM means, stdevs and weights,
 a process type, an initial price, a tick count, a path count and a seed. The
@@ -40,21 +40,21 @@ because an edited row has no id or party yet. The response carries one
 with the entry's tenors and a rate. The persisted ladder is
 [[id:F15697C8-091E-4FA7-804E-C49021B9BDEF][The IR curve template and its parameters]].
 
-** Why a preview reads and a run writes
+** Reads in a preview and writes in a run
 
 The three handlers are stateless. =simulate_handler= and
 =ir_curve_preview_handler= build a real process, step it, and reply. Nothing
 reaches the database and nothing is published on NATS.
 
 A running generator is the opposite. The simulator publishes its ticks from
-inside the generator, and [[id:00D63182-C7FF-4AC9-8A83-9A5D984B2876][The ingest loop and the one pipeline]]
+inside the generator, and [[id:00D63182-C7FF-4AC9-8A83-9A5D984B2876][The market data ingest loop]]
 maps them, writes the observation and delivers it on the per-party stream. The
 tick type itself is [[id:1F609D0D-5C72-4A21-B988-6957F18D426F][The market tick]]. The divide
 matters because a preview is asked for a batch and answers it in one reply,
 while the synthetic runner owns the generator and keeps publishing while demand
 holds it.
 
-** How the counts are bounded
+** Bounds on the counts
 
 =simulate_paths_common.hpp= declares the bounds once:
 =max_simulate_num_ticks = 5000=, =max_simulate_num_paths = 50= and
@@ -67,7 +67,7 @@ header, which keeps the service limit and the widget limit one number.
 =ir_curve_preview_handler= rejects an empty entry list and a list above
 =max_preview_curve_entries=.
 
-** Where each read gets its numbers
+** Sources of each read
 
 The FX simulate builds its process through
 =ores::analytics::quant::service::process_factory::make_process=, using the

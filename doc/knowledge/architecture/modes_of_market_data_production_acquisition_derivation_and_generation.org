@@ -1,7 +1,7 @@
 :PROPERTIES:
 :ID: 5ABE694A-7F87-46A9-943E-B6734B3B6EF9
 :END:
-#+title: A live and a simulated source differ only inside the adapter
+#+title: Modes of market data production: acquisition, derivation and generation
 #+description: A side-by-side account of how the system handles real vendor data and synthetic data: what is the same, what differs, and where each difference lives.
 #+type: knowledge
 #+level: cross
@@ -29,20 +29,20 @@ consumption. The whole chain this sameness protects is drawn in
 Source: [[proj:doc/knowledge/architecture/real_and_simulated_adapters.puml][=real_and_simulated_adapters.puml=]]. Regenerate with
 =plantuml -tpng doc/knowledge/architecture/real_and_simulated_adapters.puml=.
 
-** What is the same
+** Common properties
 
 | Part | Live, simulated and derived |
 |------+--------------------|
 | Provider and vendor ids | The same provider code, id schemes, ids and fields. |
-| Mapping | One mapping for the provider. See [[id:BAE0F052-CCA6-43FB-A139-03518CE2D929][The mapping belongs to the provider and not to the source]]. |
-| Adapter contract | The same four messages. See [[id:5DFA094B-4F9F-4190-8251-8D4D0B77A5C7][An adapter and the service meet at four messages]]. |
-| Ingest, quality, storage | The same path. See [[id:00D63182-C7FF-4AC9-8A83-9A5D984B2876][The ingest loop and the one pipeline]] and [[id:98E49FCD-10E4-4DCE-9099-E728359B6D60][Quality checks run between mapping and storage and ignore the source kind]]. |
+| Mapping | One mapping for the provider. See [[id:BAE0F052-CCA6-43FB-A139-03518CE2D929][Ownership of vendor instrument mappings by the provider]]. |
+| Adapter contract | The same four messages. See [[id:5DFA094B-4F9F-4190-8251-8D4D0B77A5C7][The market data adapter contract]]. |
+| Ingest, quality, storage | The same path. See [[id:00D63182-C7FF-4AC9-8A83-9A5D984B2876][The market data ingest loop]] and [[id:98E49FCD-10E4-4DCE-9099-E728359B6D60][Quality checks on ingested market data]]. |
 | Quote series key | (item, provider, party). See [[id:E4736D88-03B2-4A40-B7F4-01B06B9B9FD7][Market series and observations]]. |
-| Subscription and routing | The same entities and the same screens. See [[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][A party routes to exactly one source for each provider]]. |
+| Subscription and routing | The same entities and the same screens. See [[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a party to one source for each provider]]. |
 | Entitlement and metering | The same events. See [[id:3E51B0BD-D22B-4790-821F-E2FED44D152C][Event-based metering of market data usage]]. |
 | Party stream | The same subject and the same tick. See [[id:1F609D0D-5C72-4A21-B988-6957F18D426F][The market tick]]. |
 
-** What differs
+** Differences
 
 | Part | Acquisition: a live adapter | Derivation: a derived source | Generation: the simulator |
 |------+--------------+----------------+-----------|
@@ -57,26 +57,26 @@ Source: [[proj:doc/knowledge/architecture/real_and_simulated_adapters.puml][=rea
 | The bill | The system pays the vendor | Deliveries metered as for any feed, rated at zero | A shadow bill, with no payment |
 | Component | One service for each provider | The =derived= adapter of the synthetic service | =ores.marketdata.synthetic= |
 
-** Two sources of one provider can run together
+** Concurrent sources of one provider
 
 =bloomberg-live= and =bloomberg-sim= are two sources of the provider Bloomberg.
 Each has its own adapter. A development party routes to the simulated source,
 and a prelive party routes to the live source, at the same time. Both read the
-same ids and the same mapping. See [[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][A party routes to exactly one source for each provider]].
+same ids and the same mapping. See [[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a party to one source for each provider]].
 
-** How a person finds out
+** Visibility of the mode
 
 A party can read the kind of any source it is routed to, on the source's screen
 and on the series. The service hides nothing. The system simply never needs the
 answer to behave correctly. See [[id:F64DB34E-084D-4437-B536-392AA26D8B77][Simulated sources as data rather than code paths]].
 
-** Who defines what
+** Ownership of definitions
 
-See [[id:922C155B-6733-4D2B-A675-A7361A5BDC63][A system bundle installs the catalogue and the simulator installs its own universe]] for where each definition lives and who installs it.
+See [[id:922C155B-6733-4D2B-A675-A7361A5BDC63][Installation of the market data catalogue and the simulator universe]] for where each definition lives and who installs it.
 
 * See also
 
 - [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the structure note that orders this cluster.
 - [[id:F64DB34E-084D-4437-B536-392AA26D8B77][Simulated sources as data rather than code paths]] — completes: the rule that this page applies.
-- [[id:69287DA4-3558-4EAE-972B-82BC7F9296E9][The simulator stops at the adapter seam]] — completes: how far the simulator goes.
+- [[id:69287DA4-3558-4EAE-972B-82BC7F9296E9][Scope of the market data simulator]] — completes: how far the simulator goes.
 - [[id:FA280E9B-7E00-4747-8D29-42B3D4258873][Switching the source of a market data provider]] — exemplifies: moving a party between the two.

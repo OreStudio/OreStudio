@@ -101,7 +101,7 @@ The good part is that a pillar stays small and a desk never types a URI. The bad
 part is the three costs above. It also leaves the identity rule unsaid, so the
 classifier and the codec keep treating an ORE key as the truth.
 
-** Name the series on the pillar, and keep ORE at the boundary (decided)
+** Decision: the series on the pillar, and ORE at the boundary
 
 The pillar gains a =market_series_id=, a soft reference to =market_series= in
 =ores.marketdata=. A person chooses it in the Add and Edit pillar dialogs, using
@@ -231,7 +231,7 @@ four configurations (ACCOUK 204, ACCOHK 84, ACCOUS 84, ACMCOR 48) and no gaps.
 The configurations bootstrap from the index series the synthetic IR curves
 publish, so every quote a provisioned ACME holds is answered.
 
-* What this does not settle
+* Open questions
 
 1. *Whether the datum term should be named too.* The decision leaves the term
    derived from the end tenor. Whether a person may point a pillar at a datum

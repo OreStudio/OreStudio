@@ -18,7 +18,7 @@ through =fx_spot_config_id=, and a parent holds one or more of them.
 
 * Detail
 
-** What the row holds
+** Contents of the row
 
 - =component_index=, a zero-based ordinal within the parent's mixture.
 - =description=, a human label such as "primary" or "jump".
@@ -45,7 +45,7 @@ all-zero weight set with the message that at least one component must carry a
 positive weight. That check is shared by the service factory and the Qt
 client, so the same set is rejected in both places.
 
-** Why the components are not in one row
+** Rationale for one row per component
 
 The parent config row holds the datum, the cadence and the process choice.
 The mixture is a variable-length list, and the codegen entity shape used

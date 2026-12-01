@@ -51,7 +51,7 @@ The ingress subject token for the id is =EUR%3D=. The service never decodes the 
 
 A RIC is minted when a curve point has no RIC of its own. The minted RIC keeps the form of a RIC for the same asset class and the deviation note says why.
 
-** What the simulator does
+** Simulation of the provider
 
 The source =lseg-a= is the simulated LSEG source. It publishes ticks with =ric=, the RIC and the field. It does not speak the LSEG real-time protocols.
 
@@ -65,7 +65,7 @@ The source =lseg-a= is the simulated LSEG source. It publishes ticks with =ric=,
 
 - [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the structure note that orders this cluster.
 - [[id:5297997A-5175-43E9-861B-2A11D003CD35][Identification of vendor instruments]] — completes: the three parts this page fills in.
-- [[id:BAE0F052-CCA6-43FB-A139-03518CE2D929][The mapping belongs to the provider and not to the source]] — completes: how these ids reach an oresmd item.
+- [[id:BAE0F052-CCA6-43FB-A139-03518CE2D929][Ownership of vendor instrument mappings by the provider]] — completes: how these ids reach an oresmd item.
 - [[id:F3010EA7-6A0E-405C-81FA-1EF051749B5E][External market data identifiers]] — completes: the survey of the notations.
 - [[id:89B7883C-6F06-457B-A9A5-B78257C5C9FC][Bloomberg data format]] — contradicts: another notation for the same EUR/USD spot.
 - [[id:C7B36E6D-F30F-4E2C-BB5B-27B1D4516DF1][Financial Information eXchange (FIX) Protocol]] — completes: FIX names =RIC_CODE= as one of its id sources.

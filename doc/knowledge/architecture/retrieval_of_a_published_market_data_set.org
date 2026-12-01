@@ -111,7 +111,7 @@ second read: the grid already holds it.
 Source: [[proj:doc/knowledge/architecture/retrieval_of_a_published_set.puml][=retrieval_of_a_published_set.puml=]]. Regenerate with
 =plantuml -tpng doc/knowledge/architecture/retrieval_of_a_published_set.puml=.
 
-** What a reader never receives
+** Exclusions from a read
 
 Two refusals and one allowance hold for every kind, and one fact belongs to the
 read rather than to the set.
@@ -128,7 +128,7 @@ The fact that belongs to the read is the staleness verdict: it compares the read
 instant with the instant the set was built at, so the same set is fresh in one
 read and stale in another.
 
-** Where the kinds stand
+** Coverage of the kinds
 
 | Read | IR curve | FX forward set | FX volatility surface |
 |------+----------+----------------+-----------------------|

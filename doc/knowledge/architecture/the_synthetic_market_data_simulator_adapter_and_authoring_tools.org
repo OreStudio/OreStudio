@@ -34,12 +34,12 @@ shared library can hold them if the duplication grows.
   turns the demand set into running generators. See [[id:39057B64-8F85-4882-9B66-D2D4FC7468E4][The synthetic runner]].
 - *Generators.* FX spot and IR curve processes, with a factory for new asset
   classes. A fixing generator fixes each simulated fixing source from the run's
-  market; see [[id:F24FA489-790A-4065-B8E1-DCC141595356][Synthetic generation of fixings]]. See [[id:D67C930B-261F-480B-B5EF-020C6D617333][The generator factory and the kind seam]] and [[id:B7A03C80-6566-4E97-9D45-14A69726C381][Adding an asset class]].
+  market; see [[id:F24FA489-790A-4065-B8E1-DCC141595356][Synthetic generation of fixings]]. See [[id:D67C930B-261F-480B-B5EF-020C6D617333][The generator factory and the kind variation point]] and [[id:B7A03C80-6566-4E97-9D45-14A69726C381][Adding an asset class]].
 - *Authoring part.* Collections, folders, configs and the preview operations. See
   [[id:94471941-E1D7-4796-9BB0-44C96667FE57][Preview and simulate]].
-- *Fault injection.* See [[id:69287DA4-3558-4EAE-972B-82BC7F9296E9][The simulator stops at the adapter seam]].
+- *Fault injection.* See [[id:69287DA4-3558-4EAE-972B-82BC7F9296E9][Scope of the market data simulator]].
 
-** What the simulator never does
+** Exclusions of the simulator
 
 - It does not write to the store. The synthetic service's fixing writer, which
   stores the IR curves' index history directly, is the one exception, and it is
@@ -58,6 +58,6 @@ many instances.
 * See also
 
 - [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the structure note that orders this cluster.
-- [[id:69287DA4-3558-4EAE-972B-82BC7F9296E9][The simulator stops at the adapter seam]] — completes: how far the simulator goes.
-- [[id:3EF67CE4-6AF2-45FC-AA9B-D543550EF8C2][Generators belong to the system tenant and the system party]] — completes: who owns what it runs.
-- [[id:5ABE694A-7F87-46A9-943E-B6734B3B6EF9][A live and a simulated source differ only inside the adapter]] — completes: the comparison with a live adapter.
+- [[id:69287DA4-3558-4EAE-972B-82BC7F9296E9][Scope of the market data simulator]] — completes: how far the simulator goes.
+- [[id:3EF67CE4-6AF2-45FC-AA9B-D543550EF8C2][Ownership of synthetic generators by the system tenant]] — completes: who owns what it runs.
+- [[id:5ABE694A-7F87-46A9-943E-B6734B3B6EF9][Modes of market data production: acquisition, derivation and generation]] — completes: the comparison with a live adapter.

@@ -502,5 +502,5 @@ The reason when the read failed. Empty on success.
 
 * See also
 
-- [[id:5DFA094B-4F9F-4190-8251-8D4D0B77A5C7][An adapter and the service meet at four messages]] — the contract these messages carry.
+- [[id:5DFA094B-4F9F-4190-8251-8D4D0B77A5C7][The market data adapter contract]] — the contract these messages carry.
 - [[id:F2FA516C-1F86-43EF-80D4-E92F640B6CFD][ores.marketdata]] — component group overview.

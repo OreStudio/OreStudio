@@ -43,7 +43,7 @@ The ingest of ticks no longer pays a commit, a series read, a notification and t
 
 * Plan
 
-Step 1 of =tick_ingest_pipeline.org=, scoped to what the existing observation table
+Step 1 of =the_tick_ingest_pipeline_prioritisation_of_freshness.org=, scoped to what the existing observation table
 allows. Step 0 showed that batching that table stops at about 8,300 rows each second,
 because its insert trigger runs for every row. The append-only table that lifts this
 ceiling moves ticks out of the table that eleven readers use, so it is a task of its own.

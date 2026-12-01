@@ -278,5 +278,5 @@ The reason when they were not. Empty on success.
 
 * See also
 
-- [[id:1B8A3DB7-006A-4E14-AC11-57FA3741222D][A rate card on the source turns usage into a bill the platform shares]] — the rating and allocation these messages carry.
+- [[id:1B8A3DB7-006A-4E14-AC11-57FA3741222D][Rate cards and the allocation of market data cost]] — the rating and allocation these messages carry.
 - [[id:F2FA516C-1F86-43EF-80D4-E92F640B6CFD][ores.marketdata]] — component group overview.

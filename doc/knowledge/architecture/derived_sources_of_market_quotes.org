@@ -17,7 +17,7 @@ applies a stated method to primary data the platform already holds and quotes
 the derived data it creates, and it is a producer like a vendor's adapter in every respect
 past its computation. It reads stored fixings and reference data through the
 market data reader, computes quotes of the same items a vendor quotes, and sends
-them through the adapter seam on a catalogued feed of the publisher =orestudio=.
+them through the adapter port on a catalogued feed of the publisher =orestudio=.
 Every party that subscribes to =orestudio= and routes to the feed receives the
 quotes as its own series, exactly as it receives a vendor's. Because the items
 are a vendor's items, a vendor of them replaces the derived source with no change
@@ -27,7 +27,7 @@ on the consumption side.
 
 ** The shape
 
-#+caption: A derived source reads what the store holds, quotes through the adapter seam on its own feed, and its quotes reach each subscribed party as that party's series.
+#+caption: A derived source reads what the store holds, quotes through the adapter port on its own feed, and its quotes reach each subscribed party as that party's series.
 #+attr_html: :width 80%
 [[proj:doc/knowledge/architecture/derived_sources_of_market_quotes.png]]
 
@@ -47,7 +47,7 @@ takes the producer's whole contract:
   quotes;
 - the four messages: it announces its ids, answers the demand for them, sends a
   tick for each quote of the current day, and heartbeats
-  ([[id:5DFA094B-4F9F-4190-8251-8D4D0B77A5C7][An adapter and the service meet at four messages]]).
+  ([[id:5DFA094B-4F9F-4190-8251-8D4D0B77A5C7][The market data adapter contract]]).
 
 It fetches nothing from outside and reads only what the store already holds,
 through the reader any client of the market data service uses. It reads as the
@@ -72,7 +72,7 @@ derivation.
 to, because a party builds its own surfaces from these quotes. A provider of the
 kind =system= is one no tenant may name, so it can hold only values no party
 ever builds from, which is the latent market's
-([[id:68CE1E1D-7568-4911-BB71-CCF5A9E07BB7][Every source belongs to a provider in the catalogue]]).
+([[id:68CE1E1D-7568-4911-BB71-CCF5A9E07BB7][Sources and providers in the market data catalogue]]).
 
 A derived quote carries no credit of the publishers whose fixings fed it and no
 claim to be their figures. Those fixings are stored as their administrators
@@ -137,13 +137,13 @@ better source wherever a party can take one.
 
 * See also
 
-- [[id:B746D4F2-F1B5-4563-A6E4-D36BDF8E6BBE][Display, non-display and derived market data rights]] — completes: derived data in the licensing sense, which a derived source creates before the seam and a party's own build creates after it; both need the =derived= right on their inputs.
+- [[id:B746D4F2-F1B5-4563-A6E4-D36BDF8E6BBE][Display, non-display and derived market data rights]] — completes: derived data in the licensing sense, which a derived source creates before the port and a party's own build creates after it; both need the =derived= right on their inputs.
 - [[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]] — the chain this producer stands at the head of.
 - [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the structure note that orders this cluster.
-- [[id:5ABE694A-7F87-46A9-943E-B6734B3B6EF9][A live and a simulated source differ only inside the adapter]] — completes: a derived source differs from both only inside its adapter as well.
+- [[id:5ABE694A-7F87-46A9-943E-B6734B3B6EF9][Modes of market data production: acquisition, derivation and generation]] — completes: a derived source differs from both only inside its adapter as well.
 - [[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Public sources publish daily fixings through an adapter]] — completes: the producer whose fixings a derived source reads.
 - [[id:78B65BF0-C003-48F6-84E3-615A36D39266][Lineage and provenance]] — completes: a provenance that says its values were computed, not observed.
-- [[id:D4C7C4A7-CD2D-4307-AB06-DA9BE3C3A334][Synthetic contributor observations of a latent surface]] — one improbable neighbour: the simulator's surface generator reads the derived quotes too, as the level it calibrates its latent surface to, so a value derived past the seam returns to generation as an input.
+- [[id:D4C7C4A7-CD2D-4307-AB06-DA9BE3C3A334][Synthetic contributor observations of a latent surface]] — one improbable neighbour: the simulator's surface generator reads the derived quotes too, as the level it calibrates its latent surface to, so a value derived past the port returns to generation as an input.
 
 * Sources
 

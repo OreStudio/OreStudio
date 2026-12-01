@@ -37,7 +37,7 @@ The mode is the system setting =system.approvals.mode=, =enforced= or =auto_appr
 
 The mode and the grants are read for the whole tenant, with no party restriction, and before the raise's transaction opens ([[id:31F9FEF5-4693-4C63-AE93-E74BA88DE175][Fixed tenant and party in transaction-bound contexts]]), so a raise by a trader of one party sees what its tenant states. The rule in force when the raise begins is the one that closes it, and the request records it. A mode that cannot be read is read as =enforced=: an installation that cannot say whether it enforces approvals enforces them.
 
-** What a rule cannot close
+** Limits of a rule
 
 A rule replaces the decision and nothing else. The raise makes every check it makes for a person, and refuses a candidate that failed a blocking check ([[id:24950B8E-7FC4-4F0A-8AA4-9603B344F970][Candidate computation and storage before publication]]). The apply runs in the raise's transaction with every check of the apply ([[id:BF14C932-D699-4224-98DA-0481E49FA394][Raising a publish request for a candidate version]]). So a rule never publishes numbers a person could not have approved.
 
@@ -45,7 +45,7 @@ A rule replaces the decision and nothing else. The raise makes every check it ma
 
 A request closed under a rule is decided by the system's service account, never by the person who raised it, so four-eyes holds on the record. The request carries the rule's code in =auto_approval_code=, and its decision says which rule closed it. A reader of a published set sees it ([[id:86158AAD-423A-421A-8BE2-CC5123109297][As-of resolution of published market data sets]]).
 
-** What a person sees
+** The person's view
 
 While a tenant's mode is =auto_approved=, or a provisioning grant is held, every screen of the tenant shows it, with who set it or which run holds it, since when, and why, and the shell's approvals commands print it. The queue and the request page show the rule that closed each request. Nothing closes without a trace.
 

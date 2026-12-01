@@ -174,7 +174,7 @@ to the market data journeys, at
 [[file:../journeys/market_data/journey_bootstrap-or-refresh-a-curve.org][Bootstrap or refresh a curve]]
 ([[file:../../prototypes/market_data/bootstrap-or-refresh-a-curve/][prototype]]).
 
-* What is missing
+* Gaps
 
 - The Market Simulator's tick chart and the IR curve snapshot overlay read a
   live stream. A history range, and a read as of a past instant, do not

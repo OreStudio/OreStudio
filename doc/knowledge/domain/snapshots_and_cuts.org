@@ -92,7 +92,7 @@ one row per instant. Each node carries the change it shows over the range:
 =added= when the last does and the first does not, =dropped= when the first does
 and the last does not, and =intermittent= otherwise.
 
-** An instant's points are the ones it states
+** Points of an instant
 
 =market_observation_repository::read_instants= returns the points a series
 states at each instant, and not the ones it held by then. A point a later build
@@ -109,7 +109,7 @@ remains the repository's as-of read over a uniform grid; the wire window that
 used it, =marketdata.v1.ops.get_curve_snapshot_buckets= with its fixed five
 half-hour buckets ending now, is gone.
 
-** These reads take ticks and observations side by side
+** Ticks and observations in one read
 
 =read_as_of_records=, =read_as_of_buckets= and =read_instants= read the tick table with
 the observation table, and so does the ORE export. For a coordinate they take the latest
@@ -128,7 +128,7 @@ a tenant through a tenant context. A report run reads with a run token that name
 it reads the ticks of that party and no others.
 
 These reads value a series at a time. The history of ticks is another question, and
-[[id:E1A582A6-9E12-4074-877E-91ACD7E64301][The history call returns every tick of a range in one reply, or refuses the range]] answers it.
+[[id:E1A582A6-9E12-4074-877E-91ACD7E64301][Range reads of tick history]] answers it.
 
 ** The instant ceiling
 
@@ -138,7 +138,7 @@ the ceiling, rather than truncated: a caller that asked for a quarter and
 silently received a day would read the answer as complete. The reason is cost.
 An oversized range buys a large join and a matching result allocation.
 
-** How a malformed read is refused
+** Refusal of a malformed read
 
 =projects/ores.marketdata/core/include/ores.marketdata.core/repository/as_of_rows.hpp=
 decodes the raw rows the database returns. =as_of_observation= reads the ten
@@ -151,7 +151,7 @@ The throw is deliberate. A short row would leave a curve snapshot one pillar
 short with no visible sign, so the read fails instead of returning a partial
 curve.
 
-** How this differs from the resolution-side snapshot
+** Distinction from the resolution-side snapshot
 
 [[id:CEC7844C-B3AE-4858-BF67-71F511007F82][Market Data Snapshot]] is the
 resolution-side concept, a requirement satisfied from identifiers. This note
@@ -184,7 +184,7 @@ itself. See [[id:B5214F3A-A72E-421E-82BC-79338B2E95CB][Cuts]].
 - [[id:CEC7844C-B3AE-4858-BF67-71F511007F82][Market Data Snapshot]], the resolution-side snapshot this note is not about.
 - [[id:B5214F3A-A72E-421E-82BC-79338B2E95CB][Cuts]], the structure note for the cluster: a cut is a label for a timepoint and the object it fixes, and this read is one piece of such an object.
 - [[id:E4736D88-03B2-4A40-B7F4-01B06B9B9FD7][Series and observation]], what the reads return rows from.
-- [[id:E1A582A6-9E12-4074-877E-91ACD7E64301][The history call returns every tick of a range in one reply, or refuses the range]], the read of tick history that these reads are not.
+- [[id:E1A582A6-9E12-4074-877E-91ACD7E64301][Range reads of tick history]], the read of tick history that these reads are not.
 - The handlers are =curve_snapshot_handler=, =series_slice_handler= and
   =series_evolution_handler= in
   =projects/ores.marketdata/core/include/ores.marketdata.core/messaging/=.

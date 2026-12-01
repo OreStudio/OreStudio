@@ -30,7 +30,7 @@ of the parties starts its generators. See [[id:083D4B54-549B-4D56-AE89-430A8A427
 
 The actor is the simulator author: a person in the system tenant who holds the
 generator permissions. Collections belong to the system tenant and the system
-party. See [[id:3EF67CE4-6AF2-45FC-AA9B-D543550EF8C2][Generators belong to the system tenant and the system party]]. The trigger is a new provider to simulate, a currency pair or
+party. See [[id:3EF67CE4-6AF2-45FC-AA9B-D543550EF8C2][Ownership of synthetic generators by the system tenant]]. The trigger is a new provider to simulate, a currency pair or
 curve that the desk needs and that no source covers, or a revision of a
 collection. The journey starts at the collections list and ends when the person
 leaves it with the collection enabled or disabled. A second journey covers the
@@ -59,7 +59,7 @@ authoring of the generators; this one begins after they exist.
    [[id:39057B64-8F85-4882-9B66-D2D4FC7468E4][The synthetic runner]].
 6. *Offer the collection.* The person enables it. The simulator adds the
    collection's instruments to the universe it announces. The service checks the
-   universe against the catalogue. See [[id:69287DA4-3558-4EAE-972B-82BC7F9296E9][The simulator stops at the adapter seam]].
+   universe against the catalogue. See [[id:69287DA4-3558-4EAE-972B-82BC7F9296E9][Scope of the market data simulator]].
 7. *Withdraw the collection.* The person disables it. The simulator removes the
    instruments from its universe, and parties that routed to them see rejected
    ids until the person routes elsewhere.
@@ -115,7 +115,7 @@ wireframe is still to be drawn.
 - [[id:49943F4F-D4E4-4A69-9A90-82AA1080818D][The generation config collection and folders]]
 - [[id:0CB45982-0B4C-49DC-87AA-C69C6B7E7A98][The FX spot generation config]]
 - [[id:316F0EA0-2DA4-4E96-87D5-F4EAE7490938][The IR curve generation config]]
-- [[id:3EF67CE4-6AF2-45FC-AA9B-D543550EF8C2][Generators belong to the system tenant and the system party]]
+- [[id:3EF67CE4-6AF2-45FC-AA9B-D543550EF8C2][Ownership of synthetic generators by the system tenant]]
 - [[id:54C9E31E-26FF-4530-A868-0850FCE1FE30][The synthetic market data simulator: adapter and authoring tools]]
 - [[id:BB2B7C4C-FD4E-4DCA-BF1D-00F929622B87][Synthetic market data generation: approach]]
 - [[id:5779B40E-1C82-478D-951E-C81C13F7DFEA][The market simulator screens]]

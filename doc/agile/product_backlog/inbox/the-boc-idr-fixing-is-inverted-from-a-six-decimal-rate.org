@@ -65,7 +65,7 @@ task.
 - The rate a BOC item receives is the rate of the provider's pivot in that
   currency: =projects/ores.marketdata/official/include/ores.marketdata.official/domain/frankfurter.hpp=.
 - The public fixing path is described in
-  [[file:../../../knowledge/architecture/public_source_fixings.org][Public publishers publish daily fixings through a supplier session]].
+  [[file:../../../knowledge/architecture/acquisition_of_daily_fixings_from_public_publishers.org][Public publishers publish daily fixings through a supplier session]].
 
 * See also
 

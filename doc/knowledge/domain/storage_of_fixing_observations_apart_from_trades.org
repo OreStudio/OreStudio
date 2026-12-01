@@ -58,7 +58,7 @@ The market data store already follows the first invariant and the
 observation half of the second. An observation is stored once in the fixing series of its index, under the system party, and a
 correction is a new version of the row; trades name the index's address and
 read the values at valuation. See
-[[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Public publishers publish daily fixings through a supplier session]]
+[[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Acquisition of daily fixings from public publishers]]
 and [[id:78B65BF0-C003-48F6-84E3-615A36D39266][Lineage and provenance]]. The party fixing, with its status, its overrides and the official prefix, is not
 held yet; see
 [[id:2400E0FE-AEF0-4F9A-8392-F7D2E0E2A1E2][A data model for fixings]].

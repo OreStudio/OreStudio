@@ -1,7 +1,7 @@
 :PROPERTIES:
 :ID: F135B9AF-902F-46C5-847C-0820D8C92D28
 :END:
-#+title: One scheduler draws every feed's gaps from its arrival law
+#+title: Tick arrival scheduling in synthetic feeds
 #+description: How a synthetic feed decides when its next tick comes — one scheduler on the market's operational clock draws each series' gaps from an arrival law that is periodic, Poisson or Hawkes — and how the elapsed time reaches the price, so that bursts change when prices arrive and not the law of the price.
 #+type: knowledge
 #+level: cross
@@ -128,7 +128,7 @@ series' draws do not depend on the thread, the order the feeds were made in,
 or how many there are. The run seed is the service's =--run-seed= option, and
 the service logs it when the run starts.
 
-*** Why "periodic"
+*** Rationale for the name "periodic"
 
 The obvious word, "steady", is taken. =std::chrono::steady_clock= and the asio
 =steady_timer= mean a clock that never goes backwards, which says nothing about
@@ -164,7 +164,7 @@ the unit of the config. =make_arrival_law= converts once. At a pace of one, an
 operational second is a wall second. The process has no notion of a unit, and a
 template parameter would add noise for no gain.
 
-** How the elapsed time reaches the price
+** Elapsed time in the price
 
 A gap can be half a tick or three ticks, so a value process cannot assume a
 step of one fixed length. The step takes the elapsed time:
@@ -193,7 +193,7 @@ It is exact if the regime holds for the whole step. At $s = 1$ each rule is one
 nominal tick, so a periodic feed with a given seed always steps the same
 sequence.
 
-*** What the rule gives
+*** Consequences of the rule
 
 The price process, in real time, does not depend on the tick times. A feed that
 ticks twice as often sees half-size steps, and the sum of those steps over an
@@ -203,7 +203,7 @@ changes when the price is observed and leaves the price alone. This is also the
 limit of the model. In a live market bursts and large moves come together, and
 here they are independent. Linking the two is a different model.
 
-*** Processes that do not take it
+*** Processes outside the rule
 
 The short-rate processes of the yield curve path precompute their step from
 =dt=. A lattice such as Black-Derman-Toy has steps fixed by its construction,
@@ -214,7 +214,7 @@ other than one, and the validation refuses a non-periodic mode for a process
 type that does not support it. The IR curve feed is periodic, and its
 =discount_factor(ticks_ahead)= counts nominal ticks.
 
-** What validation guards
+** Validation
 
 =validate_process_parameters= and its arrival companions
 (=validate_arrival_process_parameters=, =validate_step_compatibility=) hold the
@@ -235,7 +235,7 @@ Hawkes process also stops after a fixed number of events in one request and
 reports that it did so, which guards the tick loop against a parameter set that
 the rules let through.
 
-** What the pipeline sees
+** The pipeline's view
 
 Nothing changes after the feed. A tick carries its time, the marketdata ingest
 loop plans and stores it, and the rule in
@@ -248,7 +248,7 @@ reads it.
 - [[id:7A6E2C55-3F1B-4E8D-9C7A-2B5E8D4F1A63][Market Arrival Regime]] — the market-wide factor: a calm/active state, a
   shared intensity and one operational clock per run, so the whole market can speed up
   together.
-- [[id:25C467BE-07A3-432C-8CB8-6B194E748570][Shared Brownian factors give every synthetic series a signed correlation]] — how
+- [[id:25C467BE-07A3-432C-8CB8-6B194E748570][Shared Brownian factors and the correlation of synthetic series]] — how
   series on this scheduler share correlated noise; it holds only while no arrival law
   reads a price.
 - [[id:9B577C48-A237-445B-A331-AD0CB42FAAE1][Counter-based random number generators]] — the

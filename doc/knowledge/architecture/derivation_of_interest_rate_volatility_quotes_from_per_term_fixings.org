@@ -27,7 +27,7 @@ party subscribed to it receives the quotes as its own series.
 
 ** The shape
 
-#+caption: The components an interest rate volatility quote passes through, from the fixing publishers and the curve config, through the derived source's selection, measurement, model and projection, to the adapter seam its quotes cross on their own feed.
+#+caption: The components an interest rate volatility quote passes through, from the fixing publishers and the curve config, through the derived source's selection, measurement, model and projection, to the adapter port its quotes cross on their own feed.
 [[proj:doc/knowledge/architecture/derivation_of_interest_rate_volatility_quotes_from_per_term_fixings.png]]
 
 Source: [[./derivation_of_interest_rate_volatility_quotes_from_per_term_fixings.puml][=derivation_of_interest_rate_volatility_quotes_from_per_term_fixings.puml=]].
@@ -38,7 +38,7 @@ The publishers write each term's rate as a fixing series of its own. The derived
 source selects one source a currency, measures each term's history, reads the
 model of the currency's curve, and states one day's quotes, at the money and on
 the smile, under a series that names the method and its version. A
-party receives those quotes through the adapter seam, on the feed
+party receives those quotes through the adapter port, on the feed
 =derived-ir-vol=, exactly as it receives a vendor's.
 
 ** One source a currency
@@ -159,7 +159,7 @@ expiries its history fills.
 - [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the structure note that orders this cluster.
 - [[id:D77749C9-D863-460E-BC7B-8C95D8E78555][Derived sources of market quotes]] — the shape this derivation is an instance of.
 - [[id:099697A6-8526-48E0-A63D-DB3932C06468][Derivation of FX volatility quotes from historical fixings]] — completes: the FX instance of the same shape.
-- [[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Public publishers publish daily fixings through a supplier session]] — completes: how a government par yield curve reaches the fixing store.
+- [[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Acquisition of daily fixings from public publishers]] — completes: how a government par yield curve reaches the fixing store.
 - [[id:F24FA489-790A-4065-B8E1-DCC141595356][Synthetic generation of fixings]] — completes: how a swap rate's history is generated where no public one is held.
 - [[id:BB2B7C4C-FD4E-4DCA-BF1D-00F929622B87][Synthetic market data generation: approach]] — completes: how a curve's process parameters are fitted.
 - [[id:2350DE1D-00F7-4909-8308-D91831F4C0EA][Cox-Ingersoll-Ross (CIR) Process]] — exemplifies: the square-root process whose bond loading and conditional variance the projection reads.

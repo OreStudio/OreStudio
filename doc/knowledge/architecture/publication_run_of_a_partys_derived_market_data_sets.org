@@ -24,7 +24,7 @@ once for each market it publishes rather than once for each set in it.
 
 * Detail
 
-** What a run is
+** Definition of a run
 
 #+caption: A run computes its members in dependency order, raises one request that names them all, and applies them under one act once the request is approved.
 #+attr_html: :width 100%
@@ -86,14 +86,14 @@ no request is left approved and unapplied.
 An approved run begins its act and applies its members in dependency order. Each
 member is applied in its own transaction, which supersedes the member's live set
 and writes its successor together, because a series promises one live set at a
-time ([[id:86D8986F-5247-4138-85C7-F8899C029F24][The trader applies an approved publish, which supersedes the live set and tells its readers]]).
+time ([[id:86D8986F-5247-4138-85C7-F8899C029F24][Application of an approved publish]]).
 A member whose apply fails is named, and the members computed from it are not
 applied; the members applied before it stay published, and the act records
 exactly what it moved. Each applied member writes its own notice, and a reader
 is told of the act as one line
 ([[id:B3F03DBB-EBD1-4649-94E5-6C5C1B67A084][Announcement of change in a published market data set]]).
 
-** What stays per set
+** Acts that remain per set
 
 A run batches the publish and nothing after it. A published set is read,
 corrected and withdrawn on its own, because a set is what a reader prices from

@@ -1,7 +1,7 @@
 :PROPERTIES:
 :ID: E1A582A6-9E12-4074-877E-91ACD7E64301
 :END:
-#+title: The history call returns every tick of a range in one reply, or refuses the range
+#+title: Range reads of tick history
 #+description: The contract of get_series_ticks: a request for a span of time, one reply with every tick of the span, and a refusal that names the ceiling when the span holds too many.
 #+type: knowledge
 #+level: cross
@@ -74,7 +74,7 @@ audit.
 A series that does not exist yet, or a span with no tick, gives an empty reply and
 success. An empty series is a normal state, as it is for the snapshot.
 
-** Why one reply and not pages
+** Rationale for a single reply
 
 A client that opens a chart wants the whole span at once. Pages add a round trip for each
 page, a cursor that the server must keep correct while ticks arrive, and a partial chart
@@ -106,7 +106,7 @@ cap would travel as a [[id:1B641A2B-7E8B-4BDF-8C1C-6401FE1DF637][Claim Check]]: 
 holds a key and the bytes sit in storage. This page does not define that path, because a
 narrower span serves every chart.
 
-** How the service answers a decision
+** Answers of the service
 
 The service decides four things before it reads: the context has a party, the request names
 no more than 1,000 coordinates, the span does not end before it starts, and the span holds
@@ -128,7 +128,7 @@ service's own role. See [[id:D71F9446-C62E-48A6-A87B-136EF598A59E][Storage and e
 ** Two tiers behind one reply
 
 The lane keeps a window of recent ticks, and the store holds the rest. See
-[[id:6F3F1A80-5B4C-4F33-ADF0-F42CDE8FF8C2][The tick ingest pipeline: freshness first]] for
+[[id:6F3F1A80-5B4C-4F33-ADF0-F42CDE8FF8C2][The tick ingest pipeline: prioritisation of freshness]] for
 the window. The service answers a span from both and sends one reply:
 
 - The span from the start of the window to now comes from the window.

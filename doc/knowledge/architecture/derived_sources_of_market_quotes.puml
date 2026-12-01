@@ -17,7 +17,7 @@
 '
 @startuml
 
-title A derived source behind the adapter seam
+title A derived source behind the adapter port
 
 skinparam componentStyle rectangle
 skinparam packageStyle rectangle
@@ -27,7 +27,7 @@ package "Production: derivation" {
     component "Derived source adapter\nsession derived-local\nfeed derived-fx-vol or derived-ir-vol\npublisher orestudio" as adapter
 }
 
-interface "Adapter seam" as seam
+interface "Adapter port" as port
 
 package "Consumption" {
     component "Ingest" as ingest
@@ -37,8 +37,8 @@ package "Consumption" {
 }
 
 store_in --> adapter : read as the system party,\nthrough the market data reader
-adapter --> seam : announce, demand,\ntick, heartbeat
-seam --> ingest
+adapter --> port : announce, demand,\ntick, heartbeat
+port --> ingest
 ingest --> stream : record
 stream --> pa : deliver
 stream --> pb : deliver

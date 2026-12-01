@@ -59,7 +59,7 @@ estimates $\rho$.
 
 The synthetic market states correlations as the inner products of factor
 loadings
-([[id:25C467BE-07A3-432C-8CB8-6B194E748570][Shared Brownian factors give every synthetic series a signed correlation]]).
+([[id:25C467BE-07A3-432C-8CB8-6B194E748570][Shared Brownian factors and the correlation of synthetic series]]).
 A test of that statement samples two drivers at their own irregular times and
 estimates their correlation with the Hayashi-Yoshida estimator. A test that
 correlates tick returns directly would measure the overlap ratio as well as the
@@ -77,7 +77,7 @@ measures count correlation; this measures signed correlation of the noise.
 
 * See also
 
-- [[id:25C467BE-07A3-432C-8CB8-6B194E748570][Shared Brownian factors give every synthetic series a signed correlation]] -- the correlation this measures.
+- [[id:25C467BE-07A3-432C-8CB8-6B194E748570][Shared Brownian factors and the correlation of synthetic series]] -- the correlation this measures.
 - [[id:A296C7C0-780D-46DD-A8B4-8B7998C17B8C][Poisson Process]] -- the clocks whose overlap sets the bias.
 - [[id:7A6E2C55-3F1B-4E8D-9C7A-2B5E8D4F1A63][Market Arrival Regime]] -- completes: it measures count correlation; this measures signed correlation.
 - [[id:C39E7B78-B305-4E14-A46B-29EF85BFCBCC][Correlation management]] -- an improbable neighbour: a desk that estimates its correlation book from tick data inherits the same bias.

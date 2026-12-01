@@ -107,7 +107,7 @@ Currently all four are consumed as short-rate models; the underlying
 maths applies to any quantity that reverts to a long-run level, not just
 a rate.
 
-** How the mean-reverting family relates
+** Relations within the mean-reverting family
 
 Vasicek, Hull-White, and CIR are not three independent models — they are
 three points on one design axis, all sharing the OU drift shape

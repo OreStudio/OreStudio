@@ -1,7 +1,7 @@
 :PROPERTIES:
 :ID: 86D8986F-5247-4138-85C7-F8899C029F24
 :END:
-#+title: The trader applies an approved publish, which supersedes the live set and tells its readers
+#+title: Application of an approved publish
 #+description: The apply checks the approval and the candidate's version, then publishes, ends every live set of the series and writes the notice in one transaction.
 #+type: knowledge
 #+level: cross
@@ -15,7 +15,7 @@ The apply is the trader's act, run with the approved request's id, and it is the
 
 * Detail
 
-** What the apply checks
+** Checks of the apply
 
 | Check | Refusal, which closes the request |
 |-------+-----------------------------------|
@@ -41,7 +41,7 @@ The notice is a row written in the apply's transaction, an outbox, and is delive
 
 A request a person approved waits for the trader for the kind's apply window. When the window passes, the request lapses: it closes, nothing is published, and a new raise is possible. A request closed under a stated rule is applied in its raise ([[id:BF14C932-D699-4224-98DA-0481E49FA394][Raising a publish request for a candidate version]]) and never waits.
 
-** Why the trader applies it
+** Rationale for application by the trader
 
 The trader who raised the publish is the one who knows when the desk should move to the new set, so the apply is the trader's act and not a workflow that runs on the decision, as [[id:53F31919-86FA-4E35-8594-9E72197C4A3B][Publish the approved set]] describes.
 

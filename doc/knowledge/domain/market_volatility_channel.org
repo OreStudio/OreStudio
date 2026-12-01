@@ -15,10 +15,10 @@ The market-wide factor moves the tick clock today and leaves the price law alone
 a panic arrives as more observations of the same random walk. A market that is
 busy is also *more volatile*, and the same shared factor can carry that, because
 the arrival work already publishes it and every price process already holds the
-knobs a loading would scale. What is missing is three small seams — a setter on
+knobs a loading would scale. What is missing is three small variation points — a setter on
 the price process, a loading on the link and the config row, and one line in each
 feed — plus the calibration that keeps a run's sigma what its configuration
-states. This note states those seams, the tail channel the mixture adds, and the
+states. This note states those variation points, the tail channel the mixture adds, and the
 bivariate Hawkes that would make activity and volatility excite each other; it
 also settles whether a rate change moves time at all.
 
@@ -148,7 +148,7 @@ visibly unchanged.
 
 ** The volatility loading
 
-Three seams, each mirroring something the arrival work already has:
+Three variation points, each mirroring something the arrival work already has:
 
 1. =i_stochastic_process= gains =set_volatility_multiplier(double)=, the price
    side of what the operational clock does for arrivals. The default refuses; the
@@ -550,7 +550,7 @@ important as the platform's output is used for something other than display.
   — the tick modes this note extends.
 - [[id:351CB816-28F5-428A-A289-414B6F4B9F36][Volatility clustering and GARCH models]]
   — completes: the daily variance whose day this channel spreads.
-- [[id:25C467BE-07A3-432C-8CB8-6B194E748570][Shared Brownian factors give every synthetic series a signed correlation]]
+- [[id:25C467BE-07A3-432C-8CB8-6B194E748570][Shared Brownian factors and the correlation of synthetic series]]
   — completes: the shared noise runs in this channel's business time, so a busy
   market scales the correlated shocks of every series together.
 - Hansen, P. R., Huang, Z. and Shek, H. H. (2012). "Realized GARCH: a joint

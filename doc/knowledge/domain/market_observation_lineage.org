@@ -19,7 +19,7 @@ marker. The common OBSERVED case writes none.
 
 * Detail
 
-** What one row records
+** Contents of a lineage row
 
 - =series_id= and =observation_datetime= point at the
   =market_observation= row this lineage describes.
@@ -31,7 +31,7 @@ marker. The common OBSERVED case writes none.
 - =source_series_ids= is a serialised JSON array of the upstream
   =market_series= ids the observation was derived from.
 
-** How =source_as_of= fixes a rerun
+** Rerun stability through =source_as_of=
 
 A rerun of a derivation over the same natural key closes the prior
 generation's lineage row and inserts a new one, which is the same soft
@@ -40,7 +40,7 @@ Because each row carries the upstream as of timestamp it read, a reader can
 tell which upstream vintage each generation used instead of guessing from
 the current values.
 
-** Why it is not a hypertable
+** Rationale against a hypertable
 
 The lineage table is a standard bitemporal entity with GIST exclusion and
 the soft update and delete triggers. It is not a hypertable, because

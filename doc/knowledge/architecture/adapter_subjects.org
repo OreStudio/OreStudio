@@ -47,7 +47,7 @@ decoding the token.
 
 ** The control subjects
 
-Announce, demand and heartbeat are in [[id:5DFA094B-4F9F-4190-8251-8D4D0B77A5C7][An adapter and the service meet at four messages]]. They are the only
+Announce, demand and heartbeat are in [[id:5DFA094B-4F9F-4190-8251-8D4D0B77A5C7][The market data adapter contract]]. They are the only
 subjects an adapter publishes or answers besides ingress.
 
 ** The feed stream
@@ -60,5 +60,5 @@ payload is described in [[id:1F609D0D-5C72-4A21-B988-6957F18D426F][The market ti
 * See also
 
 - [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the structure note that orders this cluster.
-- [[id:5DFA094B-4F9F-4190-8251-8D4D0B77A5C7][An adapter and the service meet at four messages]] — completes: the messages these subjects carry.
+- [[id:5DFA094B-4F9F-4190-8251-8D4D0B77A5C7][The market data adapter contract]] — completes: the messages these subjects carry.
 - [[id:1F609D0D-5C72-4A21-B988-6957F18D426F][The market tick]] — completes: the payload of the party stream.

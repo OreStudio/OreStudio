@@ -77,7 +77,7 @@ A reader who edits an FX config's components while its =process_type= is
 ="ornstein_uhlenbeck"= is therefore editing a reversion speed in a field
 labelled as a weight.
 
-** The arrival law is a third kind
+** The arrival law as a third kind
 
 Everything above answers what the next price is. When the price arrives is a
 different question with a different answer, and it does not fit

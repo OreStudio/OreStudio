@@ -20,7 +20,7 @@ and an IR curve config's =process_type= column is a foreign key to its =code=.
 
 * Detail
 
-** Why it is a table
+** Rationale for a table
 
 The column was once constrained by an inline check listing three strings. The
 catalogue replaces that with one row per engine, so an engine is describable,

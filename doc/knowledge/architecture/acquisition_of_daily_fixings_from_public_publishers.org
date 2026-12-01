@@ -1,7 +1,7 @@
 :PROPERTIES:
 :ID: F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE
 :END:
-#+title: Public publishers publish daily fixings through a supplier session
+#+title: Acquisition of daily fixings from public publishers
 #+description: Public fixings: a publisher owns each fixing, a supplier session fetches it, and the ingest stores it durably.
 #+type: knowledge
 #+level: cross
@@ -42,7 +42,7 @@ Source: [[./public_source_fixings_components.puml][=public_source_fixings_compon
   for any adapter.
 - A reader never fetches. It reads the store.
 
-** Each publisher is a publisher, delivered by a supplier
+** Publishers and their suppliers
 
 A publisher is a row in the publisher catalogue, of kind =reference=. It owns its
 ids and its terms; it is not a delivery path. Frankfurter is a *supplier*: one
@@ -62,7 +62,7 @@ route is a row and a set of vendor ids, not code. A new route is a fetcher, and
 one fetcher can serve many publishers: Frankfurter alone reaches about a hundred. The counts are
 in "Coverage at the start".
 
-** The item is an FX fixing
+** The FX fixing as the item
 
 A central bank's daily rate is an official fixing taken once a day, not a quote
 of the live market. Its item is an FX index, the ORE index =FX-SOURCE-CCY1-CCY2=:

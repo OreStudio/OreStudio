@@ -22,11 +22,11 @@ A transaction's tenant, party and visible parties are fixed when it opens ([[id:
 | Not bound to a transaction | Returns a copy for the other tenant or party. Its next transaction sets that tenant and party. |
 | Bound to a transaction | Throws, naming the transaction. |
 
-** Why it throws
+** Rationale for the exception
 
 The settings of a transaction are sent once, with its first statement ([[id:37D08E01-F99C-4D2D-8ACA-E19E252BBE3D][Repositories within the unit of work]]). A copy of a bound context that named another tenant or party would still run on the transaction, under the settings it opened with, and row-level security would answer for the original tenant and party. A read that silently ran as someone else is wrong in a way no test of its own sees, so the call fails where it is made.
 
-** What a caller does instead
+** The caller's alternative
 
 A caller that needs a configuration read, such as [[id:71146F3F-B884-4E61-BA8B-A8A0731703C6][Rules for the automatic approval of requests]] reading the approvals mode, makes it on its own context before it opens the unit of work, and hands the result to the work inside it: the inbox reads a raise's policy with =policy_for= and raises with it through =raise_under=. Everything inside the unit of work acts for the transaction's tenant and party.
 
@@ -34,7 +34,7 @@ Every service that raises inside a unit of work follows the same shape: the book
 
 A read of rows every tenant may see needs no change of tenant at all. The approval kinds are the system tenant's, and both row-level security and the kind repository let any tenant read them, so the inbox reads a kind on the context it has, inside a unit of work or outside one, and keeps the system tenant's row.
 
-** Why not beside the transaction
+** Rationale against a read beside the transaction
 
 A unit of work holds its connection from the moment it opens. A read made beside it, on a second connection, takes a second lease from the service's pool while the first is held. With a bounded pool, two units of work doing so at once each hold one connection and wait for another that never comes free, until the acquire timeout fails both ([[id:729F746E-36DD-40A2-A592-6972239E31F0][Long-lived database connections in services]]). So no read is made beside a transaction: it is made before, or it is part of the transaction's own tenant and party.
 

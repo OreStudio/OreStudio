@@ -109,7 +109,7 @@ per-instrument worked examples and a pros/cons table. This section draws
 out the findings from that survey that bear directly on the two-field-group
 design and the vendor-projection relationship defined below.
 
-** What the six schemes reveal
+** Findings from the six schemes
 
 RIC and Bloomberg are the two most widely deployed vendor notations and
 the primary projection targets any market data system must be able to
@@ -262,7 +262,7 @@ this document.
 
 * Discussion
 
-** Why $\pi$ is many-to-one but not invertible
+** Non-invertibility of $\pi$
 
 The many-to-one character of $\pi$ is a feature, not a defect: it is
 precisely what allows a valuation to state its needs in logical vocabulary
@@ -281,7 +281,7 @@ $\rho$ must select from it using information $r$ does not carry. No
 amount of inspection of $r$'s fields alone can determine which element
 of $\pi^{-1}(r)$ is wanted.
 
-** Why $T_{\text{vendor}}$ is one-directional
+** One-directionality of $T_{\text{vendor}}$
 
 A vendor's own notation is an independently designed grammar, built for
 that vendor's own purposes. It routinely collapses or omits information our
@@ -296,7 +296,7 @@ vendor-specific parsing, semantic mapping, and in some cases a genuine
 choice (what does "=EUSA5==" mean for a curve that our scheme calls
 =DISCOUNT/RATE/EUR=?). That problem is out of scope for this document.
 
-** Why a requirement is permitted to be coarser than the identifier it satisfies
+** Coarseness of a requirement relative to its identifier
 
 A requirement is deliberately allowed to omit fields an identifier must
 carry. "The EUR discount curve" as a requirement says nothing about which

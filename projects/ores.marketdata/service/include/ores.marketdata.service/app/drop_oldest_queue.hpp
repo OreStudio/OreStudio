@@ -41,7 +41,8 @@ namespace ores::marketdata::service::app {
  * takes everything that has arrived in one call, so a batch grows as the worker
  * falls behind and the cost of a write is shared by more ticks.
  *
- * @see The tick ingest pipeline (doc/knowledge/architecture/tick_ingest_pipeline.org)
+ * @see The tick ingest pipeline
+ * (doc/knowledge/architecture/the_tick_ingest_pipeline_prioritisation_of_freshness.org)
  */
 template <typename T>
 class drop_oldest_queue final {

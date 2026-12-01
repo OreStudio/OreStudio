@@ -25,7 +25,7 @@ data, the sources and their terms are in
 The decisions still open are listed in
 [[#open-design-decisions][open design decisions]].
 
-* Where the implemented mechanism is documented
+* Documentation of the implemented mechanism
 
 This document decides the method per asset class, the constraints that hold
 between asset classes, the measure bridge, the time evolution strategy and the
@@ -342,7 +342,7 @@ derived source that infers ATM, RR and BF from the pair's spot fixings, as
 [[id:3F9D6EAE-9FB8-4A0D-9BAF-1EA3EA93AB4F][Free public sources for synthetic price calibration]]
 describes.  A real vol source, where one is available, ranks above it.
 
-*** Where the skew and curvature parameters come from
+*** Origin of the skew and curvature parameters
 
 The skew and curvature processes need a level to revert to, a speed of
 reversion and a volatility.  Their form is settled: Andrès, Boumezoued and
@@ -429,7 +429,7 @@ plausible, arbitrage-free smile with stated provenance.  They do not suit
 studies whose answer depends on the market's real curvature, such as the
 realism of vanna and volga hedging or of smile risk limits.  The shocks these
 processes read are shared with spot through
-[[id:25C467BE-07A3-432C-8CB8-6B194E748570][Shared Brownian factors give every synthetic series a signed correlation]].
+[[id:25C467BE-07A3-432C-8CB8-6B194E748570][Shared Brownian factors and the correlation of synthetic series]].
 
 *** From state to quotes
 
@@ -446,7 +446,7 @@ then observed by synthetic contributors, as
 describes, so a tenant receives what a broker feed carries rather than the
 surface itself.
 
-*** Where the forward comes from
+*** Origin of the forward
 :PROPERTIES:
 :CUSTOM_ID: the-forward-a-surface-is-struck-against
 :END:
@@ -515,7 +515,7 @@ exact whatever their tick times.  A daily batch of snapshots reads the same
 factors at the day's grid, which is the joint draw of a joint GMM.  The
 =CORRELATION/RATE= quotes are derived from those inner products.  The design,
 its proofs and its scope are in
-[[id:25C467BE-07A3-432C-8CB8-6B194E748570][Shared Brownian factors give every synthetic series a signed correlation]];
+[[id:25C467BE-07A3-432C-8CB8-6B194E748570][Shared Brownian factors and the correlation of synthetic series]];
 it resolves OD-1.
 
 * Fixings
@@ -631,7 +631,7 @@ curve bootstrapping infrastructure and requires no Q-measure adjustment.
 The P/Q distinction matters only for option surfaces (implied vols), because
 option prices are model-dependent and must be consistent with no-arbitrage.
 
-* How this compares to the literature
+* Comparison with the literature
 :PROPERTIES:
 :CUSTOM_ID: literature-comparison
 :END:
@@ -1071,7 +1071,7 @@ dashboard includes an "Export report" button that generates a PDF summary of
 the generated environment, including constraint check results, summary
 statistics per asset class, and sample yield curve and vol surface snapshots.
 
-** Future: sample trade portfolio validation (out of scope for this sprint)
+** Sample trade portfolio validation
 :PROPERTIES:
 :CUSTOM_ID: portfolio-validation
 :END:
@@ -1203,7 +1203,7 @@ begins.
 
 | # | Decision | Options | Impacts |
 |---+----------+---------+---------|
-| OD-1 | *Joint GMM architecture* | Resolved: shared Brownian factors in simulated time, hierarchical (global and block factors), per-regime loadings as the continuous-time form of the mixture's components | See [[id:25C467BE-07A3-432C-8CB8-6B194E748570][Shared Brownian factors give every synthetic series a signed correlation]]; block factors first, global factors in Phase 5 |
+| OD-1 | *Joint GMM architecture* | Resolved: shared Brownian factors in simulated time, hierarchical (global and block factors), per-regime loadings as the continuous-time form of the mixture's components | See [[id:25C467BE-07A3-432C-8CB8-6B194E748570][Shared Brownian factors and the correlation of synthetic series]]; block factors first, global factors in Phase 5 |
 | OD-2 | *Clock function for frozen pool* | Linear clock =s = (t − t₀)/(t₁ − t₀)= vs variance clock =s = (Var(t) − Var₀)/(Var₁ − Var₀)= | Affects smoothness of ATM total variance interpolation between swaption and capfloor pillars; must be validated on ORE example datasets |
 | OD-3 | *SABR/SVI to normal mixture density conversion recipe* | Fit Gaussian mixture to ∂²C_SABR/∂K² via EM; number of components (working assumption: 3–5); fitting objective (KL divergence vs MSE on call prices); strike grid extent | Required before frozen pool applies to swaption/capfloor surfaces; gates Phase 3 |
 | OD-6 | *Dimensionality reduction for swaption cube* | Number of PCA components to retain (working assumption: 10–15 for >99% variance explained); positivity enforcement on normal vols after back-projection from PCA space | Required before full swaption cube GMM can be implemented; gates Phase 3 smile generation |

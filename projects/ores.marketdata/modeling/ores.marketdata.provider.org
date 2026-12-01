@@ -374,5 +374,5 @@ policy still decides which system rows a tenant sees and who may write them.
 
 * See also
 
-- [[id:68CE1E1D-7568-4911-BB71-CCF5A9E07BB7][Every source belongs to a provider in the catalogue]] -- the knowledge page for the catalogue.
+- [[id:68CE1E1D-7568-4911-BB71-CCF5A9E07BB7][Sources and providers in the market data catalogue]] -- the knowledge page for the catalogue.
 - [[id:B6FDABE7-C146-4B63-9C87-B18DEA09D27A][Yield Curve Process Type]] -- the system catalogue this follows.

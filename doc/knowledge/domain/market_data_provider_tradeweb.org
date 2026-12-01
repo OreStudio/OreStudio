@@ -44,7 +44,7 @@ The ingress subject token for the id is =(the ISIN)=. The service never decodes 
 
 A Tradeweb vendor instrument maps to the oresmd item for the bond or for the rate it quotes. Several providers can quote one bond, so the mapping is many to one.
 
-** What the simulator does
+** Simulation of the provider
 
 The simulated Tradeweb source publishes interest rate pillars with the scheme =tradeweb_ticker= and the field =BID=. An id is the currency and the index family, with the curve's own index tenor run into the family word, then the instrument and the two tenors the pillar spans: =EUREURIBOR1M.DEPO.SPOT.1M= or =CHFLIBOR6M.IRS.SPOT.5Y=. The index tenor is part of the id because one currency may quote two curves of the same family that differ only in it (EURIBOR 1M and 6M). The spelling is ours, and the notation writes what it reads. It does not speak FIX.
 
@@ -58,6 +58,6 @@ The simulated Tradeweb source publishes interest rate pillars with the scheme =t
 
 - [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the structure note that orders this cluster.
 - [[id:5297997A-5175-43E9-861B-2A11D003CD35][Identification of vendor instruments]] — completes: the three parts this page fills in.
-- [[id:BAE0F052-CCA6-43FB-A139-03518CE2D929][The mapping belongs to the provider and not to the source]] — completes: how these ids reach an oresmd item.
+- [[id:BAE0F052-CCA6-43FB-A139-03518CE2D929][Ownership of vendor instrument mappings by the provider]] — completes: how these ids reach an oresmd item.
 - [[id:F3010EA7-6A0E-405C-81FA-1EF051749B5E][External market data identifiers]] — completes: the survey of the notations.
 - [[id:C7B36E6D-F30F-4E2C-BB5B-27B1D4516DF1][Financial Information eXchange (FIX) Protocol]] — completes: the protocol whose =SecurityIDSource= names the id scheme.

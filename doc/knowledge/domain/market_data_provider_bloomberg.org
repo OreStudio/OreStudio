@@ -53,9 +53,9 @@ A vendor instrument maps to one oresmd item. =bbg_ticker= / =EURUSD Curncy= / =P
 
 Bloomberg publishes some points of a curve only as a chain, with no ticker of their own. For such a point we mint a ticker in Bloomberg's style, set =minted= and write the reason in the deviation note. A live adapter must turn a minted id into the real chain request.
 
-** What the simulator does
+** Simulation of the provider
 
-The source =bloomberg-a= is the simulated Bloomberg source. It publishes ticks with =bbg_ticker=, the ticker and the field above. It does not speak =blpapi=. Nothing behind the adapter seam is simulated. See [[id:AC0C19EF-158C-4766-8661-A1DCECE3D424][Vendor adapters]].
+The source =bloomberg-a= is the simulated Bloomberg source. It publishes ticks with =bbg_ticker=, the ticker and the field above. It does not speak =blpapi=. Nothing behind the adapter port is simulated. See [[id:AC0C19EF-158C-4766-8661-A1DCECE3D424][Vendor adapters]].
 
 ** External references
 
@@ -67,7 +67,7 @@ The source =bloomberg-a= is the simulated Bloomberg source. It publishes ticks w
 
 - [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the structure note that orders this cluster.
 - [[id:5297997A-5175-43E9-861B-2A11D003CD35][Identification of vendor instruments]] — completes: the three parts this page fills in.
-- [[id:BAE0F052-CCA6-43FB-A139-03518CE2D929][The mapping belongs to the provider and not to the source]] — completes: how these ids reach an oresmd item.
+- [[id:BAE0F052-CCA6-43FB-A139-03518CE2D929][Ownership of vendor instrument mappings by the provider]] — completes: how these ids reach an oresmd item.
 - [[id:F3010EA7-6A0E-405C-81FA-1EF051749B5E][External market data identifiers]] — completes: the survey of the notations.
 - [[id:AC0C19EF-158C-4766-8661-A1DCECE3D424][Vendor adapters]] — exemplifies: a live adapter that would serve this provider.
 - [[id:A5EC1229-18D7-4F2F-8E9D-2D02768B6E0D][LSEG data format]] — contradicts: another notation for the same EUR/USD spot.

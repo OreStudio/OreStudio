@@ -45,7 +45,7 @@ A tagged payload field is one of two things, and both are wrong:
 This is the array-of-structs to struct-of-arrays change, applied to message
 layout: the tag moves from every element to the container.
 
-* Why reflection could not tag the variant
+* Limits of reflection for variant tagging
 
 This is the constraint that produced the deprecated designs. The generated
 codecs do not have it, but the rule above stands on its own.
@@ -98,7 +98,7 @@ aggregate of typed arrays is the same hand-written second type system under
 another name. That is why the bond family's document container was modelled as
 =field_group= models before the batch was written.
 
-* What the deprecated pattern got right
+* Merits of the deprecated pattern
 
 Two parts of it are worth keeping in mind even though the pattern as a whole
 is gone:

@@ -99,7 +99,7 @@ The probe order follows the server. The service resolves a kind by probing
 the repositories in the same order, so a token that could name either family
 resolves to the feed the server would start.
 
-** What a target becomes on the wire
+** Wire form of a target
 
 =synthetic start folder= sends
 =marketdata::messaging::start_feeds_under_folder_request= with the resolved

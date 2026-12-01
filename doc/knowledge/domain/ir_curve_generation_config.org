@@ -19,7 +19,7 @@ and its short-rate parameters are two separate sets of child rows.
 
 * Detail
 
-** What identifies the curve
+** Identity of the curve
 
 - =currency_code=, a soft foreign key to currencies.
 - =index_family=, a fixed lower-case token such as =sofr=, =estr= or

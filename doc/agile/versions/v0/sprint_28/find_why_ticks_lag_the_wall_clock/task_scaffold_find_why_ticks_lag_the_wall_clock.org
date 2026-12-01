@@ -87,6 +87,6 @@ via its "Verifies task" field.
 * Result
 
 The story, its two tasks and the sprint row exist. The note
-=tick_ingest_pipeline.org= proposes lanes, a bounded ring, an age gate, latest-value
+=the_tick_ingest_pipeline_prioritisation_of_freshness.org= proposes lanes, a bounded ring, an age gate, latest-value
 conflation, a recent window in memory and batched writes, with three diagrams. The
 investigation task holds the measurements and the lock finding.

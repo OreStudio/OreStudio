@@ -1,7 +1,7 @@
 :PROPERTIES:
 :ID: D67C930B-261F-480B-B5EF-020C6D617333
 :END:
-#+title: The generator factory and the kind seam
+#+title: The generator factory and the kind variation point
 #+description: How a kind string selects a generator builder, why the build input is a variant, and how the runner stays unchanged as kinds are added.
 #+type: knowledge
 #+level: cross
@@ -14,7 +14,7 @@
 The generator factory, in =ores.marketdata.synthetic.api=, maps a kind string to
 the builder that constructs a generator from persisted configuration. The runner
 and the control plane request a generator by kind and never name a concrete class.
-That one lookup is the seam.
+That one lookup is the variation point.
 
 * Detail
 
@@ -27,7 +27,7 @@ no builder, and when the input is not the kind's own member. =register_kind=
 replaces a builder. =kinds()= returns the sorted kind strings.
 =make_default_generator_factory()= registers =fx_spot= and =ir_curve=.
 
-** Why the input is a variant
+** Rationale for a variant input
 
 =generator_build_input= is a =std::variant= with one struct for each kind. Each
 struct holds the persisted config and the child rows that the kind needs. The IR

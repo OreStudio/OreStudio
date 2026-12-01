@@ -216,5 +216,5 @@ One current composite produces an item, so the inputs of two composites never me
 
 * See also
 
-- [[id:41D84AD1-0058-4135-9B9D-BDE08BE8169A][A composite attributes its use to the providers of its inputs]] -- the composite this table records.
+- [[id:41D84AD1-0058-4135-9B9D-BDE08BE8169A][Usage attribution of a composite to the providers of its inputs]] -- the composite this table records.
 

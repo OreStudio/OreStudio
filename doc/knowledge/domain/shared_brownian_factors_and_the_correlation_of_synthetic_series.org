@@ -1,7 +1,7 @@
 :PROPERTIES:
 :ID: 25C467BE-07A3-432C-8CB8-6B194E748570
 :END:
-#+title: Shared Brownian factors give every synthetic series a signed correlation
+#+title: Shared Brownian factors and the correlation of synthetic series
 #+description: The design of the latent market: each series' Gaussian is the increment of a driver built from shared Brownian factors in simulated time and the series' own noise, so any two series correlate by the inner product of their loadings.
 #+type: knowledge
 #+level: cross
@@ -26,7 +26,7 @@ recorded in
 
 * Detail
 
-** What the design must meet
+** Requirements of the design
 
 | #  | Requirement | Why |
 |----+-------------+-----|
@@ -60,7 +60,7 @@ the mixture becomes calibrating the loadings.
 
 The scheduler advances one operational time $\tau$, and the run's speed $v$
 maps it to simulated market time $t = v\tau$
-([[id:F135B9AF-902F-46C5-847C-0820D8C92D28][One scheduler draws every feed's gaps from its arrival law]]).
+([[id:F135B9AF-902F-46C5-847C-0820D8C92D28][Tick arrival scheduling in synthetic feeds]]).
 The factors live in $t$. So every feed, whatever its arrival law, reads one
 noise in one time base. That shared time base is what the three options of the
 approach note's OD-1 lacked
@@ -225,7 +225,7 @@ needs them. Memory is the loadings, $O(NK)$, plus one value a series with
 static loadings or $K$ with per-regime ones. A run's total cost is linear in its ticks, which generalises the
 rank-one result of the arrival regime from one factor to $K$.
 
-** What the correlation reaches
+** Reach of the correlation
 
 The loadings fix the correlation of the /drivers/. A published return is the
 driver's Gaussian transformed by its process. Two effects separate the two

@@ -106,7 +106,14 @@ hold one, and a currency takes the ones it has.
 | =OIS= | The overnight index curve and, where a term rate is quoted, one projection per tenor | Every currency with an overnight index, which is the list already seeded plus the others the ISO data carries |
 | =UNSECURED= | The legacy index's swap curve, discounting itself, with one projection per quoted tenor | The currencies that had a panel rate: USD, GBP, EUR, JPY, CHF, HKD, SGD, AUD, CAD, NZD, and the others still quoted |
 | =USD= | The currency's index curves discounted on USD collateral, reading the USD =OIS= family | The currencies whose cross-currency basis to USD is quoted: GBP, EUR, JPY, CHF, AUD, CAD, NZD, SEK, NOK |
-| =ONSHORE-<CCY>= | A jurisdiction-restricted discount curve | KRW, BRL, INR and CNY, and the onshore USD curves those markets need |
+| =ONSHORE-<JUR>= | The foreign currency's onshore discount curve | USD held in Korea, India, Brazil and China, and EUR held in Brazil |
+
+A restricted jurisdiction adds a fifth group that is not a basis: the offshore
+market of the restricted currency, under its pseudo code. KRW, INR, TWD, BRL,
+CLP, COP, PEN, IDR, MYR, PHP, ARS, NGN, VND, PKR, EGP and KZT are quoted as NDFs,
+and CNY has a deliverable offshore form in CNH. Each such code holds one =USD=
+family, whose anchor is implied from the NDF points, so the group is a dozen and
+a half families rather than a dozen and a half bases.
 
 The count this implies is a few dozen families and a low hundreds of curves per
 party. The seed task records what the batch takes at that size.

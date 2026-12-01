@@ -51,7 +51,7 @@ it.
 | =OIS= | The currency's own overnight index | The overnight index's swaps and deposits, which self-discount |
 | =USD= | USD overnight collateral | The currency's index curves repriced on the USD OIS curve, from cross-currency basis swaps |
 | =UNSECURED= | The currency's unsecured interbank rate | The index's own swaps, which self-discount |
-| =ONSHORE-<CCY>= | Restricted cash in one jurisdiction | Onshore instruments, or a public forward term structure the jurisdiction publishes |
+| =ONSHORE-<JUR>= | The onshore rate of one jurisdiction | The onshore swap points against that country's anchor, or a public forward term structure the jurisdiction publishes |
 
 The first is the arrangement a domestic collateral agreement produces, and it is
 the one the post-2008 framework made standard. The second is the same argument
@@ -61,7 +61,10 @@ the two currencies. The third is the pre-2008 arrangement, and the page returns
 to why the platform keeps it. The fourth is what a jurisdiction that restricts
 its cash produces, and
 [[id:D1A196C0-DD73-4B0E-B7C3-9768FCA2CCE7][onshore/offshore namespacing]]
-states the mechanics.
+states the mechanics. It is not the only thing a jurisdiction produces: the
+offshore market of a restricted currency is a pseudo currency under the =USD=
+basis, because it has its own fixing and its own spot, and not a basis of its
+own.
 
 The first two are derived claims, not citations: each is Piterbarg's argument
 applied to the currency the collateral is held in.

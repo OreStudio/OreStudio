@@ -2,7 +2,7 @@
 :ID: D1A196C0-DD73-4B0E-B7C3-9768FCA2CCE7
 :END:
 #+title: Onshore/Offshore Curve Namespacing
-#+description: How onshore-restricted currencies get parallel discount curves selected by booking jurisdiction, via pseudo-currency codes or namespacing.
+#+description: The two multiplicities a restricted jurisdiction creates for curves, a funding basis for foreign cash held onshore and a pseudo currency for the offshore market, and the currencies that need each.
 #+type: knowledge
 #+audience: user
 #+level: cross
@@ -23,62 +23,99 @@ underlying [[id:CD3E82C6-AE56-4D06-B949-0B3A5CE7A5FC][pseudo currency
 code]] mechanism is FX/reference-data infrastructure shared with vol
 surfaces and spot; this note covers only its consequence for curves.
 
-For a curve, the jurisdiction is a funding basis. The currency holds one
-family per jurisdictional cash it can be settled in, and
-[[id:f9945224-7199-47ca-9897-a67c0c4105c4][the funding basis]] is the same
-key the domestic and foreign-collateral families use. The families sit side by
-side, and the one an entity prices from follows from where it is booked.
+A restricted jurisdiction therefore produces two things for curves, and the
+page names both. Foreign cash held *onshore* is a funding basis on the currency
+the jurisdiction restricts, so USD held in Korea is a family under =ONSHORE-KR=.
+The *offshore market* of the restricted currency is a pseudo currency, because it
+has its own fixing, its own spot and its own volatilities, so offshore KRW is a
+family of =KRI=. Both are
+[[id:f9945224-7199-47ca-9897-a67c0c4105c4][funding bases]] of their own
+family, and the currencies that need each are listed below.
 
 
 * Detail
 
-** Offshore
+** Two multiplicities, and how each is named
 
-A pseudo-currency code (e.g. =KRI= for onshore-restricted KRW) carries its
-own curve, typically backed out from a publicly available forward term
-structure (e.g. KFTC 18 for KRW). Vols use the fake currency pairing (e.g.
-=USDKRI=, see [[id:CD3E82C6-AE56-4D06-B949-0B3A5CE7A5FC][Deliverability and
-non-deliverable instruments]]), but the regular offshore USD discount curve
-still funds the USD leg.
+A restricted jurisdiction produces two different things, and the platform names
+them differently because they are different.
 
-** Onshore
+- The *onshore market of a foreign currency*. USD cash held in Korea earns the
+  onshore dollar rate while the currency stays USD. That is a funding basis,
+  =ONSHORE-KR=, stated on the currency the jurisdiction restricts, and the family
+  is named like any other family of USD.
+- The *offshore market of a restricted currency*. KRW traded outside Korea has
+  its own fixing, its own spot and its own volatilities. That is a
+  [[id:CD3E82C6-AE56-4D06-B949-0B3A5CE7A5FC][pseudo currency]], =KRI=,
+  because it is a different currency to quote and not a different rate for the
+  same one.
 
-Because onshore USD transactions are tightly controlled, a separate
-pseudo-USD discount curve reflects onshore USD interest rates — differing
-by country (Brazil vs. Korea, etc.). Distinct pseudo currencies are coded as
-needed (e.g. =USI=, =USK=), so an onshore deal in Korea uses a =USI=/=USK=
-funding curve and =USIKRW=-style vols/FX spot.
+Naming both by basis would collide. A KRW curve under USD collateral and an
+offshore KRW curve are two objects, and only the second is another currency. So
+the basis names restricted cash, and the pseudo code names an offshore market.
 
-** Alternative: namespacing instead of pseudo currencies
+This is also why the curve does not take a pseudo code where a basis will do: the
+onshore dollar of Korea is still a dollar, and a second code for it would give one
+currency two names and two places to keep in step.
 
-Rather than minting a pseudo-currency per onshore market, curves can
-instead be *namespaced* by Onshore/Offshore — a single "USD curve,
-Onshore-Korea namespace" associated with trades booked in Korea, vs. a "USD
-curve, Offshore namespace" for trades booked elsewhere. A term-structure vol
-source (e.g. KFTC 18) is still required either way.
+** How each curve is built
 
-Curves take the namespace route, because a curve's identity already has a place
-for it and the spot's does not. The basis states the jurisdiction, so the curve
-is named like any other family member, and the pseudo-currency stays where it is
-needed: the pair a non-deliverable spot or volatility is quoted on. Minting a
-pseudo-currency for the curve as well would give one market two names and two
-places to keep in step.
+Three curves follow from the two multiplicities, and each reads something
+different.
 
+#+caption: The onshore market of the restricted currency, its offshore market under the pseudo code, and the foreign currency held onshore, with the anchor each derived curve reads.
+#+attr_html: :width 100%
+[[proj:doc/knowledge/domain/onshore_offshore_curve_namespacing.png]]
+
+Source: [[./onshore_offshore_curve_namespacing.puml][=onshore_offshore_curve_namespacing.puml=]].
+Regenerate with
+=plantuml -tpng doc/knowledge/domain/onshore_offshore_curve_namespacing.puml=.
+
+The *onshore anchor of the restricted currency* is bootstrapped from onshore
+instruments: the onshore overnight index, onshore deposits and onshore swaps. It
+discounts itself, and it is the currency's =OIS= family.
+
+The *offshore anchor of the restricted currency* is the pseudo code's, and it is
+derived. Its instrument quotes are the NDF points, and the curve is implied from
+them against the USD anchor, which it reads. Its volatilities take the pseudo
+pair, such as =USDKRI=. A party holds it beside the onshore anchor, and a reader
+who holds both can price either market.
+
+The *onshore anchor of the foreign currency* is derived as well. USD held in
+Korea is implied from the onshore USD/KRW swap points against the onshore KRW
+anchor, which it reads. Its basis is =ONSHORE-KR=.
+
+Both derived cases are the construction
+[[id:5498FC33-2DDA-5E17-99E0-F524BFACA460][Backing out FX-implied curves from
+forward points]] states, so no new method enters the model. A market whose cash
+cannot move is priced from its forward points, and the anchor it reads is the one
+that funds the other leg. Both are therefore families whose anchor reads another
+family's, as the graph in
+[[id:f9945224-7199-47ca-9897-a67c0c4105c4][the funding basis]] allows.
+
+** The currencies that need it
+
+| Group | Currencies | What the curve is built from |
+|-------+------------+------------------------------|
+| The offshore market of a restricted currency, quoted as NDFs | KRW, INR, TWD, BRL, CLP, COP, PEN, IDR, MYR, PHP, ARS, NGN, VND, PKR, EGP, KZT | the NDF points, against the settlement currency's anchor |
+| The offshore market of a restricted currency that is itself deliverable offshore | CNY, whose offshore form is CNH | the USD/CNH forwards, against the USD anchor |
+| The onshore market of a foreign currency | USD held in Korea, India, Brazil and China; EUR held in Brazil | the onshore swap points, against that country's anchor |
+
+The set is a market fact and it changes. A currency leaves it when its cash
+becomes transferable and joins it when a jurisdiction restricts it, so the
+platform holds the set as data, and the seed decides which of it is built.
+
+The list is also not the same as the list of currencies the platform seeds. A
+currency may hold an =OIS= family and no offshore family, and a currency whose
+cash is restricted holds both or neither according to what its market quotes.
 
 ** Governing constraint
 
 An onshore entity must still trade its local currency as *deliverable*,
-while entities outside that country trading the same currency must not —
-the curve/namespace split keeps pricing and deliverability rules consistent
-with this jurisdictional boundary.
-
-#+BEGIN_EXAMPLE
-   USD (Offshore)          ──────────────► general USD discount curve
-   USD (Onshore, Korea)    ─────────────► USI/USK pseudo-currency curve
-                                            (or "Onshore-Korea" namespace)
-   USD (Onshore, Brazil)   ─────────────► distinct pseudo-currency curve
-                                            (or "Onshore-Brazil" namespace)
-#+END_EXAMPLE
+while entities outside that country trading the same currency must not. The
+curve and the namespace keep pricing and deliverability rules consistent
+with this jurisdictional boundary, which is why the two markets of one currency
+are two objects and not one curve read at two rates.
 
 * See also
 

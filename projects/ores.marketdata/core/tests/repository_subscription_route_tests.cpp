@@ -190,9 +190,8 @@ TEST_CASE("a_party_takes_two_feeds_of_one_provider", route_tags) {
     routes.write(h.context(), derived);
 
     const auto held = routes.read_latest(h.context());
-    const auto of_party = std::ranges::count_if(held, [&](const auto& r) {
-        return r.party_id == s.party_id && r.publisher_code == "ore";
-    });
+    const auto of_party = std::ranges::count_if(
+        held, [&](const auto& r) { return r.party_id == s.party_id && r.publisher_code == "ore"; });
     CHECK(of_party == 2);
 }
 

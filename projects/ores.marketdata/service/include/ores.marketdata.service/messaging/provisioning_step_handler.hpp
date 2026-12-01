@@ -434,10 +434,8 @@ private:
 
         for (const auto& source : rows) {
             const auto feed_id = service::app::feed_for_synthetic_source(installation, source);
-            subscribe_party(party_ctx,
-                            party_id,
-                            std::string(service::app::synthetic_feed_provider),
-                            feed_id);
+            subscribe_party(
+                party_ctx, party_id, std::string(service::app::synthetic_feed_provider), feed_id);
         }
     }
 

@@ -1,0 +1,47 @@
+:PROPERTIES:
+:ID: 7F10EE2D-2BA6-487A-9428-E1B967824BE1
+:END:
+#+title: Retire the FX driver rates vintage once the cache can pin a date
+#+description: The FX driver rates vintages look like the committed public data the history cache replaces, but they are a different publisher, a different shape and a pinned date the synthetic seeds need. Record the condition that would let them go.
+#+type: capture
+#+level: cross
+#+filetags: :marketdata:dq:licensing:synthetic:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+Two datasets hold fetched Federal Reserve H.10 FX spot rates as committed SQL. =marketdata.fx_driver_rates= carries 25 vintages across 2016 and =marketdata.fx_driver_rates_2026= carries one at 2026-05-05, both in =marketdata.reference_vintage_*= bundles. They are the shape the history cache replaces — public data fetched once and carried in the tree — and the question is whether the cache makes them redundant.
+
+* Why
+
+They look like the same pattern and they are not. Three facts separate them:
+
+- *Another publisher.* The cache carries the ECB, the IMF, the Bank of Canada and the TCMB through Frankfurter. The driver rates are the Federal Reserve Board's H.10 series, which no session reads. The currencies overlap; the values and the fixing times do not.
+- *Another shape.* A driver rate is one pinned date, 2026-05-05 or a 2016 vintage, and that is the point of it: the synthetic feeds seed from a fixed value, so a run repeats. A cache whose horizon moves on every release gives a different seed after each move.
+- *Trivial size.* Thirteen values a vintage. The cost of keeping them is close to nothing and the cost of a seed that drifts is a population that no longer reproduces.
+
+The Board's disclaimer page was read and recorded, and the H.10 is a United States government publication, so carrying thirteen of its values is the least contested case in the tree.
+
+* When it can go
+
+Both vintages can retire when all three hold:
+
+1. the Federal Reserve Board becomes a publisher the cache carries, or a session reads the H.10 directly;
+2. a dataset's version can be pinned, so that a seed names vintage 2026-05-05 and does not follow the horizon;
+3. the seeds that name a vintage today read the pinned one instead.
+
+Until then the pinned vintage is the only thing keeping the synthetic population reproducible, and the cache cannot stand in for it.
+
+* What is still worth deprecating
+
+The pattern, and not the artefact. A fetched public dataset living as committed SQL is what the cache story replaces, and =license_info = "Internal Use Only"= is a label rather than a check. Every dataset a later release fetches should arrive through the cache and the acceptance gate, and the vintages should be the last of their kind rather than a model for the next one.
+
+* See also
+
+- [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] — the cache that prompted this question.
+- [[id:E34BBE9C-DCD2-4F4C-99E7-CE088A097CEA][Retire the vintage path and make fixings the default]] — retired the vintage as a price source, and kept the dataset name deliberately.
+- =projects/ores.sql/populate/marketdata/marketdata_fx_driver_rates_2026_populate.sql= — the 2026 vintage.
+- =projects/ores.sql/populate/marketdata/marketdata_fx_driver_rates_populate.sql= — the 2016 vintages.

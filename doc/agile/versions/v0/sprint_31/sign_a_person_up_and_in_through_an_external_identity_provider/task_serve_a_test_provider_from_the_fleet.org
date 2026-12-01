@@ -86,11 +86,11 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| The unit the fleet generates | =WorkingDirectory=/<checkout>=, =ExecStart=/bin/sh -c 'exec "<python3>" "<checkout>/build/scripts/test_oidc_provider.py" --port ${ORES_TEST_OIDC_PORT} --subject test-subject --email person@example.com'=, =PartOf= the fleet target, and absent from its =Wants= while the row is disabled | =compass services restart ores.test.provider= with the row enabled, then =systemctl --user cat ores.test.provider-brave_hopper.service= | this tree |
-| The provider the fleet runs | =running= / =active= in =compass services status=, and discovery answers =200= at =http://127.0.0.1:20520/.well-known/openid-configuration= | =compass services status= | this tree |
-| The suite against it | 29 assertions pass with no provider started by hand: =ORES_TEST_OIDC_ISSUER=http://127.0.0.1:20520 .../ores.http.iam.tests "[oidc]"= | the same command, with the unit running | this tree |
-| The generator's own suite | 35 cases pass, three of them this unit's | =pytest tests/test_systemd_generate.py= in =projects/ores.compass= | this tree |
-|      |       |         |        |
+| The unit the fleet generates | =WorkingDirectory= the checkout root, =ExecStart= the registry's own arguments, =PartOf= the fleet's target, and no =Wants= entry while the row is disabled | =systemctl --user cat ores.test.provider-brave_hopper.service= | 14de5485bf |
+| The provider the fleet runs | =running=, =active= | =./compass.sh services status= | 14de5485bf |
+| Discovery at the stated address | =200= | =curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:20520/.well-known/openid-configuration= | 14de5485bf |
+| The suite against the unit the fleet runs | 29 assertions pass | =./compass.sh test run -- -R ores.http.iam.tests=, with =ORES_TEST_OIDC_ISSUER= stated and the row enabled for the run | 14de5485bf |
+| The generator's own suites | 50 cases pass across the two modules | =python3 -m pytest projects/ores.compass/tests/test_systemd_generate.py projects/ores.compass/tests/test_service_registry.py= | 14de5485bf |
 
 * Notes
 

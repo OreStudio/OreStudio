@@ -32,9 +32,9 @@ and never reaches a party.
 |--------------+-------|
 | State        | STARTED |
 | Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
-| Now          | Reviewed on 30 November: every source is stated, the issues are listed, and a prototype published a USD surface of realistic size from per-term fixings. |
+| Now          | The derived source is a producer behind a catalogued feed: it serves the 180 ids the interest rate blueprint states, subscribes to its demand and beats. Its quotes wait on the US Treasury fetch, which hangs. |
 | Waiting on   | The recovery tasks of the story, which run first; the table "Which task fixes each issue" names them. |
-| Next         | Run the plan's stack, starting with the documentation and the projection's square root of the expiry. |
+| Next         | The blueprint copy and the publish at provisioning, once the Treasury fixings arrive; then the read. |
 | Last touched | 2026-11-30 |
 
 * Acceptance
@@ -293,8 +293,43 @@ the tree's, and a fresh database is recreated before any code of this task lands
 | The adapter, after the reverted feed row | =Announced 'derived-ir-vol': 2275 served, 0 unknown=, and =accepted 2275 and rejected 0 of 2275 id(s)= | the synthetic and marketdata logs | the branch of this task, since reverted |
 | The quotes the party then holds | still 0 | the =rate_nvol= count again | the branch of this task, since reverted |
 | The derived source's instruments | 2,275, all three-field FX ids, and 0 four-field interest rate ids | =select count(*) from ores_marketdata_market_data_vendor_instruments_tbl where provider_code='orestudio' and external_id like '%/%/%/%'= | the branch of this task |
+| The derived interest rate feed, its items and its scopes | 1 feed, 180 vendor ids, 180 mappings, 180 scopes | =select count(*) from ores_marketdata_feed_scopes_tbl where feed_id = '7c4f9a12-3d6e-4b58-9e21-0a8f4d6c1b73' and valid_to = ores_utility_infinity_timestamp_fn()= | the branch of this task |
+| The source's announce | =Announced 'derived-ir-vol': 180 served, 0 unknown= | the synthetic service log | the branch of this task |
+| The Treasury route's demand, before its terms were accepted | 0 ids, refused =terms_not_accepted= | the marketdata service log | the branch of this task |
+| The same demand, after they were | 13 ids accepted | the marketdata service log | the branch of this task |
+| The Treasury fixings in the store | 0, after twelve minutes and two restarts, the adapter beating and logging nothing | =select count(*) from ores_marketdata_market_fixings_tbl f join ores_marketdata_market_series_tbl s on s.id = f.series_id where s.oresmd_uri like '%index=cmb%'= | the branch of this task |
+| What the source does with no term fixing | =kept nothing ... leaving out 1 (the first: USD: the store holds no term fixing of USD)= | the synthetic service log | the branch of this task |
 
 * Notes
+
+** The source crossed the port, and the feed is the catalogue's
+
+The source stated its quotes straight into the series of the system party. No
+feed carried them, so no party was ever delivered one, and nothing metered them:
+the chain's first rule says a producer's values enter the store only through the
+marketdata service and under its feed. The catalogue now holds the feed
+=derived-ir-vol= of the session =derived-local=, the system party's route to it
+for =interest_rates=, and the 180 vendor ids the source serves, with their
+mappings and the feed's scopes.
+
+The ids are read from the interest rate blueprint's grid, so the ladder stays in
+one place: the blueprint states the expiries, the terms and the strike levels,
+and every cell of that grid is one id and one item. A wing states its distance
+from the money and the money states none, which is the swaption datum's own
+=dimension=, so the seed carries no second copy of the distance the derivation
+reads.
+
+The service no longer builds this source by name. It builds one derived adapter
+for each feed of the derived session, of the derivation that feed's items are
+named in, and learns which from the feed's scopes. Both sources hold the demand
+that arrives before their loop takes it, so that rule moved into
+=adapter_demand.hpp=.
+
+The source now announces 180 ids, 0 unknown, subscribes to its demand subject and
+beats. What it cannot yet state is one quote: USD reads its terms from the US
+Treasury, and the Treasury's fixings never arrive, because the fetch hangs. The
+capture in the inbox states that defect; the cells and the party's series of them
+are measured after it is fixed.
 
 **The naming layer has no interest rate rows, and that is the real gate.** The
 derived source's instruments are the catalogue's =orestudio= rows: 2,275 vendor

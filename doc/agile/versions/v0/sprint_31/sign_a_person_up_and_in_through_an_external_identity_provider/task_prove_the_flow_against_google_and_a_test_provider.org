@@ -29,7 +29,7 @@ Prove the flow twice. In the gate and the suites, against a provider the fleet r
 | State        | STARTED                              |
 | Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
 | Now          | The recipe is written and the relying party's half runs in a suite; the manual sign-in is open and the fleet-run provider the story asks for is not built. |
-| Waiting on   | A person with a Google account for the manual sign-in, and the product owner's answer on whether the provider becomes a unit of the fleet, which the story's decision says it is. |
+| Waiting on   | A person with a Google account for the manual sign-in, and [[id:A7ED8E25-8379-400C-BCFC-948A61740E00][The fleet has no provider the gate proves a sign-in through]] for the provider the story's decision asks the fleet to run. |
 | Next         | Take the Google steps the recipe states, and record the sign-in here. |
 | Last touched | 2026-12-01                               |
 

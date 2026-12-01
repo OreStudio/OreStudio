@@ -34,7 +34,7 @@ package "The producer's market, where nothing has an address" #F4F4F4 {
     rectangle "a curve's pillar quotes\none series per pillar" as quotes
 }
 
-package "A party's market, where every value has an address" #EEF4FB {
+package "A consumer's market, where every value has an address" #EEF4FB {
     rectangle "the party's curve quotes" as qcurve
     rectangle "the party's volatility quotes" as qvol
     rectangle "a family member\n(a bootstrapped curve)" as member

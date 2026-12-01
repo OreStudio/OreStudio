@@ -26,11 +26,11 @@ A census of everything the public sources adapters download. It names each publi
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] |
-| Now          | The census is written and its numbers reconcile. |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Close. Reading the terms of the undecided publishers is the story's next step. |
+| Next         | Nothing. |
 | Last touched | 2026-12-01                               |
 
 * Acceptance

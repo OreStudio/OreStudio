@@ -23,9 +23,9 @@ Every environment reaches the same years of daily public history without asking 
 |---------------+----------------------------------------|
 | State         | STARTED                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | The story is broken into tasks. The inventory comes first. |
-| Waiting on    | The inventory, which prices the rest.  |
-| Next          | Do the inventory. Then decide the DQ staging shape. |
+| Now           | The inventory is done. It counts 166 series and about 76 000 rows for every environment, and it classifies 77 items as shippable. |
+| Waiting on    | The terms of eight publisher sessions, which nobody has read. |
+| Next          | Decide the DQ staging shape for the eight shippable publishers, then read the outstanding terms. |
 | Last touched  | 2026-12-01                               |
 
 * Acceptance
@@ -42,7 +42,7 @@ Every environment reaches the same years of daily public history without asking 
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
 | [[id:62180FA1-4BE5-4E3E-AD41-CBE8CC6B41CD][Scaffold story: Seed the public history from a DQ snapshot with a moving horizon]] | STARTED | 2026-12-01 | | Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR. |
-| [[id:74C5EB1D-D2A0-4A12-B056-30A5D9FFA7F2][Inventory and classify the data we download]] | STARTED | 2026-12-01 | | A census of every series we download today, with its publisher, item, window and terms, and a classification that decides what the snapshot may carry. |
+| [[id:74C5EB1D-D2A0-4A12-B056-30A5D9FFA7F2][Inventory and classify the data we download]] | DONE | 2026-12-01 | 2026-12-01 | A census of every series we download today, with its publisher, item, window and terms, and a classification that decides what the snapshot may carry. |
 | [[id:3AE2E6B7-4023-4A75-B8EB-9273A026B645][Decide where the public history lives in DQ]] | BACKLOG | | | Choose the staging shape for the fixings history and name the owner model for each table, so the tables come from codegen flags rather than hand-written SQL. |
 | [[id:7BCED0BB-9BF9-4EBB-974C-163F75C25040][Turn on the DQ artefact flags for the history]] | BACKLOG | | | Add the entity-model and codegen changes that stage the history tables, following the one documented way from an entity model to a published row. |
 | [[id:2DF7F6C2-B141-4E3D-A06E-38839BCEAE2C][Transform a download into SQL inserts]] | BACKLOG | | | A committed script reads a downloaded publisher file and writes the SQL inserts for its staging table, so the same input yields the same rows on every machine. |

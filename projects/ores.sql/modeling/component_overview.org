@@ -10,7 +10,7 @@
 #+level: cross
 #+filetags: :sql:database:schema:component:
 #+created: 2026-05-20
-#+updated: 2026-10-09
+#+updated: 2026-12-01
 
 * Diagram
 
@@ -140,5 +140,6 @@ maintenance operations. Safe to run against a live database.
 * See also
 
 - [[id:3A8F2E91-D4C7-8AB4-5E23-91D6F8C04A72][ores.database]] — C++ access layer that consumes this schema.
+- [[id:04473B83-6A54-42BF-8577-48A3BB8A345B][Secrets and the Vault]] — the cluster that keeps the passwords this schema's roles are opened with, and leaves the roles, their grants and their lifecycle here.
 
 

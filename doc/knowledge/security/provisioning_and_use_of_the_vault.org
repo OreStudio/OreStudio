@@ -63,11 +63,11 @@ secret without knowing which route it arrived by.
 The installation writes and reads a value at six moments, and the order of the
 first four is what makes the fleet start at all.
 
-#+attr_html: :width 100% :alt the six moments at which the vault is provisioned and its secrets are resolved
 #+caption: The keys are generated once per checkout, the database is built without passwords, provisioning writes each value, and only then does a consumer prove itself and resolve what it needs.
-[[file:provisioning_and_use_of_the_vault_moments.png][file:provisioning_and_use_of_the_vault_moments.png]]
+[[proj:doc/knowledge/security/provisioning_and_use_of_the_vault_moments.png][the six moments at which the vault is provisioned and its secrets are resolved]]
 
-Source: [[file:provisioning_and_use_of_the_vault_moments.puml][provisioning_and_use_of_the_vault_moments.puml]], rendered with =plantuml -tpng provisioning_and_use_of_the_vault_moments.puml=.
+Source: [[./provisioning_and_use_of_the_vault_moments.puml][=provisioning_and_use_of_the_vault_moments.puml=]]. Regenerate with
+=plantuml -tpng doc/knowledge/security/provisioning_and_use_of_the_vault_moments.puml=.
 
 - *M1, the units are generated.* The key that seals every stored value, the
   vault's transport pair and the gateway's pair are generated once per checkout.

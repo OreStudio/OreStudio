@@ -15,10 +15,10 @@
 Every derived market object — an interest rate curve, an FX forward set, an FX
 volatility surface and an interest rate volatility surface — is produced by one
 chain, and the adapter seam divides that chain into two sides. On the
-/production/ side a producer makes a value in one of three modes: /acquisition/
-of the market's observations through a vendor's or publisher's adapter,
-/generation/ in the simulator standing in for a vendor, or /derivation/ in a
-derived source that computes the value from data the platform already holds. On the /consumption/ side the market data service
+/production/ side the data is obtained in one of three modes: /acquisition/ of
+market observations from a free or paid source, /derivation/ of derived data
+from primary data the platform already holds, by a stated method, or
+/generation/ of synthetic market observations in the simulator. On the /consumption/ side the market data service
 records the value once, delivers it to each party entitled to it, and the party
 builds and publishes its own sets from what it received. The consumption side
 never asks which producer made a value, so a live vendor replaces a simulated
@@ -44,13 +44,15 @@ speaks the four messages of
 and nothing else, and the service learns no more of a producer than its feed.
 Three modes of production stand behind the seam, and they differ only there:
 
-- /acquisition/: a vendor's or publisher's adapter speaks a supplier's protocol
-  for a session at that supplier, and takes the market's own observations
-  ([[id:AC0C19EF-158C-4766-8661-A1DCECE3D424][Vendor adapters]]);
-- /generation/: the simulator stands in for a vendor, quoting the vendor's own
-  ids from a synthetic market ([[id:69287DA4-3558-4EAE-972B-82BC7F9296E9][The simulator stops at the adapter seam]]);
-- /derivation/: a derived source quotes what the platform computes from the data
-  it already holds ([[id:D77749C9-D863-460E-BC7B-8C95D8E78555][Derived sources of market quotes]]).
+- /acquisition/: an adapter obtains market observations from a source outside
+  the platform, a free public publisher or a paid vendor, speaking that
+  supplier's protocol ([[id:AC0C19EF-158C-4766-8661-A1DCECE3D424][Vendor adapters]],
+  [[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Public sources publish daily fixings through an adapter]]);
+- /derivation/: a derived source applies a stated method to primary data the
+  platform already holds, such as a history of fixings, and quotes the derived
+  data it creates ([[id:D77749C9-D863-460E-BC7B-8C95D8E78555][Derived sources of market quotes]]);
+- /generation/: the simulator creates synthetic market observations, quoting a
+  vendor's own ids from a synthetic market ([[id:69287DA4-3558-4EAE-972B-82BC7F9296E9][The simulator stops at the adapter seam]]).
 
 What the consumption side reads is the same for all three modes: a feed of a
 publisher, a stream of ticks, and the series a party holds of each item. That
@@ -103,6 +105,47 @@ Six rules keep every kind on the chain. Each closes a way a kind could leave it.
 6. /A kind departs from the chain only where it states why./ The table of kinds
    below is the register of departures, and an empty cell means none.
 
+** Provenance, lineage and data quality
+
+Consumption does not branch on how a value was produced, but it never forgets.
+Every value keeps its /provenance/, which states who produced it, in which mode
+and by which method, and its /lineage/, which states the values it was made
+from. The distinction is Buneman, Khanna and Tan's (2001): provenance answers
+where a value came from, and lineage answers why it is what it is. Each mode
+records its own provenance, and each stage of consumption adds a link of lineage.
+
+| Where | Provenance | Lineage |
+|-------+------------+---------|
+| Acquisition | the publisher, the feed, the vendor instrument and the time the market stated | none: an acquired observation is primary data |
+| Derivation | the publisher =orestudio=, the derivation kind, the method and its version | the primary data the method read ([[id:78B65BF0-C003-48F6-84E3-615A36D39266][Lineage and provenance]]) |
+| Generation | the source kind =simulated= of the source that sent it | none recorded: the latent market a generator reads is internal and never stored |
+| Build | the candidate version and the blueprint it followed | the party's series and published sets it read |
+| Publish | the request, the decision and the act of publishing | the candidate version the act made authoritative |
+
+The record is what data quality is judged against. Quality is measured on the
+dimensions DAMA UK (2013) states — completeness, uniqueness, timeliness,
+validity, accuracy and consistency — and the platform holds them as
+[[id:A19D2750-D97D-09A4-BD2B-5218D9654E56][Data quality]] states. Three of the
+judgements depend on the record above.
+
+- /Accuracy is judged against the mode./ An acquired observation is accurate when
+  it matches what its publisher stated; a derived or generated one is plausible
+  and not observed, and a reader who cannot tell the two apart over-trusts the
+  second. The provenance says which a value is, and a person can always read it.
+- /A fault is traced forward./ A bad input, such as a wrong fixing corrected
+  after the fact, reaches every quote derived from it and every set built from
+  those quotes. Lineage names them, so the sets to rebuild or withdraw are a
+  query and not an investigation.
+- /A number is traced back./ A report's number leads, through the published set
+  its market binding names, to the candidate, the quotes, the producer and its
+  mode ([[id:FDD02CA9-1DAD-4162-95AC-C7C5C611DDDC][Tracking market data identity from fixing to report]]),
+  so a quality failure found downstream is attributed to the stage that caused it.
+
+The quality checks themselves run once, between mapping and storage, and ignore
+the mode ([[id:98E49FCD-10E4-4DCE-9099-E728359B6D60][Quality checks run between mapping and storage and ignore the source kind]]):
+a value is checked the same way whoever produced it, and the provenance records
+who did.
+
 ** The order of the kinds
 
 #+caption: Each derived object reads the party's delivered series and the published sets of the objects before it, so a party's objects are built in this order.
@@ -133,7 +176,7 @@ surfaces, and a publication run applies its sets in it.
 | Interest rate volatility surface | swaption quotes | none | surface blueprint | [[id:53D14F31-EE32-493E-BBEB-140AA4906BE4][the calibration]] | |
 
 The producers of a kind's quotes are not a column, because the consumption side
-does not know them. An acquiring, a generating and a deriving producer may each
+does not know them. An acquiring, a deriving and a generating producer may each
 quote the same item, and the party's route chooses which one it reads.
 
 ** Limits
@@ -157,9 +200,18 @@ withdrawal — are owned by [[id:B74CEF18-B533-45A1-B65E-F7DF836988D6][Publishin
 - [[id:B74CEF18-B533-45A1-B65E-F7DF836988D6][Publishing derived market data]] — completes: the acts of the publish stage.
 - [[id:3EF67CE4-6AF2-45FC-AA9B-D543550EF8C2][Generators belong to the system tenant and the system party]] — contradicts on its face: generators belong to the system, while every value a party builds from is delivered to the party. The two hold together because a generator is a producer and stops at the seam.
 - [[id:FDD02CA9-1DAD-4162-95AC-C7C5C611DDDC][Tracking market data identity from fixing to report]] — completes: the identity a value keeps through every stage.
+- [[id:78B65BF0-C003-48F6-84E3-615A36D39266][Lineage and provenance]] — completes: the row that marks a derived observation and names its inputs.
+- [[id:A19D2750-D97D-09A4-BD2B-5218D9654E56][Data quality]] — completes: the dimensions the provenance and lineage let a value be judged on.
+- [[id:98E49FCD-10E4-4DCE-9099-E728359B6D60][Quality checks run between mapping and storage and ignore the source kind]] — completes: the checks every mode passes alike.
 
 * Sources
 
+- Buneman, P., Khanna, S. and Tan, W.-C. (2001). Why and where: A
+  characterization of data provenance. In /Database Theory — ICDT 2001/,
+  Lecture Notes in Computer Science 1973, 316–330. Springer.
+  [[https://doi.org/10.1007/3-540-44503-X_20]]
+- DAMA UK Working Group (2013). /The six primary dimensions for data quality
+  assessment/. DAMA UK.
 - Parnas, D. L. (1972). On the criteria to be used in decomposing systems into
   modules. /Communications of the ACM/, 15(12), 1053–1058.
   [[https://doi.org/10.1145/361598.361623]]

@@ -11,18 +11,25 @@
 
 * Summary
 
-Market data has two sides, and one seam divides them. /Production/ is every
-producer of a value, and a producer works in one of three modes. /Acquisition/
-takes the market's own observations from a vendor or a publisher through its
-adapter; /generation/ makes the values ourselves, in the simulator that stands in
-for a vendor; /derivation/ computes values from data the platform already holds,
-in a derived source.
+Market data has two sides, /production/ and /consumption/, and the adapter seam
+divides them. On the production side the data is obtained in one of three ways.
+/Acquisition/ obtains market observations from a source outside the platform,
+free or paid: a public publisher such as a central bank, or a licensed vendor.
+/Derivation/ applies a stated method to primary data the platform already holds
+and creates derived data, such as volatility quotes measured from a history of
+fixings. /Generation/ creates synthetic market observations in the simulator,
+which stands in for a vendor. Derivation here is a mode of production and
+happens before the seam; a party's own curves and surfaces are derived data too,
+but they are built on the consumption side, and both need the =derived= right on
+their inputs ([[id:B746D4F2-F1B5-4563-A6E4-D36BDF8E6BBE][Display, non-display and derived market data rights]]).
 /Consumption/ is everything that happens to a value after it crosses the seam:
 it is recorded, delivered to each party entitled to it, built into the party's
 curves and surfaces, published, and read. Consumption is written against the seam
 and never against a producer, so the synthetic market that feeds the platform
-today is replaced by acquisition from live vendors on the production side alone, and consumption
-keeps working unchanged.
+today is replaced by acquisition on the production side alone, and consumption
+keeps working unchanged. Consumption does not branch on the mode, but it keeps
+it: every value carries its provenance and its lineage through every stage, and
+that record is what its quality is judged against.
 [[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]]
 draws both sides as one chain; read it first.
 
@@ -47,7 +54,7 @@ what the reader can do after each section.
 
 The subject splits into six sections. The first says why the service exists and
 what rule keeps it honest. The second gives the model. The third follows a tick.
-The fourth covers the producers of the production side: acquisition, generation and derivation. The fifth covers the
+The fourth covers the producers of the production side: acquisition, derivation and generation. The fifth covers the
 governance of usage and cost. The sixth covers the surfaces a person uses and the
 stored data.
 
@@ -65,7 +72,7 @@ code use them. Each word has one meaning and one example.
 | Word | Meaning | Example |
 |------+---------+---------|
 | /Publisher/ | Owns the ids, the credit and the terms. It may be a central bank, a treasury, an exchange or a data vendor. It is a party, not an act: a value travels under its identity, and it need not be the administrator of the item nor the producer of the value. | =ecb=, =imf=, =ust=, =bloomberg= for its own data |
-| /Producer/ | Emits a value, in one of three modes: /acquisition/ of the market's observations through a vendor's or publisher's adapter, /generation/ in the simulator standing in for a vendor, or /derivation/ in a derived source. A producer quotes a price or fixes a benchmark, and it never publishes. | the =frankfurter= adapter acquires, the =synthetic= adapter generates, the =derived= adapter derives |
+| /Producer/ | Emits a value, in one of three modes: /acquisition/ of market observations from a free or paid source, /derivation/ of derived data from primary data by a stated method, or /generation/ of synthetic market observations. A producer quotes a price or fixes a benchmark, and it never publishes. | the =frankfurter= adapter acquires, the =derived= adapter derives, the =synthetic= adapter generates |
 | /Production/ | The side of the adapter seam where producers make values; its other side is /consumption/. Distinct from the =production= environment of a session. | a vendor's adapter producing ticks for its feed |
 | /Administrator/ | The body that sets the benchmark or index an item belongs to. Every fixing names one. A value we compute may be of an item that nobody administers. | =wmr=, =iba=, =emmi=, =nyfed= |
 | /Supplier/ | Who we contract with and connect to. A supplier may also be a publisher. | =frankfurter= (an aggregator), =synthetic= (the platform's own) |
@@ -170,7 +177,7 @@ After this section a reader is competent at tracing a tick from a vendor id to a
 stored tick and the party stream, at saying which stage drops a bad tick, and at
 saying which two calls a chart makes to read a series.
 
-* The producers: acquisition, generation and derivation
+* The producers: acquisition, derivation and generation
 
 Read this section to know the production side: the three modes of producing a
 value behind the adapter seam, and why they differ only inside the adapter.
@@ -241,7 +248,7 @@ every part of the service from a screen or from the shell.
 
 Read this section to author a generator. It is the inside of the simulator, the
 producer of the generation mode, and no section of the consumption side depends
-on it: replacing generation with acquisition from live vendors removes this
+on it: replacing generation with acquisition removes this
 section's subject and changes nothing the other sections describe.
 
 1. [[id:49943F4F-D4E4-4A69-9A90-82AA1080818D][The generation config collection and folders]]. The collection and the folder tree.

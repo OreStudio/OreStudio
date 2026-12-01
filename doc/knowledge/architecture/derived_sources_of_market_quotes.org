@@ -12,8 +12,9 @@
 
 * Summary
 
-A derived source is the producer of the /derivation/ mode: it quotes what the
-platform computes from data it already holds, and it is a producer like a vendor's adapter in every respect
+A derived source is the producer of the /derivation/ mode of production: it
+applies a stated method to primary data the platform already holds and quotes
+the derived data it creates, and it is a producer like a vendor's adapter in every respect
 past its computation. It reads stored fixings and reference data through the
 market data reader, computes quotes of the same items a vendor quotes, and sends
 them through the adapter seam on a catalogued feed of the publisher =orestudio=.
@@ -136,6 +137,7 @@ better source wherever a party can take one.
 
 * See also
 
+- [[id:B746D4F2-F1B5-4563-A6E4-D36BDF8E6BBE][Display, non-display and derived market data rights]] — completes: derived data in the licensing sense, which a derived source creates before the seam and a party's own build creates after it; both need the =derived= right on their inputs.
 - [[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]] — the chain this producer stands at the head of.
 - [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the structure note that orders this cluster.
 - [[id:5ABE694A-7F87-46A9-943E-B6734B3B6EF9][A live and a simulated source differ only inside the adapter]] — completes: a derived source differs from both only inside its adapter as well.

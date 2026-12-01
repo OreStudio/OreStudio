@@ -23,9 +23,9 @@ skinparam componentStyle rectangle
 skinparam packageStyle rectangle
 
 package "Production: the producers" as gen {
-    component "Acquisition\nvendor or publisher adapter" as vendor
-    component "Generation\nthe simulator, standing\nin for a vendor" as sim
-    component "Derivation\na derived source, the\nplatform's own arithmetic" as derived
+    component "Acquisition\nan adapter to a free\nor paid source" as vendor
+    component "Derivation\na derived source: a method\napplied to primary data" as derived
+    component "Generation\nthe simulator: synthetic\nmarket observations" as sim
 }
 
 interface "Adapter seam" as seam
@@ -40,8 +40,8 @@ package "Consumption: ores.marketdata and its readers" as con {
 }
 
 vendor --> seam
-sim --> seam
 derived --> seam
+sim --> seam
 seam --> ingest
 ingest --> series
 series --> blueprint : names its sources

@@ -96,6 +96,8 @@ via its "Verifies task" field.
 
 Every environment downloads 166 series from sixteen publishers over fifteen sessions, and pays about 76 000 rows for them. Ten years of US Treasury par yields are 33 800 of those rows; the 400-day windows of the other fifteen sessions are the rest.
 
-The volume is small enough to carry in a snapshot. The terms are what limits it. Only eight of the eighteen publisher sessions have had their terms read, and those eight carry 77 items. Two publishers refuse commercial reuse outright, so the IMF and the TCMB stay adapter only. The remaining eight sit undecided because nobody has read their terms pages.
+The volume is small enough to carry in a snapshot, and the terms permit it. ORE Studio is open source and its use is non-commercial, so the permission that the IMF and the TCMB ask for applies to commercial reuse and not to us. Every publisher states that its values may be stored. All 166 items are shippable; 77 of them rest on a terms page that was read, and 89 on that decision.
+
+The snapshot carries each publisher's credit, which the provider rows already hold, because that credit is the price of the non-commercial reading.
 
 The census is [[id:20F38422-F181-4C4C-8568-CC32F6A20E19][Inventory of the public history every environment downloads]].

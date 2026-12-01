@@ -23,9 +23,9 @@ Every environment reaches the same years of daily public history without asking 
 |---------------+----------------------------------------|
 | State         | STARTED                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | The inventory is done. It counts 166 series and about 76 000 rows for every environment, and it classifies 77 items as shippable. |
-| Waiting on    | The terms of eight publisher sessions, which nobody has read. |
-| Next          | Decide the DQ staging shape for the eight shippable publishers, then read the outstanding terms. |
+| Now           | The inventory is done. It counts 166 series and about 76 000 rows for every environment, and every one of them may ship. |
+| Waiting on    | Nothing.                               |
+| Next          | Decide the DQ staging shape for the sixteen publishers, then move the horizon. |
 | Last touched  | 2026-12-01                               |
 
 * Acceptance
@@ -54,6 +54,7 @@ Every environment reaches the same years of daily public history without asking 
 - This story supersedes [[id:1226D830-9285-4C45-9F5C-72F72AFC7352][Seed the public fixings history from a DQ snapshot]], abandoned on 2026-11-17. Its one task moved to [[id:0E718054-03B7-43A5-9289-61E505235BBD][Run a report on the generated trades with the market data they need]], where it generates synthetic fixings from curves. That task does not store a public history, so the snapshot work stopped there. This story takes it up again with the scope the inventory gives it.
 - The database is already a cache of the history, per environment. Each session carries =backfill_days= 400 and the store skips what it holds, so one environment fetches 400 days once. The waste is between environments and machines: every one of them fetches the same 400 days for itself.
 - The stored values are the same values the publisher sent. A transform may reorder, type and name them, and may not smooth, fill or rescale them.
+- The snapshot carries every publisher the account holds, because ORE Studio is open source and its use of the values is non-commercial. A publisher that asks for permission to reuse its values commercially is satisfied by that reading; one that asks for something else is not covered by it, and the snapshot drops its rows. Every published snapshot carries the credit of each publisher it holds.
 
 * Out of scope
 

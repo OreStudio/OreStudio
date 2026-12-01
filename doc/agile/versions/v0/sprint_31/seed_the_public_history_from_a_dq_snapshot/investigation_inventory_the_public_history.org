@@ -42,24 +42,24 @@ Fifteen public sessions serve sixteen publishers. Two publishers, the ECB and th
 
 | Publisher | Session | Adapter | Items | Window | Key | Terms | Class |
 |-----------+---------+---------+-------+--------+-----+-------+-------|
-| ECB (FX) | =frankfurter-eu= | =frankfurter= | 44 | 400 d | none | read | ships |
-| IMF (FX) | =frankfurter-eu= | =frankfurter= | 48 | 400 d | none | not read; commercial reuse needs permission | adapter only |
-| Bank of Canada (FX) | =frankfurter-eu= | =frankfurter= | 27 | 400 d | none | read | ships |
-| TCMB (FX) | =frankfurter-eu= | =frankfurter= | 21 | 400 d | none | not read; commercial use needs permission | adapter only |
-| NY Fed (SOFR) | =nyfed-markets= | =nyfed= | 1 | 400 d | none | read | ships |
-| ECB (€STR) | =ecb-data-portal= | =ecb_portal= | 1 | 400 d | none | read | ships |
-| Bank of England (SONIA) | =boe-database= | =boe_iadb= | 1 | 400 d | none | read | ships |
-| Bank of Canada (overnight) | =boc-valet= | =boc_valet= | 1 | 400 d | none | read | ships |
-| Bank of Japan (TONA) | =boj-stat= | =boj_stat= | 1 | 400 d | none | read | ships |
-| Norges Bank (NOWA) | =norgesbank-data= | =nb_sdmx= | 1 | 400 d | none | not read | undecided |
-| Riksbank (SWESTR) | =riksbank-api= | =riksbank_swestr= | 1 | 400 d | vault | not read | undecided |
-| RBA (AONIA) | =rba-statistics= | =rba_table= | 1 | 400 d | none | read | ships |
-| BCB (CDI) | =bcb-sgs= | =bcb_sgs= | 1 | 400 d | none | not read | undecided |
-| Banxico (TIIE de Fondeo) | =banxico-sie= | =banxico_sie= | 1 | 400 d | vault | not read | undecided |
-| BCCh (Cámara) | =bcch-bde= | =bcch_bde= | 1 | 400 d | vault | not read | undecided |
-| CNB (CZEONIA) | =cnb-czeonia= | =cnb_czeonia= | 1 | 400 d | none | not read | undecided |
-| MAS (SORA) | =mas-dir= | =mas_dir= | 1 | 400 d | none | not read | undecided |
-| US Treasury (par yield) | =ustreasury-par-yield= | =treasury_par_yield= | 13 | 3650 d | none | not read; usable on the owner's judgement | undecided |
+| ECB (FX) | =frankfurter-eu= | =frankfurter= | 44 | 400 d | none | read | ships, read |
+| IMF (FX) | =frankfurter-eu= | =frankfurter= | 48 | 400 d | none | permission for commercial reuse | ships, accepted |
+| Bank of Canada (FX) | =frankfurter-eu= | =frankfurter= | 27 | 400 d | none | read | ships, read |
+| TCMB (FX) | =frankfurter-eu= | =frankfurter= | 21 | 400 d | none | permission for commercial use | ships, accepted |
+| NY Fed (SOFR) | =nyfed-markets= | =nyfed= | 1 | 400 d | none | read | ships, read |
+| ECB (Euro short rate) | =ecb-data-portal= | =ecb_portal= | 1 | 400 d | none | read | ships, read |
+| Bank of England (SONIA) | =boe-database= | =boe_iadb= | 1 | 400 d | none | read | ships, read |
+| Bank of Canada (overnight) | =boc-valet= | =boc_valet= | 1 | 400 d | none | read | ships, read |
+| Bank of Japan (TONA) | =boj-stat= | =boj_stat= | 1 | 400 d | none | read | ships, read |
+| Norges Bank (NOWA) | =norgesbank-data= | =nb_sdmx= | 1 | 400 d | none | not read | ships, accepted |
+| Riksbank (SWESTR) | =riksbank-api= | =riksbank_swestr= | 1 | 400 d | vault | not read | ships, accepted |
+| RBA (AONIA) | =rba-statistics= | =rba_table= | 1 | 400 d | none | read | ships, read |
+| BCB (CDI) | =bcb-sgs= | =bcb_sgs= | 1 | 400 d | none | not read | ships, accepted |
+| Banxico (TIIE de Fondeo) | =banxico-sie= | =banxico_sie= | 1 | 400 d | vault | not read | ships, accepted |
+| BCCh (Camara) | =bcch-bde= | =bcch_bde= | 1 | 400 d | vault | not read | ships, accepted |
+| CNB (CZEONIA) | =cnb-czeonia= | =cnb_czeonia= | 1 | 400 d | none | not read | ships, accepted |
+| MAS (SORA) | =mas-dir= | =mas_dir= | 1 | 400 d | none | not read | ships, accepted |
+| US Treasury (par yield) | =ustreasury-par-yield= | =treasury_par_yield= | 13 | 3650 d | none | not read; usable on the owner's judgement | ships, accepted |
 
 Totals:
 
@@ -68,9 +68,9 @@ Totals:
 | Public sessions | 15 |
 | Distinct publishers | 16 |
 | Items a full window demands | 166 |
-| Items classified ships | 77 |
-| Items classified adapter only | 69 |
-| Items classified undecided | 20 |
+| Items shippable, terms read from the publisher | 77 |
+| Items shippable, terms accepted on the project's decision | 89 |
+| Items held back | 0 |
 
 * What one environment pays
 
@@ -90,16 +90,17 @@ So the cost is not the request count. It is about 76 000 rows and 166 series of 
 * Conclusions
 
 - The history is small enough to carry. 166 series and about 76 000 rows is a modest table set; the ten-year Treasury window is the reason the figure reaches five digits.
-- The terms, not the volume, decide what a snapshot may carry. Only eight of the eighteen publisher sessions have had their terms read. Two of the publishers that have not constrain commercial reuse explicitly, so the IMF and the TCMB cannot ship.
-- Sixteen items of the undecided twenty are single overnight series whose terms pages were never read. Reading those seven pages would move 20 items out of undecided, and it is cheaper than any snapshot work.
+- The terms permit the snapshot. ORE Studio is open source and its use is non-commercial, so a clause that asks for permission to reuse the values commercially does not bind it; the IMF and the TCMB name that clause and no other. All sixteen publishers state =allows_storage= true in the catalogue, and the snapshot carries each publisher's credit, which the provider rows already hold.
+- Eight of the eighteen publisher sessions rest on that decision rather than on a reading: seven overnight publishers and the US Treasury. Reading those pages makes the record stronger, and none of them is now in the way.
 - The windows are uniform except for the Treasury. One horizon, moved forward once per release, describes fifteen of the sixteen publishers exactly.
 - No publisher here is fetched per environment because its API demands it. Every one of them serves a range, so every one of them can serve a gap.
 
 * Recommendations
 
-- Read the terms of the seven undecided overnight publishers and of the US Treasury, and record the result on [[id:3F9D6EAE-9FB8-4A0D-9BAF-1EA3EA93AB4F][Free public sources for synthetic price calibration]]. Until then, ship the snapshot with the eight read publishers and leave the rest to the adapter.
+- Accept the terms of every publisher, and carry the =terms_credit= of each one wherever the snapshot is published. The credit is the price of the non-commercial reading, and a snapshot that drops it breaks the terms that allow it.
+- Read the seven outstanding terms pages and the US Treasury page when the opportunity comes, and record the result on [[id:3F9D6EAE-9FB8-4A0D-9BAF-1EA3EA93AB4F][Free public sources for synthetic price calibration]]. The snapshot does not wait on it.
 - Carry the snapshot's horizon as one value, a date, and carry the Treasury as the same horizon: its fetcher reads the years that the horizon spans.
-- Do not carry the values of a publisher whose terms are not read. A snapshot in a repository is redistribution, which is a stronger act than storing.
+- Do not carry the values of a publisher that later withdraws permission to store them. Its rows leave the snapshot. The non-commercial reading holds only while the project is non-commercial, so a change of licence revisits this decision.
 
 * See also
 

@@ -19,7 +19,7 @@ environment named in =Environment= fills =* Response= and closes the page.
 
 | Field        | Value                                                       |
 |--------------+-------------------------------------------------------------|
-| State        | STARTED                                                     |
+| State        | DONE                                                        |
 | Owner        | brave_hopper                                                |
 | Found by     | bright_faraday                                              |
 | First red    | 2026-12-01 14:13, the documentation gate of bright_faraday   |

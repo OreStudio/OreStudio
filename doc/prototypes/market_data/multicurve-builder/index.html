@@ -239,12 +239,9 @@ const FAMILIES = [
      member('PROJECTION', '12M', 'GBP-LIBOR-UNSEC-12M', 'GBP-LIBOR-3M', 'built', LIBOR_ZERO)
    ]},
   {key: 'onshore', basis: 'ONSHORE', what: 'restricted cash', state: 'failed', at: '16:02',
-   failure: 'no 6M onshore deposit', note: 'discounts itself; restricted cash in one jurisdiction',
+   failure: 'no onshore deposit ladder at this as-of', note: 'discounts itself; restricted cash in one jurisdiction',
    members: [
-     member('ANCHOR', null, 'GBP-SONIA-ONSHORE', 'GBP-SONIA', 'built', null),
-     member('PROJECTION', '3M', 'GBP-SONIA-ONSHORE-3M', 'GBP-SONIA-3M', 'built', null),
-     member('PROJECTION', '6M', 'GBP-SONIA-ONSHORE-6M', 'GBP-SONIA-6M', 'failed', null),
-     member('PROJECTION', '12M', 'GBP-SONIA-ONSHORE-12M', 'GBP-SONIA-12M', 'deferred', null)
+     member('ANCHOR', null, 'GBP-SONIA-ONSHORE', 'GBP-SONIA', 'failed', null)
    ]}
 ];
 
@@ -304,7 +301,7 @@ function familiesBand(){
     <tr${isSelected ? ' class="sel" data-selected="true"' : ''}>
       <td><div class="anchor mono">${family.members[0].id}</div><div class="faint">${family.note}</div></td>
       <td><span class="mono">${family.basis}</span>${family.legacy ? ' <span class="tag">legacy</span>' : ''}<div class="faint">${family.what}</div></td>
-      <td class="num">${family.members.length}<div class="faint">1 + ${projections}</div></td>
+      <td class="num">${family.members.length}<div class="faint">${projections ? '1 + ' + projections : 'anchor only'}</div></td>
       <td class="last">${last}</td>
       <td class="act">${isSelected ? '<span class="tag acc">selected</span> ' : ''}${open}</td>
     </tr>`;

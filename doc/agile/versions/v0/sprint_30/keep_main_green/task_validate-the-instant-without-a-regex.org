@@ -1,0 +1,112 @@
+:PROPERTIES:
+:ID: DCE08151-F0DD-4D5E-8F6B-0CAA85A6BCAD
+:END:
+#+title: Task: Validate the instant without a regex
+#+description: Task for: Keep main green
+#+type: task
+#+level: s1
+#+filetags: :keep_main_green:sprint_30:v0:
+#+owner: marco
+#+branch:
+#+pr: 5387
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+#+environment: eager_maxwell
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:4FCC628C-551E-4F7C-B1D7-69546174A9CD][Keep main green]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Take the fifty-eight warnings off the gcc sanitizer leg, which are all GCC 16
+warning about its own =std::regex= implementation because a widely included
+header of ours pulls =<regex>= in to check a timestamp's shape.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:4FCC628C-551E-4F7C-B1D7-69546174A9CD][Keep main green]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-01                               |
+
+* Acceptance
+
+- =valid_at.hpp= and =range_bound.hpp= include no =<regex>=, and the shapes they accept are the ones they accepted before.
+
+* Plan
+
+Every one of the fifty-eight warnings is inside GCC 16's own headers --
+=bits/regex_automaton.h=, =bits/std_function.h= -- at =-Wmaybe-uninitialized=,
+reached from =valid_at.hpp:26=, which includes =<regex>= for a single
+=regex_match=. =valid_at.hpp= is included by every repository service, so the
+warning is multiplied by every translation unit that reads a list request.
+
+Two regexes, both trivial: a date of ten characters, and a UTC instant of a date,
+a separator, a time, an optional fraction of one to six digits and one of three
+suffixes. Both are now character checks, and the parser that follows -- the
+calendar for a date, =datetime::from_iso8601_utc= for the instant -- is unchanged
+and still decides whether the value exists.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5387][#5387]] | [database] Check the instant's form without a regex |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+* Result
+
+The fifty-eight warnings are gone at their source: =valid_at.hpp= and
+=range_bound.hpp= no longer include =<regex>=, so the GCC 16 instantiation that
+produced them never happens, and the header no longer costs every repository
+service a regex engine.
+
+Proved two ways. A standalone program ran the old =std::regex= and the new
+character checks over twenty-six texts -- the fractions, the three suffixes, the
+malformed variants, the empty string -- and found no difference. And the
+variability core unity, which reaches the header through
+=system_setting_service.cpp=, compiles under the sanitizer preset's own flags
+with zero warnings.
+
+The remainder of the leg -- whether the whole tree is quiet under those flags --
+is the next sanitizer nightly's to say.

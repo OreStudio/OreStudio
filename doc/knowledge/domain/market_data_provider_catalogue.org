@@ -24,7 +24,7 @@ system tenant owns it, and every tenant can read it.
 |--------+---------|
 | =code= | The provider code in lower case, such as =bloomberg=, =lseg=, =ice=, =ore= or =demo= |
 | =name= | The provider as a person knows it |
-| =kind= | =data_vendor=, =exchange=, =broker= or =reference= |
+| =kind= | =data_vendor=, =exchange=, =broker=, =reference= or =system=; a =system= provider is one no tenant may name, so it holds only values no party ever receives |
 | =description= | What the provider supplies |
 | =display_order= | The order screens list providers in |
 

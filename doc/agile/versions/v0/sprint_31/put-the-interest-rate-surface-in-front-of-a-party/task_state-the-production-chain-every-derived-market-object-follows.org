@@ -1,0 +1,88 @@
+:PROPERTIES:
+:ID: B574D597-13BF-4B80-92F8-7BC81BCC416F
+:END:
+#+title: Task: State the production chain every derived market object follows
+#+description: No page states the shape every derived market object follows, from its producer behind a catalogued feed to the party's published set, so the interest rate volatility source took a shape of its own and nothing showed it.
+#+type: task
+#+level: s1
+#+filetags: :put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
+#+owner: marco
+#+branch: feature/state-the-production-chain-every-derived-market-object-follows
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+One architecture page states the production chain as the shape of every kind, with each kind an instance and every variation explained; the structure notes, the per-kind pages, the publishing pages and the demo profile link to it instead of restating it.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | STARTED                              |
+| Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-01                               |
+
+* Acceptance
+
+- A knowledge page states the chain from inputs to publication, with PlantUML diagrams, and a table of the kinds whose empty cells mean no variation.
+- The market data structure note, the publishing structure note, the derivation pages and the demo profile point to it and repeat none of it.
+- The publishing pages state the act of publishing and the batched run as the target.
+- The pages pass the academic review and are rendered with compass site page for the operator's review.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

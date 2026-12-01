@@ -1,0 +1,60 @@
+' -*- mode: plantuml; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+'
+' Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+'
+' This program is free software; you can redistribute it and/or modify it under
+' the terms of the GNU General Public License as published by the Free Software
+' Foundation; either version 3 of the License, or (at your option) any later
+' version.
+'
+' This program is distributed in the hope that it will be useful, but WITHOUT
+' ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+' FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+'
+' You should have received a copy of the GNU General Public License along with
+' this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
+' Street, Fifth Floor, Boston, MA 02110-1301, USA.
+'
+@startuml
+
+title The two sides of the adapter seam
+
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
+
+package "Generation: the producers" as gen {
+    component "Vendor adapter\n(a live supplier session)" as vendor
+    component "Simulator\n(stands in for a vendor)" as sim
+    component "Derived source\n(the platform's own arithmetic)" as derived
+}
+
+interface "Adapter seam" as seam
+
+package "Consumption: ores.marketdata and its readers" as con {
+    component "Ingest\nmap, check, record once\nin the feed's stream" as ingest
+    component "Party series\none row per party,\nread under its subscription\nand route" as series
+    component "Party blueprint\nthe party's copy of a\ncatalogue blueprint" as blueprint
+    component "Build\nbootstrap, forward compute\nor calibration, in the\nparty's tenant" as build
+    component "Publication run\none act, one request,\ndependency order" as run
+    component "Readers\nas-of read, reports,\nannouncements" as readers
+}
+
+vendor --> seam
+sim --> seam
+derived --> seam
+seam --> ingest
+ingest --> series
+series --> blueprint : names its sources
+blueprint --> build
+build --> run : candidates
+run --> readers : published sets
+run ..> build : a later kind reads\nan earlier kind's sets
+
+note right of seam
+  Four messages cross the seam:
+  announce, demand, tick, heartbeat.
+  Nothing below it knows which
+  producer sent a value.
+end note
+
+@enduml

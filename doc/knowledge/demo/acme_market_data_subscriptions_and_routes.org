@@ -48,12 +48,20 @@ derived]], modelled on the subscription.
 | Party | Subscription (provider) | display | non-display | derived | Route (source) |
 |-------+-------------------------+---------+-------------+---------+----------------|
 | Acme Corporation Plc | =bloomberg= | yes | yes | yes | =bloomberg-a= |
+| Acme Corporation Plc | =orestudio= | yes | yes | yes | =derived-fx-vol= for FX, =derived-ir-vol= for rates |
 | ACME Corporation UK plc | =demo= | yes | yes | yes | =demo-a= |
 | ACME Corporation UK plc | =bloomberg= | yes | yes | yes | =bloomberg-a= |
+| ACME Corporation UK plc | =orestudio= | yes | yes | yes | =derived-fx-vol= for FX, =derived-ir-vol= for rates |
 | ACME Corporation US Inc | =lseg= | yes | yes | yes | =lseg-a= |
 | ACME Corporation US Inc | =bloomberg= | yes | yes | yes | =bloomberg-a= |
+| ACME Corporation US Inc | =orestudio= | yes | yes | yes | =derived-fx-vol= for FX, =derived-ir-vol= for rates |
 | ACME Corporation HK Ltd | =bloomberg= | yes | yes | yes | =bloomberg-a= |
+| ACME Corporation HK Ltd | =orestudio= | yes | yes | yes | =derived-fx-vol= for FX, =derived-ir-vol= for rates |
 | System Party | =bloomberg= | yes | yes | yes | =bloomberg-a= |
+
+Every entity also takes =orestudio=, because its
+[[id:D77749C9-D863-460E-BC7B-8C95D8E78555][derived sources]] quote the FX and
+swaption volatilities from which each entity builds its own surfaces.
 
 The step is =subscribe_market_data=, the eighth step of the profile, and its own
 arguments name one provider and one source as the default and then the parties
@@ -134,6 +142,7 @@ differ, is
 
 * See also
 
+- [[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]] — the standard chain these rows enter each party into; the delivery stage of it.
 - [[id:DB09267A-E589-4688-9773-9A7BF982247F][The Acme demonstration's market data and its approvals]] — the structure note that orders this cluster.
 - [[id:31BCA3F8-31AD-49C2-9B6B-F2312EE7DECB][Market data subscriptions]] — completes: the row this page writes four of.
 - [[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][A party routes to exactly one source for each provider]] — completes: the second row, and the one-source rule.

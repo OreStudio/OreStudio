@@ -11,6 +11,18 @@
 
 * Summary
 
+Market data has two sides, and one seam divides them. /Generation/ is every
+producer of a value: a vendor's adapter, the simulator standing in for a vendor,
+and the derived sources that compute values from data the platform already holds.
+/Consumption/ is everything that happens to a value after it crosses the seam:
+it is recorded, delivered to each party entitled to it, built into the party's
+curves and surfaces, published, and read. Consumption is written against the seam
+and never against a producer, so the synthetic market that feeds the platform
+today is replaced by live vendors on the generation side alone, and consumption
+keeps working unchanged.
+[[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]]
+draws both sides as one chain; read it first.
+
 One service, =ores.marketdata=, stands between the suppliers of market data and the
 parties that consume it. A *supplier* is who we contract with and connect to. A
 *publisher* is whose data it is. A *session* is one configured adapter at a
@@ -32,7 +44,7 @@ what the reader can do after each section.
 
 The subject splits into six sections. The first says why the service exists and
 what rule keeps it honest. The second gives the model. The third follows a tick.
-The fourth compares real and simulated sources in detail. The fifth covers the
+The fourth covers the producers of the generation side: real, simulated and derived sources. The fifth covers the
 governance of usage and cost. The sixth covers the surfaces a person uses and the
 stored data.
 
@@ -88,26 +100,22 @@ broker's word, and this model does not use it.
 
 ** Internal and external values
 
-A value is either internal or external.
-
-- An *internal* value is consumed by the generators of the synthetic market
-  alone. It never becomes a series, no party can be entitled to it, and no bill
-  meters it.
-- An *external* value may reach a party, through its subscription to the
-  publisher or through the set published for it.
-
-The feed graph already tells the two apart: a node is a =source=, an =upstream=,
-a =latent= surface or a =view=, and only the latent one is internal
-(=feed_graph.hpp=). No column on a series carries the distinction yet.
+A value is internal when only the generators read it and external when a party
+may receive it. The rule that decides which, and what follows from it, is stated
+in [[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]].
 
 * Why one service and one rule
 
 Read this section first. The remaining pages make sense only if the service owns
 the seam and the rule holds.
 
-1. [[id:3183ED5C-D5BB-40C0-ABB1-78439F52779D][The market data service as the boundary between vendors and parties]]. The service is the only place where vendor data becomes party
+1. [[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]]. The map of the whole subject: the
+   producers of the generation side, the seam, and the stages of the consumption
+   side from the stored tick to the party's published set, with every kind as an
+   instance of one chain. Every later section details one part of this map.
+2. [[id:3183ED5C-D5BB-40C0-ABB1-78439F52779D][The market data service as the boundary between vendors and parties]]. The service is the only place where vendor data becomes party
    data. This page shows the components.
-2. [[id:F64DB34E-084D-4437-B536-392AA26D8B77][Simulated sources as data rather than code paths]]. The rule that decides every later design question: the
+3. [[id:F64DB34E-084D-4437-B536-392AA26D8B77][Simulated sources as data rather than code paths]]. The rule that decides every later design question: the
    source kind is data and never a branch.
 
 After this section a reader is competent at saying what the service owns, and at
@@ -158,10 +166,10 @@ After this section a reader is competent at tracing a tick from a vendor id to a
 stored tick and the party stream, at saying which stage drops a bad tick, and at
 saying which two calls a chart makes to read a series.
 
-* Real and simulated sources
+* The producers: real, simulated and derived sources
 
-Read this section to know how the system handles real vendor data and synthetic
-data, and why the two differ only inside the adapter.
+Read this section to know the generation side: the three producers that stand
+behind the adapter seam, and why they differ only inside the adapter.
 
 1. [[id:5ABE694A-7F87-46A9-943E-B6734B3B6EF9][A live and a simulated source differ only inside the adapter]]. The side-by-side account.
 2. [[id:AC0C19EF-158C-4766-8661-A1DCECE3D424][Vendor adapters]]. What a live adapter adds behind the seam.
@@ -180,8 +188,8 @@ data, and why the two differ only inside the adapter.
     the mapping of each, with the vendor's own documents.
 11. [[id:3D0E46BD-02A4-4A2F-863A-B948B7E44FCD][The vendor instrument mapping inventory]]. The rows the bundle installs, which need a check, and what is not inventoried.
 12. [[id:3F9D6EAE-9FB8-4A0D-9BAF-1EA3EA93AB4F][Free public sources for synthetic price calibration]]. The free sources that set the level of the synthetic ticks, their terms, and what is still open.
-13. [[id:099697A6-8526-48E0-A63D-DB3932C06468][Derivation of FX volatility quotes from historical fixings]]. Where no public source exists, an adapter of our own infers values from the stored fixings and quotes them under its own provider identity, so a vendor can replace it.
-14. [[id:CD714EEF-ABFF-46B1-A7D0-48E6BCE8E072][Derivation of interest rate volatility quotes from per-term fixings]]. The same source for swaptions: each term's own fixing history, carried to the expiry by the expiry's factor of the curve's short-rate model alone.
+13. [[id:D77749C9-D863-460E-BC7B-8C95D8E78555][Derived sources of market quotes]]. The third producer: where no vendor quote is held, an adapter of our own computes quotes of the vendor's items from the stored data and sends them on its own feed, so every subscribed party receives them as it receives a vendor's, and a vendor replaces it.
+14. [[id:099697A6-8526-48E0-A63D-DB3932C06468][Derivation of FX volatility quotes from historical fixings]], then [[id:CD714EEF-ABFF-46B1-A7D0-48E6BCE8E072][Derivation of interest rate volatility quotes from per-term fixings]]. The two derived sources: what each computes and from which fixings.
 15. [[id:7C994EDE-829A-4F82-A095-D9E5198E2AD9][Provider notation classes and their round trip]]. The classes that read and write the ids of Bloomberg, LSEG and Demo, and the corpus that proves it.
 16. [[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Public sources publish daily fixings through an adapter]]. Each publisher is a provider, one adapter sends their fixings as durable ticks, and a feed starts from the latest one.
 17. [[id:7D1DE23F-AA14-44AB-81D5-9961EF02533C][Market data ticks because ownership, demand and a smoke check agree]]. Why a provisioned tenant did not tick, the shortcomings it showed and the order of the work.
@@ -227,8 +235,10 @@ every part of the service from a screen or from the shell.
 
 * Synthetic generation
 
-Read this section to author a generator. It belongs to the simulator and no other
-section depends on it.
+Read this section to author a generator. It is the inside of the simulator, one
+producer of the generation side, and no section of the consumption side depends
+on it: replacing the simulator with live vendors removes this section's subject
+and changes nothing the other sections describe.
 
 1. [[id:49943F4F-D4E4-4A69-9A90-82AA1080818D][The generation config collection and folders]]. The collection and the folder tree.
 2. [[id:0CB45982-0B4C-49DC-87AA-C69C6B7E7A98][The FX spot generation config]], then [[id:7493D798-DD0D-43A5-8DAB-6E63377253DC][The GMM component]], then [[id:46FF8EF4-3874-4C9A-9222-69DA691E793F][The FX spot producer]]. One asset class end to end.

@@ -1,0 +1,150 @@
+:PROPERTIES:
+:ID: D77749C9-D863-460E-BC7B-8C95D8E78555
+:END:
+#+title: Derived sources of market quotes
+#+description: A producer of the platform's own arithmetic: an adapter behind a catalogued feed, quoting under the orestudio publisher.
+#+type: knowledge
+#+level: cross
+#+filetags: :marketdata:architecture:derivation:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+#+startup: inlineimages
+
+* Summary
+
+A derived source is a producer that quotes what the platform computes from data
+it already holds, and it is a producer like a vendor's adapter in every respect
+past its computation. It reads stored fixings and reference data through the
+market data reader, computes quotes of the same items a vendor quotes, and sends
+them through the adapter seam on a catalogued feed of the publisher =orestudio=.
+Every party that subscribes to =orestudio= and routes to the feed receives the
+quotes as its own series, exactly as it receives a vendor's. Because the items
+are a vendor's items, a vendor of them replaces the derived source with no change
+on the consumption side.
+
+* Detail
+
+** The shape
+
+#+caption: A derived source reads what the store holds, quotes through the adapter seam on its own feed, and its quotes reach each subscribed party as that party's series.
+#+attr_html: :width 80%
+[[proj:doc/knowledge/architecture/derived_sources_of_market_quotes.png]]
+
+Source: [[./derived_sources_of_market_quotes.puml][=derived_sources_of_market_quotes.puml=]].
+Regenerate with
+=plantuml -tpng doc/knowledge/architecture/derived_sources_of_market_quotes.puml=.
+
+A derived source is the third producer of
+[[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]], and it
+takes the producer's whole contract:
+
+- a /session/ =derived-local= of the supplier =derived=, whose adapter module
+  =derived= the synthetic service runs beside the simulator;
+- one /feed/ for each kind of quote it computes, of the publisher =orestudio=,
+  with a scope for its asset class;
+- /vendor instruments/ in its own notation, each mapped to the internal item it
+  quotes;
+- the four messages: it announces its ids, answers the demand for them, sends a
+  tick for each quote of the current day, and heartbeats
+  ([[id:5DFA094B-4F9F-4190-8251-8D4D0B77A5C7][An adapter and the service meet at four messages]]).
+
+It fetches nothing from outside and reads only what the store already holds,
+through the reader any client of the market data service uses. It reads as the
+system party, because a producer belongs to the system, and it never writes a
+party's series: the ingest records its ticks and delivery gives them to each
+subscribed party.
+
+| Feed | Quotes | Reads | Page |
+|------+--------+-------+------|
+| =derived-fx-vol= | FX volatility quotes of each pair: at the money, risk reversals and butterflies | the pair's daily reference fixings | [[id:099697A6-8526-48E0-A63D-DB3932C06468][Derivation of FX volatility quotes from historical fixings]] |
+| =derived-ir-vol= | swaption normal volatility quotes of each currency, at the money and on the smile | each term's par rate fixings, and the model of the currency's curve | [[id:CD714EEF-ABFF-46B1-A7D0-48E6BCE8E072][Derivation of interest rate volatility quotes from per-term fixings]] |
+
+** The publisher of the platform's own arithmetic
+
+The quotes travel under the publisher =orestudio=, which names who made them;
+the series' derivation kind, method and version name how. The supplier, the
+session, the adapter and the feeds keep the name =derived=, because they state
+where the platform connects and how it computes. A provider is never named for a
+derivation.
+
+=orestudio= is a provider of the kind =reference=, which a party may subscribe
+to, because a party builds its own surfaces from these quotes. A provider of the
+kind =system= is one no tenant may name, so it can hold only values no party
+ever builds from, which is the latent market's
+([[id:68CE1E1D-7568-4911-BB71-CCF5A9E07BB7][Every source belongs to a provider in the catalogue]]).
+
+A derived quote carries no credit of the publishers whose fixings fed it and no
+claim to be their figures. Those fixings are stored as their administrators
+fixed them, with their own credit, and they reach the derived source only as
+inputs. The terms of each input source are stated in
+[[id:3F9D6EAE-9FB8-4A0D-9BAF-1EA3EA93AB4F][Free public sources for synthetic price calibration]].
+
+** Same items, another provider
+
+A derived quote is a quote of the item a vendor's feed carries, in that item's
+quoting convention. A party's series is keyed by item, provider and party, so a
+vendor's series of an item sits beside the derived one. =orestudio= has the
+lowest precedence of the providers, so where a party holds both, resolution
+reads the vendor's and the derived source stands aside; nothing on the
+consumption side changes.
+
+** Kept as observations, not as fixings
+
+The derived quotes are the observations of a quote series, not fixings: a
+derived quote is not a benchmark any administrator fixes. Each series of a
+derived source states its derivation kind, method and version, and each day's
+quotes are its observations at the end of that day. An observation is kept with
+no retention and a correction is a new version of it, so a backtest reads any
+past day as it was quoted.
+
+The source keeps its own history. On start it reads the days each series holds
+and derives every other day its inputs cover, each from the inputs on or before
+it, so a past day reads no later input; afterwards it derives each new day when
+the day's inputs arrive. It writes those past days through the market data
+service's history write, under its feed, because the ingest's age gate admits the current day
+only, and it sends the current day as ticks, so a subscriber receives the values
+the series keeps.
+
+** The measurement every derived volatility shares
+
+A volatility is measured from a history of the thing it describes, and the
+measurement is the same work in every asset class: a window as long as the
+pillar, the moments of a return series, a level scaled for the volatility risk
+premium, a shape shrunk toward a prior, and the reach the sample supports.
+=volatility_measurement= in =ores.analytics.quant= holds that work, and a class
+supplies three things past which the engine names no asset class.
+
+| Input | What it states | FX | Interest rates |
+|-------+----------------+----+----------------|
+| The transform | how a level series becomes returns | the change of the logarithm of the spot | the change of the level of the term's rate |
+| The coordinates | what names one quote | a pair, an expiry and a delta label | a currency, an expiry, a term and a strike spread |
+| The smile model | how a level and a shape become quotes | the smile of Backus, Foresi, Li and Wu (1997), in the pair's convention | the projection of the curve's short-rate model |
+
+The transform is an argument of the function that builds the returns, never a
+setting. A series whose level keeps a sign takes the difference of its
+logarithms; a series that may cross zero takes the difference of its levels, so
+a rate is measured in its own units while a price is measured as a return. The
+window rule is the engine's, so the reach a source reports and the level it
+reads cannot disagree. The method and its version are the class's, because a
+different computation is a different method.
+
+** Limits
+
+A derived quote is plausible and not observed. Its level carries a risk premium
+that is assumed rather than measured, and a vendor of the same items is the
+better source wherever a party can take one.
+
+* See also
+
+- [[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]] — the chain this producer stands at the head of.
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the structure note that orders this cluster.
+- [[id:5ABE694A-7F87-46A9-943E-B6734B3B6EF9][A live and a simulated source differ only inside the adapter]] — completes: a derived source differs from both only inside its adapter as well.
+- [[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Public sources publish daily fixings through an adapter]] — completes: the producer whose fixings a derived source reads.
+- [[id:78B65BF0-C003-48F6-84E3-615A36D39266][Lineage and provenance]] — completes: a provenance that says its values were computed, not observed.
+- [[id:D4C7C4A7-CD2D-4307-AB06-DA9BE3C3A334][Synthetic contributor observations of a latent surface]] — one improbable neighbour: the simulator's surface generator reads the derived quotes too, as the level it calibrates its latent surface to, so a value made past the seam returns to the generation side as an input.
+
+* Sources
+
+- Backus, D., Foresi, S., Li, K. and Wu, L. (1997). Accounting for biases in
+  Black-Scholes. Working paper, Stern School of Business, New York University.
+  [[https://doi.org/10.2139/ssrn.5540]]

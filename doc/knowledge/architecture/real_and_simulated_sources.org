@@ -11,10 +11,13 @@
 
 * Summary
 
-The system handles real vendor data and synthetic data in the same way. The only
-differences are inside the adapter, in the rate card of the source, and in the
-kind label that a person can read. Everything in =ores.marketdata=, and
-everything that consumes market data, is identical.
+The system handles real vendor data, synthetic data and the platform's own
+derived quotes in the same way. The only differences are inside the adapter, in
+the rate card of the source, and in the kind label that a person can read.
+Everything in =ores.marketdata=, and everything that consumes market data, is
+identical, which is what lets live vendors replace the simulator without a change
+to consumption. The whole chain this sameness protects is drawn in
+[[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]].
 
 * Detail
 
@@ -27,7 +30,7 @@ Source: [[proj:doc/knowledge/architecture/real_and_simulated_adapters.puml][=rea
 
 ** What is the same
 
-| Part | Live and simulated |
+| Part | Live, simulated and derived |
 |------+--------------------|
 | Provider and vendor ids | The same provider code, id schemes, ids and fields. |
 | Mapping | One mapping for the provider. See [[id:BAE0F052-CCA6-43FB-A139-03518CE2D929][The mapping belongs to the provider and not to the source]]. |
@@ -40,18 +43,18 @@ Source: [[proj:doc/knowledge/architecture/real_and_simulated_adapters.puml][=rea
 
 ** What differs
 
-| Part | Live adapter | Simulator |
-|------+--------------+-----------|
-| Where values come from | A vendor session | A generator run in the adapter |
-| Credentials | Vendor credentials held by the adapter | None |
-| Universe | What the vendor entitles | The universe the generators cover |
-| Time | The vendor's clock | The simulator's clock, written as vendor time |
-| Faults | Arrive from the network and the vendor | Injected on purpose, or absent |
-| Authoring | None. The vendor defines the data. | Collections, folders, generators and preview |
-| Source kind | =live= | =simulated= |
-| Rate card | The real contract | A simulated rate card |
-| The bill | The system pays the vendor | A shadow bill, with no payment |
-| Component | One service for each provider | =ores.marketdata.synthetic= |
+| Part | Live adapter | Simulator | Derived source |
+|------+--------------+-----------+----------------|
+| Where values come from | A vendor session | A generator run in the adapter | A computation over the fixings and reference data the store holds |
+| Credentials | Vendor credentials held by the adapter | None | None |
+| Universe | What the vendor entitles | The universe the generators cover | The items its inputs let it compute |
+| Time | The vendor's clock | The simulator's clock, written as vendor time | The day of its latest inputs |
+| Faults | Arrive from the network and the vendor | Injected on purpose, or absent | A missing input, stated as a wait |
+| Authoring | None. The vendor defines the data. | Collections, folders, generators and preview | None. The method and its version define the data. |
+| Source kind | =live= | =simulated= | =derived= |
+| Rate card | The real contract | A simulated rate card | A rate card of zero: the platform's own arithmetic pays no vendor |
+| The bill | The system pays the vendor | A shadow bill, with no payment | Deliveries metered as for any feed, rated at zero |
+| Component | One service for each provider | =ores.marketdata.synthetic= | The =derived= adapter of the synthetic service |
 
 ** Two sources of one provider can run together
 

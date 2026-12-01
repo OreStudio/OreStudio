@@ -63,13 +63,13 @@ in [[id:A8C46639-0639-4587-B07D-B8B006C46618][Stochastic Processes]]. It does no
 carry the resolution path from a logical requirement to a concrete identifier,
 which is [[id:FD427B5B-BDC5-4803-AFCD-97A59E31FE25][Market Data Requirements and Resolution]].
 
-* Words
+* Glossary
 
-These are the words of the model. The screens, the journeys and the names in the
-code use them. Each word has one meaning and one example.
+The glossary defines the terms of the model. The screens, the journeys and the
+names in the code use them, and each term has one meaning and one example.
 
 #+ATTR_HTML: :class hug-leading
-| Word | Meaning | Example |
+| Term | Meaning | Example |
 |------+---------+---------|
 | /Publisher/ | Owns the ids, the credit and the terms. It may be a central bank, a treasury, an exchange or a data vendor. It is a party, not an act: a value travels under its identity, and it need not be the administrator of the item nor the producer of the value. | =ecb=, =imf=, =ust=, =bloomberg= for its own data |
 | /Producer/ | Emits a value, in one of three modes: /acquisition/ of market observations from a free or paid source, /derivation/ of derived data from primary data by a stated method, or /generation/ of synthetic market observations. A producer quotes a price or fixes a benchmark, and it never publishes. | the =frankfurter= adapter acquires, the =derived= adapter derives, the =synthetic= adapter generates |

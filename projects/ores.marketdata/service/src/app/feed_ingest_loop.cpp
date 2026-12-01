@@ -38,6 +38,7 @@
 #include "ores.marketdata.service/app/tick_plan.hpp"
 #include "ores.nats/domain/message.hpp"
 #include "ores.nats/domain/wire_codec.hpp"
+#include "ores.refdata.core/repository/currency_repository.hpp"
 #include <boost/functional/hash.hpp>
 #include <boost/uuid/random_generator.hpp>
 #include <boost/uuid/uuid_io.hpp>
@@ -197,6 +198,15 @@ void feed_ingest_loop::refresh() {
     auto instruments =
         repository::market_data_vendor_instrument_repository{}.read_latest(system_ctx);
     auto mappings = repository::market_data_mapping_repository{}.read_latest(system_ctx);
+    // An inverted rate is rounded by the convention of the currency it is stated in, so the
+    // translator carries one rounding per currency. The reference data is read here, where the
+    // tenant is, and not in the adapter, which holds none.
+    std::map<std::string, currency_rounding> roundings;
+    for (auto& currency : ores::refdata::repository::currency_repository{}.read_latest(system_ctx))
+        roundings.insert_or_assign(
+            currency.iso_code,
+            currency_rounding{.rounding_type = currency.rounding_type,
+                              .decimal_places = currency.rounding_precision});
     auto routes = repository::route_repository{}.read_latest_all_tenants(ctx_);
     keep_live_tenants(routes, repository::live_tenant_repository{}.read(ctx_));
     // Every feed of the catalogue is a source, routed or not: the system tenant watches every
@@ -212,7 +222,7 @@ void feed_ingest_loop::refresh() {
         ++routed;
     }
     auto translator = std::make_shared<adapter_tick_translator>(
-        std::move(sources), std::move(instruments), std::move(mappings));
+        std::move(sources), std::move(instruments), std::move(mappings), std::move(roundings));
 
     std::lock_guard lock(mu_);
     consumers_by_source_ = wanted;

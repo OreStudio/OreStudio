@@ -61,7 +61,11 @@ enum class adapter_tick_drop {
     /// The vendor time is older than the age limit.
     stale,
     /// The vendor time is before the newest vendor time stored for the item.
-    out_of_order
+    out_of_order,
+    /// The catalogue holds no rounding for the currency the rate is stated in.
+    no_convention,
+    /// The rate cannot be turned into the item's pair: it is zero, or it states another pair.
+    not_normalisable
 };
 
 [[nodiscard]] ORES_MARKETDATA_SERVICE_EXPORT std::string_view to_string(adapter_tick_drop reason);
@@ -74,6 +78,19 @@ enum class adapter_tick_drop {
  * fixings table.
  */
 enum class tick_class { quote, fixing };
+
+/**
+ * @brief How a currency's rates are rounded, which the reference data states.
+ *
+ * An inverted rate is rounded by the convention of the currency it is stated in, so the
+ * ingest reads one of these for every currency it may state a rate in.
+ */
+struct currency_rounding final {
+    /// The rounding type's code, such as =Closest=.
+    std::string rounding_type;
+    /// The number of decimal places the rate is rounded to.
+    int decimal_places{};
+};
 
 /**
  * @brief A tick that passed the checks: the tick the pipeline stores, and the provider and
@@ -112,7 +129,8 @@ public:
 
     adapter_tick_translator(std::vector<domain::feed> sources,
                             std::vector<domain::market_data_vendor_instrument> instruments,
-                            std::vector<domain::market_data_mapping> mappings);
+                            std::vector<domain::market_data_mapping> mappings,
+                            std::map<std::string, currency_rounding> currency_roundings);
 
     /// The tick of @p adapter_id as the pipeline stores it, or the reason it is dropped.
     [[nodiscard]] std::expected<translated_tick, adapter_tick_drop>
@@ -151,10 +169,15 @@ private:
     check(std::string_view adapter_id,
           const messaging::adapter_tick& tick,
           std::chrono::system_clock::time_point now);
+    /// The value of a fixing of @p item, turned to the item's pair when the tick states its own.
+    std::expected<std::string, adapter_tick_drop>
+    normalised_value(const std::string& item, const messaging::adapter_tick& tick) const;
+
     void count(std::string_view adapter_id, adapter_tick_drop reason);
 
     std::unordered_map<std::string, domain::feed> sources_;
     std::map<instrument_key, std::vector<domain::market_data_mapping>> mappings_;
+    std::map<std::string, currency_rounding> currency_roundings_;
     /// The items of the mappings that are indices, whose ticks are fixings.
     std::set<std::string> fixing_items_;
 

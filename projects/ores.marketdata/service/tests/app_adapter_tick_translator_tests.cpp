@@ -29,6 +29,7 @@ namespace {
 using namespace std::chrono_literals;
 using ores::marketdata::service::app::adapter_tick_drop;
 using ores::marketdata::service::app::adapter_tick_translator;
+using ores::marketdata::service::app::currency_rounding;
 using ores::marketdata::service::app::tick_class;
 
 const std::string eur_usd_spot = "oresmd://fx/EUR?type=quote&instrument=fx_spot&quote=rate&ccy=USD";
@@ -63,7 +64,7 @@ struct catalogue {
     }
 
     adapter_tick_translator translator() const {
-        return adapter_tick_translator({live, simulated}, {instrument}, {mapping});
+        return adapter_tick_translator({live, simulated}, {instrument}, {mapping}, {});
     }
 
     ores::marketdata::messaging::adapter_tick tick(const std::string& value = "1.0842") const {
@@ -94,6 +95,111 @@ TEST_CASE("a_mapped_tick_becomes_the_tick_of_its_item_and_source",
     CHECK(out->tick.observation_time == c.now - 1s);
     CHECK(out->provider_code == "bloomberg");
     CHECK(out->feed_id == c.live.id);
+}
+
+
+namespace {
+
+const std::string boc_cad_idr_fixing = "oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=IDR";
+
+/// The rupiah's rounding, as the reference data states it.
+std::map<std::string, currency_rounding> idr_rounding() {
+    return {{"IDR", currency_rounding{.rounding_type = "Closest", .decimal_places = 2}}};
+}
+
+/// The Bank of Canada's exchange rate source, which states the pair in its id.
+struct fx_catalogue final {
+    ores::marketdata::domain::feed source;
+    ores::marketdata::domain::market_data_vendor_instrument instrument;
+    ores::marketdata::domain::market_data_mapping mapping;
+    std::chrono::system_clock::time_point now = std::chrono::system_clock::now();
+
+    explicit fx_catalogue(const std::string& published_pair) {
+        boost::uuids::random_generator gen;
+        source.id = gen();
+        source.name = "boc-idr";
+        source.publisher_code = "boc";
+        source.session_code = "boc-valet";
+        instrument.id = gen();
+        instrument.provider_code = "boc";
+        instrument.id_scheme = "pair";
+        instrument.external_id = published_pair;
+        instrument.field = "v";
+        mapping.id = gen();
+        mapping.vendor_instrument_id = instrument.id;
+        mapping.oresmd_uri = boc_cad_idr_fixing;
+        mapping.effective_from = now - 24h;
+    }
+
+    ores::marketdata::messaging::adapter_tick tick(const std::string& value) const {
+        ores::marketdata::messaging::adapter_tick t;
+        t.id_scheme = "pair";
+        t.external_id = instrument.external_id;
+        t.field = "v";
+        t.value = value;
+        t.vendor_time = now - 1s;
+        t.sequence = 1;
+        return t;
+    }
+};
+
+}
+
+TEST_CASE("a_rate_the_publisher_states_the_other_way_is_turned_to_the_items_pair",
+          "[app][adapter_tick_translator]") {
+    fx_catalogue c("IDR/CAD");
+    adapter_tick_translator sut({c.source}, {c.instrument}, {c.mapping}, idr_rounding());
+
+    const auto out = sut.translate("boc-idr", c.tick("0.000077"), c.now);
+
+    REQUIRE(out.has_value());
+    CHECK(out->tick.oresmd_uri == boc_cad_idr_fixing);
+    CHECK(out->tick.value == "12987.01");
+}
+
+TEST_CASE("a_rate_the_publisher_states_in_the_items_pair_is_kept_as_published",
+          "[app][adapter_tick_translator]") {
+    fx_catalogue c("CAD/IDR");
+    adapter_tick_translator sut({c.source}, {c.instrument}, {c.mapping}, idr_rounding());
+
+    const auto out = sut.translate("boc-idr", c.tick("12987.0130"), c.now);
+
+    REQUIRE(out.has_value());
+    CHECK(out->tick.value == "12987.0130");
+}
+
+TEST_CASE("a_rate_of_a_currency_the_catalogue_does_not_round_is_dropped",
+          "[app][adapter_tick_translator]") {
+    fx_catalogue c("IDR/CAD");
+    adapter_tick_translator sut({c.source}, {c.instrument}, {c.mapping}, {});
+
+    const auto out = sut.translate("boc-idr", c.tick("0.000077"), c.now);
+
+    REQUIRE_FALSE(out.has_value());
+    CHECK(out.error() == adapter_tick_drop::no_convention);
+}
+
+TEST_CASE("a_rate_that_cannot_be_inverted_is_dropped", "[app][adapter_tick_translator]") {
+    fx_catalogue c("IDR/CAD");
+    adapter_tick_translator sut({c.source}, {c.instrument}, {c.mapping}, idr_rounding());
+
+    const auto out = sut.translate("boc-idr", c.tick("0"), c.now);
+
+    REQUIRE_FALSE(out.has_value());
+    CHECK(out.error() == adapter_tick_drop::not_normalisable);
+}
+
+TEST_CASE("an_interest_rate_fixing_is_not_turned_by_a_pair_in_its_id",
+          "[app][adapter_tick_translator]") {
+    // A pair-shaped id on an item that is not an FX fixing leaves the value as published.
+    fx_catalogue c("IDR/CAD");
+    c.mapping.oresmd_uri = "oresmd://ir/USD?type=fixing&index=ibor&name=SOFR&tenor=1M";
+    adapter_tick_translator sut({c.source}, {c.instrument}, {c.mapping}, idr_rounding());
+
+    const auto out = sut.translate("boc-idr", c.tick("4.35"), c.now);
+
+    REQUIRE(out.has_value());
+    CHECK(out->tick.value == "4.35");
 }
 
 TEST_CASE("a_live_and_a_simulated_source_take_the_same_path", "[app][adapter_tick_translator]") {
@@ -160,7 +266,7 @@ TEST_CASE("the_newest_mapping_that_holds_names_the_item", "[app][adapter_tick_tr
     newer.id = boost::uuids::random_generator{}();
     newer.oresmd_uri = "oresmd://fx/EUR?type=quote&instrument=fx_spot&quote=rate&ccy=CHF";
     newer.effective_from = c.now - 1h;
-    adapter_tick_translator sut({c.live}, {c.instrument}, {c.mapping, newer});
+    adapter_tick_translator sut({c.live}, {c.instrument}, {c.mapping, newer}, {});
 
     const auto out = sut.translate("bloomberg-live", c.tick(), c.now);
 

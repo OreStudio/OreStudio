@@ -342,7 +342,8 @@ private:
         std::make_shared<adapter_tick_translator>(
             std::vector<domain::feed>{},
             std::vector<domain::market_data_vendor_instrument>{},
-            std::vector<domain::market_data_mapping>{});
+            std::vector<domain::market_data_mapping>{},
+            std::map<std::string, currency_rounding>{});
     /// Adapter and reason pairs already reported as dropped, so each is reported once per
     /// refresh().
     std::set<std::string> adapter_drop_warned_;

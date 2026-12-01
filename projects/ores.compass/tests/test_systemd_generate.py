@@ -70,16 +70,26 @@ class TestRenderNodeUnit:
         assert f"WantedBy={TARGET}" in unit
 
 
-def _script_def():
-    return {
-        "service_name": "ores.test.provider",
-        "binary_name": "ores.test.provider",
-        "desired_replicas": 1,
-        "enabled": False,
-        "args_template": "--port ${ORES_TEST_OIDC_PORT} --subject test-subject",
-        "runtime": "script",
-        "entry_point": "build/scripts/test_oidc_provider.py",
-    }
+REPO = Path(__file__).resolve().parents[2]
+
+
+def _provider_row(enabled=False):
+    """The registry's own row for the test provider, as the generator reads it.
+
+    The arguments are the registry's, not a fixture's: a test that states its
+    own flag list proves the renderer against itself and not against the unit
+    the fleet is handed."""
+    return {"name": "ores.test.provider", "replicas": 1, "enabled": enabled,
+            "runtime": "script",
+            "entry_point": "build/scripts/test_oidc_provider.py",
+            "extra_args": ["--port {provider_port}",
+                           "--subject test-subject",
+                           "--email person@example.com"]}
+
+
+def _script_def(enabled=False):
+    defs = systemd_generate.fetch_service_definitions([_provider_row(enabled)])
+    return defs[0]
 
 
 class TestRenderScriptUnit:
@@ -88,30 +98,66 @@ class TestRenderScriptUnit:
             _script_def(), [], "/checkout", "brave_hopper", TARGET)
         assert "Type=simple" in unit
         assert "WorkingDirectory=/checkout" in unit
-        assert "/checkout/build/scripts/test_oidc_provider.py" in unit
         assert "EnvironmentFile=/checkout/.env" in unit
+        assert f"PartOf={TARGET}" in unit
 
     def test_the_arguments_are_the_registry_s_own(self):
-        """An interpreter takes the flags the registry names and no others: the
-        default template states the compiled services' logging and NATS flags,
-        and a script refuses them."""
+        """The ExecStart is the registry's three flags and nothing else.
+
+        An interpreter refuses the logging and NATS flags the default template
+        states, so the line is asserted whole: a later edit that adds one of
+        them, or repeats a flag, changes it and fails here."""
         unit = systemd_generate.render_script_unit(
             _script_def(), [], "/checkout", "brave_hopper", TARGET)
-        assert "--port ${ORES_TEST_OIDC_PORT}" in unit
-        assert "--subject test-subject" in unit
-        assert "--log-enabled" not in unit
-        assert "--nats-tls-ca" not in unit
+        expected = (
+            'ExecStart=/bin/sh -c \'exec "/usr/bin/python3" '
+            '"/checkout/build/scripts/test_oidc_provider.py" '
+            "--port ${ORES_TEST_OIDC_PORT} --subject test-subject "
+            "--email person@example.com\'")
+        lines = [line for line in unit.splitlines() if line.startswith("ExecStart=")]
+        assert len(lines) == 1
+        assert lines[0].replace(systemd_generate.shutil.which("python3"),
+                                "/usr/bin/python3") == expected
 
-    def test_a_disabled_unit_is_still_generated_and_not_wanted(self):
-        """The unit exists for an environment that asks for it; the target does
-        not start it, which is what keeps an open door out of a deployment."""
-        defs = systemd_generate.fetch_service_definitions(
-            [{"name": "ores.test.provider", "replicas": 1, "enabled": False,
-              "runtime": "script",
-              "entry_point": "build/scripts/test_oidc_provider.py",
-              "extra_args": ["--port {provider_port}"]}])
-        assert defs[0]["enabled"] is False
-        assert defs[0]["args_template"] == "--port {provider_port}"
+    def test_a_script_that_nothing_feeds_states_no_ordering(self):
+        """The provider speaks to no other unit, so it orders against none.
+
+        The compiled and node units order against nats-server because they use
+        the bus; a unit that does not should not claim it does."""
+        unit = systemd_generate.render_script_unit(
+            _script_def(), [], "/checkout", "brave_hopper", TARGET)
+        assert "After=" not in unit
+        assert "Requires=" not in unit
+
+    def test_a_declared_dependency_is_ordered_against(self):
+        unit = systemd_generate.render_script_unit(
+            _script_def(), ["ores.iam.service"], "/checkout", "brave_hopper", TARGET)
+        assert "After=ores.iam.service-brave_hopper.service" in unit
+        assert "Requires=ores.iam.service-brave_hopper.service" in unit
+
+
+class TestRenderTarget:
+    def _defs(self, enabled):
+        return systemd_generate.fetch_service_definitions([
+            {"name": "ores.web.service", "replicas": 1, "enabled": True,
+             "runtime": "node", "entry_point": "packages/bff/dist/main.js"},
+            _provider_row(enabled)])
+
+    def test_a_disabled_unit_is_generated_and_the_target_does_not_want_it(self):
+        """The unit exists for an environment that asks for it; the fleet's
+        target does not start it, which is what keeps an open door out of a
+        deployment."""
+        defs = self._defs(enabled=False)
+        target = systemd_generate.render_target(defs, "brave_hopper")
+        wants = [line for line in target.splitlines() if line.startswith("Wants=")][0]
+        assert "ores.web.service" in wants
+        assert "ores.test.provider" not in wants
+
+    def test_an_enabled_unit_is_wanted(self):
+        defs = self._defs(enabled=True)
+        target = systemd_generate.render_target(defs, "brave_hopper")
+        wants = [line for line in target.splitlines() if line.startswith("Wants=")][0]
+        assert "ores.test.provider" in wants
 
 
 class TestFetchServiceDefinitions:

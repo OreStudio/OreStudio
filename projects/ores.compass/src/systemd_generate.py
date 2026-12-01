@@ -377,6 +377,47 @@ WantedBy={target_name}
     return unit
 
 
+def render_interpreter_unit(def_row, ordering, workdir, env_file, exec_line,
+                            env_name, target_name):
+    """A unit whose process is an interpreter and a script.
+
+    Two runtimes share this shape, =node= and =script=, and they differ only in
+    the interpreter, the directory it runs from and whether the fleet's own
+    ordering applies. A script that nothing in the fleet feeds states no
+    ordering at all, rather than an ordering against a unit it never speaks to.
+
+    Type=simple, not Type=notify: an interpreter speaks no sd_notify protocol,
+    so systemd cannot wait for a readiness datagram, and readiness is whatever
+    the process logs or answers. No StandardOutput or StandardError: systemd's
+    default is the journal, which is where this fleet's console output belongs.
+    """
+    ordering_lines = ""
+    if ordering:
+        line = " ".join(ordering)
+        ordering_lines = f"After={line}\nRequires={line}\n"
+    unit = UNIT_HEADER
+    unit += f"""
+[Unit]
+Description=ORE Studio {def_row['service_name']} (environment {env_name})
+{ordering_lines}PartOf={target_name}
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+WorkingDirectory={workdir}
+EnvironmentFile={env_file}
+ExecStart=/bin/sh -c '{exec_line}'
+Restart=always
+RestartSec=2
+{FLEET_MEMORY_LIMITS}
+
+[Install]
+WantedBy={target_name}
+"""
+    return unit
+
+
 def render_node_unit(def_row, deps_on, checkout_root, env_name, target_name,
                      preset):
     """A TypeScript service: one Node process, one concrete unit per
@@ -404,38 +445,16 @@ def render_node_unit(def_row, deps_on, checkout_root, env_name, target_name,
     # here is what made ores.web the second of three logging mechanisms.
     node = shutil.which("node") or "/usr/bin/node"
 
-    after = [_unit_basename("nats-server", env_name) + ".service"] + \
+    ordering = [_unit_basename("nats-server", env_name) + ".service"] + \
         [_unit_basename(d, env_name) + ".service" for d in deps_on]
-    after_line = " ".join(after)
 
     shell_cmd = (
         f'export ORES_NATS_TLS_CERT="{keys_dir}/{def_row["service_name"]}.crt"; '
         f'export ORES_NATS_TLS_KEY="{keys_dir}/{def_row["service_name"]}.key"; '
         f'exec "{node}" "{entry_point}"')
 
-    unit = UNIT_HEADER
-    unit += f"""
-[Unit]
-Description=ORE Studio {def_row['service_name']} (environment {env_name})
-After={after_line}
-Requires={after_line}
-PartOf={target_name}
-StartLimitIntervalSec=60
-StartLimitBurst=5
-
-[Service]
-Type=simple
-WorkingDirectory={component_dir}
-EnvironmentFile={env_file}
-ExecStart=/bin/sh -c '{shell_cmd}'
-Restart=always
-RestartSec=2
-{FLEET_MEMORY_LIMITS}
-
-[Install]
-WantedBy={target_name}
-"""
-    return unit
+    return render_interpreter_unit(def_row, ordering, component_dir, env_file,
+                                   shell_cmd, env_name, target_name)
 
 
 def render_script_unit(def_row, deps_on, checkout_root, env_name, target_name):
@@ -456,33 +475,12 @@ def render_script_unit(def_row, deps_on, checkout_root, env_name, target_name):
     python = shutil.which("python3") or "/usr/bin/python3"
     keys_dir = f"{checkout_root}/build/keys/nats"
     args = _substitute_args(def_row["args_template"], def_row, keys_dir)
+    suffix = (" " + args) if args.strip() else ""
+    exec_line = f'exec "{python}" "{entry_point}"{suffix}'
 
-    after = [_unit_basename(d, env_name) + ".service" for d in deps_on]
-    after_line = " ".join(after) if after else _unit_basename(
-        "nats-server", env_name) + ".service"
-
-    unit = UNIT_HEADER
-    unit += f"""
-[Unit]
-Description=ORE Studio {def_row['service_name']} (environment {env_name})
-After={after_line}
-PartOf={target_name}
-StartLimitIntervalSec=60
-StartLimitBurst=5
-
-[Service]
-Type=simple
-WorkingDirectory={checkout_root}
-EnvironmentFile={env_file}
-ExecStart=/bin/sh -c 'exec "{python}" "{entry_point}"{(" " + args) if args.strip() else ""}'
-Restart=always
-RestartSec=2
-{FLEET_MEMORY_LIMITS}
-
-[Install]
-WantedBy={target_name}
-"""
-    return unit
+    ordering = [_unit_basename(d, env_name) + ".service" for d in deps_on]
+    return render_interpreter_unit(def_row, ordering, checkout_root, env_file,
+                                   exec_line, env_name, target_name)
 
 
 def render_wrapper_units(def_row, deps_on, checkout_root, env_name, target_name,

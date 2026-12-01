@@ -589,11 +589,18 @@
 :entry_point: build/scripts/test_oidc_provider.py
 :END:
 
-It admits anyone who asks, on any address: that is what makes it a test
-provider and what makes it the wrong thing to start by default. =enabled: false=
-means the unit is generated and not wanted by the fleet's target, so no
-deployment runs it unless an environment starts it and says where it is, which
-it does by stating the provider's address in =.env= for the suites to read.
+It admits anyone who asks, on the loopback address it is given: that is what
+makes it a test provider and what makes it the wrong thing to start by default.
+=enabled: false= means the unit is generated and not wanted by the fleet's target,
+so no deployment runs it. An environment that wants it starts it by name, which
+=compass services= cannot do because it lists only the fleet's own rows:
+
+#+begin_src sh :results verbatim
+systemctl --user start ores.test.provider-<environment>.service
+#+end_src
+
+The port and the address the suites read are =ORES_TEST_OIDC_PORT= and
+=ORES_TEST_OIDC_ISSUER=, both declared in [[proj:compass/checks/env_format.org][the environment format]].
 
 ** Extra args
 

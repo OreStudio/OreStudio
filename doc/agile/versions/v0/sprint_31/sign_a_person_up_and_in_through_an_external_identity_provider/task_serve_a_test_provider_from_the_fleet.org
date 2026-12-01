@@ -2,7 +2,7 @@
 :ID: AF2E93D4-2BA3-4380-8142-04163ADF4C31
 :END:
 #+title: Task: Serve a test provider from the fleet
-#+description: A unit the registry declares speaks OpenID Connect and is disabled unless an environment opts in, so a suite proves a sign-in with no Google account and no network.
+#+description: A disabled unit speaks OpenID Connect, so a suite proves a sign-in with no Google account and no network.
 #+type: task
 #+level: s1
 #+filetags: :sign_a_person_up_and_in_through_an_external_identity_provider:sprint_31:v0:
@@ -28,9 +28,9 @@ The fleet can run a provider that answers discovery, authorization, the token en
 |--------------+----------------------------------------|
 | State        | DONE                              |
 | Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
-| Now          | Nothing. |
-| Waiting on   | Nothing.                               |
-| Next         | Nothing. |
+| Now          | Completed 2026-12-01.                |
+| Waiting on   | None.                                  |
+| Next         | None.                                  |
 | Last touched | 2026-12-01                               |
 
 * Acceptance

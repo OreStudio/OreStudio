@@ -7,12 +7,12 @@
 #+level: s1
 #+filetags: :sign_a_person_up_and_in_through_an_external_identity_provider:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/link-a-provider-only-to-its-owner
+#+pr: 5355
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-25
-#+updated: 2026-11-25
+#+updated: 2026-11-30
 #+environment: brave_hopper
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -26,12 +26,12 @@ Make the link between a provider account and an ORE account safe. A person links
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-25                               |
+| Next         | Nothing. |
+| Last touched | 2026-11-30                               |
 
 * Acceptance
 
@@ -43,9 +43,35 @@ Make the link between a provider account and an ORE account safe. A person links
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Four slices, each one verifiable on its own.
+
+1. *The protocol*: =ores.iam.external_link_messages=, four operations that each
+   name their account in the bearer token and never in the request — prove a
+   password, link a provider account, list the caller's links, remove one.
+2. *IAM's half*: the four handlers in the auth handler, guarded by the caller's
+   own token, plus the registration of their subjects.
+3. *The gateway's half*: =POST /api/auth/{code}/link= (a session and the
+   password, then the browser leaves for the provider), =GET /api/auth/links=
+   and =DELETE /api/auth/links/{id}=; the callback learns to tell a link from a
+   sign-in by the intent the start recorded.
+4. *The proof*: the suites, and a live run that links an account, lists it and
+   removes it.
+
+** The four rules, and where each is enforced
+
+| Rule | Where it is enforced |
+|------+----------------------|
+| Linking needs a proven session | The route refuses without a session; the operation refuses without a valid token |
+| Linking needs the password, not just the session | =iam.v1.ops.verify_my_password= runs before the browser leaves for the provider |
+| A matching address links nothing | The operation links only to the caller's own account and never looks an account up by address |
+| A pair already attached elsewhere is refused | =another_account=, and a pair attached here answers =already_linked= |
+| Removal never leaves the person without a way in | =last_way_in= when the account holds no password and no other link |
+
+The callback is the place the two acts differ, so the pending flow states which
+one it is: a sign-in opens a session for whoever the provider names, and a link
+attaches that account to the person who began it. The flow also records the
+account it began for, and the callback refuses when the session that comes back
+is not that account.
 
 * Measurements
 
@@ -59,9 +85,54 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| The suites carrying the four operations | =ores.http.iam.tests= (178 cases, 1 skipped: no fleet), =ores.iam.core.tests= (307 cases) pass | =ctest -R "ores\\.(http\\.iam\|iam\\.core)\\.tests"= | this tree |
+| The proof is counted like a sign-in | three cases in =service_password_proof_tests.cpp=: a right answer holds, a wrong one counts, five wrong ones lock, and a locked account answers =locked= rather than =holds= | =ores.iam.core.tests "a_password_proof_answers_whether_it_holds"= | this tree |
+| A read of the links needs a session | =401= with ={"code":"not-authenticated"}= | =curl -H 'Host: acme_corporation:20401' http://127.0.0.1:20401/api/auth/links= | this tree |
+| A service refusal is answered, not dropped | the same read with a session that IAM will not accept answers =401= and the connection stays open; before the fix it answered nothing at all and the socket closed | the same =curl=, signed in as an account with more than one party | this tree |
+| A wrong password links nothing | =403= with ={"code":"password_refused"}= | =curl -X POST -b jar -H 'Host: acme_corporation:20401' -H 'X-Ores-Request: 1' -H 'Origin: http://localhost:20401' -d '{"password":"wrong"}' http://127.0.0.1:20401/api/auth/test/link= | this tree |
+| Five wrong proofs lock the account | five =403 password_refused=, then the *right* password answers =403= with ={"code":"account_locked"}=, and unlocking answers =302= again | the same =curl=, five times, then once with the right password | this tree |
+| The whole link, live | signed in as =adrian.vance@acme_corporation=; the password answered =302= to the provider; the callback answered =302= to =/= and set **no** session cookie, because a link is not a sign-in; =GET /api/auth/links= then answered one link with =provider_code= =test=, the issuer, =person@example.com=, its linked time and no used time | the same =curl= sequence, with =build/scripts/test_oidc_provider.py= as the provider | this tree |
+| The link signs the person in | after the link, a fresh =GET /api/auth/test/start= and its callback answered =302= with =ores_web_session=, and =GET /api/v1/auth/sessions/me= answered =adrian.vance= on the same party | the same sequence without a session | this tree |
+| The domain list admits a person, not a link | with the provider's =allowed_email_domains= set to =example.org=, a link from =person@example.com= was made (=302= to =/=) and the sign-in through it answered =302= to =/?auth=address-not-allowed= | the same sequence, with the row's domains changed and restored | this tree |
+| A removal is final | =DELETE /api/auth/links/{id}= answered =200 {"removed":true}=, the list answered none, and a second delete answered =404= with ={"code":"not_found"}= | =curl -X DELETE -b jar -H 'Host: acme_corporation:20401' -H 'X-Ores-Request: 1' -H 'Origin: http://localhost:20401' http://127.0.0.1:20401/api/auth/links/<id>= | this tree |
+| A removal needs the browser's own request | the same delete without =X-Ores-Request= answers =403= =A session request must carry the X-Ores-Request header= | the same =curl= without that header | this tree |
 
 * Notes
+
+** What the live run found
+
+The act was proven on a tenant this deployment provisioned (=acme_corporation=),
+and the run found a defect the suites had not: the password proof read the
+credential by the credential's own key rather than by the account's, so every
+right password was refused. The read is by account now, in both the proof and
+the last-way-in check, which would have refused every removal for the same
+reason.
+
+Two smaller things the run needed, both of them the deployment's own hardening
+rather than this task's: a session write carries =X-Ores-Request= and an
+=Origin=, and a provider's callback comes back to the tenant's hostname, which a
+local proof resolves with =curl --resolve=.
+
+** The proof is one chapter, not the whole tree
+
+The run was first made against =tenant_admin@acme_corporation=, and the tree it
+was made on was then replaced by a restored database in which that account holds
+five parties. A sign-in for an account with more than one party is answered with
+a party-selection token rather than a session token, and =make_request_context=
+refuses that token by name, so the whole act answered =401= at the first call.
+The act is proven against =adrian.vance@acme_corporation=, whose account holds
+one party, and nothing about the act depends on which account proves it.
+
+The gateway opening a session from a token that only chooses a party is a defect
+of the sign-in path and not of this one: it is captured as
+[[id:975F4F4F-78E0-4E55-BE66-C0A1E1287512][The gateway opens a session from a party-selection token]].
+
+** The link is not a sign-in that forgot to open a session
+
+The pending flow states its intent, and the callback branches on it. A sign-in
+answers with a session cookie; a link answers with a redirect and opens nothing,
+because the person is already signed in and the account they are signed in to is
+the one the link belongs to.
 
 * Test Scenarios
 
@@ -78,12 +149,63 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5355][#5355]] | [http] Link a provider account to the person who proved it |
 
 * Review
 
+The review raised nine findings and asked for the first two to be fixed before
+merge, and for 3, 4, 6 and 8 to be answered.
+
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | =verify_my_password= is a password oracle for a stolen session | =auth_handler.hpp= | Fixed | The proof runs through =account_operations_service::prove_password=, which is the sign-in's own counter: a wrong answer increments =failed_logins= on the account's login tracking, five of them lock the account through =lock_account=, and the lock writes the =account_locked= auth event. Nothing else about the sign-in happens: no session opens and a right answer does not clear the counter. Live: five wrong proofs answered =403 password_refused= and the sixth, with the right password, answered =403 account_locked=. |
+| 2 | A failure is answered with the wrong status, and =internal_error= becomes =409= | =external_sign_in_routes.cpp= | Fixed | One table, =status_of=, now reads a service code to a status: =unauthorized=/,not-signed-in= is 401, =forbidden=/,another_account=/,account_locked=/,password_refused= is 403, =not_found= is 404, =already_linked=/,last_way_in= is 409, =bad_request= is 400, and anything the gateway cannot read is 502. =list_external_links_response= gained an =error_code= so a lapsed session is 401 rather than 502. |
+| 3 | Check-then-write race on =(issuer, subject)= | =auth_handler.hpp= | Answered, no change | The constraint exists: =external_identities_issuer_subject_uniq_idx= is unique on =(tenant_id, issuer, subject)= over the current rows, so a second write on the same pair is refused by the database and not by the scan. The scan stays tenant-wide: it is one read per sign-in over a table that holds one row per link, and a filtered read is a repository addition this task does not carry. |
+| 4 | The same race on unlink's last-way-in | =auth_handler.hpp= | Fixed | The read of the link, the count of what the account keeps and the removal now run in one =unit_of_work=, so a second removal counts what the first committed. |
+| 5 | The callback answers a browser with JSON, and a lapsed session reads as =another-account= | =external_sign_in_routes.cpp= | Fixed | A refusal at the provider's return is a =302= to =/?auth=<code>= and the sentence goes to the log; a session that ended while the browser was away is =sign-in-lapsed=, and =another-account= is kept for a session that names a different account. |
+| 6 | Does the domain list belong on a link? | =external_sign_in_routes.cpp= | Fixed: it does not | The rule moved into the sign-in branch. Live: with the provider accepting only =example.org=, a link from =person@example.com= was made, and the sign-in through that link was redirected to =/?auth=address-not-allowed=. |
+| 7 | =access.new_joiner= is the wrong reason for a link | =auth_handler.hpp= | Fixed | =common.other=: a link is not a join, it attaches a way in the person already has. |
+| 8 | CSRF on =DELETE /api/auth/links/{id}= | — | Answered, no change | The router refuses a session write that does not carry =X-Ores-Request= and =Origin=: the delete without them answers =403= =A session request must carry the X-Ores-Request header= on this tree. The cookie is =HttpOnly=, =SameSite=Lax=, and =Secure= over TLS. |
+| 9 | Hand-built JSON | =external_sign_in_routes.cpp= | Fixed | =door_json= and =links_json= both build =boost::json= objects and serialize them. |
+
+** What the review did not ask for, and the run found
+
+The review read the code; the run found a defect in it that no reading had
+caught. A refusal from a service is thrown as =record_routes::refusal=, which is
+deliberately not a standard exception so that a handler's =catch= of a standard
+exception cannot eat it. No route in this unit caught it, so a refused read or
+link left the connection with no answer at all: the browser saw an empty reply
+and the log said nothing. Every handler now runs inside =answered=, which turns
+a refusal into the response it states, and the provider's return runs inside
+=answered_at_the_screen=, which turns one into a redirect.
+
+That defect is also why the first live attempts looked like a broken service:
+the refusal was IAM's, and what was missing was the answer.
 
 * Result
+
+The whole act runs. A person who is already signed in asks to attach a provider
+account, proves their password, is sent to the provider, comes back, and the
+provider's answer attaches to their account and to no other. The callback opens
+no session, because a link is not a sign-in, and the account it was begun for is
+checked against the session that comes back. Once the link exists the person
+signs in through it, and removing it is final.
+
+Every rule is enforced where it is cheap: the route needs a session, the
+operation names its account in the token and never in the request, the password
+is proven before the browser leaves, the link is never made by matching an
+address, a pair already held elsewhere is refused, and a removal that would
+leave the account with no password and no other link is refused with
+=last_way_in=.
+
+The live run found what the suites had not: the password proof and the
+last-way-in check both read the credential by the credential's own key, so the
+first refused every right password and the second would have refused every
+removal. Both read by account now, and the run then proved each rule.
+
+What this task leaves is a suite per rule, and only one of them landed here: the
+password proof has three cases, and the other three rules are still proven by a
+run and by nothing that runs again. The time the list answers for each link is
+captured as
+[[id:660A6F6E-4EB5-4DE7-A603-0D588C83129E][A link never states when it was last used]].
+

@@ -51,6 +51,7 @@ namespace ores::dq::domain {
         utility::codec::field{"id", &publication::id},
         utility::codec::field{"dataset_id", &publication::dataset_id},
         utility::codec::field{"dataset_code", &publication::dataset_code},
+        utility::codec::field{"instance_id", &publication::instance_id},
         utility::codec::field{"mode", &publication::mode},
         utility::codec::field{"target_table", &publication::target_table},
         utility::codec::field{"records_inserted", &publication::records_inserted},

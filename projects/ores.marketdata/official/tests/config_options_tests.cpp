@@ -35,6 +35,20 @@ TEST_CASE("a_source_names_its_adapter_and_its_key", "[config][options]") {
 TEST_CASE("a_source_without_four_parts_is_refused", "[config][options]") {
     CHECK_FALSE(parse_source("ecb-frankfurter:ecb:ECB").has_value());
     CHECK_FALSE(parse_source("ecb-frankfurter:ecb:frankfurter:ECB:extra").has_value());
+    CHECK_FALSE(parse_source("ecb-frankfurter:ecb:frankfurter:ECB:0").has_value());
+    CHECK_FALSE(parse_source("ecb-frankfurter:ecb:frankfurter:ECB:36526").has_value());
+    CHECK_FALSE(parse_source("ecb-frankfurter:ecb:frankfurter:ECB:13515:extra").has_value());
     CHECK_FALSE(parse_source("ecb-frankfurter:ecb::ECB").has_value());
     CHECK_FALSE(parse_source("").has_value());
+}
+
+TEST_CASE("a_source_may_state_its_own_history_in_days", "[config][options]") {
+    const auto treasury =
+        parse_source("ustreasury-par-yield:ustreasury:treasury_par_yield:PAR_YIELD:13515");
+    REQUIRE(treasury.has_value());
+    CHECK(treasury->key == "PAR_YIELD");
+    REQUIRE(treasury->backfill_days.has_value());
+    CHECK(*treasury->backfill_days == 13515);
+    // A source that states none takes the adapter's.
+    CHECK_FALSE(parse_source("ecb-frankfurter:ecb:frankfurter:ECB")->backfill_days.has_value());
 }

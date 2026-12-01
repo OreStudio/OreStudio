@@ -104,6 +104,10 @@ struct options final {
      */
     std::string mas_url;
     /**
+     * @brief The address of the US Treasury's site, which serves its yearly par yield curve files.
+     */
+    std::string treasury_url;
+    /**
      * @brief The sources the adapter hosts.
      */
     std::vector<domain::hosted_source> sources;
@@ -135,6 +139,7 @@ struct options final {
         ::ores::utility::codec::field{"bcch_url", &options::bcch_url},
         ::ores::utility::codec::field{"cnb_url", &options::cnb_url},
         ::ores::utility::codec::field{"mas_url", &options::mas_url},
+        ::ores::utility::codec::field{"treasury_url", &options::treasury_url},
         ::ores::utility::codec::field{"sources", &options::sources},
         ::ores::utility::codec::field{"backfill_days", &options::backfill_days},
         ::ores::utility::codec::field{"poll_minutes", &options::poll_minutes},
@@ -147,8 +152,16 @@ static_assert(::ores::utility::codec::names_every_member<options>(),
 std::ostream& operator<<(std::ostream& s, const options& v);
 
 /**
+ * @brief The most days of history a source may state for itself: a century, longer than any
+ * public series the adapter reads.
+ */
+inline constexpr std::uint32_t maximum_source_backfill_days = 36'525;
+
+/**
  * @brief Reads one source as =<source name>:<provider code>:<adapter code>:<key>=, such as
- * =ecb-frankfurter:ecb:frankfurter:ECB=.
+ * =ecb-frankfurter:ecb:frankfurter:ECB=, with an optional fifth part, the days of history the
+ * source sends when an id is first demanded, from 1 to maximum_source_backfill_days. A source
+ * with no fifth part sends the adapter's --backfill-days.
  */
 std::optional<domain::hosted_source> parse_source(const std::string& text);
 

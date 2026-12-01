@@ -258,6 +258,35 @@ public:
      */
     bool unlock_account(const boost::uuids::uuid& account_id, const std::string& detail = "");
 
+    /// What a typed password proved.
+    enum class password_proof {
+        /// The password is the account's.
+        holds,
+        /// It is not, and the attempt is now counted.
+        refused,
+        /// The account is locked, so no password is compared at all.
+        locked
+    };
+
+    /**
+     * @brief Checks a typed password against the account's, counting a wrong
+     * answer exactly as a sign-in does.
+     *
+     * Some acts ask for the password before they widen an account, and the
+     * secret they ask for is the one a sign-in asks for. An act that only
+     * compared hashes would be a way to guess the password beside a sign-in
+     * that counts the guesses, so the count and the lock are the sign-in's own:
+     * the attempt is written, and the account locks at the same number of
+     * failures. Nothing else about the sign-in happens: no session opens, no
+     * login is recorded, and a correct proof leaves the counter as it stands.
+     *
+     * @param account_id The account the password is checked against.
+     * @param password The plaintext password that was typed.
+     * @return What the password proved.
+     */
+    password_proof prove_password(const boost::uuids::uuid& account_id,
+                                  const std::string& password);
+
     /**
      * @brief Logs out a user by setting their online status to false.
      *

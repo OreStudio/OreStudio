@@ -12,7 +12,7 @@
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-25
-#+updated: 2026-11-25
+#+updated: 2026-11-29
 #+environment: swift_curie
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -20,44 +20,96 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-(Describe what user-visible-or-internal change this task produces.)
+A value in a published table is traced back to the dataset that wrote it and the run
+that wrote it, and the other direction — which trades reference it — is stated as
+unanswerable rather than drawn as an empty list.
+
+The backwards half works, but not the way the prototype assumed. No row a publish
+writes carries the dataset that wrote it — one table of the 162 target names does,
+and it is a staging table a synthetic dataset publishes into itself — so a join
+cannot answer it; what every published row does carry
+is the commentary the publish writes — =system.external_data_import= with "Imported
+from DQ dataset: <name>" — so the dataset is named in prose on the row itself. That is
+a fact a screen can read and a fact the model should not have left as text.
 
 * Status
 
-| Field        | Value                                  |
-|--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| Field        | Value                                                                                   |
+|--------------+-----------------------------------------------------------------------------------------|
+| State        | BACKLOG                                                                                 |
 | Parent story | [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-25                               |
+| Now          | Specified on 2026-11-29 against the publish provenance and the signed-off prototype.    |
+| Waiting on   | Nothing.                                                                                |
+| Next         | Read one published row with its provenance, then draw the two cards.                    |
+| Last touched | 2026-11-29                                                                              |
 
 * Acceptance
 
--
+- A read answers one row of a target table by its key, with the provenance the
+  publish stamped: =version=, =modified_by=, =performed_by=, =change_reason_code=,
+  =change_commentary= and =valid_from=.
+- The dataset is read from the row and never guessed: a row whose commentary names a
+  dataset answers it, and a row whose commentary names none is stated as having no
+  recorded dataset. The screen does not fall back to the dataset whose artefact type
+  names the table, because that is a candidate and not an answer.
+- Beside it, the candidates are stated as candidates: the artefact types whose
+  =target_table= list names this table, which is one for all but one of the target
+  tables and two for that one. A person learns both the fact and its boundary.
+- The run is named: the log rows for that dataset whose =published_at= falls within
+  the row's own version window, so the screen states when the value was written and
+  by which run rather than only by whom.
+- The read belongs to the component that owns the target table. dq holds no grant on
+  =ores_refdata_*=, and the same question asked of another component's table is that
+  component's read; this task states the seam and serves the dq half.
+- The screen is the prototype's three cards: the value, where it came from, and what
+  references it — the last stating that the forward question has no path, because a
+  trade names a convention by a text column and no subject searches it.
+- A test asserts a published row's commentary names its dataset and the read answers
+  it, and that a row with no commentary answers as unrecorded.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. The provenance read. It is a read of the target component's table, so it lands in
+   that component — =ores.refdata= for the currencies, countries and conventions the
+   publish writes — answering one row by key with the six provenance columns and
+   nothing else. A generic "any table's row" read would be a read across every
+   component and is not what this needs.
+2. The dataset half. =ores_dq_target_datasets_fn(p_target_table)= answers the
+   artefact types whose =target_table= list names a table, with their dataset codes,
+   so the candidates are one call and not a scan per row.
+3. The screen, from the prototype, with the two cards and the gap.
+4. Tests: a pgTAP assertion for the target-to-dataset read, a service test for the
+   provenance read, and the page's tests for a found dataset, an unrecorded one, and
+   the gap.
 
 * Measurements
 
-Every number this task claims about a tree, with the command that produced it
-and the commit it was measured at. A number without both is not a measurement,
-because a clean-up record describes a tree and trunk moves under a branch: a
-consumer count, a gate's component count and a suite's size all change with no
-code changing, and the reader of a bare number cannot tell which tree it came
-from. Where the raw output matters, put it in an =evidence/= file beside the
-task and name that file in the Command column.
-
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Target tables the artefact types name | 162, after prefixing the ones the type states without =ores_= | =btrim(unnest(string_to_array(target_table, ',')))= over =ores_dq_artefact_types_tbl= | 678b5c8824 |
+| Target tables named by more than one artefact type | 1, named by 2 | the same, grouped | 678b5c8824 |
+| Reason code a publish stamps | =system.external_data_import= | =refdata_publish_from_dq_create.sql= | 678b5c8824 |
+| Commentary a publish stamps | ="Imported from DQ dataset: " || v_dataset_name= | the same file | 678b5c8824 |
+| Columns a published currency row carries | 26, of which 6 are provenance | =information_schema.columns= on =ores_refdata_currencies_tbl= | 678b5c8824 |
+| Target tables that carry a dataset id | 1 of 162: =ores_synthetic_market_data_generation_configs_tbl=, which is also a staging table | =information_schema.columns= where the column is =dataset_id=, over the target tables | 678b5c8824 |
 
 * Notes
+
+The prototype argues that "the provenance names the dataset on every row", and that
+is true in a sense a query cannot use: the dataset is in the commentary text, so the
+backwards trace today is a substring match and not a reference. The task keeps the
+text as the answer because it is the only one the store states, and it records the
+defect rather than hiding it behind a join that would have to parse prose.
+
+The forward half has no path and the screen says so. A trade names a convention by a
+text column and no subject searches for a value; the prototype shows two trades
+"found by trying keys" to make that concrete, and the honest version is the sentence
+and not the two rows.
+
+Which component serves the read is the seam this task has to state, because the
+answer is not dq. dq knows which dataset publishes into a table and which runs wrote
+rows; the row itself belongs to refdata, and refdata's service is the one with the
+grant. Two reads, joined on the screen, is the shape that respects both.
 
 * Test Scenarios
 

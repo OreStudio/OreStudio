@@ -190,6 +190,92 @@ TEST_CASE("naming a bundle returns its members with what each has staged", "[mes
     CHECK(staged);
 }
 
+TEST_CASE("a member states the rows its newest run wrote, and nothing older",
+          "[messaging][roster]") {
+    bundle_roster_fixture f;
+    const auto named = f.roster("world");
+    REQUIRE(named.success);
+    const auto* world = find_bundle(named, "world");
+    REQUIRE(world != nullptr);
+    REQUIRE(world->members.size() > 1);
+
+    // A member whose run this test has not recorded yet: the store may already
+    // hold runs for some members, so the fixture is a member it does not hold one
+    // for, and the test records the run itself.
+    const auto member_of = [&](const ores::dq::messaging::bundle_roster_response& resp) {
+        const auto* bundle = find_bundle(resp, "world");
+        REQUIRE(bundle != nullptr);
+        return std::find_if(bundle->members.begin(), bundle->members.end(), [](const auto& m) {
+            return !m.last_run.has_run;
+        });
+    };
+    const auto before = member_of(named);
+    if (before == world->members.end()) {
+        SUCCEED("the store already holds a run for every member of world");
+        return;
+    }
+    const auto dataset_code = before->dataset_code;
+    const auto member_index =
+        static_cast<std::size_t>(std::distance(world->members.begin(), before));
+
+    auto ctx = f.db.context();
+    const auto dataset_id = [&] {
+        const auto rows = ores::database::query_builder::execute_parameterized_multi_column_query(
+            ctx,
+            "SELECT id::text FROM ores_dq_datasets_tbl WHERE code = $1 "
+            "AND valid_to = ores_utility_infinity_timestamp_fn()",
+            {dataset_code},
+            lg_for_tests(),
+            "Reading a dataset id");
+        REQUIRE_FALSE(rows.empty());
+        return *rows.front().front();
+    }();
+    const auto instance_id = boost::uuids::to_string(boost::uuids::random_generator()());
+    const auto record = [&](std::int64_t inserted, std::int64_t updated, std::int64_t skipped) {
+        ores::database::query_builder::execute_parameterized_multi_column_query(
+            ctx,
+            "SELECT ores_dq_record_publication_fn($1::uuid, $2::uuid, $3, $4, $5, $6, 0, $7, "
+            "$8::jsonb)",
+            {dataset_id,
+             instance_id,
+             "upsert",
+             std::to_string(inserted),
+             std::to_string(updated),
+             std::to_string(skipped),
+             "published",
+             "[]"},
+            lg_for_tests(),
+            "Recording a publication");
+    };
+    record(3, 1, 2);
+    record(5, 0, 0);
+
+    const auto after = f.roster("world");
+    REQUIRE(after.success);
+    const auto* reWorld = find_bundle(after, "world");
+    REQUIRE(reWorld != nullptr);
+    const auto& member = reWorld->members.at(member_index);
+
+    // The newest run answers the member, so the second run's counts are the ones
+    // stated and the first run's are not added to them.
+    CHECK(member.last_run.has_run);
+    CHECK(member.last_run.inserted == 5);
+    CHECK(member.last_run.updated == 0);
+    CHECK(member.last_run.skipped == 0);
+    CHECK(member.last_run.outcome == "published");
+    CHECK(member.last_run.instance_id == instance_id);
+    CHECK_FALSE(member.last_run.published_at.empty());
+
+    // Another member states its own run and not this one's, so one publish does
+    // not make a bundle look published.
+    for (std::size_t i = 0; i < reWorld->members.size(); ++i) {
+        if (i == member_index) {
+            continue;
+        }
+        CHECK(reWorld->members[i].last_run.instance_id != instance_id);
+    }
+}
+
 TEST_CASE("a failed run states its outcome and what it said", "[messaging][roster]") {
     bundle_roster_fixture f;
     const auto named = f.roster("world");

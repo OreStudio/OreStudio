@@ -102,10 +102,20 @@ returns table (
     has_artefact_type boolean,
     is_publishable boolean,
     optional boolean,
-    staged_count bigint
+    staged_count bigint,
+    has_run boolean,
+    last_published_at text,
+    last_published_by text,
+    last_outcome text,
+    last_inserted bigint,
+    last_updated bigint,
+    last_skipped bigint,
+    last_deleted bigint,
+    last_instance_id text
 ) as $$
 declare
     v_member record;
+    v_last record;
     v_staged bigint;
     v_table text;
     v_rows bigint;
@@ -167,6 +177,47 @@ begin
         is_publishable := v_member.is_publishable;
         optional := v_member.optional;
         staged_count := v_staged;
+
+        -- The last run the caller's tenant recorded for this dataset, and nothing
+        -- older: a member shows what its newest run wrote, which is the answer to
+        -- "is this published?" and not to "what does the target table hold?". The
+        -- log is the only place a run is stated, and it names the whole run now
+        -- through the instance, so a receipt reads the same rows by instance.
+        select p.published_at,
+               p.published_by,
+               p.outcome,
+               p.records_inserted,
+               p.records_updated,
+               p.records_skipped,
+               p.records_deleted,
+               p.instance_id
+          into v_last
+          from ores_dq_dataset_publications_tbl p
+         where p.dataset_code = v_member.dataset_code
+           and p.tenant_id = ores_iam_current_tenant_id_fn()
+         order by p.published_at desc, p.id desc
+         limit 1;
+
+        has_run := found;
+        last_published_at := null;
+        last_published_by := null;
+        last_outcome := null;
+        last_inserted := 0;
+        last_updated := 0;
+        last_skipped := 0;
+        last_deleted := 0;
+        last_instance_id := null;
+        if has_run then
+            last_published_at := to_char(v_last.published_at at time zone 'UTC',
+                                         'YYYY-MM-DD HH24:MI:SS.MS"Z"');
+            last_published_by := coalesce(v_last.published_by, '');
+            last_outcome := coalesce(v_last.outcome, '');
+            last_inserted := coalesce(v_last.records_inserted, 0);
+            last_updated := coalesce(v_last.records_updated, 0);
+            last_skipped := coalesce(v_last.records_skipped, 0);
+            last_deleted := coalesce(v_last.records_deleted, 0);
+            last_instance_id := coalesce(v_last.instance_id::text, '');
+        end if;
         return next;
     end loop;
 end;
@@ -227,7 +278,9 @@ $$ language plpgsql;
  * The run log is written by every target service, and none of them holds a grant
  * on the DQ tables it would need to read the dataset's code, its target table or
  * the person who asked. This function reads them once and appends the row, so the
- * caller passes what only it knows: what the run wrote and what it said.
+ * caller passes what only it knows: the instance it ran under, what the run wrote
+ * and what it said. The instance is recorded, not only read for the publisher: it
+ * is what makes one run's rows answerable as one run.
  *
  * A run is recorded whatever its outcome, because a log of the successes alone
  * answers "when was this last published?" with an older run that did write
@@ -272,12 +325,12 @@ begin
     end if;
 
     insert into ores_dq_dataset_publications_tbl (
-        tenant_id, dataset_id, dataset_code, mode, target_table,
+        tenant_id, dataset_id, dataset_code, instance_id, mode, target_table,
         records_inserted, records_updated, records_skipped, records_deleted,
         published_by, outcome, messages)
     values (
-        ores_iam_current_tenant_id_fn(), p_dataset_id, v_code, p_mode, v_target_table,
-        p_inserted, p_updated, p_skipped, p_deleted,
+        ores_iam_current_tenant_id_fn(), p_dataset_id, v_code, p_instance_id, p_mode,
+        v_target_table, p_inserted, p_updated, p_skipped, p_deleted,
         v_published_by, p_outcome, p_messages);
 end;
 $$ language plpgsql security definer set search_path = public, pg_temp;
@@ -395,6 +448,14 @@ $$ language plpgsql set search_path = public, pg_temp;
  * refused with an exception rather than an error object: the answer is either a
  * page or a refusal, and a caller that has to inspect the answer to learn which
  * one it got is a caller that will get it wrong.
+ *
+ * A column states the kind of value it holds, and an image column holds an
+ * image's code rather than the uuid the artefact table stores. The join to the
+ * image costs what the page costs because it is per row of one page, and it
+ * turns a reference a screen would have to resolve into the one thing a screen
+ * can draw with: the code its route takes. Only a column called image_id is
+ * treated this way, because the name is the only statement the store makes about
+ * what a reference points at.
  */
 create or replace function ores_dq_dataset_rows_fn(
     p_dataset_code text,
@@ -407,6 +468,10 @@ declare
     v_dataset_id uuid;
     v_allowed boolean := false;
     v_table text;
+    v_has_image boolean := false;
+    v_row_expression text;
+    v_row_select text;
+    v_row_source text;
     v_columns jsonb;
     v_rows jsonb;
     v_total bigint;
@@ -441,11 +506,19 @@ begin
 
     select coalesce(jsonb_agg(jsonb_build_object(
                'name', c.column_name,
-               'type', c.data_type) order by c.ordinal_position), '[]'::jsonb)
+               'type', c.data_type,
+               'kind', case when c.column_name = 'image_id' then 'image' else 'text' end)
+             order by c.ordinal_position), '[]'::jsonb)
       into v_columns
       from information_schema.columns c
      where c.table_schema = 'public' and c.table_name = p_table_name
        and c.column_name not in ('dataset_id', 'tenant_id', 'version');
+
+    select exists (
+        select 1 from information_schema.columns c
+         where c.table_schema = 'public' and c.table_name = p_table_name
+           and c.column_name = 'image_id')
+      into v_has_image;
 
     execute format(
         'select count(*) from %I where dataset_id = $1'
@@ -460,15 +533,35 @@ begin
     -- ctid is the order because an artefact table has no key a reader can name,
     -- and a page needs a total order: without one, LIMIT and OFFSET may repeat a
     -- row on one page and skip it on the next.
+    if v_has_image then
+        v_row_expression :=
+            'jsonb_set(to_jsonb(t) - ''dataset_id'' - ''tenant_id'' - ''version'''
+            ' - ''ores_dq_image_code'', '
+            '          ''{image_id}'', coalesce(to_jsonb(t.ores_dq_image_code), ''null''::jsonb))';
+        -- The alias is prefixed so it cannot collide with a column an artefact
+        -- family of its own might carry: the join's answer is read by name and
+        -- dropped by name, and a family column of the same name would be dropped
+        -- with it.
+        v_row_select := 'r.*, i.code as ores_dq_image_code';
+        v_row_source := format(
+            'from %I r left join ores_assets_images_tbl i'
+            '  on i.id = r.image_id'
+            ' and i.valid_to = ores_utility_infinity_timestamp_fn()', p_table_name);
+    else
+        v_row_expression :=
+            'to_jsonb(t) - ''dataset_id'' - ''tenant_id'' - ''version''';
+        v_row_select := 'r.*';
+        v_row_source := format('from %I r', p_table_name);
+    end if;
+
     execute format(
-        'select coalesce(jsonb_agg(to_jsonb(t) - ''dataset_id'' - ''tenant_id'' - ''version''), '
-        '                ''[]''::jsonb) '
+        'select coalesce(jsonb_agg(%s), ''[]''::jsonb) '
         'from ('
-        '  select * from %I where dataset_id = $1'
-        '    and tenant_id in (ores_iam_current_tenant_id_fn(),'
-        '                      ores_utility_system_tenant_id_fn())'
-        '  order by ctid limit $2 offset $3'
-        ') t', p_table_name)
+        '  select %s %s where r.dataset_id = $1'
+        '    and r.tenant_id in (ores_iam_current_tenant_id_fn(),'
+        '                        ores_utility_system_tenant_id_fn())'
+        '  order by r.ctid limit $2 offset $3'
+        ') t', v_row_expression, v_row_select, v_row_source)
         into v_rows using v_dataset_id, greatest(1, least(coalesce(p_limit, 15), 1000)),
                            greatest(0, coalesce(p_offset, 0));
 

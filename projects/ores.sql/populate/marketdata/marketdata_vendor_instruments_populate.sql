@@ -91,7 +91,6 @@
  *       select distinct 'fixir', c.currency_code, c.index_family, c.tenor, '', '', '', ''
  *       from ores_dq_ir_curve_generation_configs_artefact_tbl c
  *       where c.provider_code is not null
- *         and c.rate_source = 'process'
  *       union all
  *       select distinct 'fixfx', s.base_currency_code, s.quote_currency_code,
  *              k.fixing_source_code, '', '', '', ''
@@ -100,7 +99,16 @@
  *         on p.base_currency = s.base_currency_code and p.quote_currency = s.quote_currency_code
  *       join ores_refdata_cut_codes_tbl k
  *         on k.code = p.default_cut_code and k.valid_to = ores_utility_infinity_timestamp_fn()
- *       where s.provider_code is not null"
+ *       where s.provider_code is not null
+ *       union all
+ *       select distinct 'fixswap', c.currency_code, e.end_tenor_code, '', '', '', '', ''
+ *       from ores_dq_ir_curve_generation_configs_artefact_tbl c
+ *       join ores_dq_ir_curve_template_entries_artefact_tbl e
+ *         on e.dataset_id = c.dataset_id
+ *        and e.currency_code = c.currency_code
+ *        and e.index_family = c.index_family
+ *        and e.tenor = c.tenor
+ *       where c.provider_code is not null and c.tenor = '' and e.instrument_code = 'IRS'"
  *   build/publish/bin/ores.marketdata.vendor-catalogue --write tmp/vendor-catalogue.tsv
  *
  * The volatility points go to marketdata_vendor_volatility_instruments_populate.sql, which runs

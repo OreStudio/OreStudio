@@ -134,7 +134,7 @@ describe('seriesVerdict', () => {
     const listed = (fields: readonly [string, string][], axes: string[]): ListedSeries => ({
         series_id: 'series-1',
         axes,
-        identity: {
+        series_identity: {
             asset: 'ir',
             scope: 'EUR',
             instrument_type: 'capfloor',
@@ -197,7 +197,7 @@ describe('seriesRoute', () => {
 describe('seriesPageOf', () => {
     const base = {
         series_id: 'a b/c',
-        identity: {
+        series_identity: {
             asset: 'EUR',
             scope: 'fx',
             instrument_type: 'fx_spot',
@@ -223,7 +223,7 @@ describe('seriesTargetOf', () => {
     const listed = (axes: readonly string[]): ListedSeries => ({
         series_id: 'series-1',
         axes: [...axes],
-        identity: {
+        series_identity: {
             asset: 'ir',
             scope: 'EUR',
             instrument_type: 'capfloor',

@@ -26,9 +26,9 @@ why the system's behaviour is right.
 |---------------+----------------------------------------|
 | State         | STARTED                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | Not yet started.                       |
+| Now           | Seven of ten tasks are done: the stamping, the fixing publisher's name, the raise's refusals, the gateway coverage, the series identity rename, the URI column audit and the WM/R cuts. |
 | Waiting on    | Nothing.                               |
-| Next          | Take the stamping task first: it is the acceptance line the derivation story met only for seeded curves. |
+| Next          | The BOC fixing's precision, the party's own fixing, and the 61 URI columns. |
 | Last touched  | 2026-11-28                               |
 
 * Acceptance
@@ -47,11 +47,12 @@ why the system's behaviour is right.
 | [[id:01F0EEE9-C779-4199-93BA-D3EDD6271A8E][State a fixing's publisher by name and benchmark on the list]] | DONE | 2026-11-29 | 2026-11-29 | The fixings list shows the provider code (wmr, iba, mnb) rather than the administrator's name and the benchmark it states, so a reader of seventeen publishers cannot tell which benchmark a row belongs to. The series page already prints the name. |
 | [[id:5041D73E-B440-40B2-9F45-99AF6BC6B87E][Name the candidate a curve's raise refuses]] | DONE | 2026-11-29 | 2026-11-29 | The raise page refuses a subject of another party, a missing candidate, a failed blocking check, a second open request and a candidate older than the live set. The surface answers all five and the forward answers those its raise can judge, because its refusals do not name the candidate they are about. |
 | [[id:1DE86F96-EB18-4ADC-BC33-FCB928F6EC72][Answer the gateway coverage from the fixings]] | DONE | 2026-11-29 | 2026-11-29 | GET /api/marketdata/public-rates/coverage answers no series on ores.http where the BFF answers 142: the gateway reads the durable fixings table, which a dev deployment has not filled, and the BFF reads the public rates own series. |
-| [[id:78DC1E0F-58C7-4451-86D8-AE2A0F7C9B51][Rename the series identity field so it says a series]] | BACKLOG | | | Seven requests of the marketdata operations model name a series by a request field called identity. The word does not say a series, or that it is a set of typed fields and not a key. A reader asked what it is. |
-| [[id:B0A8F76E-38A6-44CF-A6B3-256C88E33F46][Validate every column that holds an oresmd URI]] | BACKLOG | | | One validator was written for one column. The same URI vocabulary appears in other fields that nothing validates, so the same defect can exist unnoticed elsewhere. |
-| [[id:CE8813E1-74B7-4D38-88C1-1113AFCC78C3][Give every WM/R cut code its fixing item]] | BACKLOG | | | The reference data holds seven cut codes but only three name a fixing item, so the catalogue states four cuts that no item, no instrument and no fixing reaches. |
+| [[id:78DC1E0F-58C7-4451-86D8-AE2A0F7C9B51][Rename the series identity field so it says a series]] | DONE | 2026-11-29 | 2026-11-30 | Seven requests of the marketdata operations model name a series by a request field called identity. The word does not say a series, or that it is a set of typed fields and not a key. A reader asked what it is. |
+| [[id:B0A8F76E-38A6-44CF-A6B3-256C88E33F46][Validate every column that holds an oresmd URI]] | DONE | 2026-11-30 | 2026-11-30 | One validator was written for one column. The same URI vocabulary appears in other fields that nothing validates, so the same defect can exist unnoticed elsewhere. |
+| [[id:CE8813E1-74B7-4D38-88C1-1113AFCC78C3][Give every WM/R cut code its fixing item]] | DONE | 2026-11-30 | 2026-11-30 | The reference data holds seven cut codes but only three name a fixing item, so the catalogue states four cuts that no item, no instrument and no fixing reaches. |
 | [[id:FD65F6D8-AE9A-437A-B93C-2B43CEBC3A30][Store the BOC fixing at its published precision]] | BACKLOG | | | The CAD/IDR fixing from BOC holds 27 distinct values across 2,470 days because the rate is stated as CAD per IDR with six decimals and inverted to IDR per CAD, then rounded to whole units. |
 | [[id:C822BF43-8561-44B1-A877-61F39644C19C][Let a party state the fixing the platform did not]] | BACKLOG | | | A derived term index publishes nothing while its currency's overnight curve feed is stopped, and a party has no screen to state the fixing the platform never stated, with the explanation the record needs. |
+| [[id:23067244-38CA-4893-B42D-289766DB3F7B][Wire the sixty-one oresmd columns to the URI validator]] | BACKLOG | | | 61 columns across five components hold an oresmd URI and none but the trading reference curve validates it. Each gets the validator in its model and a test of its own. |
 
 * Decisions
 

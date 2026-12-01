@@ -55,6 +55,7 @@ struct publication_entity {
     utility::uuid::tenant_id tenant_id = utility::uuid::tenant_id::system();
     boost::uuids::uuid dataset_id;
     std::string dataset_code;
+    std::optional<boost::uuids::uuid> instance_id;
     std::string mode;
     std::string target_table;
     std::int64_t records_inserted{};
@@ -76,6 +77,7 @@ struct publication_entity {
                query_builder::bind("tenant_id", &e::tenant_id) |
                query_builder::bind("dataset_id", &e::dataset_id) |
                query_builder::bind("dataset_code", &e::dataset_code) |
+               query_builder::bind("instance_id", &e::instance_id) |
                query_builder::bind("mode", &e::mode) |
                query_builder::bind("target_table", &e::target_table) |
                query_builder::bind("records_inserted", &e::records_inserted) |

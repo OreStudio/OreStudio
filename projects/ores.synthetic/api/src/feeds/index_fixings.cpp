@@ -102,9 +102,16 @@ derive_fixing_history(double level,
                       fixing_walk walk) {
     using namespace ores::analytics::quant::math;
 
-    if (!std::isfinite(level) || level < 0.0)
+    if (!std::isfinite(level))
+        return std::unexpected(
+            std::format("The level '{}' of '{}' is not a number, so no fixing can be stated.",
+                        level,
+                        index_uri));
+    if (walk.kind == fixing_walk_kind::by_proportion && !(level > 0.0))
         return std::unexpected(std::format(
-            "The level '{}' of '{}' is not a rate, so no fixing can be stated.", level, index_uri));
+            "The level '{}' of '{}' is not a positive price, so no fixing can be stated.",
+            level,
+            index_uri));
     if (!as_of.ok())
         return std::unexpected(
             std::format("The day '{}' is no day of a month, so no fixing can be dated.", as_of));
@@ -150,8 +157,77 @@ derive_fixing_history(double level,
     for (const auto& [date, e] : window) {
         if (held.contains(date))
             continue;
-        const auto value = std::max(0.0, level + (e - shift));
+        const auto value = walk.kind == fixing_walk_kind::by_amount ? level + (e - shift) :
+                                                                      level * std::exp(e - shift);
         out.push_back({.date = date, .value = std::format("{:.6f}", value)});
+    }
+    return out;
+}
+
+std::optional<double>
+process_swap_rate(const ores::analytics::quant::domain::i_yield_curve_process& process,
+                  int term_years,
+                  double steps_per_year) {
+    if (term_years <= 0 || !(steps_per_year > 0.0))
+        return std::nullopt;
+    double annuity = 0.0;
+    double last = 1.0;
+    for (int year = 1; year <= term_years; ++year) {
+        last =
+            process.discount_factor(static_cast<std::size_t>(std::llround(year * steps_per_year)));
+        if (!(last > 0.0) || !std::isfinite(last))
+            return std::nullopt;
+        annuity += last;
+    }
+    return (1.0 - last) / annuity;
+}
+
+std::expected<std::vector<index_fixing>, std::string>
+derive_swap_rate_history(double level,
+                         std::chrono::year_month_day as_of,
+                         int days,
+                         int term_years,
+                         ores::analytics::quant::domain::i_yield_curve_process& process,
+                         const std::set<std::chrono::year_month_day>& held) {
+    if (!std::isfinite(level))
+        return std::unexpected(
+            std::format("The level '{}' is not a number, so no swap rate can be stated.", level));
+    if (!as_of.ok())
+        return std::unexpected(
+            std::format("The day '{}' is no day of a month, so no fixing can be dated.", as_of));
+    if (days <= 0)
+        return std::vector<index_fixing>{};
+
+    // The business days, newest first, then turned so the path runs forward in time.
+    std::vector<std::chrono::year_month_day> dates;
+    dates.reserve(static_cast<std::size_t>(days));
+    for (auto day = std::chrono::sys_days{as_of}; dates.size() < static_cast<std::size_t>(days);
+         day -= std::chrono::days{1})
+        if (is_business_day(std::chrono::weekday{day}))
+            dates.emplace_back(day);
+    std::ranges::reverse(dates);
+
+    std::vector<double> rates;
+    rates.reserve(dates.size());
+    for (std::size_t i = 0; i < dates.size(); ++i) {
+        process.next();
+        const auto rate = process_swap_rate(process, term_years, business_days_a_year);
+        if (!rate)
+            return std::unexpected(
+                std::format("The process prices no {}Y swap rate on {}.", term_years, dates[i]));
+        rates.push_back(*rate);
+    }
+
+    // One amount moves the whole history, so a day's value may fall below zero where the path's
+    // rate sat below today's by more than today's level, as EUR's rates did. Six decimals keep a
+    // hundredth of a basis point, below any move a day states.
+    const double offset = level - rates.back();
+    std::vector<index_fixing> out;
+    out.reserve(dates.size());
+    for (std::size_t i = 0; i < dates.size(); ++i) {
+        if (held.contains(dates[i]))
+            continue;
+        out.push_back({.date = dates[i], .value = std::format("{:.6f}", rates[i] + offset)});
     }
     return out;
 }

@@ -30,6 +30,8 @@
  *   shares;
  * - a page states the columns it carries, and no served row carries the dataset,
  *   the tenant or the version;
+ * - a column states its kind, and an image column answers the image's code rather
+ *   than the uuid the artefact table holds;
  * - the page's order is the table's own, so a known row is the row a person sees,
  *   and paging cannot repeat or skip one;
  * - a table outside the dataset's own family is refused, and so is a dataset no
@@ -40,7 +42,7 @@
 
 begin;
 
-select plan(10);
+select plan(13);
 
 create temporary view t_contents as
 select * from ores_dq_dataset_tables_fn('refdata.conventions');
@@ -118,6 +120,43 @@ select is(
     (select count(*) from ores_dq_dataset_tables_fn('no.such.dataset')),
     0::bigint,
     'a dataset no artefact type names stages into no table');
+
+-- An image column holds a picture, so the page answers the image's code and
+-- states that the column is one. A screen draws what it is given instead of
+-- resolving a reference, and an id it cannot draw is not an answer.
+select is(
+    (select c ->> 'kind'
+       from jsonb_array_elements(
+                ores_dq_dataset_rows_fn('iso.countries', 'ores_dq_countries_artefact_tbl', 1, 0)
+                -> 'columns') as c
+      where c ->> 'name' = 'image_id'),
+    'image',
+    'an image column states its kind');
+
+select is(
+    (select count(*)
+       from jsonb_array_elements(
+                ores_dq_dataset_rows_fn(
+                    'iso.countries', 'ores_dq_countries_artefact_tbl', 1000, 0)
+                -> 'rows') as r
+      where r ->> 'image_id' is null
+         or not exists (
+                select 1 from ores_assets_images_tbl i
+                 where i.code = r ->> 'image_id'
+                   and i.valid_to = ores_utility_infinity_timestamp_fn())),
+    0::bigint,
+    'every image a page answers is the code of an image the store holds');
+
+select is(
+    (select count(*)
+       from jsonb_array_elements(
+                ores_dq_dataset_rows_fn(
+                    'refdata.conventions',
+                    (select min(table_name) from t_contents), 5, 0)
+                -> 'columns') as c
+      where c ->> 'kind' <> 'text'),
+    0::bigint,
+    'a table with no image column states no other kind');
 
 select * from finish();
 

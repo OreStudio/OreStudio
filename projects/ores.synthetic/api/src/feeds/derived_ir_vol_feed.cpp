@@ -37,13 +37,11 @@ derived_ir_vol_feed::derived_ir_vol_feed(
     std::string source_name,
     std::string provider_code,
     derived_ir_readers readers,
-    ores::analytics::quant::math::short_rate_projection model,
     ores::analytics::quant::math::measurement_settings settings,
     std::optional<derived_ir_store> store)
     : source_name_(std::move(source_name))
     , provider_code_(std::move(provider_code))
     , readers_(std::move(readers))
-    , model_(model)
     , settings_(settings)
     , store_(std::move(store)) {}
 
@@ -73,10 +71,19 @@ std::size_t derived_ir_vol_feed::persist() {
             failures_.push_back(std::format("{}: {}", ccy, terms.error()));
             continue;
         }
+        const auto model =
+            readers_.model ?
+                readers_.model(ccy) :
+                std::expected<ores::analytics::quant::math::short_rate_projection, std::string>(
+                    std::unexpected("the source reads no model for a currency"));
+        if (!model) {
+            failures_.push_back(std::format("{}: {}", ccy, model.error()));
+            continue;
+        }
         const auto run = derive_ir_quotes({.ccy = ccy,
                                            .histories = *terms,
                                            .expiries = expiries_,
-                                           .model = model_,
+                                           .model = *model,
                                            .settings = settings_});
         if (!run) {
             failures_.push_back(std::format("{}: {}", ccy, run.error()));

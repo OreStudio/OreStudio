@@ -20,11 +20,13 @@
 #ifndef ORES_SYNTHETIC_API_FEEDS_INDEX_FIXINGS_HPP
 #define ORES_SYNTHETIC_API_FEEDS_INDEX_FIXINGS_HPP
 
+#include "ores.analytics.quant/domain/i_yield_curve_process.hpp"
 #include "ores.synthetic.api/domain/ir_curve_generation_config.hpp"
 #include "ores.synthetic.api/export.hpp"
 #include <chrono>
 #include <cstdint>
 #include <expected>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
@@ -75,16 +77,46 @@ ORES_SYNTHETIC_API_EXPORT std::expected<std::string, std::string>
 curve_fixing_uri(const domain::ir_curve_generation_config& curve);
 
 /**
- * @brief How a history's days move away from the level the curve states.
+ * @brief Whether a history's days move by an amount of the level or by a proportion of it.
  *
- * The daily spread is in rate terms, so a 2 basis point spread moves a 5% rate and a
- * 0.5% rate by the same 2 basis points. The reversion pulls each day back towards
- * the level, which is what keeps a long history from wandering.
+ * A rate moves by an amount: a 5 basis point day moves a 5% rate and a 0.5% rate alike,
+ * and a rate may fall below zero. A price moves by a proportion of itself, so an FX
+ * fixing near 150 and one near 1.2 move alike in percent, and a price stays positive.
+ */
+enum class fixing_walk_kind : std::uint8_t { by_amount, by_proportion };
+
+/**
+ * @brief How a history's days move away from the level the input states.
+ *
+ * The daily spread is in the walk's own unit: a rate for a walk by amount, a log return
+ * for one by proportion. The reversion pulls each day back towards the level, which is
+ * what keeps a long history from wandering. A walk has no default: the input's kind
+ * decides which one applies, so a caller states it.
  */
 struct fixing_walk final {
-    double daily_spread = 0.0002;
-    double reversion = 0.01;
+    fixing_walk_kind kind;
+    double daily_spread;
+    double reversion;
 };
+
+/**
+ * @brief The walk of a rate fixing: 5 basis points a day by amount.
+ *
+ * About 80 basis points a year, the order of the realised normal volatility of the US
+ * Treasury par yields from two years out over 2016 to 2026 (63 to 113 basis points a year;
+ * see the evidence of the interest rate surface story). The reversion keeps a history of
+ * two years within a band of a few hundred basis points of the level.
+ */
+inline constexpr fixing_walk rate_fixing_walk{
+    .kind = fixing_walk_kind::by_amount, .daily_spread = 0.0005, .reversion = 0.01};
+
+/**
+ * @brief The walk of a price fixing, such as an FX cut: 0.5% a day by proportion.
+ *
+ * About 8% a year, the order of the realised volatility of the major currency pairs.
+ */
+inline constexpr fixing_walk price_fixing_walk{
+    .kind = fixing_walk_kind::by_proportion, .daily_spread = 0.005, .reversion = 0.01};
 
 /**
  * @brief The fixings of an index for the business days ending on @p as_of.
@@ -94,8 +126,9 @@ struct fixing_walk final {
  * because a leg's schedule skips the day, and a publisher that fixes a currency has
  * no calendar the market data store can name.
  *
- * The walk starts at @p level, the rate the curve states for this index at the
- * as-of, and every day's value is the walk's value at that day. The walk is shifted
+ * The walk starts at @p level, the value the input states for this index at the
+ * as-of, and every day's value is the walk's value at that day, added to the level for a
+ * walk by amount and multiplying it for one by proportion. The walk is shifted
  * so that the last day, which is @p as_of, is exactly @p level: the history and the
  * curve therefore agree on the day the run starts.
  *
@@ -104,16 +137,17 @@ struct fixing_walk final {
  * @p held is left out, which is how a value the store already holds, such as a
  * public fixing, is never stated again.
  *
- * @param level The index's rate at @p as_of, as the curve states it.
+ * @param level The index's value at @p as_of, as its input states it.
  * @param as_of The business day the history ends on.
  * @param days How many business days the history covers, counting @p as_of.
  * @param run_seed The run's seed.
  * @param index_uri The index's oresmd address, which keys the draws.
  * @param held The days the series already holds.
- * @param walk The spread and the reversion of the walk.
+ * @param walk The kind, the spread and the reversion of the walk.
  *
  * @return The fixings, oldest first, or why none was stated: a level that is not a
- * positive number, or a walk whose spread or reversion is negative.
+ * finite number, a price that is not positive, or a walk whose spread or reversion is
+ * negative.
  */
 ORES_SYNTHETIC_API_EXPORT std::expected<std::vector<index_fixing>, std::string>
 derive_fixing_history(double level,
@@ -122,7 +156,62 @@ derive_fixing_history(double level,
                       std::uint64_t run_seed,
                       const std::string& index_uri,
                       const std::set<std::chrono::year_month_day>& held,
-                      fixing_walk walk = {});
+                      fixing_walk walk);
+
+/**
+ * @brief How many business days a swap rate's history covers: thirty years.
+ *
+ * The derivation of a swaption volatility reads a term's history over windows of up to thirty
+ * years, so the history covers the longest of them.
+ */
+inline constexpr int swap_rate_history_days = 30 * 261;
+
+/**
+ * @brief How many steps of a short-rate process a year holds when it steps one business day.
+ */
+inline constexpr double business_days_a_year = 252.0;
+
+/**
+ * @brief The par rate of a swap of @p term_years, as the state of @p process prices it.
+ *
+ * The swap starts today and pays a fixed rate once a year against a floating leg worth one minus
+ * its last discount factor, so the par rate is (1 - P(T)) / (P(1) + ... + P(T)), each P read from
+ * the process's own bond price at its current state. The process steps @p steps_per_year times
+ * a year, which turns a maturity in years into the steps the process counts.
+ *
+ * @return The rate, or nothing for a term that is not positive or a bond price that is not.
+ */
+ORES_SYNTHETIC_API_EXPORT std::optional<double>
+process_swap_rate(const ores::analytics::quant::domain::i_yield_curve_process& process,
+                  int term_years,
+                  double steps_per_year);
+
+/**
+ * @brief A swap rate's history over the business days ending on @p as_of, from one path of a
+ * short-rate process.
+ *
+ * The process steps one business day at a time from its start, and each day's value is the par
+ * rate of the term at the process's state that day (see process_swap_rate). Every term of a
+ * currency is read from the same path when each is given a process built from the same draws,
+ * so the terms move together, as one short rate moves them; a walk per term would give every
+ * term the same spread and erase the term structure the swaption volatility is derived from.
+ *
+ * The history is moved by one amount so that its last day, @p as_of, is exactly @p level: the
+ * history and the curve agree on the day the run starts, and the moves of the path, which carry
+ * its volatility, are unchanged. A day in @p held is left out.
+ *
+ * @param level The term's par rate at @p as_of, as the run's curve states it.
+ * @param process A fresh process, stepping one business day, which the history steps.
+ * @return The fixings, oldest first, or why none was stated: a level that is not a finite
+ * number, or a state at which the process prices no par rate.
+ */
+ORES_SYNTHETIC_API_EXPORT std::expected<std::vector<index_fixing>, std::string>
+derive_swap_rate_history(double level,
+                         std::chrono::year_month_day as_of,
+                         int days,
+                         int term_years,
+                         ores::analytics::quant::domain::i_yield_curve_process& process,
+                         const std::set<std::chrono::year_month_day>& held);
 
 }
 

@@ -144,6 +144,7 @@ read against a forward that ignores the rate differential, which grows with the 
 * See also
 
 - [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the structure note that orders this cluster.
+- [[id:CD714EEF-ABFF-46B1-A7D0-48E6BCE8E072][Derivation of interest rate volatility quotes from per-term fixings]] — completes: the same derived source for the interest rate class.
 - [[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Public sources publish daily fixings through an adapter]] — completes: an adapter that reads the fixings that adapter stores.
 - [[id:FA280E9B-7E00-4747-8D29-42B3D4258873][Switching the source of a market data provider]] — exemplifies: a vendor replaces the derived source by rank.
 - [[id:78B65BF0-C003-48F6-84E3-615A36D39266][Lineage and provenance]] — completes: a provider whose provenance says its values were inferred, not observed.

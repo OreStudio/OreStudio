@@ -305,6 +305,31 @@ void image_screen_routes::register_routes(
             });
         });
 
+    add(router->get("/api/images/by-code/{code}")
+            .catalogue("web_get_images_by_code", "assets", "images", false),
+        "Read one image's bytes by its code",
+        [&session](const http_request& req) {
+            const auto code = req.get_path_param("code");
+            if (code.empty() || characters_of(code) > 100)
+                return refused(http_status::not_found, "not-found", "No image has this code.");
+            return guarded<messaging::get_image_by_code_request>([&] {
+                /*
+                 * A code the store does not hold is a 404 and not a failed read:
+                 * the route addresses one image, and the address is what is
+                 * missing. The bytes go back at the media type the store states,
+                 * decoded here so no JSON carries them.
+                 */
+                messaging::get_image_by_code_request read;
+                read.code = code;
+                const auto reply = ores::http::forwarding::forward(req, session, read);
+                if (reply.result.outcome != ores::utility::domain::outcome::ok)
+                    return refused(http_status::not_found, "not-found", "No image has this code.");
+                const auto bytes = ores::utility::convert::base64_converter::convert(reply.data);
+                return ores::http::net::image_answer(reply.mime_type,
+                                                     std::string(bytes.begin(), bytes.end()));
+            });
+        });
+
     add(router->get("/api/image-upload-policy")
             .catalogue("web_get_image_upload_policy", "assets", "image_upload_policy", false),
         "Read the policy an image upload must meet",

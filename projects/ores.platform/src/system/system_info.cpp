@@ -68,6 +68,19 @@ std::optional<filesystem_space> get_filesystem_space(const std::string& path) {
     space.free_bytes = free_to_caller.QuadPart;
     space.total_bytes = total.QuadPart;
     return space;
+#elif defined(__APPLE__)
+    /*
+     * macOS measures a filesystem with statfs and states the figures in the
+     * fundamental block size it reports; POSIX's statvfs is not on the platform.
+     */
+    struct statfs stats {};
+    if (::statfs(path.c_str(), &stats) != 0)
+        return std::nullopt;
+    const auto unit = static_cast<std::uint64_t>(stats.f_bsize);
+    filesystem_space space;
+    space.total_bytes = static_cast<std::uint64_t>(stats.f_blocks) * unit;
+    space.free_bytes = static_cast<std::uint64_t>(stats.f_bavail) * unit;
+    return space;
 #else
     struct statvfs stats {};
     if (::statvfs(path.c_str(), &stats) != 0)

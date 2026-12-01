@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :marketdata:provisioning:fx:volatility:bug:put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/publish-the-fx-surfaces-provisioning-holds-back
+#+pr: 5346
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-30
@@ -26,11 +26,11 @@ Every FX surface provisioning holds back is held for a stated, real reason.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-11-30                               |
 
 * Acceptance
@@ -75,12 +75,52 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5346][#5346]] | [docs] Record why five FX surfaces a party are held back |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | "Matches" and a single noisy 8.2 overstate the aggregation | sources page, capture, task | accept | "Comes much nearer, without matching"; the sources page quotes USDMXN with its block count and the aggregate. |
+| 2 | Long-horizon skewness is noisy too | capture | accept | Stated, 10 to 40 blocks. |
+| 3 | The 1/t cause is inferred per pair | task, capture | accept | Marked inferred; the decay is one illustrative parameter set. |
+| 4 | GBPUSD's mechanism has no evidence | task, capture | accept | Labelled a hypothesis. |
+| 5 | Raw transcript with local paths | =fx_aggregated_provisioning_holds.txt= | accept | Trimmed to the 104 hold rows and the counts. |
+| 6 | Two forms of the count | PR, capture | accept | "26 a party, 104 over the four". |
+| 7 | Unused argument, coarse grid, fragile sys.path | =fx_horizon_aggregation.py= | accept | Fixed; the output is unchanged. |
+| 8 | Stale story row | =story.org= | accept | Rewritten from the Result. |
+| 9 | Gatheral and Jacquier not in the reading list | sources page | accept | Added to Further reading. |
+| 10 | The capture's id resolves | inbox | none | The gate's id checks pass. |
 
 * Result
+
+The five FX surfaces a party that provisioning holds back stay held, each for a cause now
+measured and recorded; none is a tolerance set too tight. The tolerance is 0.1 vol points
+(=fx_vol_surface_calibration_service::pillar_tolerance=).
+
+| Surface | Fit | Where it misses | Cause |
+|---------+-----+-----------------+-------|
+| AUDCHF | rho -0.16, eta 0.010, gamma 1.000 | 1W 10RR, 3M and 6M 10RR, 0.10 to 0.17 points | the quotes' butterfly falls as 1/t; gamma sits at the calendar bound |
+| AUDJPY | rho -0.18, eta 0.008, gamma 1.000 | 1W 10RR, 0.13 points | the same, inferred |
+| USDMXN | rho 0.15, eta 0.011, gamma 1.000 | 1W wings, 0.10 to 0.17 points | the same, inferred |
+| GBPUSD | rho 1.000, eta 0.000 | 1W 10BF, 0.21 points | a collapsed fit; that it trades the curvature for the skew is a hypothesis |
+| EURTRY | rho -0.11, eta 0.26, gamma 0.70 | most pillars, up to 2.6 points; butterfly arbitrage at 1W | a daily excess kurtosis of 210, which the Gram-Charlier region holds at 4 |
+
+The common cause is a mismatch between the derivation and the surface model. The derivation
+scales the daily shape as for independent days, so the quoted butterfly falls as 1/t, while an
+SSVI surface free of calendar arbitrage lets its butterfly fall no faster than about 1/sqrt(t)
+(=evidence/ssvi_butterfly_decay.txt=, for one illustrative set of parameters). The
+cause of each pair at gamma = 1 is inferred from that decay and its fit, not tested pair by
+pair. The sources page said the two agree; it now says why
+they do not.
+
+One fix was built and discarded. The ECB history shows h-day kurtosis far above the
+independent-day value (=evidence/fx_horizon_shape.txt=), and aggregating the kurtosis through
+the autocorrelation of squared returns comes much nearer it, without matching it, from noisy
+blocks (=evidence/fx_horizon_aggregation.txt=).
+Built into the derivation alone, it held back 26 surfaces a party, 104 over the four, instead of five
+(=evidence/fx_aggregated_provisioning_holds.txt=): the butterfly then persists while the risk
+reversal still falls as 1/sqrt(t), which one rho cannot hold, and the leverage that would
+aggregate the skew does not reproduce the measured skewness. The code was reverted, and the
+capture "Derive FX smiles whose term structure the SSVI surface can hold" carries the
+measurements and the two routes left.

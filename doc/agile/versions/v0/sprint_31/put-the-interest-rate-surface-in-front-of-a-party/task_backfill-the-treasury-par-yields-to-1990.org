@@ -1,0 +1,128 @@
+:PROPERTIES:
+:ID: 77D812EA-D833-4A9A-9FFC-86D635AA6791
+:END:
+#+title: Task: Backfill the Treasury par yields to 1990
+#+description: The official adapter backfills every source ten years, so a USD swaption at a 10Y expiry or longer cannot be measured from the Treasury history.
+#+type: task
+#+level: s1
+#+filetags: :marketdata:official:ir:put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
+#+owner: marco
+#+branch: feature/backfill-the-treasury-par-yields-to-1990
+#+pr: 5374
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The US Treasury par yield curve is held from 1990, its first published year, so every expiry of the USD ladder is measured.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-11-30                               |
+
+* Acceptance
+
+- The store holds US Treasury CMB fixings from 1990 to the last published day.
+- The derived USD surface quotes the 10Y expiry.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5374][#5374]] | [marketdata] Backfill the Treasury par yields to 1990 |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | A new wire field | =source_feed.hpp= | none | The field is optional, so a reader of =hosted_source= that predates it reads none, and the adapter is its only writer. |
+| 2 | A loading gap reads as a break | =derived_ir_vol.cpp= | accept | A break is logged with the term, its date and the fixings kept: live, "USD 30Y breaks on 2006-02-09: its history is read from there, 5204 of 8238 fixing(s)", the day the Treasury reissued the 30Y. |
+| 3 | Terms start on different days | derivation | none | Each term is measured on its own and stated at the surface's day; the 30Y's longest expiries are refused by name, as the live run shows. |
+| 4 | The wait line repeats | adapter | none | Once a retry, ten minutes apart, four lines over a forty-minute load. |
+| 5 | Wording of backfill_days | =source_feed.hpp= | accept | Now names --backfill-days. |
+| 6 | No test of the wait | adapter | accept | The selection is the pure =derived_ir_term_sources=; a test reads USD from the Treasury alone, never its swap rates, and has USD wait while the Treasury is absent. |
+
+* Result
+
+The US Treasury par yields are held from 1990, and the derived USD surface quotes the whole
+ladder the blueprint asks for, to a 20Y expiry.
+
+- A source of the official adapter may state its own history as a fifth part of its =--source=,
+  in days, from 1 to a century; a source that states none keeps =--backfill-days=. The Treasury
+  states 13515, about 37 years, which reaches 1990, the first year it publishes a file for. The
+  registry's note said ten years is what a ten-year expiry needs; it is not, because the
+  derivation counts 252 returns a year and the Treasury fixes about 250 days a year, so ten
+  calendar years held 2496 fixings against the 2520 a 10Y expiry needs. The note now says so.
+- The deeper history holds the Treasury's own breaks: the 30Y was not issued from February 2002
+  to February 2006, and the 20Y starts in October 1993. A return across years of silence is not a
+  day's move, so a term is read from after its last break of more than two weeks.
+  =IR_VOL_DERIVATION= moves to version 4.
+- The adapter read three decades, and thirty calendar years of Treasury days hold about 7514
+  returns against the 7560 a 30Y expiry needs, the same count again; it reads four decades, and a
+  series that does not reach that far stops at its first empty decade. The USD run kept 675
+  quotes with three decades and 720 with four.
+- A currency with a government curve reads that curve and no other. The run before this change
+  derived USD from its simulated swap rates while the Treasury was still loading and kept that
+  surface under the newest day; now the source logs that it waits for the US-TREASURY fixings and
+  states no USD surface until they are held.
+
+Verification, on fresh databases:
+- The store holds 9232 Treasury fixings a term from 1990-01-02 for the 1Y to 10Y terms, 8293 for
+  the 20Y from 1993-10-01 and 8238 for the 30Y, whose 2002 to 2006 break is in the data
+  (=evidence/treasury_history_live.sql=).
+- The derived USD surface read from the Treasury quotes 10Yx10Y at 81.1 bp (ORE's pseudo market
+  file states 80.3 there, as a reference only), 1Yx10Y 72.3, 5Yx10Y 96.9 and 20Yx10Y 82.8; the
+  30Y term's longest expiries are refused by name, since it restarted in 2006, as are the 1M, 2M
+  and 4M terms', which began later.
+- On a fresh database the source logged "waits for the US-TREASURY fixings of USD" and derived
+  EUR and GBP alone; while the Treasury backfill ran, oldest year first, USD's terms were refused
+  as holding no history rather than read from another source.
+- Unit: a source's fifth part is read, a zero, a century and a day, and a sixth part are refused;
+  a term with a four-year break derives the same quotes as its part after the break.
+  =ores.marketdata.official.tests= (136) and =ores.synthetic.api.tests= (1160) pass.

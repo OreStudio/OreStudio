@@ -7,12 +7,12 @@
 #+level: s1
 #+filetags: :dq:server:coverage:sprint_31:v0:show_and_drive_the_dq_pipeline:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/count-the-rows-a-dataset-published
+#+pr: 5368
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-25
-#+updated: 2026-11-25
+#+updated: 2026-11-29
 #+environment: swift_curie
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -20,49 +20,106 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-(Describe what user-visible-or-internal change this task produces.)
+The coverage screen's published column states a number: for each dataset of the
+bundle in view, the rows its last run wrote, the outcome of that run, and when it
+ran. The figure comes from the publication log, which records what a run wrote and
+never what a target table holds.
+
+The log now has a writer (task 7DCAF97F closed it) and no reader aggregates it, so
+the column draws a dash with the title "not served" and the bundle's state is read
+from its members' metadata alone, never from a run.
 
 * Status
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                                 |
 | Parent story | [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-25                               |
+| Next         | Nothing. |
+| Last touched | 2026-11-30                               |
 
 * Acceptance
 
--
+- The log states the workflow instance that wrote each row. The function already
+  takes it and uses it only to name the publisher, so a reader that wants one run's
+  rows has to guess them by time. One column, one bind, and the receipt the bundle
+  publish needs (task BE40AF90) becomes a filter rather than a guess.
+- A read answers, for the caller's tenant and a list of dataset codes, the last run
+  of each: the mode, the outcome, the four counts, who ran it, its instance and
+  when. A dataset with no run is answered as never published rather than left out,
+  because a member that is absent from an answer reads as a member that is fine.
+- The coverage screen draws that number where it draws the dash today, wears the
+  run's outcome beside it, and states the date the run wrote.
+- The column states what it cannot say. It is the last run's answer and not what the
+  target holds now: no target row carries a dataset id, so a holding cannot be
+  counted, and a run that wrote nothing is stated as a run with zero rows and not as
+  no run at all.
+- A bundle's state is read from its members' last runs, and the page says so: part
+  published means some members have a run and some do not, which is a fact about
+  runs and not about rows.
+- A test asserts a dataset's last run after two runs of different sizes, and that a
+  dataset with no run answers never published.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Written on 2026-11-30, when the work started. The plan above the line is the sketch
+this replaced: a new read of its own, served by a new operation and a new route. The
+work is smaller and lands closer to the screen, because the coverage list already
+reads the roster and the roster already answers one bundle's members with what each
+has staged.
+
+1. The column. =ores_dq_dataset_publications_tbl= gains =instance_id=, stated on the
+   model, and =ores_dq_record_publication_fn= writes the instance it already
+   received. The column is nullable because a row written before it names no
+   instance, and a nil id would name one that never ran.
+2. The read. =ores_dq_bundle_datasets_list_fn= answers the newest recorded run of
+   each member beside its staged count: whether it ran at all, when, by whom, its
+   outcome, its four counts and its instance. It is one lookup per member against the
+   log's dataset-code index, taken only for the bundle a caller names, as the staged
+   count already is.
+3. The answer. =bundle_roster_member= carries that run as one nested message,
+   =roster_member_last_run=, rather than as nine more members: the member is already
+   eleven fields, and the roster's own limit is fifteen.
+4. The screens. The coverage list draws the rows that landed — inserted and updated —
+   with the run's outcome beside them, a dash for a member the tenant never ran, and
+   the run's time and person in the title. A dataset's page draws the same count
+   where it drew a dash, and keeps the words for a dataset no run has written.
+5. Tests: the roster handler's suite records two runs of different sizes and asserts
+   the newest one answers, and that a member never run states none; the two screens'
+   suites assert the count, the outcome and the dash.
 
 * Measurements
 
-Every number this task claims about a tree, with the command that produced it
-and the commit it was measured at. A number without both is not a measurement,
-because a clean-up record describes a tree and trunk moves under a branch: a
-consumer count, a gate's component count and a suite's size all change with no
-code changing, and the reader of a bare number cannot tell which tree it came
-from. Where the raw output matters, put it in an =evidence/= file beside the
-task and name that file in the Command column.
-
-| What | Value | Command | Commit |
-|------+-------+---------+--------|
-|      |       |         |        |
+| What                                               | Value       | Command                                                                                                        | Commit     |
+|----------------------------------------------------+-------------+----------------------------------------------------------------------------------------------------------------+------------|
+| Datasets the store defines                         | 206         | =select count(*) from ores_dq_datasets_tbl where valid_to=ores_utility_infinity_timestamp_fn()=                | 678b5c8824 |
+| Datasets no run ever wrote                         | 89          | the same, joined to the distinct =dataset_code= of the log                                                     | 678b5c8824 |
+| Runs the ACME tenant holds, over how many datasets | 197 over 97 | =select count(*), count(distinct dataset_code) from ores_dq_dataset_publications_tbl where tenant_id = (acme)= | 678b5c8824 |
+| Runs the system tenant holds                       | 25          | the same count for the system tenant                                                                           | 678b5c8824 |
+| Columns the log states                             | 14          | =information_schema.columns= on =ores_dq_dataset_publications_tbl=                                             | 678b5c8824 |
+| Columns of the log that name the run | 1 after this task: =instance_id= | the same list | 678b5c8824 |
+| Runs the coverage list reads per member | 1, the newest | =order by published_at desc limit 1= against the log's =dataset_id= index | 678b5c8824 |
 
 * Notes
 
-The bundle's own state — published, part published, never published — is the same
-count summed over its members, so the coverage list's state column and the
-dataset's published column land together. The design draws both in
-[[id:5344ADC1-E729-4846-BE07-C6BC2169C4C9][Is my reference data complete?]].
+The log answers a question about a run, and the screen asks a question about a
+dataset. The two meet at the last run, which is the newest row per dataset for the
+caller's tenant, and nowhere else: the same dataset published twice states two
+runs, and a run that wrote zero rows states zero rather than nothing.
+
+What the log can never say is what a target table holds. A later run deletes rows,
+a table is emptied by hand, and no target row carries the dataset that wrote it, so
+"how much of this dataset does the tenant hold" is
+[[id:F57A5648-44A5-46E1-B509-D284F607E4F1][the holdings task]]'s question and not
+this one's. The coverage column states the run and says so, because a number that
+silently means "last run" reads as "rows held".
+
+The count is the sum of the four, or the inserted and updated alone: a run states
+what it inserted, updated, skipped and deleted, and "published" on the coverage
+screen means the rows that landed, which is inserted plus updated. Deleted rows are
+the run's own removal and belong in the receipt, not in this number.
 
 * Test Scenarios
 
@@ -79,7 +136,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5368][#5368]] | [dq] Count the rows a publish wrote, and show an artefact row's image |
 
 * Review
 
@@ -88,3 +145,37 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The coverage list draws a published count where it drew a dash, with the run's
+outcome beside it. On a provisioned tenant the =acme_group= bundle's eighteen
+members read as "1 Published", "4 Published", "453 Published", "0 Published with
+warnings" and "26 Published with warnings": a run that wrote nothing is visible as a
+zero, and a run that warned says so, which a bare count could not.
+
+What a person can do that they could not: read, for each dataset of a bundle, how
+many rows its newest publish landed, whether that run finished or warned, and when
+and by whom it ran, without leaving the coverage list.
+
+What changed:
+
+- =ores_dq_dataset_publications_tbl= states =instance_id=, and
+  =ores_dq_record_publication_fn= writes the instance it already received. A row
+  written before the column states none.
+- =ores_dq_bundle_datasets_list_fn= answers the newest recorded run of each member
+  beside its staged count: whether it ran, when, by whom, its outcome, its four
+  counts and its instance.
+- =bundle_roster_member= carries it as the nested =roster_member_last_run=, one
+  field rather than nine, because the member is already eleven and the roster's
+  limit is fifteen.
+- The coverage list draws inserted plus updated with the outcome beside it, and the
+  words where a member has never run; a dataset's page draws the same count where it
+  drew a dash.
+- The outcome's words moved to one module, =dq/outcome.ts=, because two screens now
+  state them and a third outcome would otherwise be added in two places.
+
+What is left alone: the log's rows, which are append-only and were not rewritten;
+the holding question, which no read can answer and task F57A5648 owns; and the
+receipt that reads a run by its instance, which is task BE40AF90's and now has the
+column it needs.
+
+

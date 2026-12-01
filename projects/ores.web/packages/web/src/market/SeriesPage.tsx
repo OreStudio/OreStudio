@@ -145,7 +145,7 @@ function Situation({
         case 'has-shape':
             return (
                 <Notice>
-                    {t('market.series.hasShape', { series: titled(state.listed.identity) })}{' '}
+                    {t('market.series.hasShape', { series: titled(state.listed.series_identity) })}{' '}
                     <Link
                         className="text-accent-bright hover:underline"
                         to={seriesId === '' ? evolutionRoute(uri) : evolutionIdRoute(seriesId)}
@@ -172,17 +172,17 @@ function Observations({
     const window = windowOf(search.get('window'));
     const read = useQuery(oresmdQueries.observations(series.series_id, READ, window));
     const conventions = useQuery(oresmdQueries.pairConventions());
-    const places = placesOf(series.identity, conventions.data ?? []);
+    const places = placesOf(series.series_identity, conventions.data ?? []);
     if (read.isError) return <Notice tone="error">{read.error.message}</Notice>;
     // A spot rate waits for its convention, so the values do not change format as it loads.
-    if (read.isPending || (isSpotRate(series.identity) && conventions.isPending))
+    if (read.isPending || (isSpotRate(series.series_identity) && conventions.isPending))
         return <p className="text-sm text-ink-muted">{t('common.loading')}</p>;
     const { observations, total } = read.data;
     const points = pointsOf(observations);
     return (
         <section className="card space-y-4 p-6">
             <div>
-                <h2 className="text-lg font-medium">{titled(series.identity)}</h2>
+                <h2 className="text-lg font-medium">{titled(series.series_identity)}</h2>
                 {uri !== '' && <p className="break-all font-mono text-xs text-ink-faint">{uri}</p>}
                 <div className="flex flex-wrap items-center gap-3">
                     <WindowBar
@@ -206,7 +206,7 @@ function Observations({
                 </p>
                 {observations.length > 0 &&
                     conventions.data !== undefined &&
-                    lacksConvention(series.identity, conventions.data) && (
+                    lacksConvention(series.series_identity, conventions.data) && (
                         <p className="text-sm text-ink-muted">{t('market.series.noConvention')}</p>
                     )}
             </div>

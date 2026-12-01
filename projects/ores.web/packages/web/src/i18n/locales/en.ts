@@ -583,6 +583,15 @@ export const en: SourceCatalogue = {
     'notification.marketdata.fx_forward_published.bulk':
         'A publication of {party} moved {count} forward sets at {published_at}.',
 
+    'notification.marketdata.surface_withdrawn':
+        'The {surface} surface of {party} was withdrawn at {withdrawn_at}: {reason}.',
+    'notification.marketdata.surface_withdrawn.bulk':
+        'A withdrawal of {party} took {count} surfaces out of use at {withdrawn_at}.',
+    'notification.marketdata.fx_forward_withdrawn':
+        'The {pair} forward set of {party} was withdrawn at {withdrawn_at}: {reason}.',
+    'notification.marketdata.fx_forward_withdrawn.bulk':
+        'A withdrawal of {party} took {count} forward sets out of use at {withdrawn_at}.',
+
     'notification.scenario.to_run': 'A test scenario is ready for you: "{scenario}". {reason}',
 
     signIns: {
@@ -5429,6 +5438,58 @@ export const en: SourceCatalogue = {
     },
 
     marketdata: {
+        readiness: {
+            title: 'Market data readiness',
+            lead: "What the market makes of this party's trades at today's date: how many it answers in full, how many it leaves out, and what would settle the rest.",
+            booked: 'Trades booked',
+            complete: 'The market answers',
+            excluded: 'Left out',
+            breaksTitle: 'What is missing',
+            breaksLead:
+                'Each cause, the remedy that would settle it, and what settling it would buy.',
+            breaksNone: 'The market answers every trade this party booked.',
+            addressCount: {
+                one: '1 address',
+                other: '{count} addresses',
+            },
+            tradeCount: {
+                one: '1 trade',
+                other: '{count} trades',
+            },
+            bookCount: {
+                one: '1 book',
+                other: '{count} books',
+            },
+            leftOutCount: {
+                one: '1 left out',
+                other: '{count} left out',
+            },
+            freed: {
+                one: 'Settling it frees 1 trade',
+                other: 'Settling it frees {count} trades',
+            },
+            freedNone: 'Settling it frees no trade on its own.',
+            booksTitle: 'The books it touches',
+            tradesTitle: 'The trades it leaves out',
+            tradesLead: 'Each trade the market cannot answer, and every address that stopped it.',
+            tradesNone: 'No trade is left out.',
+            gapsNone: 'No address stopped it.',
+            narrowed: 'Narrowed to {what}.',
+            clear: 'Clear',
+            openSeries: 'Open the series',
+            cause: {
+                no_series: 'a series it does not hold',
+                no_point: 'no point at the date',
+                stale: 'the point is too old',
+            },
+            remedy: {
+                none: 'nothing to do',
+                build_curve: 'build the curve',
+                subscribe_publisher: 'subscribe the publisher',
+                fix_reference_data: 'fix the reference data',
+                extend_series: 'extend the series',
+            },
+        },
         calibration: {
             variance: {
                 runs: 'The calibration this feed runs',
@@ -5770,9 +5831,23 @@ export const en: SourceCatalogue = {
             hole: 'No point',
             stale: 'Stale',
             supersededAt: 'Superseded at {at}',
+            endedAt: 'Left use',
+            endedBy: 'Taken out of use by',
             state: {
                 published: 'In use',
                 superseded: 'Superseded',
+                withdrawn: 'Out of use',
+            },
+            withdraw: {
+                title: 'Take this set out of use',
+                lead: 'The record keeps its publisher and its published instant, and says beside them that the set left use, when, by whom and why. A set taken out of use is not published again: a later as-of brings a new set.',
+                reason: 'Why it leaves use',
+                reasonPlaceholder: 'A mispriced smile, say',
+                reasonRequired: 'Say why the set leaves use before you take it out of use.',
+                comment: 'What to tell its readers',
+                commentPlaceholder: 'Empty leaves the reason alone',
+                submit: 'Take out of use',
+                working: 'Taking the set out of use…',
             },
             columns: {
                 asOf: 'As of',
@@ -8779,7 +8854,8 @@ export const en: SourceCatalogue = {
             staged: 'Staged',
             stagedHint: 'Rows in the artefact table',
             published: 'Published',
-            notServed: 'Not served yet: no operation counts the rows a dataset published.',
+            neverPublished: 'Never published: no run of this dataset is recorded.',
+            publishedHint: 'Rows the newest run wrote.',
             optional: 'Optional',
             optionalHint: 'Publishes only when a caller opts in',
             readiness: 'Readiness',
@@ -8868,7 +8944,8 @@ export const en: SourceCatalogue = {
                 'This database holds no bundle yet. A recreate seeds them; a fresh database looks like this before the first publish.',
             noMembers: 'This bundle carries no dataset.',
             noLevel: 'No level stated',
-            notServed: 'Not served yet',
+            neverPublished: 'Never published here',
+            publishedHint: 'Rows the newest run wrote, at {when}, by {by}',
             dataset: 'Dataset',
             datasets: 'Datasets',
             artefactType: 'Artefact type',
@@ -9442,6 +9519,8 @@ export const en: SourceCatalogue = {
         sensitivityTemplatesRead: 'see the sensitivity templates',
         sensitivityTemplatesWrite: 'change the sensitivity templates',
         sensitivityTemplatesDelete: 'remove the sensitivity templates',
+        marketReadinessRead:
+            'see what the market answers of your parties and what would settle the rest',
         cutsRead: 'see the cuts of your parties, and the cut a run priced from',
         cutsTake: 'take a cut by hand',
         cutKindsRead: 'see the kinds of cut a report may select',

@@ -60,7 +60,7 @@ carries the remaining work from sprint 30's close. This story ships
 | [[id:89DE512A-22DA-4A4A-A706-A4696D952CD6][Fix the nightly warnings and the change ticker test]] | DONE | 2026-11-26 | 2026-11-26 | Task for: Keep main green |
 | [[id:A00ACCD0-E242-4AFE-9850-9208B0F92FCD][Fix the Windows compass install]] | DONE | 2026-11-26 | 2026-11-26 | Task for: Keep main green |
 | [[id:93CC0B03-3875-4E47-BBC7-3B6D46C99687][Name the test the memcheck leg hangs on]] | DONE | 2026-11-26 | 2026-11-26 | Task for: Keep main green |
-| [[id:9BF69BF9-F032-4CEF-8A68-F4C912EF691C][Find the double free in the synthetic service tests]] | BACKLOG | | | Task for: Keep main green |
+| [[id:9BF69BF9-F032-4CEF-8A68-F4C912EF691C][Find the double free in the synthetic service tests]] | STARTED | 2026-11-30 | | Task for: Keep main green |
 | [[id:C5D7C83F-521F-428E-B42B-B3DBCD239682][Unpack the Windows release where PowerShell is not on the path]] | DONE | 2026-11-27 | 2026-11-27 | Task for: Keep main green |
 | [[id:D454F1AE-4DE0-4956-BB5E-17DA5D8E24FF][Give the slow case its own time limit]] | DONE | 2026-11-27 | 2026-11-27 | Task for: Keep main green |
 | [[id:B62B29DB-6D90-43FC-9428-CAFB70F8D851][Trace a fatal signal in a suite]] | DONE | 2026-11-27 | 2026-11-27 | Task for: Keep main green |
@@ -84,6 +84,12 @@ carries the remaining work from sprint 30's close. This story ships
 | [[id:A5805F81-0F31-468F-8142-1AD216201007][Reset the system, and blame the readiness pair]] | DONE | | 2026-11-29 | The reset command could not run on any system that holds a tenant, because it altered a table it was reading. Fix it, capture the missing test, and hand the unnamed readiness pair to the environment that added the route. |
 | [[id:EB9D6390-AC65-4226-8D06-2859AF1405F3][Record the lessons of the repair]] | DONE | | 2026-11-29 | A test inferred a consumer's state from its own subscription, and a stale service binary looked like a live defect because the subject it failed on is in the source. Neither was in the memory store in the shape that would have caught it. |
 | [[id:06E60606-9A5C-40A7-8956-309A513B15AB][Green the two defects the CDash run shows]] | DONE | 2026-11-29 | 2026-11-29 | Task for: Keep main green |
+| [[id:1D46CEFA-18F4-4709-8250-0813694973C9][Measure free space with the platform's own call]] | DONE | 2026-11-30 | 2026-11-30 | Task for: Keep main green |
+| [[id:B1725535-421F-47D8-8124-A32553EB4E8F][File the blame on the valgrind leg]] | DONE | | 2026-11-30 | Task for: Keep main green |
+| [[id:001D4F98-0A8B-4CB0-ACD5-28A0B2D6ED0D][Add a sanitizer leg and clear the gcc warnings]] | DONE | | 2026-11-30 | Task for: Keep main green |
+| [[id:20117DDA-C339-4F1E-BD0F-5017E0910EAE][Share the vcpkg packages between build types]] | DONE | | 2026-11-30 | Task for: Keep main green |
+| [[id:D56A7E1F-603B-41DA-B4EE-103517069859][Make the one gcc leg the sanitized one]] | DONE | | 2026-11-30 | Task for: Keep main green |
+| [[id:A81F4EED-7FAA-4586-B6ED-FEBDEC4AA5C0][Install the compass the Windows runner can run]] | BACKLOG | | | Task for: Keep main green |
 
 * Decisions
 

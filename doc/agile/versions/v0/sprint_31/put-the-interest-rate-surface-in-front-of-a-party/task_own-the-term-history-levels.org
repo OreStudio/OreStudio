@@ -1,0 +1,95 @@
+:PROPERTIES:
+:ID: 43389889-4AD9-4E18-9714-D0657DD0AB39
+:END:
+#+title: Task: Own the term history levels
+#+description: A term history held a span over levels it did not own, and a test built one over a temporary.
+#+type: task
+#+level: s1
+#+filetags: :synthetic:memcheck:put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
+#+owner: marco
+#+branch: fix/own-the-term-history-levels
+#+pr: 5356
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A derived IR term history cannot outlive the levels it reads.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-11-30                               |
+
+* Acceptance
+
+- The memcheck leg reports no invalid read in ores.synthetic.api.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5356][#5356]] | [synthetic] Own a term history's levels so it cannot dangle |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+| 1 | Unrelated reformat in make_readers | =derived_ir_vol_adapter.cpp= | none | clang-format's own output on the touched file; the format gate requires it. |
+| 2 | Named vectors now copy | tests | none | Negligible at test sizes, as the review says. |
+| 3 | No regression test | tests | none | The case at =feeds_derived_ir_vol_tests.cpp:413= is that test: it builds its histories from temporaries and reads them afterwards, and memcheck failed on it before the fix. |
+| 4 | Docs consistent | blame report, task | none | |
+
+* Result
+
+Fixes the blame report [[id:84D66E90-CDF5-4756-8688-4C76598D4907][the valgrind leg reads a freed term history]]: twelve invalid
+reads on the memcheck leg, from a test that built a history's span over a temporary vector.
+=derived_ir_history= now owns its levels, so a history cannot outlive what it reads, and the
+adapter's =history_storage_= member, which existed only to keep the spans alive, is gone. The
+derived IR cases run clean under memcheck (14 cases, no invalid read), and
+=ores.synthetic.api.tests= passes in full (1148 cases).

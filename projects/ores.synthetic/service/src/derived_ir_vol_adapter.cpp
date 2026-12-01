@@ -17,13 +17,20 @@
  *
  */
 #include "derived_ir_vol_adapter.hpp"
+#include "ores.database/service/tenant_context.hpp"
+#include "ores.marketdata.api/datum/market_index.hpp"
 #include "ores.marketdata.api/datum/oresmd_uri_codec.hpp"
+#include "ores.marketdata.api/messaging/fixing_read_operations_protocol.hpp"
 #include "ores.marketdata.api/messaging/market_observation_protocol.hpp"
 #include "ores.marketdata.api/messaging/market_series_protocol.hpp"
 #include "ores.marketdata.api/messaging/observation_read_operations_protocol.hpp"
 #include "ores.marketdata.client/market_data_client.hpp"
 #include "ores.platform/numeric/floating_point.hpp"
 #include "ores.refdata.core/repository/party_repository.hpp"
+#include "ores.synthetic.api/feeds/ir_curve_template_resolver.hpp"
+#include "ores.synthetic.core/repository/ir_curve_generation_config_process_parameter_value_repository.hpp"
+#include "ores.synthetic.core/repository/ir_curve_generation_config_repository.hpp"
+#include "ores.synthetic.core/repository/yield_curve_process_parameter_definition_repository.hpp"
 #include "ores.utility/domain/protocol.hpp"
 #include "ores.utility/version/version.hpp"
 #include <boost/uuid/name_generator.hpp>
@@ -56,28 +63,15 @@ namespace {
 constexpr std::array<std::string_view, 12> expiry_labels{
     "1M", "3M", "6M", "1Y", "2Y", "3Y", "5Y", "7Y", "10Y", "15Y", "20Y", "30Y"};
 
-/// The calendar days one window of a dense history covers. A curve holds one point per pillar and
-/// a day, and 120 days of a ladder stay under the ceiling of one reply.
-constexpr int chunk_days = 120;
+/// The calendar days one read of a fixing history covers: a decade, the widest window the store
+/// answers.
+constexpr int fixing_window_days = 3'660;
 
-/// The calendar days one window of a sparse history covers: a decade, which is the longest window
-/// a reader may ask for, and more than a ladder's points fit in one reply.
-constexpr int block_days = 3'660;
-
-/// The reach of the reads: three decades, the longest expiry the ladder states. A window asks for
-/// 252 returns a year and a publisher fixes only on its own business days, so the calendar must be
-/// longer than the window it feeds, and three blocks of ten years cover thirty years of returns.
-constexpr int horizon_days = block_days * 3;
-
-/**
- * The mean reversion the projection runs at, in inverse years.
- *
- * A stated choice and not a calibration: the model's level is the rate the measurement read, and
- * the reconciliation of this parameter with the market is the calibration task's, which reads
- * these quotes. Zero would state a short rate that never returns to its target, and the damping a
- * swap's tenor imposes would then be read through the limit.
- */
-constexpr double mean_reversion = 0.05;
+/// The reach of the reads: four decades. The ladder's longest expiry is thirty years and its window
+/// asks for 252 returns a year, but a publisher fixes on its own business days, about 250 a year
+/// for the US Treasury, so thirty calendar years hold too few returns and a fourth decade is read.
+/// A series that does not reach that far stops at its first empty decade.
+constexpr int fixing_reads = 4;
 
 /// An id read from text, or nothing for text that is not one.
 std::optional<boost::uuids::uuid> id_of(const std::string& text) {
@@ -102,12 +96,7 @@ derived_ir_vol_adapter::derived_ir_vol_adapter(ores::nats::service::nats_client&
     , timing_(timing)
     // The readers and the store capture this and run only once the loop starts, after every
     // member they use is built; feed_ is declared after all of them.
-    , feed_(source_name_,
-            provider_code_,
-            make_readers(),
-            {.model = qm::short_rate_model::hull_white, .mean_reversion = mean_reversion},
-            {},
-            make_store()) {}
+    , feed_(source_name_, provider_code_, make_readers(), {}, make_store()) {}
 
 derived_ir_vol_adapter::~derived_ir_vol_adapter() {
     stop();
@@ -133,36 +122,21 @@ bool derived_ir_vol_adapter::load_universe() {
                                      << "': " << listed.error();
             return false;
         }
-        // A currency's terms are read from the swap quote series the store lists. A series is
-        // one instrument and one quoting convention, so the walk below reads one convention per
-        // series and the reader picks per term; anything that is not a swap rate is not an input
-        // of a swaption's volatility, and a derived surface of this source never is.
-        series_.clear();
+        // A currency's terms are the fixing series of its terms' own rates, from one source.
+        std::vector<std::pair<std::string, std::string>> stored;
+        stored.reserve(listed->size());
+        for (const auto& s : *listed)
+            stored.emplace_back(s.oresmd_uri, s.provider_code);
+        const auto selection = feed::derived_ir_term_sources(stored);
+        for (const auto& [ccy, curve] : selection.waiting)
+            ORES_LOG_SEV(lg(), info)
+                << "The derived interest rate source waits for the " << curve << " fixings of "
+                << ccy << ", which the store does not hold yet";
+        series_ = selection.sources;
         std::set<std::string> currencies;
-        std::set<std::string> seen;
-        for (const auto& s : *listed) {
-            const auto parsed = datum::oresmd_uri_codec::read(s.oresmd_uri);
-            if (!parsed || !parsed->is_series())
-                continue;
-            if (parsed->type() != datum::instrument_type::ir_swap ||
-                parsed->quote() != datum::quote_type::rate)
-                continue;
-            const auto* ccy = parsed->get<datum::field::ccy>();
-            if (ccy == nullptr)
-                continue;
-            // Several rows can carry one series: the store keeps a series per party, and a
-            // version of one row. One read per series is what the walk below wants.
-            const auto key =
-                s.oresmd_uri + "|" + s.provider_code + "|" + boost::uuids::to_string(s.party_id);
-            if (!seen.insert(key).second)
-                continue;
-            series_.push_back({.ccy = *ccy,
-                               .uri = s.oresmd_uri,
-                               .provider_code = s.provider_code,
-                               .party_id = boost::uuids::to_string(s.party_id),
-                               .series_id = boost::uuids::to_string(s.id)});
-            currencies.insert(*ccy);
-        }
+        for (const auto& s : series_)
+            currencies.insert(s.ccy);
+
         std::vector<std::string> universe(currencies.begin(), currencies.end());
         std::vector<std::string> ladder;
         ladder.reserve(expiry_labels.size());
@@ -170,7 +144,7 @@ bool derived_ir_vol_adapter::load_universe() {
             ladder.emplace_back(label);
         feed_.set_universe(std::move(universe), std::move(ladder));
         ORES_LOG_SEV(lg(), info) << "The derived interest rate source '" << source_name_
-                                 << "' reads " << series_.size() << " swap rate series over "
+                                 << "' reads " << series_.size() << " term fixing series over "
                                  << currencies.size() << " currenc(ies)";
         return feed_.has_universe();
     } catch (const std::exception& e) {
@@ -180,132 +154,112 @@ bool derived_ir_vol_adapter::load_universe() {
     }
 }
 
-std::expected<std::vector<derived_ir_vol_adapter::read_point>, std::string>
-derived_ir_vol_adapter::read_series(const quote_series& series) {
-    ores::marketdata::client::market_data_client client(svc_nats_);
+std::expected<std::vector<qm::dated_level>, std::string>
+derived_ir_vol_adapter::read_fixings(const term_series& series) {
+    const auto party = system_party();
+    if (!party)
+        return std::unexpected(party.error());
+    // A service's own session holds no party, so the read goes delegated and names the system
+    // party, whose fixings these are.
+    auto delegated = svc_nats_.with_delegation({});
+    ores::marketdata::client::market_data_client client(delegated);
     const auto started = clock::now();
-    std::vector<read_point> points;
-    std::size_t windows = 0;
 
-    const auto take = [&](const mm::get_observation_window_response& window) {
-        for (std::size_t i = 0; i < window.coordinates.size(); ++i) {
-            const auto named = datum::oresmd_uri_codec::read(window.coordinates[i]);
-            if (!named)
-                continue;
-            const auto* term = named->get<datum::field::term>();
-            if (term == nullptr || term->text().empty())
-                continue;
-            const auto level = ores::platform::numeric::parse_double(window.values[i]);
-            if (!level)
-                continue;
-            points.push_back({.day = year_month_day{std::chrono::floor<std::chrono::days>(
-                                  window.observed_at[i])},
-                              .term = term->text(),
-                              .level = *level});
-        }
-    };
-    const auto read =
-        [&](year_month_day to,
-            int days) -> std::expected<mm::get_observation_window_response, std::string> {
-        ++windows;
-        return client.get_observation_window({.item = series.uri,
-                                              .provider_code = series.provider_code,
-                                              .party_id = series.party_id,
-                                              .to = to,
-                                              .days = days});
-    };
-
-    // The history is read a decade at a time, from today back to the horizon the longest expiry
-    // needs. A decade of one ladder's points fits in one reply; a decade of a dense history does
-    // not, and a reader that pages it in days answers that instead. A decade with no points is a
-    // decade the series does not reach, and the walk moves to the one before it.
+    // Three decades, a decade a read, newest first; a decade the series does not reach is empty.
+    std::map<year_month_day, double> days;
     const auto today =
         year_month_day{std::chrono::floor<std::chrono::days>(std::chrono::system_clock::now())};
-    for (int back = 0; back < horizon_days; back += block_days) {
-        const auto to = year_month_day{std::chrono::sys_days{today} - std::chrono::days{back}};
-        const auto whole = read(to, block_days);
-        if (whole) {
-            take(*whole);
-            continue;
-        }
-        ORES_LOG_SEV(lg(), debug) << "The decade to " << to << " of '" << series.uri
-                                  << "' is read a window at a time: " << whole.error();
-        for (int day = 0; day < block_days; day += chunk_days) {
-            const auto end = year_month_day{std::chrono::sys_days{to} - std::chrono::days{day}};
-            const auto chunk = read(end, chunk_days);
-            if (!chunk)
-                return std::unexpected(chunk.error());
-            take(*chunk);
-        }
+    for (int read = 0; read < fixing_reads; ++read) {
+        const auto to = year_month_day{std::chrono::sys_days{today} -
+                                       std::chrono::days{read * fixing_window_days}};
+        const auto window = client.get_fixing_window({.item = series.uri,
+                                                      .provider_code = series.provider_code,
+                                                      .party_id = *party,
+                                                      .to = to,
+                                                      .days = fixing_window_days});
+        if (!window)
+            return std::unexpected(window.error());
+        // A decade the series does not reach holds nothing, and neither does any before it.
+        if (window->dates.empty())
+            break;
+        for (std::size_t i = 0; i < window->dates.size() && i < window->values.size(); ++i)
+            if (const auto level = ores::platform::numeric::parse_double(window->values[i]))
+                days.insert_or_assign(window->dates[i], *level);
     }
 
-    const auto took = std::chrono::duration<double>(clock::now() - started).count();
+    std::vector<qm::dated_level> levels;
+    levels.reserve(days.size());
+    for (const auto& [day, level] : days)
+        levels.push_back({.date = day, .level = level});
     read_.series += 1;
-    read_.points += points.size();
-    read_.seconds += took;
-    ORES_LOG_SEV(lg(), debug) << "Read " << points.size() << " point(s) of '" << series.uri
-                              << "' in " << windows << " window(s) in " << took << "s";
-    return points;
+    read_.points += levels.size();
+    read_.seconds += std::chrono::duration<double>(clock::now() - started).count();
+    return levels;
 }
 
 std::expected<std::vector<feed::derived_ir_history>, std::string>
 derived_ir_vol_adapter::terms_of(const std::string& ccy) {
-    // Per term, per series: the levels of every day the series states that term at. A day a
-    // series states twice is a correction, and the point read last is the one it holds now.
-    std::map<std::string, std::map<std::string, std::map<year_month_day, double>>> by_term;
-    std::set<std::string> read;
+    std::vector<feed::derived_ir_history> histories;
+    std::vector<std::string> items;
     for (const auto& series : series_) {
         if (series.ccy != ccy)
             continue;
-        const auto points = read_series(series);
-        if (!points) {
-            ORES_LOG_SEV(lg(), warn) << "Cannot read the swap rate series '" << series.uri
-                                     << "' of " << ccy << ": " << points.error();
-            continue;
-        }
-        read.insert(series.uri + "|" + series.party_id);
-        for (const auto& point : *points)
-            by_term[point.term][series.uri + "|" + series.party_id][point.day] = point.level;
+        // A surface with a hole where a term failed to read would be stated as whole, so a term
+        // that cannot be read refuses the currency's day, by name.
+        auto levels = read_fixings(series);
+        if (!levels)
+            return std::unexpected(std::format("the fixings of {} from {} cannot be read: {}",
+                                               series.uri,
+                                               series.provider_code,
+                                               levels.error()));
+        items.push_back(series.uri + " (" + series.provider_code + ")");
+        histories.push_back({.term = series.term, .levels = std::move(*levels)});
     }
-    if (read.empty())
-        return std::unexpected(std::format("the store holds no swap rate series for {}", ccy));
-    if (by_term.empty())
-        return std::unexpected(
-            std::format("the swap rate series of {} hold no point that names a term", ccy));
-
-    // One series states a term: where the store holds more than one, the one covering the most
-    // days states it, so the choice does not depend on the order the store listed them in. The
-    // key breaks a tie, so two runs over one store read the same series.
-    std::vector<std::string> terms;
-    terms.reserve(by_term.size());
-    history_storage_.clear();
-    history_storage_.reserve(by_term.size());
-    for (const auto& [term, conventions] : by_term) {
-        const auto best = std::ranges::max_element(conventions, [](const auto& a, const auto& b) {
-            return a.second.size() != b.second.size() ? a.second.size() < b.second.size() :
-                                                        a.first > b.first;
-        });
-        std::vector<qm::dated_level> levels;
-        levels.reserve(best->second.size());
-        for (const auto& [day, level] : best->second)
-            levels.push_back({.date = day, .level = level});
-        terms.push_back(term);
-        history_storage_.push_back(std::move(levels));
-    }
-
-    // The spans are taken once every buffer is in place, so a later term's storage growing the
-    // vector cannot leave an earlier term's span pointing at nothing.
-    std::vector<feed::derived_ir_history> histories;
-    histories.reserve(terms.size());
-    for (std::size_t i = 0; i < terms.size(); ++i)
-        histories.push_back({.term = terms[i], .levels = history_storage_[i]});
+    if (histories.empty())
+        return std::unexpected(std::format("the store holds no term fixing of {}", ccy));
+    std::string read;
+    for (const auto& item : items)
+        read += (read.empty() ? "" : ", ") + item;
+    ORES_LOG_SEV(lg(), info) << "The derived interest rate source reads " << ccy << " from "
+                             << read;
     return histories;
 }
 
+std::expected<qm::short_rate_projection, std::string>
+derived_ir_vol_adapter::model_of(const std::string& ccy) {
+    namespace repo = ores::synthetic::repository;
+    // The curve that discounts the currency runs the process its rates move by: the one that
+    // starts with the service, or any that can, the first by id where two tie.
+    std::vector<ores::synthetic::domain::ir_curve_generation_config> curves;
+    for (auto& cfg : repo::ir_curve_generation_config_repository{}.read_latest(db_ctx_))
+        if (cfg.currency_code == ccy && cfg.enabled && cfg.rate_source == "process" &&
+            feed::ir_curve_discounts_its_currency(cfg))
+            curves.push_back(std::move(cfg));
+    if (curves.empty())
+        return std::unexpected(std::format("no curve that runs a process discounts {}", ccy));
+    std::ranges::sort(curves, [](const auto& a, const auto& b) {
+        return a.auto_start != b.auto_start ? a.auto_start : a.id < b.id;
+    });
+    const auto& curve = curves.front();
+    std::map<boost::uuids::uuid, std::string> names;
+    for (const auto& d : repo::yield_curve_process_parameter_definition_repository{}.read_latest(
+             ores::database::service::tenant_context::with_system_tenant(db_ctx_)))
+        names.emplace(d.id, d.parameter_name);
+    std::map<std::string, double> values;
+    for (const auto& v :
+         repo::ir_curve_generation_config_process_parameter_value_repository{}.read_latest(db_ctx_))
+        if (v.config_id == curve.id)
+            if (const auto name = names.find(v.parameter_definition_id); name != names.end())
+                values.emplace(name->second, v.parameter_value);
+    auto model = feed::short_rate_projection_of(curve.process_type, values);
+    if (!model)
+        return std::unexpected(std::format("the curve {}: {}", curve.source_name, model.error()));
+    return *model;
+}
+
 feed::derived_ir_readers derived_ir_vol_adapter::make_readers() {
-    return {.terms = [this](const std::string& ccy) {
-        return terms_of(ccy);
-    }};
+    return {.terms = [this](const std::string& ccy) { return terms_of(ccy); },
+            .model = [this](const std::string& ccy) { return model_of(ccy); }};
 }
 
 feed::derived_ir_store derived_ir_vol_adapter::make_store() {

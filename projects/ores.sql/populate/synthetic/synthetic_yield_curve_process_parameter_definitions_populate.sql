@@ -88,8 +88,13 @@ values
      'Initial population of yield curve process parameter definitions'),
     (ores_utility_system_tenant_id_fn(), gen_random_uuid(), 0,'COX_INGERSOLL_ROSS', 'initial_rate',
      'Initial short rate', null, 'Initial rate',
-     'Initial short rate: the level of the short rate at the simulation start date (time zero). The model keeps the rate non-negative, so the initial rate must be non-negative.',
-     'double', 0.03, 0, null, 4, current_user, current_user, 'system.initial_load',
+     'Initial short rate: the level of the short rate at the simulation start date (time zero). The model keeps the rate above minus the shift, so the initial rate must be at least minus the shift.',
+     'double', 0.03, null, null, 4, current_user, current_user, 'system.initial_load',
+     'Initial population of yield curve process parameter definitions'),
+    (ores_utility_system_tenant_id_fn(), gen_random_uuid(), 0,'COX_INGERSOLL_ROSS', 'shift',
+     'Shift', null, 'Shift',
+     'Shift: how far below zero the short rate may go. The square root runs on the rate plus the shift, so the rate stays above minus the shift and its volatility falls as it nears that floor. Zero is the plain Cox-Ingersoll-Ross process. Must be non-negative.',
+     'double', 0.0, 0, null, 5, current_user, current_user, 'system.initial_load',
      'Initial population of yield curve process parameter definitions'),
 
     -- Hull-White

@@ -53,7 +53,7 @@ a fixed place, in a fixed shape.
    =* Evidence= with the command and its output verbatim, and =* Proposed fixes=
    with the options the owner chooses between.
 5. File each report in the sprint that found the break, as
-   =blame/blame_<slug>.org= of the blame_report type, with the finding
+   =blame/<slug>/blame_report.org= of the blame_report type, with the finding
    environment in =Found by= and the owner in =Environment=. The =* Response=
    section is left empty: it belongs to the environment that owns the break.
 6. Raise a pull request with the reports and merge it. The track record is the

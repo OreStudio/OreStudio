@@ -86,7 +86,7 @@ public:
                                  const std::vector<std::string>& args);
 
     /**
-     * @brief add <dataset_id> <dataset_code> <mode> <target_table> <records_inserted>
+     * @brief add <dataset_id> <dataset_code> <instance_id> <mode> <target_table> <records_inserted>
      * <records_updated> <records_skipped> <records_deleted> <published_by> <outcome> <messages>
      * <published_at> <reason> <commentary>
      */
@@ -95,18 +95,18 @@ public:
                             const std::vector<std::string>& args);
 
     /**
-     * @brief set <id> <dataset_id> <dataset_code> <mode> <target_table> <records_inserted>
-     * <records_updated> <records_skipped> <records_deleted> <published_by> <outcome> <messages>
-     * <published_at> <reason> <commentary> [--version <n>]
+     * @brief set <id> <dataset_id> <dataset_code> <instance_id> <mode> <target_table>
+     * <records_inserted> <records_updated> <records_skipped> <records_deleted> <published_by>
+     * <outcome> <messages> <published_at> <reason> <commentary> [--version <n>]
      */
     static void process_set(std::ostream& out,
                             ores::nats::service::nats_client& session,
                             const std::vector<std::string>& args);
 
     /**
-     * @brief put-many --count <n> <id> <dataset_id> <dataset_code> <mode> <target_table>
-     * <records_inserted> <records_updated> <records_skipped> <records_deleted> <published_by>
-     * <outcome> <messages> <published_at> <reason> <commentary>
+     * @brief put-many --count <n> <id> <dataset_id> <dataset_code> <instance_id> <mode>
+     * <target_table> <records_inserted> <records_updated> <records_skipped> <records_deleted>
+     * <published_by> <outcome> <messages> <published_at> <reason> <commentary>
      */
     static void process_put_many(std::ostream& out,
                                  ores::nats::service::nats_client& session,

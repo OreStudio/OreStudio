@@ -123,8 +123,8 @@ second consent record beside it.
 | [[id:4123A768-9AB8-403F-BE35-83BDC50C6BCF][Set out the architecture of federated identity]] | DONE | 2026-11-28 | 2026-11-28 | Zettelkasten knowledge notes, with UML diagrams, on how ORE Studio relies on an external identity provider and acts as one for its own clients. |
 | [[id:7D34ECD1-E5F9-4C1F-9B6E-A4CE2BAC88E9][Model the provider and the identity link]] | DONE | 2026-11-25 | 2026-11-25 | Two IAM tables, as codegen entities: a provider a tenant enables, and a person's link to a provider account. |
 | [[id:BBA652AC-F595-40F4-9820-D2F3DC6E7168][Serve the external sign-in and carry the session]] | DONE | 2026-11-25 | 2026-11-29 | ores.http serves the OpenID Connect authorization code flow, and a browser that chooses a provider comes back with an ORE session. |
-| [[id:7ACCDE42-93DB-482D-9062-9CA6E7AFC886][Link a provider only to its owner]] | BACKLOG | | | A person links a provider account after proving their ORE account, a matching address links nothing silently, and a link can be removed without losing the last way in. |
-| [[id:9105FD2D-5DDD-482A-BD96-1E1885208ECA][Register the first sign-in through the policy]] | BACKLOG | | | A provider account ORE has never seen registers through the deployment's registration policy: accepted, waiting for approval, or refused, and the callback is idempotent. |
+| [[id:7ACCDE42-93DB-482D-9062-9CA6E7AFC886][Link a provider only to its owner]] | DONE | 2026-11-30 | 2026-11-30 | A person links a provider account after proving their ORE account, a matching address links nothing silently, and a link can be removed without losing the last way in. |
+| [[id:9105FD2D-5DDD-482A-BD96-1E1885208ECA][Register the first sign-in through the policy]] | DONE | 2026-11-30 | 2026-11-30 | A provider account ORE has never seen registers through the deployment's registration policy: accepted, waiting for approval, or refused, and the callback is idempotent. |
 | [[id:213D3539-9792-4C49-86A9-62B41A907992][Sign a client in through ORE's authorization server]] | BACKLOG | | | ORE serves OAuth 2.1 for its own API, by itself or through a server it runs in its fleet, with PKCE S256, rotating refresh tokens and MCP as its first client. |
 | [[id:F0098AC4-46BA-4F10-97AA-DACD382D93CB][Prove the flow against Google and a test provider]] | BACKLOG | | | The gate and the suites sign in through a provider the fleet runs, and a recorded manual sign-in to Google shows the real thing, with the recipe a person follows to create the client. |
 | [[id:488A19D8-D5CD-49A9-BB73-2582CEB23E92][Store a secret encrypted, with its key outside the database]] | ABANDONED | | | Held a secret encrypted inside IAM while nothing else could hold one. The vault story built that home in the same sprint, so this task was abandoned rather than duplicated: see [[id:9D20C630-1504-4E5C-9110-C83D00DB03A1][Keep a secret encrypted, with its key outside the system]]. |
@@ -184,6 +184,18 @@ second consent record beside it.
   verified address. A first sign-in registers through the policy that already
   decides a password sign-up. A workspace administrator can mint any address in
   their domain, and a wrong link is a takeover that lasts.
+- *A registration is recorded as the deployment's act* (2026-11-30). The store
+  refuses a row whose author is no account, and a person registering for the
+  first time is not an account yet, so the first sign-in through a provider
+  records the act as the service account the deployment runs as. It is the only
+  author the store admits, and it is true: the deployment made the account on
+  the person's word, which its provider had verified.
+- *An address that already has an account links nothing and registers nothing*
+  (2026-11-30). A provider account ORE has never seen registers even when its
+  address matches an existing account, because an address is not an identity;
+  but a second account at that address would collide with the first, so the
+  sign-in refuses with a sentence naming the flow that attaches the provider to
+  the account the person already has.
 - *The client authorization server waits* (2026-11-25, product owner). The agent
   key remains the path an MCP client uses. When a client needs OAuth, ORE serves
   the protocol itself rather than running an identity provider beside it,

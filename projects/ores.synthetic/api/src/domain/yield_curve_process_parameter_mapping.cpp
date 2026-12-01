@@ -46,7 +46,7 @@ std::string to_lower(std::string s) {
 }
 
 /// Parameter names each process type requires, keyed by the lowercased
-/// process type code. The row-based store must contain exactly these.
+/// process type code. The row-based store must contain each of these.
 const std::map<std::string, std::vector<std::string>>& expected_parameters() {
     static const std::map<std::string, std::vector<std::string>> m{
         {"black_karasinski", {"kappa", "theta", "sigma", "initial_rate"}},
@@ -55,6 +55,15 @@ const std::map<std::string, std::vector<std::string>>& expected_parameters() {
         {"hull_white", {"kappa", "theta", "sigma", "initial_rate"}},
         {"two_factor_gaussian",
          {"kappa_x", "kappa_y", "theta", "sigma_x", "sigma_y", "rho", "initial_rate"}},
+    };
+    return m;
+}
+
+/// Parameter names a process type reads when present and runs without otherwise, keyed like
+/// expected_parameters. A missing one takes the plain process: no shift is a plain square root.
+const std::map<std::string, std::vector<std::string>>& optional_parameters() {
+    static const std::map<std::string, std::vector<std::string>> m{
+        {"cox_ingersoll_ross", {"shift"}},
     };
     return m;
 }
@@ -140,7 +149,7 @@ map_parameters_to_yield_curve_process(
                 def->parameter_name + "' of process type '" + process_type + "'");
     }
 
-    // The named set must match the expected set exactly.
+    // The named set holds every expected parameter, and nothing beyond them and the optional ones.
     std::vector<std::string> missing;
     for (const auto& name : expected_it->second) {
         if (!named.count(name))
@@ -151,10 +160,16 @@ map_parameters_to_yield_curve_process(
                                     process_type +
                                     "' is missing required parameter(s): " + join_quoted(missing));
 
+    const auto optional_it = optional_parameters().find(type);
+    const auto is_optional = [&](const std::string& name) {
+        return optional_it != optional_parameters().end() &&
+               std::ranges::find(optional_it->second, name) != optional_it->second.end();
+    };
     std::vector<std::string> unexpected;
     for (const auto& [name, entry] : named) {
         if (std::find(expected_it->second.begin(), expected_it->second.end(), name) ==
-            expected_it->second.end())
+                expected_it->second.end() &&
+            !is_optional(name))
             unexpected.push_back(name);
     }
     if (!unexpected.empty())
@@ -217,6 +232,7 @@ map_parameters_to_yield_curve_process(
         p.theta = value("theta");
         p.sigma = value("sigma");
         p.initial_rate = value("initial_rate");
+        p.shift = named.contains("shift") ? value("shift") : 0.0;
         return std::make_unique<cox_ingersoll_ross_process>(p, std::move(stream), dt);
     }
 

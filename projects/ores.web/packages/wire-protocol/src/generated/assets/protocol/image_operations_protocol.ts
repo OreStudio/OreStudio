@@ -110,10 +110,41 @@ export interface EnsureImageResponse {
     image_id: string;
 }
 
+/**
+ * @brief The one image a code names, with its bytes.
+ *
+ * A code is an image's natural key, so a screen that holds a code holds
+ * everything it needs to ask for the picture: the datasource states the code in
+ * place of the id an artefact table stores. The read is exact -- a code the
+ * store does not hold is refused rather than answered with an image whose code
+ * merely contains it -- because a search is the wrong answer to a lookup.
+ *
+ * The image is the caller tenant's, or the installation's own when the tenant
+ * holds no copy of the code, which is the same pair the list read admits.
+ */
+export interface GetImageByCodeRequest {
+    code: string;
+}
+
+export interface GetImageByCodeResponse {
+    result: Result;
+    image_id: string;
+    code: string;
+    mime_type: string;
+    /**
+     * @brief The image bytes, base64-encoded, and the media type they are in.
+     *
+     * The media type travels beside the bytes so a caller answers them at the type
+     * the store holds them at and never guesses one from the code.
+     */
+    data: string;
+}
+
 export const subjects = {
     upload_image_request: 'assets.v1.ops.upload_image',
     get_image_upload_policy_request: 'assets.v1.ops.get_image_upload_policy',
     ensure_image_request: 'assets.v1.ops.ensure_image',
+    get_image_by_code_request: 'assets.v1.ops.get_image_by_code',
 } as const;
 /**
  * Whether a message needs an established session first. An operation that
@@ -124,4 +155,5 @@ export const requiresSession = {
     upload_image_request: true,
     get_image_upload_policy_request: true,
     ensure_image_request: true,
+    get_image_by_code_request: true,
 } as const;

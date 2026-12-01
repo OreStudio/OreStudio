@@ -221,7 +221,7 @@ const LIST: CurveSeriesList = {
     series: [
         {
             series_id: '77777777-7777-4777-8777-777777777777',
-            identity: {
+            series_identity: {
                 asset: 'fx',
                 scope: 'EUR',
                 instrument_type: 'fx_option',
@@ -233,7 +233,7 @@ const LIST: CurveSeriesList = {
         },
         {
             series_id: '99999999-9999-4999-8999-999999999999',
-            identity: {
+            series_identity: {
                 asset: 'fx',
                 scope: 'EUR',
                 instrument_type: 'fx_spot',

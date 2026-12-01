@@ -20,7 +20,9 @@
 #ifndef ORES_SYNTHETIC_API_FEEDS_INDEX_FIXING_FEED_HPP
 #define ORES_SYNTHETIC_API_FEEDS_INDEX_FIXING_FEED_HPP
 
+#include "ores.analytics.quant/domain/i_yield_curve_process.hpp"
 #include "ores.analytics.quant/domain/market_board.hpp"
+#include "ores.analytics.quant/math/rng_stream.hpp"
 #include "ores.analytics.quant/service/run_market.hpp"
 #include "ores.analytics.quant/service/term_rate_calculator.hpp"
 #include "ores.analytics.quant/service/tick_scheduler.hpp"
@@ -29,11 +31,13 @@
 #include "ores.platform/time/time_of_day.hpp"
 #include "ores.synthetic.api/export.hpp"
 #include "ores.synthetic.api/feeds/adapter_target.hpp"
+#include "ores.synthetic.api/feeds/index_fixings.hpp"
 #include <atomic>
 #include <chrono>
 #include <cstdint>
 #include <expected>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <set>
 #include <string>
@@ -96,6 +100,36 @@ struct derived_fixing final {
 };
 
 /**
+ * @brief A fresh copy of a curve's short-rate process, stepping one business day, drawing from
+ * the stream it is given.
+ */
+using short_rate_process_factory =
+    std::function<std::unique_ptr<ores::analytics::quant::domain::i_yield_curve_process>(
+        ores::analytics::quant::math::rng_stream)>;
+
+/**
+ * @brief How a swap rate fixing, a CMS index, is stated from its currency's curve.
+ *
+ * Today's fixing is the par rate of the term on the curve the run's board holds. The history is
+ * the term's par rate along one path of the curve's own short-rate process, and every term of the
+ * currency is read from the same path, because the draws are keyed by the currency and not by the
+ * term.
+ */
+struct swap_rate_fixing final {
+    std::string currency;
+    /// The board member of the currency's curve.
+    std::string curve_code;
+    int term_years = 0;
+    short_rate_process_factory process;
+};
+
+/**
+ * @brief The stream a currency's swap rate histories draw their one short-rate path from.
+ */
+ORES_SYNTHETIC_API_EXPORT ores::analytics::quant::math::rng_stream
+swap_rate_path_stream(std::uint64_t run_seed, const std::string& currency);
+
+/**
  * @brief What a fixing generator reads, and where it publishes.
  */
 struct index_fixing_feed_input final {
@@ -112,6 +146,9 @@ struct index_fixing_feed_input final {
     /// The rule that states the level from the currency's overnight curve, when the
     /// index has no feed of its own. Set, it replaces @c level_codes.
     std::optional<derived_fixing> derived;
+    /// The rule that states a swap rate fixing from its currency's curve and its process. Set,
+    /// it replaces @c level_codes and @c derived.
+    std::optional<swap_rate_fixing> swap_rate;
     fixing_time when;
     /// How many business days of history the generator states on its first level.
     int history_days = 520;
@@ -127,6 +164,15 @@ struct index_fixing_feed_input final {
      */
     std::function<bool()> starved;
 };
+
+/**
+ * @brief The walk a fixing's history takes, from the kind of board member it is read from.
+ *
+ * A spot is a price, so it walks by proportion; an index rate or a curve's rate is a rate,
+ * so it walks by amount. Every kind is named, so a new kind of member states its walk here.
+ */
+ORES_SYNTHETIC_API_EXPORT fixing_walk
+walk_for(ores::analytics::quant::domain::market_member_kind kind) noexcept;
 
 /**
  * @brief Publishes the fixings of one item through the simulated fixing publisher's adapter.
@@ -181,6 +227,8 @@ private:
     /// The level to fix: the first published member's, or the rate the rule states
     /// from the overnight curve.
     [[nodiscard]] std::optional<double> level_rate() const;
+    /// The par rate of the swap rate's term on its currency's curve, as the board holds it.
+    [[nodiscard]] std::optional<double> swap_rate_level() const;
     std::vector<std::string> series_uris_;
     std::optional<std::chrono::year_month_day> last_fixed_;
     bool history_stated_ = false;

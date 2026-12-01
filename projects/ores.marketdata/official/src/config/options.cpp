@@ -19,6 +19,9 @@
  */
 #include "ores.marketdata.official/config/options.hpp"
 #include <algorithm>
+#include <charconv>
+#include <cstdint>
+#include <optional>
 #include <ostream>
 #include <utility>
 #include <vector>
@@ -32,8 +35,8 @@ std::ostream& operator<<(std::ostream& s, const options& v) {
       << ", riksbank_url: " << v.riksbank_url << ", rba_url: " << v.rba_url
       << ", bcb_url: " << v.bcb_url << ", banxico_url: " << v.banxico_url
       << ", bcch_url: " << v.bcch_url << ", cnb_url: " << v.cnb_url << ", mas_url: " << v.mas_url
-      << ", sources: " << v.sources.size() << ", backfill_days: " << v.backfill_days
-      << ", poll_minutes: " << v.poll_minutes << " }";
+      << ", treasury_url: " << v.treasury_url << ", sources: " << v.sources.size()
+      << ", backfill_days: " << v.backfill_days << ", poll_minutes: " << v.poll_minutes << " }";
     return s;
 }
 
@@ -45,10 +48,23 @@ std::optional<domain::hosted_source> parse_source(const std::string& text) {
         start = end + 1;
     }
     parts.push_back(text.substr(start));
-    if (parts.size() != 4 || std::ranges::any_of(parts, &std::string::empty))
+    if ((parts.size() != 4 && parts.size() != 5) || std::ranges::any_of(parts, &std::string::empty))
         return std::nullopt;
-    return domain::hosted_source{
-        std::move(parts[0]), std::move(parts[1]), std::move(parts[2]), std::move(parts[3])};
+    std::optional<std::uint32_t> backfill;
+    if (parts.size() == 5) {
+        std::uint32_t days = 0;
+        const auto& text = parts[4];
+        const auto [end, ec] = std::from_chars(text.data(), text.data() + text.size(), days);
+        if (ec != std::errc{} || end != text.data() + text.size() || days < 1 ||
+            days > maximum_source_backfill_days)
+            return std::nullopt;
+        backfill = days;
+    }
+    return domain::hosted_source{std::move(parts[0]),
+                                 std::move(parts[1]),
+                                 std::move(parts[2]),
+                                 std::move(parts[3]),
+                                 backfill};
 }
 
 }

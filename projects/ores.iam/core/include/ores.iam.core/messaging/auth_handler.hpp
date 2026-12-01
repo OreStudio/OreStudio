@@ -22,10 +22,12 @@
 
 #include "ores.database/domain/context.hpp"
 #include "ores.database/query_builder/execute.hpp"
+#include "ores.database/repository/unit_of_work.hpp"
 #include "ores.database/service/tenant_context.hpp"
 #include "ores.geo/service/geolocation_service.hpp"
 #include "ores.iam.api/domain/role_codec.hpp"
 #include "ores.iam.api/domain/session_codec.hpp"
+#include "ores.iam.api/messaging/external_link_protocol.hpp"
 #include "ores.iam.api/messaging/identity_provider_door_protocol.hpp"
 #include "ores.iam.api/messaging/login_protocol.hpp"
 #include "ores.iam.api/messaging/password_policy_protocol.hpp"
@@ -33,6 +35,7 @@
 #include "ores.iam.api/messaging/signup_protocol.hpp"
 #include "ores.iam.core/domain/token_settings.hpp"
 #include "ores.iam.core/messaging/principal.hpp"
+#include "ores.iam.core/repository/account_credential_repository.hpp"
 #include "ores.iam.core/repository/account_party_repository.hpp"
 #include "ores.iam.core/repository/account_repository.hpp"
 #include "ores.iam.core/repository/auth_event_log.hpp"
@@ -53,10 +56,12 @@
 #include "ores.platform/concurrency/atomic_shared_ptr.hpp"
 #include "ores.platform/time/datetime.hpp"
 #include "ores.refdata.core/repository/party_repository.hpp"
+#include "ores.security/crypto/password_hasher.hpp"
 #include "ores.security/jwt/jwt_authenticator.hpp"
 #include "ores.security/jwt/jwt_claims.hpp"
 #include "ores.security/validation/password_validator.hpp"
 #include "ores.service/messaging/handler_helpers.hpp"
+#include "ores.service/service/request_context.hpp"
 #include "ores.utility/codec/json_codec.hpp"
 #include "ores.utility/uuid/tenant_id.hpp"
 #include "ores.utility/version/version.hpp"
@@ -758,33 +763,301 @@ public:
     }
 
     /**
-     * @brief The account a provider's proof names, or a refusal.
+     * @brief Serves iam.v1.ops.verify_my_password.
      *
-     * The provider must be one this tenant enables, and the pair of issuer and
-     * subject must be one its links hold. A pair that holds none is refused
-     * rather than registered: a sign-in through a provider never attaches to an
-     * account that exists.
+     * The one proof a person holds that a stolen session does not: the acts
+     * that widen their account ask for the password they type. Nothing is kept
+     * after the answer, and the answer says only whether it was right.
+     */
+    void verify_my_password(ores::nats::message msg) {
+        [[maybe_unused]] const auto correlation_id = log_handler_entry(auth_handler_lg(), msg);
+        auto req = decode<verify_my_password_request>(msg);
+        if (!req) {
+            ORES_LOG_SEV(auth_handler_lg(), warn) << "Failed to decode: " << msg.subject;
+            return;
+        }
+        auto scope = caller_scope(msg);
+        if (!scope)
+            return;
+        const auto& [account_id, ctx] = *scope;
+
+        verify_my_password_response resp;
+        try {
+            /*
+             * The check is the sign-in's own, so a run of wrong answers locks
+             * the account exactly as a run of wrong sign-ins does: a session
+             * that was stolen must not be a way to guess the password beside a
+             * sign-in that counts the guesses.
+             */
+            service::account_operations_service accounts(ctx);
+            switch (accounts.prove_password(account_id, req->password)) {
+                case service::account_operations_service::password_proof::holds:
+                    resp.success = true;
+                    ORES_LOG_SEV(auth_handler_lg(), debug) << "Completed " << msg.subject;
+                    break;
+                case service::account_operations_service::password_proof::locked:
+                    resp.message = "Wrong answers have locked this account, so its password is not "
+                                   "checked. Ask an administrator to unlock it.";
+                    resp.error_code = "account_locked";
+                    break;
+                case service::account_operations_service::password_proof::refused:
+                    resp.message = "That password is not the one this account signs in with.";
+                    resp.error_code = "password_refused";
+                    break;
+            }
+        } catch (const std::exception& e) {
+            ORES_LOG_SEV(auth_handler_lg(), error) << msg.subject << " failed: " << e.what();
+            resp.message = "The password could not be checked.";
+            resp.error_code = "internal_error";
+        }
+        reply(nats_, msg, resp);
+    }
+
+    /**
+     * @brief Serves iam.v1.ops.link_external_account.
+     *
+     * The account is the caller's, named by the token; the provider account is
+     * the pair the gateway validated. A pair already attached to this account
+     * is answered as such, and a pair attached to another account is refused:
+     * a link is never moved by following an address.
+     */
+    void link_external_account(ores::nats::message msg) {
+        [[maybe_unused]] const auto correlation_id = log_handler_entry(auth_handler_lg(), msg);
+        auto req = decode<link_external_account_request>(msg);
+        if (!req) {
+            ORES_LOG_SEV(auth_handler_lg(), warn) << "Failed to decode: " << msg.subject;
+            return;
+        }
+        auto scope = caller_scope(msg);
+        if (!scope)
+            return;
+        const auto& [account_id, ctx] = *scope;
+
+        link_external_account_response resp;
+        try {
+            repository::identity_provider_repository providers;
+            const auto configured = providers.read_latest(ctx);
+            const auto provider =
+                std::find_if(configured.begin(), configured.end(), [&](const auto& row) {
+                    return row.is_enabled && row.issuer == req->issuer;
+                });
+            if (provider == configured.end()) {
+                resp.message = "This deployment does not offer that way of signing in.";
+                resp.error_code = "provider_not_offered";
+                reply(nats_, msg, resp);
+                return;
+            }
+            if (!req->email_verified) {
+                resp.message = "The provider has not verified the address of that account.";
+                resp.error_code = "address_unverified";
+                reply(nats_, msg, resp);
+                return;
+            }
+
+            repository::external_identity_repository links;
+            for (const auto& link : links.read_latest(ctx)) {
+                if (link.issuer != req->issuer || link.subject != req->subject)
+                    continue;
+                if (link.account_id == account_id) {
+                    resp.message = "This account is already linked to that provider account.";
+                    resp.error_code = "already_linked";
+                } else {
+                    resp.message = "That provider account is linked to another account.";
+                    resp.error_code = "another_account";
+                }
+                reply(nats_, msg, resp);
+                return;
+            }
+
+            const auto actor = ctx.actor();
+            domain::external_identity link;
+            boost::uuids::random_generator generate;
+            link.id = generate();
+            link.tenant_id = ctx.tenant_id();
+            link.issuer = req->issuer;
+            link.subject = req->subject;
+            link.account_id = account_id;
+            link.identity_provider_id = provider->id;
+            link.email = req->email;
+            link.email_verified = req->email_verified;
+            link.linked_at = std::chrono::system_clock::now();
+            link.modified_by = actor;
+            link.performed_by = actor;
+            // A link is not a joiner: the person joined the tenant by some
+            // other means, and this act attaches a way in they already have.
+            link.change_reason_code = "common.other";
+            link.change_commentary = "Link the provider account its owner proved.";
+            links.write(ctx, link);
+
+            resp.success = true;
+            resp.link_id = boost::uuids::to_string(link.id);
+            ORES_LOG_SEV(auth_handler_lg(), info)
+                << "Linked " << req->issuer << " to an account at " << actor;
+        } catch (const std::exception& e) {
+            ORES_LOG_SEV(auth_handler_lg(), error) << msg.subject << " failed: " << e.what();
+            resp.message = "The link could not be made.";
+            resp.error_code = "internal_error";
+        }
+        reply(nats_, msg, resp);
+    }
+
+    /**
+     * @brief Serves iam.v1.ops.list_external_links.
+     *
+     * The caller's own links and never another person's: the account comes from
+     * the token, so the read needs no permission and no request states a
+     * subject.
+     */
+    void list_external_links(ores::nats::message msg) {
+        [[maybe_unused]] const auto correlation_id = log_handler_entry(auth_handler_lg(), msg);
+        auto scope = caller_scope(msg);
+        if (!scope)
+            return;
+        const auto& [account_id, ctx] = *scope;
+
+        list_external_links_response resp;
+        try {
+            repository::identity_provider_repository providers;
+            const auto configured = providers.read_latest(ctx);
+            const auto code_of = [&](const boost::uuids::uuid& id) {
+                const auto found = std::find_if(configured.begin(),
+                                                configured.end(),
+                                                [&](const auto& row) { return row.id == id; });
+                return found == configured.end() ? std::string{} : found->code;
+            };
+
+            repository::external_identity_repository links;
+            for (const auto& link : links.read_latest(ctx)) {
+                if (link.account_id != account_id)
+                    continue;
+                // A link last used at the epoch has never been used, so the
+                // answer states no time rather than one from 1970.
+                const auto unused = link.last_used_at == std::chrono::system_clock::time_point{};
+                resp.links.push_back(external_link{
+                    .id = boost::uuids::to_string(link.id),
+                    .provider_code = code_of(link.identity_provider_id),
+                    .issuer = link.issuer,
+                    .email = link.email,
+                    .linked_at = ores::platform::time::datetime::to_iso8601_utc(link.linked_at),
+                    .last_used_at = unused ? std::string{} :
+                                             ores::platform::time::datetime::to_iso8601_utc(
+                                                 link.last_used_at)});
+            }
+            resp.success = true;
+        } catch (const std::exception& e) {
+            ORES_LOG_SEV(auth_handler_lg(), error) << msg.subject << " failed: " << e.what();
+            resp.message = "The links could not be read.";
+            resp.error_code = "internal_error";
+        }
+        reply(nats_, msg, resp);
+    }
+
+    /**
+     * @brief Serves iam.v1.ops.unlink_external_account.
+     *
+     * A removal that would leave the account with no password and no other
+     * link is refused: an account nobody can reach is not a removal, it is a
+     * lockout with no key.
+     */
+    void unlink_external_account(ores::nats::message msg) {
+        [[maybe_unused]] const auto correlation_id = log_handler_entry(auth_handler_lg(), msg);
+        auto req = decode<unlink_external_account_request>(msg);
+        if (!req) {
+            ORES_LOG_SEV(auth_handler_lg(), warn) << "Failed to decode: " << msg.subject;
+            return;
+        }
+        auto scope = caller_scope(msg);
+        if (!scope)
+            return;
+        const auto& [account_id, ctx] = *scope;
+
+        unlink_external_account_response resp;
+        try {
+            /*
+             * The count of what is left and the removal are one decision. Two
+             * removals of one account's last two links would each read the
+             * other's row as still there, and both would proceed: the account
+             * would be left with no password and no link. One transaction makes
+             * the second read see what the first wrote.
+             */
+            ores::database::repository::unit_of_work work(ctx);
+            const auto& tx = work.ctx();
+            repository::external_identity_repository links;
+            const auto rows = links.read_latest(tx, req->link_id);
+            const auto held = std::find_if(rows.begin(), rows.end(), [&](const auto& row) {
+                return row.account_id == account_id;
+            });
+            if (held == rows.end()) {
+                resp.message = "This account holds no such link.";
+                resp.error_code = "not_found";
+                reply(nats_, msg, resp);
+                return;
+            }
+
+            const auto own = links.read_latest(tx);
+            const auto held_by_account =
+                std::count_if(own.begin(), own.end(), [&](const auto& row) {
+                    return row.account_id == account_id;
+                });
+            repository::account_credential_repository credentials;
+            const auto passwords = credentials.read_latest_by_account_id(
+                tx, boost::uuids::to_string(account_id), 0, 1);
+            const auto holds_password =
+                !passwords.empty() && !passwords.front().password_hash.empty();
+            if (!holds_password && held_by_account <= 1) {
+                resp.message = "This is the only way into this account, so it stays.";
+                resp.error_code = "last_way_in";
+                reply(nats_, msg, resp);
+                return;
+            }
+
+            links.remove(tx, req->link_id);
+            work.commit();
+            resp.success = true;
+            ORES_LOG_SEV(auth_handler_lg(), info) << "Removed a link for " << ctx.actor();
+        } catch (const std::exception& e) {
+            ORES_LOG_SEV(auth_handler_lg(), error) << msg.subject << " failed: " << e.what();
+            resp.message = "The link could not be removed.";
+            resp.error_code = "internal_error";
+        }
+        reply(nats_, msg, resp);
+    }
+
+    /**
+     * @brief The provider this tenant enables for an issuer, or a refusal.
+     *
+     * A proof for an issuer the tenant does not offer is refused before any
+     * account is looked at: the deployment answers which doors it has, and a
+     * door it does not have is not a person it does not know.
+     */
+    domain::identity_provider enabled_provider(const ores::database::context& login_ctx,
+                                               const std::string& issuer) {
+        repository::identity_provider_repository providers;
+        const auto configured = providers.read_latest(login_ctx);
+        const auto offered =
+            std::find_if(configured.begin(), configured.end(), [&](const auto& provider) {
+                return provider.is_enabled && provider.issuer == issuer;
+            });
+        if (offered == configured.end())
+            throw service::login_error(
+                ores::utility::serialization::error_code::invalid_request,
+                "No provider this deployment enables signs in with that issuer.");
+        return *offered;
+    }
+
+    /**
+     * @brief The account a provider's proof names, or nothing when ORE has never
+     * seen the pair.
      *
      * The links are read for the tenant and matched here, because the natural
      * key's own read is not generated: a tenant's links are bounded by the
      * people it has admitted, and a read that walks them is affordable while a
      * repository query for the pair is not yet written.
      */
-    domain::account external_identity_account(const ores::database::context& login_ctx,
-                                              const login_request& req) {
-        const auto issuer = req.provider_issuer.value_or(std::string{});
-        const auto subject = req.provider_subject.value_or(std::string{});
-        repository::identity_provider_repository providers;
-        const auto configured = providers.read_latest(login_ctx);
-        const auto enabled =
-            std::any_of(configured.begin(), configured.end(), [&](const auto& provider) {
-                return provider.is_enabled && provider.issuer == issuer;
-            });
-        if (!enabled)
-            throw service::login_error(
-                ores::utility::serialization::error_code::invalid_request,
-                "No provider this deployment enables signs in with that issuer.");
-
+    std::optional<domain::account>
+    external_identity_account(const ores::database::context& login_ctx,
+                              const std::string& issuer,
+                              const std::string& subject) {
         repository::external_identity_repository links;
         for (const auto& link : links.read_latest(login_ctx)) {
             if (link.issuer != issuer || link.subject != subject)
@@ -795,10 +1068,94 @@ public:
             if (!rows.empty())
                 return rows.front();
         }
-        throw service::login_error(
-            ores::utility::serialization::error_code::authentication_failed,
-            "No account is linked to that provider account. Sign in with your password and link "
-            "it first.");
+        return std::nullopt;
+    }
+
+    /**
+     * @brief The deployment's own name, which is the author of an act whose
+     * person has no account yet.
+     *
+     * The account row records who made it, and the store refuses a name that is
+     * no account and no service. A person registering for the first time has no
+     * account to be named by, so the act is the service's: the deployment's own
+     * database account, which the store knows.
+     */
+    std::string service_actor() const {
+        if (!ctx_.service_account().empty())
+            return ctx_.service_account();
+        return ctx_.actor();
+    }
+
+    /**
+     * @brief Registers the account a first sign-in through a provider names, or
+     * refuses with the policy's own answer.
+     *
+     * The deployment's policy is the one the form asks at, asked in the same
+     * order: whether the door is open, where the account lands, and what it may
+     * hold. The account, its login tracking, the tenant's role, its party and
+     * the link are written through one unit of work, so a failure between them
+     * leaves neither the account nor the link.
+     *
+     * @throws service::login_error with the policy's code and sentence when it
+     * refuses.
+     */
+    domain::account register_external_account(const ores::database::context& login_ctx,
+                                              const domain::identity_provider& provider,
+                                              const std::string& subject,
+                                              const std::string& email) {
+        const auto destination = auth_registration_destination(login_ctx);
+        bool signups_enabled = false;
+        bool waits_for_approval = false;
+        try {
+            variability::service::system_settings_service flags(
+                ctx_, database::service::tenant_context::system_tenant_id);
+            flags.refresh();
+            signups_enabled = flags.is_user_signups_enabled();
+            waits_for_approval = flags.is_signup_requires_authorization_enabled();
+        } catch (const std::exception& e) {
+            /*
+             * A deployment that cannot say whether it accepts registrations does
+             * not accept them, and one that cannot say whether it approves them
+             * by hand does approve them: a session it did not mean to grant is
+             * worse than an account that waits.
+             */
+            ORES_LOG_SEV(auth_handler_lg(), warn)
+                << "The registration flags could not be read, so the door is shut: " << e.what();
+            signups_enabled = false;
+            waits_for_approval = true;
+        }
+
+        ores::database::repository::unit_of_work work(login_ctx);
+        const auto& tx = work.ctx();
+        auto flags = std::make_shared<variability::service::system_settings_service>(
+            ctx_, database::service::tenant_context::system_tenant_id);
+        auto auth_svc = std::make_shared<service::authorization_service>(tx);
+        service::signup_service registration(tx, flags, auth_svc);
+        const auto result = registration.register_external_user(provider.issuer,
+                                                                subject,
+                                                                provider.id,
+                                                                email,
+                                                                destination,
+                                                                // The act is the deployment's on
+                                                                // the person's behalf: the
+                                                                // sign-in has no account yet.
+                                                                service_actor(),
+                                                                signups_enabled,
+                                                                waits_for_approval);
+        if (!result.success)
+            throw service::login_error(result.error_code, result.error_message);
+        work.commit();
+
+        ORES_LOG_SEV(auth_handler_lg(), info)
+            << "Registered an account for a first sign-in through " << provider.issuer << " in "
+            << result.account_status;
+        repository::account_repository accounts;
+        const auto rows =
+            accounts.read_latest(login_ctx, boost::uuids::to_string(result.account_id));
+        if (rows.empty())
+            throw service::login_error(ores::utility::serialization::error_code::database_error,
+                                       "The account that registered could not be read back.");
+        return rows.front();
     }
 
     void login(ores::nats::message msg) {
@@ -848,7 +1205,26 @@ public:
             bool password_reset_required = false;
             std::optional<std::chrono::system_clock::time_point> previous_login;
             if (req->provider_subject && !req->provider_subject->empty()) {
-                acct = external_identity_account(login_ctx, *req);
+                /*
+                 * The proof names a pair. A pair that names a link signs in; a
+                 * pair ORE has never seen asks the deployment's policy whether it
+                 * registers, and in what state.
+                 */
+                const auto provider = enabled_provider(login_ctx, *req->provider_issuer);
+                const auto linked =
+                    external_identity_account(login_ctx, provider.issuer, *req->provider_subject);
+                if (linked) {
+                    acct = *linked;
+                } else {
+                    const auto email = req->provider_email.value_or(std::string{});
+                    if (email.empty())
+                        throw service::login_error(
+                            ores::utility::serialization::error_code::invalid_request,
+                            "The provider stated no address for this person, so no account can be "
+                            "registered for them.");
+                    acct = register_external_account(
+                        login_ctx, provider, *req->provider_subject, email);
+                }
                 if (const auto refusal = auth_external_account_refusal(login_ctx, acct); refusal)
                     throw service::login_error(refusal->first, refusal->second);
             } else {
@@ -1426,6 +1802,43 @@ private:
             ORES_LOG_SEV(auth_handler_lg(), warn)
                 << "Failed to record " << event_name << " event: " << ev_err.what();
         }
+    }
+
+    /**
+     * @brief The caller's own account and request context.
+     *
+     * The self operations name no account, so the account comes from the
+     * bearer token. A refusal is answered here and the handler returns, so the
+     * caller's own reply stays reserved for what the operation decided.
+     */
+    std::optional<std::pair<boost::uuids::uuid, ores::database::context>>
+    caller_scope(const ores::nats::message& msg) {
+        const auto token = ores::service::messaging::caller_token(msg);
+        if (token.empty()) {
+            error_reply(nats_, msg, ores::service::error_code::unauthorized);
+            return std::nullopt;
+        }
+        auto claims = signer_.validate(token);
+        if (!claims) {
+            error_reply(nats_, msg, ores::service::error_code::unauthorized);
+            return std::nullopt;
+        }
+        boost::uuids::uuid account_id;
+        try {
+            account_id = boost::uuids::string_generator()(claims->subject);
+        } catch (const std::exception&) {
+            ORES_LOG_SEV(auth_handler_lg(), warn)
+                << "Self request refused: token subject is not an account id";
+            error_reply(nats_, msg, ores::service::error_code::unauthorized);
+            return std::nullopt;
+        }
+        auto ctx = ores::service::service::make_request_context(
+            ctx_, msg, std::optional<ores::security::jwt::jwt_authenticator>{signer_});
+        if (!ctx) {
+            error_reply(nats_, msg, ctx.error());
+            return std::nullopt;
+        }
+        return std::make_pair(account_id, *ctx);
     }
 
     ores::nats::service::client& nats_;

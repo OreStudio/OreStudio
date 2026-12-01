@@ -13,6 +13,12 @@ This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbo
 
 * What
 
+Resolved by [[id:0DCE37C1-2BC3-41CF-BECF-0FB06CEFC3A5][Walk each simulated fixing at the scale of its own input]]:
+the backfill states its walk by the input's kind, five basis points a day by amount for
+a rate and half a percent a day by proportion for a price. The text below is kept as
+written.
+
+
 The platform's simulated fixing sources publish series that no market would produce. Two
 families, measured on the store provisioned at 22:03 on 29 November:
 
@@ -33,7 +39,8 @@ default =fixing_walk= of =index_fixings.hpp=: an absolute step of 0.0002 a day w
 reversion of 0.01. Every rate series therefore moves about two basis points a day, whatever
 its index or term, with the moments of independent Gaussian noise. The documentation states
 that the backfill walks a rate by amount and a price by proportion. This explains the rate
-family. The WM/R FX family comes from another generator, and its cause is not yet traced.
+family, and the WM/R FX family too: the same generator fixes a pair from its spot, and
+walked an FX level near 1.18 by the same absolute 0.0002 a day.
 Found by the review of 30 November.
 
 * Why

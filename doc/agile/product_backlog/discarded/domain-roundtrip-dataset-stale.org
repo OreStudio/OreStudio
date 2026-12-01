@@ -7,9 +7,18 @@
 #+level: cross
 #+filetags: :ore:testing:coverage:
 #+created: 2026-09-12
-#+updated: 2026-09-23
+#+updated: 2026-11-29
 
-This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *discarded* bucket of the product backlog.
+
+*Resolved (2026-11-29)*: both trees are gone. Neither
+=assets/test_data/domain_roundtrip/= nor =assets/test_data/golden_dataset/= is in
+the working copy any more, and =git ls-files assets/test_data= answers nothing, so
+the question the capture poses — regenerate the one or retire it — has no subject
+left. Its own closing note had already concluded that
+=assets/test_data/golden_dataset/= was canonical and that there was no second dataset
+to regenerate; a later change removed the pair, which is why this is discarded rather
+than deferred.
 
 * What
 

@@ -324,6 +324,30 @@ BEGIN
         70      -- display order
     );
 
+    -- A withdrawal ends a published set without deleting it: the new version
+    -- states the reason, the account and the request, and the set stays readable.
+    PERFORM ores_dq_change_reasons_upsert_fn(ores_utility_system_tenant_id_fn(),
+        'system.surface_withdrawn',
+        'A published surface left use: the record stamps who withdrew it, when and why',
+        'system',
+        false,  -- not for new
+        true,   -- applies to amend (the withdrawal is a new version of the subject row)
+        false,  -- not for delete
+        true,   -- the reason is required
+        71      -- display order
+    );
+
+    PERFORM ores_dq_change_reasons_upsert_fn(ores_utility_system_tenant_id_fn(),
+        'system.forward_withdrawn',
+        'A published forward set left use: the record stamps who withdrew it, when and why',
+        'system',
+        false,  -- not for new
+        true,   -- applies to amend
+        false,  -- not for delete
+        true,   -- the reason is required
+        72      -- display order
+    );
+
     PERFORM ores_dq_change_reasons_upsert_fn(ores_utility_system_tenant_id_fn(),
         'system.surface_superseded',
         'A later published surface replaced a published one: the record links the successor request and its as-of',

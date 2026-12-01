@@ -25,6 +25,7 @@
 #include "ores.utility/convert/base64_converter.hpp"
 #include "ores.utility/domain/protocol.hpp"
 #include <boost/uuid/uuid_io.hpp>
+#include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 #include <cstdint>
 #include <string>
@@ -162,4 +163,42 @@ TEST_CASE("ensure_image_refuses_a_code_with_no_template", "[service]") {
     CHECK(response.result.outcome == outcome::invalid);
     CHECK(response.result.code == "template_not_found");
     CHECK(response.image_id.empty());
+}
+
+TEST_CASE("get_image_by_code_answers_the_bytes_the_code_names", "[service]") {
+    scoped_database_helper h;
+    image_operations_service svc(h.context());
+
+    // The installation holds the templates, so the read answers one of those and
+    // the caller's tenant need hold no copy of its own.
+    ores::assets::messaging::get_image_by_code_request request;
+    request.code = "acme_party_logo";
+
+    const auto response = svc.get_image_by_code(request);
+    REQUIRE(response.result.outcome == outcome::ok);
+    CHECK(response.code == "acme_party_logo");
+    CHECK(response.mime_type == "image/png");
+    CHECK_FALSE(response.image_id.empty());
+
+    // The bytes travel base64-encoded, so a caller decodes the picture the store
+    // holds rather than the text of one.
+    const auto bytes = ores::utility::convert::base64_converter::convert(response.data);
+    REQUIRE(bytes.size() > 8);
+    const std::vector<std::uint8_t> png_signature{0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A};
+    CHECK(std::equal(png_signature.begin(), png_signature.end(), bytes.begin()));
+}
+
+TEST_CASE("get_image_by_code_refuses_a_code_the_store_does_not_hold", "[service]") {
+    scoped_database_helper h;
+    image_operations_service svc(h.context());
+
+    // A search would answer an image whose code contains this one; the read is a
+    // lookup, so a code nothing holds is refused.
+    ores::assets::messaging::get_image_by_code_request request;
+    request.code = "no_such_image_code";
+
+    const auto response = svc.get_image_by_code(request);
+    CHECK(response.result.outcome == outcome::invalid);
+    CHECK(response.result.code == "not_found");
+    CHECK(response.data.empty());
 }

@@ -167,6 +167,51 @@ struct ensure_image_response {
 };
 
 /**
+ * @brief The one image a code names, with its bytes.
+ *
+ * A code is an image's natural key, so a screen that holds a code holds
+ * everything it needs to ask for the picture: the datasource states the code in
+ * place of the id an artefact table stores. The read is exact -- a code the
+ * store does not hold is refused rather than answered with an image whose code
+ * merely contains it -- because a search is the wrong answer to a lookup.
+ *
+ * The image is the caller tenant's, or the installation's own when the tenant
+ * holds no copy of the code, which is the same pair the list read admits.
+ */
+struct get_image_by_code_request {
+    using response_type = struct get_image_by_code_response;
+    static constexpr std::string_view nats_subject = "assets.v1.ops.get_image_by_code";
+    /**
+     * @brief Whether the caller must have established a session first.
+     *
+     * An operation that produces the session cannot present one, so a client
+     * reads this rather than assuming every call carries a token.
+     */
+    static constexpr bool requires_session = true;
+    std::string code;
+
+    friend bool operator==(const get_image_by_code_request&,
+                           const get_image_by_code_request&) = default;
+};
+
+struct get_image_by_code_response {
+    ores::utility::domain::result result;
+    std::string image_id;
+    std::string code;
+    std::string mime_type;
+    /**
+     * @brief The image bytes, base64-encoded, and the media type they are in.
+     *
+     * The media type travels beside the bytes so a caller answers them at the type
+     * the store holds them at and never guesses one from the code.
+     */
+    std::string data;
+
+    friend bool operator==(const get_image_by_code_response&,
+                           const get_image_by_code_response&) = default;
+};
+
+/**
  * @brief The members of upload_image_request, named as the wire names them and in the order
  * the type declares them.
  *
@@ -256,6 +301,38 @@ struct ensure_image_response {
     };
 }
 
+/**
+ * @brief The members of get_image_by_code_request, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<get_image_by_code_request>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"code", &get_image_by_code_request::code},
+    };
+}
+
+/**
+ * @brief The members of get_image_by_code_response, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<get_image_by_code_response>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"result", &get_image_by_code_response::result},
+        ::ores::utility::codec::field{"image_id", &get_image_by_code_response::image_id},
+        ::ores::utility::codec::field{"code", &get_image_by_code_response::code},
+        ::ores::utility::codec::field{"mime_type", &get_image_by_code_response::mime_type},
+        ::ores::utility::codec::field{"data", &get_image_by_code_response::data},
+    };
+}
+
 }
 namespace ores::utility::codec {
 
@@ -325,6 +402,26 @@ struct ORES_ASSETS_API_EXPORT wire_traits<ores::assets::messaging::ensure_image_
     static ores::assets::messaging::ensure_image_response read_json(std::string_view text);
     static std::string write_msgpack(const ores::assets::messaging::ensure_image_response& v);
     static ores::assets::messaging::ensure_image_response
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_ASSETS_API_EXPORT wire_traits<ores::assets::messaging::get_image_by_code_request> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::assets::messaging::get_image_by_code_request& v);
+    static ores::assets::messaging::get_image_by_code_request read_json(std::string_view text);
+    static std::string write_msgpack(const ores::assets::messaging::get_image_by_code_request& v);
+    static ores::assets::messaging::get_image_by_code_request
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_ASSETS_API_EXPORT wire_traits<ores::assets::messaging::get_image_by_code_response> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::assets::messaging::get_image_by_code_response& v);
+    static ores::assets::messaging::get_image_by_code_response read_json(std::string_view text);
+    static std::string write_msgpack(const ores::assets::messaging::get_image_by_code_response& v);
+    static ores::assets::messaging::get_image_by_code_response
     read_msgpack(std::span<const std::byte> data);
 };
 }

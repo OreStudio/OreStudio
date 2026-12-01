@@ -95,6 +95,22 @@ public:
      */
     messaging::ensure_image_response ensure_image(const messaging::ensure_image_request& request);
 
+    /**
+     * @brief Answers the one image a code names, with its bytes and media type.
+     *
+     * A code is an image's natural key, so this is a lookup and not a search:
+     * the caller tenant's own image wins over the installation's copy of the
+     * same code, and a code neither holds is refused. The bytes travel
+     * base64-encoded, as the upload states them, so the caller answers them at
+     * the stored media type and never guesses one.
+     *
+     * @param request The image code to read.
+     * @return The shared result; on success the id, the code, the media type and
+     *         the bytes.
+     */
+    messaging::get_image_by_code_response
+    get_image_by_code(const messaging::get_image_by_code_request& request);
+
 private:
     context ctx_;
     repository::image_repository repo_;

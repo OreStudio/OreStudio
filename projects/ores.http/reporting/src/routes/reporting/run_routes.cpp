@@ -604,7 +604,8 @@ void run_routes::register_routes(std::shared_ptr<ores::http::net::router> router
                 "answers it, and what settling the rest would buy. It writes nothing, so a "
                 "person asks it again after any publication.")
             .query_param(
-                "books", "string", "", true, "The books whose trades are judged, comma separated")
+                "books", "string", "", true, "The books whose trades are judged, comma separated "
+                "every book of the session's party when empty")
             .query_param(
                 "as_of", "string", "", false, "The date the points are read at; today when empty")
             .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
@@ -612,8 +613,19 @@ void run_routes::register_routes(std::shared_ptr<ores::http::net::router> router
                     rr::refuse_unknown_params(req, {"books", "as_of"});
                     reporting_messaging::get_market_readiness_request msg;
                     msg.book_ids = ids_in(req.get_query_param("books"));
-                    if (msg.book_ids.empty())
-                        rr::invalid("The address names no book: pass books=<id>,<id>.");
+                    if (msg.book_ids.empty()) {
+                        // No book named is the whole population: every book the
+                        // session may read, which is the check a person makes
+                        // after a provisioning.
+                        refdata_messaging::list_books_request held;
+                        held.limit = 500;
+                        const auto books = forwarding::forward(req, session, held);
+                        rr::require_done(books.result);
+                        for (const auto& book : books.books)
+                            msg.book_ids.push_back(rr::as_text(book.id));
+                        if (msg.book_ids.empty())
+                            rr::invalid("The party holds no book to judge.");
+                    }
                     const auto as_of = req.get_query_param("as_of");
                     if (!as_of.empty())
                         msg.as_of = as_of;

@@ -1,0 +1,133 @@
+:PROPERTIES:
+:ID: 001D4F98-0A8B-4CB0-ACD5-28A0B2D6ED0D
+:END:
+#+title: Task: Add a sanitizer leg and clear the gcc warnings
+#+description: Task for: Keep main green
+#+type: task
+#+level: s1
+#+filetags: :keep_main_green:sprint_30:v0:
+#+owner: marco
+#+branch: feature/add-a-sanitizer-leg-and-clear-the-gcc-warnings
+#+pr: 5362
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+#+environment: eager_maxwell
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:4FCC628C-551E-4F7C-B1D7-69546174A9CD][Keep main green]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Give the nightly a leg that names a memory error where it happens, and take the
+eleven warnings off the gcc leg's build.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:4FCC628C-551E-4F7C-B1D7-69546174A9CD][Keep main green]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-11-30                               |
+
+* Acceptance
+
+- The nightly builds and tests a gcc address-sanitizer configuration, and CDash carries its run under its own build name.
+- The gcc release leg compiles with no warning.
+
+* Plan
+
+The sanitizer is a build type, not a branch: =asan-build= inherits the flags onto
+=g++= and a =linux-gcc-asan-ninja= preset carries them, so one vcpkg installation
+and one compiler-cache variant serve it. =CTest.cmake= parses the preset's third
+field as the configuration, so it learns =asan= and states =RelWithDebInfo=.
+
+The warnings are the two shapes gcc names and clang does not:
+
+- =Wsubobject-linkage= on the coroutine frames of the scheduler's object-expiry
+  handler and the scheduler's housekeeping route: a frame whose type has external
+  linkage may not hold a type with internal linkage, so the two structs those
+  frames carry leave the anonymous namespace.
+- =Wdangling-reference= in the reporting test that binds a reference to
+  =break_of(...)=: the helper returns a reference and one of its arguments is a
+  temporary, which is exactly what gcc warns about. It returns the break by value.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Warnings the four touched units raise under gcc | 0, against 11 before | =ninja= on the four unity objects in =build/output/linux-gcc-release-ninja= | this branch |
+| Cache the sanitizer preset configures | =CMAKE_CXX_FLAGS=-fsanitize=address -fno-omit-frame-pointer=, =CMAKE_BUILD_TYPE=RelWithDebInfo=, =CMAKE_CXX_COMPILER=/usr/bin/g++= | =cmake --preset linux-gcc-asan-ninja= | this branch |
+| Cases the reporting suite still passes after the helper returns by value | 8 cases, 63 assertions | =ores.reporting.core.tests "[market_readiness_summary]"= | this branch |
+
+* Notes
+
+The warnings were three kinds, not four: five lines of =Wsubobject-linkage= for
+one coroutine frame, one for another, one =Wunused-parameter=, and four
+=Wdangling-reference=. Moving a type out of the anonymous namespace took the
+=wire_fields= overload with it, because argument-dependent lookup no longer found
+it from the enclosing namespace; the overload moved beside the struct.
+
+The sanitizer leg does not package: a build with a shadow map is a check, and
+=CTest.cmake= skips the package step for it whatever the caller asks. The leak
+check is off, because a database client leaks by design and the leg is for a free
+or a read out of bounds.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5362][#5362]] | [ci] Sanitize the gcc leg, and clear the warnings it carried |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+The nightly now builds and tests a gcc address-sanitizer configuration as
+`linux-gcc-asan-ninja`: a hidden `asan-build` preset puts `-fsanitize=address`
+on the compiler and the linkers, `CTest.cmake` reads `asan` as a configuration
+and states `RelWithDebInfo`, and the matrix carries one more entry — gcc only,
+because the defect the leg exists for surfaced under gcc's code generation and
+every leg costs a runner and hours.
+
+The leg runs the suites with half the parallelism and the leak check off. It
+never packages: `CTest.cmake` decides that from the configuration, so a caller
+cannot ask for a package of a build that has a shadow map.
+
+What this does not prove: no sanitizer build of the whole tree was run here. The
+preset configures and its cache is right, and the CI leg is the first run.
+
+The gcc release leg compiles with no warning. Five `Wsubobject-linkage` lines
+were one coroutine frame holding an anonymous-namespace type, and one more was a
+second frame doing the same; both types now sit outside the anonymous namespace,
+with the `wire_fields` overload beside the one that needs it. The unused `keys`
+parameter on the vault's write route is gone, with the capture that fed it. And
+the reporting test's helper returns its break by value, which is what gcc's
+`Wdangling-reference` was right about.

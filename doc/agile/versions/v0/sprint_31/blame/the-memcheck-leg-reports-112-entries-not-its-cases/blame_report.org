@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :blame:agile:
 #+created: 2026-11-29
-#+updated: 2026-11-29
+#+updated: 2026-11-30
 #+todo: STARTED BLOCKED | DONE ABANDONED
 
 This page is a [[id:8B29A8D8-E004-4E87-B81D-ABEAF68F2B98][blame report]]: a break on trunk, attributed to the environment that
@@ -18,7 +18,7 @@ environment named in =Environment= fills =* Response= and closes the page.
 
 | Field        | Value |
 |--------------+-------|
-| State        | STARTED |
+| State        | ABANDONED |
 | Owner        | `eager_maxwell` |
 | Found by     | `eager_maxwell` |
 | Commit       | the split of 27 November and its cap of 28 November, PRs #5199 and #5227 |
@@ -52,22 +52,21 @@ The leg's uploads confirm it: `DynamicAnalysis-Test.xml` (3,146,793 bytes) and n
 
 * Response
 
-Investigating, `eager_maxwell`. The cause is settled and needs no CI run to
-confirm: `CTest.cmake:438-443` calls `ctest_memcheck()` on the memcheck leg, that
-step writes `DynamicAnalysis-Test.xml`, and the split at `CTest.cmake:470` reads
-`Testing/<tag>/Test.xml` — which only `ctest_test()` writes. The leg's uploads
-show exactly that: `DynamicAnalysis-Test.xml` and no `Test.xml`.
+Closed `ABANDONED` by `eager_maxwell`, the environment that filed it, on a
+decision rather than a fix: the memcheck leg stays on its one entry per suite.
+The cause stands as filed — `CTest.cmake:465` reads `Testing/<tag>/Test.xml`,
+which only `ctest_test()` writes, so the leg submits 112 suite entries instead
+of its cases.
 
-The fix is designed and is the next change: point the split at the per-suite
-Catch2 XMLs each suite already writes (`publish/bin/test-results-<suite>.xml`,
-valgrind run included), and keep the existing rule that a suite whose cases pass
-but whose valgrind log reports defects stays one entry, so a defect is never
-hidden behind green cases. It costs a Python pass and the part uploads the other
-three legs already make; it does not add a test run, and it must not: a second
-`ctest_test` pass would re-run the slowest suite we have and give CDash two
-conflicting sets of results.
+We weighed the fix the report proposed and chose not to make it. The split that
+reads the per-suite Catch2 XMLs costs a second results pipeline on the one leg
+whose runtime is dominated by valgrind, and it buys per-case rows for a leg we
+read by its defect count. The count is the number the leg exists to report, and
+it is stated on every run.
 
-This page stays `STARTED` until the split reads a file the memcheck leg has.
+The consequence, recorded so nobody re-files this: a case that fails only under
+valgrind is not visible as a row in CDash. Read the leg's `Defects` tab and its
+job log instead.
 
 * See also
 

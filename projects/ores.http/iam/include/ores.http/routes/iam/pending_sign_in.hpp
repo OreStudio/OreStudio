@@ -29,6 +29,16 @@
 namespace ores::http::routes::iam {
 
 /**
+ * @brief What the browser is at a provider to do.
+ *
+ * A sign-in opens a session for whoever the provider names. A link attaches
+ * that account to the person who is already signed in, and it is begun from a
+ * session whose password was proven again: the two are told apart here so the
+ * callback can never mistake one for the other.
+ */
+enum class pending_intent { sign_in, link };
+
+/**
  * @brief One sign-in the browser has left for a provider, kept until it returns.
  *
  * The state the provider echoes back finds it; the nonce it must carry and the
@@ -37,8 +47,15 @@ namespace ores::http::routes::iam {
  * only a row that expires.
  */
 struct pending_sign_in final {
+    /// Whether the provider's answer signs a person in or links an account.
+    pending_intent intent = pending_intent::sign_in;
+
     /// The provider's code, so the callback reads the row the start used.
     std::string provider_code;
+
+    /// The account a link is made for. Empty for a sign-in, whose account is
+    /// whatever the provider names.
+    std::string account_id;
 
     /// The value the ID token must carry.
     std::string nonce;

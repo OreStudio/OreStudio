@@ -98,10 +98,20 @@ struct login_request {
      * @brief The provider's own identifier for the person, already verified.
      *
      * Absent for a password sign-in. The pair names one link; a pair that names
-     * none is refused rather than registering, because a sign-in through a
-     * provider never attaches to an account that exists.
+     * none registers an account through the deployment's registration policy,
+     * because a sign-in through a provider never attaches to an account that
+     * exists.
      */
     std::optional<std::string> provider_subject;
+    /**
+     * @brief The address the provider stated for the person, already verified.
+     *
+     * Absent for a password sign-in. It is what a first sign-in registers the
+     * account under, and it is evidence of what the provider said rather than an
+     * identity: no account is ever found by it, which is why a pair that names no
+     * link registers even when the address is one that already has an account.
+     */
+    std::optional<std::string> provider_email;
 
     friend bool operator==(const login_request&, const login_request&) = default;
 };
@@ -363,6 +373,7 @@ struct service_login_response {
         ::ores::utility::codec::field{"password", &login_request::password},
         ::ores::utility::codec::field{"provider_issuer", &login_request::provider_issuer},
         ::ores::utility::codec::field{"provider_subject", &login_request::provider_subject},
+        ::ores::utility::codec::field{"provider_email", &login_request::provider_email},
     };
 }
 

@@ -262,7 +262,7 @@ public:
     /// @brief The snapshot a consumer reads, which states who published the set.
     ores::marketdata::messaging::get_curve_snapshot_response snapshot() const {
         ores::marketdata::messaging::get_curve_snapshot_request req;
-        req.identity = identity();
+        req.series_identity = identity();
         return ores::marketdata::service::series_snapshot_reader::read(*party, req, as_of);
     }
 

@@ -75,7 +75,7 @@
  *     from ores_dq_fx_vol_surface_feeds_artefact_tbl f
  *     join ores_dq_fx_vol_surface_feed_expiries_artefact_tbl e
  *       on e.dataset_id = f.dataset_id and e.feed_id = f.id
- *     join ores_dq_fx_vol_surface_feed_contributors_artefact_tbl l
+ *     join ores_dq_fx_vol_views_artefact_tbl l
  *       on l.dataset_id = f.dataset_id and l.feed_id = f.id
  *     join ores_dq_fx_vol_contributors_artefact_tbl c
  *       on c.dataset_id = l.dataset_id and c.id = l.contributor_id
@@ -92,6 +92,18 @@
  *     join ores_refdata_cut_codes_tbl k
  *       on k.code = p.default_cut_code and k.valid_to = ores_utility_infinity_timestamp_fn()
  *     where s.provider_code is not null
+ *     union all
+ *     select distinct 'fixswap', c.currency_code, e.end_tenor_code, '', '', '', '', ''
+ *     from ores_dq_ir_curve_generation_configs_artefact_tbl c
+ *     join ores_dq_ir_curve_template_entries_artefact_tbl e
+ *       on e.dataset_id = c.dataset_id
+ *      and e.currency_code = c.currency_code
+ *      and e.index_family = c.index_family
+ *      and e.tenor = c.tenor
+ *     where c.provider_code is not null and c.tenor = '' and e.instrument_code = 'IRS'
+ *
+ * A swap rate line (fixswap: currency, term) names the swap rate of one term of a currency whose
+ * overnight curve quotes a swap of that term; its administrator writes its id.
  *
  * A fixing line names an interest rate index (fixir: currency, family, tenor) or an FX pair at
  * the source of its default cut (fixfx: base, quote, source). Its id is what the notation of the
@@ -123,6 +135,7 @@
 #include <iostream>
 #include <map>
 #include <optional>
+#include <set>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -197,7 +210,7 @@ struct option_feed final {
  * FX fixing is one pair at the source that fixes its default cut.
  */
 struct fixing_feed final {
-    /// "ir" or "fx".
+    /// "ir", "fx", or "swap" for the swap rate of one term of a currency.
     std::string kind;
     /// The currency of an IR index, or the base of an FX pair.
     std::string key_a;
@@ -524,6 +537,14 @@ struct fixing_row final {
 std::optional<std::string> fixing_publisher_of(const datum::market_index& index) {
     if (index.family() == datum::index_family::fx)
         return std::string("wmr");
+    // ICE administers the swap rate of three currencies; no administrator publishes a swap rate
+    // of another, so the simulator states none for it.
+    if (index.family() == datum::index_family::swap) {
+        static const std::set<std::string> ice_swap_rate_currencies{"USD", "EUR", "GBP"};
+        if (ice_swap_rate_currencies.contains(index.subject()))
+            return std::string("ice");
+        return std::nullopt;
+    }
     static const std::map<std::string, std::string> setting_publishers{
         {"LIBOR", "iba"},
         {"EURIBOR", "emmi"},
@@ -560,7 +581,23 @@ std::optional<std::string> fixing_publisher_of(const datum::market_index& index)
  */
 std::optional<fixing_row> fixing_row_of(const fixing_feed& f) {
     std::optional<std::string> item;
-    if (f.kind == "ir") {
+    if (f.kind == "swap") {
+        // A curve's pillar names a year as 12M on the spot-forward convention; a swap rate's term
+        // is a count of years, and a term under a year is no swap rate.
+        std::string term = f.key_b == "12M" ? "1Y" : f.key_b;
+        if (term.size() < 2 || term.back() != 'Y')
+            return std::nullopt;
+        auto index =
+            datum::market_index::make(datum::index_family::swap, f.key_a, {{"tenor", term}});
+        if (!index)
+            throw std::runtime_error("the swap rate " + f.key_a + " " + term +
+                                     " has no index: " + index.error());
+        auto uri = datum::oresmd_uri_codec::write_index(*index);
+        if (!uri)
+            throw std::runtime_error("the swap rate " + f.key_a + " " + term +
+                                     " has no address: " + uri.error());
+        item = std::move(*uri);
+    } else if (f.kind == "ir") {
         ores::synthetic::domain::ir_curve_generation_config cfg;
         cfg.currency_code = f.key_a;
         cfg.index_family = f.key_b;
@@ -690,6 +727,12 @@ feeds read_feeds(std::istream& in) {
                     "expected at least four tab separated fields for a fixing, got '" + line + "'");
             out.fixings.push_back(
                 fixing_feed{fields[0] == "fixir" ? "ir" : "fx", fields[1], fields[2], fields[3]});
+        } else if (fields[0] == "fixswap") {
+            if (fields.size() < 3)
+                throw std::runtime_error(
+                    "expected at least three tab separated fields for a swap rate, got '" + line +
+                    "'");
+            out.fixings.push_back(fixing_feed{"swap", fields[1], fields[2], ""});
         } else {
             throw std::runtime_error("'" + fields[0] + "' is not a market this program writes");
         }

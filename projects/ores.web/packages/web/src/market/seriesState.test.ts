@@ -63,7 +63,7 @@ const schema: OresmdSchema = {
 
 const spot: ListedSeries = {
     series_id: 'series-spot',
-    identity: {
+    series_identity: {
         asset: 'FX',
         scope: 'AUD',
         instrument_type: 'fx_spot',
@@ -76,7 +76,7 @@ const spot: ListedSeries = {
 
 const swap: ListedSeries = {
     series_id: 'series-swap',
-    identity: {
+    series_identity: {
         asset: 'IR',
         scope: 'AUD',
         instrument_type: 'ir_swap',

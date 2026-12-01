@@ -69,7 +69,7 @@ readiness_summary summarise(const market_readiness& readiness) {
     return summarise_market_readiness(readiness);
 }
 
-const readiness_break& break_of(const readiness_summary& summary, const std::string& remedy) {
+readiness_break break_of(const readiness_summary& summary, const std::string& remedy) {
     const auto found = std::ranges::find(summary.breaks, remedy, &readiness_break::remedy_code);
     REQUIRE(found != summary.breaks.end());
     return *found;
@@ -118,7 +118,7 @@ TEST_CASE("a_break_counts_the_elements_and_the_trades_one_remedy_covers",
 
     // Four bond fixings, named by three trades in both books, and only two of
     // those trades are stopped by nothing else.
-    const auto& bonds = break_of(summary, "fix_reference_data");
+    const auto bonds = break_of(summary, "fix_reference_data");
     CHECK(bonds.gap_cause == "no_series");
     CHECK(bonds.addresses == 4);
     CHECK(bonds.trades == 3);
@@ -127,7 +127,7 @@ TEST_CASE("a_break_counts_the_elements_and_the_trades_one_remedy_covers",
 
     // One overnight curve with no point, named by two trades of one book, only
     // one of which it stops on its own.
-    const auto& point = break_of(summary, "extend_series");
+    const auto point = break_of(summary, "extend_series");
     CHECK(point.gap_cause == "no_point");
     CHECK(point.addresses == 1);
     CHECK(point.trades == 2);

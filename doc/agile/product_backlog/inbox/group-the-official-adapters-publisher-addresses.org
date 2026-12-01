@@ -1,0 +1,40 @@
+:PROPERTIES:
+:ID: 397E88B0-BD13-4AA7-813C-31BDA96ACE33
+:END:
+#+title: Group the official adapter's publisher addresses
+#+description: The official adapter's options hold one address field per publisher, twenty fields in all, over the fifteen the wide-type check allows; its ceiling was raised to 20 for the Treasury adapter.
+#+type: capture
+#+level: cross
+#+filetags: :marketdata:official:options:data-model:
+#+created: 2026-11-30
+#+updated: 2026-11-30
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+=ores.marketdata.official::config::options= holds one =std::string= field per publisher's
+address, =frankfurter_url= to =treasury_url=, beside the sources, the backfill and the poll: twenty
+fields, over the fifteen the wide-type check allows. Each new official adapter adds one. The
+Treasury adapter raised the recorded ceiling from 19 to 20, with the owner's approval of
+30 November, and the data model is to be reviewed in a story of its own.
+
+One shape was built and set aside: a single =publisher_urls= map keyed by publisher, filled by
+the parser from one table of flag, default and description, so each =--<publisher>-url= flag
+stays as it is and the application reads =publisher_urls.at("ecb")=. It built, and the 133 tests
+of =ores.marketdata.official.tests= passed with it. Another shape would read each address from
+the session's own settings, which already carry a =url=.
+
+* Why
+
+A type whose fields grow with each adapter is a list held as a record. The wide-type check
+records it, and its ceiling only comes down.
+
+* References
+
+- =projects/ores.marketdata/modeling/ores.marketdata.official_options_field_group.org=
+- =compass/checks/wide_types.org=, the Ceilings table
+
+* See also
+
+- [[id:6A8797C9-4780-4926-B2A1-430D31B4C748][Read the US Treasury par yield curve as constant maturity fixings]]

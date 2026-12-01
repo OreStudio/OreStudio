@@ -514,6 +514,58 @@ bool account_operations_service::unlock_account(const boost::uuids::uuid& accoun
     return true;
 }
 
+account_operations_service::password_proof
+account_operations_service::prove_password(const boost::uuids::uuid& account_id,
+                                           const std::string& password) {
+    ORES_LOG_SEV(lg(), debug) << "Checking a typed password for account: "
+                              << boost::uuids::to_string(account_id);
+
+    const auto accounts = account_repo_.read_latest(ctx_, boost::uuids::to_string(account_id));
+    if (accounts.empty()) {
+        ORES_LOG_SEV(lg(), warn) << "Attempted to prove a password for a non-existent account: "
+                                 << boost::uuids::to_string(account_id);
+        throw std::invalid_argument("Account does not exist");
+    }
+    const auto& account = accounts.front();
+
+    auto login_info_vec = login_info_repo_.read_latest(ctx_, boost::uuids::to_string(account_id));
+    if (login_info_vec.empty()) {
+        ORES_LOG_SEV(lg(), error) << "Login tracking not found for account: " << account.username;
+        throw std::runtime_error("Login tracking information missing");
+    }
+    auto login_info = login_info_vec[0];
+
+    if (login_info.locked) {
+        ORES_LOG_SEV(lg(), warn) << "Password proof refused for a locked account: "
+                                 << account.username;
+        return password_proof::locked;
+    }
+
+    const auto credential = read_credential(account_id);
+    if (!credential || credential->password_hash.empty()) {
+        ORES_LOG_SEV(lg(), warn) << "Password proof refused: account holds no password credential: "
+                                 << account.username;
+        return password_proof::refused;
+    }
+
+    if (crypto::password_hasher::verify(password, credential->password_hash))
+        return password_proof::holds;
+
+    login_info.failed_logins++;
+    ORES_LOG_SEV(lg(), warn) << "Wrong password in a proof for " << account.username
+                             << ". Attempt: " << login_info.failed_logins;
+    login_info_repo_.write(ctx_, login_info);
+
+    constexpr int max_failed_attempts = 5;
+    if (login_info.failed_logins >= max_failed_attempts) {
+        lock_account(account_id,
+                     std::format("{} failed password proofs", login_info.failed_logins));
+        ORES_LOG_SEV(lg(), warn) << "Account locked after too many wrong password proofs: "
+                                 << account.username;
+    }
+    return password_proof::refused;
+}
+
 void account_operations_service::logout(const boost::uuids::uuid& account_id) {
     ORES_LOG_SEV(lg(), debug) << "Logging out account: " << boost::uuids::to_string(account_id);
 

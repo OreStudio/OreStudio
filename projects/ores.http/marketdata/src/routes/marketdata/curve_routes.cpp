@@ -108,7 +108,7 @@ struct curve_identity {
 };
 
 struct identity_body {
-    curve_identity identity;
+    curve_identity series_identity;
 };
 
 struct series_list_body {
@@ -120,7 +120,7 @@ struct series_by_body {
 };
 
 struct key_point_body {
-    curve_identity identity;
+    curve_identity series_identity;
     std::vector<std::string> coordinates;
     std::string value;
     std::string change_reason_code;
@@ -128,17 +128,17 @@ struct key_point_body {
 };
 
 struct clear_point_body {
-    curve_identity identity;
+    curve_identity series_identity;
     std::vector<std::string> coordinates;
 };
 
 struct snapshot_body {
-    curve_identity identity;
+    curve_identity series_identity;
     bool include_provenance{};
 };
 
 struct slice_body {
-    curve_identity identity;
+    curve_identity series_identity;
     std::string component_field;
     std::string component_value;
     std::string from_instant;
@@ -146,7 +146,7 @@ struct slice_body {
 };
 
 struct evolution_body {
-    curve_identity identity;
+    curve_identity series_identity;
     std::optional<std::string> from_instant;
     std::optional<std::string> to_instant;
     std::vector<std::string> instants;
@@ -202,7 +202,8 @@ struct withdraw_body {
 
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<identity_body>) {
     using ores::utility::codec::field;
-    return ores::utility::codec::field_list{field{"identity", &identity_body::identity}};
+    return ores::utility::codec::field_list{
+        field{"series_identity", &identity_body::series_identity}};
 }
 
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<series_list_body>) {
@@ -218,7 +219,7 @@ struct withdraw_body {
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<key_point_body>) {
     using ores::utility::codec::field;
     return ores::utility::codec::field_list{
-        field{"identity", &key_point_body::identity},
+        field{"series_identity", &key_point_body::series_identity},
         field{"coordinates", &key_point_body::coordinates},
         field{"value", &key_point_body::value},
         field{"change_reason_code", &key_point_body::change_reason_code},
@@ -227,20 +228,21 @@ struct withdraw_body {
 
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<clear_point_body>) {
     using ores::utility::codec::field;
-    return ores::utility::codec::field_list{field{"identity", &clear_point_body::identity},
-                                            field{"coordinates", &clear_point_body::coordinates}};
+    return ores::utility::codec::field_list{
+        field{"series_identity", &clear_point_body::series_identity},
+        field{"coordinates", &clear_point_body::coordinates}};
 }
 
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<snapshot_body>) {
     using ores::utility::codec::field;
     return ores::utility::codec::field_list{
-        field{"identity", &snapshot_body::identity},
+        field{"series_identity", &snapshot_body::series_identity},
         field{"include_provenance", &snapshot_body::include_provenance}};
 }
 
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<slice_body>) {
     using ores::utility::codec::field;
-    return ores::utility::codec::field_list{field{"identity", &slice_body::identity},
+    return ores::utility::codec::field_list{field{"series_identity", &slice_body::series_identity},
                                             field{"component_field", &slice_body::component_field},
                                             field{"component_value", &slice_body::component_value},
                                             field{"from_instant", &slice_body::from_instant},
@@ -249,10 +251,11 @@ struct withdraw_body {
 
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<evolution_body>) {
     using ores::utility::codec::field;
-    return ores::utility::codec::field_list{field{"identity", &evolution_body::identity},
-                                            field{"from_instant", &evolution_body::from_instant},
-                                            field{"to_instant", &evolution_body::to_instant},
-                                            field{"instants", &evolution_body::instants}};
+    return ores::utility::codec::field_list{
+        field{"series_identity", &evolution_body::series_identity},
+        field{"from_instant", &evolution_body::from_instant},
+        field{"to_instant", &evolution_body::to_instant},
+        field{"instants", &evolution_body::instants}};
 }
 
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<compute_body>) {
@@ -439,7 +442,7 @@ void curve_routes::register_routes(std::shared_ptr<ores::http::net::router> rout
                     const auto body =
                         rr::body_of<identity_body>(req, {"identity"}, std::string(malformed));
                     marketdata_messaging::resolve_series_identity_request msg =
-                        identity_of(body.identity);
+                        identity_of(body.series_identity);
                     return payload_of(forwarding::forward(req, session, msg));
                 });
             }));
@@ -505,14 +508,14 @@ void curve_routes::register_routes(std::shared_ptr<ores::http::net::router> rout
             .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
                 co_return guarded<marketdata_messaging::key_manual_point_request>([&] {
                     const auto body = rr::body_of<key_point_body>(req,
-                                                                  {"identity",
+                                                                  {"series_identity",
                                                                    "coordinates",
                                                                    "value",
                                                                    "change_reason_code",
                                                                    "change_commentary"},
                                                                   std::string(malformed));
                     marketdata_messaging::key_manual_point_request msg;
-                    msg.identity = identity_of(body.identity);
+                    msg.series_identity = identity_of(body.series_identity);
                     msg.coordinates = coordinates_of(body.coordinates);
                     const auto value = rr::trimmed(body.value);
                     if (value.empty() || rr::characters_of(value) > 40)
@@ -535,9 +538,9 @@ void curve_routes::register_routes(std::shared_ptr<ores::http::net::router> rout
             .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
                 co_return guarded<marketdata_messaging::clear_manual_point_request>([&] {
                     const auto body = rr::body_of<clear_point_body>(
-                        req, {"identity", "coordinates"}, std::string(malformed));
+                        req, {"series_identity", "coordinates"}, std::string(malformed));
                     marketdata_messaging::clear_manual_point_request msg;
-                    msg.identity = identity_of(body.identity);
+                    msg.series_identity = identity_of(body.series_identity);
                     msg.coordinates = coordinates_of(body.coordinates);
                     return payload_of(forwarding::forward(req, session, msg));
                 });
@@ -552,9 +555,9 @@ void curve_routes::register_routes(std::shared_ptr<ores::http::net::router> rout
             .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
                 co_return guarded<marketdata_messaging::get_curve_snapshot_request>([&] {
                     const auto body = rr::lenient_body_of<snapshot_body>(
-                        req, {"identity", "include_provenance"}, std::string(malformed));
+                        req, {"series_identity", "include_provenance"}, std::string(malformed));
                     marketdata_messaging::get_curve_snapshot_request msg;
-                    msg.identity = identity_of(body.identity);
+                    msg.series_identity = identity_of(body.series_identity);
                     msg.include_provenance = body.include_provenance;
                     return payload_of(forwarding::forward(req, session, msg));
                 });
@@ -569,14 +572,14 @@ void curve_routes::register_routes(std::shared_ptr<ores::http::net::router> rout
             .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
                 co_return guarded<marketdata_messaging::get_series_slice_request>([&] {
                     const auto body = rr::body_of<slice_body>(req,
-                                                              {"identity",
+                                                              {"series_identity",
                                                                "component_field",
                                                                "component_value",
                                                                "from_instant",
                                                                "to_instant"},
                                                               std::string(malformed));
                     marketdata_messaging::get_series_slice_request msg;
-                    msg.identity = identity_of(body.identity);
+                    msg.series_identity = identity_of(body.series_identity);
                     msg.component_field = word_of(body.component_field);
                     msg.component_value = word_of(body.component_value);
                     msg.from_instant = instant_of(body.from_instant);
@@ -597,12 +600,12 @@ void curve_routes::register_routes(std::shared_ptr<ores::http::net::router> rout
                 co_return guarded<marketdata_messaging::get_series_evolution_request>([&] {
                     const auto body = rr::lenient_body_of<evolution_body>(
                         req,
-                        {"identity", "from_instant", "to_instant", "instants"},
+                        {"series_identity", "from_instant", "to_instant", "instants"},
                         std::string(malformed));
                     if (body.instants.size() > most_instants)
                         rr::invalid(std::string(malformed));
                     marketdata_messaging::get_series_evolution_request msg;
-                    msg.identity = identity_of(body.identity);
+                    msg.series_identity = identity_of(body.series_identity);
                     if (body.instants.empty()) {
                         if (!body.from_instant || !body.to_instant)
                             rr::invalid(std::string(no_range));

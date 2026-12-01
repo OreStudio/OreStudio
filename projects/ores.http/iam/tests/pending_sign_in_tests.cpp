@@ -55,6 +55,32 @@ TEST_CASE("a_sign_in_in_flight_is_taken_once", "[pending_sign_in]") {
     REQUIRE_FALSE(flows.take("state-1").has_value());
 }
 
+TEST_CASE("a_sign_in_and_a_link_are_held_apart_by_their_intent", "[pending_sign_in]") {
+    auto lg(make_logger(test_suite));
+    ORES_LOG_SEV(lg, info) << "Testing that the callback can tell what the browser left to do";
+
+    pending_sign_ins flows;
+    flows.put("state-1", a_flow("test"));
+    flows.put("state-2",
+              pending_sign_in{.intent = pending_intent::link,
+                              .provider_code = "test",
+                              .account_id = "an-account",
+                              .nonce = "a-nonce",
+                              .code_verifier = "a-verifier",
+                              .redirect_uri = "http://localhost:20401/api/auth/test/callback"});
+
+    const auto sign_in = flows.take("state-1");
+    const auto link = flows.take("state-2");
+
+    // A flow that names no intent is a sign-in, and a sign-in names no account.
+    REQUIRE(sign_in.has_value());
+    REQUIRE(sign_in->intent == pending_intent::sign_in);
+    REQUIRE(sign_in->account_id.empty());
+    REQUIRE(link.has_value());
+    REQUIRE(link->intent == pending_intent::link);
+    REQUIRE(link->account_id == "an-account");
+}
+
 TEST_CASE("an_unknown_state_names_no_sign_in", "[pending_sign_in]") {
     auto lg(make_logger(test_suite));
     ORES_LOG_SEV(lg, info) << "Testing that a state this process never issued is refused";

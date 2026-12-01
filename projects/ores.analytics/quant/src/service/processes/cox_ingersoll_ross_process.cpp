@@ -27,31 +27,41 @@ namespace ores::analytics::quant::service {
 cox_ingersoll_ross_process::cox_ingersoll_ross_process(const cox_ingersoll_ross_params& params,
                                                        math::rng_stream stream,
                                                        double dt)
-    : cox_ingersoll_ross_process(
-          params.kappa, params.theta, params.sigma, params.initial_rate, std::move(stream), dt) {}
+    : cox_ingersoll_ross_process(params.kappa,
+                                 params.theta,
+                                 params.sigma,
+                                 params.initial_rate,
+                                 std::move(stream),
+                                 dt,
+                                 params.shift) {}
 
 cox_ingersoll_ross_process::cox_ingersoll_ross_process(double kappa,
                                                        double theta,
                                                        double sigma,
                                                        double initial_rate,
                                                        math::rng_stream stream,
-                                                       double dt)
+                                                       double dt,
+                                                       double shift)
     : kappa_(kappa)
-    , theta_(theta)
+    , theta_(theta + shift)
     , sigma_(sigma)
-    , rate_(initial_rate)
+    , rate_(initial_rate + shift)
     , dt_(dt)
+    , shift_(shift)
     , rng_(std::move(stream)) {
+    if (!(shift_ >= 0.0) || !std::isfinite(shift_))
+        throw std::invalid_argument("cox_ingersoll_ross_process: shift must be non-negative");
 
     if (kappa_ <= 0.0)
         throw std::invalid_argument("cox_ingersoll_ross_process: kappa must be strictly positive");
     if (theta_ <= 0.0)
-        throw std::invalid_argument("cox_ingersoll_ross_process: theta must be strictly positive");
+        throw std::invalid_argument(
+            "cox_ingersoll_ross_process: theta plus the shift must be strictly positive");
     if (sigma_ < 0.0)
         throw std::invalid_argument("cox_ingersoll_ross_process: sigma must be non-negative");
-    if (initial_rate < 0.0)
+    if (rate_ < 0.0)
         throw std::invalid_argument(
-            "cox_ingersoll_ross_process: initial_rate must be non-negative");
+            "cox_ingersoll_ross_process: initial_rate must be at least minus the shift");
     if (dt_ <= 0.0)
         throw std::invalid_argument("cox_ingersoll_ross_process: dt must be strictly positive");
 }
@@ -83,11 +93,11 @@ double cox_ingersoll_ross_process::next() {
     } else {
         rate_ = next_stochastic();
     }
-    return rate_;
+    return rate_ - shift_;
 }
 
 double cox_ingersoll_ross_process::current() const {
-    return rate_;
+    return rate_ - shift_;
 }
 
 double cox_ingersoll_ross_process::discount_factor(std::size_t ticks_ahead) const {
@@ -100,7 +110,7 @@ double cox_ingersoll_ross_process::discount_factor(std::size_t ticks_ahead) cons
         // r(s) = theta + (r_0 - theta) * e^{-kappa*s}.
         const double integral =
             theta_ * tau + (rate_ - theta_) * (1.0 - std::exp(-kappa_ * tau)) / kappa_;
-        return std::exp(-integral);
+        return std::exp(-integral + shift_ * tau);
     }
 
     // Numerically stable form: the textbook formula divides through by
@@ -116,7 +126,7 @@ double cox_ingersoll_ross_process::discount_factor(std::size_t ticks_ahead) cons
     const double a_base = (2.0 * gamma * std::exp(-(gamma - kappa_) * tau / 2.0)) / denom;
     const double exponent = 2.0 * kappa_ * theta_ / (sigma_ * sigma_);
     const double a = std::pow(a_base, exponent);
-    return a * std::exp(-b * rate_);
+    return a * std::exp(-b * rate_ + shift_ * tau);
 }
 
 }

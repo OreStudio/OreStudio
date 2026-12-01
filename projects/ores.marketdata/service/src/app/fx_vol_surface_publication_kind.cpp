@@ -33,6 +33,7 @@
 #include "ores.marketdata.service/app/publication_kind.hpp"
 #include "ores.marketdata.service/app/publication_lifecycle.hpp"
 #include "ores.marketdata.service/app/publication_refusals.hpp"
+#include "ores.marketdata.service/app/set_withdrawal.hpp"
 #include "ores.marketdata.service/app/staleness_policy.hpp"
 #include "ores.platform/numeric/floating_point.hpp"
 #include "ores.platform/time/datetime.hpp"
@@ -246,8 +247,24 @@ msg::get_published_fx_vol_surface_response fx_vol_surface_published_reader::read
             throw std::invalid_argument("The published surface of " + blueprint.name + ": " +
                                         grid.error() + ".");
         out.success = true;
+        out.state.publish_id = boost::uuids::to_string(found->id);
         out.series_id = boost::uuids::to_string(found->output_series_id);
         out.publish_request_id = boost::uuids::to_string(found->request_id);
+        // A withdrawn set is still the set the as-of resolves: the record kept its
+        // publisher and its published instant, so the grid is answered and the
+        // state says beside it that the set left use.
+        if (found->superseded_at) {
+            out.state.state_code = "superseded";
+            out.state.ended_at = found->superseded_at;
+        } else if (found->change_reason_code ==
+                   ores::marketdata::service::app::withdrawal_reason_of(
+                       ores::marketdata::service::app::set_kind::surface)) {
+            out.state.state_code = "withdrawn";
+            out.state.ended_at = found->recorded_at;
+            out.state.ended_by = found->modified_by;
+        } else {
+            out.state.state_code = "published";
+        }
         out.as_of = found->as_of;
         out.published_at = found->published_at;
         out.published_by = found->published_by;
@@ -267,12 +284,12 @@ msg::get_published_fx_vol_surface_response fx_vol_surface_published_reader::read
         // so every surface ages by the same rule and no client applies its own.
         out.stale = staleness_policy::is_stale(
             "fx", out.published_at.value_or(time_point{}), std::chrono::system_clock::now());
-        out.expiries = std::move(grid->expiries);
-        out.strikes = std::move(grid->strikes);
+        out.grid.expiries = std::move(grid->expiries);
+        out.grid.strikes = std::move(grid->strikes);
         for (auto& p : grid->points)
-            out.points.push_back({.expiry = std::move(p.expiry),
-                                  .strike = std::move(p.strike),
-                                  .volatility = p.volatility});
+            out.grid.points.push_back({.expiry = std::move(p.expiry),
+                                       .strike = std::move(p.strike),
+                                       .volatility = p.volatility});
     } catch (const std::exception& e) {
         out.success = false;
         out.message = e.what();

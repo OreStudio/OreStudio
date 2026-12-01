@@ -501,7 +501,9 @@ std::vector<messaging::bundle_roster_member>
 publish_service::list_bundle_members(const std::string& bundle_code) {
     const auto sql = "SELECT display_order, dataset_code, dataset_name, artefact_type, "
                      "artefact_table, target_subject, has_dataset, has_artefact_type, "
-                     "staged_count, is_publishable, optional "
+                     "staged_count, is_publishable, optional, has_run, last_published_at, "
+                     "last_published_by, last_outcome, last_inserted, last_updated, "
+                     "last_skipped, last_deleted, last_instance_id "
                      "FROM ores_dq_bundle_datasets_list_fn($1)";
     const auto rows = ores::database::query_builder::execute_parameterized_multi_column_query(
         ctx_,
@@ -525,6 +527,15 @@ publish_service::list_bundle_members(const std::string& bundle_code) {
         member.staged_count = number_of(row, 8);
         member.is_publishable = flag_of(row, 9);
         member.optional = flag_of(row, 10);
+        member.last_run.has_run = flag_of(row, 11);
+        member.last_run.published_at = text_of(row, 12);
+        member.last_run.published_by = text_of(row, 13);
+        member.last_run.outcome = text_of(row, 14);
+        member.last_run.inserted = number_of(row, 15);
+        member.last_run.updated = number_of(row, 16);
+        member.last_run.skipped = number_of(row, 17);
+        member.last_run.deleted = number_of(row, 18);
+        member.last_run.instance_id = text_of(row, 19);
         members.push_back(std::move(member));
     }
 

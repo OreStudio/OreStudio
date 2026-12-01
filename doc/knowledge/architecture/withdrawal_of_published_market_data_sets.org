@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :architecture:marketdata:publish:approval:
 #+created: 2026-11-11
-#+updated: 2026-11-11
+#+updated: 2026-12-01
 
 * Summary
 
@@ -28,6 +28,14 @@ the raise.
 
 The withdrawal follows the publish's shape. The trader raises it naming the published set and a reason. It is refused if the set is already withdrawn or a withdrawal of it is open. A person decides it, or a stated rule closes it ([[id:71146F3F-B884-4E61-BA8B-A8A0731703C6][Rules for the automatic approval of requests]]), in which case the apply runs in the raise's transaction. Otherwise the trader applies it within the kind's apply window: the apply checks that the request is approved and the set not yet withdrawn, then marks it withdrawn and writes the notice in one transaction.
 
+The apply reads the request through the inbox's own lifecycle and refuses it in words: a request of another kind, one nobody has decided yet, and one that already ended a set. The last is the rule that one decision authorises one withdrawal, which the publish gate keeps too. A request that is open therefore authorises nothing, and the set it named stays in use.
+
+** One apply for the kinds without end columns
+
+A curve states its end in four columns of its own, which is why the curve's withdrawal is its own operation. The forward set and the surface carry no such columns and do not need them, because the four facts are already on every row: the account is the row's modifier, the instant is the version's, the fact is the change reason code and the request is named in the commentary. The two kinds therefore share one apply, =marketdata.v1.ops.withdraw_set=, which the kind travels to as a word.
+
+A record of either kind then reads the whole act in one row: =system.surface_withdrawn= or =system.forward_withdrawn= says the set left use, the row's modifier says who, the version says when, and the commentary reads =Withdrawn as <reason>: <comment> (request <id>)=.
+
 ** Reads after a withdrawal
 
 A read by as-of skips a withdrawn set and takes the newest remaining published set at or before the as-of ([[id:86158AAD-423A-421A-8BE2-CC5123109297][As-of resolution of published market data sets]]). Withdrawing the live set therefore makes the set it had superseded the series' live set again; withdrawing a superseded set changes the reads of the as-ofs it covered. If no published set remains, a read refuses.
@@ -46,13 +54,22 @@ A withdrawal is part of a kind's declaration and not a capability the lifecycle
 adds by itself ([[id:186B44DD-51EA-45AA-971E-0C2D4D21A6DD][Publication of derived market data sets]]). A kind
 that may be withdrawn supplies three things: the approval kind, with its raise
 permission, its decide permission, its auto-approval code and its count; the
-columns on the publish record that say who withdrew the set, when and why; and
+place on the publish record that says who withdrew the set, when and why; and
 the notice kind its readers are told with
 ([[id:B3F03DBB-EBD1-4649-94E5-6C5C1B67A084][Announcement of change in a published market data set]]).
 
-A kind without those three parts has no withdrawal, whatever the lifecycle
-permits in principle. Of the three kinds in the tree, only the IR curve supplies
-all three today.
+| Kind | Withdrawal kind | Where the end is written | Notice |
+|------+-----------------+--------------------------+--------|
+| IR curve | =marketdata.curve_withdrawal= | four columns of its own: the instant, the account, the reason and the request | =marketdata.curve_withdrawn= |
+| FX forward set | =marketdata.fx_forward_withdrawal= | the row's own audit columns: the modifier, the version's instant, the reason =system.forward_withdrawn= and the request in the commentary | =marketdata.fx_forward_withdrawn= |
+| FX volatility surface | =marketdata.fx_vol_surface_withdrawal= | as the forward set, with the reason =system.surface_withdrawn= | =marketdata.surface_withdrawn= |
+| Interest rate volatility surface | =marketdata.ir_vol_surface_withdrawal= | none yet | none yet |
+
+Three of the four kinds supply all three parts today. The interest rate
+volatility surface names its withdrawal kind in
+[[id:186B44DD-51EA-45AA-971E-0C2D4D21A6DD][Publication of derived market data sets]] and supplies none of them
+yet, because its publish is still being built; a kind without the three parts
+has no withdrawal, whatever the lifecycle permits in principle.
 
 * See also
 

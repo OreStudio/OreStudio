@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :user_journey:marketdata:
 #+created: 2026-10-06
-#+updated: 2026-10-27
+#+updated: 2026-12-01
 #+startup: inlineimages
 
 This page documents a [[id:F44766FA-1E9C-416F-849A-E131101B2ECA][user journey]]: A trader undoes or supersedes a published curve after an error, with the reason kept and the approver's decision where the kind asks for one.
@@ -101,9 +101,12 @@ replace it before the act.
 #+attr_html: :width 100%
 [[proj:doc/knowledge/journeys/market_data/wireframe_withdraw-or-replace-a-published-curve.png]]
 
-The controls are live for a curve. Withdrawal is delivered for the IR curve
-alone: the forward set and the surface have no withdrawal, so on those the
-controls are disabled and the panel says which act is missing.
+The controls are live for a curve, a forward set and a surface. The withdrawal
+sits on the page that shows the published set, so the person ends the set they
+are reading, and the panel names the set it would end. The curve applies its
+withdrawal through =marketdata.v1.ops.withdraw_curve= and the other two through
+=marketdata.v1.ops.withdraw_set=, which is one act with the kind named in the
+call.
 
 * Prototype
 
@@ -161,13 +164,12 @@ written by the act, in the act's transaction, and says that the live set moved
 
 * What is missing
 
-The withdrawal is delivered for the IR curve and for no other kind.
+The withdrawal is delivered for the IR curve, the FX forward set and the FX
+volatility surface ([[id:A3C64267-3320-4CD1-944E-EB2CB79E43A1][Withdraw a published set of any kind]]).
+The interest rate volatility surface has no withdrawal yet, because its publish
+is still being built.
 
-1. *The forward set and the surface have no withdrawal.* Neither names a
-   withdrawal kind, neither carries the four withdrawal columns, and neither
-   seeds a withdrawal notice. The gaps are the subject of
-   [[id:A3C64267-3320-4CD1-944E-EB2CB79E43A1][Withdraw a published set of any kind]].
-2. *No read maps a published curve to its consumers.* Nothing returns which
+1. *No read maps a published curve to its consumers.* Nothing returns which
    people or services read a given published curve, so the screen cannot list
    who is affected. The candidate is a read over the party subscriptions. Until
    then the consumers panel names the roles that read curves in general, not the

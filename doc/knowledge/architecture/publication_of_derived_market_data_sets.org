@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :architecture:marketdata:publish:approval:four_eyes:
 #+created: 2026-11-11
-#+updated: 2026-11-24
+#+updated: 2026-12-01
 
 * Summary
 
@@ -114,6 +114,11 @@ permission is checked for each of its sets in the run. A set is withdrawn on its
 own, so every kind names a withdrawal kind: a kind that named none could not take
 a wrong set out of use.
 
+The kind names two codes and not their permissions, because a tenant changes who
+decides without a release: the permission, the approval count and the
+auto-approval rule are read from the kind's own row when a request is raised.
+The permissions in the table below are therefore the rows the seed gives them.
+
 ** The kinds
 
 Four kinds supply the declaration above. A row states the whole of what a kind
@@ -122,7 +127,7 @@ owns.
 | Kind | Subject | Compute | Checks | Publish permission | Withdrawal kind |
 |------+---------+---------+--------+--------------------+-----------------|
 | IR curve | a bootstrap configuration | the bootstrap | the recipe | =marketdata::curve_bootstrap:publish= | =marketdata.curve_withdrawal= |
-| FX forward set | a currency pair | the forward compute, by covered interest parity from two curves | the recipe and the inputs' state | =marketdata::fx_forward:publish= | =marketdata.fx_forward_withdrawal= |
+| FX forward set | a currency pair | the forward compute, by covered interest parity from two curves | the recipe and the inputs' state | =marketdata::curve_bootstrap:publish= | =marketdata.fx_forward_withdrawal= |
 | FX volatility surface | a surface blueprint | the calibration | the recipe, and the result's freedom from arbitrage | =marketdata::fx_vol_surface:publish= | =marketdata.fx_vol_surface_withdrawal= |
 | Interest rate volatility surface | a surface blueprint | the calibration | the recipe, and the result's freedom from arbitrage | =marketdata::ir_vol_surface:publish= | =marketdata.ir_vol_surface_withdrawal= |
 

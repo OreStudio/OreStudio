@@ -11,7 +11,10 @@
 
 * Summary
 
-A curve, an FX forward set, an FX volatility surface and an interest rate volatility surface are each derived from market quotes, and each becomes the set the system prices from in the same way. Publication is the last stage of the [[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][production chain of derived market data]], and like every stage of the consumption side it does not depend on which producer made the quotes. A party's sets are published in runs: one firing publishes every due set of the party as one act. A compute writes a candidate. The maker raises one publish naming the run's candidates. A second person decides, or a stated rule closes the request. The trader applies the approval, which publishes the set, supersedes the set it replaces and tells its readers. A published set is later withdrawn through a request of its own. A reader always takes the newest published set at or before its as-of.
+A curve, an FX forward set, an FX volatility surface and an interest rate volatility surface are each derived from market quotes, and each becomes the set the system prices from in the same way. Publication is the last stage of the [[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][production chain of derived market data]], and like every stage of the consumption side it does not depend on which producer made the quotes. A party's sets are published in runs: one firing publishes every due set of the party as one act. A compute writes a candidate. The maker raises one publish naming the run's candidates. A second person decides, or a stated rule closes the request. The trader applies the approval, which publishes the set, supersedes the set it replaces and tells its readers. A published set is later withdrawn through a request of its own, which names the
+account, the instant, the reason and the request that permitted it, so a reader of
+the record reads the whole act in one row. A reader always takes the newest
+published set at or before its as-of, and never a withdrawn one.
 
 This page orders the cluster. Read it top to bottom when changing how a derived object is published; read one page when changing one step. Every page states the target, in the present tense.
 

@@ -105,6 +105,8 @@ struct tick_target final {
  */
 struct source_feed final {
     std::string provider_code;
+    /// The cadence of the feed's service, which says how often the source must produce.
+    std::string service;
     boost::uuids::uuid feed_id;
     std::vector<consumer> consumers;
 };

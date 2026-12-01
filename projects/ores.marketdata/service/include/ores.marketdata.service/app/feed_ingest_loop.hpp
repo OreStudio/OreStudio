@@ -325,7 +325,8 @@ private:
     };
 
     void status_loop();
-    void log_status() const;
+    /// Writes a status line per source, and reports a source that has gone quiet once.
+    void log_status();
 
     ores::nats::service::client& nats_;
     ores::database::context ctx_;
@@ -347,6 +348,11 @@ private:
     /// Adapter and reason pairs already reported as dropped, so each is reported once per
     /// refresh().
     std::set<std::string> adapter_drop_warned_;
+    /// When the loop started to listen, from which a source that never sent is judged.
+    std::chrono::system_clock::time_point watching_since_ = std::chrono::system_clock::now();
+    /// The sources already reported as silent, so a fault is reported when it starts and a
+    /// recovery when it ends, and not once per status line.
+    std::set<std::string> silent_sources_;
     using sources_map = std::map<std::string, source_feed>;
 
     /// The routes by source, and the delivery built from them for each source and

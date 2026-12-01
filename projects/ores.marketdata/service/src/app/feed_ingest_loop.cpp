@@ -34,6 +34,7 @@
 #include "ores.marketdata.core/repository/series_classification_rule_repository.hpp"
 #include "ores.marketdata.core/repository/tick_coords_repository.hpp"
 #include "ores.marketdata.service/app/batch_size.hpp"
+#include "ores.marketdata.service/app/feed_health.hpp"
 #include "ores.marketdata.service/app/live_tenants.hpp"
 #include "ores.marketdata.service/app/tick_plan.hpp"
 #include "ores.nats/domain/message.hpp"
@@ -138,6 +139,7 @@ void feed_ingest_loop::start() {
     const auto ingested = domain::ingest_subject_wildcards();
     const auto& wildcard = ingested.producers;
     ORES_LOG_SEV(lg(), info) << "Starting feed ingest loop: subscribing to '" << wildcard << "'";
+    watching_since_ = std::chrono::system_clock::now();
     refresh();
     if (pipelined_) {
         announce_thread_ = std::thread(&feed_ingest_loop::announce_loop, this);
@@ -212,7 +214,8 @@ void feed_ingest_loop::refresh() {
     // Every feed of the catalogue is a source, routed or not: the system tenant watches every
     // feed, so a feed that no route names still publishes its ticks, and stores none.
     for (const auto& source : sources)
-        wanted->by_source[source.name] = source_feed{source.publisher_code, source.id, {}};
+        wanted->by_source[source.name] =
+            source_feed{source.publisher_code, source.service, source.id, {}};
     std::size_t routed = 0;
     for (const auto& route : routes) {
         const auto source = std::ranges::find(sources, route.feed_id, &domain::feed::id);
@@ -993,7 +996,7 @@ void feed_ingest_loop::status_loop() {
     }
 }
 
-void feed_ingest_loop::log_status() const {
+void feed_ingest_loop::log_status() {
     using namespace std::chrono;
     std::lock_guard lock(mu_);
     ORES_LOG_SEV(lg(), info)
@@ -1013,11 +1016,17 @@ void feed_ingest_loop::log_status() const {
         return;
     }
     const auto now = system_clock::now();
+    // The newest tick of each source, which is the one question a person asks of a feed, and
+    // not one per party that reads it.
+    std::map<std::string, std::optional<system_clock::time_point>> newest_of_source;
     for (const auto& [key, st] : stats_) {
         const auto count = st->tick_count.load(std::memory_order_relaxed);
         const auto last_tp = system_clock::time_point{
             system_clock::duration{st->last_tick_rep.load(std::memory_order_relaxed)}};
         const bool ever = last_tp != system_clock::time_point::min();
+        auto& newest = newest_of_source[key.source_name];
+        if (ever && (!newest || last_tp > *newest))
+            newest = last_tp;
         ORES_LOG_SEV(lg(), info) << "INGEST STATUS: source='" << key.source_name << "' tenant='"
                                  << key.tenant_id << "' party='" << key.party_id
                                  << "' ticks=" << count
@@ -1026,6 +1035,22 @@ void feed_ingest_loop::log_status() const {
                                                 duration_cast<seconds>(now - last_tp).count(),
                                                 st->last_lag_ms.load(std::memory_order_relaxed)) :
                                             std::string(" last_tick=never"));
+    }
+    for (const auto& [name, newest] : newest_of_source) {
+        const auto source = consumers_by_source_->by_source.find(name);
+        if (source == consumers_by_source_->by_source.end())
+            continue;
+        const auto silence = silence_of(source->second.service, newest, watching_since_, now);
+        if (!silence.judged)
+            continue;
+        if (silence.silent && silent_sources_.insert(name).second)
+            ORES_LOG_SEV(lg(), warn)
+                << "INGEST STATUS: source='" << name << "' is not working: it has sent nothing for "
+                << duration_cast<seconds>(*silence.quiet_for).count() << "s, and its service '"
+                << source->second.service << "' allows "
+                << duration_cast<seconds>(silence.allowed).count() << "s";
+        else if (!silence.silent && silent_sources_.erase(name) > 0)
+            ORES_LOG_SEV(lg(), info) << "INGEST STATUS: source='" << name << "' is sending again";
     }
 }
 

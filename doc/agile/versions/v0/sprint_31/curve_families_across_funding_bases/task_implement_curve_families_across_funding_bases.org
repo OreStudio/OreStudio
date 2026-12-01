@@ -8,7 +8,7 @@
 #+filetags: :curve_families_across_funding_bases:sprint_31:v0:
 #+owner: marco
 #+branch: feature/curve-families-across-funding-bases
-#+pr:
+#+pr: 5389
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-01
@@ -130,7 +130,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5389][#5389]] | [doc] State the multi-curve target model across the domain and the chain |
 
 * Review
 

@@ -1,46 +1,41 @@
 :PROPERTIES:
-:ID: 74C5EB1D-D2A0-4A12-B056-30A5D9FFA7F2
+:ID: 62180FA1-4BE5-4E3E-AD41-CBE8CC6B41CD
 :END:
-#+title: Task: Inventory and classify the data we download
-#+description: A census of every series the public sources adapters download today, with the publisher, item, window and terms of each, and a classification that decides which series may ship in a snapshot.
+#+title: Task: Scaffold story: Seed the public history from a DQ snapshot with a moving horizon
+#+description: Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR.
 #+type: task
 #+level: s1
-#+filetags: :seed_the_public_history_from_a_dq_snapshot:sprint_30:v0:
+#+filetags: :seed_the_public_history_from_a_dq_snapshot:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/seed-the-public-history-from-a-dq-snapshot
 #+pr:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-01
 #+updated: 2026-12-01
-#+environment:
+#+environment: merry_newton
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] story. It captures the goal, current status, acceptance, and any notes or results.
 
 * Goal
 
-A census of everything the public sources adapters download. It names each publisher, each item, the window we ask for, and what the terms of that publisher allow. The rest of the story reads the census to decide what the snapshot carries.
+(Describe what user-visible-or-internal change this task produces.)
 
 * Status
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
-| Next         | Read the catalogue and the fetchers to build the census. |
+| Next         | Begin implementation.                  |
 | Last touched | 2026-12-01                               |
 
 * Acceptance
 
-- The census lists every session in the catalogue and every item it can demand, and the counts come from the catalogue, not from memory.
-- Each row names the publisher, the provider code, the adapter code, the item, and the window the session asks for.
-- Each row carries a classification: ships in the snapshot, adapter only, or undecided.
-- A row that ships in the snapshot cites where the publisher's terms were read and what they say about storing and passing on the values.
-- The census states what one environment downloads today, in rows and in days of history.
-
+-
 
 * Plan
 

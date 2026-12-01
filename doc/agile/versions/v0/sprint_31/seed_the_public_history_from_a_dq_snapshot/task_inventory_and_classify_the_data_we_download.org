@@ -1,0 +1,101 @@
+:PROPERTIES:
+:ID: 74C5EB1D-D2A0-4A12-B056-30A5D9FFA7F2
+:END:
+#+title: Task: Inventory and classify the data we download
+#+description: A census of every series the public sources adapters download today, with the publisher, item, window and terms of each, and a classification that decides which series may ship in a snapshot.
+#+type: task
+#+level: s1
+#+filetags: :seed_the_public_history_from_a_dq_snapshot:sprint_31:v0:
+#+owner: marco
+#+branch: feature/seed-the-public-history-from-a-dq-snapshot
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+#+environment: merry_newton
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A census of everything the public sources adapters download. It names each publisher, each item, the window we ask for, and what the terms of that publisher allow. The rest of the story reads the census to decide what the snapshot carries.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | STARTED                              |
+| Parent story | [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] |
+| Now          | The census is written and its numbers reconcile. |
+| Waiting on   | Nothing.                               |
+| Next         | Close. Reading the terms of the undecided publishers is the story's next step. |
+| Last touched | 2026-12-01                               |
+
+* Acceptance
+
+- The census lists every session in the catalogue and every item it can demand, and the counts come from the catalogue, not from memory.
+- Each row names the publisher, the provider code, the adapter code, the item, and the window the session asks for.
+- Each row carries a classification: ships in the snapshot, adapter only, or undecided.
+- A row that ships in the snapshot cites where the publisher's terms were read and what they say about storing and passing on the values.
+- The census states what one environment downloads today, in rows and in days of history.
+
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Public sessions | 15 | =grep -c backfill_days= on the three catalogue files: 1 + 13 + 1 | e142a70a8c |
+| FX items | 140 | =grep -oE "^\s*\('(ecb\|imf\|boc\|tcmb)'" marketdata_official_catalogue_populate.sql \| wc -l= | e142a70a8c |
+| Overnight items | 13 | =grep -c oresmd:// marketdata_overnight_rates_catalogue_populate.sql= | e142a70a8c |
+| Treasury items | 13 | =grep -c oresmd:// marketdata_treasury_par_yields_catalogue_populate.sql= | e142a70a8c |
+
+* Notes
+
+- [[id:20F38422-F181-4C4C-8568-CC32F6A20E19][Inventory of the public history every environment downloads]] — the census this task produced, with the per-publisher table and the classification.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+Every environment downloads 166 series from sixteen publishers over fifteen sessions, and pays about 76 000 rows for them. Ten years of US Treasury par yields are 33 800 of those rows; the 400-day windows of the other fifteen sessions are the rest.
+
+The volume is small enough to carry in a snapshot. The terms are what limits it. Only eight of the eighteen publisher sessions have had their terms read, and those eight carry 77 items. Two publishers refuse commercial reuse outright, so the IMF and the TCMB stay adapter only. The remaining eight sit undecided because nobody has read their terms pages.
+
+The census is [[id:20F38422-F181-4C4C-8568-CC32F6A20E19][Inventory of the public history every environment downloads]].

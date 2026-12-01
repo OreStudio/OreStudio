@@ -129,7 +129,6 @@ For the definitions of the themes see [[id:A064D838-F127-4DD6-BB42-9A7902039AEE]
 | [[id:BB602F81-7F6F-4ABC-81A3-4D2CD3782E55][Sprint health review — System 2 analysis]] | DONE | 2026-11-24 | 2026-11-24 | Recurring System 2 health reviews of sprint 30: goal alignment, load, PR velocity, balance and focus. |
 | [[id:2A3AF682-3822-458F-BFE5-D36CA7001845][Handle the backlog when the compute path stalls]] | DONE | 2026-11-19 | 2026-11-24 | Bound the delivery counts, give each cadence its own execution, refuse unfinished work, and report a full store as full. |
 | [[id:728FB790-CE79-4833-856C-5075BCED287C][Publish the sprint 30 release]] | DONE | 2026-11-24 | 2026-11-24 | The notes, the charts, the retrospective and the screenshots that make the sprint's release readable. |
-| [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] | BACKLOG | | | Every environment and every machine fetches the same years of daily public history from the publishers again. A static DQ snapshot carries that history with a horizon that moves forward on each release, and the adapters ask only for the days after it. |
 
 * Achievements
 

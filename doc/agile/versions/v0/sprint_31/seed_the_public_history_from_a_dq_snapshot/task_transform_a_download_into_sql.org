@@ -1,11 +1,11 @@
 :PROPERTIES:
-:ID: 7920683F-42B4-4351-8FDC-8B022ACE2DD1
+:ID: 2DF7F6C2-B141-4E3D-A06E-38839BCEAE2C
 :END:
-#+title: Task: Move the snapshot horizon forward on each release
-#+description: One recorded step moves the horizon to the release date, so the history grows by a known window and the gap the adapters fetch stays short.
+#+title: Task: Transform a download into SQL inserts
+#+description: A committed script reads a downloaded publisher file and writes the SQL inserts for its staging table, so the same input yields the same rows on every machine.
 #+type: task
 #+level: s1
-#+filetags: :seed_the_public_history_from_a_dq_snapshot:sprint_30:v0:
+#+filetags: :seed_the_public_history_from_a_dq_snapshot:sprint_31:v0:
 #+owner: marco
 #+branch: feature/seed-the-public-history-from-a-dq-snapshot
 #+pr:

@@ -1,0 +1,109 @@
+:PROPERTIES:
+:ID: 20F38422-F181-4C4C-8568-CC32F6A20E19
+:END:
+#+title: Investigation: Inventory of the public history every environment downloads
+#+description: Every session, item and window the public sources adapters download, the terms of each publisher, and a classification of what a DQ snapshot may carry.
+#+type: investigation
+#+level: s1
+#+filetags: :seed_the_public_history_from_a_dq_snapshot:sprint_31:v0:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+
+A point-in-time record, written while [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][the story]] that commissioned it was open, of an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] into what the public sources adapters download.
+
+It is a snapshot, not a description of the system. Whatever it concludes that the code must keep doing belongs on the page that owns the subject; cite that page from code, recipes and models, not this one.
+
+* Context
+
+Every environment fetches the same public history for itself. A session carries a window, and on the first demand for each item it asks its publisher for that window, oldest first. The store skips what it already holds, so one environment pays the window once. A second environment pays it again, and so does every rebuild, every machine and every test rig.
+
+The story needs to know the size of that payment before it decides what a snapshot carries. This investigation counts it.
+
+* Methodology
+
+The counts come from the populate SQL that a fresh environment loads, read at commit =e142a70a8c= of =origin/main=. The database is not consulted, because a census of the rows a database already holds answers a different question, and because the seed SQL is what every new environment reads.
+
+The sources, with the command that lists each:
+
+| What | File |
+|------+------|
+| FX publishers read through Frankfurter | =projects/ores.sql/populate/marketdata/marketdata_official_catalogue_populate.sql= |
+| Overnight rates | =projects/ores.sql/populate/marketdata/marketdata_overnight_rates_catalogue_populate.sql= |
+| US Treasury par yields | =projects/ores.sql/populate/marketdata/marketdata_treasury_par_yields_catalogue_populate.sql= |
+| Session windows | =grep -rn backfill_days projects/ores.sql/populate/marketdata/= |
+| The adapters and their configuration | =projects/ores.sql/populate/marketdata/marketdata_adapters_artefact_populate.sql= |
+| What the terms say | [[id:3F9D6EAE-9FB8-4A0D-9BAF-1EA3EA93AB4F][Free public sources for synthetic price calibration]] |
+
+Every item count below is =grep -c 'oresmd://'= on the file that declares the publisher, split by =provider_code=. The adapter codes are the defined ones, read from the adapter artefact.
+
+* The inventory
+
+Fifteen public sessions serve sixteen publishers. Two publishers, the ECB and the Bank of Canada, take two sessions each: one for FX through Frankfurter, one for their overnight rate.
+
+| Publisher | Session | Adapter | Items | Window | Key | Terms | Class |
+|-----------+---------+---------+-------+--------+-----+-------+-------|
+| ECB (FX) | =frankfurter-eu= | =frankfurter= | 44 | 400 d | none | read | ships |
+| IMF (FX) | =frankfurter-eu= | =frankfurter= | 48 | 400 d | none | not read; commercial reuse needs permission | adapter only |
+| Bank of Canada (FX) | =frankfurter-eu= | =frankfurter= | 27 | 400 d | none | read | ships |
+| TCMB (FX) | =frankfurter-eu= | =frankfurter= | 21 | 400 d | none | not read; commercial use needs permission | adapter only |
+| NY Fed (SOFR) | =nyfed-markets= | =nyfed= | 1 | 400 d | none | read | ships |
+| ECB (€STR) | =ecb-data-portal= | =ecb_portal= | 1 | 400 d | none | read | ships |
+| Bank of England (SONIA) | =boe-database= | =boe_iadb= | 1 | 400 d | none | read | ships |
+| Bank of Canada (overnight) | =boc-valet= | =boc_valet= | 1 | 400 d | none | read | ships |
+| Bank of Japan (TONA) | =boj-stat= | =boj_stat= | 1 | 400 d | none | read | ships |
+| Norges Bank (NOWA) | =norgesbank-data= | =nb_sdmx= | 1 | 400 d | none | not read | undecided |
+| Riksbank (SWESTR) | =riksbank-api= | =riksbank_swestr= | 1 | 400 d | vault | not read | undecided |
+| RBA (AONIA) | =rba-statistics= | =rba_table= | 1 | 400 d | none | read | ships |
+| BCB (CDI) | =bcb-sgs= | =bcb_sgs= | 1 | 400 d | none | not read | undecided |
+| Banxico (TIIE de Fondeo) | =banxico-sie= | =banxico_sie= | 1 | 400 d | vault | not read | undecided |
+| BCCh (Cámara) | =bcch-bde= | =bcch_bde= | 1 | 400 d | vault | not read | undecided |
+| CNB (CZEONIA) | =cnb-czeonia= | =cnb_czeonia= | 1 | 400 d | none | not read | undecided |
+| MAS (SORA) | =mas-dir= | =mas_dir= | 1 | 400 d | none | not read | undecided |
+| US Treasury (par yield) | =ustreasury-par-yield= | =treasury_par_yield= | 13 | 3650 d | none | not read; usable on the owner's judgement | undecided |
+
+Totals:
+
+| Measure | Value |
+|---------+-------|
+| Public sessions | 15 |
+| Distinct publishers | 16 |
+| Items a full window demands | 166 |
+| Items classified ships | 77 |
+| Items classified adapter only | 69 |
+| Items classified undecided | 20 |
+
+* What one environment pays
+
+The adapters read daily series, so the rows a window yields are its business days. A 400-day window holds about 275 business days; a 3650-day window holds about 2 600. These are computed from the window, not measured, and the holidays of each market will pull them down a little.
+
+| Class | Items | Window | Rows per environment |
+|-------+-------+--------+----------------------|
+| FX through Frankfurter | 140 | 400 d | ~38 500 |
+| Overnight rates | 13 | 400 d | ~3 575 |
+| US Treasury par yield | 13 | 3650 d | ~33 800 |
+| *Total* | *166* | | *~76 000* |
+
+The number of requests is small, because each adapter asks for a series and not for a day. Frankfurter takes one request for a provider's window; each overnight publisher takes one; the Treasury fetcher takes one yearly file for each year of its window, about ten.
+
+So the cost is not the request count. It is about 76 000 rows and 166 series of history, fetched again by every environment and every rig, and the ten years of Treasury history dominate it while the one year of FX history is the widest.
+
+* Conclusions
+
+- The history is small enough to carry. 166 series and about 76 000 rows is a modest table set; the ten-year Treasury window is the reason the figure reaches five digits.
+- The terms, not the volume, decide what a snapshot may carry. Only eight of the eighteen publisher sessions have had their terms read. Two of the publishers that have not constrain commercial reuse explicitly, so the IMF and the TCMB cannot ship.
+- Sixteen items of the undecided twenty are single overnight series whose terms pages were never read. Reading those seven pages would move 20 items out of undecided, and it is cheaper than any snapshot work.
+- The windows are uniform except for the Treasury. One horizon, moved forward once per release, describes fifteen of the sixteen publishers exactly.
+- No publisher here is fetched per environment because its API demands it. Every one of them serves a range, so every one of them can serve a gap.
+
+* Recommendations
+
+- Read the terms of the seven undecided overnight publishers and of the US Treasury, and record the result on [[id:3F9D6EAE-9FB8-4A0D-9BAF-1EA3EA93AB4F][Free public sources for synthetic price calibration]]. Until then, ship the snapshot with the eight read publishers and leave the rest to the adapter.
+- Carry the snapshot's horizon as one value, a date, and carry the Treasury as the same horizon: its fetcher reads the years that the horizon spans.
+- Do not carry the values of a publisher whose terms are not read. A snapshot in a repository is redistribution, which is a stronger act than storing.
+
+* See also
+
+- [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] — the story this investigation was written for.
+- [[id:1226D830-9285-4C45-9F5C-72F72AFC7352][Seed the public fixings history from a DQ snapshot]] — the abandoned predecessor.
+- [[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Acquisition of daily fixings from public publishers]] — the architecture that owns the fetch.
+- [[id:F19A6B98-1CAD-4206-913B-A4EAAED2DEAF][From an entity model to a published row]] — the DQ route the snapshot takes.

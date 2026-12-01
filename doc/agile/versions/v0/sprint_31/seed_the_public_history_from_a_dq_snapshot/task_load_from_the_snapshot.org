@@ -1,11 +1,11 @@
 :PROPERTIES:
-:ID: 7BCED0BB-9BF9-4EBB-974C-163F75C25040
+:ID: 980B665E-8E1F-4F7F-B7D3-D943594DFC41
 :END:
-#+title: Task: Turn on the DQ artefact flags for the history
-#+description: Add the entity-model and codegen changes that stage the history tables, following the one documented way from an entity model to a published row.
+#+title: Task: Load the history from the snapshot and fetch only the gap
+#+description: The adapter reads the stored history instead of the publishers, and asks each publisher only for the days after the horizon.
 #+type: task
 #+level: s1
-#+filetags: :seed_the_public_history_from_a_dq_snapshot:sprint_30:v0:
+#+filetags: :seed_the_public_history_from_a_dq_snapshot:sprint_31:v0:
 #+owner: marco
 #+branch: feature/seed-the-public-history-from-a-dq-snapshot
 #+pr:

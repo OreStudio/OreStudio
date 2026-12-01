@@ -1,11 +1,11 @@
 :PROPERTIES:
-:ID: 980B665E-8E1F-4F7F-B7D3-D943594DFC41
+:ID: 3AE2E6B7-4023-4A75-B8EB-9273A026B645
 :END:
-#+title: Task: Load the history from the snapshot and fetch only the gap
-#+description: The adapter reads the stored history instead of the publishers, and asks each publisher only for the days after the horizon.
+#+title: Task: Decide where the public history lives in DQ
+#+description: Choose the staging shape for the fixings history and name the owner model for each table, so the tables come from codegen flags rather than hand-written SQL.
 #+type: task
 #+level: s1
-#+filetags: :seed_the_public_history_from_a_dq_snapshot:sprint_30:v0:
+#+filetags: :seed_the_public_history_from_a_dq_snapshot:sprint_31:v0:
 #+owner: marco
 #+branch: feature/seed-the-public-history-from-a-dq-snapshot
 #+pr:

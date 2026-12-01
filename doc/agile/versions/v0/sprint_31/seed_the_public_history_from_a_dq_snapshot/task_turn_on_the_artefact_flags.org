@@ -1,11 +1,11 @@
 :PROPERTIES:
-:ID: 2DF7F6C2-B141-4E3D-A06E-38839BCEAE2C
+:ID: 7BCED0BB-9BF9-4EBB-974C-163F75C25040
 :END:
-#+title: Task: Transform a download into SQL inserts
-#+description: A committed script reads a downloaded publisher file and writes the SQL inserts for its staging table, so the same input yields the same rows on every machine.
+#+title: Task: Turn on the DQ artefact flags for the history
+#+description: Add the entity-model and codegen changes that stage the history tables, following the one documented way from an entity model to a published row.
 #+type: task
 #+level: s1
-#+filetags: :seed_the_public_history_from_a_dq_snapshot:sprint_30:v0:
+#+filetags: :seed_the_public_history_from_a_dq_snapshot:sprint_31:v0:
 #+owner: marco
 #+branch: feature/seed-the-public-history-from-a-dq-snapshot
 #+pr:

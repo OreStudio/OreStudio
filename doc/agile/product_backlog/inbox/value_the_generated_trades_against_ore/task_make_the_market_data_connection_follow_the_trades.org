@@ -251,7 +251,7 @@ directory, and =market_data_supply.txt= holds their output.
 
 * Notes
 
-- Read [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] first, then
+- Read [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] first, then
   [[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Public sources publish daily fixings through an adapter]],
   [[id:083D4B54-549B-4D56-AE89-430A8A4277FF][Demand drives what an adapter publishes]] and
   [[id:922C155B-6733-4D2B-A675-A7361A5BDC63][A system bundle installs the catalogue and the simulator installs its own

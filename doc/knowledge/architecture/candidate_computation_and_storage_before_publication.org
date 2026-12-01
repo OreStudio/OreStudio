@@ -15,7 +15,7 @@ A publish is a decision about numbers, so the numbers exist before anyone is ask
 
 * Detail
 
-** What a candidate is
+** Definition of a candidate
 
 The compute writes the candidate's points against the subject's output series at the as-of, each with a lineage record naming the series it read and the version of the recipe that produced it ([[id:573F9165-C20B-463C-B0B3-F324AFE4E81F][Curve point provenance]]). The output series is the subject's own, named by its oresmd identity ([[id:C3E053CA-0D4B-480B-9119-E11530160EC1][oresmd: ORE Studio Market Data URI]]). The candidate is traceable and it is not authoritative.
 
@@ -27,13 +27,13 @@ A candidate is keyed by its subject, its as-of and its version. A compute whose 
 
 ** The inputs
 
-A candidate records the published sets it was computed from, such as the two curve publishes a forward set reads, with the state of each at the compute. The apply refuses a candidate whose inputs were withdrawn after the compute ([[id:86D8986F-5247-4138-85C7-F8899C029F24][The trader applies an approved publish, which supersedes the live set and tells its readers]]).
+A candidate records the published sets it was computed from, such as the two curve publishes a forward set reads, with the state of each at the compute. The apply refuses a candidate whose inputs were withdrawn after the compute ([[id:86D8986F-5247-4138-85C7-F8899C029F24][Application of an approved publish]]).
 
 ** The checks
 
 The compute runs the kind's checks and stores their result with the version. Each check is blocking or advisory. A blocking check failed means the candidate cannot be published, under any rule: a surface with calendar or butterfly arbitrage, a curve whose bootstrap did not converge, a forward set whose input curve is withdrawn. An advisory check is a fact the decider weighs, such as a pillar error within tolerance. The raise refuses a candidate with a failed blocking check ([[id:BF14C932-D699-4224-98DA-0481E49FA394][Raising a publish request for a candidate version]]), so a request closed without a person never publishes numbers that failed one.
 
-** Why before the raise
+** Rationale for computation before the raise
 
 A decider approves what the trader saw. If the numbers were computed at the apply, the published set would be whatever the market held at that moment, and the approval would cover nothing in particular. If they were computed at the raise, a trader could not inspect them before asking.
 

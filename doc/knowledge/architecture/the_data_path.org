@@ -66,17 +66,17 @@ The order follows dependency: each page needs the one before it.
 
 * Pages beside the sequence
 
-- [[id:6F3F1A80-5B4C-4F33-ADF0-F42CDE8FF8C2][The tick ingest pipeline: freshness first]] — the lane, the ring buffer, the age gate and the overload states of
+- [[id:6F3F1A80-5B4C-4F33-ADF0-F42CDE8FF8C2][The tick ingest pipeline: prioritisation of freshness]] — the lane, the ring buffer, the age gate and the overload states of
   the tick ingest in full. Read it when working on a lane.
 - [[id:4E423566-F61B-4D0F-8787-25E4EEB4887C][The tick ingest pipeline design record]] — the measurements, the practice and the options
   set aside behind the pipeline.
 - [[id:81AB065B-E6EB-4CC2-BB18-F3FD2652EC47][PostgreSQL: Database Architecture and Conventions]] — the conventions of the store itself: schema, roles, bitemporal design.
   Read it when writing SQL.
 
-* What this cluster does not cover
+* Exclusions
 
 - The bus, its subjects and its message contract: [[id:4682A7D5-04FC-494B-BD7C-6816500EB3C9][Message Queue]].
-- The market data model, from vendor to party: [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]].
+- The market data model, from vendor to party: [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]].
 - Which store a value belongs in: [[id:F1BC2C10-B23B-4979-9692-8FA7C29319CB][Data storage]].
 
 * See also

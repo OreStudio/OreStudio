@@ -1,0 +1,123 @@
+:PROPERTIES:
+:ID: 247B72A6-EE85-46BD-B0F2-20A807782719
+:END:
+#+title: Synthetic generators and their configuration
+#+description: Structure note for the generators: the config tree, the asset classes in build order, and the library they step.
+#+type: knowledge
+#+level: cross
+#+filetags: :architecture:marketdata:synthetic:generators:structure_note:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+
+* Summary
+
+A generator is a configuration plus a producer that steps it. The configuration
+is a row tree: a named collection, the typed configs it owns, and the folder tree
+an author browses. The producer turns each config into ticks by drawing from a
+process of the generator library. The asset classes are built in dependency
+order, because one class's output is the next class's input: a currency's curve
+comes before the surface struck on it, and a pair's forward set comes before the
+surface whose quotes name strikes by delta. The simulator therefore generates
+one market and observes it with several vendors, and a generator that ignored
+the order would calibrate a surface against forwards the run never produced.
+
+This hub orders the recipes. It states the container, then the method the configs
+instantiate, then the asset classes in the order the platform builds them, then
+the work that sets the level of a feed from public data, and last the library and
+the types that carry the whole. The machine that runs a generator, and the demand
+that starts one, is
+[[id:E1B34352-4F09-493A-9F71-A5EB689FF5B3][The synthetic market data simulator]].
+
+* Reading order
+
+** The authoring tree
+
+[[id:49943F4F-D4E4-4A69-9A90-82AA1080818D][The generation config collection and folders]]
+comes first because everything below is a child of it: the named collection that
+owns the typed configs, and the folder tree the screens browse.
+
+** The method
+
+[[id:BB2B7C4C-FD4E-4DCA-BF1D-00F929622B87][Synthetic market data generation: approach]]
+states what is generated and by which method, for each asset class, and the
+constraints that hold across them. It is read before the asset classes because
+each class below is one instance of that method, and because it decides the
+cross-asset constraints the later pages obey without restating.
+
+** The first asset class
+
+[[id:0CB45982-0B4C-49DC-87AA-C69C6B7E7A98][The FX spot generation config]]
+then [[id:7493D798-DD0D-43A5-8DAB-6E63377253DC][The GMM component]]
+then [[id:46FF8EF4-3874-4C9A-9222-69DA691E793F][The FX spot producer]]
+take one asset class end to end, and it is deliberately the shortest one: a
+config, the one process component it needs, and the producer that steps it. The
+reader who has followed these three can read every later class as a variation.
+
+** The second asset class
+
+[[id:316F0EA0-2DA4-4E96-87D5-F4EAE7490938][The IR curve generation config]]
+then [[id:F15697C8-091E-4FA7-804E-C49021B9BDEF][The IR curve template and its parameters]]
+then [[id:D6FDEFC6-ECF9-4C9A-A566-9BB61FCDBAC1][The yield curve process type catalogue]]
+then [[id:FB57F761-0FC3-4283-AD32-CCF2FE68AD2E][The IR curve producer]]
+is the same shape with the two things a curve adds: a template whose parameters
+are themselves configured, and a catalogue that selects the process type by name
+rather than by a column of the config.
+
+** From a curve to a surface
+
+[[id:675E89FC-B5AA-4250-8B86-78062F0F22BC][Forwards for synthetic volatility surfaces]]
+is the step between the two classes: a surface's quotes name strikes by delta, so
+the run must build the pair's forward from its own curve and publish it to a
+board before a surface can be struck.
+
+[[id:D4C7C4A7-CD2D-4307-AB06-DA9BE3C3A334][Synthetic contributor observations of a latent surface]]
+then adds the step a curve does not need. A surface's state is a latent market
+that synthetic contributors observe, each with its own noise, so a party meets a
+broker-like feed and the clean contributor stays the truth the tests compare
+against.
+
+** Fixings, and the level of a feed
+
+[[id:F24FA489-790A-4065-B8E1-DCC141595356][Synthetic generation of fixings]]
+follows the asset classes because it observes them: the simulator fixes each
+simulated source from its own market at the source's time, and publishes durable
+fixing ticks.
+
+[[id:5B561453-D754-466E-9234-5360AC611F02][Calibrating a synthetic feed: from fixings to a reviewed run]]
+then says how the numbers of a feed are set from what the platform holds, and who
+reviews them.
+
+[[id:3F9D6EAE-9FB8-4A0D-9BAF-1EA3EA93AB4F][Free public sources for synthetic price calibration]]
+supplies the observations that calibration reads, with the terms that govern each
+source and what is still open.
+
+** The implementation foundations
+
+[[id:E1C64302-FA31-4C25-8E92-38265013F644][The generator library]]
+states the process interface, the factory that selects a process, and the seeding
+rule both producers share.
+
+[[id:1F404EE8-215D-4E62-AB09-B2D34BE9C12F][The components of the market data generator]]
+closes the hub with the types that make up one run's market, how a feed is built
+and started, and what one tick moves in step. It is the reference the pages above
+assume, and it is read last because it names them all.
+
+* Exclusions
+
+The runtime, the feed graph and the shared market are
+[[id:E1B34352-4F09-493A-9F71-A5EB689FF5B3][The synthetic market data simulator]].
+This hub states what a generator computes and how an author configures one, and
+it does not state how a demand set starts or stops it.
+
+The port is [[id:2E3F9D9B-7A19-4448-B90C-C50D1757FB23][Market data production]].
+The mathematics is
+[[id:A8C46639-0639-4587-B07D-B8B006C46618][Stochastic Processes]]. A fixing as
+a subject in its own right, apart from how the simulator generates one, is
+[[id:784D9D97-721A-42EC-BA91-A85764979CD0][Fixings]].
+
+* See also
+
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — orders this hub, and the six beside it.
+- [[id:84E7CEA8-9654-431C-A8D1-C8B97E35B6D5][Paper summary: Gaussian GenAI — Synthetic Market Data Generation]] — answers: the source record that anchors the choice of a Gaussian mixture for the price law.
+- [[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]] — completes: the chain a generated value enters behind the port.
+- [[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Acquisition of daily fixings from public publishers]] — contrasts: the acquired counterpart of the fixings this hub generates.

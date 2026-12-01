@@ -46,7 +46,7 @@
  *
  * The scheduler's housekeeping policy ticks_90d drops whole chunks past ninety
  * days on every edition, and is the only retention policy on the table, which is
- * not compressed. See doc/knowledge/architecture/tick_ingest_pipeline.org.
+ * not compressed. See doc/knowledge/architecture/the_tick_ingest_pipeline_prioritisation_of_freshness.org.
  *
  * Variables: :marketdata_writer_user
  */

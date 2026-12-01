@@ -58,7 +58,7 @@ generic (source-agnostic) market data control panel.
 
 Re-homed into the new story *Synthetic generation configuration & config-driven
 feeds* under the Market data generation epic (the PoC story is closed). The
-design and decisions are captured in the [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] and
+design and decisions are captured in the [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] and
 [[id:48F6FD8D-56C7-4FF7-A369-CD13D08A6057][cross-rates matrix]] knowledge docs.
 
 * Acceptance

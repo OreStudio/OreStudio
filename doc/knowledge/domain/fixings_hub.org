@@ -53,17 +53,16 @@ Return to [[id:7474935C-95D1-3034-B833-83DCD9FB3A09][Knowledge]].
     the entities, and what ORE Studio holds today.
 14. [[id:5AF9CEEF-A878-443A-8C32-C6E9F6C26FC9][Fixing sources for option cuts and non-deliverable currencies]] —
     the standard sources and the cut each serves.
-15. [[id:F24FA489-790A-4065-B8E1-DCC141595356][Synthetic generation of fixings]] —
-    the synthetic data generation of fixings.
-16. [[id:5D2A8C41-6E3B-47F0-9A28-1C4B7E9D3F62][The fixing screens and what each one is for]] —
+15. [[id:5D2A8C41-6E3B-47F0-9A28-1C4B7E9D3F62][The fixing screens and what each one is for]] —
     the four surfaces, the question each answers, and who asks it.
 
 ** Neighbouring notes
 
 The fixings cluster leans on notes that already cover parts of the subject:
 
+- how the simulator generates a fixing: [[id:F24FA489-790A-4065-B8E1-DCC141595356][Synthetic generation of fixings]], ordered by [[id:247B72A6-EE85-46BD-B0F2-20A807782719][Synthetic generators and their configuration]];
 - how public fixings reach the store, and why the publisher is part of an FX
-  fixing's identity: [[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Public publishers publish daily fixings through a supplier session]];
+  fixing's identity: [[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Acquisition of daily fixings from public publishers]];
 - how a fixing is named: [[id:C3E053CA-0D4B-480B-9119-E11530160EC1][oresmd: ORE Studio Market Data URI]];
 - how a quote, the other kind of datum, is stored: [[id:E4736D88-03B2-4A40-B7F4-01B06B9B9FD7][Market series and observations]];
 - non-deliverable trades: [[id:CD3E82C6-AE56-4D06-B949-0B3A5CE7A5FC][Deliverability and non-deliverable instruments]] and

@@ -44,7 +44,7 @@ Find where the backlog of ticks builds up between the feed and the chart, why it
 
 * Plan
 
-The design is in =doc/knowledge/architecture/tick_ingest_pipeline.org=. Three reviews
+The design is in =doc/knowledge/architecture/the_tick_ingest_pipeline_prioritisation_of_freshness.org=. Three reviews
 of it are recorded under Notes. The work follows its delivery steps, and each step
 ends with a measurement.
 
@@ -260,7 +260,7 @@ and reviewed. The first step of that pipeline is built in its own task.
   environments on one server slowed each other.
 - *Reproduction.* The lag appeared in a second environment after a disk load, and a burst of
   ticks from the injector in =evidence/= reproduces the drain rate on demand.
-- *Design.* =tick_ingest_pipeline.org= proposes lanes, a bounded ring, an age gate,
+- *Design.* =the_tick_ingest_pipeline_prioritisation_of_freshness.org= proposes lanes, a bounded ring, an age gate,
   conflation, a recent window, batched writes, two durability tiers and a contract for every
   asset class. Three reviews are recorded under Notes, and each finding is fixed in the note.
 - *Step 0.* The present observation table stops at about 8,300 rows each second for one

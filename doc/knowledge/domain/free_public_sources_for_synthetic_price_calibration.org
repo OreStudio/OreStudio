@@ -15,7 +15,7 @@ A synthetic tick needs an initial value and a volatility. The values come from f
 
 * Detail
 
-** Why a calibration source and not a vendor
+** Rationale for a calibration source
 
 The synthetic ticks are native to the vendor: a Bloomberg generator sends Bloomberg ids. The level of the price has no link to the vendor. The level comes from the world, so it comes from a public source that anyone can check. The calibration source is a property of the generator config, and it does not depend on the provider.
 
@@ -30,7 +30,7 @@ The synthetic ticks are native to the vendor: a Bloomberg generator sends Bloomb
 | [[https://www.bankofengland.co.uk/markets/sonia-benchmark][Bank of England SONIA]] | The overnight GBP rate. | The statistical database, by 10:00 on the next business day. | The Bank's [[https://www.bankofengland.co.uk/legal][legal page]] puts the database under the Open Government Licence. Its exact credit line is stated for SONIA only: "SONIA and/or SONIA Compounded Index data licensed under the Open Government Licence v3.0 and copyright the Governor and Company of the Bank of England". |
 | ECB €STR | The overnight EUR rate. | The ECB statistics. | The ECB usage policy above. |
 
-** What was read, and when
+** Sources read and their dates
 
 On 2026-10-23 the pages below were read from the official site. The rows of the table that rest on any other page say so.
 
@@ -72,7 +72,7 @@ What the terms say, read on 2026-10-28:
 - For the ECB, =/v2/providers= names the ECB disclaimer page. It allows free use of the information when it "must appear accurately and the ECB must be cited as the source", and a change to the information "must be stated explicitly". This agrees with the statistics usage policy above. A cross rate computed from ECB rates is such a change, so it is marked derived and names its inputs.
 - Of the 106 providers that =/v2/providers= lists, 65 give no terms page. A provider without one is not loaded until its own site is read.
 
-** What this page does not settle
+** Open questions
 
 - Whether the Bank of Japan allows this project's use of the call rate, which turns on whether the use is commercial.
 - Whether a SIX Data License for SARON is worth having, or CHF keeps a fixed level.
@@ -130,7 +130,7 @@ The Treasury par yield curve was held on its terms. The feed page states none, a
 
 Four feeds quote the wrong index, and one is unresolved. The ILS feed quotes TELBOR, which ceased; the CNH feed quotes HIBOR, a term rate; the HUF feed quotes the BUBOR overnight quote rather than HUFONIA, the overnight average; and the TWD feed quotes TAIBOR, a term rate. The PLN feed is the unresolved one, because the sources conflict on its index.
 
-** How the overnight rates are stored
+** Storage of the overnight rates
 
 Each overnight rate is stored as a decimal, because the rates of the system are decimals and ORE reads a fixing as one. The publishers state their rates in percent, so the adapter moves the decimal point two places in the published text: a SOFR of 3.97 percent is stored as =0.0397=. No digit changes and no binary rounding enters. This is a change of unit. The New York Fed asks for a label on modified data and the ECB asks that a change be stated, so this page states it, and the vendor field of each series, such as =percentRate=, names the published unit. The provider of each fixing keeps its credit.
 
@@ -157,7 +157,7 @@ Norges Bank's SDMX API answers both a window with no observation and an unknown 
 
 A curve names its overnight index by the convention that the synthetic feed's seed data uses, and three of those are aliases of a built-in convention: =EUR-ESTR= of =EUR-ESTER=, =JPY-TONA= of =JPY-TONAR=, and =SEK-SWESTR=, which has no built-in twin. Each of the three states the fixing item of its index, so the calibration finds the stored fixings through the convention that the curve names. The other aliases state no item until their fixings are stored.
 
-** How a generator uses a source
+** Use of a source by a generator
 
 Each generator config names the fixing items it may start from, with a rank, a policy and a window for the volatility. The initial value is the latest fixing on or before the date of the market clock, and the volatility is the spread of the log returns over the window. The config does not fetch anything. A feed whose daily variance follows a GJR-GARCH reads the same item over the policy's longer variance window, and that history is fitted, stored and reviewed before the feed runs it; see [[id:5B561453-D754-466E-9234-5360AC611F02][Calibrating a synthetic feed: from fixings to a reviewed run]]. The public sources adapter publishes the fixings as durable ticks, and a reader returns the value with its provider and its time. See [[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Public sources publish daily fixings through an adapter]].
 
@@ -167,7 +167,7 @@ A copy of a source's statistics keeps the credit and the notice that its terms a
 
 The GARCH fit of a spot and the derived quotes of a surface need years of fixings, where the level of a spot needs only the latest. Every environment holds five years of daily fixings for each catalogued provider and pair from a static DQ snapshot, taken on a stated date and refreshed by hand. The public sources adapter fetches, for each item, only the days from its latest stored fixing to today, so an environment loaded from an old snapshot catches up in one request per item. The snapshot is published with the repository, which is public, so a provider is in it only if its terms allow its statistics to be redistributed; a provider whose terms allow storage and not redistribution stays adapter-only.
 
-** How a volatility surface starts
+** Initial state of a volatility surface
 
 A synthetic volatility surface needs starting quotes, and no free public source publishes FX implied volatilities: DBnomics has no such dataset, the BIS and the ECB publish none, the free volatility indices on FRED are equity and rates indices whose storage terms are unread, and the ICE indices there may not be reproduced. The daily FX surfaces on offer are commercial. The starting quotes therefore come from a *derived source*, a publisher of our own whose quotes are inferred from the spot fixings of the pair; [[id:099697A6-8526-48E0-A63D-DB3932C06468][Derivation of FX volatility quotes from historical fixings]] describes how it sits in the system. A real vol source of the same items, where one is available, ranks above it in the generator's calibration policy and replaces it.
 
@@ -182,11 +182,11 @@ The computation is native to =ores.analytics.quant=. =math/return_moments.hpp= h
 
 The quotes are plausible and not observed. A spot path carries no view of the events an option market prices, no risk premium beyond the authored multiplier, and, with clustered returns, more kurtosis at long horizons than the independent-day scaling gives. On the ECB history, read over non-overlapping blocks, which are few and noisy (511 of one week, 121 of one month), USDMXN's one-week excess kurtosis is 5.7 against an independent-day 1.0, and an aggregation through the autocorrelation of squared returns gives 5.1. Why the curvature still comes from the spot model, the routes weighed against it and its limits are in the option vol surfaces section of [[id:BB2B7C4C-FD4E-4DCA-BF1D-00F929622B87][Synthetic market data generation: approach]].
 
-** How derived values relate to their sources
+** Relation of derived values to their sources
 
 A derived quote, and a cross rate computed from two fixings, are the output of our own computation, and they are never presented as the statistics of the publisher whose fixings fed them. The inputs are stored exactly as published, with their credit, such as "Source: ECB statistics". The outputs carry the identity of the derived publisher alone: no publisher's credit, no publisher's name in their provenance as their source, and no claim that they are a publisher's figures. A person who follows a derived quote's provenance finds the derived publisher and the computation; the fixings it read are an internal input of that computation.
 
-** What this replaces
+** Predecessors
 
 The 2016 ORE sample vintage no longer calibrates any generator. The datasets that depend on it are replaced when the sources are in place. The uniform demo is not calibrated from any source: its exaggerated volatility is the point, and it keeps fixed levels.
 
@@ -194,11 +194,11 @@ The 2016 ORE sample vintage no longer calibrates any generator. The datasets tha
 
 
 - [[id:FDD02CA9-1DAD-4162-95AC-C7C5C611DDDC][The market data path: a public fixing, a curve, a report]] — the structure note that orders this cluster, and where to read this page in it.
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the structure note that orders this cluster.
-- [[id:3EF67CE4-6AF2-45FC-AA9B-D543550EF8C2][Generators belong to the system tenant and the system party]] — completes: who owns the configs that carry the calibration entry.
+- [[id:247B72A6-EE85-46BD-B0F2-20A807782719][Synthetic generators and their configuration]] — the structure note that orders this cluster.
+- [[id:3EF67CE4-6AF2-45FC-AA9B-D543550EF8C2][Ownership of synthetic generators by the system tenant]] — completes: who owns the configs that carry the calibration entry.
 - [[id:3D0E46BD-02A4-4A2F-863A-B948B7E44FCD][The vendor instrument mapping inventory]] — completes: the vendor ids the calibrated generators publish.
 - [[id:DCB34BC0-8125-43A1-B99F-074BC280975D][Paper summary: accounting for biases in Black-Scholes]] — the smile the starting surface is read from.
-- [[id:099697A6-8526-48E0-A63D-DB3932C06468][Derivation of FX volatility quotes from historical fixings]] — completes: where the derived source sits behind the adapter seam.
+- [[id:099697A6-8526-48E0-A63D-DB3932C06468][Derivation of FX volatility quotes from historical fixings]] — completes: where the derived source sits behind the adapter port.
 - [[id:351CB816-28F5-428A-A289-414B6F4B9F36][Volatility clustering and GARCH models]] — completes: the GARCH fit the five-year history feeds.
 
 ** Further reading

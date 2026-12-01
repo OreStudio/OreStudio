@@ -211,7 +211,7 @@ journey draws it.
 - [[id:1427C01C-17C0-4D7E-AE55-BF16C414FD58][Term Structures and Tenors]]
 - [[id:0220F3F7-C674-47EE-91CE-1C04804B4558][Tenor and Curve Bootstrapping Architecture]]
 - [[id:0FE6BDD9-EB24-4B07-8B0C-D816AAF1BEBF][Approval requests]] — the record, the kinds, the lifecycle and the rules every kind shares
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]]
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]]
 
 * See also
 

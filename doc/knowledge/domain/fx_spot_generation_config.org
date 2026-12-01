@@ -19,7 +19,7 @@ components are separate =gmm_component= rows.
 
 * Detail
 
-** What the row names
+** Contents of the row
 
 - The pair, as =base_currency_code= and =quote_currency_code=. Both are soft
   foreign keys to currencies.
@@ -37,7 +37,7 @@ components are separate =gmm_component= rows.
   The generator carries no source name and no mark of the simulator.
 - The cadence, as =ticks_per_hour=.
 
-** Where the initial price comes from
+** Origin of the initial price
 
 =price_source= holds ="fixing"= or ="fixed"=, and a SQL check restricts the
 column to those two. A new config starts on ="fixing"=.
@@ -106,7 +106,7 @@ instrument alone, so they cannot run at the same time whatever else differs.
 * See also
 
 
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the structure note that orders this cluster, and where to read this page in it.
+- [[id:247B72A6-EE85-46BD-B0F2-20A807782719][Synthetic generators and their configuration]] — the structure note that orders this cluster, and where to read this page in it.
 - [[id:49943F4F-D4E4-4A69-9A90-82AA1080818D][The generation config collection and folders]], which owns this row.
 - [[id:7493D798-DD0D-43A5-8DAB-6E63377253DC][The GMM component]], one row per weighted Gaussian.
 - [[id:46FF8EF4-3874-4C9A-9222-69DA691E793F][The FX spot producer]], which starts from this row.

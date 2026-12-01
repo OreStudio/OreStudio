@@ -90,7 +90,7 @@ A curve reaches a surface in five steps. Each step names the code that holds it.
    must repeat step 4 with its own forward, which is why the two sides resolving
    the same market matters more than the size of the difference between them.
 
-** Why the forward is not optional
+** Necessity of the forward
 
 The forward enters the quoted surface twice, and the second entry is the one
 that catches people out:
@@ -121,7 +121,7 @@ So what a surface needs from the curve is the discount ratio at each expiry, and
 nothing else. That is a small ask, and it is not the same as saying the choice of
 curve does not matter: the ratio *is* the forward in units of the spot.
 
-** Who publishes what
+** Publishers and their values
 
 | Object | Who holds it | Published as market data | Through the publish lifecycle |
 |--------+--------------+--------------------------+-------------------------------|
@@ -145,7 +145,7 @@ vendor's curve and re-read against a party's forward set differ by the bootstrap
 which is a number the round-trip test states rather than a design defect to
 argue about.
 
-** How this compares to the literature
+** Comparison with the literature
 
 The three frameworks the surface is judged against are summarised in
 [[id:84E7CEA8-9654-431C-A8D1-C8B97E35B6D5][Kienitz (2024)]],
@@ -203,7 +203,7 @@ Each choice lists what was weighed, what is recommended, and whether it can be
 changed later. The shape that makes a later change cheap is stated first, because
 that is the part that is expensive to get wrong.
 
-*** What the board carries
+*** Contents of the board
 
 | Option | Weight |
 |--------+--------|
@@ -223,7 +223,7 @@ curve cache with curve-specific accessors, because every consumer would then
 learn "curve" and a second kind would have to be bolted on beside it. The page
 fixes the general key for that reason, and the choice of members stays open.
 
-*** What one currency's entry holds
+*** Contents of a currency's entry
 
 | Option | Weight |
 |--------+--------|
@@ -241,7 +241,7 @@ silent extrapolation is the class of defect this page exists to remove.
 =pair_market_at= already interpolates between, and it is a publisher-side change
 with no reader change.
 
-*** When the surface re-solves its strikes
+*** Timing of the strike re-solve
 
 | Option | Weight |
 |--------+--------|
@@ -283,7 +283,7 @@ rather than inside the surface's tests.
 *Is it changeable later?* Yes, it is a constant in a test, and it should be
 re-measured whenever the bootstrap changes.
 
-** What this page does not settle
+** Open questions
 
 - *The spot's own drift.* Covered interest parity says the spot's drift is the
   rate differential of its pair. The FX spot feed instead measures an annual
@@ -302,12 +302,12 @@ re-measured whenever the bootstrap changes.
 * See also
 
 
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the structure note that orders this cluster, and where to read this page in it.
+- [[id:247B72A6-EE85-46BD-B0F2-20A807782719][Synthetic generators and their configuration]] — the structure note that orders this cluster, and where to read this page in it.
 - [[id:BB2B7C4C-FD4E-4DCA-BF1D-00F929622B87][Synthetic market data generation: approach]] -- constraints 1 and 3, the
   dependency order, and the measure split this page applies.
 - [[id:4825DEE0-D3E4-4E38-B46F-0C5EA838F1E0][Forwards for synthetic volatility surfaces]] -- the investigation
   that reached this design, with the paths it rejected.
-- [[id:25C467BE-07A3-432C-8CB8-6B194E748570][Shared Brownian factors give every synthetic series a signed correlation]] --
+- [[id:25C467BE-07A3-432C-8CB8-6B194E748570][Shared Brownian factors and the correlation of synthetic series]] --
   the noise the surface moves on, which is a different question from the forward
   it is struck against.
 - [[id:D4C7C4A7-CD2D-4307-AB06-DA9BE3C3A334][Synthetic contributor observations of a latent surface]] --

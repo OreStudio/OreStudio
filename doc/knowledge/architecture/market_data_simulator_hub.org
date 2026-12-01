@@ -1,0 +1,124 @@
+:PROPERTIES:
+:ID: E1B34352-4F09-493A-9F71-A5EB689FF5B3
+:END:
+#+title: The synthetic market data simulator
+#+description: Structure note for the simulator: what it is, how demand starts a generator, and the market its feeds share.
+#+type: knowledge
+#+level: cross
+#+filetags: :architecture:marketdata:synthetic:simulator:structure_note:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+
+* Summary
+
+The simulator is one adapter and the tools that author it. It implements the
+four messages of the port and produces ticks from generators, and it imitates
+what a vendor delivers without imitating how the vendor delivers it. One object
+in it owns every running generator, the demand set of the port starts and stops
+those generators, and the generators observe one market in common so that the
+quotes of two vendors of the same item agree to within their noise. The
+simulator is therefore the producer whose inside the platform owns, and the only
+one of the three modes that needs an authoring surface at all.
+
+This hub orders the machine and not the recipes. It states what the simulator
+is, what it owns and how far it goes, then the runtime that starts a generator
+and the graph that holds one, then the market every feed shares, and last the
+operations that drive it. What each generator computes, and how an author
+configures one, is the subject of
+[[id:247B72A6-EE85-46BD-B0F2-20A807782719][Synthetic generators and their configuration]].
+
+* Reading order
+
+** The component and its limit
+
+[[id:54C9E31E-26FF-4530-A868-0850FCE1FE30][The synthetic market data simulator: adapter and authoring tools]]
+comes first because it separates the two halves the later pages depend on: the
+adapter, which speaks the port, and the authoring tools, which carry no runtime
+behaviour. It also separates this component from =ores.trading.synthetic=.
+
+[[id:69287DA4-3558-4EAE-972B-82BC7F9296E9][Scope of the market data simulator]]
+then draws the limit: vendor ids, fields, vendor time and realistic failures are
+imitated, and the vendor's session, wire formats and authentication are not.
+
+[[id:3EF67CE4-6AF2-45FC-AA9B-D543550EF8C2][Ownership of synthetic generators by the system tenant]]
+is read next because the answer shapes every write the runtime makes: every
+generator is system-owned, and no tenant owns one.
+
+** The runtime
+
+[[id:39057B64-8F85-4882-9B66-D2D4FC7468E4][The synthetic runner]]
+is the object that owns the running generators and the threads that step them,
+and it is the page every later one assumes.
+
+[[id:D67C930B-261F-480B-B5EF-020C6D617333][The generator factory and the kind variation point]]
+then says how the runner obtains a generator without naming one, which is the
+single lookup that keeps the runner unchanged as kinds are added.
+
+[[id:B7A03C80-6566-4E97-9D45-14A69726C381][Adding an asset class]]
+follows immediately because it states what that variation point costs: the
+edits a new kind needs, and which of them are configuration and which are code.
+
+[[id:2376A086-4C3C-4D61-92E5-29B122DB6A41][Synthetic feed graph]]
+is read after the factory because it is the same runtime seen as a graph of
+named nodes: which feeds depend on which, what each node's state means, and how
+a stop reaches a node.
+
+[[id:90D85E90-E7EA-48D8-9245-313ECA3F9392][Synthetic feed naming scheme]]
+then fixes the name every node and every random stream is keyed by, which has to
+exist before the shared draw of the next pages can be seeded.
+
+** The shared market
+
+[[id:F135B9AF-902F-46C5-847C-0820D8C92D28][Tick arrival scheduling in synthetic feeds]]
+opens this band: when a tick comes is a process of its own, drawn from an
+arrival law rather than a timer.
+
+[[id:7A6E2C55-3F1B-4E8D-9C7A-2B5E8D4F1A63][Market Arrival Regime]]
+then puts a market-wide factor on top of the per-series arrivals, so the feeds
+cluster together and one run can be pinned to a calm or an active state.
+
+[[id:9D778F72-8FF6-4F01-AF4B-696DC7BA855A][The market's volatility channel]]
+asks the question the regime leaves open, which is what that factor should do to
+a price law, and states the variation points its answer needs.
+
+[[id:25C467BE-07A3-432C-8CB8-6B194E748570][Shared Brownian factors and the correlation of synthetic series]]
+and [[id:14C79EA2-4E36-4EF2-A0DB-0EB932655029][Keyed Brownian paths from counter-based draws]]
+close the band on the price side: how feeds share correlated draws without
+reading each other, and how the draws stay reproducible when a feed restarts.
+
+** Driving the simulator
+
+[[id:94471941-E1D7-4796-9BB0-44C96667FE57][Preview and simulate]]
+is the dry run: what an editor sees of a feed before a run exists, and where
+those operations write nothing.
+
+[[id:7557BCCA-54B5-43C0-8B12-F0AD373813F4][The shell operation surface]]
+is the same work from the shell, and it is read after the dry run because it
+addresses the folders and feeds the earlier pages describe.
+
+[[id:5779B40E-1C82-478D-951E-C81C13F7DFEA][The market simulator screens]]
+closes the hub: the authoring surface the operators use, and the states of the
+feed graph as the screens read them.
+
+* Exclusions
+
+What a generator computes is not here. The configuration tree, the asset classes
+and the library they step are
+[[id:247B72A6-EE85-46BD-B0F2-20A807782719][Synthetic generators and their configuration]].
+
+The port is [[id:2E3F9D9B-7A19-4448-B90C-C50D1757FB23][Market data production]],
+which states the four messages and the demand set this hub uses without
+repeating them.
+
+The mathematics of the processes is
+[[id:A8C46639-0639-4587-B07D-B8B006C46618][Stochastic Processes]]. The rows the
+simulator's universe is installed with are installed with the catalogue, which
+is [[id:B3DAE7D2-7859-45DD-9982-FF61BBB2C03F][The market data service]].
+
+* See also
+
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — orders this hub, and the six beside it.
+- [[id:2E3F9D9B-7A19-4448-B90C-C50D1757FB23][Market data production]] — completes: the port and the two other modes of production.
+- [[id:247B72A6-EE85-46BD-B0F2-20A807782719][Synthetic generators and their configuration]] — completes: what the runtime here starts and steps.
+- [[id:B7FBE26F-EDE2-4017-9915-8931B54FB473][The market data pipeline]] — completes: the service that receives what the simulator sends.
+- [[id:00BA1689-B060-4BD8-BC46-67034D663B7F][UX]] — completes: the screen standards the simulator's screens follow.

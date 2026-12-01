@@ -187,4 +187,4 @@ The first instant at which the mapping no longer holds. Empty while it holds.
 
 * See also
 
-- [[id:BAE0F052-CCA6-43FB-A139-03518CE2D929][The mapping belongs to the provider and not to the source]] -- the knowledge page.
+- [[id:BAE0F052-CCA6-43FB-A139-03518CE2D929][Ownership of vendor instrument mappings by the provider]] -- the knowledge page.

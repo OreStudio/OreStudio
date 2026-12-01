@@ -31,7 +31,7 @@ A feed here is a generator of the simulator. Every generator belongs to the syst
 tenant and the system party, and it simulates one vendor instrument of a real
 provider such as Bloomberg or LSEG. A party consumes the data through a
 subscription and a route and never owns a generator. See
-[[id:3EF67CE4-6AF2-45FC-AA9B-D543550EF8C2][Generators belong to the system tenant and the system party]]. A feed browser
+[[id:3EF67CE4-6AF2-45FC-AA9B-D543550EF8C2][Ownership of synthetic generators by the system tenant]]. A feed browser
 organises generators by provider and kind and holds the per-kind screens of this
 page as its leaves, at a scale of many thousands of generators.
 

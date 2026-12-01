@@ -48,7 +48,7 @@ adapter to bring up, or a routine check. The journey starts at *Operations*, the
 3. *Read the demand.* The person opens the demand set. The system lists the
    ids the source serves, and the ids it rejected with the reason. See [[id:083D4B54-549B-4D56-AE89-430A8A4277FF][Demand drives what an adapter publishes]].
 4. *Read the quality drops.* The system shows drops by reason for the source:
-   unmapped, not a number, out of range, stale, out of order. See [[id:98E49FCD-10E4-4DCE-9099-E728359B6D60][Quality checks run between mapping and storage and ignore the source kind]].
+   unmapped, not a number, out of range, stale, out of order. See [[id:98E49FCD-10E4-4DCE-9099-E728359B6D60][Quality checks on ingested market data]].
 5. *See a source that has gone quiet.* A source is quiet when it is =serving= and
    has not ticked inside the interval its demand implies, or when its adapter is
    =stale=. The person sorts by last tick.
@@ -114,6 +114,6 @@ wireframe is still to be drawn.
 
 - [[id:B4729C76-4D88-4F3C-B3D3-5FC7BD62D158][The adapter lifecycle]]
 - [[id:083D4B54-549B-4D56-AE89-430A8A4277FF][Demand drives what an adapter publishes]]
-- [[id:98E49FCD-10E4-4DCE-9099-E728359B6D60][Quality checks run between mapping and storage and ignore the source kind]]
-- [[id:5ABE694A-7F87-46A9-943E-B6734B3B6EF9][A live and a simulated source differ only inside the adapter]]
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]]
+- [[id:98E49FCD-10E4-4DCE-9099-E728359B6D60][Quality checks on ingested market data]]
+- [[id:5ABE694A-7F87-46A9-943E-B6734B3B6EF9][Modes of market data production: acquisition, derivation and generation]]
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]]

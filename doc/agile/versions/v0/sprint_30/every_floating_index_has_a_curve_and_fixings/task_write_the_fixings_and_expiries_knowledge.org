@@ -96,8 +96,8 @@ structure note, and both are listed in the knowledge index. The fixings cluster
 separates the system-level fixing observation from the party-level fixing, lists
 the supported fixing sources by option cut, and draws the fixing process as a
 state and a sequence diagram; the synthetic generation of fixings has a note of
-its own in the synthetic generation section of Market Data Architecture, and the
-general pages only link to it. The intraday valuation of options expiring today
+its own under Synthetic generators and their configuration, and the general pages
+only link to it. The intraday valuation of options expiring today
 is recorded with its open questions.
 
 The Zettelkasten page states how to create a knowledge page and the house style:

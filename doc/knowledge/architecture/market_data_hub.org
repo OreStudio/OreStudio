@@ -1,0 +1,123 @@
+:PROPERTIES:
+:ID: DF2B616F-E112-4C57-A73B-69F85BE96EF4
+:END:
+#+title: Market data
+#+description: Structure note for market data: the three components of the architecture and the seven hubs that order their pages.
+#+type: knowledge
+#+level: cross
+#+filetags: :architecture:marketdata:nats:synthetic:adapters:structure_note:
+#+created: 2026-06-28
+#+updated: 2026-12-01
+
+* Summary
+
+Market data enters ORE Studio from a producer, is recorded and delivered by one
+service, and leaves as the party's own curves and surfaces. The adapter port
+divides those two sides: on the production side a value is acquired, derived or
+generated, and on the consumption side it is recorded, delivered, built upon,
+published and read. The mode of production is recorded as data and never tested
+by a branch of code, so a live vendor replaces the simulator by a change on the
+production side alone. Every value carries its provenance and its lineage through
+every stage, and that record is what its quality is judged against.
+
+This page is the hub of hubs. It names the three components of the architecture
+and the seven hubs that order the pages of each, and it orders no page itself. The
+map of the whole subject is
+[[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]]:
+eight stages, every kind of derived object as one instance of them. Read that page
+first, then the hub for the stage you are changing.
+
+#+caption: The three components of the market data architecture and the seven hubs that order their pages, with the adapter port between the producers and the service.
+#+attr_html: :width 100%
+[[proj:doc/knowledge/architecture/market_data_hubs.png]]
+
+Source: [[./market_data_hubs.puml][=market_data_hubs.puml=]]. Regenerate with
+=plantuml -tpng doc/knowledge/architecture/market_data_hubs.puml=.
+
+* Reading order
+
+The three components are read in the order of the chain, and the seven hubs with
+them. Each hub ends where the next begins, so the first three make a value and the
+last four turn it into a party's own objects.
+
+** The production side
+
+1. [[id:2E3F9D9B-7A19-4448-B90C-C50D1757FB23][Market data production]] —
+   the port and the three modes behind it. It states the four messages, so every
+   later page can assume them, and it ends with the demand that decides what each
+   producer makes.
+2. [[id:E1B34352-4F09-493A-9F71-A5EB689FF5B3][The synthetic market data simulator]] —
+   the one producer whose inside the platform owns. It takes the demand set of the
+   port as given, and it ends at the boundary between the machine and what it
+   computes.
+3. [[id:247B72A6-EE85-46BD-B0F2-20A807782719][Synthetic generators and their configuration]] —
+   the recipes that machine runs, asset class by asset class in build order. It is
+   read before the service because the values it produces are what the service
+   receives.
+
+** The service
+
+4. [[id:B3DAE7D2-7859-45DD-9982-FF61BBB2C03F][The market data service]] —
+   the catalogue a producer stands behind, and the series, rights and routes a
+   party holds. It supplies the nouns every later page uses.
+5. [[id:B7FBE26F-EDE2-4017-9915-8931B54FB473][The market data pipeline]] —
+   what the service does with a tick, what a consumer reads, and what the
+   deliveries cost. It ends with the party holding a series, which is the input to
+   the next hub.
+
+** The party's own objects
+
+6. [[id:C54174E4-D926-4A30-B15B-6549265CE76F][Construction of a party's curves and surfaces]] —
+   the build stage: the plan that orders the artefacts, and the kinds in the order
+   it builds them. It ends at a stored candidate.
+7. [[id:B74CEF18-B533-45A1-B65E-F7DF836988D6][Publishing derived market data]] —
+   the acts that make a candidate authoritative, and the read every consumer makes
+   of the result. It closes the chain at the number a report reads.
+
+* Exclusions
+
+This hub orders none of the following, and each has a hub of its own.
+
+- How a logical need for market data becomes a concrete item, with its identifier
+  and its snapshot: [[id:FD427B5B-BDC5-4803-AFCD-97A59E31FE25][Market Data Requirements and Resolution]].
+- How a service reaches the database and moves ticks at one hundred thousand
+  feeds, including the store's writes, its retention and the delivery of live
+  ticks under load: [[id:CE41E828-18EB-4E88-BB02-6A4930E7B67C][The data path]].
+- The process mathematics the generators step: [[id:A8C46639-0639-4587-B07D-B8B006C46618][Stochastic Processes]].
+- Fixings as a subject of their own, apart from how one is acquired or generated:
+  [[id:784D9D97-721A-42EC-BA91-A85764979CD0][Fixings]].
+- Curves as a domain, and surfaces as a concept:
+  [[id:FA45D3D1-C3D9-4FDB-B03B-8AB724D71092][Interest Rate Curves]] and
+  [[id:576D0E28-E783-44D4-9C0F-C7ADD307539E][Volatility]].
+- The fixed world a report prices from once a set is bound:
+  [[id:B5214F3A-A72E-421E-82BC-79338B2E95CB][Cuts]].
+- How an ORE document becomes rows and comes back:
+  [[id:7DFE57DE-70C9-4EB6-AF94-DCEC65ADB494][The ORE XML infrastructure]].
+- The journeys a person follows, which are
+  [[id:EF205EF7-4413-4315-818C-6118F9A40DBD][Market data journeys]], and the
+  screens, whose standards are [[id:00BA1689-B060-4BD8-BC46-67034D663B7F][UX]].
+- The subjects the bus and the store own:
+  [[id:4682A7D5-04FC-494B-BD7C-6816500EB3C9][Message Queue]] and
+  [[id:F1BC2C10-B23B-4979-9692-8FA7C29319CB][Data storage]].
+
+* Related runbooks
+
+A change to this subject follows one of these. They are procedures and not pages
+of the reading order, so each names the pages its own phase needs. Read the first
+before any of the others, because it says which of them an ask runs.
+
+#+ATTR_HTML: :class hug-leading
+| Runbook | Read it when |
+|---------+--------------|
+| [[id:720DFD77-505A-4893-BC94-B2C8DEE4DD2A][Take a new asset class through the market data chain]] | Always first. It states the phases an ask runs, and which of the six below performs each. |
+| [[id:0059C683-4666-427C-B90A-BC55A1FED5EB][Add a provider to the market data catalogue]] | A vendor, exchange or publisher enters, or its ids, its mappings or its rate card change. |
+| [[id:CB8C3C3B-4A30-4DF1-BDF6-0A936D4830C4][Add a public source to the official adapter]] | A central bank, a treasury or another official publisher joins the process. |
+| [[id:1BBE607F-BC85-462B-AFF5-9D8C0579AA8A][Add a vendor adapter]] | A vendor's protocol has to sit behind the port. |
+| [[id:9D4586BB-792D-4261-BBC9-2DC28456C294][Add a derived source]] | The platform computes quotes of a vendor's items from data it already holds. |
+| [[id:2153E095-1762-42C4-A4EE-163FFCB4DEF6][Add a synthetic generator kind]] | The class is generated rather than acquired. |
+| [[id:EC2920DC-815E-4B1D-9FDD-6A9A5FC6080F][Add a kind of published market data]] | A curve, a term structure or a surface becomes a kind the platform publishes. |
+
+* See also
+- [[id:FB8F701C-E56A-49A9-AA90-1B6BD0B02092][Binding reports to published curves]] — completes: the reader's end of the chain, the binding that makes a published set the market a report prices from.
+- [[id:F6094D03-3914-4046-8E57-3FF4AA14764B][The Acme market data catalogue]] — exemplifies: one installed catalogue and its approvals, provider by provider.
+- [[id:DB09267A-E589-4688-9773-9A7BF982247F][The Acme demonstration's market data and its approvals]] — exemplifies: the whole cluster as one demonstration runs it.

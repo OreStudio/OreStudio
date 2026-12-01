@@ -235,5 +235,5 @@ When the component stops to apply, or null while it applies.
 
 * See also
 
-- [[id:1B8A3DB7-006A-4E14-AC11-57FA3741222D][A rate card on the source turns usage into a bill the platform shares]] -- the card these components make.
+- [[id:1B8A3DB7-006A-4E14-AC11-57FA3741222D][Rate cards and the allocation of market data cost]] -- the card these components make.
 

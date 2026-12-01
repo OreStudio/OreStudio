@@ -126,7 +126,8 @@ the bisection is: the same build reproduces it bit for bit.
 
 * See also
 
-- [[id:25C467BE-07A3-432C-8CB8-6B194E748570][Shared Brownian factors give every synthetic series a signed correlation]] -- the design whose factors this evaluates.
+- [[id:E1B34352-4F09-493A-9F71-A5EB689FF5B3][The synthetic market data simulator]] — the structure note that orders this cluster.
+- [[id:25C467BE-07A3-432C-8CB8-6B194E748570][Shared Brownian factors and the correlation of synthetic series]] -- the design whose factors this evaluates.
 - [[id:9B577C48-A237-445B-A331-AD0CB42FAAE1][Counter-based random number generators]] -- the property that makes a node addressable.
 - [[id:A8C46639-0639-4587-B07D-B8B006C46618][Stochastic Processes]] -- the structure note that orders this cluster, and where to read this page in it.
 - [[id:EED46603-D1E7-42BD-AA5A-B0C477F76B24][Wiener Process]] -- the process this constructs.

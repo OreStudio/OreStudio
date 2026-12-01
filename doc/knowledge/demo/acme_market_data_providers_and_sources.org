@@ -130,9 +130,9 @@ route]], and the step that writes them is
 * See also
 
 - [[id:DB09267A-E589-4688-9773-9A7BF982247F][The Acme demonstration's market data and its approvals]] — the structure note that orders this cluster.
-- [[id:68CE1E1D-7568-4911-BB71-CCF5A9E07BB7][Every source belongs to a provider in the catalogue]] — completes: the rule this page instantiates for four parties.
+- [[id:68CE1E1D-7568-4911-BB71-CCF5A9E07BB7][Sources and providers in the market data catalogue]] — completes: the rule this page instantiates for four parties.
 - [[id:C6D75337-0EA6-40F0-8E8B-52737558851D][The source kind]] — completes: the kinds the six sources carry.
-- [[id:922C155B-6733-4D2B-A675-A7361A5BDC63][A system bundle installs the catalogue and the simulator installs its own universe]] — completes: who installs the provider and source rows.
+- [[id:922C155B-6733-4D2B-A675-A7361A5BDC63][Installation of the market data catalogue and the simulator universe]] — completes: who installs the provider and source rows.
 - [[id:F64DB34E-084D-4437-B536-392AA26D8B77][Simulated sources as data rather than code paths]] — exemplifies: a demonstration that runs entirely on simulated sources and must not be a special case.
 - [[id:D46E4DEF-7431-419B-BA88-476AA7B98D24][Manage market data subscriptions]] — answers: the journey a party administrator follows to change these rows.
 - [[id:7474935C-95D1-3034-B833-83DCD9FB3A09][Knowledge]] — the index of every knowledge hub.

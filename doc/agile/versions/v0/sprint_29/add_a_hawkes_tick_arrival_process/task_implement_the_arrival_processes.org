@@ -124,8 +124,8 @@ via its "Verifies task" field.
 | 1 | The Poisson distribution was built before the rate was validated, so zero or a NaN reached a precondition | =poisson_arrival_process.cpp= | Accepted | The check runs in the member initialiser now, and the same shape guards the other two |
 | 2 | The Hawkes comment claimed the draw was on (0, 1] when it is on (0, 1), with the wrong reason | =hawkes_arrival_process.cpp= | Accepted | The comment now says what the distribution does and why both logs are finite |
 | 3 | A negative or non-finite gap would spin the clock or convert to an unspecified integer | =tick_clock.hpp= | Accepted | The gap is clamped to zero unless it is finite and positive |
-| 4 | The clock's docstring said it needs only the standard library, and the note repeated it | =tick_clock.hpp=, =tick_arrival.org= | Accepted | Both now say it needs the arrival process interface and the standard library |
-| 5 | The note said the factory turns the triple into mu and alpha; the Hawkes class does | =tick_arrival.org= | Accepted | The sentence names the class |
+| 4 | The clock's docstring said it needs only the standard library, and the note repeated it | =tick_clock.hpp=, =tick_arrival_scheduling_in_synthetic_feeds.org= | Accepted | Both now say it needs the arrival process interface and the standard library |
+| 5 | The note said the factory turns the triple into mu and alpha; the Hawkes class does | =tick_arrival_scheduling_in_synthetic_feeds.org= | Accepted | The sentence names the class |
 | 6 | The three sources did not say they are inspired by tick, and no file pointed at the note | the three =.cpp= files, their headers | Accepted | Each source carries the line, and the headers name =doc/knowledge/external/tick.org= |
 | 7 | The Poisson test asserted only the mean, so a constant gap passed | =arrival_process_tests.cpp= | Accepted | Added a Fano-factor test: the counts must be Poisson, not merely at the right rate |
 | 8 | The clock test asserted =calls() >= 3= | =tick_clock_tests.cpp= | Accepted | It asserts exactly three, one gap per tick |

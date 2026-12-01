@@ -1,0 +1,96 @@
+:PROPERTIES:
+:ID: 720DFD77-505A-4893-BC94-B2C8DEE4DD2A
+:END:
+#+title: Take a new asset class through the market data chain
+#+description: Checklist for adding quotes, a fixing, a curve or a surface for a new asset class: the pages to read, then the changes in the order of the chain.
+#+type: runbook
+#+level: cross
+#+filetags: :llm:marketdata:runbook:onboarding:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+
+This page documents a [[id:B555D2A6-10CA-4A93-973E-F2AF4E1D7E55][runbook]] — a named, repeatable composition of [[id:0C57932D-D13A-480F-B426-49525AA8BA3D][recipes]] and [[id:6054CC20-5F41-482F-A587-759512577B1D][skills]] for a complete multi-step procedure. Each step references a recipe, a skill or a knowledge page by id-link.
+
+* Goal
+
+Give a new asset class a place in the market data chain: its quotes, its fixings, or a curve or surface a party builds from them, in the order the chain admits them, with every page a person needs to read and every seam to touch.
+
+This page is the index of the market data runbooks and the home of the two phases no seam runbook owns. The chain is eight stages and
+[[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]]
+owns it. An ask is a prefix of that chain, so read the scope table for where to stop, then the runbook for each phase in turn:
+
+| The ask | Phases | What it leaves |
+|---------+--------+----------------|
+| quotes for a class the catalogue does not have | 1 to 3, then 6 | a party holding a series of the class |
+| a fixing the class settles on | 1 to 3, then 6 | a durable fixing, read as of a date |
+| a curve, a term structure, or a surface the class needs | 1 to 6 | a published set the platform prices from |
+
+So "add equity quotes" is phases 1 to 3 and 6, and "add equity volatility surfaces" is all six, with phase 4 taking its shape from the FX surface and phase 5 listing the kind's four obligations. The last phase does not shorten with the ask: a quotes-only change still proves delivery and still runs the gates.
+
+| Phase | The runbook that performs it |
+|-------+------------------------------|
+| 1. the catalogue | [[id:0059C683-4666-427C-B90A-BC55A1FED5EB][Add a provider to the market data catalogue]] |
+| 2. the producer | one of [[id:CB8C3C3B-4A30-4DF1-BDF6-0A936D4830C4][Add a public source to the official adapter]], [[id:1BBE607F-BC85-462B-AFF5-9D8C0579AA8A][Add a vendor adapter]], [[id:9D4586BB-792D-4261-BBC9-2DC28456C294][Add a derived source]] or [[id:2153E095-1762-42C4-A4EE-163FFCB4DEF6][Add a synthetic generator kind]] |
+| 3. entitlement and the first tick | this page, below |
+| 4. the build and 5. the publication | [[id:EC2920DC-815E-4B1D-9FDD-6A9A5FC6080F][Add a kind of published market data]] |
+| 6. proof and gates | this page, below, and each runbook's own proof |
+
+* Preconditions
+
+Read in this order before the first phase. Every seam runbook below repeats the reading its own phase needs, so this is the set to ground the whole task and not a substitute for them.
+
+1. [[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]] — the eight stages, the six rules of the chain, and the table of kinds that records every departure from it.
+2. [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — the hub of hubs, which names the seven hubs and the three components.
+3. The hub of every phase the ask runs through: [[id:B3DAE7D2-7859-45DD-9982-FF61BBB2C03F][The market data service]] for phase 1, [[id:2E3F9D9B-7A19-4448-B90C-C50D1757FB23][Market data production]] for phase 2, [[id:B7FBE26F-EDE2-4017-9915-8931B54FB473][The market data pipeline]] for phase 3, and [[id:C54174E4-D926-4A30-B15B-6549265CE76F][Construction of a party's curves and surfaces]] with [[id:B74CEF18-B533-45A1-B65E-F7DF836988D6][Publishing derived market data]] for phases 4 and 5.
+4. [[id:C3E053CA-0D4B-480B-9119-E11530160EC1][oresmd: ORE Studio Market Data URI]] and [[id:CE99CD2A-B31F-4306-865F-CBC519FBC1B8][The oresmd datum identity]] — for the name of a series of the new class, which phase 1 changes and every later stage reads.
+5. The nearest cousin class, named before phase 1. FX quotes, the IR curve and the FX volatility surface are the three worked instances, and each page of a phase says what its class supplies on top of the shared shape.
+
+* Steps
+
+** Phase 3: entitlement and the first tick
+
+This phase belongs to no single seam, which is why it is here. It is also the phase that proves the two before it.
+
+- [ ] *Subscribe and route a party.* A subscription to the provider, the right the class needs, and one active route to the source. See [[id:31BCA3F8-31AD-49C2-9B6B-F2312EE7DECB][Market data subscriptions]], [[id:B746D4F2-F1B5-4563-A6E4-D36BDF8E6BBE][Display, non-display and derived market data rights]] and [[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a party to one source for each provider]].
+- [ ] *Watch one tick arrive.* It is mapped, checked and stored once, and delivered on the feed's subject as the party's tick: [[id:00D63182-C7FF-4AC9-8A83-9A5D984B2876][The market data ingest loop]], [[id:98E49FCD-10E4-4DCE-9099-E728359B6D60][Quality checks on ingested market data]] and [[id:1F609D0D-5C72-4A21-B988-6957F18D426F][The market tick]]. A tick that never arrives is diagnosed in the order [[id:7D1DE23F-AA14-44AB-81D5-9961EF02533C][Preconditions for ticking market data: ownership, demand and a smoke check]] gives.
+- [ ] *Read it back as the party.* One history call over a span, and the charting client's two calls if a screen shows it: [[id:E1A582A6-9E12-4074-877E-91ACD7E64301][Range reads of tick history]] and [[id:10E479D2-990E-4627-95A2-1DA0FA5D68D5][Charting a series from its history and its live stream]]. Read as the party and never as the system tenant, because the system party is a party like any other.
+
+** Phase 6: proof and gates
+
+Each seam runbook proves its own phase. This phase proves the chain and the tree.
+
+- [ ] *Prove the path end to end on a fresh database.* Recreate it, provision, start the producer, and read the party's series: =./compass.sh db recreate -y -k=, then =./compass.sh smoke ticks --fresh=. The page that states what a provisioned tenant needs before it ticks is [[id:7D1DE23F-AA14-44AB-81D5-9961EF02533C][Preconditions for ticking market data: ownership, demand and a smoke check]].
+- [ ] *Prove it at the scale the stage needs.* The write path, the retention window and the delivery of live ticks are [[id:CE41E828-18EB-4E88-BB02-6A4930E7B67C][The data path]], and a class whose tick rate is higher than its cousin's is that hub's problem before it is this one's.
+- [ ] *Check the chain's own register.* The kind's row is in the table of kinds on [[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]], and every departure it makes says why.
+- [ ] *Run the gates the change needs:* =./compass.sh check=, which classifies the change and runs the checks for its class, the compass-ng gate among them. After a schema change, recreate the database rather than writing a migration.
+- [ ] *Close the bookkeeping:* the task's Result and Measurements, the story and sprint rows, then the commit and the PR conventions in [[id:F4B1A670-3B02-11F1-BCE2-4B06F4BBA5D9][How do I commit to git using ORE Studio conventions?]].
+
+* Pitfalls
+
+The seam runbooks carry their own. These cost a stage whatever the seam.
+
+- *A producer that writes series directly.* A value enters the store only through the service, under a catalogued feed. A series written another way is invisible to delivery, to metering and to every party.
+- *An intermediate value made external.* A latent market or a measured spread is internal: it has no publisher a party may subscribe to, no tick carries it and it never becomes a party's series.
+- *A second vendor given a second item.* The mapping belongs to the provider, so a second vendor of the same item extends the existing item's mappings.
+- *A universe that becomes the catalogue.* An adapter announces what it serves, and the announcement is checked against the catalogue. It never defines it.
+- *A kind that leaves the chain unrecorded.* A kind departs from the chain only where the table of kinds says why.
+- *A blueprint written for one party.* The system tenant catalogues the blueprint and each party holds a copy naming its own series.
+- *A feed renamed after the first run.* The source name seeds the random streams, so a rename rewrites history that was supposed to be reproducible.
+- *A delivery proved as the system tenant.* The system party is a party, so a read under the system tenant proves nothing about the new class reaching a party.
+- *A published kind with no permission.* The apply checks the approval, and the approval checks the decider. A kind registered without its permission fails at the first apply, not at the raise.
+
+* Postconditions
+
+- The class has a provider, a source with its kind, its vendor instruments and their mappings.
+- Its items parse as oresmd URIs, and the codec's round trip covers them.
+- A producer serves the class, and a party that subscribes and routes holds a series of it.
+- Where the ask went further, the class has a blueprint, a stored candidate, and a published set that a reader resolves as of a date.
+- The chain page's table of kinds records the departures, and the gates pass.
+
+* See also
+
+- [[id:D1125E49-3C4E-48D4-B7F9-15CAA45B3ADD][Runbooks catalogue]] — the catalogue this runbook is listed in.
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — the hub of hubs: the seven hubs and the three components this runbook walks.
+- [[id:0059C683-4666-427C-B90A-BC55A1FED5EB][Add a provider to the market data catalogue]] — completes: phase 1, and the foundation of every other seam.
+- [[id:EC2920DC-815E-4B1D-9FDD-6A9A5FC6080F][Add a kind of published market data]] — completes: phases 4 and 5.
+- [[id:774A5408-AED2-4A69-8F52-4860D1B80B4C][Rework an instrument family to the instrument table rule]] — exemplifies: the same phases-and-pitfalls shape applied to a trade model.

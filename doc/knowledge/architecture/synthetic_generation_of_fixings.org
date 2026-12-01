@@ -24,18 +24,18 @@ replaced by this path.
 
 * Detail
 
-** Why a publisher, not a side effect
+** Rationale for a publisher
 
 A fixing is a different kind of datum from a quote: it has an administrator, a
 time and a calendar, and it is stored durably. Public fixings already arrive
 through an adapter as durable fixing ticks, and the ingest stores them in the
 fixing series of their index; see
-[[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Public publishers publish daily fixings through a supplier session]].
+[[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Acquisition of daily fixings from public publishers]].
 The simulator is an adapter too, and the rule that it never writes to the store
 holds for it; see [[id:54C9E31E-26FF-4530-A868-0850FCE1FE30][The synthetic market data simulator: adapter and authoring tools]].
 A simulated fixing source therefore takes the same path, and the only
 difference from a public one is inside the adapter, as
-[[id:5ABE694A-7F87-46A9-943E-B6734B3B6EF9][A live and a simulated source differ only inside the adapter]]
+[[id:5ABE694A-7F87-46A9-943E-B6734B3B6EF9][Modes of market data production: acquisition, derivation and generation]]
 states for quotes.
 
 The fixing history an IR curve feed now writes straight to the store, through
@@ -96,7 +96,7 @@ again adds nothing.
 
 A fixing item has one producer at a time: the source to which the system party
 routes the item's publisher, live or simulated. The route decides, as it does
-for quotes; see [[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][A party routes to exactly one source for each provider]].
+for quotes; see [[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a party to one source for each provider]].
 An overnight rate with a public adapter is therefore never simulated, and a
 cut source such as WM/R, which is licensed, is always simulated.
 
@@ -125,7 +125,7 @@ The FX volatility quotes the run infers from stored fixings keep a source of
 their own, because no party in the store owns those items; the standing that
 would replace it is the subject of the producer beside the publisher.
 
-** A swap rate the run states for each term
+** Swap rates for each term
 
 The run states the ICE Swap Rate of USD, EUR and GBP, the currencies ICE
 publishes it for, at each term its overnight curve quotes a swap of, from one to
@@ -155,7 +155,7 @@ instant, and an interest rate fixing equals the curve's index rate. A trade
 that fixes on a generated source therefore settles on the market it was valued
 on.
 
-** What changes
+** Consequences
 
 | Today | After |
 |-------+-------|
@@ -170,10 +170,10 @@ The implementation is tracked by the story
 
 * See also
 
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the structure note that orders this cluster.
+- [[id:247B72A6-EE85-46BD-B0F2-20A807782719][Synthetic generators and their configuration]] — the structure note that orders this cluster.
 - [[id:784D9D97-721A-42EC-BA91-A85764979CD0][Fixings]] — completes: what a fixing is.
 - [[id:39057B64-8F85-4882-9B66-D2D4FC7468E4][The synthetic runner]] — completes: how demand starts a generator.
-- [[id:3EF67CE4-6AF2-45FC-AA9B-D543550EF8C2][Generators belong to the system tenant and the system party]] — completes: why the system party owns the generators.
+- [[id:3EF67CE4-6AF2-45FC-AA9B-D543550EF8C2][Ownership of synthetic generators by the system tenant]] — completes: why the system party owns the generators.
 
 * Sources
 

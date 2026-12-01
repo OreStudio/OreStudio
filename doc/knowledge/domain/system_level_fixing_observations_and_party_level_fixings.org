@@ -48,8 +48,8 @@ An observation is a public fact about a source. Two parties that trade on the
 same index read the same value, and neither may change it for the other; a
 correction is the publisher's act and reaches every party alike. This is why
 ORE Studio stores fixings once under the system party; see
-[[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Public publishers publish daily fixings through a supplier session]]
-and [[id:3EF67CE4-6AF2-45FC-AA9B-D543550EF8C2][Generators belong to the system tenant and the system party]].
+[[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Acquisition of daily fixings from public publishers]]
+and [[id:3EF67CE4-6AF2-45FC-AA9B-D543550EF8C2][Ownership of synthetic generators by the system tenant]].
 
 Authorisation is a control over a party's books. Each party's operations
 decide, on their own schedule, that a value is fit to settle their trades; a

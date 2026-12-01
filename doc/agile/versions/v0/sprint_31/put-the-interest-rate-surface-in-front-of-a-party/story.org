@@ -68,6 +68,7 @@ shows both kinds without any hand-written step.
 | [[id:43389889-4AD9-4E18-9714-D0657DD0AB39][Own the term history levels]] | DONE | | 2026-11-30 | A term history held a span over levels it did not own, and a test built one over a temporary. |
 | [[id:77D812EA-D833-4A9A-9FFC-86D635AA6791][Backfill the Treasury par yields to 1990]] | DONE | 2026-11-30 | 2026-11-30 | The official adapter backfills every source ten years, so a USD swaption at a 10Y expiry or longer cannot be measured from the Treasury history. |
 | [[id:7B3B2224-D269-452D-ADA3-6915B645582E][Trace a quote back through its production graph]] | BACKLOG | | | The super admin screen that debugs market data publishing must show how a quote was produced, from the published quote back through every node that made it. |
+| [[id:B574D597-13BF-4B80-92F8-7BC81BCC416F][State the production chain every derived market object follows]] | DONE | 2026-12-01 | 2026-12-01 | No page states the shape every derived market object follows, from its producer behind a catalogued feed to the party's published set, so the interest rate volatility source took a shape of its own and nothing showed it. |
 
 * Decisions
 

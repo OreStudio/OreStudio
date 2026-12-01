@@ -446,7 +446,7 @@ own documentation.
 ** The code against the documentation
 
 1. *The tick store keeps no bars.* The ingest policy states "7 days, bars for good"
-   (=tick_ingest_pipeline.org=), and the schema holds only the raw ticks with a 7 day
+   (=the_tick_ingest_pipeline_prioritisation_of_freshness.org=), and the schema holds only the raw ticks with a 7 day
    retention (=marketdata_ticks_create.sql=).
 2. *The tick store compression disagrees.* The documentation says closed chunks are
    compressed. The table's own comment says "The table is not compressed."

@@ -19,7 +19,7 @@ implements =i_generator=, and its =kind()= returns the string constant
 
 * Detail
 
-** How the generator is built
+** Construction of the generator
 
 =make_fx_spot_feed= is the builder the factory calls with a persisted config,
 its component rows, its fixing items and its calibration policy. It does four
@@ -104,12 +104,12 @@ the cut's instant; see [[id:F24FA489-790A-4065-B8E1-DCC141595356][Synthetic gene
 * See also
 
 
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the structure note that orders this cluster, and where to read this page in it.
+- [[id:247B72A6-EE85-46BD-B0F2-20A807782719][Synthetic generators and their configuration]] — the structure note that orders this cluster, and where to read this page in it.
 - [[id:0CB45982-0B4C-49DC-87AA-C69C6B7E7A98][The FX spot generation config]], which this feed reads.
 - [[id:7493D798-DD0D-43A5-8DAB-6E63377253DC][The GMM component]], one child row per weighted Gaussian.
 - [[id:E1C64302-FA31-4C25-8E92-38265013F644][The generator library]], which builds the process this feed steps.
 - [[id:F135B9AF-902F-46C5-847C-0820D8C92D28][Tick arrival]], which replaces the fixed period of the tick clock with an arrival process.
 - [[id:AC0C19EF-158C-4766-8661-A1DCECE3D424][Vendor adapters]], the contract this generator's adapter shares with a live adapter.
 - [[id:97208391-AE4B-4032-9744-8F8B228FD567][The adapter subjects]], the subject the adapter publishes on.
-- [[id:D67C930B-261F-480B-B5EF-020C6D617333][The generator factory and the kind seam]], where =fx_spot_generator_kind= selects this builder.
+- [[id:D67C930B-261F-480B-B5EF-020C6D617333][The generator factory and the kind variation point]], where =fx_spot_generator_kind= selects this builder.
 - [[id:1F609D0D-5C72-4A21-B988-6957F18D426F][The market tick]], the tick the party receives after the service maps and stores this generator's output.

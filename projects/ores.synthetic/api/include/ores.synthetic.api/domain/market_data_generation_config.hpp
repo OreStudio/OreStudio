@@ -43,8 +43,8 @@ namespace ores::synthetic::domain {
  * its system party, the party the super administrator works in. Every tenant reads
  * it and only the system tenant writes it, because a simulated feed stands for one
  * observation in the world and every party must see the same value. See
- * [[id:3EF67CE4-6AF2-45FC-AA9B-D543550EF8C2][Generators belong to the system tenant and the system
- * party]].
+ * [[id:3EF67CE4-6AF2-45FC-AA9B-D543550EF8C2][Ownership of synthetic generators by the system
+ * tenant]].
  */
 struct market_data_generation_config final {
     /**

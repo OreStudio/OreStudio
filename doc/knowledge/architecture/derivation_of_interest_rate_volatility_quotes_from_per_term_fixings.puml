@@ -17,7 +17,7 @@
 '
 @startuml
 
-title Interest rate volatility: from each term's fixings to the derived surface
+title Interest rate volatility: from each term's fixings to the adapter port
 
 skinparam componentStyle rectangle
 skinparam defaultFontName sans-serif
@@ -37,8 +37,7 @@ package "Derived interest rate source" {
     component "Projection\n(the expiry's factor alone)" as projection
 }
 
-component "Derived series\n(ATM and smile quotes,\nmethod and version)" as derived
-component "Surface blueprint\n(calibration and publication)" as blueprint
+interface "Adapter port\nfeed derived-ir-vol,\npublisher orestudio" as port
 
 government --> store : CMB fixings
 swaprate --> store : swap rate fixings
@@ -47,7 +46,6 @@ selection --> measurement : each term's history
 curve --> model : process parameters
 measurement --> projection : each term's spread
 model --> projection : expiry factor
-projection --> derived : quotes of one day
-derived --> blueprint : quotes a blueprint reads
+projection --> port : ATM and smile quotes\nof one day, as ticks
 
 @enduml

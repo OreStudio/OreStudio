@@ -78,7 +78,7 @@ them as it checks every other row.
 Where a set's inputs are themselves publication records, the subject part holds
 them, as an FX forward set holds the two curves it read.
 That is what lets the apply refuse a set whose input was withdrawn after it was
-computed ([[id:86D8986F-5247-4138-85C7-F8899C029F24][The trader applies an approved publish, which supersedes the live set and tells its readers]]).
+computed ([[id:86D8986F-5247-4138-85C7-F8899C029F24][Application of an approved publish]]).
 
 #+caption: The target shape of the publication record: one record that every kind shares, a subject part per kind, and the candidate and the request beside it.
 #+attr_html: :width 100%
@@ -89,7 +89,7 @@ Source: [[proj:doc/knowledge/architecture/publication_record.puml][=publication_
 diagram states the target shape and not the live schema, which is drawn by the
 generated diagram in [[id:496DC90B-8951-42A6-A63E-B1762DF496C6][PlantUML ER diagram conventions]].
 
-** What the record does not hold
+** Exclusions from the record
 
 Three kinds of fact are deliberately outside the record, and a reader that wants
 one of them reads the record it belongs to.
@@ -106,7 +106,7 @@ one of them reads the record it belongs to.
   the point and not of the publish, and a set whose blueprint gained a
   contributor after the publish does not thereby change its own record.
 
-** Why one record
+** Rationale for one record
 
 Two consequences follow, and both are reasons for the shape.
 

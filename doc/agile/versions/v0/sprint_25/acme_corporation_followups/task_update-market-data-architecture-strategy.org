@@ -2,7 +2,7 @@
 :ID: 34D09192-16D1-471B-845C-790F8B38A341
 :END:
 #+title: Task: Update Market Data Architecture with the simulated-data-generation strategy
-#+description: Record the 2026-08-12 simulated-data strategy in doc/knowledge/architecture/market_data_architecture.org: two use cases (consistent world vs. scenario workspaces), system-party ownership of the sim config, the feed_binding workspace seam (Live sentinel default), per-party consumption and realtime streams, CRM per party. Strategy and decisions in doc/llm/specs/simulated-market-data-strategy.allium.
+#+description: Record the 2026-08-12 simulated-data strategy on the Market data knowledge page: two use cases (consistent world vs. scenario workspaces), system-party ownership of the sim config, the feed_binding workspace seam (Live sentinel default), per-party consumption and realtime streams, CRM per party. Strategy and decisions in doc/llm/specs/simulated-market-data-strategy.allium.
 #+type: task
 #+level: s1
 #+filetags: :acme_corporation_followups:sprint_25:v0:
@@ -20,8 +20,7 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-The Market Data Architecture knowledge doc
-(doc/knowledge/architecture/market_data_architecture.org) records
+The [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] knowledge page records
 the simulated-data-generation strategy decided 2026-08-12: the two
 use cases (consistent world vs. scenario workspaces), system-party
 ownership of the sim config, the feed_binding workspace seam with the

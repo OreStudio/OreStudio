@@ -62,7 +62,7 @@ The broker's publish of a message stays where it names the mechanism.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| Titles that use publish for the producer's act | 1: =public_source_fixings.org= | =grep -rn "#+title:.*publish" doc/knowledge --include=*.org= | =e453cbf79f= |
+| Titles that use publish for the producer's act | 1: =acquisition_of_daily_fixings_from_public_publishers.org= | =grep -rn "#+title:.*publish" doc/knowledge --include=*.org= | =e453cbf79f= |
 | References to that page, in three different spellings | 18 | =grep -rn "F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE\]\[" doc/knowledge= | =e453cbf79f= |
 | Body occurrences in the fixings generation page | 9 | =grep -cE "\bpublish(es|ed)?\b" doc/knowledge/architecture/synthetic_generation_of_fixings.org= | =e453cbf79f= |
 
@@ -72,10 +72,10 @@ The pages still to sweep, measured at =e453cbf79f=:
 
 - =synthetic_generation_of_fixings.org=, nine lines, and the file the fixings
   work changed last. This is why the sweep stopped.
-- =public_source_fixings.org=, one title and five lines, with eighteen references.
+- =acquisition_of_daily_fixings_from_public_publishers.org=, one title and five lines, with eighteen references.
 - =synthetic_feed_naming_scheme.org=, fourteen lines, mostly the tick subject and
   the market board.
-- =market_data_adapter_contract.org=, five lines, of which =core NATS publish= in
+- =the_market_data_adapter_contract.org=, five lines, of which =core NATS publish= in
   the message table names the mechanism and stays.
 - =market_data_provider_ice.org= two lines, =market_data_provider_tradeweb.org=
   three, =fx_volatility_surface.org= three, =market_data_mapping.org= one.

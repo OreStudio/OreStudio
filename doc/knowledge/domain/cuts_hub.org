@@ -234,7 +234,7 @@ each belongs to, the corrections applied, and what our system holds today.
 definition applied to expiry: a label for the time of day at which an option
 expires on its expiry date, fixing an instant rather than a population.
 
-* What the sources establish
+* Findings of the sources
 
 The purpose of a cut, and the size of the body that follows from it, rest on the
 reproducible-research literature quoted in [[*The purpose and the body][The
@@ -278,7 +278,7 @@ to. Practice at a particular firm is a matter for that firm's own record.
 | Cut code                           | A label for the time of day at which an option expires       |
 | Cut time                           | The time of day a cut code names, with its timezone          |
 
-* What this cluster does not cover
+* Exclusions
 
 The pricing settings themselves, the engine's configuration documents, and the
 reads served over stored market data belong to other clusters. This cluster

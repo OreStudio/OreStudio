@@ -81,7 +81,7 @@ model's concept map:
    on a chosen aggregation currency without changing the derived
    rates' actual values.
 4. Wire the CRM into the =ores.marketdata= authority's ingest path
-   (see [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]]): producers publish driver rates only;
+   (see [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]]): producers publish driver rates only;
    the CRM computes and publishes the derived set on the official
    tenant-scoped stream.
 5. Management UI: view/edit drivers, inspect derived rates and the

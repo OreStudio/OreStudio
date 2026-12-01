@@ -25,8 +25,11 @@ on:  # yamllint disable-line rule:truthy
   schedule:
     # Windows left the continuous tier: the matrix (msvc/clang x debug/release)
     # takes 5-8h, which cannot fit GitHub's six-hour job limit on a continuous
-    # cadence. It runs once a night, an hour after the Nightly Build.
-    - cron: '0 1 * * *'
+    # cadence. It runs once a night, at the same hour as the other platforms, so
+    # one night's CI is one batch: the legs take their own runners and each is
+    # bounded by its own job limit, so starting together costs nothing and the
+    # night's results belong to one tree.
+    - cron: '0 0 * * *'
   push:
     tags:
       - '*'

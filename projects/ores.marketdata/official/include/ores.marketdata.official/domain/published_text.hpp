@@ -83,9 +83,8 @@ read_body(http::client::net::transport& transport, const std::string& url);
  * year it does not hold with a 404. That is not a fault of the read: the year holds nothing, and
  * the others still do. Any answer other than a 200 or a 404 is an error.
  */
-[[nodiscard]] ORES_MARKETDATA_OFFICIAL_EXPORT
-    std::expected<std::optional<std::string>, std::string>
-    read_body_or_absent(http::client::net::transport& transport, const std::string& url);
+[[nodiscard]] ORES_MARKETDATA_OFFICIAL_EXPORT std::expected<std::optional<std::string>, std::string>
+read_body_or_absent(http::client::net::transport& transport, const std::string& url);
 
 /**
  * @brief The body of a GET of @p window_url, or none when the window holds no observation.

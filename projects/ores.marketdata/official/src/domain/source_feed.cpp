@@ -119,8 +119,7 @@ std::expected<std::size_t, std::string> source_feed::refresh(std::chrono::year_m
     if (!fixings) {
         ORES_LOG_SEV(source_feed_lg(), ores::logging::warn)
             << "The read of '" << source_.source_name << "', key " << source_.key << ", from "
-            << from << " to " << today << " failed in " << seconds() << "s: "
-            << fixings.error();
+            << from << " to " << today << " failed in " << seconds() << "s: " << fixings.error();
         return std::unexpected(fixings.error());
     }
     ORES_LOG_SEV(source_feed_lg(), ores::logging::info)

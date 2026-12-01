@@ -18,8 +18,8 @@
  *
  */
 #include "ores.marketdata.official/domain/treasury.hpp"
-#include "ores.marketdata.official/domain/published_text.hpp"
 #include "ores.logging/logger.hpp"
+#include "ores.marketdata.official/domain/published_text.hpp"
 #include <array>
 #include <charconv>
 #include <format>
@@ -35,8 +35,7 @@ namespace {
 constexpr std::string_view par_yield_key = "PAR_YIELD";
 
 auto& treasury_lg() {
-    static auto instance =
-        ores::logging::make_logger("ores.marketdata.official.domain.treasury");
+    static auto instance = ores::logging::make_logger("ores.marketdata.official.domain.treasury");
     return instance;
 }
 

@@ -47,16 +47,16 @@ constexpr auto slow_read = std::chrono::seconds{5};
 
 std::string_view name_of(http::client::net::failure_kind kind) {
     switch (kind) {
-    case http::client::net::failure_kind::bad_url:
-        return "bad_url";
-    case http::client::net::failure_kind::network:
-        return "network";
-    case http::client::net::failure_kind::tls:
-        return "tls";
-    case http::client::net::failure_kind::timeout:
-        return "timeout";
-    case http::client::net::failure_kind::too_large:
-        return "too_large";
+        case http::client::net::failure_kind::bad_url:
+            return "bad_url";
+        case http::client::net::failure_kind::network:
+            return "network";
+        case http::client::net::failure_kind::tls:
+            return "tls";
+        case http::client::net::failure_kind::timeout:
+            return "timeout";
+        case http::client::net::failure_kind::too_large:
+            return "too_large";
     }
     return "unknown";
 }
@@ -75,7 +75,8 @@ read_once(http::client::net::transport& transport, const std::string& url) {
     const auto seconds = [&started] {
         return std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
     };
-    ORES_LOG_SEV(published_text_lg(), ores::logging::debug) << "Reading " << http::client::net::redacted(url);
+    ORES_LOG_SEV(published_text_lg(), ores::logging::debug)
+        << "Reading " << http::client::net::redacted(url);
     auto answer = transport.get(url);
     if (!answer) {
         ORES_LOG_SEV(published_text_lg(), ores::logging::warn)
@@ -86,13 +87,12 @@ read_once(http::client::net::transport& transport, const std::string& url) {
     const auto took = seconds();
     if (took >= std::chrono::duration<double>(slow_read).count())
         ORES_LOG_SEV(published_text_lg(), ores::logging::info)
-            << "The read of " << http::client::net::redacted(url) << " answered "
-            << answer->status << " with " << answer->body.size() << " byte(s) in " << took
-            << "s, which is slow";
+            << "The read of " << http::client::net::redacted(url) << " answered " << answer->status
+            << " with " << answer->body.size() << " byte(s) in " << took << "s, which is slow";
     else
-        ORES_LOG_SEV(published_text_lg(), ores::logging::debug) << "The read of " << http::client::net::redacted(url)
-                                  << " answered " << answer->status << " with "
-                                  << answer->body.size() << " byte(s) in " << took << "s";
+        ORES_LOG_SEV(published_text_lg(), ores::logging::debug)
+            << "The read of " << http::client::net::redacted(url) << " answered " << answer->status
+            << " with " << answer->body.size() << " byte(s) in " << took << "s";
     return answer;
 }
 

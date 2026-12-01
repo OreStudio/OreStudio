@@ -67,6 +67,21 @@ def default_placed_secrets_dir() -> Path | None:
     return candidate if candidate.is_dir() else None
 
 
+def placed_directory(flag: str | None, stated: str, keys_dir: Path) -> Path:
+    """Where the folders a person fills are read from, in the order they win.
+
+    The flag, then the variable the environment states, then the person's config
+    home when it exists, and the checkout's own keys last. The last two are what
+    let an environment adopt the store without stating anything, and what keep a
+    checkout that has neither reading exactly what it read before.
+    """
+    if flag:
+        return Path(flag)
+    if stated:
+        return Path(stated)
+    return default_placed_secrets_dir() or keys_dir
+
+
 # How a service's own key pair is named under the keys directory.
 KEY_SUFFIX = ".vault.key"
 
@@ -169,10 +184,10 @@ def build_document(services, keys_dir: Path, placed_dir: Path, announce,
     secret is, and never repeat the path.
 
     A unit that reads a public publisher declares the keys it needs, and each one
-    is stored from the file the deployment placed under
-    =build/keys/publishers/<name>=: the publisher issued it to a person, so no run
-    invents it, and a declared key with no file is named rather than silently
-    left out. These are the only secrets a run stores that it did not make.
+    is stored from the file a person placed under =publishers/<name>= in the
+    placed directory: the publisher issued it to a person, so no run invents it,
+    and a declared key with no file is named rather than silently left out. These
+    are the only secrets a run stores that it did not make.
 
     The second list is what the caller needs to set the same values on the
     database roles, which is the half this module cannot do itself.
@@ -450,7 +465,8 @@ def run(argv, project_root: Path, env_file: Path | None = None) -> int:
     pv.add_argument("--secrets-dir", default=None,
                     help=f"Where the secrets only a person can issue are kept, one "
                          f"directory per placed folder (default: {PLACED_SECRETS_VARIABLE} "
-                         f"from .env, else the keys directory)")
+                         f"from .env, else ~/.config/ores/secrets when it exists, "
+                         f"else the keys directory)")
 
     args = ap.parse_args(argv)
     env = load_env(project_root, env_file)
@@ -458,9 +474,9 @@ def run(argv, project_root: Path, env_file: Path | None = None) -> int:
     keys_dir.mkdir(parents=True, exist_ok=True)
     # The placed secrets are read, never written: a directory that is not there
     # is a deployment that has not been given them, which the run says.
-    placed_dir = (Path(args.secrets_dir) if args.secrets_dir
-                  else Path(env[PLACED_SECRETS_VARIABLE]) if env.get(PLACED_SECRETS_VARIABLE)
-                  else default_placed_secrets_dir() or keys_dir)
+    placed_dir = placed_directory(args.secrets_dir,
+                                  env.get(PLACED_SECRETS_VARIABLE, ""),
+                                  keys_dir)
 
     def announce(message):
         print(message)

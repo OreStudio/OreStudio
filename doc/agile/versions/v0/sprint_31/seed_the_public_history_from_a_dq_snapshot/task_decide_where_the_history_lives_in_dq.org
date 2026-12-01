@@ -20,7 +20,7 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-(Describe what user-visible-or-internal change this task produces.)
+Each publisher's history has a dataset of its own, staged on the model that owns the fixing rows, and a fetch installs it through the ordinary DQ publication. The rest of the story builds against that shape.
 
 * Status
 
@@ -30,12 +30,15 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 | Parent story | [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Read how a dataset is published today, then decide the level and the membership. |
 | Last touched | 2026-12-01                               |
 
 * Acceptance
 
--
+- The task names the model that owns the staged rows, and states whether the staging shape differs from that model's projection.
+- One publisher is one dataset, and the task states the dataset's code and name, so an install can name one without ambiguity.
+- The install is the ordinary publication: the dataset's artefact rows, the owning service's =publish_from_dq= function, and the provenance DQ records for every dataset. The cache adds no second path.
+- The task states whether a cache dataset joins a bundle, given that a dataset joins one bundle today and a bundle publishes at provisioning into the tenant its level fixes. Nothing installs a cache at provisioning.
 
 * Plan
 

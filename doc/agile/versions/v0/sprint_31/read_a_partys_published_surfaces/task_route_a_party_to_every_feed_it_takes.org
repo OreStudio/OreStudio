@@ -20,7 +20,11 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-(Describe what user-visible-or-internal change this task produces.)
+A party takes every feed of a provider it needs, so a provider that publishes
+several feeds can serve one party. The one-value rule that the route used to
+state moves to the party's series, where the key already keeps it: one series for
+each item of each provider, with the source of every observation recorded on the
+observation.
 
 * Status
 
@@ -28,20 +32,28 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:58E7AD14-ED53-478B-AA37-34FE6607E794][Story: Read a party's published surfaces]] |
-| Now          | Not yet started.                       |
+| Now          | The route is keyed by the party and the feed, and the subscription side is documented with its structure, state and sequence diagrams. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Walk a tenant once the fleet is up: its party should now receive every synthetic source's quotes, and its surface blueprint should fit. |
 | Last touched | 2026-12-01                               |
 
 * Acceptance
 
--
+- A route is keyed by the party and the feed, and a party holds several routes of one provider.
+- The asset class is no longer a route's column, because the feed's scope rows say what the feed serves.
+- The provisioning step writes one route for each feed a party takes, and the step runs again without writing a second route.
+- A party's series stays one row for each item of each provider, whatever feed carries it.
+- The subscription side is documented: the routing page, the subscription page and the delivery page state the model, and its three diagrams render.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The documentation is written first, because it states the target and because the
+code that contradicts it would otherwise be read as the model. Then the model:
+the route's natural key is the party and the feed, the asset class leaves the
+route, and the store's unique index follows. Then the callers: the provisioning
+step writes one route for each feed rather than one for each class, and the
+helper that guessed a route's classes goes with its only caller. The series keeps
+the one-value rule the store already enforces, and the docs say so.
 
 * Measurements
 
@@ -55,9 +67,38 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| ctest suites that pass | 116 of 116 | =./compass.sh check --only ctest= | 85de31e166 |
+| route tests | two cases: one route for each feed, two feeds of one provider | =ores.marketdata.core.tests [route]= | 85de31e166 |
+| web tests | 234 of 234 | =npm test= in =projects/ores.web= | 85de31e166 |
+| routes a walked tenant holds | 15, all of provider =orestudio= | =select publisher_code, count(*) from ores_marketdata_routes_tbl ...= | walked on 2026-12-01 after the db rebuild |
+| ticks on the synthetic latent feeds | 0 | =select f.name, count(t.*) from ores_marketdata_ticks_tbl t join ...= | same walk |
 
 * Notes
+
+** The walk
+
+A tenant provisioned from =empty_operational= on a rebuilt database now holds
+fifteen routes to fifteen feeds of one provider, where before the change it held
+one. The subscribe step routes each synthetic source the installation publishes,
+and its blueprint step waits on the quotes of the pair it names.
+
+** What the walk did not prove
+
+The synthetic feeds those routes name deliver no ticks. The synthetic service
+announces its adapters for =bloomberg-a= with 1272 ids and for the =bound-*=
+adapters with none, and it never announces a =synthetic.latent.fx.fx_vol_surface.*=
+source, so nothing publishes on those feeds. The route is no longer the obstacle:
+the producer that would fill the latent surface feeds is the next task. The one
+feed that carries every pair is the other way to close the gap, and the docs now
+state why the model admits either.
+
+** The gate
+
+The whole suite passes (116 of 116), and so do the format, the tangles, the
+component lists and the database rebuild. The checks that fail are the compass-ng
+ones, on findings the gate blames on main: a route inventory page a hand edit
+left stale, a set of wide types, and one unity collision in a suite that arrived
+with main. None of them names a file this task changed.
 
 * Test Scenarios
 

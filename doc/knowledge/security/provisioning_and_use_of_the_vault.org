@@ -1,0 +1,189 @@
+:PROPERTIES:
+:ID: 01048A5A-09DC-42D5-916F-EF5470D61FC1
+:END:
+#+title: Provisioning and Use of the Vault
+#+description: Where each secret comes from, the moments the vault is provisioned, and the moments a workload resolves one.
+#+type: knowledge
+#+level: cross
+#+filetags: :security:secrets:vault:provisioning:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+
+* Summary
+
+A deployment cannot start its fleet until some of its secrets are already in the
+vault, and the vault cannot hold them until it has run: provisioning is the step
+that breaks that circle, because it writes the values before any service asks for
+one. This page states the two origins from which a value reaches the vault, the
+six moments at which the installation writes and reads one, and what survives the
+recreation of the database. The distinction it turns on is between a value that a
+person has to fetch from an outside party and a value that the deployment invents
+for itself, because the first can only be placed and the second must be generated
+where it can reach every place that checks it.
+
+* Detail
+
+** The circle that the step breaks
+
+A service resolves its own database password at start and opens its pool with it,
+so the value has to be in the vault before the unit starts. The vault is itself a
+service, and it cannot resolve its own password, because answering that request
+would require the vault that is not yet running. IAM has the same problem for a
+different reason: the vault fetches the keys that verify a token from IAM before it
+subscribes, so IAM starts before the vault, and a process that has not started
+cannot ask for anything.
+
+Two accounts are therefore placed rather than resolved: the vault's and IAM's
+passwords are written to files that their units read as system credentials, and
+every other service resolves. The order this imposes — IAM, then the vault, then
+provisioning, then the rest of the fleet — is a constraint of the boot rather than
+a preference, and the first page of the cluster states why the boundary runs
+there ([[id:F9F1A2BA-94C2-4DAA-8689-F0871AA56801][Secret Custody in the Vault]]).
+
+** The two origins of a value
+
+| Origin | Values | Who supplies it | Where it waits |
+|--------+--------+-----------------+----------------|
+| Issued | a provider's client secret, a publisher's API key or user name | a person, who obtains it from the party that issued it | the config store named by =ORES_SECRETS_DIR= (by default =~/.config/ores/secrets=), one file per secret |
+| Invented | each service's database password, each consumer's key pair, the vault's transport pair, the gateway's pair, the key that seals every stored value | the deployment's own tooling | =build/keys= under the checkout, or the platform's own credential directory where it has one |
+
+The asymmetry is the reason one command performs both. An issued value cannot be
+generated: only Google can say what a Google client secret is, and only a central
+bank can issue an API key, so the run reads what a person has already placed and
+refuses to invent a substitute. An invented value must not be generated anywhere
+but in the step that writes it, because the same password has to reach the database
+role, the credential that signs the service in, and the sealed row at the same
+moment; a value made in three places would be three values.
+
+Both origins end in the same row shape, which is what lets a consumer resolve a
+secret without knowing which route it arrived by.
+
+** The six moments
+
+The installation writes and reads a value at six moments, and the order of the
+first four is what makes the fleet start at all.
+
+#+attr_html: :width 100% :alt the six moments at which the vault is provisioned and its secrets are resolved
+#+caption: The keys are generated once per checkout, the database is built without passwords, provisioning writes each value, and only then does a consumer prove itself and resolve what it needs.
+[[file:provisioning_and_use_of_the_vault_moments.png][file:provisioning_and_use_of_the_vault_moments.png]]
+
+Source: [[file:provisioning_and_use_of_the_vault_moments.puml][provisioning_and_use_of_the_vault_moments.puml]], rendered with =plantuml -tpng provisioning_and_use_of_the_vault_moments.puml=.
+
+- *M1, the units are generated.* The key that seals every stored value, the
+  vault's transport pair and the gateway's pair are generated once per checkout.
+  A key a build could mint is a key a rebuild would replace, orphaning every value
+  the vault already holds, so the step leaves an existing key exactly as it is.
+- *M2, the database is built.* The schema is created, and every service role with
+  no password. The recreate cannot set one: the environment file no longer carries
+  a value, and a value it invented would have to reach the IAM credential and the
+  vault as well, which it does not.
+- *M3, the vault is provisioned.* A password and a key pair are invented per
+  service, and each of them is written to the database role, the credential that
+  signs the service in, and the sealed row. A unit that holds no database is a
+  consumer and nothing else: it gets the pair and no secret of its own. A vault holding a value the role does
+  not is a service that resolves a password its database refuses, so the role and
+  the credential are written before the row. The placed files are sealed in the
+  same run, so a provider's secret and a publisher's key arrive by the route their
+  origin allows and are stored as the same kind of row.
+- *M4, a consumer starts.* The unit reads the key pair it was given, proves which
+  consumer it is, and receives a token sealed to that key. The exchange is
+  [[id:5FADF948-4520-41D3-B4F0-BE4873C06AF0][Secure Introduction of a Workload to
+  the Vault]]; the registration of the public half happened at M3.
+- *M5, a secret is used.* A consumer resolves the name it needs and receives the
+  value sealed to its own key, in memory for the length of one exchange or one
+  session. The gateway resolves a provider's client secret at the token exchange; a
+  rates adapter resolves a publisher's key when it opens a session.
+- *M6, the database is recreated.* The sealed rows go with the schema. The
+  generated keys and the placed files do not, so provisioning runs again and seals
+  the same values again from the same material. The fleet restarts because
+  provisioning rotates every invented password on every run.
+
+** What a row records
+
+A name says where a value lives and a label says what it is. The name is a folder
+and a key, so a person reaches a value in one step rather than walking a tree:
+=services/<service>_password=, =identity_providers/<code>=,
+=publishers/<name>=. The labels state the kind and the environment, and the owner
+is the account whose consumer may receive the value. The vault adds the nonce, the
+tag, the ciphertext and the key version that sealed it; the schema of the two
+tables is the custody page's to state.
+
+** Two doors to the same rows
+
+=compass vault provision= is the bulk door: it invents what no person can supply,
+seals what a person placed, and writes both. The shell's =vault secret add= and
+the gateway's write route are the other door, for one value at a time: the client
+seals the value before it leaves the process, and the vault stores it under the
+name, owner and labels the caller states. The two doors write the same rows, which
+is why a value placed by hand is resolved by the same consumer as one provisioned
+in bulk.
+
+The shell is the door to reach for when there is no checkout to provision from, or
+when a value exists only as something one person knows. Provisioning is the door to
+reach for after a database is recreated, because it also invents the passwords and
+the consumer pairs, which the shell does not. The commands are
+[[id:9831E5CC-9666-4EAB-B27C-7F9CB0804678][the provisioning recipe]] and
+[[id:C8965EA9-55DD-5F85-B9FA-D88DB0506D82][the shell's secrets commands]].
+
+** What survives a recreation
+
+| Material | Survives the recreation | What follows |
+|----------+-------------------------+--------------|
+| the sealed rows | no | provisioning runs again |
+| each consumer's key pair | yes | the same consumers, with the same public halves |
+| the key that seals every value | yes | the values re-sealed are readable by the same vault |
+| the placed files | yes | a provider's secret is not fetched a second time |
+| the two placed passwords | yes | the vault and IAM start, which is what lets provisioning run |
+| each service's password | no | provisioning invents a new one, and every unit restarts to read it |
+
+The recovery is therefore not a restore. It is a re-provision from material the
+host never lost, followed by a restart, and it depends on one property that is easy
+to lose: the keys live outside the database, so a schema that is dropped takes the
+ciphertext and leaves what opens it (Barker, 2020, §8.3.3).
+
+** The limits this page states
+
+- Provisioning is not additive. Every invented password is rotated by every run, so
+  the run is a rotation of the fleet's database credentials as well as a write of
+  the placed secrets.
+- An issued value that a deployment declares and has not been given is named in the
+  output and left alone. The run never stores a made-up value in its place, because
+  a wrong key that looks right is worse than a missing one.
+- The step needs a working vault and a built binary. The vault is the process that
+  seals, so provisioning without it is not a variant of the command but a
+  different, unsupported state.
+
+* See also
+
+- [[id:04473B83-6A54-42BF-8577-48A3BB8A345B][Secrets and the Vault]] — the
+  structure note this page is read in, and the order it belongs to.
+- [[id:F9F1A2BA-94C2-4DAA-8689-F0871AA56801][Secret Custody in the Vault]] — the
+  class of value this page moves, and why the vault is a component of its own.
+- [[id:5FADF948-4520-41D3-B4F0-BE4873C06AF0][Secure Introduction of a Workload to
+  the Vault]] — the exchange that consumes what M3 writes.
+- [[id:4F28F755-7DA1-4EDD-9983-256622B6088A][Sealed Delivery of a Secret to Its
+  Consumer]] — how the value travels once a consumer has resolved it.
+- [[id:DBF20EC5-63BB-4DE5-957C-5322DE0E487F][Secrets Register]] — which values
+  move to the vault, and in which phase.
+- [[id:9831E5CC-9666-4EAB-B27C-7F9CB0804678][How do I provision the deployment's
+  secrets into the vault?]] — the same moments as commands, with the flags and the
+  files each one writes.
+- [[id:9ED04F4B-C488-4AD6-BD85-5056E9D30135][Take the credentials out of the
+  environment file]] — the task that moved these values out of the file.
+
+* Sources
+
+- Barker, E. (2020). *Recommendation for Key Management: Part 1 — General*.
+  NIST Special Publication 800-57 Part 1 Revision 5. National Institute of
+  Standards and Technology. §8.3.3 requires that a backup of a key be protected to
+  the level of the key, and §8.2.2 that a key be separated from the material it
+  protects — the property that makes a re-provision sufficient after a schema is
+  dropped.
+- HashiCorp. *Authentication for applications*. Vault Validated Designs.
+  [[https://developer.hashicorp.com/validated-designs/vault/administration-guide/authentication-for-applications][developer.hashicorp.com]]
+  — the secret-zero problem, and the boot order it forces on a deployment whose
+  store is itself a service.
+- HashiCorp. *Vault Documentation*.
+  [[https://developer.hashicorp.com/vault/docs][developer.hashicorp.com]] — the
+  write path a caller takes to place a single value, which the shell's second door
+  follows.

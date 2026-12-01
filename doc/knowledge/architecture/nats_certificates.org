@@ -297,3 +297,5 @@ only when it reports drift, recreate:
 - [[id:8883F219-5D1F-4C29-B3F9-47D1622C9248][NATS Wire Format]] — the shared-domain fallback and why the TLS trio is excluded from it.
 - [[id:8ECCBD02-21F5-455C-B520-193E4631092F][Anatomy of a Service]] — the per-service layer checklist (certs, IAM, registry gaps).
 - [[id:8AEB87D6-0CE2-1434-E71B-60BEAE20ADF0][Identity and Access Management]] — JWT/signing-key side of the authentication model.
+- [[id:04473B83-6A54-42BF-8577-48A3BB8A345B][Secrets and the Vault]] — the cluster that names this page as
+  what stays out of the vault, and why a leaf that must be a file is not custody.

@@ -25,6 +25,8 @@ skinparam defaultFontName Sans
 skinparam ArrowColor #444444
 skinparam rectangleBorderColor #999999
 skinparam rectangleBackgroundColor #FFFFFF
+skinparam noteBackgroundColor #FFFFFF
+skinparam noteBorderColor #999999
 
 package "The producer's market, where nothing has an address" #F4F4F4 {
     rectangle "a short-rate process\n(the latent curve)" as latent
@@ -55,5 +57,12 @@ family -down-> fwd : two anchors under parity
 family -down-> surface : discounting
 qvol -down-> surface : calibrated
 fwd -down-> surface : strikes
+
+note right of member
+  Consumers are normally parties: each party
+  holds its own series and publishes its own
+  sets, and the system party is a party like
+  any other.
+end note
 
 @enduml

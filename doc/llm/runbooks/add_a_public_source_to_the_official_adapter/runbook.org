@@ -1,0 +1,78 @@
+:PROPERTIES:
+:ID: CB8C3C3B-4A30-4DF1-BDF6-0A936D4830C4
+:END:
+#+title: Add a public source to the official adapter
+#+description: Checklist for one central bank or official publisher: its fetcher, its registration, its rows and its durable fixings.
+#+type: runbook
+#+level: cross
+#+filetags: :llm:marketdata:runbook:official:fixing:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+
+This page documents a [[id:B555D2A6-10CA-4A93-973E-F2AF4E1D7E55][runbook]] — a named, repeatable composition of [[id:0C57932D-D13A-480F-B426-49525AA8BA3D][recipes]] and [[id:6054CC20-5F41-482F-A587-759512577B1D][skills]] for a complete multi-step procedure. Each step references a recipe, a skill or a knowledge page by id-link.
+
+* Goal
+
+One central bank, treasury or other official publisher is acquired: one fetcher for its access route, its registration in the process, its configuration and secret, its catalogue rows, and its official fixings stored durably and read as of a date.
+
+The process =ores.marketdata.official= hosts one specialised adapter for each publisher's access route, and each source names the adapter that reads it. A publisher that publishes through an aggregator needs no fetcher of its own, because the aggregator's fetcher already reads it.
+
+* Preconditions
+
+- Read [[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Acquisition of daily fixings from public publishers]] in full. This runbook is an instance of it.
+- Read the production side of [[id:2E3F9D9B-7A19-4448-B90C-C50D1757FB23][Market data production]], and the catalogue band of [[id:B3DAE7D2-7859-45DD-9982-FF61BBB2C03F][The market data service]].
+- The publisher's terms are checked and recorded. A public body's terms govern what may be redistributed, so record them where [[id:784D9D97-721A-42EC-BA91-A85764979CD0][Fixings]] says the sources and their administrators are recorded.
+- You know whether the publisher is read directly or through an aggregator. If through an aggregator, start at phase 2.
+
+* Steps
+
+** Phase 1: the fetcher
+
+- [ ] *Start from the nearest existing fetcher.* The process holds one fetcher per access route in =projects/ores.marketdata/official/domain/=, and each is a class implementing the shared fetcher interface beside it. Take the publisher whose route most resembles the new one: a JSON API, a published text file, or a page that must be parsed. =ecb.hpp=, =nyfed.hpp= and =treasury.hpp= cover the three shapes.
+- [ ] *Read the publisher's own document.* The ids, the field names and the published time are the publisher's, and its page or specification is the only authority on them. Cite it in the page that records the formats.
+- [ ] *Declare what the fetcher serves.* The universe it announces is the list of instruments its publisher publishes, read in the publisher's own ids. It is a check against the catalogue and never a definition of it.
+- [ ] *Add its configuration.* A URL, and a credential where the publisher needs one. A credential is resolved from the vault by name and never written in a file: =domain::resolve_secret("vault:publishers/<publisher>_api_key", ...)=. Add the option to =config/options.hpp=, parse it in =config/parser.cpp=, and log its presence as its neighbours do.
+- [ ] *Register it.* In =projects/ores.marketdata/official/src/app/application.cpp=: include its header, construct it with its URL and its secret, add it to the fetcher list, and log the URL. A source whose adapter code matches no fetcher is refused at start-up, so the registration and the catalogue rows must agree.
+- [ ] *Test it against a recorded response.* A fetcher's test reads a stored sample of what the publisher returned, so the test proves the parsing and not the network. Put it beside the fetchers' tests in the component's =tests/=.
+
+** Phase 2: the catalogue
+
+- [ ] *Follow the catalogue runbook for the rows.* The publisher is a provider; the aggregator or the publisher's own API is the supplier session; the feed binds them on the =end_of_day= service. The whole of [[id:0059C683-4666-427C-B90A-BC55A1FED5EB][Add a provider to the market data catalogue]] applies, and its phase 1 is not repeated here.
+- [ ] *Name the adapter code on the source.* The source row names the adapter that reads it, which is the code the fetcher is registered under. That one field is what binds the row to the process.
+- [ ] *Write the vendor instruments in the publisher's ids.* One row per published instrument and field, and one mapping each to an item. The row scripts live beside the ones for the publishers already supported, in =projects/ores.sql/populate/marketdata/=, and =marketdata_populate.sql= includes the script.
+
+** Phase 3: the durable fixing
+
+- [ ] *Keep the values as fixings.* An official fixing is durable: the ingest keeps it in the fixing table with no age gate and no expiry, unlike a quote. The path is [[id:00D63182-C7FF-4AC9-8A83-9A5D984B2876][The market data ingest loop]] and [[id:98E49FCD-10E4-4DCE-9099-E728359B6D60][Quality checks on ingested market data]].
+- [ ] *Let the history write the days before today.* The ingest records the current day and the service's history write records the days before it, so a publisher's published history fills the series on the first run. That is the only backfill this runbook needs.
+- [ ] *Read it the way a consumer will.* A reader takes the latest fixing of an item on or before a date, or its fixings over a window: [[id:F24FA489-790A-4065-B8E1-DCC141595356][Synthetic generation of fixings]] states the read for a generated publisher, and [[id:784D9D97-721A-42EC-BA91-A85764979CD0][Fixings]] owns the model.
+
+** Phase 4: proof
+
+- [ ] *Run the source.* The journey is [[id:3888BB1A-F216-46E0-92FA-6C0E6A0CD33C][Run the public sources]]: start the process, watch the source announce, and see it serve its demand.
+- [ ] *Prove the fixing lands and reads.* Read the series for the day the publisher states, then read it again as of a date before that one and confirm the latest-earlier rule holds. A source that announces but stores nothing is diagnosed in the order [[id:7D1DE23F-AA14-44AB-81D5-9961EF02533C][Preconditions for ticking market data: ownership, demand and a smoke check]] gives.
+- [ ] *Run the gates:* =./compass.sh check=, and the component's own suite with =.env= loaded.
+
+* Pitfalls
+
+- *An aggregator made a publisher.* The aggregator is the supplier we connect to; the publisher whose data it carries owns the ids, the credit and the terms. One aggregator carries many publishers, and each is its own provider.
+- *A fetcher that blocks the demand reply.* A refresh that waits on a publisher must never delay the answer to a demand set. The process answers on the bus's own thread from the universe alone, and the refresh loop takes the answer; keep that split.
+- *An adapter code that matches no fetcher.* The process refuses to start, and the reason is the catalogue row and not the code. Register both in the same change.
+- *A credential in a file.* Every publisher secret is resolved from the vault by name.
+- *An age gate on a fixing.* A fixing is durable. The age gate and the expiry belong to quotes, and a fixing that passes through them is dropped or discarded.
+- *The publisher's clock taken for our clock.* Record the time the publisher stated. The acquisition page states why the market's own time is the one that is kept.
+- *A history read that assumes the store is full.* The first run fills what the publisher publishes. A series with gaps before that is not a fault.
+
+* Postconditions
+
+- The publisher has a fetcher, a registered adapter code, its configuration and its secret resolved from the vault.
+- Its provider, source, feed, vendor instruments and mappings exist, and the source names the adapter.
+- Its fixings are stored durably and a reader takes the latest one on or before a date.
+- The journey runs it, and the gates pass.
+
+* See also
+
+- [[id:D1125E49-3C4E-48D4-B7F9-15CAA45B3ADD][Runbooks catalogue]] — the catalogue this runbook is listed in.
+- [[id:720DFD77-505A-4893-BC94-B2C8DEE4DD2A][Take a new asset class through the market data chain]] — completes: the umbrella whose phase 2 this runbook performs for an official source.
+- [[id:0059C683-4666-427C-B90A-BC55A1FED5EB][Add a provider to the market data catalogue]] — completes: phase 2, which this runbook cites and does not repeat.
+- [[id:3F9D6EAE-9FB8-4A0D-9BAF-1EA3EA93AB4F][Free public sources for synthetic price calibration]] — completes: the same publishers as the source of a synthetic feed's level.

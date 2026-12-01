@@ -1,0 +1,70 @@
+:PROPERTIES:
+:ID: 9D4586BB-792D-4261-BBC9-2DC28456C294
+:END:
+#+title: Add a derived source
+#+description: Checklist for a producer of the platform's own arithmetic: its method, its feed, its inventory and its zero rate card.
+#+type: runbook
+#+level: cross
++#+filetags: :llm:marketdata:runbook:derivation:
++#+created: 2026-12-01
++#+updated: 2026-12-01
+
+This page documents a [[id:B555D2A6-10CA-4A93-973E-F2AF4E1D7E55][runbook]] — a named, repeatable composition of [[id:0C57932D-D13A-480F-B426-49525AA8BA3D][recipes]] and [[id:6054CC20-5F41-482F-A587-759512577B1D][skills]] for a complete multi-step procedure. Each step references a recipe, a skill or a knowledge page by id-link.
+
+* Goal
+
+A derived source exists: an adapter of the platform's own that applies a stated method to primary data the platform already holds, quotes the items a vendor also quotes, and sends them through the same port on a feed of the publisher =orestudio=. Every party that subscribes receives them as it receives a vendor's, and a vendor of those items replaces the derived source with nothing changed on the consumption side.
+
+* Preconditions
+
+- Read [[id:D77749C9-D863-460E-BC7B-8C95D8E78555][Derived sources of market quotes]] in full. This runbook is an instance of it.
+- Read the two halves of the chain in [[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]]: what makes a value external, and why an intermediate value must stay internal.
+- Decide the item. A derivation quotes an item a vendor also quotes, which is what lets a vendor replace it. An item the market never publishes is internal and no derived source may create it.
+
+* Steps
+
+** Phase 1: the method
+
+- [ ] *State the method and its version.* The method is part of the value's provenance, so a change to it is a new version and not an edit: [[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]], the provenance table.
+- [ ] *Name the primary data it reads, and check the parties' right to it.* The derivation reads stored fixings and reference data, and every party that receives the result needs the =derived= right on the inputs: [[id:B746D4F2-F1B5-4563-A6E4-D36BDF8E6BBE][Display, non-display and derived market data rights]].
+- [ ] *Take the two worked instances as the shape.* [[id:099697A6-8526-48E0-A63D-DB3932C06468][Derivation of FX volatility quotes from historical fixings]] states the shape whole, and [[id:CD714EEF-ABFF-46B1-A7D0-48E6BCE8E072][Derivation of interest rate volatility quotes from per-term fixings]] departs from it in one respect only.
+
+** Phase 2: the producer
+
+- [ ] *Write the adapter.* It reads its inputs through the market data reader, computes, and sends one tick per value on the port, with the vendor's ids for the items it quotes. It implements [[id:5DFA094B-4F9F-4190-8251-8D4D0B77A5C7][The market data adapter contract]] like any other producer. The two instances that exist today live beside the synthetic service, as =derived_fx_vol_adapter.cpp= does.
+- [ ] *Keep the intermediate value inside.* A measured spread that the projection has not yet carried to an expiry is an intermediate value: it has no publisher a party may subscribe to and no tick carries it. [[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]] states the three reasons the line is drawn there.
+- [ ] *Answer demand as a producer does.* The set of ids follows the parties' subscriptions and routes, so a derivation that computes everything it can is a derivation that bills for what nobody wants: [[id:083D4B54-549B-4D56-AE89-430A8A4277FF][Demand-driven production in market data adapters]].
+
+** Phase 3: the catalogue
+
+- [ ] *Follow the catalogue runbook for the feed.* The publisher is =orestudio=, the source kind is =derived=, and each derivation has its own feed. [[id:0059C683-4666-427C-B90A-BC55A1FED5EB][Add a provider to the market data catalogue]] covers the rows, and its phase 1 is not repeated here.
+- [ ] *Land the rows in the derivation scripts.* The two that exist are =marketdata_derived_catalogue_populate.sql= and =marketdata_derived_inventory_populate.sql=, in =projects/ores.sql/populate/marketdata/=, included by =marketdata_populate.sql=. The inventory names the instruments the derivation will quote, which is the check that it quotes items rather than inventing them.
+- [ ] *Set a rate card of zero.* The platform's own arithmetic pays no vendor, and the deliveries are still metered and rated at zero: [[id:1B8A3DB7-006A-4E14-AC11-57FA3741222D][Rate cards and the allocation of market data cost]]. A derivation whose value is a shadow bill is not this.
+- [ ] *If the value is a composite of several providers,* attribute its use to the providers of its inputs: [[id:41D84AD1-0058-4135-9B9D-BDE08BE8169A][Usage attribution of a composite to the providers of its inputs]].
+
+** Phase 4: proof
+
+- [ ] *Prove the party receives it as a vendor's.* Subscribe a party to =orestudio=, route it to the feed, and read the series. Nothing past the port may distinguish it from a vendor's, which is the property the mode exists for: [[id:5ABE694A-7F87-46A9-943E-B6734B3B6EF9][Modes of market data production: acquisition, derivation and generation]].
+- [ ] *Prove the vendor can replace it.* Move the party's route to a vendor source of the same items and confirm its series, its ids and its consumers do not change: [[id:FA280E9B-7E00-4747-8D29-42B3D4258873][Switching the source of a market data provider]].
+- [ ] *Run the gates:* =./compass.sh check= and the component's suite with =.env= loaded.
+
+* Pitfalls
+
+- *An intermediate value published.* A party that receives a spread the projection has not carried is a party that can build on a value no vendor supplies, and the port's promise breaks.
+- *A derivation that quotes its own items.* Quoting items no vendor quotes makes a vendor unable to replace it. The inventory is the check.
+- *A method changed in place.* The version is provenance. A changed method is a new version, and the values derived under the old one keep it.
+- *A derivation metered at a vendor's rate.* Its rate card is zero, and its deliveries still reach every party's usage record.
+- *A composite that names no providers.* A composite's use is metered against the providers of its inputs, and a composite that names none bills nobody.
+- *A source name that says the vendor.* The feed is of the publisher =orestudio=, and the item is the vendor's. The two are different fields.
+
+* Postconditions
+
+- The derivation has a feed of the publisher =orestudio=, a source of kind =derived=, a rate card of zero and its inventory rows.
+- It serves only the ids its parties demand, and it exposes no intermediate value.
+- A party receives its quotes as it receives a vendor's, and a vendor's source can replace it by one route change.
+
+* See also
+
+- [[id:D1125E49-3C4E-48D4-B7F9-15CAA45B3ADD][Runbooks catalogue]] — the catalogue this runbook is listed in.
+- [[id:720DFD77-505A-4893-BC94-B2C8DEE4DD2A][Take a new asset class through the market data chain]] — completes: the umbrella whose phase 2 this runbook performs for a derived producer.
+- [[id:0059C683-4666-427C-B90A-BC55A1FED5EB][Add a provider to the market data catalogue]] — completes: phase 3, which this runbook cites and does not repeat.

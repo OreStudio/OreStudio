@@ -100,8 +100,24 @@ This hub orders none of the following, and each has a hub of its own.
   [[id:4682A7D5-04FC-494B-BD7C-6816500EB3C9][Message Queue]] and
   [[id:F1BC2C10-B23B-4979-9692-8FA7C29319CB][Data storage]].
 
-* See also
+* Related runbooks
 
+A change to this subject follows one of these. They are procedures and not pages
+of the reading order, so each names the pages its own phase needs. Read the first
+before any of the others, because it says which of them an ask runs.
+
+#+ATTR_HTML: :class hug-leading
+| Runbook | Read it when |
+|---------+--------------|
+| [[id:720DFD77-505A-4893-BC94-B2C8DEE4DD2A][Take a new asset class through the market data chain]] | Always first. It states the phases an ask runs, and which of the six below performs each. |
+| [[id:0059C683-4666-427C-B90A-BC55A1FED5EB][Add a provider to the market data catalogue]] | A vendor, exchange or publisher enters, or its ids, its mappings or its rate card change. |
+| [[id:CB8C3C3B-4A30-4DF1-BDF6-0A936D4830C4][Add a public source to the official adapter]] | A central bank, a treasury or another official publisher joins the process. |
+| [[id:1BBE607F-BC85-462B-AFF5-9D8C0579AA8A][Add a vendor adapter]] | A vendor's protocol has to sit behind the port. |
+| [[id:9D4586BB-792D-4261-BBC9-2DC28456C294][Add a derived source]] | The platform computes quotes of a vendor's items from data it already holds. |
+| [[id:2153E095-1762-42C4-A4EE-163FFCB4DEF6][Add a synthetic generator kind]] | The class is generated rather than acquired. |
+| [[id:EC2920DC-815E-4B1D-9FDD-6A9A5FC6080F][Add a kind of published market data]] | A curve, a term structure or a surface becomes a kind the platform publishes. |
+
+* See also
 - [[id:FB8F701C-E56A-49A9-AA90-1B6BD0B02092][Binding reports to published curves]] — completes: the reader's end of the chain, the binding that makes a published set the market a report prices from.
 - [[id:F6094D03-3914-4046-8E57-3FF4AA14764B][The Acme market data catalogue]] — exemplifies: one installed catalogue and its approvals, provider by provider.
 - [[id:DB09267A-E589-4688-9773-9A7BF982247F][The Acme demonstration's market data and its approvals]] — exemplifies: the whole cluster as one demonstration runs it.

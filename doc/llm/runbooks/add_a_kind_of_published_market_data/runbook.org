@@ -1,0 +1,79 @@
+:PROPERTIES:
+:ID: EC2920DC-815E-4B1D-9FDD-6A9A5FC6080F
+:END:
+#+title: Add a kind of published market data
+#+description: Checklist for a published kind: the blueprint, the candidate compute, the record's subject and the approval kind.
+#+type: runbook
+#+level: cross
++#+filetags: :llm:marketdata:runbook:publish:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+
+This page documents a [[id:B555D2A6-10CA-4A93-973E-F2AF4E1D7E55][runbook]] — a named, repeatable composition of [[id:0C57932D-D13A-480F-B426-49525AA8BA3D][recipes]] and [[id:6054CC20-5F41-482F-A587-759512577B1D][skills]] for a complete multi-step procedure. Each step references a recipe, a skill or a knowledge page by id-link.
+
+* Goal
+
+A new kind of derived object becomes authoritative through the one lifecycle: a party's compute writes a stored candidate, a maker raises, a decider or a stated rule closes the request, the trader applies, the set supersedes the one it replaces and tells its readers, and every reader takes the newest set at or before its as-of. The kind supplies only what differs in finance, which is its subject, its compute, its checks and its permissions.
+
+* Preconditions
+
+- Read [[id:B74CEF18-B533-45A1-B65E-F7DF836988D6][Publishing derived market data]] in full, and [[id:186B44DD-51EA-45AA-971E-0C2D4D21A6DD][Publication of derived market data sets]] first among its pages.
+- Read the table of kinds and its order in [[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]]. The new kind takes a row there, and an empty cell in its departure column means it follows the chain.
+- The kind's construction exists, or [[id:C54174E4-D926-4A30-B15B-6549265CE76F][Construction of a party's curves and surfaces]] says what it needs.
+- The nearest cousin's models are open: =ores.marketdata.curve_publish.org=, =fx_vol_surface_publish.org= and =ir_vol_surface_publish.org=, with their =_operations= pair, under =projects/ores.marketdata/modeling/=.
+
+* Steps
+
+** Phase 1: the kind's subject and its blueprint
+
+- [ ] *State the subject.* A kind publishes about one thing: a party's bootstrap configuration, a currency pair, a surface blueprint. Choose the subject, because the record, the raise and the read all address it: [[id:186B44DD-51EA-45AA-971E-0C2D4D21A6DD][Publication of derived market data sets]].
+- [ ] *Model the blueprint, if the kind has one.* A curve reads a bootstrap configuration and a surface reads a surface blueprint, and the system tenant catalogues each once while every party holds its own copy named by the party and the catalogue row. Model it as the cousin's is modelled.
+- [ ] *Model the publish record and its operations.* The kind's record is a codegen entity under =projects/ores.marketdata/modeling/=, and its operations page states the messages. Generate the layers: [[id:4A92A706-F1B7-49B3-AA38-888B7A707D92][How do I add a new codegen entity model?]] then [[id:90BD6F75-FFCC-4D27-B92F-5EBCB923B4AB][How do I regenerate all layers for a domain entity?]].
+- [ ] *Give the record its subject part and only that.* One publication record serves every kind, and a kind adds its subject: [[id:EEE9DBF4-F190-4FCD-8193-40B583184BD4][Publication record of a derived market data set]]. A field every kind shares belongs in the shared record and not in the kind's part.
+
+** Phase 2: the compute and the plan
+
+- [ ] *Write the compute.* It reads the party's blueprint, its series and the party's published sets, and writes a stored, versioned candidate with its lineage and its checks: [[id:24950B8E-7FC4-4F0A-8AA4-9603B344F970][Candidate computation and storage before publication]]. A decider approves numbers that exist, so the candidate is written before anyone is asked.
+- [ ] *Declare the kind's input edges.* The plan is a pure function of the artefacts and their declared edges, and a node whose input is not live is deferred and not failed: [[id:12FEEA51-92A0-45C1-A9DA-67C7DB670C2C][Market Data Build Order]].
+- [ ] *Place the kind in the order of the kinds.* A discount curve, then a projection curve, then a forward set, then a surface. The kind's position is what the publication run applies: [[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]].
+- [ ] *Add the kind's row to the table of kinds* on the chain page, with any departure and its reason. The table is the register, and a kind absent from it is a departure nobody recorded.
+
+** Phase 3: the lifecycle wiring
+
+- [ ] *Bind the kind to the one lifecycle.* It supplies its subject, its compute, its checks and its permissions, and it inherits the states, the record, the notices, the manual marks and the read: [[id:186B44DD-51EA-45AA-971E-0C2D4D21A6DD][Publication of derived market data sets]].
+- [ ] *Add the raise's refusals.* The raise checks the party, the open requests and the live set, and writes the request and the subject naming the candidate's version in one transaction: [[id:BF14C932-D699-4224-98DA-0481E49FA394][Raising a publish request for a candidate version]].
+- [ ] *Register the approval kind.* A kind needs its permission and its decider, and the rules that close a request without a person: [[id:71146F3F-B884-4E61-BA8B-A8A0731703C6][Rules for the automatic approval of requests]]. A new kind that skips this fails at the first apply and not at the raise.
+- [ ] *Register the notification kind.* The apply writes the notice that tells readers a set moved, and the notification kinds are seeded in =marketdata_notification_kinds_populate.sql=: [[id:B3F03DBB-EBD1-4649-94E5-6C5C1B67A084][Announcement of change in a published market data set]].
+- [ ] *Give the kind its manual correction policy.* A hand value owns its coordinate against every automatic write, and whether the kind admits one is the kind's decision: [[id:C1C37A35-7DE8-4FD2-8A2F-E7E2CF08EED4][Manual correction of a derived market data set]].
+- [ ] *Add the kind to the party's run.* One firing publishes every due set as one act, under one approval request, in dependency order: [[id:25EFBB1D-95C3-4BB3-8F63-E88FEE5648E7][Publication run of a party's derived market data sets]].
+
+** Phase 4: proof
+
+- [ ] *Walk the lifecycle once by hand on the new kind:* [[id:BF14C932-D699-4224-98DA-0481E49FA394][Raising a publish request for a candidate version]], [[id:86D8986F-5247-4138-85C7-F8899C029F24][Application of an approved publish]], [[id:86158AAD-423A-421A-8BE2-CC5123109297][As-of resolution of published market data sets]] and [[id:A541CB69-7CB6-4FF6-9AF5-DA0179C59B5E][Retrieval of a published market data set]].
+- [ ] *Prove the read refuses the wrong set.* A candidate, a withdrawn set and a superseded set must not come back as the newest live set. The as-of read states which of them it answers for.
+- [ ] *Withdraw it, and watch the readers learn.* [[id:E474FB93-2ACE-4981-9761-33E214B3D268][Withdrawal of published market data sets]] and the notice.
+- [ ] *Run the gates:* =./compass.sh check=, then =compass db recreate -y -k= because the models changed, then the component's suite with =.env= loaded.
+
+* Pitfalls
+
+- *A kind that departs from the chain and does not say why.* The table of kinds is the register, and the next person reads it instead of the code.
+- *A field added to the kind's part that every kind shares.* It belongs in the shared record, or every later kind repeats it.
+- *An apply with no permission behind it.* The apply checks the approval, and the approval checks the decider. Register both with the kind.
+- *A candidate approved by nobody who can see it.* The compute writes the candidate and its checks first, because the decider approves numbers that exist.
+- *A read that returns a withdrawn set.* The as-of rule takes the newest set at or before the as-of that is not withdrawn, and a kind that reads its own record directly loses it.
+- *A blueprint written straight into a party.* The catalogue row is the system tenant's and the party holds a copy. A blueprint in one party's tenant is invisible to every other.
+- *A notice that carries the numbers.* The notice says a set moved and never what it holds.
+- *An order that ignores the edges.* A run applies its sets in dependency order, and a kind placed before its input's kind publishes from a set that is not yet live.
+
+* Postconditions
+
+- The kind has a subject, a blueprint where it needs one, a publish record with its subject part, and an operations page.
+- Its compute writes a stored candidate with lineage and checks, and the plan declares its edges.
+- Its approval kind and notification kind are registered, and the party's run includes it in dependency order.
+- The chain page's table of kinds records it, and one hand walk of the lifecycle has passed.
+
+* See also
+
+- [[id:D1125E49-3C4E-48D4-B7F9-15CAA45B3ADD][Runbooks catalogue]] — the catalogue this runbook is listed in.
+- [[id:720DFD77-505A-4893-BC94-B2C8DEE4DD2A][Take a new asset class through the market data chain]] — completes: the umbrella whose phases 4 and 5 this runbook performs.
+- [[id:C54174E4-D926-4A30-B15B-6549265CE76F][Construction of a party's curves and surfaces]] — completes: the build stage whose candidate this kind publishes.

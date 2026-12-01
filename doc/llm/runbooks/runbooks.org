@@ -38,6 +38,13 @@ all runbooks with =compass list --type runbook=.
 | [[id:CC0A311E-7245-4694-86A1-3170023C385A][Run a compute job end to end]]                               | Recreate the DB → start the fleet → provision the ORE package → dispatch TA002_IR_Swap → compare the output |
 | [[id:774A5408-AED2-4A69-8F52-4860D1B80B4C][Rework an instrument family to the instrument table rule]] | Analyse → route → digits → legs → header and facts → round trip → dates → corpus proof |
 | [[id:61C6B0A5-03A5-4424-8EA3-EE7E587629FD][Take a topic through the screen pipeline]] | Journeys judged → prototype signed off → screens built from the shared parts → scenario on a fresh database → harness and sheet → the owner's sign off |
+| [[id:720DFD77-505A-4893-BC94-B2C8DEE4DD2A][Take a new asset class through the market data chain]] | Pages to read → catalogue → producer → first tick → build and publish → proof and gates; the index of the market data family |
+| [[id:0059C683-4666-427C-B90A-BC55A1FED5EB][Add a provider to the market data catalogue]] | Provider → source → feed and scope → vendor instruments → mappings → rate card → install → subscribe and prove |
+| [[id:CB8C3C3B-4A30-4DF1-BDF6-0A936D4830C4][Add a public source to the official adapter]] | Fetcher → config and secret → registration → catalogue rows → durable fixings → run and prove |
+| [[id:1BBE607F-BC85-462B-AFF5-9D8C0579AA8A][Add a vendor adapter]] | Component → port and identity → notation class → catalogue rows → deployment → prove |
+| [[id:9D4586BB-792D-4261-BBC9-2DC28456C294][Add a derived source]] | Method and version → adapter → feed under orestudio → zero rate card → prove a vendor can replace it |
+| [[id:2153E095-1762-42C4-A4EE-163FFCB4DEF6][Add a synthetic generator kind]] | Config entity → generator → factory entry → feed name and edges → screens and preview → level → prove |
+| [[id:EC2920DC-815E-4B1D-9FDD-6A9A5FC6080F][Add a kind of published market data]] | Subject and blueprint → record and operations → candidate and edges → approval and notice → hand walk |
 
 * See also
 

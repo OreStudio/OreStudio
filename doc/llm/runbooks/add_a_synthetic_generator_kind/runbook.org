@@ -1,0 +1,88 @@
+:PROPERTIES:
+:ID: 2153E095-1762-42C4-A4EE-163FFCB4DEF6
+:END:
+#+title: Add a synthetic generator kind
+#+description: Checklist for a generator kind: its config entity, its generator, the factory entry, the feed name and the calibration.
+#+type: runbook
+#+level: cross
+#+filetags: :llm:marketdata:runbook:synthetic:generator:
+#+created: 2026-12-01
++#+updated: 2026-12-01
+
+This page documents a [[id:B555D2A6-10CA-4A93-973E-F2AF4E1D7E55][runbook]] — a named, repeatable composition of [[id:0C57932D-D13A-480F-B426-49525AA8BA3D][recipes]] and [[id:6054CC20-5F41-482F-A587-759512577B1D][skills]] for a complete multi-step procedure. Each step references a recipe, a skill or a knowledge page by id-link.
+
+* Goal
+
+A generator kind exists: an author configures it as rows, the runner builds it from that configuration, it steps the processes of the library on the arrival laws the run uses, and it ticks the vendor's items for a party. The runner, the adapter contract, the ingest and the party tick are unchanged, and that is the test of the work.
+
+* Preconditions
+
+- Read [[id:B7A03C80-6566-4E97-9D45-14A69726C381][Adding an asset class]] in full. It names the two places a kind plugs in, and this runbook sequences the work around them.
+- Read [[id:247B72A6-EE85-46BD-B0F2-20A807782719][Synthetic generators and their configuration]], the class whose shape most resembles the new one, and the reference band at its end.
+- Name the nearest cousin, and copy it. FX spot is the shortest instance; the IR curve adds a configurable template and a process type catalogue; the FX volatility surface adds a forward and synthetic contributors.
+- The vendor instruments of the class exist in the catalogue, or phase 5 adds them: [[id:0059C683-4666-427C-B90A-BC55A1FED5EB][Add a provider to the market data catalogue]].
+
+* Steps
+
+** Phase 1: the configuration
+
+- [ ] *Model the typed config as a codegen entity.* The class's configuration is a model under =projects/ores.synthetic/modeling/=, named =ores.synthetic.<class>_generation_config.org=, and its layers are generated: [[id:4A92A706-F1B7-49B3-AA38-888B7A707D92][How do I add a new codegen entity model?]] then [[id:90BD6F75-FFCC-4D27-B92F-5EBCB923B4AB][How do I regenerate all layers for a domain entity?]].
+- [ ] *Put it under the collection and the folder tree.* The collection owns the typed configs and the folder tree is what the author browses: [[id:49943F4F-D4E4-4A69-9A90-82AA1080818D][The generation config collection and folders]].
+- [ ] *Make the config a typed build input.* The configuration becomes an arm of the variant the runner builds from, so the runner keeps naming no concrete class: [[id:D67C930B-261F-480B-B5EF-020C6D617333][The generator factory and the kind variation point]].
+- [ ] *Give it its feed rows.* Where the class needs an explicit feed rather than a generated one, the feed config is a model of its own, as =fx_vol_surface_feed.org= and =feed_config.org= are.
+- [ ] *Write the seed rows.* An author must be able to configure the class from a fresh database, so a populate script seeds its collection, folder and config beside the ones already there.
+
+** Phase 2: the generator
+
+- [ ] *Implement the generator behind a new kind string.* One class enters through the generator interface, steps the processes of the library, and returns its ticks. [[id:E1C64302-FA31-4C25-8E92-38265013F644][The generator library]] supplies the processes and the seeding rule; do not write a second one.
+- [ ] *Reuse the price law before adding one.* A class that shares the distribution of its cousin takes its process from the library. A new process is a change to the library, tested there, and it is not part of this runbook.
+- [ ] *Register the kind in the factory.* One entry maps the kind string to the builder: [[id:D67C930B-261F-480B-B5EF-020C6D617333][The generator factory and the kind variation point]]. A test asserts an unknown kind is refused and a known one is built.
+- [ ] *Take the arrival law from the run.* When a tick comes is drawn from an arrival law and not from a timer: [[id:F135B9AF-902F-46C5-847C-0820D8C92D28][Tick arrival scheduling in synthetic feeds]], with the market-wide factor of [[id:7A6E2C55-3F1B-4E8D-9C7A-2B5E8D4F1A63][Market Arrival Regime]] on top.
+- [ ] *Leave the shape of a run alone.* The run's market, its loop, its latent market and its board are [[id:1F404EE8-215D-4E62-AB09-B2D34BE9C12F][The components of the market data generator]]. A class that needs a new kind of state changes that page first, in a unit of its own.
+
+** Phase 3: the name and the graph
+
+- [ ] *Name the feed once, by the rule.* The source name is its key, part of its subject and the seed of its random streams: [[id:90D85E90-E7EA-48D8-9245-313ECA3F9392][Synthetic feed naming scheme]]. Choose it before the first run, because a rename reseeds every stream.
+- [ ] *Declare its edges.* A feed that observes another is a node with edges in the graph, and its state and stop are kept there: [[id:2376A086-4C3C-4D61-92E5-29B122DB6A41][Synthetic feed graph]].
+
+** Phase 4: the authoring surface
+
+- [ ] *Expose the config on the screens.* The config is edited where its neighbours are, and the feed's state is shown from the graph: [[id:5779B40E-1C82-478D-951E-C81C13F7DFEA][The market simulator screens]].
+- [ ] *Make the dry runs work.* Preview and simulate answer what a feed would do without starting it, within their bounds: [[id:94471941-E1D7-4796-9BB0-44C96667FE57][Preview and simulate]].
+- [ ] *Check the shell surface still addresses it.* The shell commands are kind agnostic and address a folder and a feed by name: [[id:7557BCCA-54B5-43C0-8B12-F0AD373813F4][The shell operation surface]].
+
+** Phase 5: the catalogue and the level
+
+- [ ] *Add the class's vendor instruments.* The generator declares what it serves and the catalogue must already hold it: [[id:0059C683-4666-427C-B90A-BC55A1FED5EB][Add a provider to the market data catalogue]].
+- [ ] *Set the level of the feed from public data.* A feed whose numbers come from published observations is calibrated from fixings to a reviewed run: [[id:5B561453-D754-466E-9234-5360AC611F02][Calibrating a synthetic feed: from fixings to a reviewed run]] and [[id:3F9D6EAE-9FB8-4A0D-9BAF-1EA3EA93AB4F][Free public sources for synthetic price calibration]].
+
+** Phase 6: proof
+
+- [ ] *Prove a party receives the class.* Subscribe a party, route it to the feed, and see the ticks arrive as any vendor's do: [[id:B7FBE26F-EDE2-4017-9915-8931B54FB473][The market data pipeline]].
+- [ ] *Prove nothing else changed.* The runner, the contract, the ingest and the party tick are the same for the new kind. If one of them changed, the kind plugged into the wrong seam.
+- [ ] *Prove the answer stays hidden.* A clean contributor is the truth the tests compare against, and it never becomes a party's series: [[id:D4C7C4A7-CD2D-4307-AB06-DA9BE3C3A334][Synthetic contributor observations of a latent surface]].
+- [ ] *Run the gates:* =./compass.sh check=, then =compass db recreate -y -k= because the models changed, then the component's suite with =.env= loaded.
+
+* Pitfalls
+
+- *A generator that writes a table.* No generator writes one. Its values leave through the adapter contract and nowhere else.
+- *A party-owned generator.* Every generator is system-owned, and no tenant owns one: [[id:3EF67CE4-6AF2-45FC-AA9B-D543550EF8C2][Ownership of synthetic generators by the system tenant]].
+- *A latent value exposed.* The run's latent market and its clean contributor are internal, and a party that received them would mark from the answer.
+- *A forked price law.* A second copy of a process splits the calibration and drifts from the library.
+- *A name chosen late.* The source name seeds the random streams, so a rename after the first run rewrites irreproducible history.
+- *An arrival on a timer.* The loop draws gaps from an arrival law, and a generator that ticks on a fixed interval is bursty in the opposite direction from the market.
+- *A config the runner reaches directly.* The runner asks the factory by kind. A second lookup is a second variation point.
+
+* Postconditions
+
+- The class has a typed config entity, a generator behind a new kind string and a factory entry.
+- Its feed has a name chosen by the rule and its edges declared in the graph.
+- An author configures it on the screens and previews it without starting a run.
+- A party receives its ticks, no latent value reaches a party, and the runner is unchanged.
+
+* See also
+
+- [[id:D1125E49-3C4E-48D4-B7F9-15CAA45B3ADD][Runbooks catalogue]] — the catalogue this runbook is listed in.
+- [[id:720DFD77-505A-4893-BC94-B2C8DEE4DD2A][Take a new asset class through the market data chain]] — completes: the umbrella whose phase 2 this runbook performs for a generated class.
+- [[id:1BBE607F-BC85-462B-AFF5-9D8C0579AA8A][Add a vendor adapter]] — contrasts: the same seam for a class whose values are acquired, where the platform does not own the inside.
+- [[id:B7A03C80-6566-4E97-9D45-14A69726C381][Adding an asset class]] — completes: the two plug-in points this runbook sequences.

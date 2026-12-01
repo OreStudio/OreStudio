@@ -1,8 +1,8 @@
 :PROPERTIES:
 :ID: C2FB8933-65A7-4466-92C4-D2B5C0B08854
 :END:
-#+title: The Treasury fetch hangs the official adapter
-#+description: The US Treasury par yield fetch never returns: the adapter announces, takes the demand, and stops logging and beating until it is restarted, so no constant maturity fixing reaches the store.
+#+title: The Treasury par yield fetch states no fixing
+#+description: The US Treasury answers 404 for every year of its par yield CSV, so no constant maturity fixing reaches the store, and the adapter asked it every five seconds for hours because nothing about the read was logged.
 #+type: capture
 #+level: cross
 #+filetags: :marketdata:
@@ -13,40 +13,66 @@ This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbo
 
 * What
 
-The US Treasury par yield fetch never returns. The official adapter announces
-=ustreasury-par-yield= with 13 served ids, the marketdata service accepts the
-demand for all 13, and the adapter then writes nothing: no =Sent ... fixing(s)=,
-no =Failed to refresh=, and no heartbeat, until it is restarted, when it
-repeats. =ores_marketdata_market_fixings_tbl= holds no row of
-=oresmd://security/US-TREASURY?type=fixing&index=cmb&= after twelve minutes and
-two restarts.
+No constant maturity fixing reaches the store: =ores_marketdata_market_fixings_tbl= holds
+no row of =oresmd://security/US-TREASURY?type=fixing&index=cmb=& after hours of
+running, so every reader of the par yield curve reads nothing. The derived interest
+rate source waits for the US Treasury by design, because a currency with a
+government curve reads that curve and no other, so it states no USD surface at
+all, and the provisioning step that publishes a party's interest rate surface has
+no quote to calibrate.
+
+Two faults stood in the way, and both are now fixed on the tree of PR #5386's
+branch:
+
+1. **The read was silent.** A publisher read logged nothing, so a source that
+   could not read its publisher left no trace but its absence. Every read now
+   states the source, the key and the window before it starts, the address and
+   the status for each request, and the outcome with the time it took. A read
+   that takes five seconds or more is stated at info whatever the log level.
+2. **A failing read was retried every five seconds, for ever.** The service
+   repeats its demand for every route it sees, and each demand restarted the
+   read, so a publisher that was refusing the caller was asked 38 times a
+   minute. A failed read now doubles the wait from five seconds to fifteen
+   minutes, and a new demand no longer restarts a read that is failing.
+
+A third defect came out of the fix: a window that reaches before the publisher's
+archive used to fail whole, because the Treasury answers 404 for a year it holds
+no file for. A 404 year now states nothing and costs nothing, and only a window
+whose every year is missing fails, which is what a refused caller looks like.
+
+**What is still open, and only the operator can settle.** The Treasury now
+answers 404 for the CSV of every year while its HTML pages answer 200: the
+whole =daily-treasury-rates.csv/{year}/all= path, with the query the Treasury
+documents, for 1989 through 2026, with and without a cache-busting parameter.
+At 15:52 on 1 December the 2026 file answered 200; the first 404s appear at
+about 15:56, while the adapter was asking every five seconds, and the answer is
+a CloudFront error page whose =age= grows, so the edge has cached it. Either the
+publisher has moved or withdrawn the CSV objects, or its edge is refusing this
+caller after the storm. The publisher's own page links no CSV address: its
+download button is scripted. So a person has to open
+
+#+begin_example
+https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2026/all?type=daily_treasury_yield_curve&field_tdr_date_value=2026&page&_format=csv
+#+end_example
+
+from another network, or wait out the block, and say which it is. A 200 elsewhere
+means the caller is blocked and the politeness above is the fix; a 404 there
+means the archive moved and the fetcher needs its new address.
 
 * Why
 
-No constant maturity fixing reaches the store, so every reader of the par yield
-curve reads nothing. The derived interest rate source waits for the US Treasury
-by design, because a currency with a government curve reads that curve and no
-other, so it states no USD surface at all; the provisioning step that publishes a
-party's interest rate surface then has no quote to calibrate.
-
-The same URL answers =200= to =curl= from the same host in under a second, so
-the hang is in the service's own fetch, not in the publisher. The path is
-=treasury_fetcher::fixings= for each year of the window, through
-=read_body(transport.get(url))=
-(=projects/ores.marketdata/official/src/domain/treasury.cpp= and
-=published_text.cpp=). Two things to read first: whether
-=http::client::net::transport::get= states a timeout at all, and whether the
-answer's framing is one the transport waits on for ever. The loop that calls it
-serves every source on one thread, so one hanging source also stops the
-heartbeats of the others, which the marketdata service then marks =stale=.
-
-Found on 1 December, on the tree of PR #5386, in the environment =bright_faraday=.
+Data quality cannot be judged on a curve that no fixing reaches, and the surface
+that the interest rate story exists to publish rests on this curve. The silence
+is the part that made the fault expensive: the adapter looked healthy, its log
+looked empty, and the cause was three lines of detail that nothing wrote.
 
 * References
 
+- =projects/ores.marketdata/official/src/domain/treasury.cpp=, the year loop and its 404 handling.
+- =projects/ores.marketdata/official/src/domain/published_text.cpp=, the read every fetcher goes through.
+- =projects/ores.marketdata/official/src/domain/source_feed.cpp=, the read of a publisher and its outcome.
+- =projects/ores.marketdata/official/src/app/official_adapter.cpp=, =backoff_after= and the demand guard.
 - =doc/agile/versions/v0/sprint_31/put-the-interest-rate-surface-in-front-of-a-party/task_publish-a-partys-interest-rate-surfaces-at-provisioning.org=
-- =projects/ores.marketdata/official/src/domain/treasury.cpp=
-- =projects/ores.marketdata/official/src/app/official_adapter.cpp=
 
 * See also
 

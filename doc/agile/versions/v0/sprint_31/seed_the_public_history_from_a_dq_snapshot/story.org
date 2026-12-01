@@ -42,7 +42,7 @@ Every environment reaches the same years of daily public history without asking 
 
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
-| [[id:62180FA1-4BE5-4E3E-AD41-CBE8CC6B41CD][Scaffold story: Seed the public history from a DQ snapshot with a moving horizon]] | STARTED | 2026-12-01 | | Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR. |
+| [[id:62180FA1-4BE5-4E3E-AD41-CBE8CC6B41CD][Scaffold story: Seed the public history from a DQ snapshot with a moving horizon]] | DONE | 2026-12-01 | 2026-12-01 | Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR. |
 | [[id:74C5EB1D-D2A0-4A12-B056-30A5D9FFA7F2][Inventory and classify the data we download]] | DONE | 2026-12-01 | 2026-12-01 | A census of every series we download today, with its publisher, item, window and terms, and a classification that decides what the snapshot may carry. |
 | [[id:3AE2E6B7-4023-4A75-B8EB-9273A026B645][Decide where the public history lives in DQ]] | BACKLOG | | | Choose the staging shape for the fixings history and name the owner model for each table, so the tables come from codegen flags rather than hand-written SQL. |
 | [[id:7BCED0BB-9BF9-4EBB-974C-163F75C25040][Turn on the DQ artefact flags for the history]] | BACKLOG | | | Add the entity-model and codegen changes that stage the history tables, following the one documented way from an entity model to a published row. |

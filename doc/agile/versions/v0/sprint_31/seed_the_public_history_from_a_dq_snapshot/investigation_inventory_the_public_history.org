@@ -19,6 +19,14 @@ Every environment fetches the same public history for itself. A session carries 
 
 The story needs to know the size of that payment before it decides what a snapshot carries. This investigation counts it.
 
+** The purpose of the values
+
+The values exist here to spare API calls while the system is built. They are a cache: a copy of what a publisher already serves, kept so that a rebuild does not ask for it again. They are not a product, they are not offered to anyone outside the project, and they are not published.
+
+That purpose is what the licence reading rests on. A publisher that forbids commercial reuse forbids a use we are not making. A publisher that forbids storing, or that asks for something other than permission to reuse commercially, is not covered by it.
+
+** What is fetched today
+
 * Methodology
 
 The counts come from the populate SQL that a fresh environment loads, read at commit =e142a70a8c= of =origin/main=. The database is not consulted, because a census of the rows a database already holds answers a different question, and because the seed SQL is what every new environment reads.
@@ -90,17 +98,21 @@ So the cost is not the request count. It is about 76 000 rows and 166 series of 
 * Conclusions
 
 - The history is small enough to carry. 166 series and about 76 000 rows is a modest table set; the ten-year Treasury window is the reason the figure reaches five digits.
-- The terms permit the snapshot. ORE Studio is open source and its use is non-commercial, so a clause that asks for permission to reuse the values commercially does not bind it; the IMF and the TCMB name that clause and no other. All sixteen publishers state =allows_storage= true in the catalogue, and the snapshot carries each publisher's credit, which the provider rows already hold.
+- The terms permit the cache. ORE Studio is open source and its use of the values is non-commercial, and the values are held to spare API calls rather than to be published. A clause that asks for permission to reuse the values commercially does not bind that use; the IMF and the TCMB name that clause and no other. All sixteen publishers state =allows_storage= true in the catalogue.
+- The acceptance is already recorded, and nothing reads it. A provisioned system accepts each public provider's terms through =marketdata.v1.ops.accept_many_provider_terms=, which stores a digest, the account and the time on the provider row, and bootstrap setup accepts them by default. A DQ dataset carries a free-text =license_info= and no link to that record, so a dataset installs whatever the acceptance state is. This is the one gap the cache opens.
 - Eight of the eighteen publisher sessions rest on that decision rather than on a reading: seven overnight publishers and the US Treasury. Reading those pages makes the record stronger, and none of them is now in the way.
 - The windows are uniform except for the Treasury. One horizon, moved forward once per release, describes fifteen of the sixteen publishers exactly.
 - No publisher here is fetched per environment because its API demands it. Every one of them serves a range, so every one of them can serve a gap.
 
 * Recommendations
 
-- Accept the terms of every publisher, and carry the =terms_credit= of each one wherever the snapshot is published. The credit is the price of the non-commercial reading, and a snapshot that drops it breaks the terms that allow it.
-- Read the seven outstanding terms pages and the US Treasury page when the opportunity comes, and record the result on [[id:3F9D6EAE-9FB8-4A0D-9BAF-1EA3EA93AB4F][Free public sources for synthetic price calibration]]. The snapshot does not wait on it.
-- Carry the snapshot's horizon as one value, a date, and carry the Treasury as the same horizon: its fetcher reads the years that the horizon spans.
-- Do not carry the values of a publisher that later withdraws permission to store them. Its rows leave the snapshot. The non-commercial reading holds only while the project is non-commercial, so a change of licence revisits this decision.
+- Make the acceptance the condition of a dataset install. A dataset states the licences it carries, and an install refuses when any of them has no current acceptance. Until that exists, the cache's compliance rests on a claim rather than on a check. See [[id:091D8AD3-5408-40C1-BE6D-08E3CD0DE33A][A DQ dataset installs only under accepted terms]].
+- State the purpose on the dataset itself: the values are cached to spare API calls, are held for development, and are not published. The dataset's methodology and business context are where that belongs, so that a reader of the data learns the purpose without reading this page.
+- Carry each publisher's =terms_credit= wherever the values are shown. The credit is what the non-commercial reading is given for, and a copy that drops it breaks the reading it relies on. The provider rows already hold it.
+- Keep the values out of the repository. A cache committed to a public repository is a publication, whatever the intent, so the repository holds the recipe and the manifest and not the rows.
+- Read the seven outstanding terms pages and the US Treasury page when the opportunity comes, and record the result on [[id:3F9D6EAE-9FB8-4A0D-9BAF-1EA3EA93AB4F][Free public sources for synthetic price calibration]]. The cache does not wait on it.
+- Carry the cache's horizon as one value, a date, and carry the Treasury as the same horizon: its fetcher reads the years that the horizon spans.
+- Do not carry the values of a publisher that later withdraws permission to store them. Its rows leave, and the acceptance gate refuses the next install until the dataset stops naming it.
 
 * See also
 

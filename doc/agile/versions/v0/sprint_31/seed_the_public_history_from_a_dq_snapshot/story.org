@@ -23,14 +23,15 @@ Every environment reaches the same years of daily public history without asking 
 |---------------+----------------------------------------|
 | State         | STARTED                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | The inventory is done. It counts 166 series and about 76 000 rows for every environment, and every one of them may ship. |
-| Waiting on    | Nothing.                               |
-| Next          | Decide the DQ staging shape for the sixteen publishers, then move the horizon. |
+| Now           | The inventory is done. It counts 166 series and about 76 000 rows for every environment, all of them cacheable. |
+| Waiting on    | Nothing to start. The load waits on [[id:091D8AD3-5408-40C1-BE6D-08E3CD0DE33A][the acceptance gate]]. |
+| Next          | Decide the DQ staging shape for the sixteen publishers, and state the cache's purpose and licences. |
 | Last touched  | 2026-12-01                               |
 
 * Acceptance
 
 - The inventory names every source, item and window we download today, and says for each whether its terms allow us to store and pass on the values.
+- The dataset states that the values are cached to spare API calls, and names the licences it carries.
 - Every environment loads the history from the DQ snapshot, and fetches only the days after the snapshot's horizon.
 - The snapshot's tables come from codegen flags on the models that own the rows, not from hand-written SQL.
 - One committed script turns a downloaded file into SQL inserts, and the same input yields the same rows on every machine.
@@ -48,13 +49,18 @@ Every environment reaches the same years of daily public history without asking 
 | [[id:2DF7F6C2-B141-4E3D-A06E-38839BCEAE2C][Transform a download into SQL inserts]] | BACKLOG | | | A committed script reads a downloaded publisher file and writes the SQL inserts for its staging table, so the same input yields the same rows on every machine. |
 | [[id:7920683F-42B4-4351-8FDC-8B022ACE2DD1][Move the snapshot horizon forward on each release]] | BACKLOG | | | One recorded step moves the horizon to the release date, so the history grows by a known window and the gap the adapters fetch stays short. |
 | [[id:980B665E-8E1F-4F7F-B7D3-D943594DFC41][Load the history from the snapshot and fetch only the gap]] | BACKLOG | | | The adapter reads the stored history instead of the publishers, and asks each publisher only for the days after the horizon. |
+| [[id:A391856F-FA3C-4785-92AA-D97BCA17C24E][State the cache's purpose and licences on the dataset]] | BACKLOG | | | The dataset's methodology and business context say the values are cached to spare API calls and are not published, and the dataset names each publisher as a licence it carries. |
 
 * Decisions
 
 - This story supersedes [[id:1226D830-9285-4C45-9F5C-72F72AFC7352][Seed the public fixings history from a DQ snapshot]], abandoned on 2026-11-17. Its one task moved to [[id:0E718054-03B7-43A5-9289-61E505235BBD][Run a report on the generated trades with the market data they need]], where it generates synthetic fixings from curves. That task does not store a public history, so the snapshot work stopped there. This story takes it up again with the scope the inventory gives it.
 - The database is already a cache of the history, per environment. Each session carries =backfill_days= 400 and the store skips what it holds, so one environment fetches 400 days once. The waste is between environments and machines: every one of them fetches the same 400 days for itself.
 - The stored values are the same values the publisher sent. A transform may reorder, type and name them, and may not smooth, fill or rescale them.
-- The snapshot carries every publisher the account holds, because ORE Studio is open source and its use of the values is non-commercial. A publisher that asks for permission to reuse its values commercially is satisfied by that reading; one that asks for something else is not covered by it, and the snapshot drops its rows. Every published snapshot carries the credit of each publisher it holds.
+- The values are a cache, not a publication. They are kept to spare API calls while the system is built. They are not offered outside the project and they are not committed to the repository, which holds the recipe and the manifest instead. That purpose is what the licence reading rests on.
+- The cache carries every publisher the account holds. ORE Studio is open source and its use of the values is non-commercial, so a clause that asks for permission to reuse them commercially does not bind that use. A publisher that asks for something else is not covered, and its rows leave.
+- A dataset may only be installed where the terms of every licence it names have been accepted. Provisioning already records that acceptance per provider; nothing reads it yet, so [[id:091D8AD3-5408-40C1-BE6D-08E3CD0DE33A][A DQ dataset installs only under accepted terms]] must land before this cache does.
+- The cache installs on demand, and not at provisioning. The adapter's window already runs from the last stored fixing, so the gap follows from what the store holds when the first fetch happens. Ordering is the whole feature: ask for the install, then ask the publisher. The install is an explicit call with a target tenant, because a bundle publishes into the tenant its level fixes and this cache belongs to whichever tenant demands it.
+- The install is idempotent and it is awaited. A second install of a dataset the store already holds adds nothing, so a restart, a race between two services or a repeat after a rebuild costs nothing.
 
 * Out of scope
 

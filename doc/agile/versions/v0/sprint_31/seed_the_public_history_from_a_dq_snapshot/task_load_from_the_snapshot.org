@@ -20,7 +20,7 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-(Describe what user-visible-or-internal change this task produces.)
+The adapter asks for the cache's install before it asks the publisher, so the store holds the horizon when the first fetch computes its window, and the fetch covers only the days after it.
 
 * Status
 
@@ -29,13 +29,16 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 | State        | BACKLOG                              |
 | Parent story | [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] |
 | Now          | Not yet started.                       |
-| Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Waiting on   | [[id:091D8AD3-5408-40C1-BE6D-08E3CD0DE33A][A DQ dataset installs only under accepted terms]], which the install calls. |
+| Next         | Read how the adapter computes its window today, then place the install before it. |
 | Last touched | 2026-12-01                               |
 
 * Acceptance
 
--
+- The adapter calls the cache's install for its tenant before it computes its first fetch window, and waits for the answer.
+- The install is a no-op when the store already holds the dataset, so a restart or a repeat changes nothing.
+- The first fetch after the install asks the publisher only for the days after the horizon, and a log line states the window and the horizon.
+- A refused install leaves a line that names the licence and the terms page, and the adapter does not fall back to fetching a full window in silence.
 
 * Plan
 

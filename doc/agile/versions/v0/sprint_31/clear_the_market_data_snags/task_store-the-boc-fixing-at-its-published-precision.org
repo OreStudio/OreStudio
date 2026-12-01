@@ -7,13 +7,13 @@
 #+level: s1
 #+filetags: :clear_the_market_data_snags:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/store-the-boc-fixing-at-its-published-precision
 #+pr:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
 #+updated: 2026-11-28
-#+environment:
+#+environment: clever_dijkstra
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,12 +26,12 @@ An inverted rate keeps the precision its publisher states, so the stored fixing 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] |
-| Now          | Not yet started.                       |
+| Now          | Started: the item and the path that fills it are found; the inversion site is not. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-28                               |
+| Next         | Find where a six-decimal rate is inverted and rounded, then fix the direction there. |
+| Last touched | 2026-12-01                               |
 
 * Acceptance
 
@@ -40,9 +40,28 @@ An inverted rate keeps the precision its publisher states, so the stored fixing 
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Reading the path before changing the catalogue, because the capture's first
+option assumes where the value comes from.
+
+- The item is =oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=IDR=, one of
+  a block of BOC items all quoted =fx/CAD= against the currency.
+- The BOC publisher's feed is =boc-frankfurter=, on the session
+  =frankfurter-eu=, service =end_of_day=, source =BOC=. So the fixing is read
+  through Frankfurter and not through the Valet adapter that also exists.
+- Frankfurter states a provider's universe as a pivot and the currencies it
+  quotes against it, and its =fixings= read keeps only rates whose base is the
+  pivot; a rate based on anything else is refused and counted. It neither
+  divides nor rounds: the value it publishes is the value it hands on.
+
+So the inversion and the rounding to units are downstream of the adapter, in
+whatever turns a pivot rate into the item's rate. That is where the fix goes,
+and it decides which of the capture's options is right: if the path states IDR
+per CAD already, the item is right and the downstream is wrong; if it states CAD
+per IDR, the item is the wrong way round and option 1 applies.
+
+Proving it needs the live path: the series is filled by an acquisition run
+against the publisher, not by the seed, so the acceptance's "the stored fixing
+holds the distinct values its source publishes" is measured after a run.
 
 * Measurements
 
@@ -59,6 +78,28 @@ task and name that file in the Command column.
 |      |       |         |        |
 
 * Notes
+
+** What is not yet known
+
+Where a six-decimal rate is inverted and rounded to whole units. The stored
+values are exactly =1 000 000 / k= for integers 77 to 103, which is the shape of
+a reciprocal taken of a six-decimal number: too precise for a coincidence and
+too coarse for anything else in the path.
+
+The candidates, in the order they should be read:
+
+1. the code that turns a Frankfurter pivot rate into the item's rate — the
+   place the inversion must be, because the adapter does no arithmetic;
+2. the synthetic fixing derivation, which states a value for the item when the
+   run computes it, and which a development database's BOC series may come from;
+3. the text precision the published value is written with before it is read.
+
+** The BOC items
+
+All of them are quoted the same way, =fx/CAD= against the currency, so a change
+of direction for one is a change of the block's convention and not a one-line
+edit. Twenty-six pairs are seeded this way, and only IDR shows the loss because
+only its rate is small enough for six decimals to quantise the reciprocal.
 
 * Test Scenarios
 

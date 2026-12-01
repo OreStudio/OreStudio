@@ -299,6 +299,9 @@ the tree's, and a fresh database is recreated before any code of this task lands
 | The same demand, after they were | 13 ids accepted | the marketdata service log | the branch of this task |
 | The Treasury fixings in the store | 0, after twelve minutes and two restarts, the adapter beating and logging nothing | =select count(*) from ores_marketdata_market_fixings_tbl f join ores_marketdata_market_series_tbl s on s.id = f.series_id where s.oresmd_uri like '%index=cmb%'= | the branch of this task |
 | What the source does with no term fixing | =kept nothing ... leaving out 1 (the first: USD: the store holds no term fixing of USD)= | the synthetic service log | the branch of this task |
+| What the Treasury read states, after the logging | =The read of 'ustreasury-par-yield', key PAR_YIELD, from 1989-11-30 to 2026-12-01 failed in 14.4s: the Treasury held no par yield file for any of the 38 year(s)= | the official adapter log | the branch of this task |
+| The wait between failed reads | 5s, 10s, 20s, 40s, 80s, 160s, and then the fifteen minute ceiling | the official adapter log | the branch of this task |
+| The Treasury's CSV, from this host and from an independent network | 404 for 1989 and 2026 alike, while its pages answer 200 | =curl= of both | the branch of this task |
 
 * Notes
 
@@ -327,9 +330,16 @@ that arrives before their loop takes it, so that rule moved into
 
 The source now announces 180 ids, 0 unknown, subscribes to its demand subject and
 beats. What it cannot yet state is one quote: USD reads its terms from the US
-Treasury, and the Treasury's fixings never arrive, because the fetch hangs. The
-capture in the inbox states that defect; the cells and the party's series of them
-are measured after it is fixed.
+Treasury, and no Treasury fixing arrives, because the publisher's par yield CSV
+answers 404 for every year, from this host and from an independent one, and the
+address the publisher's own page builds answers 404 too. The capture in the inbox
+carries the evidence and the one reading left that only a browser can make.
+
+Reading that fault was impossible at first because a publisher read wrote nothing
+to the log. Every read now states its source, window, address, status and time, a
+read of five seconds or more is stated at info, and a failing read backs off from
+five seconds to fifteen minutes instead of being retried every five seconds for a
+service that repeats its demand.
 
 **The naming layer has no interest rate rows, and that is the real gate.** The
 derived source's instruments are the catalogue's =orestudio= rows: 2,275 vendor

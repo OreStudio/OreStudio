@@ -7,12 +7,12 @@
 #+level: s1
 #+filetags: :dq:server:publishing:sprint_31:v0:show_and_drive_the_dq_pipeline:
 #+owner: marco
-#+branch:
+#+branch: feature/preview-one-dataset-and-refuse-a-publish-with-no-level
 #+pr:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-25
-#+updated: 2026-11-25
+#+updated: 2026-12-02
 #+environment: swift_curie
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -20,30 +20,45 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-(Describe what user-visible-or-internal change this task produces.)
+One dataset can be asked what it would publish, and the answer is the same facts a
+bundle's members carry: whether a dataset row names its code, whether its artefact
+type names a subject, how many rows it has staged, and which of those keeps it from
+being ready. The publish that follows is gated on the level the dataset's own tenant
+decides, so a tenant cannot publish the system tenant's data into itself.
+
+The task was written on 2026-11-25, before the bundle work landed, and its first
+acceptance bullet — the per-member readiness of a bundle — is now served by the
+bundle roster and the bundle publish plan. What remains is the per-dataset read and
+the level on the dataset publish verb.
 
 * Status
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] |
-| Now          | Not yet started.                       |
+| Now          | The bundle readiness read this task first asked for landed with the publish-a-bundle work, so what is left is the per-dataset preview and the level gate. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-25                               |
+| Next         | Serve =dq.v1.ops.dataset_preview=, then gate the dataset publish on the level its tenant decides. |
+| Last touched | 2026-12-02                               |
 
 * Acceptance
 
-- A read over the bus answers the readiness of a named bundle: per member, the
-  staged count and whether the member is publishable, with the reason it is not —
-  =no dataset=, =no artefact type=, =no target subject= or =no staged rows=.
-- A per-dataset preview answers one dataset the same way.
-- The dataset publish verb carries a level, so a tenant cannot publish a world
-  dataset into itself.
-- A bundle or dataset that names no level, or names nothing that exists, is
-  refused with a reason.
-- A test reads the preview of a seeded bundle and asserts the per-member reasons.
+- ~~A read over the bus answers the readiness of a named bundle.~~ *Served by
+  =dq.v1.ops.bundle_roster= and =dq.v1.ops.bundle_publish_plan=, from the
+  publish-a-bundle task.*
+- A per-dataset preview, =dq.v1.ops.dataset_preview=, answers one dataset the same
+  way the roster answers a member: the staged count, whether it can publish, and the
+  reason it cannot — =no dataset=, =no artefact type=, =no target subject= or
+  =no staged rows=.
+- The dataset publish verb is gated on the level the dataset's own tenant decides,
+  so a tenant cannot publish a world or platform dataset into itself. The level is
+  derived from the data and is not offered by the caller, as the bundle verb already
+  derives it from the bundle's level.
+- A dataset whose code names no row is refused with a reason rather than answered
+  with an empty preview.
+- A test reads the preview of a seeded dataset and asserts each reason, and the
+  publish refuses a caller the level does not admit.
 
 The insert, update and skip counts the prototype draws are not in this acceptance,
 because no target service answers them: the publish functions compute those counts as

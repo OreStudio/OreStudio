@@ -8,7 +8,7 @@
 #+filetags: :publish_every_kind_of_derived_market_object_through_one_lifecycle:sprint_31:v0:
 #+owner: marco
 #+branch: fix/include-what-the-surface-test-names
-#+pr:
+#+pr: 5395
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-02
@@ -75,7 +75,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5395][#5395]] | [marketdata] Include the headers the surface test names |
 
 * Review
 

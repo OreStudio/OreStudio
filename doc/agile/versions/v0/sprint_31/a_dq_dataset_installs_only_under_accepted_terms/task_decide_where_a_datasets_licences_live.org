@@ -156,9 +156,9 @@ the digest being present, as the C++ reader already does. The comparison in
    =ores.codegen.entity= for =ores_dq_licence= (plural =licences=), and an
    =ores.codegen.junction= for the dataset-to-licence link, modelled on
    =ores.dq.dataset_bundle_member_junction=. The entity is a
-   =simple-lookup= profile; neither model enables the shell command, the HTTP
-   route or the TypeScript projection, because nothing outside DQ and the
-   publication reads a licence.
+   =simple-lookup= profile. Both project their full stack — SQL, C++, shell
+   recipes and TypeScript — because an entity model does so whatever
+   properties it states; the opt-in flags govern none of them.
 2. Regenerate the SQL for both models. The create and drop scripts land in
    =projects/ores.sql/create/dq/= and =drop/dq/=, and both are included from
    =dq_create.sql= and =dq_drop.sql=.

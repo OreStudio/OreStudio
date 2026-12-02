@@ -13,7 +13,7 @@
 #+blocked_since:
 #+created: 2026-12-01
 #+updated: 2026-12-01
-#+environment:
+#+environment: merry_newton
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:091D8AD3-5408-40C1-BE6D-08E3CD0DE33A][A DQ dataset installs only under accepted terms]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,7 +26,7 @@ An install refuses when a licence the dataset names has no current acceptance, a
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:091D8AD3-5408-40C1-BE6D-08E3CD0DE33A][A DQ dataset installs only under accepted terms]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
@@ -47,6 +47,18 @@ An install refuses when a licence the dataset names has no current acceptance, a
 are distilled into the parent story's =* Decisions= at close, but the
 plan itself stays — it is the historical record of what we did.)
 
+1. Model the licence and the junction in =ores.dq=, following the shape
+   [[id:6396DDE3-7733-4AEC-B226-A3432ADD31AD][Decide where a dataset's licences are recorded]] settled, and regenerate.
+2. Seed the four licences the cache carries, each naming =marketdata= as its
+   authority and its provider code as the code that authority knows it by.
+3. Clear the acceptance on the write side: a hand-written trigger on the
+   providers table, because that file is generated and an edit there is lost.
+4. Write the refusal in =ores.dq=, dispatching on the licence's authority.
+5. Call it from the one place both a named install and a bundle pass through,
+   so neither path can skip it.
+6. Test the refused install, the accepted one, the dataset with no licence and
+   the terms change that clears an acceptance.
+
 * Measurements
 
 Every number this task claims about a tree, with the command that produced it
@@ -59,7 +71,10 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Files the two models project | 125 written, across SQL, C++, shell recipes and TypeScript | =./compass.sh generate --scope projects/ores.dq/modeling/ores.dq.licence.org --scope projects/ores.dq/modeling/ores.dq.dataset_licence_junction.org --files= | f69e6864b1 |
+| pgTAP suite for the refusal | 7 of 7 assertions pass | =./projects/ores.sql/test/run_tests.sh projects/ores.sql/test/dq_licence_refusal_test.sql= | f69e6864b1 |
+| Licences seeded | 4, each naming marketdata and a provider code | =./compass.sh sql -- -c "select code from ores_dq_licences_tbl ..."= | f69e6864b1 |
+| Gate: compass-ng and lint | pass, 2 of 2 checks | =./compass.sh check --only lint= | 0f85666c1b |
 
 * Notes
 
@@ -87,3 +102,39 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The licence and the junction are modelled in =ores.dq= and regenerate their
+full stack: SQL, C++, shell recipes and TypeScript. =ores_dq_licences_tbl=
+holds the code, the name, the description, the terms URL, the credit, and the
+authority and code that decide acceptance; =ores_dq_dataset_licences_tbl=
+joins a dataset to its licences by code.
+
+=ores_dq_refuse_unaccepted_licences_fn(p_dataset_code)= reads the dataset's
+licences, dispatches on each licence's acceptance authority, and raises naming
+the licence, its code, its terms page and the provider code a person accepts.
+It holds no acceptance of its own.
+
+The check is called from =publish_service::publish_dataset=, which is the one
+function a named install and a bundle pass through, so neither path can skip
+it. The refusal stops before any dispatch, so nothing is written.
+
+=ores_marketdata_provider_terms_clear_fn= clears the digest, the account and
+the time when a provider's terms URL, credit or storage flag changes. It is a
+hand-written trigger in its own file: the providers table is generated, so an
+edit inside it is silently reverted by the next =compass generate=, which is
+what happened the first time this was written.
+
+** The generated stack arrives unwired
+
+Adding an entity projects 125 files but registers nothing: the handlers, the
+history providers, the event mappings, the six permissions the handlers check
+and the row-level policies were all absent, and the gates named every one. Each
+is now wired the way the sibling =dataset_bundle_member= is wired.
+
+** A correction to the decision
+
+[[id:6396DDE3-7733-4AEC-B226-A3432ADD31AD][Decide where a dataset's licences are recorded]] states that neither model
+enables the shell command, the HTTP route or the TypeScript projection. That is
+wrong: an entity model projects all three whatever the properties say, and the
+opt-in flags govern neither. The stack is generated and kept, because a half
+projected entity is drift the next sweep reports.

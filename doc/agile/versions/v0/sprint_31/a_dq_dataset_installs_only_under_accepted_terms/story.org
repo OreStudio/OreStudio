@@ -42,7 +42,7 @@ A dataset cannot put values into a system whose administrator has not accepted t
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
 | [[id:6396DDE3-7733-4AEC-B226-A3432ADD31AD][Decide where a dataset's licences are recorded]] | DONE | 2026-12-02 | 2026-12-02 | Choose how a dataset names the licences of the values it carries: a link to the provider terms, a licence entity of its own, or a reference from each source. Keep ores.dq free of market data types. |
-| [[id:85F90C88-E9E0-4639-AB27-FBD4ACACC72D][Refuse an install whose licences are not accepted]] | BACKLOG | | | The dataset install reads the acceptance that provisioning records and refuses when a licence the dataset names lacks it, naming the licence and its terms page in the refusal. |
+| [[id:85F90C88-E9E0-4639-AB27-FBD4ACACC72D][Refuse an install whose licences are not accepted]] | STARTED | 2026-12-02 | | The dataset install reads the acceptance that provisioning records and refuses when a licence the dataset names lacks it, naming the licence and its terms page in the refusal. |
 
 * Decisions
 
@@ -54,6 +54,7 @@ A dataset cannot put values into a system whose administrator has not accepted t
 - A licence is an entity of =ores.dq='s own, and a dataset joins its licences through a junction by code, settled by [[id:6396DDE3-7733-4AEC-B226-A3432ADD31AD][Decide where a dataset's licences are recorded]]. =ores_dq_licences_tbl= states the code, the name, the terms URL, the credit and the authority that decides acceptance; =ores_dq_dataset_licences= joins it to a dataset by =dataset_code= and =licence_code=. A link to the provider terms was rejected because a foreign key from =ores.dq= to one subsystem's table ties the two together for one consumer, and a reference from each source was rejected because a licence is a property of a dataset and not of a single value.
 - The acceptance is a stored fact, and a terms change clears it. The digest is a SHA-256 over the terms URL, the credit and the storage flag, and the service keeps the acceptance columns across an edit, so a publisher that changed its terms left the old digest in place and a reader that tested for a non-empty digest accepted terms nobody agreed to. A trigger on the providers table clears the three acceptance columns when any of the three fields changes, so both readers test for the digest being present and the comparison in =terms_accepted()= stays as the second line of defence.
 - The refusal names the licence and its terms page, and dispatches on the licence's authority. A second subsystem that records acceptance is one case arm in the function, not a second table in =ores.dq=.
+- An entity model projects its whole stack whatever properties it states, so the licence entity and the junction arrive with C++, shell recipes, TypeScript and the permissions, registrars and policies those imply. The decision that settled the shape said otherwise; the task that built it corrected it.
 
 * Out of scope
 

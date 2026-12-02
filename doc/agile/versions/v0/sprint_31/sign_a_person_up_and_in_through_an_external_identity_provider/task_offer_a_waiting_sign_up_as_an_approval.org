@@ -32,9 +32,9 @@ finishes the account as it does today.
 |--------------+----------------------------------------|
 | State        | BACKLOG                              |
 | Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
-| Now          | Not yet started.                       |
+| Now          | The design landed on PR #5401: the journey and the prototype settle the screen. The request and the route are not built. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Raise the request, notify, and route; do not grow a form in the review panel. |
 | Last touched | 2026-12-02                               |
 
 * Acceptance

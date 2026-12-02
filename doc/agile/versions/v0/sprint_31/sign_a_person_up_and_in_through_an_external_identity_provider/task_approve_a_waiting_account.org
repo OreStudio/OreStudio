@@ -32,9 +32,9 @@ taken — are the three things this decision resolves.
 |--------------+----------------------------------------|
 | State        | BACKLOG                              |
 | Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
-| Now          | Not yet started.                       |
+| Now          | The shape is settled by the prototype signed off on PR #5401: the record page writes, in one act. The operation and its two reads are not built. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Build the decision, the state filter on the accounts read, and the join that carries the evidence. |
 | Last touched | 2026-12-02                               |
 
 * Acceptance
@@ -72,6 +72,17 @@ task and name that file in the Command column.
 |      |       |         |        |
 
 * Notes
+
+The shape is settled. The
+[[id:4DB0C4EA-7270-41AB-9F95-6F8D5BC51351][sign-off prototype]] was accepted on
+2026-12-02 with the verdict that the record page writes: the parties, the roles
+and the activation in one act, with the audit on the account's own version. The
+inbox raises the request and routes an approval here, and the queue lists and
+routes. So this task owns the only write.
+
+The prototype also found that the read this task's acceptance asks for does not
+exist: the accounts read filters by identifiers or a search and never by state,
+and no read joins an account to its identity link.
 
 * Test Scenarios
 

@@ -201,9 +201,9 @@ export function SkewReading({
         const max = stated.length === 0 ? 0 : Math.max(...stated);
         return { min, max };
     }, [cube, expiry]);
-    const width = 640;
-    const height = 104;
-    const pad = 30;
+    const width = 620;
+    const height = 96;
+    const pad = 28;
     const xs = cube.levels.map(
         (_, index) => pad + (index * (width - 2 * pad)) / Math.max(1, cube.levels.length - 1),
     );
@@ -254,7 +254,12 @@ export function SkewReading({
                         >
                             <svg
                                 viewBox={`0 0 ${width} ${height}`}
-                                className="w-full"
+                                style={{
+                                    width: '100%',
+                                    maxWidth: `${width}px`,
+                                    display: 'block',
+                                    margin: '0 auto',
+                                }}
                                 role="img"
                                 aria-label={`${cube.expiries[expiry] ?? ''} by ${term}`}
                             >

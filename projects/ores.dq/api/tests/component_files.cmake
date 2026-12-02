@@ -95,6 +95,7 @@ set(files
     "publish_bundle_protocol_codec_roundtrip_tests.cpp"
     "publish_datasets_protocol_codec_roundtrip_tests.cpp"
     "publish_from_dq_protocol_codec_roundtrip_tests.cpp"
+    "publish_params_tests.cpp"
     "report_definition_template_protocol_codec_roundtrip_tests.cpp"
     "subject_area_codec_roundtrip_tests.cpp"
     "subject_area_protocol_codec_roundtrip_tests.cpp"

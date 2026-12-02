@@ -87,6 +87,32 @@ inline std::string build_params_json(const publish_bundle_params& params) {
 }
 
 /**
+ * @brief The parameters a bundle publication carries, with the party filled in.
+ *
+ * The fields a caller states are theirs and are kept; the one the caller cannot
+ * know is added when it states none, because it comes from the session and not
+ * from the request. A target that publishes for a party -- market data
+ * observations, among others -- refuses a step that carries no party, so a bundle
+ * that pulls one in would fail a step for want of a value the server already had.
+ *
+ * Only a request the codec reads is a request: it names the members the codec
+ * requires, and the fields it states survive. A body the codec refuses is read as no
+ * body, so the party is still filled and nothing the caller stated is guessed at.
+ */
+inline std::string build_params_json(const std::string& stated,
+                                     const std::optional<std::string>& party_id) {
+    publish_bundle_params params;
+    if (!stated.empty()) {
+        auto parsed = ores::utility::codec::json::read_expected<publish_bundle_params>(stated);
+        if (parsed)
+            params = *parsed;
+    }
+    if (!params.party_id && party_id)
+        params.party_id = *party_id;
+    return ores::utility::codec::json::write(params);
+}
+
+/**
  * @brief The per-dataset parameters a direct dataset publication carries.
  *
  * Deliberately narrower than publish_bundle_params, which carries bundle-only

@@ -173,6 +173,16 @@ the roster states both, one of them with an artefact type that names no subject.
 plan keeps the member that can run, because that is the one the closure dispatches;
 the other is a copy the publish never sees.
 
+A bundle publish now carries the party the session knows, which it did not before.
+The datum that failed a live run on 2026-12-01: =party_essentials= pulls in
+=marketdata.fx_driver_rates=, whose target publishes market data observations for a
+party, and the bundle verb passed the caller's parameters through untouched. The
+dataset verb had always filled the party from the request context, so the two verbs
+disagreed about a step both dispatch. The merge keeps every field a caller states
+and fills the party only when the caller states none; a body the codec refuses is
+read as no body, so the party is still filled. The run that proved it published five
+datasets: three =published= and two =published_with_warnings=, none failed.
+
 The history is one read of the same rows and not a second record of them. The log
 has no run table, so a run is the rows that share an instance, and the two reads
 divide the work by what each can answer: the runs read states a run, and the rows

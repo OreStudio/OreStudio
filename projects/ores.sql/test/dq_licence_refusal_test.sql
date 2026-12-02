@@ -75,9 +75,9 @@ from t_licence l, t_provider p;
 -- The fixture names a dataset that carries no other licence, so the refusal
 -- answers for this one licence alone.
 insert into ores_dq_dataset_licences_tbl (
-    tenant_id, licence_code, dataset_code, version,
+    tenant_id, licence_code, dataset_code, display_order, version,
     modified_by, performed_by, change_reason_code, change_commentary)
-select ores_utility_system_tenant_id_fn(), l.code, 'marketdata.suppliers', 0,
+select ores_utility_system_tenant_id_fn(), l.code, 'marketdata.suppliers', 1, 0,
     current_user, current_user, 'system.new_record', 'Licence refusal pgTAP fixture'
 from t_licence l;
 

@@ -26,11 +26,11 @@ An install refuses when a licence the dataset names has no current acceptance, a
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:091D8AD3-5408-40C1-BE6D-08E3CD0DE33A][A DQ dataset installs only under accepted terms]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Read the publication path once, place the check there, then refuse. |
+| Next         | Nothing. |
 | Last touched | 2026-12-01                               |
 
 * Acceptance
@@ -75,6 +75,10 @@ task and name that file in the Command column.
 | pgTAP suite for the refusal | 7 of 7 assertions pass | =./projects/ores.sql/test/run_tests.sh projects/ores.sql/test/dq_licence_refusal_test.sql= | f69e6864b1 |
 | Licences seeded | 4, each naming marketdata and a provider code | =./compass.sh sql -- -c "select code from ores_dq_licences_tbl ..."= | f69e6864b1 |
 | Gate: compass-ng and lint | pass, 2 of 2 checks | =./compass.sh check --only lint= | 0f85666c1b |
+| Build of the DQ test targets | succeeded, 94 steps, 1m 51s on the final tree | =./compass.sh build test_ores.dq.api.tests test_ores.dq.core.tests= | 40a0cd772b |
+| DQ core suite | 1577 assertions in 148 test cases, all passing | same build, =ores.dq.core.tests= | 40a0cd772b |
+| Database rebuild with the new tables | 4m 14s, no error | =./compass.sh db recreate -y -k= | 40a0cd772b |
+| Three models regenerated from a working sibling | 0 templates changed, all output generated | =./compass.sh generate= | 40a0cd772b |
 
 * Notes
 
@@ -138,3 +142,27 @@ enables the shell command, the HTTP route or the TypeScript projection. That is
 wrong: an entity model projects all three whatever the properties say, and the
 opt-in flags govern neither. The stack is generated and kept, because a half
 projected entity is drift the next sweep reports.
+
+** What authoring a model from the guide does not tell you
+
+The licence and the junction were written from [[id:F19A6B98-1CAD-4206-913B-A4EAAED2DEAF][From an entity model to a published row]],
+which says what a model must state to generate a table. It does not say what
+the C++ templates read. Four omissions each produced C++ that does not compile
+rather than a diagnostic:
+
+- no =** Conventions= with an =:iterator_var:=, so the table converter emitted
+  =for (const auto& : v)= with no variable;
+- no =** Table display=, so the converter emitted a header row and a loop with
+  nothing in either;
+- the junction's =:name_*_short:= properties on an entity, where an entity
+  reads =:entity_*_short:=, so the service emitted =response.= with no member.
+
+Copying the sections of a working sibling avoids all three. The tree would be
+better served by the generator failing on a missing convention than by emitting
+C++ that cannot compile, which is a capture worth raising.
+
+Two further defects surfaced only because the new files changed the unity
+grouping: =dataset_contents_handler.hpp= logged with unqualified =warn= and
+=error=, and =dataset_licence_table.cpp= is the only junction table converter
+with no display columns. The first is fixed here; the second no longer arises,
+because the junction now states a display order.

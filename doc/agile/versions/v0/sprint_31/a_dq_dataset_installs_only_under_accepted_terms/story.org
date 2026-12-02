@@ -42,7 +42,7 @@ A dataset cannot put values into a system whose administrator has not accepted t
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
 | [[id:6396DDE3-7733-4AEC-B226-A3432ADD31AD][Decide where a dataset's licences are recorded]] | DONE | 2026-12-02 | 2026-12-02 | Choose how a dataset names the licences of the values it carries: a link to the provider terms, a licence entity of its own, or a reference from each source. Keep ores.dq free of market data types. |
-| [[id:85F90C88-E9E0-4639-AB27-FBD4ACACC72D][Refuse an install whose licences are not accepted]] | STARTED | 2026-12-02 | | The dataset install reads the acceptance that provisioning records and refuses when a licence the dataset names lacks it, naming the licence and its terms page in the refusal. |
+| [[id:85F90C88-E9E0-4639-AB27-FBD4ACACC72D][Refuse an install whose licences are not accepted]] | DONE | 2026-12-02 | 2026-12-02 | The dataset install reads the acceptance that provisioning records and refuses when a licence the dataset names lacks it, naming the licence and its terms page in the refusal. |
 
 * Decisions
 

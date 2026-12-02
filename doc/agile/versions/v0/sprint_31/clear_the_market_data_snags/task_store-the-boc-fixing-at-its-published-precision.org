@@ -8,7 +8,7 @@
 #+filetags: :clear_the_market_data_snags:sprint_31:v0:
 #+owner: marco
 #+branch: feature/store-the-boc-fixing-at-its-published-precision
-#+pr:
+#+pr: 5402
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
@@ -195,7 +195,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5402][#5402]] | [marketdata] Store the BOC fixing at its published precision |
 
 * Review
 

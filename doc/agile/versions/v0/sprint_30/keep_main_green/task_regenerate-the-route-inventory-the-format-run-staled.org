@@ -28,11 +28,11 @@ moved it.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:4FCC628C-551E-4F7C-B1D7-69546174A9CD][Keep main green]] |
-| Now          | The regeneration is written; the gate and the PR remain. |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Commit the regenerated file on its own, then raise the PR. |
+| Next         | Nothing. |
 | Last touched | 2026-12-02                               |
 
 * Acceptance
@@ -118,3 +118,15 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The route inventory records the line the errors route now sits at. One line, in
+one generated file, and =compass generate= writes nothing on top of it.
+
+Verified: =compass generate= rewrote one file on main and none on the second pass,
+so the tree agrees with its generators. The local gate passed 5/5 for a docs
+change. Compass check itself runs on push, so the merged commit is the first
+place the drift is gone from the gate rather than from the generator.
+
+The recurrence this task leaves behind is a task of its own: the format workflow
+formats without regenerating, so the next format run that touches a route file
+stales the inventory again.

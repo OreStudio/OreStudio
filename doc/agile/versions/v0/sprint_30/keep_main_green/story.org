@@ -93,6 +93,7 @@ carries the remaining work from sprint 30's close. This story ships
 | [[id:B779C674-375D-418F-AF44-693428AA3F06][Fire every nightly at midnight]] | DONE | | 2026-12-01 | Task for: Keep main green |
 | [[id:DCE08151-F0DD-4D5E-8F6B-0CAA85A6BCAD][Validate the instant without a regex]] | DONE | | 2026-12-01 | Task for: Keep main green |
 | [[id:8F719154-AE90-4DB4-9BCD-E60B628C21A3][Half the build parallelism under the sanitizer]] | DONE | | 2026-12-01 | Task for: Keep main green |
+| [[id:5C01CAF5-1506-430D-B4B7-EF14B573841C][Regenerate the route inventory the format run staled]] | DONE | 2026-12-02 | 2026-12-02 | Task for: Keep main green |
 
 * Decisions
 

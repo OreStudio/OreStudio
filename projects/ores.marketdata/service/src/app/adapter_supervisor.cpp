@@ -22,7 +22,9 @@
 #include "ores.marketdata.api/domain/adapter_subjects.hpp"
 #include "ores.marketdata.api/domain/provider.hpp"
 #include "ores.marketdata.core/repository/adapter_repository.hpp"
+#include "ores.marketdata.core/terms/provider_terms.hpp"
 #include "ores.marketdata.service/app/demand_catalogue_reader.hpp"
+#include "ores.marketdata.service/app/feed_health.hpp"
 #include "ores.nats/domain/wire_codec.hpp"
 #include "ores.service/messaging/handler_helpers.hpp"
 #include <algorithm>
@@ -57,25 +59,27 @@ adapter_supervisor::adapter_supervisor(ores::nats::service::client& nats,
     : nats_(nats)
     , ctx_(ctx)
     , registry_(heartbeat_timeout)
-    , snapshot_(std::make_shared<snapshot>()) {}
+    , snapshot_(std::make_shared<snapshot>())
+    , health_(ctx) {}
 
 adapter_supervisor::~adapter_supervisor() {
     stop_.store(true, std::memory_order_relaxed);
-    announce_sub_.reset();
-    heartbeat_sub_.reset();
+    subs_.announce.reset();
+    subs_.heartbeat.reset();
     if (monitor_.joinable())
         monitor_.join();
 }
 
 void adapter_supervisor::start() {
+    health_.since = std::chrono::system_clock::now();
     refresh();
     const auto announce = domain::adapter_announce_subject();
     const auto heartbeat = domain::adapter_heartbeat_subject_all();
     ORES_LOG_SEV(lg(), info) << "Starting adapter supervisor: '" << announce << "' and '"
                              << heartbeat << "'";
-    announce_sub_ =
+    subs_.announce =
         nats_.subscribe(announce, [this](ores::nats::message msg) { announce_message(msg); });
-    heartbeat_sub_ =
+    subs_.heartbeat =
         nats_.subscribe(heartbeat, [this](ores::nats::message msg) { heartbeat_message(msg); });
     monitor_ = std::thread(&adapter_supervisor::monitor_loop, this);
 }
@@ -272,10 +276,58 @@ bool adapter_supervisor::send_demand(const std::string& adapter_id) {
     }
 }
 
+void adapter_supervisor::check_feeds(std::chrono::system_clock::time_point now) {
+    using namespace std::chrono;
+    const auto snap = current();
+    std::map<std::string, std::pair<std::int64_t, std::uint64_t>> health;
+    if (health_.source)
+        health = health_.source();
+
+    std::map<std::string, const domain::feed*> feed_of;
+    for (const auto& feed : snap->catalogue.feeds)
+        feed_of.emplace(feed.name, &feed);
+    std::map<std::string, const domain::provider*> provider_of;
+    for (const auto& provider : snap->catalogue.providers)
+        provider_of.emplace(provider.code, &provider);
+
+    std::vector<feed_state> states;
+    for (const auto& adapter : registry_.status()) {
+        const auto feed = feed_of.find(adapter.adapter_id);
+        if (feed == feed_of.end())
+            continue;
+        std::optional<std::chrono::system_clock::time_point> newest;
+        if (const auto found = health.find(adapter.adapter_id); found != health.end())
+            if (found->second.first >= 0)
+                newest = now - milliseconds(found->second.first);
+
+        const auto silence = silence_of(feed->second->service, newest, health_.since, now);
+        const auto provider = provider_of.find(adapter.provider_code);
+        // A provider whose terms are not accepted is not read at all, so its silence is
+        // the platform's own doing and not the publisher's.
+        const bool terms_refused =
+            provider != provider_of.end() && !ores::marketdata::terms::may_fetch(*provider->second);
+        const auto accepted = static_cast<std::uint32_t>(adapter.accepted.size());
+        const auto cause = cause_of(terms_refused, adapter.demanded_count, accepted, silence);
+
+        feed_state state;
+        state.source_name = adapter.adapter_id;
+        state.provider_code = adapter.provider_code;
+        state.service = feed->second->service;
+        state.cause = cause;
+        state.quiet_for = silence.quiet_for;
+        state.allowed = silence.allowed;
+        state.refused = adapter.demanded_count > accepted ? adapter.demanded_count - accepted : 0;
+        states.push_back(std::move(state));
+    }
+    health_.notices.announce(states);
+}
+
 void adapter_supervisor::monitor_loop() {
     using namespace std::chrono;
     constexpr auto slice = milliseconds(200);
+    constexpr auto health_interval = minutes(1);
     auto next_refresh = steady_clock::now() + refresh_interval;
+    auto next_health = steady_clock::now() + health_interval;
     while (!stop_.load(std::memory_order_relaxed)) {
         std::this_thread::sleep_for(slice);
 
@@ -291,6 +343,15 @@ void adapter_supervisor::monitor_loop() {
                 refresh();
             } catch (const std::exception& e) {
                 ORES_LOG_SEV(lg(), warn) << "Periodic catalogue refresh failed: " << e.what();
+            }
+        }
+
+        if (steady_clock::now() >= next_health) {
+            next_health = steady_clock::now() + health_interval;
+            try {
+                check_feeds(system_clock::now());
+            } catch (const std::exception& e) {
+                ORES_LOG_SEV(lg(), warn) << "The feed health check failed: " << e.what();
             }
         }
 

@@ -181,6 +181,14 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
     auto ingest =
         std::make_shared<feed_ingest_loop>(nats, make_context(cfg.database), crm_bridge, ticks);
     auto supervisor = std::make_shared<adapter_supervisor>(nats, make_context(cfg.database));
+    // The supervisor knows the demand and the catalogue, and only the ingest knows what
+    // arrived: a feed's silence is judged on both.
+    supervisor->set_health_source([ingest] {
+        std::map<std::string, std::pair<std::int64_t, std::uint64_t>> out;
+        for (const auto& [adapter, health] : ingest->health())
+            out.emplace(adapter, std::pair{health.last_tick_age_ms, health.ticks_last_minute});
+        return out;
+    });
     auto meter = std::make_shared<delivery_meter>();
     auto usage = std::make_shared<usage_recorder>(make_context(cfg.database), meter);
     ingest->set_delivery_meter(meter);

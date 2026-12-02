@@ -66,6 +66,7 @@
 #include "ores.dq.core/messaging/dataset_contents_handler.hpp"
 #include "ores.dq.core/messaging/dataset_handler.hpp"
 #include "ores.dq.core/messaging/dataset_history_provider_registrar.hpp"
+#include "ores.dq.core/messaging/dataset_licence_registrar.hpp"
 #include "ores.dq.core/messaging/dataset_profile_handler.hpp"
 #include "ores.dq.core/messaging/dataset_registrar.hpp"
 #include "ores.dq.core/messaging/fsm_state_history_provider_registrar.hpp"
@@ -76,6 +77,7 @@
 #include "ores.dq.core/messaging/lei_entity_registrar.hpp"
 #include "ores.dq.core/messaging/lei_entity_summary_handler.hpp"
 #include "ores.dq.core/messaging/lei_relationship_registrar.hpp"
+#include "ores.dq.core/messaging/licence_registrar.hpp"
 #include "ores.dq.core/messaging/methodology_history_provider_registrar.hpp"
 #include "ores.dq.core/messaging/methodology_registrar.hpp"
 #include "ores.dq.core/messaging/nature_dimension_history_provider_registrar.hpp"
@@ -469,6 +471,16 @@ registrar::register_handlers(ores::nats::service::client& nats,
         subs.insert(subs.end(),
                     std::make_move_iterator(dataset_bundle_member_subs.begin()),
                     std::make_move_iterator(dataset_bundle_member_subs.end()));
+
+        auto licence_subs = register_licence_handlers(nats, ctx, verifier);
+        subs.insert(subs.end(),
+                    std::make_move_iterator(licence_subs.begin()),
+                    std::make_move_iterator(licence_subs.end()));
+
+        auto dataset_licence_subs = register_dataset_licence_handlers(nats, ctx, verifier);
+        subs.insert(subs.end(),
+                    std::make_move_iterator(dataset_licence_subs.begin()),
+                    std::make_move_iterator(dataset_licence_subs.end()));
     }
 
     // ----------------------------------------------------------------
@@ -484,6 +496,8 @@ registrar::register_handlers(ores::nats::service::client& nats,
         register_artefact_type_history_provider(hist_registry);
         register_badge_mapping_history_provider(hist_registry);
         register_dataset_bundle_member_history_provider(hist_registry);
+        register_licence_history_provider(hist_registry);
+        register_dataset_licence_history_provider(hist_registry);
         register_badge_definition_history_provider(hist_registry);
         register_badge_severity_history_provider(hist_registry);
         register_catalog_history_provider(hist_registry);

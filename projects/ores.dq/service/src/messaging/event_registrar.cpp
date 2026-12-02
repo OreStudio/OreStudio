@@ -37,8 +37,10 @@
 #include "ores.dq.service/messaging/dataset_bundle_event_registrar.hpp"
 #include "ores.dq.service/messaging/dataset_bundle_member_event_registrar.hpp"
 #include "ores.dq.service/messaging/dataset_event_registrar.hpp"
+#include "ores.dq.service/messaging/dataset_licence_event_registrar.hpp"
 #include "ores.dq.service/messaging/fsm_state_event_registrar.hpp"
 #include "ores.dq.service/messaging/fsm_transition_event_registrar.hpp"
+#include "ores.dq.service/messaging/licence_event_registrar.hpp"
 #include "ores.dq.service/messaging/methodology_event_registrar.hpp"
 #include "ores.dq.service/messaging/nature_dimension_event_registrar.hpp"
 #include "ores.dq.service/messaging/origin_dimension_event_registrar.hpp"
@@ -62,6 +64,8 @@ std::vector<ores::eventing::service::subscription> event_registrar::register_eve
     // ----------------------------------------------------------------
     subs.push_back(register_badge_mapping_event_mapping(event_source, event_bus, nats));
     subs.push_back(register_dataset_bundle_member_event_mapping(event_source, event_bus, nats));
+    subs.push_back(register_licence_event_mapping(event_source, event_bus, nats));
+    subs.push_back(register_dataset_licence_event_mapping(event_source, event_bus, nats));
     subs.push_back(register_artefact_type_event_mapping(event_source, event_bus, nats));
     subs.push_back(register_badge_definition_event_mapping(event_source, event_bus, nats));
     subs.push_back(register_badge_severity_event_mapping(event_source, event_bus, nats));

@@ -21,8 +21,12 @@
 # To modify, update the template and regenerate.
 set(files
     "artefact_type_routes_tests.cpp"
+    "bundle_publish_plan_routes_tests.cpp"
     "dataset_bundle_member_routes_tests.cpp"
     "dataset_bundle_routes_tests.cpp"
+    "dataset_publication_routes_tests.cpp"
     "dataset_routes_tests.cpp"
     "main.cpp"
+    "publication_run_routes_tests.cpp"
+    "publish_bundle_routes_tests.cpp"
 )

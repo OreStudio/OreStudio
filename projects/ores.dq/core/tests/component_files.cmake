@@ -34,6 +34,7 @@ set(files
     "generators_tests.cpp"
     "main.cpp"
     "message_codec_tests.cpp"
+    "messaging_bundle_publish_plan_tests.cpp"
     "messaging_bundle_roster_tests.cpp"
     "messaging_dataset_contents_tests.cpp"
     "messaging_dataset_profile_tests.cpp"
@@ -58,6 +59,7 @@ set(files
     "repository_treatment_dimension_repository_tests.cpp"
     "service_methodology_batch_tests.cpp"
     "service_publication_order_tests.cpp"
+    "service_publication_runs_tests.cpp"
     "subject_area_eventing_integration_tests.cpp"
     "treatment_dimension_eventing_integration_tests.cpp"
 )

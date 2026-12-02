@@ -196,6 +196,17 @@ struct bundle_roster_bundle {
      */
     std::int64_t dataset_count = 0;
     /**
+     * @brief Whether the level admits the caller's tenant as a publisher.
+     *
+     * The level decides the tenant a publish writes into and the callers it admits: a
+     * tenant bundle writes where the caller works, and a platform or world bundle
+     * writes into the system tenant once, so only the system tenant may publish it. A
+     * screen that offered every bundle and left the refusal to the publish would offer
+     * an operation that cannot happen, and its refusal would arrive after the person
+     * had read the whole run.
+     */
+    bool caller_may_publish = false;
+    /**
      * @brief The members, in the bundle's own order, when the request named it.
      */
     std::vector<bundle_roster_member> members;
@@ -301,6 +312,8 @@ struct bundle_roster_response {
         ::ores::utility::codec::field{"description", &bundle_roster_bundle::description},
         ::ores::utility::codec::field{"level", &bundle_roster_bundle::level},
         ::ores::utility::codec::field{"dataset_count", &bundle_roster_bundle::dataset_count},
+        ::ores::utility::codec::field{"caller_may_publish",
+                                      &bundle_roster_bundle::caller_may_publish},
         ::ores::utility::codec::field{"members", &bundle_roster_bundle::members},
     };
 }

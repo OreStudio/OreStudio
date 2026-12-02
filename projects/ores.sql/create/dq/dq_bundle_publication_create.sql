@@ -56,7 +56,8 @@ returns table (
     bundle_name text,
     description text,
     level text,
-    dataset_count bigint
+    dataset_count bigint,
+    caller_may_publish boolean
 ) as $$
 begin
     return query
@@ -65,7 +66,16 @@ begin
         b.name,
         b.description,
         b.level,
-        count(m.dataset_code)::bigint
+        count(m.dataset_code)::bigint,
+        -- The level admits the caller or it does not, and that is a fact about
+        -- the two of them, not a question to ask the publish and wait for the
+        -- answer: a tenant publishes its own bundles, and a platform or world
+        -- bundle is the system tenant's because it writes there once.
+        coalesce(
+            b.level = 'tenant'
+            or (b.level in ('platform', 'world')
+                and ores_iam_current_tenant_id_fn() = ores_utility_system_tenant_id_fn()),
+            false)::boolean
     from ores_dq_dataset_bundles_tbl b
     left join ores_dq_dataset_bundle_members_tbl m
         on m.bundle_code = b.code

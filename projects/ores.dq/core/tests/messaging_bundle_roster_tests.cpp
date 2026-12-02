@@ -140,6 +140,18 @@ TEST_CASE("the roster names every bundle with the level it publishes at", "[mess
     REQUIRE(core != nullptr);
     CHECK(core->level == "platform");
 
+    // The level admits the caller or it does not, and the roster states which: a
+    // tenant publishes its own bundles, and a platform or world bundle writes into
+    // the system tenant once, so a tenant is not offered it.
+    const auto* tenant_defaults = find_bundle(resp, "tenant_defaults");
+    if (tenant_defaults != nullptr) {
+        CHECK(tenant_defaults->caller_may_publish);
+    }
+    CHECK_FALSE(core->caller_may_publish);
+    if (world != nullptr) {
+        CHECK_FALSE(world->caller_may_publish);
+    }
+
     // A roster that names no bundle states no members: the counts cost a scan
     // per member and are taken only for the bundle a caller names.
     CHECK(world->members.empty());

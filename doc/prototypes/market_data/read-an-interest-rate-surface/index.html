@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Read an interest rate surface prototype — Market data journeys</title>
+<style>
+:root{color-scheme:dark;--bg:#121214;--panel:#1a1a1e;--panel-2:#26262b;--line:#30363d;--line-soft:#21262d;--ink:#e3e3e6;--ink-dim:#a1a1aa;--ink-faint:#71717a;--accent:#58a6ff;--accent-dim:#21262d;--ok:#3fb950;--warn:#d29922;--bad:#f85149;--radius:.5rem;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{background:var(--bg);color:var(--ink)}
+body{margin:0;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;padding:2.5rem 1.5rem 8rem}
+h1,h2,h3{margin:0;font-weight:600}h1{font-size:1.15rem}h2{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-dim)}
+p{margin:0}ul{margin:0;padding:0;list-style:none}a{color:var(--accent);text-decoration:none}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}.muted{color:var(--ink-dim)}.faint{color:var(--ink-faint)}
+.wrap{max-width:1080px;margin:0 auto;display:grid;gap:14px}
+.top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.lead{color:var(--ink-dim);font-size:.86rem}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px;display:grid;gap:10px}
+.panel>h2{border-bottom:1px solid var(--line-soft);padding-bottom:6px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.field{display:grid;gap:4px;min-width:150px}.field label{font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint)}
+.field .value,.field select,.field input{background:var(--panel-2);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+.kv{display:flex;gap:16px;flex-wrap:wrap;font-size:.8rem;color:var(--ink-dim)}
+.kv b{color:var(--ink);font-weight:600}
+.kv .sep{color:var(--line)}
+table{width:100%;border-collapse:collapse;font-size:.86rem}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line-soft);vertical-align:top}
+th{font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint);font-weight:600}
+td.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.btn{background:var(--panel-2);border:1px solid var(--line);border-radius:6px;padding:7px 12px}
+.btn.on{border-color:var(--accent);color:var(--ink)}
+.tag{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-size:.72rem;color:var(--ink-dim)}
+.tag.ok{color:var(--ok);border-color:#1f4d29}.tag.bad{color:var(--bad);border-color:#5a2320}.tag.warn{color:var(--warn);border-color:#4a3a17}
+.notice{border:1px dashed var(--line);border-radius:var(--radius);padding:10px 12px;color:var(--ink-dim);background:#161619}
+.chart{background:var(--panel-2);border:1px solid var(--line);border-radius:6px;padding:6px}
+.chart svg{display:block;width:100%;height:auto}
+.legend{display:flex;gap:20px;flex-wrap:wrap;font-size:.8rem;color:var(--ink-dim)}
+.axis-strip{display:flex;gap:22px;flex-wrap:wrap;font-size:.8rem;color:var(--ink-dim);border-top:1px solid var(--line-soft);padding-top:8px}
+.axis-strip b{color:var(--ink);font-weight:600}
+.strips{display:grid;gap:10px}
+.proto-note{position:fixed;top:0;left:0;right:0;z-index:60;padding:6px 14px;background:repeating-linear-gradient(45deg,#2a2113,#2a2113 10px,#241d11 10px,#241d11 20px);border-bottom:1px solid #4a3a17;color:var(--warn);font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.proto-bar{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:60;display:flex;gap:2px;align-items:center;padding:5px 7px;background:#0b0e13;border:1px solid var(--line);border-radius:999px;box-shadow:0 8px 30px rgba(0,0,0,.6);font-size:12px;max-width:95vw;flex-wrap:wrap;justify-content:center}
+.proto-bar button{background:none;border:none;color:var(--ink-dim);padding:6px 10px;border-radius:999px}
+.proto-bar button:hover{background:var(--panel-2);color:var(--ink)}.proto-bar button.on{background:var(--accent-dim);color:var(--ink)}
+.proto-bar .label{padding:0 8px}.proto-bar .sep{color:var(--line)}
+</style>
+</head>
+<body>
+
+<!--
+  PROTOTYPE. Throwaway. Mock data, no backend, no build step, no session.
+
+  The person's "Read a published interest rate surface" screen: one published
+  swaption volatility surface, its three axes in the order the server states,
+  and the grid the numbers are drawn from.
+
+  The design question is the third axis. The FX surface is expiry x strike and
+  one smile across the strikes; this one is expiry x term x strike level, so
+  every reading of it fixes one axis and draws the other two. Which axis the
+  person fixes is what the variants answer.
+
+  Variants with ?variant=a|b|c: a the ladder grid (a strike level fixed, terms
+  as columns), b the term strips (an expiry fixed, one smile per term), c the
+  surface (a level fixed, expiries x terms as a mesh).
+  ?state=published|stale|none switches the mock answer.
+-->
+<div class="proto-note" id="note"></div>
+<div class="wrap" id="app"></div>
+<div class="proto-bar" id="bar"></div>
+<script>
+const params = new URLSearchParams(location.search);
+const VARIANT = params.get('variant') || 'a';
+const STATE = params.get('state') || 'published';
+
+const PARTY = 'SMOTRA';
+const BLUEPRINT = 'USD-SWAPTION';
+const CCY = 'USD';
+const VOL_TYPE = 'nvol';
+const SHIFT = '0';
+const MODEL = 'normal_skew';
+const INTERPOLATION = 'linear_total_variance';
+const SOURCE_SERIES = 'oresmd://ir/USD?type=series&instrument=swaption&quote=rate_nvol';
+const OUTPUT_SERIES = SOURCE_SERIES + '&quote_tag=SURFACE-USD';
+const CALIBRATED = '2026-12-01T23:46:23Z';
+const PUBLISHED = '2026-12-01T23:46:24Z';
+const PUBLISHED_BY = 'ores_bright_faraday_marketdata_service';
+const MAX_CELL_ERROR = '4.0e-09';
+const CELLS_BEYOND = 0, VIOLATIONS = 0, MISSING = 0;
+
+const EXPIRIES = ['1M','3M','6M','1Y','2Y','3Y','5Y','7Y','10Y'];
+const TERMS = ['2Y','5Y','10Y','30Y'];
+const LEVELS = ['-2','-1','ATM','+1','+2'];
+
+/* The grid the calibration wrote: a level that rises with the expiry, a skew
+   linear in the standardised distance, the way the normal_skew model states
+   it. Every number is mock. */
+function yearsOf(expiry){
+  const count = Number(expiry.slice(0, -1));
+  return expiry.endsWith('Y') ? count : count / 12;
+}
+function vol(expiry, term, level){
+  const atMoney = 0.0080 + 0.0004 * Math.log1p(yearsOf(expiry)) + 0.00006 * TERMS.indexOf(term);
+  const distance = level === 'ATM' ? 0 : Number(level);
+  return atMoney * (1 + 0.03 * distance);
+}
+const CELLS = EXPIRIES.map((e) =>
+  TERMS.map((t) => LEVELS.map((l) => vol(e, t, l))));
+const FLAT = CELLS.flat(2);
+const VMIN = Math.min(...FLAT), VMAX = Math.max(...FLAT);
+
+let level = params.get('level') || 'ATM';
+let expiry = params.get('expiry') || '5Y';
+
+/* ---- the projection, from the sibling surface prototype ------------------ */
+const DEFAULT_VIEW = {yaw: 36, pitch: 26};
+function angle(name, fallback){
+  const raw = params.get(name);
+  if (raw === null) return fallback;
+  const value = Number(raw);
+  return Number.isFinite(value) ? value : fallback;
+}
+const view = {yaw: angle('yaw', DEFAULT_VIEW.yaw), pitch: angle('pitch', DEFAULT_VIEW.pitch)};
+function project(x, y, z, v = view){
+  const yaw = v.yaw * Math.PI / 180, pitch = v.pitch * Math.PI / 180;
+  const x1 = x * Math.cos(yaw) - y * Math.sin(yaw);
+  const y1 = x * Math.sin(yaw) + y * Math.cos(yaw);
+  return {x: x1, y: y1 * Math.sin(pitch) - z * Math.cos(pitch),
+          depth: y1 * Math.cos(pitch) + z * Math.sin(pitch)};
+}
+function ramp(t){
+  const stops = [[0,[0x30,0x3f,0x8a]],[0.5,[0x58,0xa6,0xff]],[1,[0xc0,0x84,0xfc]]];
+  const at = t <= 0.5 ? 0 : 1;
+  const [a, b] = [stops[at], stops[at + 1]];
+  const k = (t - (at ? 0.5 : 0)) / 0.5;
+  const mixed = a[1].map((v, i) => Math.round(v + (b[1][i] - v) * k));
+  return `rgb(${mixed.join(',')})`;
+}
+
+const levelIndex = () => LEVELS.indexOf(level);
+const money = (v) => (v * 10000).toFixed(1);      /* basis points, one decimal */
+const stamp = (iso) => iso.replace('T', ' ').replace('Z', 'Z');
+
+function facts(){
+  const stale = STATE === 'stale';
+  return `
+  <div class="row">
+    <div class="field"><label>Blueprint</label><div class="value mono">${BLUEPRINT}</div></div>
+    <div class="field"><label>Party</label><div class="value mono">${PARTY}</div></div>
+    <div class="field"><label>Currency</label><div class="value mono">${CCY}</div></div>
+    <div class="field"><label>What the quotes are</label><div class="value mono">${VOL_TYPE} · shift ${SHIFT}</div></div>
+    <div class="field"><label>Model</label><div class="value mono">${MODEL}</div></div>
+    <div class="field"><label>Expiries joined by</label><div class="value mono">${INTERPOLATION}</div></div>
+  </div>
+  <div class="kv">
+    <span>calibrated <b>${stamp(CALIBRATED)}</b></span><span class="sep">·</span>
+    <span>published <b>${stamp(PUBLISHED)}</b></span><span class="sep">·</span>
+    <span>by <b>${PUBLISHED_BY}</b></span><span class="sep">·</span>
+    <span>largest cell error <b>${MAX_CELL_ERROR}</b></span><span class="sep">·</span>
+    <span>cells beyond tolerance <b>${CELLS_BEYOND}</b></span><span class="sep">·</span>
+    <span>conditions broken <b>${VIOLATIONS}</b></span><span class="sep">·</span>
+    <span>cells missing <b>${MISSING}</b></span>
+    <span>${stale
+      ? '<span class="tag warn">published before the market moved</span>'
+      : '<span class="tag ok">in use</span>'}</span>
+  </div>`;
+}
+
+function axes(){
+  return `<div class="axis-strip">
+    <span><b>expiry</b> ${EXPIRIES.join(' · ')}</span>
+    <span><b>term</b> ${TERMS.join(' · ')}</span>
+    <span><b>strike level</b> ${LEVELS.join(' · ')} <span class="faint">(a distance from the money, in standard deviations)</span></span>
+  </div>`;
+}
+
+function levelPicker(){
+  return `<div class="row">
+    <span class="faint">strike level</span>
+    ${LEVELS.map((l) => `<button class="btn ${l === level ? 'on' : ''}" data-level="${l}">${l === 'ATM' ? 'ATM' : (Number(l) > 0 ? '+' : '') + l}</button>`).join('')}
+  </div>`;
+}
+
+/* a: a level fixed, expiries as rows and terms as columns */
+function grid(){
+  const k = levelIndex();
+  return `<div class="panel">
+    <h2>The ladder grid — one strike level, both axes on the page</h2>
+    ${levelPicker()}
+    <table>
+      <thead><tr><th>expiry \\ term</th>${TERMS.map((t) => `<th class="num">${t}</th>`).join('')}</tr></thead>
+      <tbody>
+      ${EXPIRIES.map((e, i) => `<tr><td class="mono">${e}</td>${TERMS.map((_, j) =>
+        `<td class="num">${money(CELLS[i][j][k])}</td>`).join('')}</tr>`).join('')}
+      </tbody>
+    </table>
+    <p class="faint">Basis points of normal volatility. Every cell is one point the calibration wrote; the level is the axis the reader fixes, because five levels will not fit beside nine expiries and four terms.</p>
+  </div>`;
+}
+
+/* b: one expiry fixed, one smile per term */
+function strips(){
+  const i = Math.max(0, EXPIRIES.indexOf(expiry));
+  const w = 520, h = 84, pad = 26;
+  const xs = LEVELS.map((_, k) => pad + k * (w - 2 * pad) / (LEVELS.length - 1));
+  const at = (j, k) => CELLS[i][j][LEVELS.indexOf(k)];
+  return `<div class="panel">
+    <h2>One expiry across its terms — the smile the axis hides</h2>
+    <div class="row">
+      <span class="faint">expiry</span>
+      ${EXPIRIES.map((e) => `<button class="btn ${e === expiry ? 'on' : ''}" data-expiry="${e}">${e}</button>`).join('')}
+    </div>
+    <div class="strips">
+    ${TERMS.map((t, j) => {
+      const ys = LEVELS.map((l) => at(j, l));
+      const lo = Math.min(...ys), hi = Math.max(...ys);
+      const y = (v) => h - pad - (hi === lo ? 0.5 : (v - lo) / (hi - lo)) * (h - 2 * pad);
+      const path = xs.map((x, k) => `${k ? 'L' : 'M'}${x.toFixed(1)},${y(ys[k]).toFixed(1)}`).join(' ');
+      return `<div class="chart"><svg viewBox="0 0 ${w} ${h}" role="img">
+        <text x="${pad}" y="14" fill="#a1a1aa" font-size="10">${expiry} x ${t}</text>
+        <path d="${path}" fill="none" stroke="#c084fc" stroke-width="2"/>
+        ${xs.map((x, k) => `<circle cx="${x}" cy="${y(ys[k])}" r="3" fill="#58a6ff"/>
+          <text x="${x}" y="${h - 6}" fill="#71717a" font-size="9" text-anchor="middle">${LEVELS[k]}</text>`).join('')}
+        <text x="${w - pad}" y="14" fill="#a1a1aa" font-size="10" text-anchor="end">${money(ys[0])} → ${money(ys[ys.length - 1])} bp</text>
+      </svg></div>`;
+    }).join('')}
+    </div>
+    <p class="faint">The same expiry at each term. A surface read only at the money hides that the far term is flatter than the near one; this is where a person sees it.</p>
+  </div>`;
+}
+
+/* c: a level fixed, expiries x terms as a mesh */
+function surface(){
+  const k = levelIndex();
+  const W = 1000, H = 560, scale = 210;
+  const cells = [];
+  EXPIRIES.forEach((e, i) => TERMS.forEach((t, j) => {
+    const p = project((i / (EXPIRIES.length - 1) - 0.5) * 2,
+                      (j / (TERMS.length - 1) - 0.5) * 2,
+                      (CELLS[i][j][k] - VMIN) / (VMAX - VMIN) * 1.4 - 0.7);
+    cells.push({i, j, p, v: CELLS[i][j][k]});
+  }));
+  const order = cells.slice().sort((a, b) => a.p.depth - b.p.depth);
+  const line = (a, b) => `<line x1="${(W / 2 + a.p.x * scale).toFixed(1)}" y1="${(H / 2 + a.p.y * scale).toFixed(1)}" x2="${(W / 2 + b.p.x * scale).toFixed(1)}" y2="${(H / 2 + b.p.y * scale).toFixed(1)}" stroke="#30363d" stroke-width="1"/>`;
+  const edges = [];
+  for (let i = 0; i + 1 < EXPIRIES.length; i++)
+    for (let j = 0; j < TERMS.length; j++)
+      edges.push(line(cells[i * TERMS.length + j], cells[(i + 1) * TERMS.length + j]));
+  for (let i = 0; i < EXPIRIES.length; i++)
+    for (let j = 0; j + 1 < TERMS.length; j++)
+      edges.push(line(cells[i * TERMS.length + j], cells[i * TERMS.length + j + 1]));
+  return `<div class="panel">
+    <h2>The surface — one strike level, expiries against terms</h2>
+    ${levelPicker()}
+    <div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img">
+      ${edges.join('')}
+      ${order.map((c) => {
+        const t = (c.v - VMIN) / (VMAX - VMIN);
+        return `<circle cx="${(W / 2 + c.p.x * scale).toFixed(1)}" cy="${(H / 2 + c.p.y * scale).toFixed(1)}" r="${(3 + t * 3).toFixed(1)}" fill="${ramp(t)}"/>`;
+      }).join('')}
+      <text x="30" y="${H - 24}" fill="#71717a" font-size="11">expiry →</text>
+      <text x="30" y="${H - 8}" fill="#71717a" font-size="11">term → into the page</text>
+      <text x="${W - 30}" y="${H - 8}" fill="#71717a" font-size="11" text-anchor="end">${money(VMIN)}–${money(VMAX)} bp</text>
+    </svg></div>
+    <p class="faint">A level at a time: the colour is the volatility and the depth is the term. The level switch is the whole point of the picture — the wings climb away from the money, and the money is almost flat along the term axis.</p>
+  </div>`;
+}
+
+function body(){
+  if (STATE === 'none') {
+    return `<div class="panel"><h2>Nothing published</h2>
+      <div class="notice">No surface of <span class="mono">${BLUEPRINT}</span> is published at this as-of.
+      The blueprint exists and its parties hold no quote to calibrate from, so there is no grid to draw
+      and no error to state. The list says the same: a set that was raised and nobody published is a
+      request, not a surface.</div></div>`;
+  }
+  if (VARIANT === 'b') return strips();
+  if (VARIANT === 'c') return surface();
+  return grid();
+}
+
+function render(){
+  document.getElementById('note').textContent =
+    `Prototype — mock data. Read an interest rate surface · variant ${VARIANT} · state ${STATE}`;
+  document.getElementById('app').innerHTML = `
+    <div class="top">
+      <h1>Read an interest rate surface</h1>
+      <span class="lead">a published swaption volatility surface, and the grid the calibration wrote</span>
+    </div>
+    <div class="panel"><h2>The surface</h2>${facts()}${axes()}</div>
+    ${body()}
+    <div class="panel"><h2>Where these numbers come from</h2>
+      <div class="kv">
+        <span>source series <b class="mono">${SOURCE_SERIES}</b></span>
+        <span class="sep">·</span>
+        <span>written to <b class="mono">${OUTPUT_SERIES}</b></span>
+      </div>
+      <p class="faint">The blueprint names the series it reads and the series the calibration
+      writes. A surface is the party's own: another party's copy reads its own series of the same
+      item, from the same provider.</p>
+    </div>
+  `;
+  document.getElementById('bar').innerHTML = `
+    <span class="label muted">Variant</span>
+    <button data-variant="a" class="${VARIANT === 'a' ? 'on' : ''}">a · ladder grid</button>
+    <button data-variant="b" class="${VARIANT === 'b' ? 'on' : ''}">b · term strips</button>
+    <button data-variant="c" class="${VARIANT === 'c' ? 'on' : ''}">c · surface</button>
+    <span class="sep">|</span>
+    <span class="label muted">State</span>
+    <button data-state="published" class="${STATE === 'published' ? 'on' : ''}">published</button>
+    <button data-state="stale" class="${STATE === 'stale' ? 'on' : ''}">stale</button>
+    <button data-state="none" class="${STATE === 'none' ? 'on' : ''}">none</button>`;
+
+  document.querySelectorAll('[data-variant]').forEach((b) =>
+    b.onclick = () => go({variant: b.dataset.variant}));
+  document.querySelectorAll('[data-state]').forEach((b) =>
+    b.onclick = () => go({state: b.dataset.state}));
+  document.querySelectorAll('[data-level]').forEach((b) =>
+    b.onclick = () => go({level: b.dataset.level}));
+  document.querySelectorAll('[data-expiry]').forEach((b) =>
+    b.onclick = () => go({expiry: b.dataset.expiry}));
+}
+
+function go(change){
+  const next = new URLSearchParams(location.search);
+  Object.entries(change).forEach(([k, v]) => next.set(k, v));
+  location.search = next.toString();
+}
+
+render();
+</script>
+</body>
+</html>

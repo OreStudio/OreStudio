@@ -113,9 +113,25 @@ from are the platform's own, =derived_fx_vol= under =orestudio=, and the
 
 ** The next unit
 
-The derived source must publish the party's quotes from the fixings the store
-holds, and the party's blueprint must read them. That is the producer the surface
-tree needs, and it is where the arc stands.
+The derived source announces its 2275 ids and answers a demand, and then refuses
+every pair it would quote:
+
+#+begin_src text
+The derived history left out USDJPY: the levels: fixing_sources_invalid: Every
+fixing publisher of this party quotes against more than one base, so no one base
+cancels: wmr.
+#+end_src
+
+The refusal is =fixing_sources.cpp=, which groups a party's fixing series by
+publisher and leaves out a publisher that fixes against more than one base. The
+installation's party has one such publisher, =wmr=, and no other fixing source
+for the pairs, so every pair is left out and the derived source has nothing to
+publish. The gap is the crossing of a party's pairs through several bases rather
+than one, which is the subject of the story *Drive a party's crosses from its
+driver pairs*, held by another environment. The surface tree therefore waits on
+that crossing, and not on the route, the catalogue or the adapter fleet.
+
+** The next unit
 
 ** The gate
 

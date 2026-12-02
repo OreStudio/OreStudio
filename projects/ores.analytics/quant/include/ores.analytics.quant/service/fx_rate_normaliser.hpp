@@ -57,7 +57,12 @@ struct normalised_fx_rate final {
     std::string base_code;
     std::string quote_code;
     double rate{};
-    /// The places @c rate is rounded to, which a writer renders it with.
+    /**
+     * @brief The places the pair states, which a writer renders @c rate with.
+     *
+     * A derived rate is rounded to them. A rate the publisher states in the pair's own direction
+     * keeps its own digits, and these are the places the item would state it to if it were derived.
+     */
     int decimal_places{};
     /// Whether the publisher stated the pair the other way round.
     bool inverted{};

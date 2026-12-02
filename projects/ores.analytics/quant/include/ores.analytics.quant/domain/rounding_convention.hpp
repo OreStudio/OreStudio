@@ -47,8 +47,6 @@ enum class rounding_convention {
     ceiling
 };
 
-inline constexpr std::size_t rounding_convention_count = 5;
-
 /// The code of @p convention, as the reference data spells it.
 [[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT std::string_view name_of(rounding_convention convention);
 

@@ -18,7 +18,6 @@
  *
  */
 #include "ores.analytics.quant/domain/rounding_convention.hpp"
-#include <array>
 #include <cmath>
 
 namespace ores::analytics::quant::domain {
@@ -30,13 +29,13 @@ struct convention_name final {
     std::string_view code;
 };
 
-constexpr std::array<convention_name, rounding_convention_count> convention_names{{
+constexpr convention_name convention_names[]{
     {rounding_convention::up, "Up"},
     {rounding_convention::down, "Down"},
     {rounding_convention::closest, "Closest"},
     {rounding_convention::floor, "Floor"},
     {rounding_convention::ceiling, "Ceiling"},
-}};
+};
 
 }
 

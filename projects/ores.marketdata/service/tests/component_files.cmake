@@ -55,7 +55,6 @@ set(files
     "app_published_surface_tests.cpp"
     "app_set_withdrawal_tests.cpp"
     "app_staleness_policy_tests.cpp"
-    "app_synthetic_feed_tests.cpp"
     "app_tick_batch_tests.cpp"
     "app_tick_plan_tests.cpp"
     "app_tick_writer_tests.cpp"

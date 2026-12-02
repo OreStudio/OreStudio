@@ -65,7 +65,6 @@
 #include "ores.marketdata.service/app/publication_kind_codes.hpp"
 #include "ores.marketdata.service/app/publication_lifecycle.hpp"
 #include "ores.marketdata.service/app/published_curve_reader.hpp"
-#include "ores.marketdata.service/app/synthetic_feed.hpp"
 #include "ores.marketdata.service/messaging/approval_gated_curve_publish_handler.hpp"
 #include "ores.nats/domain/delivery.hpp"
 #include "ores.nats/domain/headers.hpp"
@@ -380,7 +379,6 @@ private:
             // feed is given no context.
             if (!party_feeds.empty()) {
                 const auto party_ctx = context_for_party(service_ctx, party.id);
-                register_party_synthetic_feeds(party_ctx, party.id);
                 std::string named;
                 for (const auto& feed : party_feeds) {
                     const auto feed_id = source_of(feed.provider, feed.source);
@@ -404,39 +402,6 @@ private:
         // expects more.
         wf.complete(ores::utility::codec::json::write(
             provision_step_result{.kind = command.kind, .parties = subscribed}));
-    }
-
-    /**
-     * @brief Routes a party to the synthetic market the installation publishes, and registers it.
-     *
-     * The synthetic market is the installation's: the generator publishes its
-     * feeds into the system tenant, once, and every party that reaches them reads
-     * the same prices. A party reaches a feed through its route, which picks the
-     * feed, and its subscription, which grants the right; the catalogue itself
-     * belongs to the system tenant.
-     *
-     * So the sources are read where the installation keeps them and the catalogue
-     * row is written there, while the route names the party that takes the feed.
-     * A step that read the sources in the party's own tenant found none, routed
-     * nobody, and left the party's surface waiting for quotes no one carried.
-     */
-    void register_party_synthetic_feeds(const ores::database::context& party_ctx,
-                                        const boost::uuids::uuid& party_id) {
-        const auto installation = ores::database::service::tenant_context::with_system_tenant(ctx_);
-        const auto rows = ores::database::query_builder::execute_parameterized_string_query(
-            installation,
-            "select distinct source_name from ores_synthetic_fx_vol_surface_feeds_tbl"
-            " where tenant_id = $1::uuid"
-            " and valid_to = ores_utility_infinity_timestamp_fn()",
-            {installation.tenant_id().to_string()},
-            lg(),
-            "Reading the synthetic surface feeds the installation publishes");
-
-        for (const auto& source : rows) {
-            const auto feed_id = service::app::feed_for_synthetic_source(installation, source);
-            subscribe_party(
-                party_ctx, party_id, std::string(service::app::synthetic_feed_provider), feed_id);
-        }
     }
 
     /// Gives one party a subscription to a provider and a route to a source.

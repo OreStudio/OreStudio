@@ -26,11 +26,11 @@ A funding blueprint says which basis it discounts for, and a projection names th
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] |
-| Now          | The work is committed on its branch; every local check passes but answer-shapes, which names image data this environment does not seed. |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Raise the PR when asked to.            |
+| Next         | Nothing. |
 | Last touched | 2026-12-02                               |
 
 * Acceptance

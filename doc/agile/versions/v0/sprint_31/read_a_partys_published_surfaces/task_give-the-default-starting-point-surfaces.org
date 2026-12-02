@@ -63,7 +63,9 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Route natural key | =tenant_id, party_id, feed_id= | =grep -n "_uniq_idx" projects/ores.sql/create/marketdata/marketdata_routes_create.sql= | 544d4db913 |
+| Gate, everything but the smoke | 18 of 19 steps pass, ctest 116/116 | =./compass.sh check= | 3eb73a4bcd |
+| Latent adapters | 14 feeds announce 2455 ids each and accept none; the adapters accepted 5941 of the 40311 ids demanded | =./compass.sh smoke ticks --fresh= | d2a3fcd357 |
 
 * Notes
 
@@ -93,6 +95,18 @@ started when it appears, once, rather than waiting for the next restart.
 The crossing that stops the derived source has a home of its own: the backlog
 capture [[id:9F8C6114-3982-45E6-B5EC-444157BB78B4][The derived source refuses every pair its only publisher quotes
 across bases]].
+
+The gate's smoke check is the one step the branch does not pass, and the reason
+is the reading this task gave the platform's provider. Before the notation
+change, an adapter of =orestudio= wrote no id and announced nothing, so no one
+demanded anything of it. Now the fourteen latent surface feeds announce 2455 ids
+each, every one of them is demanded, and every one is refused: the adapters
+accepted 5941 of the 40311 ids demanded. The demand and the announcement do not
+name the same ids, so the run that asks for a latent surface's quotes is
+answered with a refusal rather than with a point. Deciding whether a latent feed
+is delivered by its own adapter or by the contributor whose view it carries is
+the unit that follows this one, and it is the same question the walk's note
+above records from the other side.
 
 
 * Test Scenarios

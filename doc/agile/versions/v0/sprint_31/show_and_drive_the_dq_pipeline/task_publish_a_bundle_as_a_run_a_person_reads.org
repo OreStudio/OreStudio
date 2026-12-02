@@ -8,7 +8,7 @@
 #+filetags: :dq:web:publishing:sprint_31:v0:show_and_drive_the_dq_pipeline:
 #+owner: marco
 #+branch: feature/publish-a-bundle-as-a-run-a-person-reads
-#+pr:
+#+pr: 5398
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-25
@@ -209,7 +209,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5398][#5398]] | [dq,web] Publish a bundle as a run a person reads |
 
 * Review
 

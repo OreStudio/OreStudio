@@ -67,10 +67,19 @@ ir_vol_blocking_failure_of(const ores::marketdata::domain::ir_vol_surface_calibr
  */
 class ORES_MARKETDATA_SERVICE_EXPORT ir_vol_surface_published_reader final {
 public:
-    /// The published surface of a blueprint at an as-of, or a slice of it. Never a candidate.
+    /**
+     * @brief The published surface of a blueprint at an as-of, or a slice of it.
+     *
+     * Never a candidate. The publish records are read in @p ctx, the caller's, and the
+     * blueprint in @p blueprint_ctx, the installation's read of the reference data, for
+     * the reason the list states: the blueprint's own policy answers a person's session
+     * with the publish row and none of the blueprint it names, so a party that published
+     * a surface could not draw it.
+     */
     [[nodiscard]] static ores::marketdata::messaging::get_published_ir_vol_surface_response
     read_published(
         const ores::database::context& ctx,
+        const ores::database::context& blueprint_ctx,
         const ores::marketdata::messaging::get_published_ir_vol_surface_request& request);
 
     [[nodiscard]] static ores::marketdata::messaging::get_ir_vol_surface_publish_subject_response

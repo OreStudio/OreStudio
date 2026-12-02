@@ -377,11 +377,13 @@ ir_vol_surface_published_reader::read(const context& ctx,
 }
 
 msg::get_published_ir_vol_surface_response ir_vol_surface_published_reader::read_published(
-    const context& ctx, const msg::get_published_ir_vol_surface_request& req) {
+    const context& ctx,
+    const context& blueprint_ctx,
+    const msg::get_published_ir_vol_surface_request& req) {
     msg::get_published_ir_vol_surface_response out;
     try {
         const auto party = ores::service::messaging::session_party(ctx, "A surface");
-        const auto blueprint = ir_vol_blueprint_of(ctx, req.blueprint_id);
+        const auto blueprint = ir_vol_blueprint_of(blueprint_ctx, req.blueprint_id);
         if (blueprint.party_id != party)
             throw std::invalid_argument("The surface " + blueprint.name +
                                         " belongs to another party.");

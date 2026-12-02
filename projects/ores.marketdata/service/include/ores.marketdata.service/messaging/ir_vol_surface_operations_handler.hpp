@@ -194,10 +194,20 @@ public:
             error_reply(nats_, msg, ores::service::error_code::bad_request);
             return;
         }
-        reply(nats_,
-              msg,
-              ores::marketdata::service::app::ir_vol_surface_published_reader::read_published(
-                  *req_ctx, *req));
+        try {
+            // The set is the caller's and the blueprint is the installation's, as in the list.
+            const auto blueprint_ctx = ores::database::service::tenant_context::with_tenant(
+                ctx_, req_ctx->tenant_id().to_string());
+            reply(nats_,
+                  msg,
+                  ores::marketdata::service::app::ir_vol_surface_published_reader::read_published(
+                      *req_ctx, blueprint_ctx, *req));
+        } catch (const std::exception& e) {
+            get_published_ir_vol_surface_response resp;
+            resp.success = false;
+            resp.message = e.what();
+            reply(nats_, msg, resp);
+        }
     }
 
     /**

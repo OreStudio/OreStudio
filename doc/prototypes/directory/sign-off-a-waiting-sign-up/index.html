@@ -452,46 +452,44 @@ function fillPanels() {
   </div>`;
 }
 
-/* What the decision would write, as one act, from the choices on the screen. */
+/*
+ * What the decision would write, as one act, from the choices on the screen. The
+ * inbox composes no write at all: the parties are not the requester's to propose,
+ * and the verdict gives the write to the person's page, so its approval routes
+ * while its refusal, which assigns nothing, can complete on this screen.
+ */
 function writtenRows(verb) {
   const parties = [...chosen.parties];
   const roles = [...chosen.roles];
-  /*
-   * Where the decision itself is kept is the difference between the cases: the
-   * inbox keeps a request row, and the other two keep it on the account's own
-   * version, or on the audit event when the account is deleted.
-   */
-  const inInbox = CASE === 'b';
   if (verb === 'refuse') {
     return [
       ['accounts', 'the waiting account is deleted'],
       ['external_identities', 'its link is deleted with it'],
-      inInbox
+      CASE === 'b'
         ? ['inbox', 'the refusal keeps its reason and its commentary']
         : ['auth_events', 'the deletion&rsquo;s own event: who, the reason and the commentary. ' +
            'The account it named is gone, so nothing else carries it']
     ];
   }
+  if (CASE === 'b') {
+    return [
+      ['accounts', 'nothing from this screen: the parties, the roles and the activation are written on her page'],
+      ['inbox', 'the request stays waiting, and closes as approved when that write lands']
+    ];
+  }
   if (STATE === 'race') {
     return [
-      ['accounts', 'the waiting account is deleted, and its link is moved to ' + CLAIMANT.username],
-      ['external_identities', 'account_id ' + PERSON.accountId.slice(0, 8) + ' &rarr; ' + CLAIMANT.username],
-      inInbox
-        ? ['inbox', 'the decision records which account received the provider']
-        : ['accounts', 'on ' + CLAIMANT.username + ': the new version carries who linked it, and why']
+      ['accounts', 'the waiting account is deleted, and on ' + CLAIMANT.username +
+        ' the new version carries who linked the provider, and why'],
+      ['external_identities', 'account_id ' + PERSON.accountId.slice(0, 8) + ' &rarr; ' + CLAIMANT.username]
     ];
   }
   return [
-    ['accounts', inInbox
-      ? 'account_status pending &rarr; active, version 1 &rarr; 2'
-      : 'account_status pending &rarr; active, version 1 &rarr; 2, and the new version carries who decided, the reason and the commentary'],
+    ['accounts', 'account_status pending &rarr; active, version 1 &rarr; 2, and the new version carries who decided, the reason and the commentary'],
     ['account_parties', parties.length === 0 ? '<span class="none">nothing: no party chosen</span>'
       : parties.map((p) => '+ ' + escapeHtml(p)).join('<br>')],
     ['account_roles', roles.length === 0 ? '<span class="none">nothing</span>'
-      : roles.map((r) => '+ ' + escapeHtml(r)).join('<br>')],
-    ...(inInbox
-      ? [['inbox', 'the decision: approve, by ' + DECISION.by + ', reason ' + DECISION.reason]]
-      : [])
+      : roles.map((r) => '+ ' + escapeHtml(r)).join('<br>')]
   ];
 }
 
@@ -505,6 +503,8 @@ function writtenTable(verb) {
 /* The refusal a guard produces, drawn where the button is. */
 function guardNotice() {
   if (refusal === '') return '';
+  // A guard about parties cannot fire where no party is chosen.
+  if (refusal === 'no_party_assignment' && CASE === 'b') return '';
   return `<div class="notice bad"><strong>${escapeHtml(refusal)}</strong><br>
     ${escapeHtml(GUARDS[refusal] || '')}</div>`;
 }
@@ -710,11 +710,10 @@ function caseB() {
     ${claimNotice()}
     ${decided() ? `<div class="notice">Answered. The lines stay as the requester wrote
       them, and the decision beside them says what became of the account.</div>`
-      : `<div class="notice warn"><strong>This kind cannot be answered with approve
-      alone.</strong> The party is not the requester's to propose: the registration
-      knows the address and nothing about where the person works. The panel therefore
-      grows a form, which is a change to a screen that has never asked for anything.
-      </div>`}
+      : `<div class="notice warn"><strong>The registration proposed no party.</strong>
+      The address is hers and the role is the tenant&rsquo;s default. The party the write
+      needs is not the requester&rsquo;s to propose, so this kind cannot be answered with
+      approve alone: the answer routes to the page that composes the write.</div>`}
   </div>`;
 
   const review = STATE === 'empty'
@@ -722,25 +721,44 @@ function caseB() {
         <div class="notice">No sign-up is waiting, so this request does not exist. A
         deployment that approves its own registrations raises none, and the inbox
         shows nothing where it would be.</div></div>`
-    : requestLines() + (decided() ? '' : `<div class="panel">
-        <h2>The form the panel grows</h2>
-        <h3>The party the decision supplies</h3>
-        ${partiesPicker()}
-        <h3>The roles</h3>
-        ${rolesPicker()}
-        <div class="note">The role arrives nominated, and the panel keeps it. Only the
-        party is blank.</div>
-      </div>`);
+    : requestLines();
 
+  /*
+   * The no-party guard belongs to the page that composes the write, so this case says
+   * so rather than showing a guard it cannot reach.
+   */
+  const noPartyNote = () => STATE === 'noparty'
+    ? `<div class="notice warn"><strong>This state belongs to her page.</strong> An approval
+       with no party is refused where the write is composed, with no_party_assignment.
+       Nothing on this screen reaches that guard, because nothing here chooses a party.</div>`
+    : '';
+
+  /*
+   * The answer. A refusal assigns nothing, so it needs no party and completes here. An
+   * approval is the parties, the roles and the activation, none of which the
+   * registration knows, so it routes to the page that composes them.
+   */
   const answer = decided() ? '' : `<div class="panel">
       <h2>The answer</h2>
+      <div class="notice"><strong>Approving happens on her page.</strong> The write is the
+      parties, the roles and the activation, and this request holds none of them: the
+      registration knew the address and nothing about where she works. The verdict gives
+      the write to the record page, so the answer routes there.</div>
+      <div class="acts"><button class="btn primary" data-route="1">Open
+        ${escapeHtml(PERSON.name)} and sign off</button></div>
+      ${noPartyNote()}
+      <h3>Or refuse it here</h3>
+      <p class="muted">A refusal assigns nothing, so it needs no party and can be answered
+      on this screen.</p>
       ${guardNotice()}
-      ${commentaryField('Why this account is approved or refused.')}
-      <h3>What this writes, in one act</h3>
-      ${writtenTable(STATE === 'race' ? 'link' : 'approve')}
-      ${decideButtons()}
-      <div class="note">The queue, the story page and the notification are the ones
-      every kind already has: a sign-up adds a descriptor, not a screen.</div>
+      ${commentaryField('Why this account is refused.')}
+      <div class="acts"><button class="btn danger" data-act="refuse">Refuse</button></div>
+      <h3>An approval, from here</h3>
+      ${writtenTable('approve')}
+      <h3>A refusal, from here</h3>
+      ${writtenTable('refuse')}
+      <div class="note">The queue, the story page and the notification are the ones every
+      kind already has: a sign-up adds a descriptor, not a screen.</div>
     </div>`;
 
   const head = STATE === 'empty'
@@ -950,6 +968,9 @@ function wire() {
       const dialog = document.querySelector('.dlg');
       if (dialog) dialog.scrollIntoView({ block: 'center' });
     });
+
+  document.querySelectorAll('#app [data-route]').forEach((b) =>
+    b.onclick = () => go('case', 'a'));
 
   document.querySelectorAll('#app [data-row]').forEach((row) =>
     row.onclick = () => go('row', row.dataset.row));

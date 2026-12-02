@@ -105,10 +105,10 @@ of them. The prototype sits at
 person waiting, her address claimed while she waited, approval with no party,
 approved, refused, and nothing waiting.
 
-The prototype is under sign-off, and its verdict settles how the three relate,
-which is what this page still leaves open. The steps above describe the record
-page; if the inbox turns out to be the case that writes, step 1 and step 6 become
-the inbox's and this page routes to them.
+The prototype is signed off: the inbox raises the request and notifies whoever may
+answer, the queue lists what waits and routes a decision, and the record page
+writes. The steps above are therefore the ones that write, and step 1's waiting
+list is a read the queue shares with the roster.
 
 * Entities composed
 

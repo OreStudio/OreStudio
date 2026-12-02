@@ -26,8 +26,9 @@ many wait at once. A tenant meets all three.
 
 This prototype draws all three over the same six states, with the same person and
 the same evidence, because the design question is not which one to choose. It is
-how the three fit together: which of them carries the write, what the others
-show, and where the record of a decision lives so that no two of them disagree.
+how the three fit together. The verdict is that each case has one job: the inbox
+raises the request and notifies whoever may answer, the queue lists what waits and
+routes, and the record page writes, so one person's decision has one writer.
 
 Open the [[file:sign-off-a-waiting-sign-up/][prototype]].
 
@@ -82,11 +83,11 @@ person:
   the record it concerns and no request is needed. Its cost is that a refusal
   deletes the account the page opens from, so the reason survives only on the
   audit event.
-- *B* writes a request row and a decision row, so the answer has a home that
-  outlives both the account and the waiting list, and a refusal keeps its reason.
-  Its cost is the review panel's contract: the panel draws what the requester
-  proposed and approves it, and this request proposes no party, so the panel grows
-  a form.
+- *B* raises the request and notifies whoever may answer, and it completes a
+  refusal, which assigns nothing and so needs no party. Its cost is that an
+  approval cannot be composed on it: the parties are not the requester's to
+  propose, so the answer routes to the page that holds them. What it keeps is the
+  reason a refusal leaves, which the account cannot keep once it is deleted.
 - *C* writes nothing of its own, and takes the decision for one row at a time. Its
   cost is that it is a second way into the same two records, and a second writer
   is where two screens begin to disagree.
@@ -157,7 +158,9 @@ that is the whole argument for treating the decision as one act, made visible.
 Approve with no party chosen states =no_party_assignment= and stays on the page;
 with a party it shows the outcome. Refuse without a commentary states that the
 reason is required. In the queue the arrow keys move the selection, except while
-a field has focus, where the key belongs to the field.
+a field has focus, where the key belongs to the field. In the inbox the answer is a
+route rather than a write, and following it lands on the same person on the record
+page, with the state preserved.
 
 ** What is fake
 
@@ -177,27 +180,32 @@ prototype answers to. The site publishes it as it was written.
 
 ** The verdict
 
-Not yet given. The prototype is drawn for sign-off, and what it asks the owner to
-settle is no longer which case to build. All three are needed. It is which case
-writes.
+Accepted on 2026-12-02. Each case has one job, and one person's decision has one
+writer:
 
-The reading this prototype supports: *B* raises the request and notifies whoever
-may answer, *C* lists what waits and sends a decision to one of the other two, and
-*A* carries the write and the audit. That gives each case a job, and it gives one
-person's decision one writer, which is the property that keeps two screens from
-disagreeing about who decided what.
+- *B*, the inbox, raises the request and notifies whoever may answer it, and it
+  completes a refusal, which assigns nothing.
+- *C*, the queue, lists what waits and routes a decision to the page that composes
+  the write. It writes nothing of its own.
+- *A*, the record page, writes: the parties, the roles, the activation and the
+  audit, in one act.
 
-The alternative is that *B* writes as well, because a request that carries its own
-answer is easier to read than a request that hands off. It costs a second writer,
-and the two records that follow a decision then have two sources.
+*Considered and not chosen.* Every case writing through the same operation, on the
+ground that one operation owns the guarantees and a decider should not be sent to
+another screen. It was not chosen because two of the three cases cannot compose
+the write at all: the inbox does not know where the person works, and a queue row
+is one of forty. A case that cannot compose the write and writes anyway is a case
+whose write is really the operation's, and then three screens each claim the
+decision.
 
-That reading is a recommendation and not a decision: the owner signs the prototype
-off, and the note records what was accepted.
+*What the verdict costs.* The inbox needs a route and no form, which is less work
+than the review panel growing one. The record page carries the audit, so the
+decision's record is the account's own version and no request is required to keep
+it. And a refusal is answered in two places, the inbox and the record page,
+because a refusal needs no party. That asymmetry is deliberate, and it is what the
+page draws.
 
 ** What it does not settle
-
-Which case writes. The prototype states the choice and its cost, and it draws the
-write from every case so that either answer can be looked at.
 
 The permission that guards the decision. The journey leaves it to a grant, and
 the prototype draws the buttons without asking what a reader may press.

@@ -74,9 +74,11 @@ The screen is under sign-off.
 [[id:4DB0C4EA-7270-41AB-9F95-6F8D5BC51351][Sign off a waiting sign-up
 prototype]] draws the decision in the inbox this task proposes, on the person's
 record page, and in a queue of waiting people, over the same six states. The three
-are cases a tenant meets rather than alternatives, so this task's acceptance is
-narrower than it was: the inbox raises the request and notifies whoever may answer
-it, and whether the inbox also writes the decision is what the verdict settles.
+are cases a tenant meets rather than alternatives. The verdict, taken on
+2026-12-02, gives this task the raising and not the write: the inbox raises the
+request, notifies whoever may answer it, and routes an approval to the person's
+page, where the parties and the roles are composed. A refusal it completes itself,
+because a refusal assigns nothing.
 
 * Test Scenarios
 

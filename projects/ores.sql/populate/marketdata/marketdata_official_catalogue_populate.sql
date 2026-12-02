@@ -315,37 +315,34 @@ create temporary table t_boc_fx_inventory (
     oresmd_uri text not null
 ) on commit drop;
 
-insert into t_boc_fx_inventory (external_id, oresmd_uri)
-select c.code || '/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=' || c.code
-from (values
-    ('AUD'),
-    ('BRL'),
-    ('CHF'),
-    ('CNY'),
-    ('EUR'),
-    ('GBP'),
-    ('HKD'),
-    ('IDR'),
-    ('INR'),
-    ('JPY'),
-    ('KRW'),
-    ('MXN'),
-    ('MYR'),
-    ('NOK'),
-    ('NZD'),
-    ('PEN'),
-    ('PLN'),
-    ('RUB'),
-    ('SAR'),
-    ('SEK'),
-    ('SGD'),
-    ('THB'),
-    ('TRY'),
-    ('TWD'),
-    ('USD'),
-    ('VND'),
-    ('ZAR')
-) as c(code);
+insert into t_boc_fx_inventory (external_id, oresmd_uri) values
+    ('AUD/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=AUD'),
+    ('BRL/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=BRL'),
+    ('CHF/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=CHF'),
+    ('CNY/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=CNY'),
+    ('EUR/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=EUR'),
+    ('GBP/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=GBP'),
+    ('HKD/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=HKD'),
+    ('IDR/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=IDR'),
+    ('INR/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=INR'),
+    ('JPY/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=JPY'),
+    ('KRW/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=KRW'),
+    ('MXN/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=MXN'),
+    ('MYR/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=MYR'),
+    ('NOK/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=NOK'),
+    ('NZD/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=NZD'),
+    ('PEN/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=PEN'),
+    ('PLN/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=PLN'),
+    ('RUB/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=RUB'),
+    ('SAR/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=SAR'),
+    ('SEK/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=SEK'),
+    ('SGD/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=SGD'),
+    ('THB/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=THB'),
+    ('TRY/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=TRY'),
+    ('TWD/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=TWD'),
+    ('USD/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=USD'),
+    ('VND/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=VND'),
+    ('ZAR/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=ZAR');
 
 insert into ores_marketdata_market_data_vendor_instruments_tbl (
     id, tenant_id, version, provider_code, id_scheme, external_id, field, minted, deviation_note,

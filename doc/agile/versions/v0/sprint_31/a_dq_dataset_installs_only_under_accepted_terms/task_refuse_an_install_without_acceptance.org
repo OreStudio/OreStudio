@@ -8,7 +8,7 @@
 #+filetags: :a_dq_dataset_installs_only_under_accepted_terms:sprint_31:v0:
 #+owner: marco
 #+branch: feature/refuse-an-install-without-acceptance
-#+pr:
+#+pr: 5404
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-01
@@ -97,7 +97,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5404][#5404]] | [dq] Refuse an install whose licences are not accepted |
 
 * Review
 

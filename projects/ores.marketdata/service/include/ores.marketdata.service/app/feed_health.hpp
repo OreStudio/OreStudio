@@ -35,8 +35,8 @@ struct feed_silence final {
     bool judged = false;
     /// The longest the source may be quiet, which its service states.
     std::chrono::milliseconds allowed{};
-    /// How long the source has been quiet, or nothing when it has never sent.
-    std::optional<std::chrono::milliseconds> quiet_for;
+    /// How long the source has been quiet, counted from @c watching_since when it never sent.
+    std::chrono::milliseconds quiet_for{};
     /// Whether the source is therefore not working.
     bool silent = false;
 };

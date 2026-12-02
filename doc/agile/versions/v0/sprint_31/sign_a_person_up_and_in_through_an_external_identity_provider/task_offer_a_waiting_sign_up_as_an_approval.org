@@ -1,0 +1,96 @@
+:PROPERTIES:
+:ID: 8AFCD56E-FFA6-4ADC-BB47-A2BE3B6128F0
+:END:
+#+title: Task: Offer a waiting sign-up as an approval
+#+description: A waiting sign-up reaches an administrator as an approval, and its decision finishes the account.
+#+type: task
+#+level: s1
+#+filetags: :sign_a_person_up_and_in_through_an_external_identity_provider:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-02
+#+updated: 2026-12-02
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A first sign-in that needs a decision reaches the administrator where decisions
+already arrive — the inbox — carrying the person's evidence, and a decision there
+applies the party, the role and the activation through the operation the other
+task builds. A deployment that approves its own registrations raises nothing and
+finishes the account as it does today.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-02                               |
+
+* Acceptance
+
+- A registration that needs authorization raises exactly one approval whose kind
+  names a sign-up, carrying the account, the provider and the verified address.
+- A decision — approve, or refuse with a commentary — applies the account decision
+  in the same act, so the inbox record and the account cannot disagree.
+- A deployment with =system.approvals.mode = auto_approved= raises no approval and
+  finishes the account at registration, as it does today.
+- The journey states the administrator's steps and the screen the decision appears
+  on, or the task says why this workflow reuses a screen that already exists.
+* Plan
+
+This is the workflow around the operation the other task builds. The inbox
+already carries approvals with a kind and a decision record, so a sign-up becomes
+a kind rather than a fifth mechanism, and the decision calls the account operation.
+The journey is written first, because the repository decides screens from
+journeys.
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

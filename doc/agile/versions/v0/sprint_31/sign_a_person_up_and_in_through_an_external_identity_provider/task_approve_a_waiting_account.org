@@ -2,7 +2,7 @@
 :ID: 818B717B-A32F-4C92-85C1-16406055FF89
 :END:
 #+title: Task: Approve a waiting account
-#+description: A deployment that approves registrations by hand writes the account pending, and no decision exists that would ever make it active.
+#+description: Decide a waiting account: assign its party and roles, activate it, and record the decision.
 #+type: task
 #+level: s1
 #+filetags: :sign_a_person_up_and_in_through_an_external_identity_provider:sprint_31:v0:
@@ -20,7 +20,11 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-A deployment that sets =system.signup_requires_authorization= registers an account in the =pending= state, and a pending account is refused at sign-in. Nothing in the deployment can decide the other way: there is no operation that approves a waiting account, no screen that lists them, and no record of who decided what. The person is told their account waits for an administrator, and the administrator has nothing to act with.
+A tenant administrator can take an account a registration left waiting and finish
+it: attach the parties it belongs to, confirm the roles it holds, activate it, and
+leave a record that says who decided and why. The three refusals a first sign-in
+already states — a pending account, an account with no party, an address already
+taken — are the three things this decision resolves.
 
 * Status
 
@@ -35,14 +39,24 @@ A deployment that sets =system.signup_requires_authorization= registers an accou
 
 * Acceptance
 
--
-
+- A read lists a tenant's waiting accounts, with the provider and the verified
+  address that named each one, so the administrator knows who they are deciding
+  about.
+- One operation attaches one or more parties and the roles and sets the account
+  active in one unit of work, so a failure between them leaves neither.
+- The operation requires the account's administration permission and records the
+  actor, a change reason and the commentary the decision carries.
+- Refusing is a decision too: it deletes the waiting account and its identity
+  link, and states why.
+- A waiting account cannot sign in until it is decided; the existing refusal is
+  the state, not a gap to close here.
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
-
+The operation lives in IAM beside the repositories it changes: a read of the
+waiting accounts and one decision that assigns and activates. The sign-in already
+refuses the three states with their own codes, so nothing on that path changes.
+The screen and the inbox route are the next task's, and this one is complete when
+the decision can be taken from the shell or the API.
 * Measurements
 
 Every number this task claims about a tree, with the command that produced it

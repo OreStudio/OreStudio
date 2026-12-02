@@ -32,9 +32,9 @@ and never reaches a party.
 |--------------+-------|
 | State        | DONE |
 | Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
-| Now          | Done. The step copies the system's blueprint to the party, calibrates it in the party's context and publishes it through the one lifecycle, and a hand-seeded store proves a row in the publishes table. |
+| Now          | Nothing. |
 | Waiting on   | Nothing. Its second acceptance moved to the capture the proof filed, because a party's quote series holding no point is the delivery's defect and not this step's. |
-| Next         | The read: one published-surface read for every kind (task 4C675F63), then the proof (ED3F02E6). The Treasury's archive is still 404 for every year. |
+| Next         | Nothing. |
 | Last touched | 2026-12-01 |
 
 * Acceptance

@@ -603,9 +603,12 @@ void run_routes::register_routes(std::shared_ptr<ores::http::net::router> router
                 "run: the trades of the books named, what each needs, whether the market "
                 "answers it, and what settling the rest would buy. It writes nothing, so a "
                 "person asks it again after any publication.")
-            .query_param(
-                "books", "string", "", true, "The books whose trades are judged, comma separated "
-                "every book of the session's party when empty")
+            .query_param("books",
+                         "string",
+                         "",
+                         true,
+                         "The books whose trades are judged, comma separated "
+                         "every book of the session's party when empty")
             .query_param(
                 "as_of", "string", "", false, "The date the points are read at; today when empty")
             .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {

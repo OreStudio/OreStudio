@@ -164,6 +164,12 @@
 \ir ./dq_datasets_notify_trigger_drop.sql
 \ir ./dq_datasets_drop.sql
 
+-- Licences
+\ir ./dq_dataset_licences_notify_trigger_drop.sql
+\ir ./dq_dataset_licence_drop.sql
+\ir ./dq_licences_notify_trigger_drop.sql
+\ir ./dq_licences_drop.sql
+
 -- Artefact Types (after datasets due to FK)
 \ir ./dq_artefact_types_notify_trigger_drop.sql
 \ir ./dq_artefact_types_drop.sql

@@ -1,0 +1,93 @@
+:PROPERTIES:
+:ores.cpp.wire-codec.enabled: true
+:ID: 1E4D8B75-3FA2-4D69-AC80-6B2F9D3E5A71
+:END:
+#+title: ores.dq.dataset_licence
+#+description: Codegen junction model for dataset_licences; the licences each dataset's values come under.
+#+type: ores.codegen.junction
+#+component: dq
+#+filetags: :model:junction:dq:
+#+name: dataset_licences
+#+name_singular: dataset_licence
+#+name_title: Dataset Licence
+#+name_singular_words: licence
+#+brief: Links a dataset to a licence its values come under.
+#+product: ores
+#+schema: public
+#+created: 2026-12-02
+#+updated: 2026-12-02
+
+Junction table linking a dataset to the licences of the values it carries.
+Both sides are codes for loose coupling, as the bundle members are: a dataset
+may name a licence before any subsystem has imported the values, and a licence
+may be named by a dataset no environment has installed.
+
+A dataset with no row here is under no licence, which is the case for the
+platform's own vocabulary. A dataset whose values come from a publisher holds
+one row per publisher whose terms apply.
+
+* Flags
+:PROPERTIES:
+:history: true
+:events: true
+:profile: tenant-scoped-junction
+:END:
+
+* Left
+:PROPERTIES:
+:column:        licence_code
+:column_short:  licence
+:column_title:  Licence
+:type:          text
+:cpp_type:      std::string
+:index_comment: Index for looking up the datasets a licence covers
+:list_by:       true
+:END:
+
+Code of the licence this membership names.
+
+References licence.code (soft FK).
+
+#+begin_src cpp :name generator
+std::string(faker::word::noun()) + "_licence"
+#+end_src
+
+* Right
+:PROPERTIES:
+:column:        dataset_code
+:column_short:  dataset
+:column_title:  Dataset
+:type:          text
+:cpp_type:      std::string
+:index_comment: Index for finding the licences a dataset carries
+:END:
+
+Code of the dataset whose values come under the licence.
+
+References dataset.code (soft FK).
+
+#+begin_src cpp :name generator
+std::string(faker::word::noun()) + "." + std::string(faker::word::noun())
+#+end_src
+
+* SQL
+
+** Flags
+:PROPERTIES:
+:tablename: ores_dq_dataset_licences_tbl
+:END:
+
+* Repository
+:PROPERTIES:
+:name_singular_short: licence
+:name_short:          licences
+:name_singular_words: dataset licence
+:name_words:          dataset licences
+:END:
+
+* C++
+
+** Flags
+:PROPERTIES:
+:subcomponent:    api
+:END:

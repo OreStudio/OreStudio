@@ -9,7 +9,19 @@
 #+created: 2026-12-01
 #+updated: 2026-12-01
 
-This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the
+*discarded* bucket of the product backlog — recorded, and since delivered.
+
+* Resolution
+
+Delivered by [[id:AF2E93D4-2BA3-4380-8142-04163ADF4C31][Serve a test provider from
+the fleet]] on 2026-12-01: the registry declares =ores.test.provider= with
+=runtime: script= and =enabled: false=, the generator writes the unit from the
+checkout root with the registry's own arguments, and a suite proves a sign-in
+against the provider the fleet runs. The problem this page states — that nothing
+the fleet runs speaks OpenID Connect — no longer holds; what remains true is its
+last paragraph, that the gate itself runs no component suite, which the task
+states as a property of the gate rather than of this unit.
 
 * What
 

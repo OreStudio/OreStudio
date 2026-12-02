@@ -13,7 +13,7 @@
 #+blocked_since:
 #+created: 2026-12-01
 #+updated: 2026-12-01
-#+environment:
+#+environment: merry_newton
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:091D8AD3-5408-40C1-BE6D-08E3CD0DE33A][A DQ dataset installs only under accepted terms]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,12 +26,12 @@ The tree settles how a dataset names the licences of the values it carries, so t
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:091D8AD3-5408-40C1-BE6D-08E3CD0DE33A][A DQ dataset installs only under accepted terms]] |
-| Now          | Not yet started.                       |
+| Now          | The shape is settled; the decision and the codegen plan are being written. |
 | Waiting on   | Nothing.                               |
-| Next         | Weigh a licence of ores.dq's own against a reference from each source. |
-| Last touched | 2026-12-01                               |
+| Next         | Record the decision on the story, then build it in the task that follows. |
+| Last touched | 2026-12-02                               |
 
 * Acceptance
 
@@ -46,6 +46,17 @@ The tree settles how a dataset names the licences of the values it carries, so t
 (Implementation strategy. Written when work starts; key decisions
 are distilled into the parent story's =* Decisions= at close, but the
 plan itself stays — it is the historical record of what we did.)
+
+1. Read what the acceptance record holds today: a digest, an account and a
+   time on the provider row, and the digest is recomputed from the terms URL,
+   the credit and the storage flag.
+2. Weigh the three shapes the task names, and reject the two that move the
+   licence into the wrong subsystem.
+3. Settle the one gap the record has: a terms change does not clear the
+   acceptance, so a reader that only tests for a digest would accept terms
+   nobody agreed to.
+4. Record the shape and the codegen work on the story, so the task that builds
+   it does not choose again.
 
 * Measurements
 
@@ -87,3 +98,81 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+** The shape: a licence entity of =ores.dq='s own, joined to datasets by code
+
+=ores_dq_licences_tbl= holds one row per licence: a code, a name, a
+description, the URL the terms are published at, the credit a person must
+display, and the authority whose record decides whether it is accepted,
+together with the code that authority knows the licence by.
+
+A junction, =ores_dq_dataset_licences=, joins a dataset to its licences by
+=dataset_code= and =licence_code=, exactly as
+=ores_dq_dataset_bundle_members_tbl= joins a dataset to a bundle. Both sides
+are codes and neither is a foreign key to another component's table, so a
+dataset may name a licence for values no subsystem has imported yet.
+
+The other two shapes were rejected:
+
+- *A link to the provider terms* is a foreign key from =ores.dq= to
+  =ores_marketdata_providers_tbl=. A dataset is a general concept and the
+  provider table is one subsystem's, so the link would tie the two together
+  for the sake of one consumer, and the next consumer would need a second
+  link from the same table to its own source.
+- *A reference from each source* puts the licence list on the source or on
+  the artefact rows. The artefact rows are values, and a licence is not a
+  property of one value but of every value a dataset carries; the source is
+  where the values came from, which is a different question from what their
+  terms are. It also multiplies rows: 150 000 cached fixings would each carry
+  the same licence code.
+
+** The acceptance stays where it is, and one gap in it has to close
+
+The state the check reads is the provider's own record, =terms_accepted_digest=,
+=terms_accepted_by= and =terms_accepted_at=, and =ores.dq= keeps no copy of any
+of them. A licence row names the authority and the code; it never holds
+whether that authority's terms are accepted.
+
+Reading the record showed one gap. The digest is a SHA-256 over the terms URL,
+the credit and the storage flag, and it is recomputed at read time rather than
+stored twice: =terms_accepted()= compares the stored digest with a digest of
+the terms as they stand. So a publisher that changes its terms leaves the old
+digest on the row, and every reader that only tests for a non-empty digest
+would accept terms nobody agreed to.
+
+The gap closes on the write side, where it is one rule rather than one reader
+per consumer: a trigger on the providers table clears the three acceptance
+columns when the terms URL, the credit or the storage flag changes. Then
+"accepted" is a stored fact and not a comparison, and a SQL reader tests for
+the digest being present, as the C++ reader already does. The comparison in
+=terms_accepted()= stays as the second line of defence.
+
+** The codegen work, in the order the guide gives it
+
+1. Two models under =projects/ores.dq/modeling/=: a
+   =ores.codegen.entity= for =ores_dq_licence= (plural =licences=), and an
+   =ores.codegen.junction= for the dataset-to-licence link, modelled on
+   =ores.dq.dataset_bundle_member_junction=. The entity is a
+   =simple-lookup= profile; neither model enables the shell command, the HTTP
+   route or the TypeScript projection, because nothing outside DQ and the
+   publication reads a licence.
+2. Regenerate the SQL for both models. The create and drop scripts land in
+   =projects/ores.sql/create/dq/= and =drop/dq/=, and both are included from
+   =dq_create.sql= and =dq_drop.sql=.
+3. Seed the four licences the cache carries today — ECB, IMF, Bank of Canada
+   and TCMB — in a populate script, each naming =marketdata= as its authority
+   and its provider code as the code that authority knows it by, and each
+   carrying the publisher's =terms_url= and =terms_credit=.
+4. Trigger on =ores_marketdata_providers_tbl= that clears the acceptance when
+   the terms change, with a pgTAP case that accepts, changes the credit and
+   finds the acceptance gone.
+5. The refusal function in =ores.dq=: for a dataset, read its licences and
+   raise naming the first whose authority holds no acceptance, with the
+   licence code, its name and its terms URL. It dispatches on the licence's
+   authority, so a second subsystem is one case arm and not a second table.
+
+** What this keeps apart
+
+=ores.dq= names licences. =ores.marketdata= holds the terms and the record of
+who accepted them. The only text that crosses is an authority code and a
+licence code, which is the same loose coupling the bundle members already use.

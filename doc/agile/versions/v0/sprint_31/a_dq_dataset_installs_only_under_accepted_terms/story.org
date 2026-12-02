@@ -22,7 +22,7 @@ A dataset cannot put values into a system whose administrator has not accepted t
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | BACKLOG                              |
+| State         | STARTED                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
 | Now           | Not yet started. The acceptance record already exists; nothing reads it. |
 | Waiting on    | Nothing.                               |
@@ -41,7 +41,7 @@ A dataset cannot put values into a system whose administrator has not accepted t
 
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
-| [[id:6396DDE3-7733-4AEC-B226-A3432ADD31AD][Decide where a dataset's licences are recorded]] | BACKLOG | | | Choose how a dataset names the licences of the values it carries: a link to the provider terms, a licence entity of its own, or a reference from each source. Keep ores.dq free of market data types. |
+| [[id:6396DDE3-7733-4AEC-B226-A3432ADD31AD][Decide where a dataset's licences are recorded]] | STARTED | 2026-12-02 | | Choose how a dataset names the licences of the values it carries: a link to the provider terms, a licence entity of its own, or a reference from each source. Keep ores.dq free of market data types. |
 | [[id:85F90C88-E9E0-4639-AB27-FBD4ACACC72D][Refuse an install whose licences are not accepted]] | BACKLOG | | | The dataset install reads the acceptance that provisioning records and refuses when a licence the dataset names lacks it, naming the licence and its terms page in the refusal. |
 
 * Decisions
@@ -51,6 +51,9 @@ A dataset cannot put values into a system whose administrator has not accepted t
 - =ores.dq= names licences and not market data providers. A dataset is a general concept, and a foreign key from it to a provider of FX rates would tie the two subsystems together for one consumer.
 - The gate is on the publication, not on the bundle. Every dataset reaches a store through the same publication, whether a bundle drove it or a service asked for it on demand, so one check there covers both. A check in bundle publication would miss the case that matters.
 - Membership is an open question for the consumer. A dataset joins one bundle today, and a cache belongs to whichever tenant demands it and must not install at provisioning, so [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] decides whether a published dataset may have no bundle at all.
+- A licence is an entity of =ores.dq='s own, and a dataset joins its licences through a junction by code, settled by [[id:6396DDE3-7733-4AEC-B226-A3432ADD31AD][Decide where a dataset's licences are recorded]]. =ores_dq_licences_tbl= states the code, the name, the terms URL, the credit and the authority that decides acceptance; =ores_dq_dataset_licences= joins it to a dataset by =dataset_code= and =licence_code=. A link to the provider terms was rejected because a foreign key from =ores.dq= to one subsystem's table ties the two together for one consumer, and a reference from each source was rejected because a licence is a property of a dataset and not of a single value.
+- The acceptance is a stored fact, and a terms change clears it. The digest is a SHA-256 over the terms URL, the credit and the storage flag, and the service keeps the acceptance columns across an edit, so a publisher that changed its terms left the old digest in place and a reader that tested for a non-empty digest accepted terms nobody agreed to. A trigger on the providers table clears the three acceptance columns when any of the three fields changes, so both readers test for the digest being present and the comparison in =terms_accepted()= stays as the second line of defence.
+- The refusal names the licence and its terms page, and dispatches on the licence's authority. A second subsystem that records acceptance is one case arm in the function, not a second table in =ores.dq=.
 
 * Out of scope
 

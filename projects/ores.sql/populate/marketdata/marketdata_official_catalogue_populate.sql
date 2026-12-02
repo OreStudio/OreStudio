@@ -297,9 +297,10 @@ where f.tenant_id = ores_utility_system_tenant_id_fn()
  * 0.000077 for the rupiah, and names its series for that direction: FXIDRCAD is the rupiah in
  * Canadian dollars and not the Canadian dollar in rupiahs. The catalogue's item is the other
  * way round, fx/CAD with the currency against it, because that is the direction the market
- * quotes the pair. The ingest turns the one into the other: it inverts the rate and rounds it
- * by the convention of the currency the rate is stated in, which is the rupiah's for the
- * rupiah's rate. See doc/knowledge/architecture/acquisition_of_daily_fixings_from_public_publishers.org.
+ * quotes the pair. The ingest turns the one into the other: it inverts the rate and rounds it to
+ * the places the reference data states for the pair, or to the default it states where no row
+ * names the pair, and by the rounding type the currency states. See
+ * doc/knowledge/architecture/acquisition_of_daily_fixings_from_public_publishers.org.
  *
  * Reading the Bank directly keeps the digits the Bank publishes. Frankfurter states the same
  * provider rebased to the Canadian dollar at five significant figures, so the rupiah's rate

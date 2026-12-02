@@ -89,15 +89,17 @@ select is(
 
 -- The Bank of Canada is read from its own API, and its feed names the exchange rate
 -- session, whose adapter module is the exchange rate reader and not the overnight one.
+-- One feed, in the shape the exchange rate adapter needs: naming one row rather than counting
+-- the rows that are wrong keeps the assertion from passing when the feed is missing altogether.
 select is(
     (select count(*)::int from ores_marketdata_feeds_tbl f
      where f.tenant_id = ores_utility_system_tenant_id_fn()
        and f.name = 'boc-fx'
-       and f.valid_to = ores_utility_infinity_timestamp_fn()
-       and (f.session_code <> 'boc-valet-fx'
-            or f.service <> 'end_of_day'
-            or f.provider_key not like 'FX%CAD%')),
-    0,
+       and f.session_code = 'boc-valet-fx'
+       and f.service = 'end_of_day'
+       and f.provider_key like 'FX%CAD%'
+       and f.valid_to = ores_utility_infinity_timestamp_fn()),
+    1,
     'the Bank of Canada feed reads its own exchange rate series at end of day'
 );
 

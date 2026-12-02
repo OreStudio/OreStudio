@@ -8,7 +8,7 @@
 #+filetags: :sprint_31:v0:
 #+created: 2026-11-24
 #+updated: 2026-11-26
-#+environment: bright_faraday
+#+environment: jolly_knuth
 #+todo: BACKLOG STARTED | DONE ABANDONED
 
 This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
@@ -21,7 +21,7 @@ ores.marketdata holds one implementation of the raise, the decide, the apply and
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | DONE                              |
+| State         | STARTED                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
 | Now           | Done. The lifecycle exists once and every kind publishes through it, and a smokehouse tenant is the end-to-end proof. |
 | Waiting on    | Nothing.                               |
@@ -48,6 +48,7 @@ ores.marketdata holds one implementation of the raise, the decide, the apply and
 | [[id:12B71000-B339-4807-815B-5FD290383EA3][Fail the gate on a declared subject with no handler]] | DONE | 2026-11-26 | 2026-11-26 | A declared NATS operation subject with no registered handler is invisible until a caller tries it and times out. Add a repo-owned gate check that fails when a declared subject has no handler, with a test that proves it fails on one. |
 | [[id:D3F27A89-78A5-4972-B8B8-895722DFC5BB][Provision a smokehouse tenant that prices a report]] | DONE | 2026-11-26 | 2026-11-27 | The lifecycle needs a tenant small enough to gate on: one party, three books, three trades and six report documents, provisioned in minutes. It provisions, publishes all three kinds and prices all three trades, with no warning. |
 | [[id:537E5CFC-4B41-468B-9B38-C931E489A683][Route a party only to the classes its feed serves]] | DONE | 2026-11-26 | 2026-11-27 | The subscription step takes the asset classes of a route from the provider's catalogue, but a provider may serve several classes through different feeds and a feed serves only its own scopes, so the step asks for an interest rate route on an FX feed and the store refuses it. |
+| [[id:34399BCD-5FC2-4560-A96A-F94D5B71E6B6][Include the headers the surface test names]] | DONE | 2026-12-02 | 2026-12-02 | The published surface test names raise_publication and derived_kind and included neither header, so the service test target failed to compile on main. |
 
 * Decisions
 

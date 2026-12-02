@@ -19,13 +19,17 @@
 #ifndef ORES_SYNTHETIC_API_FEEDS_DERIVED_IR_VOL_FEED_HPP
 #define ORES_SYNTHETIC_API_FEEDS_DERIVED_IR_VOL_FEED_HPP
 
+#include "ores.marketdata.api/messaging/adapter_operation_protocol.hpp"
 #include "ores.synthetic.api/export.hpp"
 #include "ores.synthetic.api/feeds/derived_ir_vol.hpp"
 #include <chrono>
 #include <cstddef>
+#include <cstdint>
 #include <expected>
 #include <functional>
+#include <map>
 #include <optional>
+#include <set>
 #include <span>
 #include <string>
 #include <vector>
@@ -90,10 +94,15 @@ struct derived_ir_store final {
 /**
  * @brief The derived source of interest rate quotes, as an adapter serves it.
  *
- * Its universe is the currencies the catalogue holds for it and the expiry ladder they are
- * quoted on. A refresh derives each currency's surface once, over every term the store holds a
- * history for, and keeps the day the histories reach unless the series already holds it in full:
- * a second run writes nothing, which is what makes the run idempotent.
+ * Its universe is the vendor ids the catalogue holds for it, each naming a currency, an expiry, a
+ * term and a strike level; the expiries a currency's ids name are the ladder it is quoted on. It
+ * answers demand for those ids, and on a refresh publishes each demanded cell not yet sent for the
+ * latest day its histories reach.
+ *
+ * A refresh derives each demanded currency's surface once, over every term the store holds a
+ * history for and the expiries its cells name. Keeping the day is the other half of the source: it
+ * writes the day's quotes to the currency's series unless the series already holds it in full, so a
+ * second run writes nothing, which is what makes the run idempotent.
  *
  * All the quotes of one currency's surface are the points of one series, so a currency is asked
  * for its series once and its day is written once, however many terms and strikes it states.
@@ -105,17 +114,19 @@ struct derived_ir_store final {
  */
 class ORES_SYNTHETIC_API_EXPORT derived_ir_vol_feed final {
 public:
+    using publish_fn = std::function<void(const marketdata::messaging::adapter_tick&)>;
+
     derived_ir_vol_feed(std::string source_name,
                         std::string provider_code,
                         derived_ir_readers readers,
                         ores::analytics::quant::math::measurement_settings settings = {},
                         std::optional<derived_ir_store> store = {});
 
-    /// Takes the currencies the catalogue holds and the ladder they are quoted on.
-    void set_universe(std::vector<std::string> currencies, std::vector<std::string> expiries);
+    /// Takes the catalogue's vendor ids; an id outside the derived notation is left out.
+    void set_universe(const std::vector<std::string>& external_ids);
 
     [[nodiscard]] bool has_universe() const {
-        return !currencies_.empty();
+        return !universe_.empty();
     }
 
     [[nodiscard]] const std::string& source_name() const {
@@ -125,6 +136,33 @@ public:
     [[nodiscard]] const std::string& provider_code() const {
         return provider_code_;
     }
+
+    /// The universe as the service checks it: one id of the source's notation per cell.
+    [[nodiscard]] marketdata::messaging::adapter_announce_request announcement() const;
+
+    /// The demand's ids the source serves, and the rest with the reason it does not.
+    [[nodiscard]] marketdata::messaging::adapter_demand_response
+    answer(const marketdata::messaging::adapter_demand_request& request) const;
+
+    /**
+     * @brief Takes the demand, which replaces the last one, and answers it.
+     *
+     * A cell a party needs for the first time is named in the demand's image, and is sent again
+     * with the day it already went out, as a vendor sends a new subscriber its last value.
+     */
+    marketdata::messaging::adapter_demand_response
+    demand(const marketdata::messaging::adapter_demand_request& request);
+
+    /**
+     * @brief Publishes the quotes of each demanded currency's latest day not yet sent.
+     *
+     * A currency's surface is derived once, over the expiries its demanded cells name, and only
+     * the cells the day makes owed go out: a cell whose day has already gone out is not sent
+     * again, and a cell whose histories reach a newer day is. A currency the store holds no history
+     * for is left out and named in failures(); the others are still sent. Returns how many ticks
+     * went out.
+     */
+    std::size_t refresh(std::chrono::year_month_day today, const publish_fn& publish);
 
     /**
      * @brief Derives every currency's surface and keeps the day it states, once.
@@ -152,13 +190,33 @@ public:
     }
 
 private:
+    /**
+     * @brief One currency's quotes, over the expiries @p ladder states.
+     *
+     * The refusals are appended to failures() and the caller keeps what the run states. A
+     * currency the store holds no history or no model for is refused as a whole.
+     */
+    std::expected<derived_ir_derivation, std::string>
+    derive(const std::string& ccy, const std::vector<std::string>& ladder);
+
+    /// The quotes of one currency's run that the day makes owed, as the ticks a party receives.
+    std::vector<marketdata::messaging::adapter_tick>
+    owed_ticks(const derived_ir_derivation& run, const std::vector<std::string>& owed) const;
+
     std::string source_name_;
     std::string provider_code_;
     derived_ir_readers readers_;
     ores::analytics::quant::math::measurement_settings settings_;
     std::optional<derived_ir_store> store_;
-    std::vector<std::string> currencies_;
-    std::vector<std::string> expiries_;
+    /// The catalogue's vendor ids, each with the quote it names.
+    std::map<std::string, derived_ir_quote_id> universe_;
+    /// The expiries each currency is quoted on, as the catalogue's ids state them.
+    std::map<std::string, std::vector<std::string>> ladders_;
+    std::set<std::string> demanded_;
+    /// The day each cell last went out, so a cell is sent once a day and an id that a party needs
+    /// for the first time is sent the day it already has.
+    std::map<std::string, std::chrono::year_month_day> last_sent_;
+    std::uint64_t sequence_ = 0;
     std::vector<std::string> failures_;
     std::size_t days_held_ = 0;
 };

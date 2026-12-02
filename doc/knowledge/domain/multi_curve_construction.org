@@ -8,7 +8,7 @@
 #+level: cross
 #+filetags: :knowledge:domain:finance:rates:curves:ore:
 #+created: 2026-07-11
-#+updated: 2026-11-09
+#+updated: 2026-12-01
 
 * Summary
 
@@ -63,6 +63,20 @@ Curves (one per traded index tenor) generalises this to *multi-curve*. The
 mechanism is identical either way — only the count of Projection Curves
 differs.
 
+*** The single-curve case, kept
+
+The split is the market's answer, and the platform still builds the arrangement
+it replaced. A *legacy* family discounts on the index itself: its anchor is the
+index's own swap curve, and its projection members project that index. That is
+the pre-2008 world in one family, and it is one of
+[[id:f9945224-7199-47ca-9897-a67c0c4105c4][the funding bases]].
+
+Keeping it is not an exercise. Contracts that reference an unsecured rate are
+still alive, and the platform states the basis between the two arrangements only
+when both can be built. The same currency under a legacy anchor and under an
+overnight anchor shows what the split did to a valuation, and a reader who
+builds only the overnight family cannot see it.
+
 ** The build-order dependency this creates
 
 Splitting the roles does not make the curves independent of each other: it
@@ -87,6 +101,28 @@ Projection Curve points at the Funding Curve — and is otherwise a set of
 mutually independent bootstraps. The pillar *instrument selection and
 interpolation choices* for each curve remain independent per curve; only
 the discounting step couples them.
+
+** The families of one currency
+
+A currency does not hold one family. It holds one for each funding basis its
+market quotes: its own overnight index, a foreign currency its trades are
+collateralised in, the legacy index it used to discount on, and the restricted
+cash of a jurisdiction. Those families are the nodes of a graph whose edges are
+the anchors each one reads.
+
+The overnight, legacy and onshore anchors read no other family, because their
+instruments are quoted in the currency and discount themselves. A foreign
+collateral family reads the collateral currency's overnight family: a GBP family
+on USD collateral reads the USD overnight family. The graph is therefore a
+forest with one kind of edge, and no edge spans more than two currencies, so it
+never closes a cycle. The edges are set out in
+[[id:f9945224-7199-47ca-9897-a67c0c4105c4][The Funding Basis of a Curve
+Family]].
+
+Two families of one currency read the same quotes at the same tenors and
+discount them differently, so their members are different curves. A currency
+with two bases holds two curves per quoted index tenor.
+
 
 ** Concrete example: Fed Funds discounted by SOFR
 
@@ -113,12 +149,24 @@ Convexity]].
 
 ** Build order in the running system
 
-The build order is not advice to a reader: the producer that publishes curves
-reads the edge each curve declares and builds the funding curve before the
-projection curves that name it. A projection curve whose funding curve has no
-live set is deferred, not failed, and the reason names the funding curve. The
-plan that orders the build, its three outcomes and the way every builder shares
-them are [[id:12FEEA51-92A0-45C1-A9DA-67C7DB670C2C][Market Data Build Order]].
+The build order is not advice to a reader. Each curve declares the curve it
+discounts off and the series it reads, the plan orders those declarations into
+levels, and the builder takes the levels in order. A projection curve whose
+anchor did not build is deferred, not failed, and the reason names the anchor.
+The plan that orders the build, its three outcomes and the way every builder
+shares them are [[id:12FEEA51-92A0-45C1-A9DA-67C7DB670C2C][Market Data Build
+Order]].
+
+The levels are the graph's, not a convention: the anchors that discount
+themselves come first, the anchors that read another currency's come next, and
+the projection members come last. Members of one level share no edge, so they
+can be built together, and that is what the batch does. It reads every input
+once, solves a whole level in memory, and writes the level's candidates, so the
+number of curves changes the work and not the number of round trips.
+
+The builder is the party that holds the curves. A curve is
+[[id:446F28DF-155A-47EC-8D66-FDB90A8FBFA7][built by its consumer]], so the plan
+orders the party's own batch of members rather than a producer's list.
 
 ** Caveat: basis-linked Projection Curves can be cyclic
 
@@ -137,6 +185,9 @@ solver over the whole interdependent system, not the "build Funding, then
 each Projection independently" order this document otherwise describes.
 ORE Studio's current curve family model assumes the sequential case; the
 cyclic case is a known modelling gap, not something currently handled.
+The cycle would be inside one family, between its projection members. The
+edges between families are a different matter and are acyclic by
+construction, since each points at a currency's own anchor.
 
 Source: André Luiz Rodrigues
 (https://www.linkedin.com/in/andre-luiz-df-rodrigues/), LinkedIn posts on
@@ -172,5 +223,6 @@ documentation).
 - [[id:29F0F3B1-91A6-42BD-A53F-97F1E72A4FB9][Interest Rate Curve Families]] — the hub.
 - [[id:5170B17B-188B-45CA-A1B6-1F27A97E1CF8][Interest Rate Benchmark Types: IBOR vs. RFR]] — the risk difference between the two curve roles.
 - [[id:6EA42D11-94F4-4D3A-9A51-024EC56EFC44][Funding and Projection Curves]] — the family structure this build order applies to.
+- [[id:f9945224-7199-47ca-9897-a67c0c4105c4][The Funding Basis of a Curve Family]] — the families of one currency, and the edges between their anchors.
 - [[id:E808F432-2FDA-47E8-B003-1E8B908870FE][Interest Rate Curves]] — single-curve bootstrapping mechanics (day-count, pillars, interpolation) that each curve in the family uses individually.
 - [[id:6FD5CD8D-16C3-401E-B0E4-97D9E298B03F][Fed Funds Average Swap Convexity]] — the additional long-end complication once FFAS pillars are used on a Fed Funds curve.

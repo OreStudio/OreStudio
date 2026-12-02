@@ -39,7 +39,8 @@ person sees here reaches pricing: pricing reads only a published curve.
 
 1. *Find the blueprint.* The person opens *Market data*, then *Curves*, chooses
    a currency and selects a blueprint. The system shows the blueprint: its
-   family role, its output series, its discount curve and its pillars in order.
+   family role, its funding basis, its output series, its discount curve and its
+   pillars in order.
 2. *Choose the as-of.* The person names the snapshot time the build reads, with
    now as the default. The system shows what the market holds for the
    blueprint's pillars at that time: which points exist, their age and their
@@ -186,6 +187,8 @@ carries no audit columns, so a point has no readable trail.
 
 * Related journeys
 
+- [[id:9cae5752-ae4c-4ed5-9fd3-7935299d0b83][Assemble a currency's curve families]] — this journey is the single member of the family it builds.
+- [[id:39df5a0d-5cbc-46ba-93dd-c0e1452b5109][Build and publish a currency's families]] — this journey is one member of the batch that journey computes.
 - [[id:AB04B01E-7EAA-4C98-97A9-681194AB0395][Manage a curve's blueprint]] — author or amend the recipe this journey builds from.
 - [[id:6ACE3F41-4ECD-4AE8-AC96-F557845193E0][Watch the market and clear its exceptions]] — clear the inputs before the build reads them.
 - [[id:3AC1CC5B-3366-428A-A604-C5921CBEE2C8][Check a curve's fit]] — read the candidate against the quotes it came from.

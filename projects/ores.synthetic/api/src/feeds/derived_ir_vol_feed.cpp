@@ -19,6 +19,7 @@
 #include "ores.synthetic.api/feeds/derived_ir_vol_feed.hpp"
 #include "ores.logging/logger.hpp"
 #include <algorithm>
+#include <cmath>
 #include <format>
 #include <utility>
 
@@ -26,9 +27,17 @@ namespace ores::synthetic::feed {
 
 namespace {
 
+namespace mm = ores::marketdata::messaging;
+
 auto& derived_ir_lg() {
     static auto instance = ores::logging::make_logger("ores.synthetic.api.derived_ir_vol_feed");
     return instance;
+}
+
+/// Whether @p id is one the source writes: its own notation, and a quote the notation names.
+bool in_ir_notation(const mm::vendor_id& id) {
+    return id.id_scheme == derived_ir_id_scheme && id.field == derived_ir_field &&
+           parse_derived_ir_external_id(id.external_id).has_value();
 }
 
 }
@@ -45,12 +54,158 @@ derived_ir_vol_feed::derived_ir_vol_feed(
     , settings_(settings)
     , store_(std::move(store)) {}
 
-void derived_ir_vol_feed::set_universe(std::vector<std::string> currencies,
-                                       std::vector<std::string> expiries) {
-    currencies_ = std::move(currencies);
-    expiries_ = std::move(expiries);
-    std::ranges::sort(currencies_);
-    currencies_.erase(std::unique(currencies_.begin(), currencies_.end()), currencies_.end());
+void derived_ir_vol_feed::set_universe(const std::vector<std::string>& external_ids) {
+    universe_.clear();
+    ladders_.clear();
+    // A currency's cells name its expiries, and two cells of one expiry name it twice: the
+    // ladder is the set of them, or the run would measure the same rung twice.
+    std::map<std::string, std::set<std::string>> named;
+    for (const auto& external : external_ids) {
+        const auto id = parse_derived_ir_external_id(external);
+        if (!id)
+            continue;
+        universe_.emplace(external, *id);
+        named[id->ccy].insert(id->expiry);
+    }
+    // A currency is quoted on the expiries its ids name, shortest first: a ladder the catalogue
+    // states only one rung of asks the derivation for that rung alone.
+    for (const auto& [ccy, expiries] : named)
+        ladders_[ccy] =
+            derived_ir_expiry_ladder(std::vector<std::string>(expiries.begin(), expiries.end()));
+}
+
+mm::adapter_announce_request derived_ir_vol_feed::announcement() const {
+    mm::adapter_announce_request request;
+    request.adapter_id = source_name_;
+    request.provider_code = provider_code_;
+    request.universe.reserve(universe_.size());
+    for (const auto& [external, id] : universe_)
+        request.universe.push_back(
+            {std::string(derived_ir_id_scheme), external, std::string(derived_ir_field)});
+    return request;
+}
+
+mm::adapter_demand_response
+derived_ir_vol_feed::answer(const mm::adapter_demand_request& request) const {
+    mm::adapter_demand_response response;
+    for (const auto& id : request.ids) {
+        if (in_ir_notation(id) && universe_.contains(id.external_id))
+            response.accepted.push_back(id);
+        else
+            response.rejected.push_back({id, "unknown"});
+    }
+    return response;
+}
+
+mm::adapter_demand_response derived_ir_vol_feed::demand(const mm::adapter_demand_request& request) {
+    auto response = answer(request);
+    demanded_.clear();
+    for (const auto& id : response.accepted)
+        demanded_.insert(id.external_id);
+    // An id a party needs for the first time is sent again with the day it already went out, as a
+    // vendor sends a new subscriber its last value.
+    for (const auto& id : request.image)
+        last_sent_.erase(id.external_id);
+    return response;
+}
+
+std::expected<derived_ir_derivation, std::string>
+derived_ir_vol_feed::derive(const std::string& ccy, const std::vector<std::string>& ladder) {
+    const auto terms = readers_.terms(ccy);
+    if (!terms)
+        return std::unexpected(terms.error());
+    // Without a model the source cannot carry a term's level to a swaption, so it refuses the
+    // currency rather than stating a quote nobody projected.
+    const auto model =
+        readers_.model ?
+            readers_.model(ccy) :
+            std::expected<ores::analytics::quant::math::short_rate_projection, std::string>(
+                std::unexpected("the source reads no model for a currency"));
+    if (!model)
+        return std::unexpected(model.error());
+    auto run = derive_ir_quotes({.ccy = ccy,
+                                 .histories = *terms,
+                                 .expiries = ladder,
+                                 .model = *model,
+                                 .settings = settings_});
+    if (!run)
+        return std::unexpected(run.error());
+    failures_.insert(failures_.end(), run->refusals.begin(), run->refusals.end());
+    return *run;
+}
+
+std::vector<mm::adapter_tick>
+derived_ir_vol_feed::owed_ticks(const derived_ir_derivation& run,
+                                const std::vector<std::string>& owed) const {
+    using namespace std::chrono;
+    // A quote is stated at the day its histories reach, at the time a publisher fixes.
+    const auto stamp =
+        std::min<system_clock::time_point>(sys_days{run.as_of} + hours(17), system_clock::now());
+    std::vector<mm::adapter_tick> ticks;
+    auto sequence = sequence_;
+    for (const auto& quote : run.quotes) {
+        const auto external = derived_ir_external_id(quote.id);
+        if (std::ranges::find(owed, external) == owed.end())
+            continue;
+        // A cell the run states for a day it has already gone out for is not sent again: the day
+        // is compared, not the fact that the cell was sent once, or a party would receive the
+        // first day it joined and nothing after it.
+        const auto sent = last_sent_.find(external);
+        if (sent != last_sent_.end() && sent->second >= run.as_of)
+            continue;
+        if (!std::isfinite(quote.volatility))
+            continue;
+        ticks.push_back({.id_scheme = std::string(derived_ir_id_scheme),
+                         .external_id = external,
+                         .field = std::string(derived_ir_field),
+                         .value = std::format("{}", quote.volatility),
+                         .vendor_time = stamp,
+                         .sequence = sequence++});
+    }
+    return ticks;
+}
+
+std::size_t derived_ir_vol_feed::refresh(std::chrono::year_month_day today,
+                                         const publish_fn& publish) {
+    failures_.clear();
+    // A currency's surface is derived once, however many of its cells are wanted, so the cells
+    // still owed are gathered by currency before anything is computed.
+    std::map<std::string, std::vector<std::string>> owed;
+    std::map<std::string, std::set<std::string>> ladders;
+    for (const auto& external : demanded_) {
+        const auto found = universe_.find(external);
+        if (found == universe_.end())
+            continue;
+        owed[found->second.ccy].push_back(external);
+        ladders[found->second.ccy].insert(found->second.expiry);
+    }
+
+    std::size_t sent = 0;
+    for (const auto& [ccy, cells] : owed) {
+        const auto& named = ladders[ccy];
+        const auto run = derive(
+            ccy, derived_ir_expiry_ladder(std::vector<std::string>(named.begin(), named.end())));
+        if (!run) {
+            failures_.push_back(ccy + ": " + run.error());
+            continue;
+        }
+        // A store that holds a day after today states a fixing the calendar has not reached, and
+        // no party is sent it.
+        if (run->as_of > today) {
+            failures_.push_back(
+                std::format("{}: the newest day it reaches, {}, is after today", ccy, run->as_of));
+            continue;
+        }
+        if (run->quotes.empty())
+            continue;
+        for (const auto& tick : owed_ticks(*run, cells)) {
+            publish(tick);
+            last_sent_.insert_or_assign(tick.external_id, run->as_of);
+            ++sent;
+            ++sequence_;
+        }
+    }
+    return sent;
 }
 
 std::size_t derived_ir_vol_feed::persist() {
@@ -61,35 +216,16 @@ std::size_t derived_ir_vol_feed::persist() {
             std::format("{}: the source holds no store, so it keeps nothing", source_name_));
         return 0;
     }
-    if (currencies_.empty())
+    if (ladders_.empty())
         return 0;
 
     std::size_t written = 0;
-    for (const auto& ccy : currencies_) {
-        const auto terms = readers_.terms(ccy);
-        if (!terms) {
-            failures_.push_back(std::format("{}: {}", ccy, terms.error()));
-            continue;
-        }
-        const auto model =
-            readers_.model ?
-                readers_.model(ccy) :
-                std::expected<ores::analytics::quant::math::short_rate_projection, std::string>(
-                    std::unexpected("the source reads no model for a currency"));
-        if (!model) {
-            failures_.push_back(std::format("{}: {}", ccy, model.error()));
-            continue;
-        }
-        const auto run = derive_ir_quotes({.ccy = ccy,
-                                           .histories = *terms,
-                                           .expiries = expiries_,
-                                           .model = *model,
-                                           .settings = settings_});
+    for (const auto& [ccy, ladder] : ladders_) {
+        const auto run = derive(ccy, ladder);
         if (!run) {
             failures_.push_back(std::format("{}: {}", ccy, run.error()));
             continue;
         }
-        failures_.insert(failures_.end(), run->refusals.begin(), run->refusals.end());
         if (run->quotes.empty())
             continue;
 

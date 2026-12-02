@@ -20,11 +20,11 @@
 /**
  * The Derived Source's Quotes
  *
- * The vendor instruments the derived source serves, their mappings to fx_option items
- * and the feed's scopes. They are read from the published blueprints of the FX
- * volatility surfaces: every pillar a blueprint reads from the derived source is a quote
- * the source serves, so the ladder lives in one place, the blueprint dataset. This runs
- * after the refdata layer, which stages those blueprints.
+ * The vendor instruments the derived source serves, their mappings to the items they
+ * state and each feed's scopes. They are read from the published blueprints: every
+ * pillar a blueprint reads from the derived source is a quote the source serves, so the
+ * ladder lives in one place, the blueprint. This runs after the refdata layer, which
+ * stages those blueprints.
  *
  * The instruments are filed under orestudio, the publisher of the platform's own
  * arithmetic, and they keep the derived source's own id scheme. The scheme names the
@@ -129,6 +129,113 @@ where v.tenant_id = ores_utility_system_tenant_id_fn()
       select 1 from ores_marketdata_feed_scopes_tbl s
       where s.tenant_id = ores_utility_system_tenant_id_fn()
         and s.feed_id = 'afd34349-1c6c-56b2-a686-97b623ee051a'
+        and s.item = m.oresmd_uri
+        and s.valid_to = ores_utility_infinity_timestamp_fn()
+  );
+
+
+\echo '--- Derived Source: Interest Rate Vendor Instruments, Mappings and Scopes ---'
+
+-- A currency's interest rate ladder is the grid its blueprint states: every expiry, term and
+-- strike level the published blueprint reads is a quote the source serves. The money states no
+-- level and a wing states its distance from it, which is what the swaption datum's dimension
+-- says. The level is a number, and a wing's label is its distance with the sign the source writes
+-- it with: +1 is stated as 1, which is what the source's own address holds.
+create temporary table t_derived_ir_inventory (
+    external_id text, oresmd_uri text
+) on commit drop;
+
+insert into t_derived_ir_inventory (external_id, oresmd_uri)
+select distinct
+       b.currency_code || '/' || trim(e.expiry) || '/' || trim(t.term) || '/' || trim(s.strike),
+       'oresmd://ir/' || b.currency_code
+           || '?type=quote&instrument=swaption&quote=rate_nvol'
+           || '&expiry=' || trim(e.expiry) || '&term=' || trim(t.term)
+           || case
+                  when trim(s.strike) = 'ATM' then '&dimension=ATM'
+                  else '&dimension=Smile&strike_level=' || (trim(s.strike)::numeric)::text
+              end
+from ores_refdata_ir_vol_surface_blueprints_tbl b
+cross join lateral unnest(string_to_array(b.output_expiries, ',')) as e(expiry)
+cross join lateral unnest(string_to_array(b.output_terms, ',')) as t(term)
+cross join lateral unnest(string_to_array(b.output_strike_levels, ',')) as s(strike)
+where b.tenant_id = ores_utility_system_tenant_id_fn()
+  and b.valid_to = ores_utility_infinity_timestamp_fn();
+
+do $$
+begin
+    if not exists (select 1 from t_derived_ir_inventory) then
+        raise exception 'No interest rate blueprint states a grid, so the derived source would '
+                        'serve no quote of it. The interest rate volatility surface blueprints '
+                        'must be staged first.';
+    end if;
+end $$;
+
+insert into ores_marketdata_market_data_vendor_instruments_tbl (
+    id, tenant_id, version, provider_code, id_scheme, external_id, field, minted, deviation_note,
+    modified_by, performed_by, change_reason_code, change_commentary
+)
+select md5('orestudio|derived_ir_vol|' || t.external_id || '|rate_nvol')::uuid,
+       ores_utility_system_tenant_id_fn(), 0, 'orestudio', 'derived_ir_vol', t.external_id,
+       'rate_nvol', false, '', current_user, current_user, 'system.initial_load',
+       'Initial population of the derived source'
+from t_derived_ir_inventory t
+where not exists (
+    select 1 from ores_marketdata_market_data_vendor_instruments_tbl v
+    where v.tenant_id = ores_utility_system_tenant_id_fn()
+      and v.provider_code = 'orestudio'
+      and v.id_scheme = 'derived_ir_vol'
+      and v.external_id = t.external_id
+      and v.field = 'rate_nvol'
+      and v.valid_to = ores_utility_infinity_timestamp_fn()
+);
+
+insert into ores_marketdata_market_data_mappings_tbl (
+    id, tenant_id, version, vendor_instrument_id, oresmd_uri, effective_from,
+    modified_by, performed_by, change_reason_code, change_commentary
+)
+select gen_random_uuid(), ores_utility_system_tenant_id_fn(), 0, v.id, t.oresmd_uri,
+       timestamptz '2026-01-01 00:00:00+00', current_user, current_user, 'system.initial_load',
+       'Initial population of the derived source'
+from t_derived_ir_inventory t
+join ores_marketdata_market_data_vendor_instruments_tbl v
+  on v.tenant_id = ores_utility_system_tenant_id_fn()
+ and v.provider_code = 'orestudio'
+ and v.id_scheme = 'derived_ir_vol'
+ and v.external_id = t.external_id
+ and v.field = 'rate_nvol'
+ and v.valid_to = ores_utility_infinity_timestamp_fn()
+where not exists (
+    select 1 from ores_marketdata_market_data_mappings_tbl m
+    where m.tenant_id = ores_utility_system_tenant_id_fn()
+      and m.vendor_instrument_id = v.id
+      and m.valid_to = ores_utility_infinity_timestamp_fn()
+);
+
+insert into ores_marketdata_feed_scopes_tbl (
+    id, tenant_id, version, feed_id, asset_class, item, vendor_instrument_id,
+    modified_by, performed_by, change_reason_code, change_commentary
+)
+select gen_random_uuid(), ores_utility_system_tenant_id_fn(), 0,
+       '7c4f9a12-3d6e-4b58-9e21-0a8f4d6c1b73', 'interest_rates', m.oresmd_uri, v.id,
+       current_user, current_user, 'system.initial_load', 'Initial population of the derived source'
+from ores_marketdata_market_data_vendor_instruments_tbl v
+join ores_marketdata_market_data_mappings_tbl m
+  on m.vendor_instrument_id = v.id
+ and m.tenant_id = ores_utility_system_tenant_id_fn()
+ and m.valid_to = ores_utility_infinity_timestamp_fn()
+-- A provider's route demands every item of the provider unless the feed is scoped, so the
+-- swaption quotes are scoped to the source that states them, and to the one feed of the
+-- interest rate class.
+where v.tenant_id = ores_utility_system_tenant_id_fn()
+  and v.provider_code = 'orestudio'
+  and v.id_scheme = 'derived_ir_vol'
+  and v.field = 'rate_nvol'
+  and v.valid_to = ores_utility_infinity_timestamp_fn()
+  and not exists (
+      select 1 from ores_marketdata_feed_scopes_tbl s
+      where s.tenant_id = ores_utility_system_tenant_id_fn()
+        and s.feed_id = '7c4f9a12-3d6e-4b58-9e21-0a8f4d6c1b73'
         and s.item = m.oresmd_uri
         and s.valid_to = ores_utility_infinity_timestamp_fn()
   );

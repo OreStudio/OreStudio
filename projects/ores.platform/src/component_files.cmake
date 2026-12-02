@@ -41,6 +41,7 @@ set(files
 # The headers are listed for the install and IDE targets.
 set(HEADERS
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.platform/concurrency/atomic_shared_ptr.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.platform/concurrency/backoff.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.platform/concurrency/ores.platform.concurrency.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.platform/concurrency/stoppable_thread.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.platform/credentials/credential_store.hpp"

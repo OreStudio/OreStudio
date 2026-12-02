@@ -8,7 +8,7 @@
 #+level: cross
 #+filetags: :knowledge:domain:finance:rates:curves:ore:
 #+created: 2026-07-11
-#+updated: 2026-11-09
+#+updated: 2026-12-01
 
 * Summary
 
@@ -21,6 +21,13 @@ Curve for discounting; none discounts using its own rates. Curve identity
 label — not a second continuous axis alongside tenor — so a family is best
 understood as an anchor curve plus an enumerable set of dependent curves,
 not a two-dimensional field.
+
+The anchor is not the currency's only anchor. It discounts for one *funding
+basis*, and a currency whose cash can earn more than one rate holds one family
+per basis. A projection is therefore an index under a basis, and two families
+of one currency hold the same indices under two discount rates. The basis is
+[[id:f9945224-7199-47ca-9897-a67c0c4105c4][The Funding Basis of a Curve
+Family]].
 
 * Detail
 
@@ -53,6 +60,8 @@ pile of unrelated curves is the discounting dependency: every Projection
 Curve's cash flows are always discounted via the Funding Curve, which also
 constrains *when* each curve can be built — see
 [[id:7CB0024B-84FB-4AE0-ADF2-763079E888D5][Multi-Curve Construction]].
+The basis the anchor discounts for names the family, so a family is one
+currency on one basis, and its members cannot disagree about the basis.
 
 ** Curve identity is discrete, not continuous
 
@@ -89,8 +98,14 @@ two relationships work by a different mechanism.
   [[id:7CB0024B-84FB-4AE0-ADF2-763079E888D5][Multi-Curve Construction]]).
   Once built, a Projection Curve's rates come from its own market. And
   unlike CRM drivers/derived, which curve is the Funding Curve is not a
-  free choice — it is always the collateralised/OIS curve, never a
-  Projection Curve wearing that hat.
+  free choice: it is the curve that discounts the collateral the trade is
+  struck against. Under a domestic collateral agreement that is the
+  currency's OIS curve; under a foreign one it is that currency's OIS
+  curve, and
+  [[id:f9945224-7199-47ca-9897-a67c0c4105c4][the funding basis]] names
+  which. Never is it a Projection Curve wearing the anchor's hat, except in
+  the legacy family, where the index discounted itself and that is exactly
+  what the family is kept to show.
 
 So the terms deliberately differ: *anchor* and *dependent* here, not
 *driver* and *derived* — the mechanism is "must build first, discount
@@ -109,8 +124,14 @@ In practice, a family is therefore usually smaller than the theoretical full
 set of per-tenor projection curves, reinforcing that "curve type" is a
 small, deliberately-curated set rather than a continuum.
 
+The platform builds a member for each index tenor its market quotes, and
+nothing for a tenor the market does not quote. The forward-forward
+approximation is a modelling choice the desk makes when it prices with one
+curve, and it is not a substitution the platform makes on the desk's behalf.
+
 * See also
 
+- [[id:B74CEF18-B533-45A1-B65E-F7DF836988D6][Publishing derived market data]] — the structure note that orders this cluster, and where to read this page in it.
 - [[id:12FEEA51-92A0-45C1-A9DA-67C7DB670C2C][Market Data Build Order]] — the producer that builds the family in this order.
 
 - [[id:AB7A0BE5-7EB8-5B44-B98D-05E0CD58E51D][Derivation of FX forwards from published curves]] — completes: a reader of funding curves.
@@ -118,6 +139,8 @@ small, deliberately-curated set rather than a continuum.
 - [[id:446F28DF-155A-47EC-8D66-FDB90A8FBFA7][Bootstrapping a curve: from quotes to a published set]] — the structure note that orders this cluster, and where to read this page in it.
 - [[id:FA45D3D1-C3D9-4FDB-B03B-8AB724D71092][Interest Rate Curves]] — the structure note that orders this cluster, and where to read this page in it.
 - [[id:29F0F3B1-91A6-42BD-A53F-97F1E72A4FB9][Interest Rate Curve Families]] — the hub.
+- [[id:f9945224-7199-47ca-9897-a67c0c4105c4][The Funding Basis of a Curve Family]] — the fourth thing a curve answers, and why a currency holds one family per basis.
+- [[id:A26CFA71-21C0-4E98-ABC4-25F0EAD517E3][Multicurve Management]] — the screen that shows the families of one currency and their members.
 - [[id:A1BA9EE6-313E-4802-8F63-FEE6BFB63A69][Driver and derived rates]] — the CRM's similar-sounding but mechanically different split.
 - [[id:5170B17B-188B-45CA-A1B6-1F27A97E1CF8][Interest Rate Benchmark Types: IBOR vs. RFR]] — the benchmark-type attribute of curve identity.
 - [[id:E808F432-2FDA-47E8-B003-1E8B908870FE][Interest Rate Curves]] — single-curve bootstrapping mechanics.

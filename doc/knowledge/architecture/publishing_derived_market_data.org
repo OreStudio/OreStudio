@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :architecture:structure_note:marketdata:publish:approval:
 #+created: 2026-11-11
-#+updated: 2026-11-11
+#+updated: 2026-12-01
 
 * Summary
 
@@ -46,6 +46,16 @@ The order follows dependency: each page needs the one before it.
 | Interest rate volatility surface | a surface blueprint of the party | the calibration | [[id:53D14F31-EE32-493E-BBEB-140AA4906BE4][Constructing a volatility surface: from quotes to a published set]] |
 
 The approval record and its rules are [[id:0FE6BDD9-EB24-4B07-8B0C-D816AAF1BEBF][Approval requests]] and [[id:E21DFC83-9F3F-45BE-AD3F-48262126DFAC][Four-eyes framework]]. The journeys a trader and a decider follow are [[id:239E4C3C-12E7-4A87-9DE3-16B9F093BC14][Ask for a publish to be approved]], [[id:A85B6C4E-0F93-4410-BF2E-7167722849ED][Decide a publish]], [[id:53F31919-86FA-4E35-8594-9E72197C4A3B][Publish the approved set]] and [[id:B05A31CC-FA22-4534-848E-601A30822992][Withdraw or replace a published curve]]. A report consumes a published set through [[id:FB8F701C-E56A-49A9-AA90-1B6BD0B02092][Binding reports to published curves]].
+
+** One kind, many members
+
+A run of one kind is rarely a run of one set. A curve's subject is a blueprint, and
+a party's [[id:6EA42D11-94F4-4D3A-9A51-024EC56EFC44][family]] holds one blueprint
+per member: the anchor, and a projection for each index tenor the family's market
+quotes, for each [[id:f9945224-7199-47ca-9897-a67c0c4105c4][funding basis]] the
+currency trades on. The run computes and applies those members in the plan's
+levels, so an anchor precedes the projections that discount off it, and the party
+decides one market rather than one curve at a time.
 
 * See also
 

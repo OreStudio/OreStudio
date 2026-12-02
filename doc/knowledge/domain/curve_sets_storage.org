@@ -53,6 +53,13 @@ curves); the *curve set* is the physical/storage grouping of that same set
 of series, decided independently of how — or in what order — those curves
 were constructed.
 
+The grouping follows the family and not the currency. A currency that holds
+several families, one per
+[[id:f9945224-7199-47ca-9897-a67c0c4105c4][funding basis]], holds one curve
+set per family, because the members of one family are read together and a
+member of another basis is a different market.
+
+
 * See also
 
 - [[id:FA45D3D1-C3D9-4FDB-B03B-8AB724D71092][Interest Rate Curves]] — the structure note that orders this cluster, and where to read this page in it.

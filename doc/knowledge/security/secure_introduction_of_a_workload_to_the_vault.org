@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :security:secrets:vault:identity:bootstrap:attestation:
 #+created: 2026-11-27
-#+updated: 2026-11-27
+#+updated: 2026-12-01
 
 * Summary
 
@@ -329,8 +329,10 @@ issued for one secret cannot be spent on a second.
 
 * See also
 
-- [[id:F9F1A2BA-94C2-4DAA-8689-F0871AA56801][Secret Custody in the Vault]] — the
-  structure note of this cluster: what the vault is, and what it decides.
+- [[id:04473B83-6A54-42BF-8577-48A3BB8A345B][Secrets and the Vault]] — the structure note this page is read in: which values
+  need custody, and the order the mechanisms are read in.
+- [[id:F9F1A2BA-94C2-4DAA-8689-F0871AA56801][Secret Custody in the Vault]] — grounds
+  this page: what the vault is, and what it decides.
 - [[id:4F28F755-7DA1-4EDD-9983-256622B6088A][Sealed Delivery of a Secret to Its
   Consumer]] — completes: the delivery this page bootstraps, and the primitive
   both directions share.

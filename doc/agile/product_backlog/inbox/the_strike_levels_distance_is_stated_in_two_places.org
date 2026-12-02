@@ -1,0 +1,56 @@
+:PROPERTIES:
+:ID: 6822904F-9D64-432F-9620-1DA8A79584E5
+:END:
+#+title: The strike level's distance is stated in two places
+#+description: The derived inventory seed turns a wing label into the number the source writes, with the rule derived_ir_strike_distance owns, so a change to the mapping has to be made twice.
+#+type: capture
+#+level: cross
+#+filetags: :marketdata:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+An interest rate volatility quote's address carries the wing's distance as a number:
+=strike_level=1=, never =+1=. Two places state the rule that turns the blueprint's label
+into that number:
+
+- =derived_ir_strike_distance= (=projects/ores.synthetic/api/src/feeds/derived_ir_vol.cpp=)
+  reads a label and answers its distance, which is what the source states on the wire.
+- =marketdata_derived_inventory_populate.sql= reads the label as a number,
+  =(trim(s.strike)::numeric)::text=, which is what the catalogue's item states.
+
+The two agree today, on the five labels the blueprint states (=ATM=, =+1=, =-1=, =+2=,
+=-2=), because a wing's label happens to be a signed integer. They agree by a coincidence
+of notation and not because one of them derives the other.
+
+* Why
+
+The chain's rule is that a ladder lives in one place, the blueprint, and the seed reads it
+there. The label-to-distance rule is the one part of the ladder that did not move: the
+blueprint states a label, and the source and the seed each decide for themselves what it
+means.
+
+A label the two read differently splits the chain silently. The source states a quote at
+the address it derives; the catalogue maps the id to the address the seed derives; and a
+mismatch drops the quote at the mapping rather than failing. That is how the =+1= defect
+of PR #5392 behaved: 72 of the 180 mappings named an item no tick lands on.
+
+Two shapes close it, and the choice is a design decision:
+
+- the blueprint states the distance beside the label, in a column of its own, and both
+  readers take the number from there; or
+- the seed stops deriving an address at all, and the service that already knows the rule
+  writes the item rows.
+
+* References
+
+- =projects/ores.synthetic/api/src/feeds/derived_ir_vol.cpp= (=derived_ir_strike_distance=)
+- =projects/ores.sql/populate/marketdata/marketdata_derived_inventory_populate.sql=
+- =projects/ores.synthetic/api/src/feeds/derived_ir_vol_feed.cpp=
+
+* See also
+
+- [[id:BC5069D0-90D0-4241-A3CC-EE6E038AA879][Task: Publish a party's interest rate surfaces at provisioning]]

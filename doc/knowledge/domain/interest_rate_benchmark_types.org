@@ -8,7 +8,7 @@
 #+level: cross
 #+filetags: :knowledge:domain:finance:rates:curves:ore:
 #+created: 2026-07-12
-#+updated: 2026-07-12
+#+updated: 2026-12-01
 
 * Summary
 
@@ -82,9 +82,31 @@ EURIBOR-3M and EURIBOR-6M are IBOR-type; a compounded-SOFR curve is
 RFR-type. The IBOR/RFR label is an attribute of a curve identity, not a
 separate axis or a grouping construct of its own.
 
+** What a family holds of each type
+
+An IBOR index supports two roles in one curve. Its swap curve discounts its own
+instruments and projects the index, which is why an IBOR family can be built with
+an anchor and projection members that read the same quotes. That is the pre-2008
+arrangement, and
+[[id:f9945224-7199-47ca-9897-a67c0c4105c4][the legacy funding basis]] is
+where the platform keeps it.
+
+An RFR has no term structure of its own. Its family therefore holds the
+overnight curve, which is both anchor and projection, and a projection member
+only where the market quotes a forward-looking term rate for that tenor. Where
+the market quotes none, no member exists, and a caller that needs a 3M
+projection from a compounded RFR compounds the fixings instead of reading a
+curve.
+
+The platform holds both types for a currency where the market has both. An IBOR
+family and an RFR family of one currency then sit side by side, and the basis
+between them is what a reader who compares the two is looking at.
+
+
 * See also
 
 - [[id:784D9D97-721A-42EC-BA91-A85764979CD0][Fixings]] — the structure note that orders this cluster, and where to read this page in it.
 - [[id:29F0F3B1-91A6-42BD-A53F-97F1E72A4FB9][Interest Rate Curve Families]] — the hub.
 - [[id:6EA42D11-94F4-4D3A-9A51-024EC56EFC44][Funding and Projection Curves]] — where curve identity (including IBOR vs. RFR) is a discrete label.
+- [[id:f9945224-7199-47ca-9897-a67c0c4105c4][The Funding Basis of a Curve Family]] — the legacy basis that keeps an IBOR family buildable.
 - [[id:7CB0024B-84FB-4AE0-ADF2-763079E888D5][Multi-Curve Construction]] — the LIBOR-OIS basis and the discounting/projection split this classification explains.

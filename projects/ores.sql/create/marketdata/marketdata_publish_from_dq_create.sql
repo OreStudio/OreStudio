@@ -241,6 +241,184 @@ end;
 $$ language plpgsql security definer set search_path = public, pg_temp;
 
 -- =============================================================================
+-- Market Data Fixings: marketdata.v1.ops.publish_market_fixings_from_dq
+--
+-- The cached public fixings of one publisher. The dataset names each series by
+-- its oresmd URI, because a dataset travels between systems and a series uuid
+-- does not; the publish resolves the URI against the catalogue of the tenant
+-- and the party it writes, and refuses a row that names no series there. It is
+-- a cache, so it adds a version only when a value changes.
+-- =============================================================================
+
+-- compass:except(entity_writes/sql_writer) expires=2027-12-02 approver=marco reason=a DQ publish function, written in SQL like every sibling
+create or replace function ores_marketdata_publish_market_fixings_from_dq_fn(
+    p_dataset_id uuid,
+    p_target_tenant_id uuid,
+    p_mode text default 'upsert',
+    p_params jsonb default '{}'::jsonb
+)
+returns table (
+    action text,
+    record_count bigint
+) as $$
+declare
+    v_target_party_id uuid;
+    v_dataset_name text;
+    v_inserted bigint := 0;
+    v_updated bigint := 0;
+    v_skipped bigint := 0;
+    v_deleted bigint := 0;
+    r record;
+    v_series_id uuid;
+    v_exists boolean;
+    v_existing_value text;
+    v_existing_source text;
+    v_new_id uuid;
+begin
+    perform ores_utility_allow_version_replace_fn();
+
+    select name into v_dataset_name
+    from ores_dq_datasets_tbl
+    where id = p_dataset_id
+      and valid_to = ores_utility_infinity_timestamp_fn();
+
+    if v_dataset_name is null then
+        raise exception 'Dataset not found: %', p_dataset_id;
+    end if;
+
+    if p_mode not in ('upsert', 'insert_only', 'replace_all') then
+        raise exception 'Invalid mode: %. Use upsert, insert_only, or replace_all', p_mode;
+    end if;
+
+    v_target_party_id := (p_params ->> 'party_id')::uuid;
+    if v_target_party_id is null and p_target_tenant_id = ores_utility_system_tenant_id_fn() then
+        select id into v_target_party_id
+        from ores_refdata_read_system_party_fn(p_target_tenant_id)
+        order by id limit 1;
+    end if;
+    if v_target_party_id is null then
+        raise exception 'p_params.party_id is required to publish market fixings';
+    end if;
+
+    -- replace_all closes the fixings of the series this dataset names, not
+    -- every fixing of the tenant and party: another dataset may cache the same
+    -- table, and a dataset that publishes into the wider scope would say so.
+    if p_mode = 'replace_all' then
+        update ores_marketdata_market_fixings_tbl
+        set valid_to = clock_timestamp()
+        where tenant_id = p_target_tenant_id
+          and party_id = v_target_party_id
+          and valid_to = ores_utility_infinity_timestamp_fn()
+          and series_id in (
+              select ms.id
+              from ores_marketdata_market_series_tbl ms
+              join ores_dq_market_fixings_artefact_tbl dq
+                on dq.oresmd_uri = ms.oresmd_uri
+              where dq.dataset_id = p_dataset_id
+                and dq.tenant_id = ores_utility_system_tenant_id_fn()
+                and ms.tenant_id = p_target_tenant_id
+                and ms.party_id = v_target_party_id);
+
+        get diagnostics v_deleted = row_count;
+    end if;
+
+    for r in
+        select dq.oresmd_uri, dq.fixing_date, dq.value, dq.source
+        from ores_dq_market_fixings_artefact_tbl dq
+        where dq.dataset_id = p_dataset_id
+          and dq.tenant_id = ores_utility_system_tenant_id_fn()
+        order by dq.oresmd_uri, dq.fixing_date
+    loop
+        select id into v_series_id
+        from ores_marketdata_market_series_tbl
+        where tenant_id = p_target_tenant_id
+          and party_id = v_target_party_id
+          and oresmd_uri = r.oresmd_uri
+          and valid_to = ores_utility_infinity_timestamp_fn();
+
+        if v_series_id is null then
+            raise exception 'Series not found for the party: % - install its catalogue first', r.oresmd_uri;
+        end if;
+
+        select existing.value, existing.source
+        into v_existing_value, v_existing_source
+        from ores_marketdata_market_fixings_tbl existing
+        where existing.tenant_id = p_target_tenant_id
+          and existing.party_id = v_target_party_id
+          and existing.series_id = v_series_id
+          and existing.fixing_date = r.fixing_date
+          and existing.valid_to = ores_utility_infinity_timestamp_fn();
+
+        v_exists := found;
+
+        if p_mode = 'insert_only' and v_exists then
+            v_skipped := v_skipped + 1;
+            continue;
+        end if;
+
+        -- A repeat publish of a value the party already holds adds no version:
+        -- the staged row and the current one agree.
+        if v_exists
+           and v_existing_value = r.value::text
+           and coalesce(v_existing_source, '') = coalesce(r.source, '') then
+            v_skipped := v_skipped + 1;
+            continue;
+        end if;
+
+        v_new_id := gen_random_uuid();
+
+        -- A corrected value replaces the current row rather than being written
+        -- beside it. The close is explicit because the table's insert trigger
+        -- leaves a row written earlier in the same transaction open, which the
+        -- current-row key then refuses.
+        if v_exists then
+            update ores_marketdata_market_fixings_tbl
+            set valid_to = clock_timestamp()
+            where tenant_id = p_target_tenant_id
+              and party_id = v_target_party_id
+              and series_id = v_series_id
+              and fixing_date = r.fixing_date
+              and valid_to = ores_utility_infinity_timestamp_fn();
+        end if;
+
+        insert into ores_marketdata_market_fixings_tbl (
+            id, tenant_id, party_id, series_id, fixing_date, value, source
+        ) values (
+            v_new_id, p_target_tenant_id, v_target_party_id, v_series_id,
+            r.fixing_date, r.value::text, r.source
+        );
+
+        -- The trigger stamps the new row with the transaction's start time,
+        -- which is not after the close above when both were written in one
+        -- transaction, so the new version starts when it was written.
+        if v_exists then
+            update ores_marketdata_market_fixings_tbl
+            set valid_from = clock_timestamp()
+            where id = v_new_id
+              and fixing_date = r.fixing_date
+              and valid_to = ores_utility_infinity_timestamp_fn();
+        end if;
+
+        if v_exists then
+            v_updated := v_updated + 1;
+        else
+            v_inserted := v_inserted + 1;
+        end if;
+    end loop;
+
+    return query
+    select 'inserted'::text, v_inserted
+    where v_inserted > 0
+    union all select 'updated'::text, v_updated
+    where v_updated > 0
+    union all select 'skipped'::text, v_skipped
+    where v_skipped > 0
+    union all select 'deleted'::text, v_deleted
+    where v_deleted > 0;
+end;
+$$ language plpgsql security definer set search_path = public, pg_temp;
+
+-- =============================================================================
 -- Market Data Adapters: marketdata.v1.ops.publish_adapters_from_dq
 --
 -- The adapter catalogue is installation data: the system tenant owns the rows

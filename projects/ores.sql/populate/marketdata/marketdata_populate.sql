@@ -53,6 +53,9 @@
 \echo '--- IR Deposit Rates Seed Data: 2016-02-05 Vintage ---'
 \ir ./marketdata_ir_deposit_rates_populate.sql
 
+\echo '--- Public History Cache: dataset and bundle registration ---'
+\ir ./marketdata_public_history_cache_populate.sql
+
 \echo ''
 \echo '--- FOMC Segment Market Series Seed Data ---'
 \ir ./marketdata_market_series_ir_curve_populate.sql

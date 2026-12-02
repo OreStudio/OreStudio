@@ -216,6 +216,7 @@
 \ir ./dq_adapters_artefact_create.sql
 \ir ./dq_suppliers_artefact_create.sql
 \ir ./dq_market_observations_artefact_create.sql
+\ir ./dq_market_fixings_artefact_create.sql
 \ir ./dq_crm_topology_configs_artefact_create.sql
 
 -- GLEIF LEI artefact tables

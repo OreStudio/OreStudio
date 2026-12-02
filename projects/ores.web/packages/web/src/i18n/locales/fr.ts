@@ -9006,14 +9006,13 @@ const fr: SourceCatalogue = {
                 published: 'Publié',
                 warnings: 'Publié avec des avertissements',
                 failed: 'Échec',
+                unknown: 'Résultat non reconnu ({outcome})',
             },
             lastPublished: 'Dernière publication',
             lastPublishedGap: 'Rien n’a encore publié ce jeu de données.',
             publicationsTitle: 'Publications',
             publicationsLead:
                 'Une ligne pour chaque publication de ce jeu de données, avec ce que l’exécution a écrit et ce qu’elle a dit.',
-            publicationsGap:
-                'Le journal des exécutions n’a pas de script d’écriture : rien sur le chemin de publication n’enregistre de ligne, et aucune colonne ne porte de résultat ni de message, donc une exécution en échec n’a nulle part où dire pourquoi. Cet onglet ne dessine rien tant que le journal ne peut pas dire les deux.',
             description: 'Description',
             businessContext: 'Contexte métier',
             commentary: 'Commentaire',
@@ -9186,6 +9185,8 @@ const fr: SourceCatalogue = {
                 noOptional: 'Ce lot ne porte aucun membre facultatif : tous s’exécutent.',
                 hint: '{run} jeux de données font partie de l’exécution en l’état. Un membre facultatif ne s’exécute que si vous le choisissez, ainsi un grand catalogue n’arrive pas avec tous les petits.',
                 staged: 'lignes préparées',
+                skipMeans: 'S’il est ignoré, rien n’est publié vers {subject}.',
+                noSubject: 'sa cible',
                 levelNote: {
                     platform:
                         'Un lot de plateforme écrit une fois dans le locataire système, et un locataire lit ces lignes là où elles se trouvent. Seul le locataire système peut le publier.',
@@ -9219,18 +9220,6 @@ const fr: SourceCatalogue = {
                 halted: 'L’exécution s’est arrêtée à {dataset}. Les jeux de données qui la précèdent restent publiés : il n’y a pas d’étape de compensation, car les fonctions de publication sont des upserts idempotents et une nouvelle exécution est sans risque.',
                 completed:
                     'L’exécution est terminée. Ce qu’elle a écrit se trouve à l’étape suivante.',
-            },
-            receipt: {
-                title: 'Ce que l’exécution a écrit',
-                lead: 'Les lignes de journal de cette exécution, une par jeu de données distribué : les quatre décomptes, le résultat, et ce que l’étape a dit.',
-                none: 'Cette exécution n’a écrit aucune ligne de journal. Rien n’est enregistré pour une exécution dont les étapes n’ont atteint aucun service cible, et l’absence est énoncée plutôt que dessinée comme une table vide.',
-                inserted: 'Insérées',
-                updated: 'Mises à jour',
-                skipped: 'Exclues',
-                deleted: 'Supprimées',
-                outcome: 'Résultat',
-                when: 'Quand',
-                who: 'Exécutée par {by}, à {when}.',
             },
             tenantOf: {
                 platform: 'Le locataire système',
@@ -9840,6 +9829,8 @@ const fr: SourceCatalogue = {
         vaultSecretsWrite: 'ajouter un secret et changer sa valeur',
         vaultSecretsResolve: 'demander au coffre la valeur d’un secret',
         vaultSecretsDelete: 'supprimer un secret',
+        dqDatasetsRead: 'Voir les lots de qualité des données et leurs jeux de données',
+        dqDatasetsWrite: 'Publier les jeux de données d’un lot',
     },
 
     unavailable: {

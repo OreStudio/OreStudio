@@ -75,6 +75,8 @@ const WORDS = {
     [PERMISSION.vaultSecretsWrite]: 'permissionWords.vaultSecretsWrite',
     [PERMISSION.vaultSecretsResolve]: 'permissionWords.vaultSecretsResolve',
     [PERMISSION.vaultSecretsDelete]: 'permissionWords.vaultSecretsDelete',
+    [PERMISSION.dqDatasetsRead]: 'permissionWords.dqDatasetsRead',
+    [PERMISSION.dqDatasetsWrite]: 'permissionWords.dqDatasetsWrite',
 } as const satisfies Record<Permission, string>;
 
 /** The translation key for what a permission allows. */

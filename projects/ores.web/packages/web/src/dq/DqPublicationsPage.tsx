@@ -28,6 +28,7 @@ import { AreaTrail } from '../shell/AreaTrail.js';
 import { Notice, PageHeader, Tag } from '../ui/Primitives.js';
 import { DEFAULT_PAGE_SIZE, Pager } from '../ui/Pager.js';
 import { RefreshQueries } from '../ui/RefreshButton.js';
+import { RelativeTime } from '../ui/Time.js';
 
 /**
  * The history of publishing: what each run wrote, newest first.
@@ -125,7 +126,7 @@ export function DqPublicationsPage(): ReactNode {
                                             }}
                                         >
                                             <td className="px-4 py-2 font-mono text-xs">
-                                                {run.published_at}
+                                                <RelativeTime at={run.published_at} />
                                             </td>
                                             <td className="px-4 py-2 font-mono text-xs">
                                                 {run.published_by}

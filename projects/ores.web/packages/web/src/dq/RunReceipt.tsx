@@ -21,6 +21,8 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { DatasetPublication } from '@ores/wire-protocol/generated/dq/protocol/dataset_publications_protocol';
+import { RelativeTime } from '../ui/Time.js';
+import { messagesOf } from './messages.js';
 import { outcomeLabel, outcomeTone } from './outcome.js';
 import { useTranslation } from '../i18n/Provider.js';
 import { datasetPath } from '../shell/paths.js';
@@ -94,11 +96,11 @@ export function RunReceipt({
                                 <span className="block text-[11px] text-ink-faint">
                                     {row.target_table}
                                 </span>
-                                {row.messages !== '' && row.messages !== '[]' ? (
-                                    <span className="block text-[11px] text-ink-faint">
-                                        {row.messages}
+                                {messagesOf(row).map((one) => (
+                                    <span key={one} className="block text-[11px] text-ink-faint">
+                                        {one}
                                     </span>
-                                ) : null}
+                                ))}
                             </td>
                             <td className="px-3 py-1.5 text-right font-mono text-xs">
                                 {row.records_inserted.toLocaleString()}
@@ -118,7 +120,7 @@ export function RunReceipt({
                                 </Tag>
                             </td>
                             <td className="px-3 py-1.5 text-xs text-ink-faint">
-                                {row.published_at}
+                                <RelativeTime at={row.published_at} />
                             </td>
                         </tr>
                     ))}

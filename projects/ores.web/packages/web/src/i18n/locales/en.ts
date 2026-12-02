@@ -8879,14 +8879,13 @@ export const en: SourceCatalogue = {
                 published: 'Published',
                 warnings: 'Published with warnings',
                 failed: 'Failed',
+                unknown: 'Unrecognised outcome ({outcome})',
             },
             lastPublished: 'Last published',
             lastPublishedGap: 'Nothing has published this dataset yet.',
             publicationsTitle: 'Publications',
             publicationsLead:
                 'One row for each publish of this dataset, with what the run wrote and what it said.',
-            publicationsGap:
-                'The run log has no writer, so nothing on the publish path records a row, and no column holds an outcome or a message, so a failed run has nowhere to say why. This tab draws nothing until the log can say both.',
             description: 'Description',
             businessContext: 'Business context',
             commentary: 'Commentary',
@@ -9057,6 +9056,8 @@ export const en: SourceCatalogue = {
                 noOptional: 'This bundle carries no optional member: every one of them runs.',
                 hint: '{run} datasets are in the run as it stands. An optional member runs only when you choose it, so a large catalogue does not arrive with every small one.',
                 staged: 'rows staged',
+                skipMeans: 'If skipped, nothing is published to {subject}.',
+                noSubject: 'its target',
                 levelNote: {
                     platform:
                         'A platform bundle writes into the system tenant once, and a tenant reads those rows where they lie. Only the system tenant may publish it.',
@@ -9088,18 +9089,6 @@ export const en: SourceCatalogue = {
                 waiting: 'The run has not stated a step yet.',
                 halted: 'The run halted at {dataset}. The datasets before it stay published: there is no compensation step, because the publish functions are idempotent upserts and a re-run is safe.',
                 completed: 'The run completed. What it wrote is on the next step.',
-            },
-            receipt: {
-                title: 'What the run wrote',
-                lead: 'The log rows of this run, one per dataset it dispatched: the four counts, the outcome, and what the step said.',
-                none: 'This run wrote no log row. Nothing is recorded for a run whose steps never reached a target service, and the absence is stated rather than drawn as an empty table.',
-                inserted: 'Inserted',
-                updated: 'Updated',
-                skipped: 'Skipped',
-                deleted: 'Deleted',
-                outcome: 'Outcome',
-                when: 'When',
-                who: 'Run by {by}, at {when}.',
             },
             tenantOf: {
                 platform: 'The system tenant',
@@ -9705,6 +9694,8 @@ export const en: SourceCatalogue = {
         vaultSecretsWrite: 'add a secret and change its value',
         vaultSecretsResolve: 'ask the vault for a secret’s value',
         vaultSecretsDelete: 'remove a secret',
+        dqDatasetsRead: 'See the data quality bundles and their datasets',
+        dqDatasetsWrite: 'Publish the datasets of a bundle',
     },
 
     unavailable: {

@@ -30,6 +30,7 @@ import {
     publishBundle,
     readBundlePublishPlan,
     readBundleRoster,
+    readPublicationRuns,
     readRunProgress,
     readRunPublications,
     reasonOf,
@@ -38,6 +39,8 @@ import {
 import { matchesFilter } from './filter.js';
 import { RunReceipt } from './RunReceipt.js';
 import { REASON_KEY } from './readiness.js';
+import { useHeld } from '../access/holds.js';
+import { PERMISSION } from '../access/permissions.js';
 import { useTranslation } from '../i18n/Provider.js';
 import { useSession } from '../session/SessionProvider.js';
 import { coveragePath, publicationRunPath } from '../shell/paths.js';
@@ -77,8 +80,8 @@ function stepOf(value: string | null): StepName {
 }
 
 /** The mode named in the address, or the one a publish defaults to. */
-function modeOf(value: string | null): PublishMode {
-    return MODES.find((mode) => mode === value) ?? 'upsert';
+function modeOf(value: string | null, fallback: PublishMode = 'upsert'): PublishMode {
+    return MODES.find((mode) => mode === value) ?? fallback;
 }
 
 /** The optional members named in the address. */
@@ -121,6 +124,15 @@ export function PublishBundlePage(): ReactNode {
         enabled: instanceId !== '',
         refetchInterval: (query) => (OPEN_RUN.has(query.state.data?.status ?? '') ? 2_000 : false),
     });
+    // The run's own publisher and mode, read from the log the run writes: a link
+    // that reopens the run must name the person who ran it, not the person who
+    // opened the link.
+    const runFacts = useQuery({
+        queryKey: ['dq-run-of', instanceId],
+        queryFn: () => readPublicationRuns(1, 0, instanceId),
+        enabled: instanceId !== '',
+    });
+    const logged = runFacts.data?.runs.find((one) => one.instance_id === instanceId);
     const receipt = useQuery({
         queryKey: ['dq-receipt', instanceId],
         queryFn: () => readRunPublications(instanceId),
@@ -214,7 +226,8 @@ export function PublishBundlePage(): ReactNode {
      * refused would spend their time on an operation that cannot happen; the
      * refusal is named where the operation is offered.
      */
-    const mayPublish = bundle?.caller_may_publish !== false;
+    const mayPublish = bundle?.caller_may_publish === true;
+    const mayWrite = useHeld()(PERMISSION.dqDatasetsWrite);
 
     /*
      * The filter narrows the tables and never the run: a dataset hidden by it is
@@ -290,8 +303,8 @@ export function PublishBundlePage(): ReactNode {
                     {step === 'run' ? (
                         <Run
                             instanceId={instanceId}
-                            startedBy={username}
-                            mode={mode}
+                            startedBy={logged?.published_by || username}
+                            mode={modeOf(logged?.mode ?? null, mode)}
                             progress={progress.data}
                             failure={progress.isError ? progress.error.message : ''}
                         />
@@ -312,17 +325,18 @@ export function PublishBundlePage(): ReactNode {
                     </div>
                 ) : null}
 
-                {mayPublish ? null : (
+                {bundle?.caller_may_publish === false ? (
                     <div className="px-4 pb-4">
                         <Notice tone="warn">
                             {t('dq.publish.notPublishable', { tenant: tenantName })}
                         </Notice>
                     </div>
-                )}
+                ) : null}
 
                 <Foot
                     step={step}
-                    canPublish={run.length > 0 && mayPublish}
+                    canPublish={run.length > 0}
+                    mayPublish={mayPublish && mayWrite}
                     publishing={publish.isPending}
                     settled={settled}
                     onPublish={() => publish.mutate()}
@@ -562,6 +576,19 @@ function Options({
                                     {entry.staged_count.toLocaleString()}{' '}
                                     {t('dq.publish.options.staged')}
                                 </span>
+                                {/*
+                                 * Skipping is a decision, so each optional member
+                                 * states what the decision means: the rows it has
+                                 * staged are published to nothing.
+                                 */}
+                                <span className="block text-xs text-ink-faint">
+                                    {t('dq.publish.options.skipMeans', {
+                                        subject:
+                                            entry.target_subject === ''
+                                                ? t('dq.publish.options.noSubject')
+                                                : entry.target_subject,
+                                    })}
+                                </span>
                             </span>
                         </button>
                     ))}
@@ -750,6 +777,7 @@ function Receipt({
 function Foot({
     step,
     canPublish,
+    mayPublish,
     publishing,
     settled,
     onPublish,
@@ -757,7 +785,10 @@ function Foot({
     onRestart,
 }: {
     readonly step: StepName;
+    /** Whether the run has a step to start. */
     readonly canPublish: boolean;
+    /** Whether this caller may publish at all: the level and the write. */
+    readonly mayPublish: boolean;
     readonly publishing: boolean;
     readonly settled: boolean;
     readonly onPublish: () => void;
@@ -778,7 +809,7 @@ function Foot({
                     {t('dq.publish.continue')}
                 </Button>
             ) : null}
-            {step === 'readiness' ? (
+            {step === 'readiness' && mayPublish ? (
                 <Button size="sm" disabled={!canPublish || publishing} onClick={onPublish}>
                     {publishing ? t('dq.publish.publishing') : t('dq.publish.publish')}
                 </Button>

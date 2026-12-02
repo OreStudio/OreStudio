@@ -38,8 +38,11 @@ import {
 } from '../api/dq.js';
 import type { DatasetProfileResponse } from '@ores/wire-protocol/generated/dq/protocol/dataset_profile_protocol';
 import type { DatasetTable } from '@ores/wire-protocol/generated/dq/protocol/dataset_contents_protocol';
+import { messagesOf } from './messages.js';
 import { outcomeLabel, outcomeTone } from './outcome.js';
 import { OWNER_KEY, REASON_KEY } from './readiness.js';
+import { useHeld } from '../access/holds.js';
+import { PERMISSION } from '../access/permissions.js';
 import { useTranslation } from '../i18n/Provider.js';
 import { useAreaRoot } from '../shell/AreaTrail.js';
 import { PATHS, bundlePublishPath, datasetPath, publicationRunPath } from '../shell/paths.js';
@@ -91,6 +94,9 @@ export function DatasetPage(): ReactNode {
     });
 
     const found = memberOf(roster.data, code);
+    // The publish is a write of the published data, so it is offered only to a
+    // caller the service would admit.
+    const mayPublish = useHeld()(PERMISSION.dqDatasetsWrite);
     const crumbs = [
         ...useAreaRoot('dq'),
         { label: t('dq.library.title'), to: PATHS.dataQualityCoverage },
@@ -130,7 +136,7 @@ export function DatasetPage(): ReactNode {
                  * caller that names it, which is not a screen.
                  */
                 own={
-                    found === undefined ? undefined : (
+                    found === undefined || !mayPublish ? undefined : (
                         <LinkButton size="sm" to={bundlePublishPath(found.bundle.code)}>
                             {t('dq.dataset.publishBundle', { bundle: found.bundle.code })}
                         </LinkButton>
@@ -858,18 +864,6 @@ function Publications({
             </table>
         </section>
     );
-}
-
-/** What a run said, one sentence per message. */
-function messagesOf(run: DatasetPublication): readonly string[] {
-    try {
-        const parsed = JSON.parse(run.messages) as { severity?: string; text?: string }[];
-        return parsed
-            .filter((one) => typeof one.text === 'string')
-            .map((one) => `${one.severity ?? ''}: ${one.text}`.trim());
-    } catch {
-        return [];
-    }
 }
 
 /**

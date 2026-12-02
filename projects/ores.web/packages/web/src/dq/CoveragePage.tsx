@@ -29,6 +29,8 @@ import { readBundleRoster, reasonOf } from '../api/dq.js';
 import { outcomeLabel } from './outcome.js';
 import { REASON_KEY } from './readiness.js';
 import { useTranslation } from '../i18n/Provider.js';
+import { useHeld } from '../access/holds.js';
+import { PERMISSION } from '../access/permissions.js';
 import { bundlePublishPath, datasetPath } from '../shell/paths.js';
 import { AreaTrail } from '../shell/AreaTrail.js';
 import { ScreenFrame } from '../shell/ScreenFrame.js';
@@ -85,6 +87,9 @@ export function CoveragePage(): ReactNode {
     const [text, setText] = useState('');
     const [state, setState] = useState<StateFilter>('all');
     const roster = useQuery({ queryKey: ['dq-roster', ''], queryFn: () => readBundleRoster() });
+    // An action a person may not take is not drawn: the publish is offered to
+    // the callers the service would admit, and to nobody else.
+    const mayPublish = useHeld()(PERMISSION.dqDatasetsWrite);
     /*
      * The bundle in view opens on the one the address names, so a link from
      * elsewhere lands on that bundle, and on the first of the roster when it names
@@ -177,18 +182,15 @@ export function CoveragePage(): ReactNode {
                                       })}
                             </span>
                             <span className="ml-auto">
-                                <Button
-                                    size="sm"
-                                    variant="secondary"
-                                    disabled={carried === undefined}
-                                    onClick={() => {
-                                        if (carried !== undefined) {
-                                            navigate(bundlePublishPath(carried.code));
-                                        }
-                                    }}
-                                >
-                                    {t('dq.coverage.publish')}
-                                </Button>
+                                {carried !== undefined && mayPublish ? (
+                                    <Button
+                                        size="sm"
+                                        variant="secondary"
+                                        onClick={() => navigate(bundlePublishPath(carried.code))}
+                                    >
+                                        {t('dq.coverage.publish')}
+                                    </Button>
+                                ) : null}
                             </span>
                         </header>
                         <Filters text={text} state={state} onText={setText} onState={setState} />

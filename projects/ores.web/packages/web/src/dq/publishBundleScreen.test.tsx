@@ -22,6 +22,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { describe, expect, it } from 'vitest';
+import type { AccountAccess } from '@ores/wire-protocol/browser';
 import { TranslationProvider } from '../i18n/Provider.js';
 import { SessionProvider } from '../session/SessionProvider.js';
 import { PublishBundlePage } from './PublishBundlePage.js';
@@ -97,6 +98,7 @@ const BUNDLES = [
         description: '',
         level: 'world',
         dataset_count: 4,
+        caller_may_publish: true,
         members: [],
     },
 ];
@@ -121,8 +123,26 @@ function step(name: string, status: string, error = '') {
     };
 }
 
+function access(codes: string[]): AccountAccess {
+    return {
+        roles: [
+            {
+                roleId: '33333333-3333-3333-3333-333333333333' as AccountAccess['roles'][number]['roleId'],
+                name: 'Operations',
+                description: '',
+                permissionCodes: codes,
+                givenBy: 'priya',
+                givenAt: '2026-10-04',
+                reasonCode: 'access.new_joiner',
+                commentary: '',
+            },
+        ],
+    };
+}
+
 function render(path: string, extra: Record<string, unknown> = {}): string {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(['my-access'], access(['dq::datasets:write']));
     client.setQueryData(['dq-roster', ''], BUNDLES);
     client.setQueryData(['dq-plan', 'world', ''], PLAN);
     for (const [key, value] of Object.entries(extra)) {

@@ -22,6 +22,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { describe, expect, it } from 'vitest';
+import type { AccountAccess } from '@ores/wire-protocol/browser';
 import { TranslationProvider } from '../i18n/Provider.js';
 import { DqPublicationsPage } from './DqPublicationsPage.js';
 import { PublicationRunPage } from './PublicationRunPage.js';
@@ -63,8 +64,26 @@ const ROW = {
     messages: '[]',
 };
 
+function access(codes: string[]): AccountAccess {
+    return {
+        roles: [
+            {
+                roleId: '33333333-3333-3333-3333-333333333333' as AccountAccess['roles'][number]['roleId'],
+                name: 'Operations',
+                description: '',
+                permissionCodes: codes,
+                givenBy: 'priya',
+                givenAt: '2026-10-04',
+                reasonCode: 'access.new_joiner',
+                commentary: '',
+            },
+        ],
+    };
+}
+
 function render(element: React.ReactNode, path: string, data: [string[], unknown][]): string {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(['my-access'], access(['dq::datasets:write']));
     for (const [key, value] of data) {
         client.setQueryData(key, value);
     }
@@ -188,5 +207,43 @@ describe('the door a publish starts at', () => {
         // The list is long enough to need narrowing, and the box says what it
         // searches.
         expect(html).toContain('Filter bundles by code or name');
+    });
+});
+
+describe('the door a publish starts at, for a caller who may only read', () => {
+    it('offers no run, because a run is a write', () => {
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+        client.setQueryData(['my-access'], access(['dq::datasets:read']));
+        client.setQueryData(
+            ['dq-roster', ''],
+            [
+                {
+                    code: 'tenant_defaults',
+                    name: 'Tenant defaults',
+                    description: '',
+                    level: 'tenant',
+                    dataset_count: 4,
+                    caller_may_publish: true,
+                    members: [],
+                },
+            ],
+        );
+        const html = renderToStaticMarkup(
+            <QueryClientProvider client={client}>
+                <TranslationProvider>
+                    <MemoryRouter initialEntries={['/data-quality/publish']}>
+                        <Routes>
+                            <Route path="/data-quality/publish" element={<PublishStartPage />} />
+                        </Routes>
+                    </MemoryRouter>
+                </TranslationProvider>
+            </QueryClientProvider>,
+        );
+
+        // The bundle is still readable, so it is still listed and still a link.
+        expect(html).toContain('/data-quality/coverage?bundle=tenant_defaults');
+        // The run is not: the level admits this tenant, but the caller may not
+        // write, and an action nobody may take is not drawn.
+        expect(html).not.toContain('/data-quality/publish/tenant_defaults');
     });
 });

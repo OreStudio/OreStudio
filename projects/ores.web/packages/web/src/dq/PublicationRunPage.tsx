@@ -28,6 +28,7 @@ import { PATHS } from '../shell/paths.js';
 import { AreaTrail } from '../shell/AreaTrail.js';
 import { Button, Fact, Notice, PageHeader, Tag } from '../ui/Primitives.js';
 import { RefreshQueries } from '../ui/RefreshButton.js';
+import { RelativeTime } from '../ui/Time.js';
 
 /**
  * One run, with what each of its datasets wrote.
@@ -95,7 +96,9 @@ export function PublicationRunPage(): ReactNode {
                                 <Fact label={t('dq.run.instance')}>
                                     <span className="font-mono text-xs">{run.instance_id}</span>
                                 </Fact>
-                                <Fact label={t('dq.run.when')}>{run.published_at}</Fact>
+                                <Fact label={t('dq.run.when')}>
+                                    <RelativeTime at={run.published_at} />
+                                </Fact>
                                 <Fact label={t('dq.run.by')}>{run.published_by}</Fact>
                                 <Fact label={t('dq.run.mode')}>{run.mode}</Fact>
                                 <Fact label={t('dq.run.datasets')}>

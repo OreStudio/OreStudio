@@ -22,6 +22,8 @@ import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { readBundleRoster } from '../api/dq.js';
+import { useHeld } from '../access/holds.js';
+import { PERMISSION } from '../access/permissions.js';
 import { useTranslation } from '../i18n/Provider.js';
 import { bundlePublishPath, coveragePath } from '../shell/paths.js';
 import { AreaTrail } from '../shell/AreaTrail.js';
@@ -47,6 +49,9 @@ const LEVELS: readonly string[] = ['tenant', 'world', 'platform'];
 export function PublishStartPage(): ReactNode {
     const { t } = useTranslation();
     const roster = useQuery({ queryKey: ['dq-roster', ''], queryFn: () => readBundleRoster() });
+    // Starting a run is a write of the published data, so the run is offered to
+    // a caller the service would admit and to nobody else.
+    const mayPublish = useHeld()(PERMISSION.dqDatasetsWrite);
     const [text, setText] = useState('');
     const trail = <AreaTrail area="dq" screen={t('dq.publish.card.title')} />;
 
@@ -132,14 +137,14 @@ export function PublishStartPage(): ReactNode {
                                                 })}
                                             </span>
                                         </span>
-                                        {bundle.caller_may_publish ? (
+                                        {bundle.caller_may_publish && mayPublish ? (
                                             <LinkButton
                                                 size="sm"
                                                 to={bundlePublishPath(bundle.code)}
                                             >
                                                 {t('dq.publish.start.choose')}
                                             </LinkButton>
-                                        ) : (
+                                        ) : bundle.caller_may_publish ? null : (
                                             /*
                                              * The level admits the system tenant alone, so
                                              * there is no run to offer here. Saying so now is

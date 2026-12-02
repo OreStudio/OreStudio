@@ -29,10 +29,7 @@ import type {
     BundlePublishPlanResponse,
 } from '@ores/wire-protocol/generated/dq/protocol/bundle_publish_plan_protocol';
 import type { PublishBundleResponse } from '@ores/wire-protocol/generated/dq/protocol/publish_bundle_protocol';
-import type {
-    PublicationRun,
-    PublicationRunsResponse,
-} from '@ores/wire-protocol/generated/dq/protocol/publication_runs_protocol';
+import type { PublicationRunsResponse } from '@ores/wire-protocol/generated/dq/protocol/publication_runs_protocol';
 import { workflowProgressSchema, type WorkflowProgress } from '@ores/wire-protocol/browser';
 import type { DatasetProfileResponse } from '@ores/wire-protocol/generated/dq/protocol/dataset_profile_protocol';
 import type { DatasetTable } from '@ores/wire-protocol/generated/dq/protocol/dataset_contents_protocol';
@@ -310,14 +307,6 @@ export async function readPublicationRuns(
         throw new Error(answer.error_message);
     }
     return answer;
-}
-
-/** One run, or undefined when the log holds none with that instance. */
-export function runOf(
-    runs: readonly PublicationRun[],
-    instanceId: string,
-): PublicationRun | undefined {
-    return runs.find((run) => run.instance_id === instanceId);
 }
 
 /**

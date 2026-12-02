@@ -8936,14 +8936,13 @@ const pt: SourceCatalogue = {
                 published: 'Publicado',
                 warnings: 'Publicado com avisos',
                 failed: 'Falhou',
+                unknown: 'Resultado não reconhecido ({outcome})',
             },
             lastPublished: 'Última publicação',
             lastPublishedGap: 'Nada publicou este conjunto de dados ainda.',
             publicationsTitle: 'Publicações',
             publicationsLead:
                 'Uma linha por cada publicação deste conjunto de dados, com o que a execução escreveu e o que disse.',
-            publicationsGap:
-                'O registo de execuções não tem escritor: nada no caminho de publicação grava uma linha, e nenhuma coluna guarda um resultado ou uma mensagem, por isso uma execução falhada não tem onde dizer porquê. Este separador nada desenha enquanto o registo não puder dizer as duas coisas.',
             description: 'Descrição',
             businessContext: 'Contexto de negócio',
             commentary: 'Comentário',
@@ -9116,6 +9115,8 @@ const pt: SourceCatalogue = {
                 noOptional: 'Este conjunto não transporta membros opcionais: todos correm.',
                 hint: '{run} conjuntos de dados fazem parte da execução como está. Um membro opcional só corre quando o escolhe, por isso um catálogo grande não chega com todos os pequenos.',
                 staged: 'linhas preparadas',
+                skipMeans: 'Se for ignorado, nada é publicado para {subject}.',
+                noSubject: 'o seu alvo',
                 levelNote: {
                     platform:
                         'Um conjunto de plataforma escreve uma vez no inquilino de sistema, e um inquilino lê essas linhas onde estão. Só o inquilino de sistema o pode publicar.',
@@ -9148,18 +9149,6 @@ const pt: SourceCatalogue = {
                 waiting: 'A execução ainda não enunciou nenhum passo.',
                 halted: 'A execução parou em {dataset}. Os conjuntos de dados anteriores continuam publicados: não há passo de compensação, porque as funções de publicação são upserts idempotentes e uma nova execução é segura.',
                 completed: 'A execução terminou. O que escreveu está no passo seguinte.',
-            },
-            receipt: {
-                title: 'O que a execução escreveu',
-                lead: 'As linhas de registo desta execução, uma por conjunto de dados despachado: as quatro contagens, o resultado, e o que o passo disse.',
-                none: 'Esta execução não escreveu nenhuma linha de registo. Nada é registado para uma execução cujos passos nunca chegaram a um serviço de destino, e a ausência é enunciada em vez de desenhada como uma tabela vazia.',
-                inserted: 'Inseridas',
-                updated: 'Atualizadas',
-                skipped: 'Excluídas',
-                deleted: 'Apagadas',
-                outcome: 'Resultado',
-                when: 'Quando',
-                who: 'Executada por {by}, a {when}.',
             },
             tenantOf: {
                 platform: 'O inquilino de sistema',
@@ -9765,6 +9754,8 @@ const pt: SourceCatalogue = {
         vaultSecretsWrite: 'adicionar um segredo e alterar o seu valor',
         vaultSecretsResolve: 'pedir ao cofre o valor de um segredo',
         vaultSecretsDelete: 'eliminar um segredo',
+        dqDatasetsRead: 'Ver os lotes de qualidade de dados e os seus conjuntos de dados',
+        dqDatasetsWrite: 'Publicar os conjuntos de dados de um lote',
     },
 
     unavailable: {

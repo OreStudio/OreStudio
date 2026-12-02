@@ -105,6 +105,14 @@ export const PERMISSION = {
     vaultSecretsWrite: 'vault::secrets:write',
     vaultSecretsResolve: 'vault::secrets:resolve',
     vaultSecretsDelete: 'vault::secrets:delete',
+    /**
+     * The data quality area's reads, and the right to start a publish.
+     *
+     * A publish dispatches the bundle's members as one workflow, so it is a
+     * write of the published data and not of the dataset definitions.
+     */
+    dqDatasetsRead: 'dq::datasets:read',
+    dqDatasetsWrite: 'dq::datasets:write',
 } as const;
 
 export type Permission = (typeof PERMISSION)[keyof typeof PERMISSION];

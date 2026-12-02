@@ -26,11 +26,11 @@ The tree settles how a dataset names the licences of the values it carries, so t
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:091D8AD3-5408-40C1-BE6D-08E3CD0DE33A][A DQ dataset installs only under accepted terms]] |
 | Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Build it: the two models, the populate script, the terms trigger and the refusal. |
+| Next         | Nothing. |
 | Last touched | 2026-12-02                               |
 
 * Acceptance

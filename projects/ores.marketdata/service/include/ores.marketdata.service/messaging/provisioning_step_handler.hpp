@@ -656,6 +656,7 @@ private:
                                          .currency_code = c.currency_code,
                                          .index_tenor = c.index_tenor,
                                          .curve_family_role = c.curve_family_role,
+                                         .funding_basis_code = c.funding_basis_code,
                                          .discount_curve_config_id = c.discount_curve_config_id,
                                          .interpolation_method = c.interpolation_method,
                                          .day_count_convention = c.day_count_convention,

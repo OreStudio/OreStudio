@@ -50,9 +50,6 @@ export const CURVE_FAMILY_ROLES = ['FUNDING', 'PROJECTION'] as const;
  */
 export const NAMED_FUNDING_BASES = ['OIS', 'USD', 'UNSECURED'] as const;
 
-/** The shape of the fourth basis: the jurisdiction's ISO 3166-1 alpha-2 code. */
-const ONSHORE_BASIS = /^ONSHORE-[A-Z]{2}$/;
-
 /** The three instrument roles one pillar bootstraps as. */
 export const PILLAR_ROLES = ['DEPOSIT', 'FRA', 'SWAP'] as const;
 

@@ -19,6 +19,7 @@
  */
 #include "ores.http/routes/dq/publish_bundle_routes.hpp"
 #include "ores.dq.api/messaging/publish_bundle_protocol.hpp"
+#include "ores.dq.api/messaging/publish_params.hpp"
 #include "ores.http.api/domain/http_status.hpp"
 #include "ores.http.nats/forwarding.hpp"
 #include "ores.utility/codec/wire_traits_fwd.hpp"
@@ -40,6 +41,13 @@ namespace {
  * verb takes: a body the codec refuses is the caller's mistake and not the
  * service's.
  */
+/** The refusal a body that names no publish reads, whichever way it fails. */
+http_response nothing_to_publish() {
+    return http_response::api_error(ores::http::domain::http_status::bad_request,
+                                    "invalid-request",
+                                    "A publish names a bundle, a mode and a person.");
+}
+
 boost::asio::awaitable<http_response> publish_bundle(const http_request& req,
                                                      nats_client& session) {
     std::optional<messaging::publish_bundle_request> parsed;
@@ -47,15 +55,23 @@ boost::asio::awaitable<http_response> publish_bundle(const http_request& req,
         parsed = ores::utility::codec::wire_traits<messaging::publish_bundle_request>::read_json(
             req.body);
     } catch (const std::exception&) {
-        co_return http_response::api_error(ores::http::domain::http_status::bad_request,
-                                           "invalid-request",
-                                           "A publish names a bundle, a mode and a person.");
+        co_return nothing_to_publish();
     }
 
     if (parsed->bundle_code.empty())
+        co_return nothing_to_publish();
+
+    // The parameters travel as their own JSON, so the request's codec reading
+    // does not read them. A body that does not decode is refused rather than
+    // dropped: the run would otherwise publish with defaults the caller never
+    // asked for, and nothing would say so.
+    if (!parsed->params_json.empty() &&
+        !ores::utility::codec::json::read_expected<messaging::publish_bundle_params>(
+            parsed->params_json)) {
         co_return http_response::api_error(ores::http::domain::http_status::bad_request,
                                            "invalid-request",
-                                           "A publish names a bundle, a mode and a person.");
+                                           "The publish's parameters did not decode.");
+    }
 
     co_return ores::http::forwarding::respond(req, session, *parsed);
 }

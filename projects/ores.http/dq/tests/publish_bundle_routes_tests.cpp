@@ -92,4 +92,15 @@ TEST_CASE("the publish bundle route refuses a body that names no bundle", "[http
     malformed.body = R"json({"bundle_code":)json";
     CHECK(publish_call(session, http_method::post, "/api/v1/dq/publish_bundle", malformed).status ==
           http_status::bad_request);
+
+    // The parameters are their own JSON, and a body that does not decode is
+    // refused: a publish that ran with defaults would silently drop what the
+    // caller asked for.
+    http_request bad_params;
+    bad_params.body =
+        R"({"bundle_code":"tenant_defaults","mode":"upsert","published_by":"tenant_admin",)"
+        R"("params_json":"{not json"})";
+    CHECK(
+        publish_call(session, http_method::post, "/api/v1/dq/publish_bundle", bad_params).status ==
+        http_status::bad_request);
 }

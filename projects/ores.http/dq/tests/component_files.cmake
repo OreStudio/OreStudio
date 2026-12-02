@@ -27,5 +27,6 @@ set(files
     "dataset_publication_routes_tests.cpp"
     "dataset_routes_tests.cpp"
     "main.cpp"
+    "publication_run_routes_tests.cpp"
     "publish_bundle_routes_tests.cpp"
 )

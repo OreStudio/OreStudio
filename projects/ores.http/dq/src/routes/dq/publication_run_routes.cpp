@@ -21,6 +21,7 @@
 #include "ores.dq.api/messaging/publication_runs_protocol.hpp"
 #include "ores.http.api/domain/http_status.hpp"
 #include "ores.http.nats/forwarding.hpp"
+#include <charconv>
 #include <stdexcept>
 #include <string>
 
@@ -34,19 +35,29 @@ namespace messaging = ores::dq::messaging;
 
 namespace {
 
+/** The most rows one page may ask for, so a caller cannot ask for the log itself. */
+constexpr int max_page_size = 500;
+
 /**
  * @brief One page number, or the value a page falls back to.
  *
  * A number the query states and a codec cannot read is the caller's mistake, and
  * it is refused rather than silently replaced: a page that shows the first fifty
- * runs when fifty thousand were asked for would read as the whole history.
+ * runs when fifty thousand were asked for would read as the whole history. Only a
+ * whole number is a number, so a suffix is refused and not truncated.
  */
 int page_number(const http_request& req, const std::string& name, int fallback) {
     const auto stated = req.get_query_param(name);
     if (stated.empty()) {
         return fallback;
     }
-    return std::stoi(stated);
+    int value = 0;
+    const auto* first = stated.data();
+    const auto* last = first + stated.size();
+    const auto parsed = std::from_chars(first, last, value);
+    if (parsed.ec != std::errc() || parsed.ptr != last)
+        throw std::invalid_argument(name);
+    return value;
 }
 
 boost::asio::awaitable<http_response> read_runs(const http_request& req, nats_client& session) {
@@ -60,11 +71,11 @@ boost::asio::awaitable<http_response> read_runs(const http_request& req, nats_cl
                                            "invalid-request",
                                            "A page states a limit and an offset as whole numbers.");
     }
-    if (msg.limit <= 0 || msg.offset < 0) {
+    if (msg.limit <= 0 || msg.limit > max_page_size || msg.offset < 0) {
         co_return http_response::api_error(ores::http::domain::http_status::bad_request,
                                            "invalid-request",
-                                           "A page states a limit above zero and an offset of "
-                                           "zero or more.");
+                                           "A page states a limit between one and five hundred, "
+                                           "and an offset of zero or more.");
     }
     co_return ores::http::forwarding::respond(req, session, msg);
 }

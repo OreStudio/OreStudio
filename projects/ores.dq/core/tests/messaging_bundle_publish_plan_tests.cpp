@@ -26,6 +26,7 @@
  * resolution and not the bundle's member list, the positions are one sequence,
  * and an optional member runs only when the caller opts in.
  */
+#include "ores.database/query_builder/execute.hpp"
 #include "ores.dq.api/messaging/bundle_publish_plan_protocol.hpp"
 #include "ores.dq.core/messaging/plan_handler.hpp"
 #include "ores.dq.core/service/publish_service.hpp"
@@ -42,6 +43,12 @@
 #include <vector>
 
 namespace {
+
+/** The logger the SQL helpers need, named apart from the other suites. */
+ores::logging::logger_t& plan_sql_lg() {
+    static auto instance = ores::logging::make_logger("ores.dq.tests.plan");
+    return instance;
+}
 
 const std::string plan_subject("ores.test.dq.bundle_publish_plan.");
 const std::string plan_method("bundle_publish_plan");
@@ -213,5 +220,37 @@ TEST_CASE("a bundle that does not exist is named, not planned", "[messaging][pla
 
     CHECK_FALSE(resp.success);
     CHECK(resp.error_message == "No such bundle: no_such_bundle_at_all");
+    CHECK(resp.entries.empty());
+}
+
+TEST_CASE("the plan refuses a bundle that names a dataset nothing answers", "[messaging][plan]") {
+    bundle_publish_plan_fixture f;
+
+    // The bundle is its own, so the member it carries cannot disturb the seeded
+    // ones, and the code it names answers no dataset row at all.
+    const std::string bundle_code("plan_dangling_member_test");
+    const std::string missing_code("no_such_dataset_at_all");
+    auto ctx = f.db.context();
+    ores::database::query_builder::execute_parameterized_multi_column_query(
+        ctx,
+        "SELECT ores_dq_dataset_bundles_upsert_fn($1::uuid, $2, $3, 'tenant', $4)",
+        {f.db.tenant_id().to_string(), bundle_code, "Plan dangling member test", "test bundle"},
+        plan_sql_lg(),
+        "Creating a bundle");
+    ores::database::query_builder::execute_parameterized_multi_column_query(
+        ctx,
+        "SELECT ores_dq_dataset_bundle_members_upsert_fn($1::uuid, $2, $3,"
+        " $4::integer, $5::boolean)",
+        {f.db.tenant_id().to_string(), bundle_code, missing_code, "0", "false"},
+        plan_sql_lg(),
+        "Creating a bundle member that names no dataset");
+
+    // The publish refuses this bundle before it dispatches anything, so a plan
+    // that drew the run would promise a workflow that cannot start. It states
+    // the publish's own sentence instead.
+    const auto resp = f.plan(bundle_code);
+    CHECK_FALSE(resp.success);
+    CHECK(resp.error_message ==
+          "Bundle " + bundle_code + " names a dataset that does not exist: " + missing_code);
     CHECK(resp.entries.empty());
 }

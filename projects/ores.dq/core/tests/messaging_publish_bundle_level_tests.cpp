@@ -126,3 +126,20 @@ TEST_CASE("the level gate does not refuse a tenant bundle", "[messaging][publish
     CHECK(resp.error_message.find("publishes into the system tenant") == std::string::npos);
     CHECK(resp.error_message.find("No such bundle") == std::string::npos);
 }
+
+TEST_CASE("the bundle verb asks for the write and not the read", "[messaging][publish]") {
+    publish_bundle_level_fixture f;
+
+    // A caller holding the read and not the write is refused before the bundle
+    // is looked up: the refusal is an error reply, not a publish that failed.
+    const auto token =
+        f.keys.token_without_party(f.db.tenant_id().to_string(), {"dq::datasets:read"});
+    ores::dq::messaging::publish_bundle_request req;
+    req.bundle_code = "tenant_defaults";
+    req.published_by = "publish-bundle-level-test";
+
+    const auto reply =
+        ores::testing::request(f.nats, publish_bundle_subject + publish_bundle_method, token, req);
+    REQUIRE(reply.headers.contains(std::string(ores::nats::headers::x_error)));
+    CHECK(reply.headers.at(std::string(ores::nats::headers::x_error)) == "forbidden");
+}

@@ -986,6 +986,17 @@ publish_service::bundle_publish_plan(const std::string& bundle_code,
     }
     resp.level = *level;
 
+    // A bundle that names a dataset no dataset row answers is refused by the
+    // publish, and the plan states the same refusal in the same words: a plan
+    // that drew the rest of the run would promise a workflow the publish never
+    // starts.
+    const auto unresolved = unresolved_bundle_members(bundle_code);
+    if (!unresolved.empty()) {
+        resp.error_message = std::format(
+            "Bundle {} names a dataset that does not exist: {}", bundle_code, unresolved.front());
+        return resp;
+    }
+
     const auto members = list_bundle_members(bundle_code);
     // One code may name more than one dataset row -- the same dataset staged in
     // two tenants -- and the rows disagree about the artefact type. The plan
@@ -999,15 +1010,32 @@ publish_service::bundle_publish_plan(const std::string& bundle_code,
             member_by_code[member.dataset_code] = &member;
     }
 
-    // A member that names no dataset is dropped from the closure rather than
-    // raised on: the publish refuses it, and a plan that raised could not name
-    // the member that stopped the run.
+    // Every member resolved above, so the closure the publish resolves is the
+    // one the plan draws.
     const auto refs = bundle_member_refs(bundle_code);
     std::vector<boost::uuids::uuid> member_ids;
     member_ids.reserve(refs.size());
     for (const auto& ref : refs)
         member_ids.push_back(ref.id);
     const auto closure = list_publishable_datasets(member_ids, true);
+
+    /*
+     * The facts a plan entry states, which the roster and the dataset read word
+     * differently: one names the dataset field by field, the other aggregates.
+     * Copying them in one place keeps the two sources from drifting apart.
+     */
+    const auto state_facts = [](messaging::bundle_publish_plan_entry& planned,
+                                const std::string& name,
+                                const std::string& artefact_type,
+                                bool has_dataset,
+                                bool has_artefact_type,
+                                int staged_count) {
+        planned.dataset_name = name;
+        planned.artefact_type = artefact_type;
+        planned.has_dataset = has_dataset;
+        planned.has_artefact_type = has_artefact_type;
+        planned.staged_count = staged_count;
+    };
 
     std::vector<messaging::bundle_publish_plan_entry> planned_entries;
     std::set<std::string> seen;
@@ -1021,11 +1049,12 @@ publish_service::bundle_publish_plan(const std::string& bundle_code,
         const auto member = member_by_code.find(entry.dataset_code);
         if (member != member_by_code.end()) {
             const auto& facts = *member->second;
-            planned.dataset_name = facts.dataset_name;
-            planned.artefact_type = facts.artefact_type;
-            planned.has_dataset = facts.has_dataset;
-            planned.has_artefact_type = facts.has_artefact_type;
-            planned.staged_count = facts.staged_count;
+            state_facts(planned,
+                        facts.dataset_name,
+                        facts.artefact_type,
+                        facts.has_dataset,
+                        facts.has_artefact_type,
+                        facts.staged_count);
             planned.is_member = true;
             planned.optional = facts.optional;
         } else {
@@ -1033,11 +1062,12 @@ publish_service::bundle_publish_plan(const std::string& bundle_code,
             // it. It is never optional: a prerequisite is not something a caller
             // opts in or out of.
             const auto facts = read_dataset_facts(entry.dataset_code);
-            planned.dataset_name = facts.name;
-            planned.artefact_type = facts.artefact_type;
-            planned.has_dataset = facts.has_dataset;
-            planned.has_artefact_type = facts.has_artefact_type;
-            planned.staged_count = facts.staged_count;
+            state_facts(planned,
+                        facts.name,
+                        facts.artefact_type,
+                        facts.has_dataset,
+                        facts.has_artefact_type,
+                        facts.staged_count);
         }
 
         const auto included =
@@ -1063,12 +1093,13 @@ publish_service::bundle_publish_plan(const std::string& bundle_code,
             continue;
         messaging::bundle_publish_plan_entry planned;
         planned.dataset_code = member.dataset_code;
-        planned.dataset_name = member.dataset_name;
-        planned.artefact_type = member.artefact_type;
         planned.target_subject = member.target_subject;
-        planned.has_dataset = member.has_dataset;
-        planned.has_artefact_type = member.has_artefact_type;
-        planned.staged_count = member.staged_count;
+        state_facts(planned,
+                    member.dataset_name,
+                    member.artefact_type,
+                    member.has_dataset,
+                    member.has_artefact_type,
+                    member.staged_count);
         planned.is_member = true;
         planned.optional = member.optional;
         planned.in_run = false;

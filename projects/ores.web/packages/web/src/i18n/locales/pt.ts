@@ -5904,6 +5904,41 @@ const pt: SourceCatalogue = {
             sets: 'Conjuntos de superfícies deslocados por esta passagem',
             noSets: 'Esta passagem não deslocou nenhum conjunto de superfícies.',
         },
+        irSurfaces: {
+            title: 'Superfícies de taxas publicadas',
+            lead: 'As superfícies de taxas que uma parte publicou: o modelo de que cada uma foi calibrada, a sua moeda, a natureza das suas cotações, o modelo de sorriso, o instante de mercado em que foi construída, e a conta e o instante que a publicaram. Uma entrada abre as três escadas sobre as quais foi calibrada.',
+            readOnly:
+                'Uma superfície de taxas é um registo de publicação: o caminho de publicação escreve-o e nenhum ecrã o faz. O seu registo indica o cubo que a calibração escreveu, e o ecrã das passagens indica a passagem a que pertence.',
+            one: 'Superfície de taxas publicada',
+            oneLead: 'Publicada em {asOf} por {by}.',
+            fit: 'A calibração',
+            fitSummary: '{expiries} vencimentos, {terms} prazos e {levels} níveis de exercício.',
+            term: 'Prazo',
+            strikeLevel: 'Nível de exercício',
+            noGrid: 'Esta superfície não tem células. Uma calibração que nada ajustou nada publica.',
+            readings: {
+                label: 'Como a ler',
+                ladder: 'Escada',
+                skew: 'Inclinação',
+                surface: 'Superfície',
+                cube: 'Cubo',
+            },
+            level: 'Nível',
+            ladderLead:
+                'Um nível de exercício, vencimentos em linhas e prazos em colunas. Cada célula é um ponto que a calibração indica, em pontos base de volatilidade normal.',
+            skewLead:
+                'Um vencimento ao longo dos seus prazos, todos os níveis na mesma escala para que um declive mais forte pareça mais forte.',
+            surfaceLead: 'Um nível de exercício como plano: a altura e a cor são a volatilidade.',
+            cubeLead: 'Todos os níveis de uma vez, empilhados ao longo do eixo dos níveis.',
+            turn: 'Arraste, use as setas ou faça duplo clique para a rodar.',
+            slopeOf: 'Declive de {value} pb por desvio-padrão',
+            sets: 'Conjuntos de taxas que esta passagem deslocou',
+            noSets: 'Esta passagem não deslocou nenhum conjunto de taxas.',
+            columns: {
+                currency: 'Moeda',
+                quotes: 'Cotações',
+            },
+        },
         publications: {
             title: 'Publicações',
             lead: 'Cada passagem de publicação: a contraparte, a conta que a executou, o instante da publicação e a data de mercado de cada conjunto que deslocou.',

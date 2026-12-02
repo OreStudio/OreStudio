@@ -146,6 +146,8 @@ import { PublishedCurvePage } from './marketdata/PublishedCurvePage.js';
 import { PublicationPage } from './marketdata/PublicationPage.js';
 import { PublicationsPage } from './marketdata/PublicationsPage.js';
 import { PublishedCurvesPage } from './marketdata/PublishedCurvesPage.js';
+import { PublishedIrSurfacePage } from './marketdata/PublishedIrSurfacePage.js';
+import { PublishedIrSurfacesPage } from './marketdata/PublishedIrSurfacesPage.js';
 import { PublishedSurfacePage } from './marketdata/PublishedSurfacePage.js';
 import { PublishedSurfacesPage } from './marketdata/PublishedSurfacesPage.js';
 import { CurveBlueprintsPage, CurveBlueprintPage } from './marketdata/curveBlueprints.js';
@@ -983,6 +985,30 @@ export function AppRoutes({
                     shell,
                     () => (
                         <PublishedSurfacePage />
+                    ),
+                    'workspace',
+                )}
+            />
+            <Route
+                path={PATHS.publishedIrSurfaces}
+                element={signedIn(
+                    gate.version,
+                    session,
+                    shell,
+                    () => (
+                        <PublishedIrSurfacesPage />
+                    ),
+                    'workspace',
+                )}
+            />
+            <Route
+                path={`${PATHS.publishedIrSurfaces}/:blueprintId/:asOf`}
+                element={signedIn(
+                    gate.version,
+                    session,
+                    shell,
+                    () => (
+                        <PublishedIrSurfacePage />
                     ),
                     'workspace',
                 )}

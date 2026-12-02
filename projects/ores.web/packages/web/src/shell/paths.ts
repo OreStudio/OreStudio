@@ -63,6 +63,7 @@ export const PATHS = {
     publishedCurves: '/market-data/published-curves',
     publications: '/market-data/publications',
     publishedSurfaces: '/market-data/published-surfaces',
+    publishedIrSurfaces: '/market-data/published-ir-surfaces',
     fxForwards: '/market-data/fx-forwards',
     curveBlueprints: '/market-data/curve-blueprints',
     subscriptions: '/market-data/subscriptions',
@@ -218,6 +219,14 @@ export function publicationPath(id: string): string {
  */
 export function publishedSurfacePath(blueprintId: string, asOf: string): string {
     return `${PATHS.publishedSurfaces}/${encodeURIComponent(blueprintId)}/${encodeURIComponent(asOf)}`;
+}
+
+/**
+ * The address of one published interest rate surface: the blueprint it was fitted
+ * from and the market as-of it was built at, as the FX one is.
+ */
+export function publishedIrSurfacePath(blueprintId: string, asOf: string): string {
+    return `${PATHS.publishedIrSurfaces}/${encodeURIComponent(blueprintId)}/${encodeURIComponent(asOf)}`;
 }
 
 export function publishedCurvePath(curve: string, party?: string): string {

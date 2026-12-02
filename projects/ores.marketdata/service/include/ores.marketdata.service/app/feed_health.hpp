@@ -50,9 +50,9 @@ struct feed_silence final {
  * states no cadence, such as an import, is not judged at all, because silence is its normal
  * state and a warning about it would be noise.
  *
- * A source that has never sent is judged from @p watching_since, when the ingest started to
- * listen, and not from the beginning of time, so a loop that has just started does not report
- * every source as silent.
+ * A source that has never sent is judged from @p watching_since, which is when the platform first
+ * expected it to produce, and not from the beginning of time, so a feed that has just been routed
+ * is not reported silent before its window has passed.
  *
  * This is the question a person asks of a feed -- is it working -- and not the question of
  * whether a value is stale, which a reader asks of a datum. A source can publish nothing

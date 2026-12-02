@@ -58,10 +58,10 @@ struct adapter_limits {
      * @brief How often a source that offers @p service must produce, or nothing when the
      * service states no cadence.
      *
-     * This is the question of a feed's health, and @c max_quote_age is the question of a
-     * value's age: a quote of any service goes stale on the live limit, while an import that
-     * writes its values once and is done is never held to a cadence at all. The two questions
-     * are asked here together so a service code cannot be judged by one and not the other.
+     * This is the question of a feed's health, and @c max_quote_age is the question of a value's
+     * age. They are not the same question: a quote of any service goes stale on the live limit,
+     * while an import that writes its values once and is done must never be held to a cadence. So
+     * both live here, and a caller states which question it is asking.
      */
     static constexpr std::optional<std::chrono::milliseconds> cadence_of(std::string_view service) {
         if (service == "end_of_day")

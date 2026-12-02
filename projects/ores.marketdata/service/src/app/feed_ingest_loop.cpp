@@ -233,11 +233,21 @@ void feed_ingest_loop::refresh() {
 
     std::lock_guard lock(mu_);
     consumers_by_source_ = wanted;
-    // A feed that a route adds after the loop started is judged from when it was first seen, and
-    // not from the loop's start, so a catalogue change does not report every new feed as silent.
+    // A feed is judged from when the platform first expected it to produce, which is when its
+    // first route named it, and not from the loop's start: a feed the catalogue adds later, or one
+    // that gains its first reader later, would otherwise be reported silent the moment it appears.
     const auto now = std::chrono::system_clock::now();
     for (const auto& [name, feed] : consumers_by_source_->by_source)
-        watch_.first_seen.try_emplace(name, now);
+        if (!feed.consumers.empty())
+            watch_.first_seen.try_emplace(name, now);
+    // A feed the catalogue no longer routes is forgotten, so one that returns is judged afresh
+    // rather than from a sighting that no longer means anything.
+    std::erase_if(watch_.first_seen, [&](const auto& seen) {
+        return !consumers_by_source_->by_source.contains(seen.first);
+    });
+    std::erase_if(watch_.silent_reported, [&](const auto& name) {
+        return !consumers_by_source_->by_source.contains(name);
+    });
     translator_ = std::move(translator);
     watch_.drops_reported.clear();
     series_ids_.clear();

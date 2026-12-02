@@ -64,7 +64,8 @@ enum class adapter_tick_drop {
     out_of_order,
     /// The catalogue holds no rounding for the currency the rate is stated in.
     no_convention,
-    /// The rate cannot be turned into the item's pair: it is zero, or it states another pair.
+    /// The rate cannot be turned into the item's pair -- it is zero, it states another pair, or
+    /// it is a value the writer cannot state as text -- or the inverted rate is beyond the limit.
     not_normalisable
 };
 

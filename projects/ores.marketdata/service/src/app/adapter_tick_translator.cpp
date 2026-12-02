@@ -236,9 +236,11 @@ adapter_tick_translator::normalised_value(const std::string& item,
 }
 
 int adapter_tick_translator::rate_places(const std::string& base, const std::string& quote) const {
-    // An item names the pivot first, such as fx/CAD against the rupiah, and the reference data
-    // may name the same pair the other way round, because a pair convention is the market's and
-    // an item is the pivot's. Either states the places a rate of the pair carries.
+    // An item names the pivot first, such as fx/CAD against the rupiah, and the reference data may
+    // name the same pair the other way round, because a pair convention is the market's and an
+    // item is the pivot's. Either row states the places a rate of the pair carries: the seed gives
+    // a pair one place count for both directions, so a row found by its reverse is the same
+    // answer. A pair whose two directions ever needed different counts would need a row each.
     if (const auto direct = conventions_.pair_places.find(base + "/" + quote);
         direct != conventions_.pair_places.end())
         return direct->second;

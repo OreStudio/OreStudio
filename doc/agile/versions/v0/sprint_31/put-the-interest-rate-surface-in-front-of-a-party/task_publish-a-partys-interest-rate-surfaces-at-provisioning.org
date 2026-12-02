@@ -8,7 +8,7 @@
 #+filetags: :put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
 #+owner: marco
 #+branch: feature/publish-the-ir-surfaces-at-provisioning
-#+pr: 5392
+#+pr: 5396
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
@@ -751,6 +751,7 @@ that turns this into changes is at
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5396][#5396]] | [marketdata] Publish a party's interest rate surfaces at provisioning |
 | [[https://github.com/OreStudio/OreStudio/pull/5392][#5392]] | [marketdata] Catalogue the IR feed and log publisher reads |
 | [[https://github.com/OreStudio/OreStudio/pull/5332][#5332]] | [agile] Cut the interest rate surface story into its three tasks |
 

@@ -71,6 +71,8 @@ export const accountSchema = z.object({
     fullName: z.string(),
     email: z.string(),
     accountType: accountTypeSchema,
+    /** Lifecycle state: `pending` until somebody decides the account, then `active`. */
+    accountStatus: z.string(),
     jobTitle: z.string(),
     /** Reporting line, or `null` when the account sits at the top. */
     reportsToAccountId: uuidSchema.nullable(),

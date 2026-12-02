@@ -54,6 +54,8 @@ std::string json_of(const ores::iam::domain::account& a) {
     out += ",\"fullName\":" + json::write(a.full_name);
     out += ",\"email\":" + json::write(a.email);
     out += ",\"accountType\":" + json::write(type);
+    // The lifecycle state is what tells a waiting account from a usable one.
+    out += ",\"accountStatus\":" + json::write(a.account_status);
     out += ",\"jobTitle\":" + json::write(a.job_title);
     out += ",\"reportsToAccountId\":" + reference(a.reports_to_account_id);
     out += ",\"defaultPartyId\":" + reference(a.default_party_id);

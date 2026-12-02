@@ -362,6 +362,8 @@ describe('the dataset page', () => {
 
         expect(html).toContain('tenant_admin');
         expect(html).toContain('Published with warnings');
+        // A run that warned wears the amber emblem, not a plain word.
+        expect(html).toContain('text-warn');
         expect(html).toContain('2 row(s) were skipped');
     });
 

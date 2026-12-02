@@ -26,7 +26,7 @@ import { RunReceipt } from './RunReceipt.js';
 import { useTranslation } from '../i18n/Provider.js';
 import { PATHS } from '../shell/paths.js';
 import { AreaTrail } from '../shell/AreaTrail.js';
-import { Button, Fact, Notice, PageHeader } from '../ui/Primitives.js';
+import { Button, Fact, Notice, PageHeader, Tag } from '../ui/Primitives.js';
 import { RefreshQueries } from '../ui/RefreshButton.js';
 
 /**
@@ -108,11 +108,13 @@ export function PublicationRunPage(): ReactNode {
                                     })}
                                 </Fact>
                                 <Fact label={t('dq.run.result')}>
-                                    {run.failed_count > 0
-                                        ? t('dq.publications.failed', {
-                                              count: String(run.failed_count),
-                                          })
-                                        : t('dq.publications.clean')}
+                                    <Tag tone={run.failed_count > 0 ? 'down' : 'up'}>
+                                        {run.failed_count > 0
+                                            ? t('dq.publications.failed', {
+                                                  count: String(run.failed_count),
+                                              })
+                                            : t('dq.publications.clean')}
+                                    </Tag>
                                 </Fact>
                             </div>
                         )}

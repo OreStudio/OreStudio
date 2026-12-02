@@ -38,7 +38,7 @@ import {
 } from '../api/dq.js';
 import type { DatasetProfileResponse } from '@ores/wire-protocol/generated/dq/protocol/dataset_profile_protocol';
 import type { DatasetTable } from '@ores/wire-protocol/generated/dq/protocol/dataset_contents_protocol';
-import { outcomeLabel } from './outcome.js';
+import { outcomeLabel, outcomeTone } from './outcome.js';
 import { OWNER_KEY, REASON_KEY } from './readiness.js';
 import { useTranslation } from '../i18n/Provider.js';
 import { useAreaRoot } from '../shell/AreaTrail.js';
@@ -822,11 +822,7 @@ function Publications({
                                     {run.records_deleted.toLocaleString()}
                                 </td>
                                 <td className="px-4 py-2">
-                                    <Tag
-                                        {...(run.outcome === 'failed'
-                                            ? { tone: 'down' as const }
-                                            : {})}
-                                    >
+                                    <Tag tone={outcomeTone(run.outcome)}>
                                         {outcomeLabel(t, run.outcome)}
                                     </Tag>
                                     {messagesOf(run).map((one) => (

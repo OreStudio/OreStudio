@@ -21,10 +21,10 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { DatasetPublication } from '@ores/wire-protocol/generated/dq/protocol/dataset_publications_protocol';
-import { outcomeLabel } from './outcome.js';
+import { outcomeLabel, outcomeTone } from './outcome.js';
 import { useTranslation } from '../i18n/Provider.js';
 import { datasetPath } from '../shell/paths.js';
-import { Notice } from '../ui/Primitives.js';
+import { Notice, Tag } from '../ui/Primitives.js';
 
 /**
  * What one run wrote, dataset by dataset.
@@ -112,7 +112,11 @@ export function RunReceipt({
                             <td className="px-3 py-1.5 text-right font-mono text-xs">
                                 {row.records_deleted.toLocaleString()}
                             </td>
-                            <td className="px-3 py-1.5 text-xs">{outcomeLabel(t, row.outcome)}</td>
+                            <td className="px-3 py-1.5 text-xs">
+                                <Tag tone={outcomeTone(row.outcome)}>
+                                    {outcomeLabel(t, row.outcome)}
+                                </Tag>
+                            </td>
                             <td className="px-3 py-1.5 text-xs text-ink-faint">
                                 {row.published_at}
                             </td>

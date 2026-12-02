@@ -36,3 +36,23 @@ export function outcomeLabel(t: (key: string) => string, outcome: string): strin
     }
     return t('dq.dataset.outcome.published');
 }
+
+/**
+ * The colour a run's outcome wears.
+ *
+ * An outcome is one of three states and a screen reads it at a glance, so it is an
+ * emblem and not a word: a published run is green, a run that warned is amber, and
+ * a failed run is red. The tones are the same three the badges use, so an outcome
+ * and a state read alike wherever they meet.
+ */
+export type OutcomeTone = 'up' | 'warn' | 'down';
+
+export function outcomeTone(outcome: string): OutcomeTone {
+    if (outcome === 'failed') {
+        return 'down';
+    }
+    if (outcome === 'published_with_warnings') {
+        return 'warn';
+    }
+    return 'up';
+}

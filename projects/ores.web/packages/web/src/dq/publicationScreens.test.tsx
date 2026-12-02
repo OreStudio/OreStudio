@@ -134,6 +134,9 @@ describe('one run', () => {
         expect(html).toContain('4 datasets: 0 inserted, 386 updated, 0 skipped, 0 deleted');
         expect(html).toContain('ore.badge_definitions');
         expect(html).toContain('144');
+        // The outcome is an emblem and not a word: a published run is green.
+        expect(html).toContain('Published');
+        expect(html).toContain('text-up');
         // A dataset's row leads to the dataset, which is where its own history is.
         expect(html).toContain('/data-quality/datasets/ore.badge_definitions');
     });

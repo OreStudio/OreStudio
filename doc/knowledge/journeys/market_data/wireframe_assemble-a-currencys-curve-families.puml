@@ -1,0 +1,59 @@
+' -*- mode: plantuml; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+'
+' Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+'
+' This program is free software; you can redistribute it and/or modify it under
+' the terms of the GNU General Public License as published by the Free Software
+' Foundation; either version 3 of the License, or (at your option) any later
+' version.
+'
+' This program is distributed in the hope that it will be useful, but WITHOUT
+' ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+' FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+'
+' You should have received a copy of the GNU General Public License along with
+' this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
+' Street, Fifth Floor, Boston, MA 02110-1301, USA.
+'
+@startuml
+
+salt
+{
+  <b>CURVES: GBP</b>   as of 2026-12-01 16:00   [ Compare bases ]   [ Build this currency ]
+  --
+  {#
+     | Basis | Members | Last build
+    X | OIS: domestic collateral | 4 | built
+    . | USD: USD collateral | 4 | deferred
+    . | UNSECURED: the legacy index | 3 | built
+    . | ONSHORE: restricted cash | 1 | never built
+  }
+  --
+  {#
+    Reads | GBP OIS discounts itself
+    Reads | GBP USD reads the USD OIS anchor
+    Reads | GBP UNSECURED discounts itself
+    Reads | GBP ONSHORE discounts itself
+  }
+  --
+  <b>GBP OIS family</b>   anchor GBP-SONIA   4 members   [ Add projection ]   [ Remove member ]
+  {#
+     | 1D anchor | 1M projection
+    <b>Tenor</b> | <b>date, factor</b> | <b>date, factor</b>
+    <b>O/N</b> | 2026-12-02 0.9998 | -
+    <b>1M</b> | 2027-01-04 0.9961 | 2027-01-04 0.9960
+    <b>3M</b> | 2027-03-02 0.9883 | 2027-03-02 0.9881
+    <b>6M</b> | 2027-06-02 0.9764 | 2027-06-02 0.9761
+    <b>1Y</b> | 2027-12-02 0.9533 | 2027-12-02 0.9530
+  }
+  Two of the four members are shown. The grid scrolls sideways for the rest.
+  --
+  <b>ADD A PROJECTION MEMBER</b>   index LIBOR   tenor "3M"   basis OIS, taken from the anchor
+  Quotes it will read | 12 series, all 12 with a point at the as-of
+  Pillars it will need | 12, from 1M to 10Y
+  [ Check it builds ]
+  --
+  No column interpolates another. Each column is one bootstrapped curve.
+}
+
+@enduml

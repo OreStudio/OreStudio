@@ -1,0 +1,170 @@
+:PROPERTIES:
+:ID: f9945224-7199-47ca-9897-a67c0c4105c4
+:END:
+#+title: The funding basis of a curve family
+#+description: A family is keyed by its currency and the funding basis its anchor discounts for, because a family is the set of curves that share one discounting anchor, and the basis says what that anchor earns.
+#+type: knowledge
+#+audience: user
+#+level: cross
+#+filetags: :knowledge:domain:finance:rates:curves:ore:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+#+startup: inlineimages
+
+* Summary
+
+A [[id:6EA42D11-94F4-4D3A-9A51-024EC56EFC44][curve family]] is the set of
+curves that share one discounting anchor. What the anchor discounts for is the
+family's *funding basis*, and it is part of what names the family: a currency
+holds one family per basis its market quotes, and two families of one currency
+are two different pictures of the same currency.
+
+Four bases cover the arrangements a market quotes. The currency's own overnight
+index; a foreign currency the trade is collateralised in; the unsecured
+interbank rate the currency used to have; and the restricted cash of a
+jurisdiction. A projection curve is then an index under one of them, so one
+index appears once per basis, from the same quotes and with different
+discounting.
+
+* Detail
+
+** The three questions a curve answers, and the fourth behind them
+
+A curve answers three questions. Which role it has, discounting or projecting.
+Which index, and at which tenor, its points project. And where along time each
+point sits. The funding basis is none of the three: two curves can share a role,
+an index and a tenor and still be different curves, because the cash that
+discounts them earns a different rate.
+
+Piterbarg (2010) states the reason. When a trade is collateralised, the
+collateral earns a rate, and the discount factor that applies to a collateralised
+cash flow is the one implied by that rate rather than by the rate the trade's
+floating leg references. The rate the collateral earns is a property of the
+collateral agreement and not of the trade, so it is chosen per trade and shared
+by every curve that trade reads. A curve family is the set of curves that share
+it.
+
+** The four bases
+
+| Basis | What the discounting cash earns | What the anchor is built from |
+|-------+--------------------------------+-------------------------------|
+| =OIS= | The currency's own overnight index | The overnight index's swaps and deposits, which self-discount |
+| =USD= | USD overnight collateral | The currency's index curves repriced on the USD OIS curve, from cross-currency basis swaps |
+| =UNSECURED= | The currency's unsecured interbank rate | The index's own swaps, which self-discount |
+| =ONSHORE-<JUR>= | The onshore rate of one jurisdiction | The onshore swap points against that country's anchor, or a public forward term structure the jurisdiction publishes |
+
+The =OIS= basis is the arrangement a domestic collateral agreement produces, and
+the one the post-2008 framework made standard. The =USD= basis applies the same
+argument to a collateral currency that is not the trade's own: the discounting
+comes from the collateral currency's overnight curve and from the basis between
+the two currencies. The =UNSECURED= basis is the pre-2008 arrangement, and a
+later section returns to why the platform keeps it. The =ONSHORE-<JUR>= basis is
+what a jurisdiction that restricts its cash produces, and
+[[id:D1A196C0-DD73-4B0E-B7C3-9768FCA2CCE7][onshore/offshore namespacing]]
+states the mechanics. It is not the only thing a jurisdiction produces: the
+offshore market of a restricted currency is a pseudo currency under the =USD=
+basis, because it has its own fixing and its own spot, and not a basis of its
+own.
+
+The =OIS= and =USD= rows are derived claims and not citations: each is
+Piterbarg's argument applied to the currency the collateral is held in.
+
+** A projection is an index under a basis
+
+The same index appears once in each family of its currency. A 3M GBP curve under
+domestic collateral and a 3M GBP curve under USD collateral read the same quotes
+and project the same fixings. They differ in what discounts their instruments
+during the bootstrap, so their points differ, and neither is a function of the
+other. A reader who takes one for the other prices the same trade twice at two
+discount rates.
+
+That is also why the basis cannot be a property of the index. The index says what
+is projected. The basis says what the resulting cash is worth.
+
+** The families and the edges between them
+
+#+caption: The edges point from a family to the family its anchor reads. A family whose anchor reads none discounts itself.
+#+attr_html: :width 100%
+[[proj:doc/knowledge/domain/funding_basis_of_a_curve_family.png]]
+
+Source: [[./funding_basis_of_a_curve_family.puml][=funding_basis_of_a_curve_family.puml=]].
+Regenerate with
+=plantuml -tpng doc/knowledge/domain/funding_basis_of_a_curve_family.puml=.
+
+A currency's =OIS= family reads no other family, because its anchor discounts
+itself. So do the =UNSECURED= and =ONSHORE= families, whose instruments are
+quoted in the currency or in the jurisdiction and need no foreign curve. The
+=USD= family is the one that reads another: its anchor is the USD
+=OIS= family's, and the cross-currency basis places it relative to that curve.
+
+So the edges never form a cycle. An edge points at a currency's domestic
+anchor, and the deepest chain a market quotes is two: a currency's =USD= family,
+then the USD =OIS= family. A longer chain would mean a currency discounted on
+itself through two foreign anchors, which no market quotes.
+
+This is the graph
+[[id:12FEEA51-92A0-45C1-A9DA-67C7DB670C2C][Market Data Build Order]] plans.
+The families are nodes, the edges are the anchors each reads, and the plan's
+levels are how many anchors deep a family sits.
+
+** Why a family cannot hold two bases
+
+The definition decides it. Members of a family share one discounting curve, and a
+curve family is a family because its members are discounted the same way. Two
+members that discount differently are members of two families, however alike
+their quotes.
+
+The publication model agrees. A
+[[id:25EFBB1D-95C3-4BB3-8F63-E88FEE5648E7][publication run]] asks one party to
+decide one market at one instant, and the members of a family are that market.
+Four bases in one family would put four markets under one approval.
+
+** The unsecured basis, and why the platform keeps it
+
+Before 2008 the index discounted itself, and
+[[id:7CB0024B-84FB-4AE0-ADF2-763079E888D5][multi-curve construction]] states
+what ended that. The platform keeps the arrangement as a basis for two reasons.
+
+Contracts that reference an unsecured rate are still alive, and a book that
+values them needs the curve they were struck against. And the split is only
+visible when both sides of it can be built: a reader who builds one currency
+under =UNSECURED= and under =OIS= sees the basis between the two curves, and a
+reader who builds only =OIS= cannot tell what changed.
+
+A member of an =UNSECURED= family therefore has two roles in one curve. The
+anchor discounts its own instruments and the projection members project the
+index, exactly as the single-curve era did, and the family of one is the case
+[[id:6EA42D11-94F4-4D3A-9A51-024EC56EFC44][Funding and Projection Curves]]
+calls degenerate.
+
+** What the basis is not
+
+- It is not the tenor. A tenor places a point along one curve; the basis chooses
+  which curve the point belongs to.
+- It is not the benchmark type of
+  [[id:5170B17B-188B-45CA-A1B6-1F27A97E1CF8][Interest Rate Benchmark Types]].
+  That says whether the index is term or overnight. The basis says what the
+  collateral earns.
+- It is not the party. Two parties hold curves on the same basis, and the curves
+  are theirs because the blueprints, the quotes and the decisions are.
+
+* References
+
+- Piterbarg, V. (2010), [[https://papers.ssrn.com/sol3/papers.cfm?abstract_id=1781524][/Funding Beyond Discounting: Collateral Agreements
+  and Derivatives Pricing/]] — the collateral rate as the discount rate.
+- Ametrano, F. M. and Bianchetti, M. (2013), [[https://papers.ssrn.com/sol3/papers.cfm?abstract_id=2219548][/Everything You Always Wanted to
+  Know About Multiple Interest Rate Curve Bootstrapping but Were Afraid to
+  Ask/]] — building each curve of a family from its own instruments.
+
+* See also
+
+- [[id:B74CEF18-B533-45A1-B65E-F7DF836988D6][Publishing derived market data]] — the structure note that orders this cluster, and where to read this page in it.
+- [[id:29F0F3B1-91A6-42BD-A53F-97F1E72A4FB9][Interest Rate Curve Families]] — the hub that orders this cluster.
+- [[id:6EA42D11-94F4-4D3A-9A51-024EC56EFC44][Funding and Projection Curves]] — the family this page keys.
+- [[id:7CB0024B-84FB-4AE0-ADF2-763079E888D5][Multi-Curve Construction]] — the split that produced the basis.
+- [[id:5170B17B-188B-45CA-A1B6-1F27A97E1CF8][Interest Rate Benchmark Types]] — what the index is, which the basis is not.
+- [[id:D1A196C0-DD73-4B0E-B7C3-9768FCA2CCE7][Onshore/Offshore Curve Namespacing]] — the jurisdiction basis.
+- [[id:A26CFA71-21C0-4E98-ABC4-25F0EAD517E3][Multicurve Management]] — the screen that shows a currency's families.
+- [[id:12FEEA51-92A0-45C1-A9DA-67C7DB670C2C][Market Data Build Order]] — the plan that orders the families.
+- [[id:446F28DF-155A-47EC-8D66-FDB90A8FBFA7][Bootstrapping a curve: from quotes to a published set]] — how one member is built.
+- [[id:73A5FAA1-377C-45A6-999E-4AD4DE406F78][IR Curve Bootstrap Config]] — the record that states the basis of an anchor.

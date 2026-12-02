@@ -7,13 +7,13 @@
 #+level: s1
 #+filetags: :seed_the_public_history_from_a_dq_snapshot:sprint_31:v0:
 #+owner: marco
-#+branch: feature/seed-the-public-history-from-a-dq-snapshot
+#+branch: feature/decide-where-the-history-lives-in-dq
 #+pr:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-01
 #+updated: 2026-12-01
-#+environment:
+#+environment: merry_newton
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,7 +26,7 @@ Each publisher's history has a dataset of its own, staged on the model that owns
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
@@ -44,9 +44,20 @@ Each publisher's history has a dataset of its own, staged on the model that owns
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. Turn on =:ores.sql.schema.domain_entity_artefact_create.enabled: true= on
+   =ores.marketdata.market_fixing= and regenerate, then read what the template
+   emitted before writing anything by hand.
+2. Add the =* Artefact columns= section the projection needs, because the store
+   keys rows by uuid and the dataset may not.
+3. Register the artefact type and one dataset a publisher, with the series of
+   that publisher named by =oresmd_uri=.
+4. Write =ores_marketdata_publish_market_fixings_from_dq_fn= beside the
+   observations one, and reuse its subject, its permission and its allow-list
+   entry rather than adding a second publication path.
+5. Register the bundle =historical_frankfurter_cached= and its member rows.
+6. Add the pgTAP cases: a date the party already holds is skipped, a missing
+   date is added, and a URI that names no series of the target party is
+   refused.
 
 * Measurements
 
@@ -88,3 +99,53 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+** The rows live in the fixing table, and not in observations
+
+The cache carries exactly what the public sources adapters publish as fixings,
+so it stages into the same table the adapters write, =ores_marketdata_market_fixings_tbl=.
+The alternative, staging into observations the way the FX driver-rate dataset
+does, was rejected: the adapter computes its next window from the last stored
+fixing, so values that arrive as observations would leave that window empty and
+the cache would never be seen. The driver rates are a different case, because
+nothing computes a gap from them.
+
+** The owner is the model that owns the rows
+
+=ores.marketdata.market_fixing= carries the flag, so the staging table, its
+drop and its access come from the model rather than from hand-written SQL.
+
+** The staging shape does differ from the projection
+
+This is the one place the projection is not enough. A store row is keyed by
+=tenant_id=, =party_id= and =series_id=, and those uuid are minted per tenant
+and per party. A dataset is carried between systems, so it cannot name them: it
+names the series the way the catalogue and the adapters already do, by
+=oresmd_uri=. The =* Artefact columns= section therefore states
+=oresmd_uri=, =fixing_date=, =value= and =source=, and the publish function
+resolves the URI against =ores_marketdata_market_series_tbl= for the tenant and
+party it is writing. That is the same resolution the observations publish
+already performs, and the reason it exists there is the same.
+
+** One dataset a publisher
+
+=marketdata.public_history_ecb=, =..._imf=, =..._boc= and =..._tcmb= for the
+four read through Frankfurter, and one more for each publisher the cache takes
+later. Each carries one publisher's series and its own horizon, so a licence
+that blocks a publisher blocks that dataset alone.
+
+** The bundle, and why it is not a provisioned one
+
+The four join =historical_frankfurter_cached=, whose level is =tenant=, because
+the rows belong to a tenant and to a party inside it. No other bundle carries
+the dataset and no provisioning script names the bundle, so a new system
+installs none of it. Installing one member by code is what the fetch calls, and
+that path is [[id:CB9ABBD0-826B-4F80-A9F6-B7CE58086823][A DQ dataset installs on its own out of its bundle]].
+
+** The cost that party scoping imposes, stated rather than discovered
+
+Fixings are per party and RLS-enforced, so the cache is installed once for each
+party that demands the series. One party is the development case, and it is
+affordable. Many parties multiply the same rows, so the fetch installs for the
+parties its feed scopes already name, and a later change that installs for every
+party is a decision with a row count attached, not a default.

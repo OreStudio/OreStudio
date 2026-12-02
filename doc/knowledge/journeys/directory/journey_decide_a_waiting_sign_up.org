@@ -56,8 +56,9 @@ person never waits for the administrator.
 
 1. *See that someone is waiting.* The administrator opens the accounts roster,
    which shows a *Waiting* count beside the list. This is a read of the tenant's
-   accounts by state: =iam.v1.accounts.list= with the status filter, which
-   exists.
+   accounts by state, and the roster's read cannot ask for one: its filter
+   holds a set of identifiers or a search, so the count and the list both wait on
+   the filter growing a state.
 2. *Open the waiting list.* The list shows each waiting account's username, the
    provider it came from, the address the provider verified and the time of the
    sign-in. The provider and address are the person's evidence, and no screen
@@ -81,19 +82,6 @@ person never waits for the administrator.
 7. *Leave.* The administrator returns to the roster, where the decided account
    has left the waiting list and joined the active one.
 
-* Operations
-
-| Step | Operation | Exists |
-|------+-----------+--------|
-| reading the waiting accounts | =iam.v1.accounts.list=, status filter | yes |
-| the person's evidence | a read of accounts joined to their identity links | no |
-| the parties | =iam.v1.account_parties.put= | yes |
-| the roles | =iam.v1.ops.assign_role= | yes |
-| the decision | one operation that assigns and activates, or refuses | no |
-
-The decision is the only new operation. It exists as a task of its own, and the
-workflow that raises it as an approval is a second.
-
 * Screens and wireframes
 
 Two screens, and neither is new in shape. The roster gains a state filter and a
@@ -106,6 +94,66 @@ The record screen follows
 and the feedback after a decision follows
 [[id:21DF0AEE-76FA-4C8B-9C59-A8A490809942][the screen review checklist]].
 
+* Prototype
+
+[[id:4DB0C4EA-7270-41AB-9F95-6F8D5BC51351][Sign off a waiting sign-up
+prototype]] draws this decision in the three places it could be taken: the
+record page the previous section describes, the inbox as one more kind of
+request, and a queue of waiting people. It sits at
+=doc/prototypes/directory/sign-off-a-waiting-sign-up/= and draws six states: a
+person waiting, her address claimed while she waited, approval with no party,
+approved, refused, and nothing waiting.
+
+The prototype is under sign-off, and its verdict settles this page. The steps
+above assume the record page; a verdict for the inbox would rewrite step 1 and
+step 6, and a verdict for the queue would add a screen this page does not have.
+
+* Entities composed
+
+| Entity model | Fields that appear | The panel it contributes |
+|--------------+--------------------+--------------------------|
+| =ores.iam.account= | =username=, =account_status=, =email=, =full_name=, =job_title=, =default_party_id= | the roster's columns and the record page's Details panel |
+| =ores.iam.external_identity= | =issuer=, =subject=, =email=, =email_verified=, =linked_at=, =last_used_at= | the evidence panel: which provider named her, and when she last tried |
+| =ores.iam.identity_provider= | =code=, =display_name=, =issuer=, =allowed_email_domains= | the provider named in the evidence and on the waiting row |
+| =ores.iam.account_party= | =party_id=, =valid_from=, =closed_by= | the Parties panel the decision fills |
+| =ores.iam.account_role= | =role_id=, =valid_from=, =closed_by= | the Roles panel the decision confirms or widens |
+| =ores.inbox.approval_request= and =ores.inbox.approval_decision= | =kind_code=, =state_code=, =decision_code=, =comment= | the row the second task raises, and the record the decision leaves |
+
+The two junction tables are versioned and carry =closed_by=, so a party or a role
+given and then taken away leaves the period it was held. Neither signs a person
+in: the link does, which is why the decision changes the account's state and the
+link needs nothing.
+
+* Operations and messages
+
+| Step | Operation | Subject | Server |
+|------+-----------+---------+--------|
+| reading the waiting accounts | the tenant's accounts, by state | =iam.v1.accounts.list= | the read, yes; the state filter, no |
+| the person's evidence | accounts joined to their identity links | =iam.v1.external_identities.list= | the link read, yes; the join, no |
+| the parties | one link per party | =iam.v1.account_parties.put= | yes |
+| the roles | the nominated or widened role | =iam.v1.ops.assign_role= | yes |
+| the decision | assign, activate, or refuse, as one act | none | no |
+
+The decision is the only new operation. It exists as a task of its own, and the
+workflow that raises it as an approval is a second.
+
+* What is missing
+
+- *The decision.* One operation that attaches the parties, sets the roles and
+  moves the account from =pending= to =active=, or refuses and deletes the
+  account with its link. =iam.v1.ops.update_account= carries no status, and
+  =lock= and =unlock= write the login row instead, so no existing operation
+  reaches it.
+- *The state filter.* =iam.v1.accounts.list= takes a limit, an order, an as-of
+  time and a filter of identifiers or a search. Without a state among them, the
+  roster cannot show a waiting list or count one.
+- *The join.* The link read serves the links, and the account read serves the
+  accounts. Neither returns the other, so the evidence panel has no read.
+- *The permission.* The decision needs a code of its own, and the page names the
+  act without deciding the grant.
+- *The approval kind.* A sign-up that needs authorization reaches the inbox as a
+  kind, and the kind does not exist.
+
 * What this journey does not decide
 
 - *Who may decide.* An account permission, granted with the rest, is the
@@ -117,16 +165,31 @@ and the feedback after a decision follows
   active account, and how a person gets a first credential is
   [[id:2FB693D1-ACC7-4112-924F-56732FF9DE0B][Bring someone in]].
 
-* See also
+* Related journeys
 
 - [[id:2FB693D1-ACC7-4112-924F-56732FF9DE0B][Bring someone in]] — the same
-  administrator, deciding before a person arrives rather than after.
+  administrator deciding before a person arrives rather than after.
 - [[id:99ABD4E6-A69E-4D3F-902D-A69EBE2A565F][See who has access]] — the roster
   this journey filters, and the list a decided account joins.
+- [[id:504863AB-C45A-47E8-BB77-AADCB620A305][The entry journeys]] — where a
+  sign-in is refused and which code it carries.
+
+* Related knowledge
+
 - [[id:8408B333-FE16-4D3C-AB31-DCB3400C1D07][The registration of a first
   external sign-in]] — the policy that writes the waiting account, which is the
   state this journey starts from.
-- [[id:504863AB-C45A-47E8-BB77-AADCB620A305][The entry journeys]] — where a
-  sign-in is refused and which code it carries.
+- [[id:2BF7F03F-6BF4-45FF-8E26-4D3B4E2D943D][The record screen standard]] — the
+  page shape the decision is taken on.
+- [[id:4DB0C4EA-7270-41AB-9F95-6F8D5BC51351][Sign off a waiting sign-up
+  prototype]] — the three screens this journey could be built on, and the
+  verdict this page waits for.
+
+* See also
+
 - [[id:D602E114-F896-42CA-893A-841AD6FC3221][User Journeys]] — the index this
   journey belongs to.
+- [[id:818B717B-A32F-4C92-85C1-16406055FF89][Approve a waiting account]] — the
+  task that builds the decision and the two reads.
+- [[id:8AFCD56E-FFA6-4ADC-BB47-A2BE3B6128F0][Offer a waiting sign-up as an
+  approval]] — the task that routes the waiting sign-up to an administrator.

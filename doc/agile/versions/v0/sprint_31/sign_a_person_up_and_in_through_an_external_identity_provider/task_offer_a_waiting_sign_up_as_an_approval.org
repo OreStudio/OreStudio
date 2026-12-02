@@ -70,6 +70,13 @@ task and name that file in the Command column.
 
 * Notes
 
+The screen is under sign-off.
+[[id:4DB0C4EA-7270-41AB-9F95-6F8D5BC51351][Sign off a waiting sign-up
+prototype]] draws the decision in the inbox this task proposes, on the person's
+record page, and in a queue of waiting people, over the same six states. Its
+verdict is this task's acceptance: until the owner gives it, which screen the
+decision appears on is open.
+
 * Test Scenarios
 
 Manual QA scenarios (scaffolded via =compass add test_scenario=)

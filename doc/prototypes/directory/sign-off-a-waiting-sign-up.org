@@ -1,0 +1,240 @@
+:PROPERTIES:
+:ID: 4DB0C4EA-7270-41AB-9F95-6F8D5BC51351
+:END:
+#+title: Sign off a waiting sign-up prototype
+#+description: Three places the decision on a waiting sign-up could live, and what each costs the screen it lands on.
+#+type: knowledge
+#+level: cross
+#+filetags: :prototype:ui:security:identity:registration:directory:
+#+created: 2026-12-02
+#+updated: 2026-12-02
+
+| Item          | Where                                                |
+|---------------+------------------------------------------------------|
+| Prototype     | [[file:sign-off-a-waiting-sign-up/][the prototype]]    |
+| Gemini review | none                                                 |
+| Group         | [[file:index.org][Directory prototypes]]              |
+
+* Summary
+
+A first sign-in through an external provider writes an account that cannot sign
+in until somebody decides it. Three screens already exist that could carry that
+decision, and each of them would be changed by it: the person's record page, the
+inbox where requests are answered, and the roster of accounts. This prototype
+draws the decision on all three, over the same six states, so the choice can be
+made by comparing them rather than by arguing about them.
+
+The claim it argues is that the question is not one of layout. It is a question
+of which record owns the decision: the account, the request, or the list. Each
+answer gives the administrator a different screen, and each leaves the audit in a
+different place.
+
+Open the [[file:sign-off-a-waiting-sign-up/][prototype]].
+
+* Detail
+
+** The question
+
+The [[id:7C4E1B92-3A6D-4F58-9E21-5B0D8A34C671][journey]] states the shape it
+expects: the roster gains a state filter and a count, and the record page carries
+the two panels the decision fills, with a dialog for the commentary because the
+decision is a write with an audit. The
+[[id:8AFCD56E-FFA6-4ADC-BB47-A2BE3B6128F0][second task]] states a different
+shape: the sign-up reaches the administrator as an approval in the inbox, because
+the inbox already carries approvals with a kind and a decision record. The
+[[id:818B717B-A32F-4C92-85C1-16406055FF89][first task]] states the operation and
+leaves the screen to the second.
+
+Neither shape can be dismissed on the documents alone. The inbox is where a
+decision that needs a second person already arrives, and a sign-up that needs
+authorization is exactly that. The record page is where the parties and the roles
+already live, and the decision supplies both. The roster is what a tenant with
+forty waiting rows would actually read. What the documents cannot settle is
+which of those facts dominates, so the prototype puts all three in front of a
+reader with the same person in each.
+
+** The three variants
+
+Switch with the bottom bar, the query =?variant=, or the left and right arrow
+keys where the variant has none.
+
+| Variant | Where the decision lives | The structural argument |
+|---------+--------------------------+-------------------------|
+| =A= | The person's record page | The decision is a property of the account, so it lives on the page the account already has: a band above the tabs, the parties and roles panels the record page already draws, and a dialog that confirms the write. The administrator arrives from the roster and leaves through the same page. |
+| =B= | The inbox, as a request kind | The decision is a person's answer to another actor's ask, so it belongs with the answers that already exist: the queue, the story page, the notification and the review panel are the same screens, and a sign-up adds a kind. |
+| =C= | A queue of waiting people | The decision is one of forty identical questions after a domain-wide sign-in, so the list is the screen: the evidence is the row, the party is the only choice, and the decision is taken without leaving the queue. |
+
+The variants disagree about structure and not about colour. They also disagree
+about cost, and the cost is what a reader is being asked to judge:
+
+- *A* adds nothing to the record page that is not already on it. It inherits the
+  page's permissions and its audit, and it gives the decision a record that
+  outlives the waiting list. Its weakness is arrival: nothing tells the
+  administrator that somebody is waiting unless they open the roster.
+- *B* is the only variant that inherits arrival, because the inbox already
+  notifies the role that may answer. Its weakness is the review panel's
+  contract: the panel draws what the requester proposed and approves it, and this
+  request proposes no party, so the panel grows a form. It is also the only
+  variant in which the record of a refusal survives the refusal, because the
+  request is one row and the account is another.
+- *C* is the only variant that scales to forty rows, and the only one that makes
+  the same person visible twice: two providers for one human arrive as two rows,
+  which the queue draws side by side and the roster cannot. Its weakness is that
+  it is a second screen for the same records, and a decision with an audit
+  deserves the record's own page.
+
+** The six states
+
+The state is a fact about the decision and not about the layout, so all three
+variants draw all six. Switch with the buttons at the top right, or =?state=.
+
+| State | What it shows |
+|-------+---------------|
+| =waiting= | One person, her evidence, the role the policy nominated, and no party. |
+| =race= | Her verified address was free at the first sign-in and is held by an account created by hand two hours later. Approving as drawn would give one person two accounts, so the verb becomes a link. |
+| =noparty= | The button was pressed with no party chosen. The refusal is the state the sign-in already answers with =no_party_assignment=. |
+| =approved= | Active, with the parties attached, the roles given, and the decision carrying who, when and why. |
+| =refused= | The account and its link are deleted, and the decision stays on record. |
+| =empty= | The deployment approves its own registrations, so nothing waits. |
+
+The states are not decoration. Each one names something the decision operation
+must define, and the prototype is the cheapest place to find out that it has not:
+what happens when the address is taken, what happens when no party is chosen,
+what survives a refusal, and what an empty queue is allowed to say.
+
+** Where each value comes from
+
+The panel at the foot of every variant lists the datum, the table, and whether a
+screen can read it today. Three answers are missing, and one of them is the
+decision itself:
+
+| Value | Table | Read today |
+|-------+-------+------------|
+| the person and the username | =ores_iam_accounts_tbl= | the list request carries a limit, an order, an as-of time and a filter of ids or a search. A state is not one of them. |
+| the provider | =ores_iam_identity_providers_tbl= | the generated list read serves the tenant's providers, and no roster draws one. |
+| the subject and the verified address | =ores_iam_external_identities_tbl= | the table has a generated read, and no screen joins a link to the account it names. |
+| the parties | =refdata= parties | read by the party pickers the record page already draws. |
+| the roles and the default | =ores_iam_roles_tbl= | read, and =is_registration_default= travels on the row. |
+| the decision | none | no table and no operation: it is the task. |
+
+The count is the answer that looks free and is not. The roster would show a
+*Waiting* count beside the list, the list asks for a page of accounts, and its
+filter holds a set of identifiers or a search. A count taken over that read
+counts every account the caller may see, so either the filter grows a state or
+the screen cannot say how many people wait, and the journey's first step is one
+the server does not yet serve.
+
+** The collision
+
+The =race= state is invented, and it is the state that earns the prototype its
+keep. A registration refuses an address an account already holds, so the state
+cannot arise at the sign-in. It can arise while the account waits: an
+administrator who invites the same person by hand, two hours later, creates the
+second account the waiting one would become.
+
+The prototype does not claim this is possible. It asks the operation to define
+it, because the two plausible answers are different operations: refuse the
+approval with =email_taken=, or link the provider to the account that already
+holds the address and delete the waiting one. The second is a merge, and a merge
+is a decision about two records that no screen draws today.
+
+** Driving it
+
+The pickers compose the write, and the table under them moves with every tick:
+that is the whole argument for treating the decision as one act, made visible.
+Approve with no party chosen states =no_party_assignment= and stays on the page;
+with a party it shows the outcome. Refuse without a commentary states that the
+reason is required. In the queue the arrow keys move the selection, except while
+a field has focus, where the key belongs to the field.
+
+** What is fake
+
+Everything. The tenant is Acme Corporation, the person is invented, and the
+provider is named but never called. The policy values are typed into the page.
+The pickers are live, and the buttons that would write a decision change the
+state instead, so the outcome can be read. Nothing is stored and no service is
+called.
+
+** Where the code lives
+
+=doc/prototypes/directory/sign-off-a-waiting-sign-up/=, one =index.html= of
+plain HTML, CSS and JavaScript with no framework and no build step. The tokens
+are copied from =projects/ores.web/packages/web/src/styles.css= so the page reads
+in the application's own colours, and the group is the journey group the
+prototype answers to. The site publishes it as it was written.
+
+** The verdict
+
+Not yet given. The prototype is drawn for sign-off, and the three answers it
+offers are A, B and C, or a pair of them.
+
+The evident reading is a pair: *B* for arrival, because the inbox is the one
+screen that notifies somebody who may answer, and *A* for the decision, because
+the parties and the roles are the record page's and a write with an audit belongs
+on the record. *C* is the variant to refuse, on the ground that it is a second
+screen over the same rows and it duplicates the roster's own list. That reading
+is a recommendation and not a decision: the owner signs the prototype off, and
+the note records what was accepted.
+
+** What it does not settle
+
+The permission that guards the decision. The journey leaves it to a grant, and
+the prototype draws the buttons without asking what a reader may press.
+
+The approval kind's name. The inbox draws any kind with a descriptor, so
+=iam.account_signup= is a proposal in this prototype and not a decision.
+
+Whether a refusal informs the person. The prototype states that her next sign-in
+raises another request, and says nothing about whether she is told the reason.
+
+* See also
+
+- [[id:7C4E1B92-3A6D-4F58-9E21-5B0D8A34C671][Decide a waiting sign-up]] —
+  the journey this prototype answers, and the screen it says the decision appears
+  on.
+- [[id:818B717B-A32F-4C92-85C1-16406055FF89][Approve a waiting account]] — the
+  operation the decision calls, and the read the waiting list needs.
+- [[id:8AFCD56E-FFA6-4ADC-BB47-A2BE3B6128F0][Offer a waiting sign-up as an
+  approval]] — the task that must state which screen the decision appears on, and
+  therefore the task this prototype unblocks.
+- [[id:2BF7F03F-6BF4-45FF-8E26-4D3B4E2D943D][The record screen standard]] — the
+  page variant A inherits, tab for tab.
+- [[id:8408B333-FE16-4D3C-AB31-DCB3400C1D07][The registration of a first
+  external sign-in]] — the policy that wrote the waiting account, and the refusal
+  codes the states carry.
+- [[id:2FB693D1-ACC7-4112-924F-56732FF9DE0B][Bring someone in]] — the same
+  administrator deciding before a person arrives, which is the screen variant A
+  already is.
+- [[id:99ABD4E6-A69E-4D3F-902D-A69EBE2A565F][See who has access]] — the roster
+  variant C duplicates, and the list a decided account joins.
+- [[id:6E98150F-FED9-42ED-B51F-8C7A099C7273][Registration door prototype]] —
+  exemplifies: the same method over a door rather than a decision, and the note
+  this one follows.
+- [[id:F8394068-3430-471B-BC65-C1F3035E2E29][Directory prototypes]] — the group
+  this prototype is registered in.
+- [[id:D913FE21-6CF6-439A-89CF-6A1928AFA094][Prototypes]] — the index of every
+  prototype, and the only inventory.
+
+* Sources
+
+- ORE Studio,
+  =projects/ores.iam/api/include/ores.iam.api/messaging/account_protocol.hpp=,
+  =list_accounts_request= and =accounts_filter=: a limit, an order, an as-of
+  time and a filter of identifiers or a search, with no account state among
+  them.
+- ORE Studio, =projects/ores.web/packages/web/src/api/client.ts=, the
+  =accountsPage= call: the roster's own request, which carries the same five.
+- ORE Studio, =projects/ores.sql/create/iam/iam_accounts_create.sql=,
+  =ores_iam_accounts_tbl=: the account's own fields, including =account_status=,
+  =default_party_id= and =email=.
+- ORE Studio,
+  =projects/ores.sql/create/iam/iam_external_identities_create.sql=,
+  =ores_iam_external_identities_tbl=: the issuer and subject, the account the link
+  names, =email_verified=, and =last_used_at=.
+- ORE Studio, =projects/ores.sql/create/iam/iam_roles_create.sql=: the column
+  =is_registration_default=, and the index that makes it one role per tenant.
+- ORE Studio, =projects/ores.web/packages/web/src/inbox/RequestPage.tsx= and
+  =ReviewPanel.tsx=: the answer a decider gives, its required comment, and the
+  panel that draws the lines a request proposes.
+- ORE Studio, =projects/ores.web/packages/web/src/access/PeoplePage.tsx= and
+  =PersonPage.tsx=: the roster's columns and the record page's tabs.

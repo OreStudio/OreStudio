@@ -7,17 +7,18 @@
 #+level: cross
 #+filetags: :prototype:index:ui:directory:
 #+created: 2026-10-09
-#+updated: 2026-10-09
+#+updated: 2026-12-02
 
 * Summary
 
-The account roster, and bringing a person in.
+The account roster, bringing a person in, and deciding the accounts a
+registration left waiting.
 
-One prototype answers to this group. Each one is a static page under
-=doc/prototypes/=, opens with no build and no session, and reads mock data
-only. The table below opens each one and says what it argues. Where a
-prototype carries a Gemini review, the last column opens it: a review is a
-generated alternative kept beside the agreed design, never instead of it.
+Two prototypes answer to this group. Each one is a static page under
+=doc/prototypes/= with no build and no session, and reads mock data only. The
+table below opens each one and says what it argues. Where a prototype carries a
+Gemini review, the last column opens it: a review is a generated alternative kept
+beside the agreed design, never instead of it.
 
 [[file:../index.org][Prototypes]] is the top page and the only inventory.
 
@@ -26,6 +27,7 @@ generated alternative kept beside the agreed design, never instead of it.
 #+ATTR_HTML: :class hug-leading
 | Prototype                            | What it argues | Open it | Review |
 |--------------------------------------+----------------+---------+--------|
+| [[file:sign-off-a-waiting-sign-up.org][Sign off a waiting sign-up]] | A registration through an external provider writes an account that cannot sign in until an administrator decides it, and three screens already exist that could carry that decision: the person's record page, the inbox where requests are answered, and the roster. All three are drawn over the same six states so the choice is made by comparison. The theme is that this is not a question of layout but of which record owns the decision, and each answer changes what a refusal leaves behind. | [[file:sign-off-a-waiting-sign-up/][prototype]] | none |
 | [[file:the-people-timeline.org][One person's timeline]] | A person has no history screen. One dated stream over the account, its contact details, its parties, its roles and its sign-ins, drawn the way a pull request reads: the existing green and red widget for each field that changed, a revert at each point, and a quieter rendering for the events that changed no field. A role request is the second case, and the same stream draws it. | [[file:the-people-timeline/][prototype]] | none |
 
 * Adding a prototype

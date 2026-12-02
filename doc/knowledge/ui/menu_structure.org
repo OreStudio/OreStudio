@@ -354,10 +354,12 @@ publishes at, because the level decides which tenant holds the rows: a platform 
 world bundle is seeded in the system tenant and read where it lies, and a tenant
 bundle is the tenant's own copy. A row opens the dataset's own page.
 
-*Publications*, at =/data-quality/publications=, is the history: every run the log
-holds, newest first. A run is not a row of anything: the log records one row per
-dataset per publish, and a run is the rows that share an instance, so the screen is
-the log grouped by instance. A run opens at
+*Publications*, at =/data-quality/publications=, is the history: the runs the
+caller's tenant holds, newest first. It is the tenant's own log and not every row
+the table carries: a platform or world bundle is published into the system tenant,
+so its runs are the system tenant's to read. A run is not a row of anything: the
+log records one row per dataset per publish, and a run is the rows that share an
+instance, so the screen is the log grouped by instance. A run opens at
 =/data-quality/publications/:instance=, which states the run and draws the rows it
 wrote, each row linking to its dataset.
 
@@ -365,7 +367,9 @@ wrote, each row linking to its dataset.
 bundles by level with each code linking to the library, so the bundle can be read in
 a tab of its own. A bundle whose level does not admit the caller states that and
 offers no run, because the level is a fact the roster carries and not a refusal to be
-discovered at the end. It wears the hue
+discovered at the end. A caller whose roles carry the read but not the write sees
+the bundles and starts no run: the write is the one the service checks, so an
+action nobody may take is not drawn. It wears the hue
 and the tag of a workflow because it starts a run of steps rather than opening a
 record: it chooses the bundle, and the rail that follows reads the run before it
 happens at =/data-quality/publish/:code=.
@@ -377,8 +381,8 @@ Details, Provenance, Publications and Contents. It states where the dataset's ro
 are staged, what a publish dispatches to, both counts, when it was last published,
 and which of the four reasons keeps it from being ready. Each row of its
 Publications tab opens the run that wrote it, which is the same run page the
-history offers; a row recorded before the log named an instance states why it opens
-nothing.
+history offers; a row recorded before the log named an instance has no run to open,
+and states that in the place of the link.
 
 The published count, the last publication and the Publications tab state an absence
 rather than a zero or an empty table, and since the run log has a writer the

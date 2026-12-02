@@ -253,12 +253,21 @@ A bundle is published from a screen, and the log that publish writes has a home.
   *Publish a bundle* at =/data-quality/publish=. The roster answers
   =caller_may_publish=, so a bundle the caller's tenant cannot publish states that
   where the run would be offered.
+- *The refusals a review found missing.* The plan refuses a bundle that names a
+  dataset no row answers, in the publish's own sentence, so a plan cannot promise a
+  run the publish would not start. Every publish action is drawn only for a caller
+  whose roles carry =dq::datasets:write=, and the rail withholds the run until the
+  roster states =caller_may_publish= -- an unknown level no longer reads as
+  permission. A body whose parameters do not decode is refused rather than published
+  with defaults, and a page number is refused unless it is whole and within the
+  bound.
 
-Tests: four handler cases for the plan, two for the runs read, four for the parameter
-merge, one each for the three routes, and thirteen page cases -- eight for the rail,
-five for the run list, the run page and the filter. The live proof: =tenant_defaults=
-wrote four rows under one instance with 386 updated, and =party_essentials= five rows
-under another.
+Tests: five handler cases for the plan, five for the bundle verb, two for the runs
+read, four for the parameter merge, two each for the runs and the publish routes, and
+nineteen page cases -- seven for the rail, six for the run list, the run page and the
+door, four for the filter, and two for the publish action the area withholds. The
+live proof: =tenant_defaults= wrote four rows under one instance with 386 updated,
+and =party_essentials= five rows under another.
 
 Gate, on the merged tree: 21 of 21 checks passed -- build, db, ctest, pgtap,
 ticks-smoke, step-consumers, subject-coverage, answer-shapes, format, lint,

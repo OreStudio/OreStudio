@@ -29,6 +29,7 @@ import {
     imageSrc,
     readBundleRoster,
     readDatasetProfile,
+    readDatasetPreview,
     readDatasetPublications,
     readDatasetRows,
     readDatasetTables,
@@ -82,6 +83,11 @@ export function DatasetPage(): ReactNode {
         queryFn: () => readBundleRoster('', code),
         enabled: code !== '',
     });
+    const preview = useQuery({
+        queryKey: ['dq-preview', code],
+        queryFn: () => readDatasetPreview(code),
+        enabled: code !== '',
+    });
     const runs = useQuery({
         queryKey: ['dq-publications', code],
         queryFn: () => readDatasetPublications(code),
@@ -94,9 +100,14 @@ export function DatasetPage(): ReactNode {
     });
 
     const found = memberOf(roster.data, code);
-    // The publish is a write of the published data, so it is offered only to a
-    // caller the service would admit.
-    const mayPublish = useHeld()(PERMISSION.dqDatasetsWrite);
+    /*
+     * Whether this caller may start the run, decided by the two things that stop
+     * it: the write the service checks, and the level the carrying bundle
+     * publishes at. The preview states the level, so the refusal is read before
+     * the publish is offered rather than discovered at the end of it.
+     */
+    const mayPublish =
+        useHeld()(PERMISSION.dqDatasetsWrite) && preview.data?.caller_may_publish !== false;
     const crumbs = [
         ...useAreaRoot('dq'),
         { label: t('dq.library.title'), to: PATHS.dataQualityCoverage },
@@ -149,6 +160,21 @@ export function DatasetPage(): ReactNode {
                 }
             />
             {bar}
+            {/*
+             * The preview states the level the carrying bundle publishes at, so a
+             * caller the level does not admit reads why before they read what the
+             * publish would write, and not after they have asked for it.
+             */}
+            {preview.data?.caller_may_publish === false ? (
+                <Notice tone="warn">
+                    {t('dq.dataset.notPublishable', {
+                        // The level names the tenant, so the sentence comes from the
+                        // preview rather than from the session the page need not
+                        // read.
+                        tenant: t(`dq.publish.tenantOf.${preview.data.level}`),
+                    })}
+                </Notice>
+            ) : null}
             {tab === 'details' ? (
                 <Details
                     profile={one}

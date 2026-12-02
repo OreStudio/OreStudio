@@ -189,6 +189,32 @@ function access(codes: string[]): AccountAccess {
     };
 }
 
+/**
+ * What the preview verb answers, as the store answers it for a seeded dataset.
+ *
+ * The page reads it for two things the roster does not state: the level the
+ * carrying bundle publishes at, and whether that level admits this caller.
+ */
+function preview(extra: Record<string, unknown> = {}) {
+    return {
+        success: true,
+        error_message: '',
+        dataset_code: 'iso.currencies',
+        dataset_name: 'ISO 4217 Currency Codes',
+        artefact_type: 'currencies',
+        artefact_table: 'dq_currencies_artefact_tbl',
+        target_subject: 'refdata.v1.ops.publish_currencies_from_dq',
+        has_dataset: true,
+        has_artefact_type: true,
+        staged_count: 160,
+        is_publishable: true,
+        bundle_code: 'world',
+        level: 'world',
+        caller_may_publish: false,
+        ...extra,
+    };
+}
+
 function render(
     roster: readonly BundleRosterBundle[],
     path: string,
@@ -197,10 +223,12 @@ function render(
     tables: readonly unknown[] = [],
     page: unknown = null,
     facts: DatasetProfileResponse = profile(),
+    previewFacts: Record<string, unknown> = preview(),
 ): string {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     client.setQueryData(['my-access'], access(['dq::datasets:write']));
     client.setQueryData(['dq-profile', code], facts);
+    client.setQueryData(['dq-preview', code], previewFacts);
     client.setQueryData(['labels'], CATALOGUE);
     client.setQueryData(['dq-roster', 'dataset', code], roster);
     client.setQueryData(['dq-publications', code], runs);
@@ -564,5 +592,39 @@ describe('the dataset page', () => {
         expect(html).toContain('ISO 4217 Currency Codes');
         expect(html).toContain('Reference Data');
         expect(html).toContain('No bundle carries this dataset, so nothing states what a publish');
+    });
+
+    it('states the level that refuses the publish, and offers no run', () => {
+        const html = render(
+            WORLD,
+            '/data-quality/datasets/iso.currencies',
+            'iso.currencies',
+            [],
+            [],
+            null,
+            profile(),
+            preview({ caller_may_publish: false }),
+        );
+
+        // The preview says the carrying bundle's level does not admit this tenant,
+        // so the refusal is stated where the publish would be offered.
+        expect(html).toContain('only the system tenant may publish it');
+        expect(html).not.toContain('/data-quality/publish/');
+    });
+
+    it('offers the run to a caller the level admits', () => {
+        const html = render(
+            WORLD,
+            '/data-quality/datasets/iso.currencies',
+            'iso.currencies',
+            [],
+            [],
+            null,
+            profile(),
+            preview({ caller_may_publish: true }),
+        );
+
+        expect(html).toContain('/data-quality/publish/');
+        expect(html).not.toContain('Only the system tenant publishes this bundle');
     });
 });

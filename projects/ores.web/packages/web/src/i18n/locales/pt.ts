@@ -8905,6 +8905,8 @@ const pt: SourceCatalogue = {
         },
         dataset: {
             publishBundle: 'Publicar {bundle}',
+            notPublishable:
+                'O lote deste conjunto de dados publica no inquilino de sistema, e só o inquilino de sistema o pode publicar. Está a trabalhar em {tenant}, por isso não é uma execução que possa iniciar; as suas linhas continuam legíveis na biblioteca.',
             runReceipt: 'Recibo',
             runOpen: 'A execução',
             runNoReceipt:

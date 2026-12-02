@@ -8972,6 +8972,8 @@ const fr: SourceCatalogue = {
         },
         dataset: {
             publishBundle: 'Publier {bundle}',
+            notPublishable:
+                'Le lot de ce jeu de données publie dans l’inquilino système, et seul l’inquilino système peut le publier. Vous travaillez dans {tenant}, donc ce n’est pas une exécution que vous pouvez lancer ; ses lignes restent lisibles dans la bibliothèque.',
             runReceipt: 'Reçu',
             runOpen: 'L’exécution',
             runNoReceipt:

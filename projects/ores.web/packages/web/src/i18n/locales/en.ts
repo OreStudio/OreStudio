@@ -8849,6 +8849,8 @@ export const en: SourceCatalogue = {
         },
         dataset: {
             publishBundle: 'Publish {bundle}',
+            notPublishable:
+                'The bundle of this dataset publishes into the system tenant, and only the system tenant may publish it. You are working in {tenant}, so this is not a run you can start; its rows are readable in the library.',
             runReceipt: 'Receipt',
             runOpen: 'The run',
             runNoReceipt: 'This run recorded no instance, so its receipt cannot be opened.',

@@ -139,7 +139,7 @@ void feed_ingest_loop::start() {
     const auto ingested = domain::ingest_subject_wildcards();
     const auto& wildcard = ingested.producers;
     ORES_LOG_SEV(lg(), info) << "Starting feed ingest loop: subscribing to '" << wildcard << "'";
-    watching_since_ = std::chrono::system_clock::now();
+    watch_.since = std::chrono::system_clock::now();
     refresh();
     if (pipelined_) {
         announce_thread_ = std::thread(&feed_ingest_loop::announce_loop, this);
@@ -230,7 +230,7 @@ void feed_ingest_loop::refresh() {
     std::lock_guard lock(mu_);
     consumers_by_source_ = wanted;
     translator_ = std::move(translator);
-    adapter_drop_warned_.clear();
+    watch_.drops_reported.clear();
     series_ids_.clear();
     unknown_warned_.clear();
     unnameable_warned_.clear();
@@ -270,7 +270,7 @@ feed_ingest_loop::accept_adapter_tick(std::string_view adapter_id,
         bool first = false;
         {
             std::lock_guard lock(mu_);
-            first = adapter_drop_warned_.insert(key).second;
+            first = watch_.drops_reported.insert(key).second;
         }
         if (first)
             ORES_LOG_SEV(lg(), warn)
@@ -1040,16 +1040,16 @@ void feed_ingest_loop::log_status() {
         const auto source = consumers_by_source_->by_source.find(name);
         if (source == consumers_by_source_->by_source.end())
             continue;
-        const auto silence = silence_of(source->second.service, newest, watching_since_, now);
+        const auto silence = silence_of(source->second.service, newest, watch_.since, now);
         if (!silence.judged)
             continue;
-        if (silence.silent && silent_sources_.insert(name).second)
+        if (silence.silent && watch_.silent_reported.insert(name).second)
             ORES_LOG_SEV(lg(), warn)
                 << "INGEST STATUS: source='" << name << "' is not working: it has sent nothing for "
-                << duration_cast<seconds>(*silence.quiet_for).count() << "s, and its service '"
+                << duration_cast<seconds>(silence.quiet_for).count() << "s, and its service '"
                 << source->second.service << "' allows "
                 << duration_cast<seconds>(silence.allowed).count() << "s";
-        else if (!silence.silent && silent_sources_.erase(name) > 0)
+        else if (!silence.silent && watch_.silent_reported.erase(name) > 0)
             ORES_LOG_SEV(lg(), info) << "INGEST STATUS: source='" << name << "' is sending again";
     }
 }

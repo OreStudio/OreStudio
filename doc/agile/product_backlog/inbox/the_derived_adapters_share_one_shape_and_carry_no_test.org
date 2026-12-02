@@ -1,0 +1,52 @@
+:PROPERTIES:
+:ID: E7A9D9AA-5362-48BC-B660-D53832CA2C7F
+:END:
+#+title: The derived adapters share one shape and carry no test
+#+description: The FX and interest rate derived adapters duplicate announce, answer and demand, application.cpp holds one vector and one stop loop for each, and neither adapter has a test, so a third derivation copies all of it again.
+#+type: capture
+#+level: cross
+#+filetags: :synthetic:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+=derived_fx_vol_adapter= and =derived_ir_vol_adapter= are one adapter written twice. Each
+holds its own timing struct with the same five intervals, the same constructor, the same
+private steps — =load_universe=, =announce=, =demand_message=, =serve=, =loop=,
+=heartbeat_loop= — and the same stop. What differs is the derivation each runs and the
+universe it announces. The service keeps one vector and one stop loop for each
+(=application.cpp=: =derived_= and =derived_ir_=), and picks one with an =if/else= on the
+notation of the feed's scopes.
+
+Neither adapter has a test. =projects/ores.synthetic/service/tests/= covers the simulators,
+the feed graph, the kind registry and the handlers; the two derived adapters are in none
+of it. The feeds under them are tested (=feeds_derived_fx_vol_tests.cpp=,
+=feeds_derived_ir_vol_tests.cpp=), which is why the port itself — the announce, the
+demand, the beat, the stop — is the untested part.
+
+* Why
+
+The review of PR #5392 raised it and the round left it standing, because it is a shape
+decision and not a defect of that round. The cost is paid on the third derivation: a
+curve, or an FX forward set, adds a third branch to =start_derived=, a third vector to
+the service, a third stop loop, and a third port that nobody tests.
+
+The seam is already named in the service: a derived source is an adapter of the market
+data service whose port is announce, demand, tick and heartbeat, and whose inputs are the
+catalogue, the store and the config. One interface over the two would let the service
+hold =std::vector<std::unique_ptr<derived_source>>= and stop it in one loop, and would put
+the port under one test that runs for both derivations.
+
+* References
+
+- =projects/ores.synthetic/service/src/derived_fx_vol_adapter.{hpp,cpp}=
+- =projects/ores.synthetic/service/src/derived_ir_vol_adapter.{hpp,cpp}=
+- =projects/ores.synthetic/service/src/app/application.cpp= (=start_derived=)
+- =projects/ores.synthetic/api/include/ores.synthetic.api/feeds/adapter_demand.hpp=
+
+* See also
+
+- [[id:BC5069D0-90D0-4241-A3CC-EE6E038AA879][Task: Publish a party's interest rate surfaces at provisioning]]

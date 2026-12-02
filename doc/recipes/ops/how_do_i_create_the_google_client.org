@@ -89,12 +89,20 @@ Google shows the client's secret once. It is the deployment's, not a person's, s
 it goes into the vault rather than into a settings file:
 
 #+begin_src sh :results verbatim
-mkdir -p build/keys/identity_providers
-chmod 700 build/keys/identity_providers
-printf '%s' '<the secret Google showed>' > build/keys/identity_providers/google
-chmod 600 build/keys/identity_providers/google
+mkdir -p ~/.config/ores/secrets/identity_providers
+chmod 700 ~/.config/ores/secrets
+printf '%s' '<the secret Google showed>' > ~/.config/ores/secrets/identity_providers/google
+chmod 600 ~/.config/ores/secrets/identity_providers/google
+chmod 700 ~/.config/ores/secrets/identity_providers
 ./compass.sh vault provision
 #+end_src
+
+The row that offers the provider is the deployment's too, and it survives a
+database recreation only because provisioning writes it from the store: the same
+run reads =~/.config/ores/secrets/provider_definitions/google.json= and creates
+the row for the tenant it names, which is
+[[id:9831E5CC-9666-4EAB-B27C-7F9CB0804678][the provisioning recipe's]] last
+section.
 
 The gateway reads it as =identity_providers/google= and never writes it down, so
 a deployment that has not placed it refuses the token exchange with

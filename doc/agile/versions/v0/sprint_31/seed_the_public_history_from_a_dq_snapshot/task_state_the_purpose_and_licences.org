@@ -9,8 +9,8 @@
 #+owner: marco
 #+branch: feature/seed-the-public-history-from-a-dq-snapshot
 #+pr:
-#+blocked_on: A dataset licence link and bundle credits, which 6396DDE3 decides and 85F90C88 reads
-#+blocked_since: 2026-12-02
+#+blocked_on:
+#+blocked_since:
 #+created: 2026-12-01
 #+updated: 2026-12-01
 #+environment: merry_newton
@@ -26,11 +26,11 @@ A reader of the cache learns three things without being told: that the values ar
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BLOCKED                              |
+| State        | STARTED                              |
 | Parent story | [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] |
-| Now          | The bundle description and each dataset's business context already state the purpose. The licence link and the bundle credits need schema DQ does not have. |
-| Waiting on   | A dataset licence link and bundle credits, which [[id:6396DDE3-7733-4AEC-B226-A3432ADD31AD][Decide where a dataset's licences are recorded]] decides and [[id:85F90C88-E9E0-4639-AB27-FBD4ACACC72D][Refuse an install whose licences are not accepted]] reads. |
-| Next         | Return once the gate story lands, then point each dataset at its publisher's licence and name the publishers in the bundle's credits. |
+| Now          | Nothing. |
+| Waiting on   | Nothing. |
+| Next         | Transform a download into SQL inserts. |
 | Last touched | 2026-12-02                               |
 
 * Acceptance
@@ -46,6 +46,16 @@ A reader of the cache learns three things without being told: that the values ar
 are distilled into the parent story's =* Decisions= at close, but the
 plan itself stays — it is the historical record of what we did.)
 
+1. Wait for the terms gate, because the licence link and the credits need
+   schema that does not exist until it lands.
+2. Link each cache dataset to its publisher's licence through the junction.
+3. Derive the free-text =license_info= from that link rather than stating the
+   same facts twice.
+4. Derive the bundle's credits from its members' licences, so a publisher
+   cannot be left out of a list somebody forgot to update.
+5. Prove the install refuses an unaccepted publisher and proceeds once the
+   terms are accepted.
+
 * Measurements
 
 Every number this task claims about a tree, with the command that produced it
@@ -58,7 +68,11 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Cache datasets linked to a licence | 4 of 4, one each | =./compass.sh sql -- -c "select ... from ores_dq_dataset_licences_tbl"= | 57aacea6c8 |
+| Credits derived for the bundle | 4 publishers, each with its own terms URL | =./compass.sh sql -- -c "select * from ores_dq_bundle_credits_fn('historical_frankfurter_cached')"= | 57aacea6c8 |
+| pgTAP suite for the wiring | 6 of 6 assertions pass | =./projects/ores.sql/test/run_tests.sh projects/ores.sql/test/marketdata_public_history_licences_test.sql= | 57aacea6c8 |
+| Install refused while unaccepted | refused, naming ecb and its terms page | =./compass.sh sql -- -c "select ores_dq_refuse_unaccepted_licences_fn('marketdata.public_history_ecb')"= | 57aacea6c8 |
+| Install proceeds once accepted | no refusal raised | same call inside a transaction that accepts first | 57aacea6c8 |
 
 * Notes
 
@@ -86,3 +100,33 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Each of the four cache datasets names the licence of the publisher whose values
+it carries, through =ores_dq_dataset_licences_tbl=. The free-text =license_info=
+is derived from that link in the seed, so it states the licence name, its code,
+its terms URL and that the values are cached and not published onward, and it
+cannot disagree with the link.
+
+The bundle's credits are derived, not stored. =ores_dq_bundle_credits_fn= reads
+the members' licences and returns each publisher's code, name, credit and terms
+URL. A stored credits list would be a second copy of a fact the licences
+already hold, and the copy is what goes stale when a dataset joins the bundle.
+
+Measured on a rebuilt database, all four publishers hold no acceptance, so the
+cache cannot be installed today:
+
+=Dataset marketdata.public_history_ecb carries values under the licence European
+Central Bank reference rates (ecb), whose terms are published at
+https://www.ecb.europa.eu/services/using-our-site/disclaimer/html/index.en.html
+and have not been accepted. Accept them with
+marketdata::providers:accept_terms for provider ecb.=
+
+Accepting one publisher inside a transaction clears the refusal, so the cache
+installs through the ordinary publication once somebody accepts. The previously
+recorded note that bootstrap setup accepts every public provider by default does
+not hold for =compass db recreate= on this environment: the four were unaccepted
+until a person accepted them, which is the case the gate exists for.
+
+The bundle's description already stated the three things a reader must learn
+before installing: that the values are cached copies, that they are not
+published onward, and that installing them requires the publishers' terms.

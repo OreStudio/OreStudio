@@ -25,7 +25,7 @@ hide circle
 skinparam linetype ortho
 
 note as IndexNote
-854 tables in 23 groups.
+855 tables in 23 groups.
 Each group is drawn in its own file, named under its heading.
 Table naming: <component>_<entity>_tbl
 end note
@@ -448,6 +448,7 @@ entity "dq_staging" as dq_staging {
   ores_dq_lei_relationships_artefact_tbl
   ores_dq_local_jurisdictions_artefact_tbl
   ores_dq_market_data_providers_artefact_tbl
+  ores_dq_market_fixings_artefact_tbl
   ores_dq_market_observations_artefact_tbl
   ores_dq_netting_agreements_artefact_tbl
   ores_dq_netting_set_identifiers_artefact_tbl
@@ -506,7 +507,7 @@ entity "dq_staging" as dq_staging {
 }
 note bottom of dq_staging
 Data Staging
-191 tables — ores_schema.dq_staging.puml
+192 tables — ores_schema.dq_staging.puml
 end note
 
 entity "dq_datasets" as dq_datasets {

@@ -199,9 +199,29 @@ via its "Verifies task" field.
 
 * Review
 
+Three rounds before the PR, the third on the fixes the first two produced. Each
+finding is recorded with the decision taken, and the fix is in this branch.
+
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | An inverted rate was rounded by the currency's number of decimal places, which is an amount's precision: 1.4372 was stored as 0.70. | adapter_tick_translator.cpp | Accepted | The places come from the pair conventions, either direction, with the reference data's own default of four where no row names the pair. |
+| 2 | The first correction still fell back to the currency's amount places, which leaves 22 of the 27 pairs rounded as amounts. | adapter_tick_translator.cpp | Accepted | The fallback is the default four; CHF/CAD would otherwise store 0.63. |
+| 3 | =normalised_fx_rate::decimal_places= was said to be the places the rate was rounded to, though a published rate keeps its own. | fx_rate_normaliser.hpp | Accepted | Documented as the places the pair states, which a derived rate is rounded to. |
+| 4 | One value cell of a shape the reader did not know failed the whole 27-series answer; a null was an error. | boc.cpp | Accepted | One cell reader treats a missing series, a null and an empty string as absences, and refuses an unknown shape by name. |
+| 5 | A feed routed after the loop started was judged from the process start, so a new feed reported itself not working. | feed_ingest_loop.cpp | Accepted | A feed is judged from when its first reader named it, and forgotten when it loses them all. |
+| 6 | Two places classified a service's cadence, and they disagreed about a service that states none. | adapter_limits.hpp | Accepted | =cadence_of= states it once; the web board holds the same rule and judges no such feed. |
+| 7 | The rounding names were sized by a hand-kept count, so a mismatch would let an empty code name a convention. | rounding_convention.cpp | Accepted | The array states its own size and the count is gone. |
+| 8 | The derived rate was not range-checked and a writer failure was ignored. | adapter_tick_translator.cpp | Accepted | Both are refused as =out_of_range= and =not_normalisable=. |
+| 9 | The Bank was removed from a generated script by hand, and rerunning that script restores the old feed. | marketdata_official_catalogue_populate.sql | Accepted, deferred | The script has drifted from its file since the feed scopes arrived; the repair is captured as a task of its own. |
+| 10 | The exchange rate feed named the session whose adapter module is the overnight rates reader. | marketdata_catalogue_populate.sql | Accepted | A =boc-valet-fx= session names the exchange rate reader. |
+| 11 | pgTAP still named =boc-frankfurter=, so the assertion had stopped covering the Bank. | marketdata_feeds_test.sql | Accepted | It asserts the exchange rate feed's own shape, and no longer passes with the feed absent. |
+| 12 | Two claims on the knowledge page were false: the rounding convention, and a cross-rates matrix that uses the reciprocal. | acquisition_of_daily_fixings_from_public_publishers.org | Accepted | Both corrected; this ingest is that code's first caller. |
+| 13 | The two Valet readers duplicated the row walk. | boc.cpp | Accepted in part | The cell reader is shared; the row walk differs in what it does with a value. |
+| 14 | The seeded item URIs were built by appending the currency to a prefix, and the codec test read the prefix as a whole id. | marketdata_official_catalogue_populate.sql | Accepted | The 27 are written whole, which puts all 27 under that test. |
+| 15 | The feeds board called a reference feed quiet five seconds after its import finished. | marketDataFeeds.ts | Accepted | Found here, not by a reviewer: no feed whose service states no cadence is judged. |
+| 16 | The silence reporting has no test of its wiring, since it is a private log line. | app_feed_ingest_loop_tests.cpp | Declined | The decision function is tested; what remains is a log line and a set of names already reported. |
+| 17 | Tests spell =find(...) != npos= where =contains()= reads better. | quant and boc tests | Declined | Style only, and the assertions are the point. |
+| 18 | The quiet windows are hard-coded in three locale strings and in the board. | locales, marketDataFeeds.ts | Declined | The client cannot read the C++ limits; the strings and the function live in one package. |
 
 * Result
 
@@ -217,9 +237,9 @@ The Bank's own rates are read, and the platform states the reciprocal.
   percent, and =boc_fx_fetcher= reads one series or a list of them in one
   request, naming each value by the pair the Bank states.
 - =ores.marketdata.service= turns a fixing to the item's pair as it is ingested,
-  rounding by the currency's type and places. A currency that states no rounding
-  is dropped as =no_convention=; a rate that cannot be inverted as
-  =not_normalisable=.
+  rounding by the places the pair states and by the currency's type. A currency
+  that states no rounding is dropped as =no_convention=; a rate that cannot be
+  inverted as =not_normalisable=.
 - The catalogue reads the Bank from =boc-fx=, one feed over the 27 series, and
   the Frankfurter inventory no longer holds the Bank's exchange rates, so no item
   is claimed twice.

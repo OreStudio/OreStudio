@@ -73,9 +73,10 @@ task and name that file in the Command column.
 The screen is under sign-off.
 [[id:4DB0C4EA-7270-41AB-9F95-6F8D5BC51351][Sign off a waiting sign-up
 prototype]] draws the decision in the inbox this task proposes, on the person's
-record page, and in a queue of waiting people, over the same six states. Its
-verdict is this task's acceptance: until the owner gives it, which screen the
-decision appears on is open.
+record page, and in a queue of waiting people, over the same six states. The three
+are cases a tenant meets rather than alternatives, so this task's acceptance is
+narrower than it was: the inbox raises the request and notifies whoever may answer
+it, and whether the inbox also writes the decision is what the verdict settles.
 
 * Test Scenarios
 

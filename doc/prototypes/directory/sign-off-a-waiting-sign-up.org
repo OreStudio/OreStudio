@@ -2,7 +2,7 @@
 :ID: 4DB0C4EA-7270-41AB-9F95-6F8D5BC51351
 :END:
 #+title: Sign off a waiting sign-up prototype
-#+description: Three places the decision on a waiting sign-up could live, and what each costs the screen it lands on.
+#+description: The three moments at which a waiting sign-up is decided, and what each one needs of its screen.
 #+type: knowledge
 #+level: cross
 #+filetags: :prototype:ui:security:identity:registration:directory:
@@ -18,16 +18,16 @@
 * Summary
 
 A first sign-in through an external provider writes an account that cannot sign
-in until somebody decides it. Three screens already exist that could carry that
-decision, and each of them would be changed by it: the person's record page, the
-inbox where requests are answered, and the roster of accounts. This prototype
-draws the decision on all three, over the same six states, so the choice can be
-made by comparing them rather than by arguing about them.
+in until somebody decides it. That decision is taken at three moments, and the
+three are not variations on one screen: the person's record page, when an
+administrator already has her open; the inbox, when the registration raised a
+request and told somebody who may answer it; and a queue of waiting people, when
+many wait at once. A tenant meets all three.
 
-The claim it argues is that the question is not one of layout. It is a question
-of which record owns the decision: the account, the request, or the list. Each
-answer gives the administrator a different screen, and each leaves the audit in a
-different place.
+This prototype draws all three over the same six states, with the same person and
+the same evidence, because the design question is not which one to choose. It is
+how the three fit together: which of them carries the write, what the others
+show, and where the record of a decision lives so that no two of them disagree.
 
 Open the [[file:sign-off-a-waiting-sign-up/][prototype]].
 
@@ -49,44 +49,56 @@ Neither shape can be dismissed on the documents alone. The inbox is where a
 decision that needs a second person already arrives, and a sign-up that needs
 authorization is exactly that. The record page is where the parties and the roles
 already live, and the decision supplies both. The roster is what a tenant with
-forty waiting rows would actually read. What the documents cannot settle is
-which of those facts dominates, so the prototype puts all three in front of a
-reader with the same person in each.
+forty waiting rows would actually read. Each of those facts answers a different
+moment, so none of them dominates. What the documents cannot settle is how the
+three relate: which of them writes, which only routes, and where the record of a
+decision lives. The prototype puts all three in front of a reader with the same
+person in each.
 
-** The three variants
+** The three cases
 
-Switch with the bottom bar, the query =?variant=, or the left and right arrow
-keys where the variant has none.
+Switch with the bottom bar or the query =?case=. The strip at the top of the page
+names the moment each case answers, because a reader must not mistake one case for
+another.
 
-| Variant | Where the decision lives | The structural argument |
-|---------+--------------------------+-------------------------|
-| =A= | The person's record page | The decision is a property of the account, so it lives on the page the account already has: a band above the tabs, the parties and roles panels the record page already draws, and a dialog that confirms the write. The administrator arrives from the roster and leaves through the same page. |
-| =B= | The inbox, as a request kind | The decision is a person's answer to another actor's ask, so it belongs with the answers that already exist: the queue, the story page, the notification and the review panel are the same screens, and a sign-up adds a kind. |
-| =C= | A queue of waiting people | The decision is one of forty identical questions after a domain-wide sign-in, so the list is the screen: the evidence is the row, the party is the only choice, and the decision is taken without leaving the queue. |
+| Case | The moment | What it needs that the others do not |
+|------+------------+--------------------------------------|
+| =A= the record page | The administrator already has this person open, having come from the roster or from a link. | The two panels on the page that already owns them, and an audit that stays with the account. |
+| =B= the inbox | Nobody went looking: the registration raised a request, and the inbox told whoever may answer it. | A sign-up as a kind of request, and a review panel that accepts a party the requester could not propose. |
+| =C= the queue | The administrator is working through everything that waits, after a domain-wide sign-in or at the start of a day. | A list that answers for many people at once, and a decision taken without opening each record. |
 
-The variants disagree about structure and not about colour. They also disagree
-about cost, and the cost is what a reader is being asked to judge:
+An earlier reading of this material treated the three as rivals, and that reading
+is wrong. A tenant needs the inbox, because a waiting sign-up is noticed there and
+nowhere else. It needs a list, because an administrator reviews who is here from
+the roster rather than one record at a time. And it needs the record page, because
+the parties and the roles the decision supplies already live on it.
 
-- *A* adds nothing to the record page that is not already on it. It inherits the
-  page's permissions and its audit, and it gives the decision a record that
-  outlives the waiting list. Its weakness is arrival: nothing tells the
-  administrator that somebody is waiting unless they open the roster.
-- *B* is the only variant that inherits arrival, because the inbox already
-  notifies the role that may answer. Its weakness is the review panel's
-  contract: the panel draws what the requester proposed and approves it, and this
-  request proposes no party, so the panel grows a form. It is also the only
-  variant in which the record of a refusal survives the refusal, because the
-  request is one row and the account is another.
-- *C* is the only variant that scales to forty rows, and the only one that makes
-  the same person visible twice: two providers for one human arrive as two rows,
-  which the queue draws side by side and the roster cannot. Its weakness is that
-  it is a second screen for the same records, and a decision with an audit
-  deserves the record's own page.
+What the three cannot each have is their own answer. Each case draws the same
+evidence and the same table of what the write would be, and the differences the
+page shows are exactly the ones that would make two cases disagree about one
+person:
+
+- *A* writes the decision onto the account's own version, so the audit stays with
+  the record it concerns and no request is needed. Its cost is that a refusal
+  deletes the account the page opens from, so the reason survives only on the
+  audit event.
+- *B* writes a request row and a decision row, so the answer has a home that
+  outlives both the account and the waiting list, and a refusal keeps its reason.
+  Its cost is the review panel's contract: the panel draws what the requester
+  proposed and approves it, and this request proposes no party, so the panel grows
+  a form.
+- *C* writes nothing of its own, and takes the decision for one row at a time. Its
+  cost is that it is a second way into the same two records, and a second writer
+  is where two screens begin to disagree.
+
+The queue also shows what neither of the others can: two providers for one human
+arrive as two rows, side by side, and neither the record page nor the inbox says
+that they are the same person.
 
 ** The six states
 
-The state is a fact about the decision and not about the layout, so all three
-variants draw all six. Switch with the buttons at the top right, or =?state=.
+The state is a fact about the decision and not about the case, so all three draw
+all six. Switch with the buttons in the bottom bar, or =?state=.
 
 | State | What it shows |
 |-------+---------------|
@@ -104,7 +116,7 @@ what survives a refusal, and what an empty queue is allowed to say.
 
 ** Where each value comes from
 
-The panel at the foot of every variant lists the datum, the table, and whether a
+The panel at the foot of every case lists the datum, the table, and whether a
 screen can read it today. Three answers are missing, and one of them is the
 decision itself:
 
@@ -165,18 +177,27 @@ prototype answers to. The site publishes it as it was written.
 
 ** The verdict
 
-Not yet given. The prototype is drawn for sign-off, and the three answers it
-offers are A, B and C, or a pair of them.
+Not yet given. The prototype is drawn for sign-off, and what it asks the owner to
+settle is no longer which case to build. All three are needed. It is which case
+writes.
 
-The evident reading is a pair: *B* for arrival, because the inbox is the one
-screen that notifies somebody who may answer, and *A* for the decision, because
-the parties and the roles are the record page's and a write with an audit belongs
-on the record. *C* is the variant to refuse, on the ground that it is a second
-screen over the same rows and it duplicates the roster's own list. That reading
-is a recommendation and not a decision: the owner signs the prototype off, and
-the note records what was accepted.
+The reading this prototype supports: *B* raises the request and notifies whoever
+may answer, *C* lists what waits and sends a decision to one of the other two, and
+*A* carries the write and the audit. That gives each case a job, and it gives one
+person's decision one writer, which is the property that keeps two screens from
+disagreeing about who decided what.
+
+The alternative is that *B* writes as well, because a request that carries its own
+answer is easier to read than a request that hands off. It costs a second writer,
+and the two records that follow a decision then have two sources.
+
+That reading is a recommendation and not a decision: the owner signs the prototype
+off, and the note records what was accepted.
 
 ** What it does not settle
+
+Which case writes. The prototype states the choice and its cost, and it draws the
+write from every case so that either answer can be looked at.
 
 The permission that guards the decision. The journey leaves it to a grant, and
 the prototype draws the buttons without asking what a reader may press.
@@ -198,15 +219,15 @@ raises another request, and says nothing about whether she is told the reason.
   approval]] — the task that must state which screen the decision appears on, and
   therefore the task this prototype unblocks.
 - [[id:2BF7F03F-6BF4-45FF-8E26-4D3B4E2D943D][The record screen standard]] — the
-  page variant A inherits, tab for tab.
+  page case A inherits, tab for tab.
 - [[id:8408B333-FE16-4D3C-AB31-DCB3400C1D07][The registration of a first
   external sign-in]] — the policy that wrote the waiting account, and the refusal
   codes the states carry.
 - [[id:2FB693D1-ACC7-4112-924F-56732FF9DE0B][Bring someone in]] — the same
-  administrator deciding before a person arrives, which is the screen variant A
+  administrator deciding before a person arrives, which is the screen case A
   already is.
 - [[id:99ABD4E6-A69E-4D3F-902D-A69EBE2A565F][See who has access]] — the roster
-  variant C duplicates, and the list a decided account joins.
+  case C duplicates, and the list a decided account joins.
 - [[id:6E98150F-FED9-42ED-B51F-8C7A099C7273][Registration door prototype]] —
   exemplifies: the same method over a door rather than a decision, and the note
   this one follows.

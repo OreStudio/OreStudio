@@ -39,6 +39,11 @@
  .proto-state b{color:var(--ink)}
  .proto-state .log{font-family:var(--mono);color:var(--ink-faint)}
 
+ /* which moment this is: the one thing the three cases do not share */
+ .casebar{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;border:1px dashed var(--accent-line);border-radius:var(--radius);background:#141a23;padding:7px 10px;font-size:.78rem;color:var(--ink-dim)}
+ .casebar b{color:var(--accent-bright);font-weight:600;white-space:nowrap}
+ .casebar span{max-width:80ch}
+
  /* the page a person already knows: breadcrumb, head, band, panels */
  .crumbs{display:flex;gap:7px;align-items:center;font-size:.78rem;color:var(--ink-faint);flex-wrap:wrap}
  .crumbs .here{color:var(--ink-dim)}
@@ -58,7 +63,7 @@
  .cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
  .split{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px;align-items:start}
 
- /* the evidence: the same block in all three variants, because it is the same read */
+ /* the evidence: the same block in all three cases, because it is the same read */
  .evidence{display:grid;gap:1px;background:var(--line-soft);border:1px solid var(--line-soft);border-radius:6px;overflow:hidden}
  .evidence .r{display:grid;grid-template-columns:8.5rem 1fr;background:var(--panel)}
  .evidence .k{padding:6px 10px;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint);border-right:1px solid var(--line-soft)}
@@ -121,15 +126,19 @@
   PROTOTYPE. Throwaway. Mock data, no backend, no build step, no session.
 
   The question: a registration through an external provider wrote an account
-  waiting for a decision. Where does that decision live, and what shape does it
-  take? Three places are plausible, and they disagree about what the account, the
-  inbox and the roster are for:
+  waiting for a decision. That decision is taken at three moments, and each moment
+  is a case in its own right rather than a variation on one screen:
 
-    A  the person's own record page, with a decision dialog on it;
-    B  the inbox, as one more kind of request the review panel answers;
-    C  a queue of waiting people, with the decision beside the list.
+    A  the person's own record page, when somebody already has her open;
+    B  the inbox, when the registration raised a request and told somebody;
+    C  a queue of waiting people, when the administrator is working through many.
 
-  Variant with ?variant=a|b|c.  State with ?state=waiting|race|noparty|approved|
+  A tenant needs all three. What it does not need is three different answers to
+  the same question, so the page asks the harder one: which case carries the
+  write, what do the others show, and where does the record of a decision live so
+  that no two cases disagree?
+
+  Case with ?case=a|b|c.  State with ?state=waiting|race|noparty|approved|
   refused|empty.  The queue row with ?row=0..3.
 
   Nothing here calls a service. The pickers are live; the buttons that would write
@@ -143,14 +152,14 @@
 
 <script>
 const params = new URLSearchParams(location.search);
-const VARIANT = params.get('variant') || 'a';
+const CASE_PARAM = params.get('case') || 'a';
 const STATE_PARAM = params.get('state') || 'waiting';
 let ROW = Number(params.get('row') || 0);
 
 /*
  * The six states. A state is a fact about the decision, not about the layout, so
- * all three variants draw all six and the difference between them stays the
- * difference of structure the prototype is asking about.
+ * all three cases draw all six and the difference between them stays the
+ * difference of moment the prototype is asking about.
  */
 const STATES = {
   waiting: {
@@ -180,10 +189,35 @@ const STATES = {
 };
 
 /*
+ * The three cases. They are not three designs of one screen: each is a moment at
+ * which the same decision is taken, and a tenant meets all three. `when` names the
+ * moment, so a reader can tell which one they are in, and `needs` is what that
+ * moment asks of the design that the other two do not.
+ */
+const CASES = {
+  a: {
+    name: 'the record page',
+    when: 'The administrator already has this person open, having come from the roster or from a link.',
+    needs: 'The two panels the decision fills, on the page that already owns them, and an audit that stays with the account.'
+  },
+  b: {
+    name: 'the inbox',
+    when: 'Nobody went looking: the registration raised a request, and the inbox told whoever may answer it.',
+    needs: 'A sign-up as a kind of request, and a review panel that accepts a party the requester could not propose.'
+  },
+  c: {
+    name: 'the queue',
+    when: 'The administrator is working through everything that waits, after a domain-wide sign-in or at the start of a day.',
+    needs: 'A list that answers for many people at once, and a decision taken without opening each record.'
+  }
+};
+
+/*
  * An unknown state falls back to the first, because a reader who edits the query
  * by hand must get a whole page and not half of one.
  */
 const STATE = Object.hasOwn(STATES, STATE_PARAM) ? STATE_PARAM : 'waiting';
+const CASE = Object.hasOwn(CASES, CASE_PARAM) ? CASE_PARAM : 'a';
 
 /* One person, as a first sign-in leaves her. */
 const PERSON = {
@@ -296,6 +330,16 @@ const undecided = () => !decided();
 
 /* ------------------------------------------------------------------ the blocks */
 
+/*
+ * Which moment this is. The strip sits above the screen because it is the one thing
+ * the three cases do not share, and a reader must not mistake one for another.
+ */
+function caseBar() {
+  const c = CASES[CASE];
+  return `<div class="casebar"><b>Case ${CASE} &middot; ${escapeHtml(c.name)}</b>
+    <span>${escapeHtml(c.when)}</span></div>`;
+}
+
 function crumbs(parts) {
   return `<nav class="crumbs">` + parts.map((part, index) =>
     index === parts.length - 1
@@ -345,7 +389,7 @@ function evidencePanel() {
 
 /*
  * The collision, drawn wherever the decision is: it is the fact that changes the
- * verb, so no variant may keep it behind a link.
+ * verb, so no case may keep it behind a link.
  */
 function claimNotice() {
   if (STATE !== 'race') return '';
@@ -413,11 +457,11 @@ function writtenRows(verb) {
   const parties = [...chosen.parties];
   const roles = [...chosen.roles];
   /*
-   * Where the decision itself is kept is the difference between the variants: the
-   * inbox keeps a request row, and every other variant keeps it on the account's own
+   * Where the decision itself is kept is the difference between the cases: the
+   * inbox keeps a request row, and the other two keep it on the account's own
    * version, or on the audit event when the account is deleted.
    */
-  const inInbox = VARIANT === 'b';
+  const inInbox = CASE === 'b';
   if (verb === 'refuse') {
     return [
       ['accounts', 'the waiting account is deleted'],
@@ -434,18 +478,20 @@ function writtenRows(verb) {
       ['external_identities', 'account_id ' + PERSON.accountId.slice(0, 8) + ' &rarr; ' + CLAIMANT.username],
       inInbox
         ? ['inbox', 'the decision records which account received the provider']
-        : ['accounts', 'the receiving account&rsquo;s new version carries who linked it, and why']
+        : ['accounts', 'on ' + CLAIMANT.username + ': the new version carries who linked it, and why']
     ];
   }
   return [
-    ['accounts', 'account_status pending &rarr; active, version 1 &rarr; 2'],
+    ['accounts', inInbox
+      ? 'account_status pending &rarr; active, version 1 &rarr; 2'
+      : 'account_status pending &rarr; active, version 1 &rarr; 2, and the new version carries who decided, the reason and the commentary'],
     ['account_parties', parties.length === 0 ? '<span class="none">nothing: no party chosen</span>'
       : parties.map((p) => '+ ' + escapeHtml(p)).join('<br>')],
     ['account_roles', roles.length === 0 ? '<span class="none">nothing</span>'
       : roles.map((r) => '+ ' + escapeHtml(r)).join('<br>')],
-    inInbox
-      ? ['inbox', 'the decision: approve, by ' + DECISION.by + ', reason ' + DECISION.reason]
-      : ['accounts', 'the new version carries who decided, the reason and the commentary']
+    ...(inInbox
+      ? [['inbox', 'the decision: approve, by ' + DECISION.by + ', reason ' + DECISION.reason]]
+      : [])
   ];
 }
 
@@ -550,14 +596,14 @@ function linkPanel() {
   </div>`;
 }
 
-/* ---------------------------------------------------------------- variant A */
+/* ---------------------------------------------------------------- case A */
 
 /*
  * A. The person's record page. The decision is a property of the account, so it
  * lives on the page the account already has: a band above the tabs, the two
  * panels the decision fills, and a dialog that confirms what will be written.
  */
-function variantA() {
+function caseA() {
   const band = STATE === 'approved'
     ? `<div class="band ok"><div><strong>Signed off.</strong>
         <p>${escapeHtml(DECISION.by)} approved this account at ${escapeHtml(DECISION.at.slice(0, 16))}.</p></div></div>`
@@ -633,7 +679,7 @@ function variantA() {
     ${undecided() ? policyPanel() : outcomePanel()}`;
 }
 
-/* ---------------------------------------------------------------- variant B */
+/* ---------------------------------------------------------------- case B */
 
 /*
  * B. The inbox. A waiting sign-up becomes one more kind of request, so it arrives
@@ -641,7 +687,7 @@ function variantA() {
  * against: the review panel draws what the requester proposed and approves it,
  * and this request proposes no party, so the panel has to grow a form.
  */
-function variantB() {
+function caseB() {
   const lines = [
     ['username', '&mdash;', PERSON.username],
     ['email', '&mdash;', PERSON.address + ' (verified)'],
@@ -723,7 +769,7 @@ function variantB() {
     (decided() ? outcomePanel() : '') + review + answer + (undecided() ? policyPanel() : '');
 }
 
-/* ---------------------------------------------------------------- variant C */
+/* ---------------------------------------------------------------- case C */
 
 /*
  * C. The queue. The roster filtered to the waiting, with the decision beside the
@@ -731,7 +777,7 @@ function variantB() {
  * every row is the same question. The cost: a waiting person is a row, so the
  * record page and the queue both exist and disagree about which is the screen.
  */
-function variantC() {
+function caseC() {
   const selected = QUEUE[Math.min(ROW, QUEUE.length - 1)];
 
   if (STATE === 'empty') {
@@ -849,24 +895,23 @@ function stateBar() {
   const s = STATES[STATE];
   return `<span><b>State ${STATE}</b> &mdash; ${escapeHtml(s.name)}</span>
     <span>${escapeHtml(s.gist)}</span>
-    <span class="log">variant=${VARIANT} &middot; row=${ROW} &middot; parties=${[...chosen.parties].join(',') || 'none'} &middot; roles=${[...chosen.roles].join(',') || 'none'}${refusal ? ' &middot; refusal=' + refusal : ''} &middot; mock data, no service is called</span>`;
+    <span class="log">case=${CASE} &middot; row=${ROW} &middot; parties=${[...chosen.parties].join(',') || 'none'} &middot; roles=${[...chosen.roles].join(',') || 'none'}${refusal ? ' &middot; refusal=' + refusal : ''} &middot; mock data, no service is called</span>`;
 }
 
 function render() {
-  const body = VARIANT === 'b' ? variantB() : VARIANT === 'c' ? variantC() : variantA();
-  document.getElementById('app').innerHTML = body + provenance();
+  const body = CASE === 'b' ? caseB() : CASE === 'c' ? caseC() : caseA();
+  document.getElementById('app').innerHTML = caseBar() + body + provenance();
 
   document.getElementById('note').textContent =
-    `PROTOTYPE \u00b7 sign off a waiting sign-up \u00b7 variant ${VARIANT} \u00b7 state ${STATE} \u00b7 ` +
+    `PROTOTYPE \u00b7 sign off a waiting sign-up \u00b7 case ${CASE} \u00b7 state ${STATE} \u00b7 ` +
     `${STATES[STATE].name} \u00b7 mock data, no service is called`;
   document.getElementById('statebar').hidden = false;
   document.getElementById('statebar').innerHTML = stateBar();
 
-  const variants = { a: 'record page', b: 'inbox', c: 'queue' };
   document.getElementById('bar').innerHTML =
-    `<span class="label">Variant</span>` +
-    Object.keys(variants).map((k) =>
-      `<button data-variant="${k}" class="${k === VARIANT ? 'on' : ''}">${k} &middot; ${variants[k]}</button>`).join('') +
+    `<span class="label">Case</span>` +
+    Object.keys(CASES).map((k) =>
+      `<button data-case="${k}" class="${k === CASE ? 'on' : ''}">${k} &middot; ${CASES[k].name}</button>`).join('') +
     `<span class="sep">|</span><span class="label">State</span>` +
     Object.keys(STATES).map((k) =>
       `<button data-state="${k}" class="${k === STATE ? 'on' : ''}">${k}</button>`).join('');
@@ -884,8 +929,8 @@ function go(key, value) {
  * that the decider composes the write, and the write is what a decision is.
  */
 function wire() {
-  document.querySelectorAll('#bar [data-variant]').forEach((b) =>
-    b.onclick = () => go('variant', b.dataset.variant));
+  document.querySelectorAll('#bar [data-case]').forEach((b) =>
+    b.onclick = () => go('case', b.dataset.case));
   document.querySelectorAll('#bar [data-state]').forEach((b) =>
     b.onclick = () => go('state', b.dataset.state));
 
@@ -931,7 +976,7 @@ function act(verb) {
 }
 
 document.addEventListener('keydown', (event) => {
-  if (VARIANT !== 'c' || STATE === 'empty') return;
+  if (CASE !== 'c' || STATE === 'empty') return;
   // An arrow key belongs to the field it is typed in, not to the queue.
   if (event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLInputElement) return;
   if (event.key === 'ArrowDown') go('row', String(Math.min(ROW + 1, QUEUE.length - 1)));

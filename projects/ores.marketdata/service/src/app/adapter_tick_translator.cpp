@@ -224,8 +224,11 @@ adapter_tick_translator::normalised_value(const std::string& item,
     // A rate the publisher states in the item's direction is stored as the publisher wrote it.
     if (!normalised->inverted)
         return tick.value;
-    // A rate this small has no reciprocal a rate can state, and is refused rather than written
-    // as a value no reader could use.
+    // The limit binds the value the pipeline stores, and an inversion can carry a rate past it.
+    if (std::fabs(normalised->rate) > max_abs_value)
+        return std::unexpected(adapter_tick_drop::out_of_range);
+    // A rate the writer cannot state is refused rather than written as a value no reader could
+    // use.
     auto text = fixed_text(normalised->rate, normalised->decimal_places);
     if (!text)
         return std::unexpected(adapter_tick_drop::not_normalisable);

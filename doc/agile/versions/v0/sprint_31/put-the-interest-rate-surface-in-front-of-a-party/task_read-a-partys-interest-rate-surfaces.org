@@ -32,7 +32,7 @@ an act moved.
 | Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
 | Now          | The service answers the list of a party's published interest rate surfaces and one blueprint's grid, and the delivery layer forwards both. The screens that read them are the next round. |
 | Waiting on   | Nothing. [[id:BC5069D0-90D0-4241-A3CC-EE6E038AA879][Publish a party's interest rate surfaces at provisioning]] is merged. |
-| Next         | The two screens over the routes: the list, the surface page with the grid, and the acts screen naming an interest rate set beside the curve and FX sets. |
+| Next         | The two screens over the routes, against the prototype this round wrote: [[id:4E7B2C51-9A3D-4F82-B6C1-7D5E8A0F3B24][Read an interest rate surface]]. |
 | Last touched | 2026-12-02 |
 
 * Acceptance
@@ -117,6 +117,29 @@ search never matches on a row the caller cannot read.
 
 The delivery layer's two routes forward the two reads, at
 =/api/ir-vol-surfaces/published= and =/api/ir-vol-surfaces/published-surface=.
+
+** The prototype the screens follow
+
+The repository's method asks for a prototype before a screen, and the FX one did
+not cover this case: [[file:../../../prototypes/market_data/read-a-published-surface.org][Read a published surface]]
+argues expiry against strike, with one smile across the strikes, because a strike
+is where an FX book's risk sits. A swaption surface has a third axis — the swap
+term — so every reading of it fixes one axis and draws the other two, and which
+one the reader fixes is the design question.
+
+[[id:4E7B2C51-9A3D-4F82-B6C1-7D5E8A0F3B24][Read an interest rate surface]] answers it: the level is the
+axis a reader fixes, because a level is a small closed set chosen by intent, and
+the ladder of expiries against terms is what a quant already reads. The smile the
+ladder hides is one click away as a smile per term, and the shape one click away
+as a mesh whose depth is the term. It carries the three states a published set
+has — published, stale, and none, where a raised request is not a surface — and it
+is written to the same tokens as the application, so the screens built from it
+read as the product.
+
+Its verdict is the sign-off record and it is taken. Two things it leaves to the
+reader at sign-off: whether the list of published surfaces is this screen's left
+side or a page of its own, and whether the level control belongs in the facts row
+rather than above each reading.
 
 ** The read's own two grains
 

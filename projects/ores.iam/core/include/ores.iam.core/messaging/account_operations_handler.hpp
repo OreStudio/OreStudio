@@ -455,7 +455,17 @@ public:
         [[maybe_unused]] const auto correlation_id = log_handler_entry(account_handler_lg(), msg);
         auto req = decode<waiting_accounts_request>(msg);
         if (!req) {
+            /*
+             * A caller that cannot be read is still a caller waiting for an answer, so
+             * the refusal is a reply rather than a silence.
+             */
             ORES_LOG_SEV(account_handler_lg(), warn) << "Failed to decode: " << msg.subject;
+            reply(nats_,
+                  msg,
+                  waiting_accounts_response{
+                      .result = {.outcome = ores::utility::domain::outcome::invalid,
+                                 .code = "invalid_request",
+                                 .message = "The request could not be read."}});
             return;
         }
         waiting_accounts_response resp;
@@ -500,6 +510,12 @@ public:
         auto req = decode<decide_sign_up_request>(msg);
         if (!req) {
             ORES_LOG_SEV(account_handler_lg(), warn) << "Failed to decode: " << msg.subject;
+            reply(nats_,
+                  msg,
+                  decide_sign_up_response{
+                      .result = {.outcome = ores::utility::domain::outcome::invalid,
+                                 .code = "invalid_request",
+                                 .message = "The request could not be read."}});
             return;
         }
         decide_sign_up_response resp;

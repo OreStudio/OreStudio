@@ -161,7 +161,8 @@ export function shareOf(cube: IrCube, value: number): number {
     return cube.max === cube.min ? 0.5 : (value - cube.min) / (cube.max - cube.min);
 }
 
-function lift(cube: IrCube, value: number): number {
+/** Where a volatility sits on the height axis, as a fraction of the box. */
+export function liftOf(cube: IrCube, value: number): number {
     return shareOf(cube, value) * HEIGHT_Z;
 }
 
@@ -196,7 +197,7 @@ export function meshOf(cube: IrCube, level: number, screen: Screen, view: View):
         return [
             rows === 1 ? 0.5 : expiry / (rows - 1),
             columns === 1 ? 0.5 : term / (columns - 1),
-            lift(cube, value),
+            liftOf(cube, value),
         ];
     };
     const quads: Quad[] = [];

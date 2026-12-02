@@ -25,14 +25,8 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import type { PublishedIrSurfaceGrid } from '../api/client.js';
 import { TranslationProvider } from '../i18n/Provider.js';
-import {
-    CubeReading,
-    LadderReading,
-    PublishedIrSurfacePage,
-    SkewReading,
-    SurfaceReading,
-    slopeOf,
-} from './PublishedIrSurfacePage.js';
+import { CubeReading, LadderReading, SkewReading, SurfaceReading, slopeOf } from './IrReadings.js';
+import { PublishedIrSurfacePage } from './PublishedIrSurfacePage.js';
 import { irSurfaceStateKey } from './PublishedIrSurfacesPage.js';
 import { cubeOf } from './irSurfacePlot.js';
 

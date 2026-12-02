@@ -16,7 +16,6 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
-#include "ores.logging/logger.hpp"
 #include "ores.marketdata.core/repository/feed_repository.hpp"
 #include "ores.marketdata.service/app/synthetic_feed.hpp"
 #include "ores.testing/scoped_database_helper.hpp"
@@ -43,12 +42,6 @@ using ores::marketdata::repository::feed_repository;
 using ores::marketdata::service::app::feed_for_synthetic_source;
 using ores::marketdata::service::app::synthetic_feed_provider;
 using ores::testing::scoped_database_helper;
-
-[[nodiscard]] auto& synthetic_feed_test_lg() {
-    static auto instance =
-        ores::logging::make_logger("ores.marketdata.service.tests.synthetic_feed");
-    return instance;
-}
 
 }
 

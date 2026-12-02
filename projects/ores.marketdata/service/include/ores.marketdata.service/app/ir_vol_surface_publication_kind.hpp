@@ -38,6 +38,19 @@ namespace ores::marketdata::service::app {
 ir_vol_blocking_failure_of(const ores::marketdata::domain::ir_vol_surface_calibration& calibration);
 
 /**
+ * @brief The published interest rate surfaces the filters select, the one in use first.
+ *
+ * A set that a request raised and no person or rule published is not a published
+ * surface, so it is not in the list: the acts screen reads the request, and this
+ * reads the sets a party can price from.
+ */
+[[nodiscard]] ORES_MARKETDATA_SERVICE_EXPORT
+ores::marketdata::messaging::list_published_ir_vol_surfaces_response
+list_published_ir_vol_surfaces(
+    const ores::database::context& ctx,
+    const ores::marketdata::messaging::list_published_ir_vol_surfaces_request& request);
+
+/**
  * @brief The published surface a person reads, and the subject a request states.
  *
  * The read answers with the surface the as-of rule selects, never with a candidate: the publish

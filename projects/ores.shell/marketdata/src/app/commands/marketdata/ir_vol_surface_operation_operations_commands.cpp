@@ -45,6 +45,25 @@ namespace ores::shell::app::commands {
 using namespace logging;
 using ores::nats::service::nats_client;
 
+namespace {
+
+/**
+ * @brief Read a boolean token, which the shell spells out as a word.
+ */
+bool parse_flag(const std::string& value, bool& out) {
+    if (value.empty() || value == "false") {
+        out = false;
+        return true;
+    }
+    if (value == "true") {
+        out = true;
+        return true;
+    }
+    return false;
+}
+
+}
+
 void ir_vol_surface_operation_operations_commands::register_commands(cli::Menu& root_menu,
                                                                      nats_client& session) {
     auto menu = std::make_unique<cli::Menu>("ir_vol_surface_operation");
@@ -77,6 +96,15 @@ void ir_vol_surface_operation_operations_commands::register_commands(cli::Menu& 
             process_get_published_ir_vol_surface(std::ref(out), std::ref(session), std::move(args));
         },
         "get-published-ir-vol-surface <blueprint_id> <as_of> [--expiry <v>] [--term <v>]");
+
+    menu->Insert(
+        "list-published-ir-vol-surfaces",
+        [&session](std::ostream& out, std::vector<std::string> args) {
+            process_list_published_ir_vol_surfaces(
+                std::ref(out), std::ref(session), std::move(args));
+        },
+        "list-published-ir-vol-surfaces [--party_id <v>] [--search <v>] [--include_ended <v>] "
+        "[--publication_id <v>] [--offset <v>] [--limit <v>]");
 
     ores::shell::app::insert_menu(root_menu, std::move(menu));
 }
@@ -316,6 +344,90 @@ void ir_vol_surface_operation_operations_commands::process_get_published_ir_vol_
                 out, session, std::string(req.nats_subject), req);
     } else {
         result = do_request<ores::marketdata::messaging::get_published_ir_vol_surface_response>(
+            out, session, std::string(req.nats_subject), req);
+    }
+    if (!result)
+        return;
+
+    out << ores::utility::codec::wire_traits<std::remove_cvref_t<decltype(*result)>>::write_json(
+               *result)
+        << std::endl;
+}
+
+void ir_vol_surface_operation_operations_commands::process_list_published_ir_vol_surfaces(
+    std::ostream& out, nats_client& session, const std::vector<std::string>& args) {
+    ORES_LOG_SEV(lg(), debug) << "Initiating list-published-ir-vol-surfaces request.";
+
+    using request_type = ores::marketdata::messaging::list_published_ir_vol_surfaces_request;
+
+    // Whether the command presents a token is the protocol's own statement, so
+    // a message that establishes the session is never asked for one.
+    if constexpr (request_type::requires_session) {
+        if (!session.is_logged_in()) {
+            fail(out) << "You must be logged in to run list-published-ir-vol-surfaces."
+                      << std::endl;
+            return;
+        }
+    }
+
+    const std::vector<flag_spec> specs{
+        {.name = "party_id", .requires_value = true, .default_value = ""},
+        {.name = "search", .requires_value = true, .default_value = ""},
+        {.name = "include_ended", .requires_value = true, .default_value = ""},
+        {.name = "publication_id", .requires_value = true, .default_value = ""},
+        {.name = "offset", .requires_value = true, .default_value = ""},
+        {.name = "limit", .requires_value = true, .default_value = ""},
+    };
+    const auto parsed = parse_args(args, specs);
+    if (!parsed) {
+        fail(out) << parsed.error() << std::endl;
+        return;
+    }
+
+    constexpr std::size_t positional_count = 0;
+    if (parsed->positionals.size() != positional_count) {
+        fail(out) << "Expected " << positional_count << " arguments, got "
+                  << parsed->positionals.size() << "." << std::endl;
+        return;
+    }
+
+    request_type req;
+    try {
+        if (const auto& raw_party_id = parsed->flag("party_id"); !raw_party_id.empty()) {
+            req.party_id = raw_party_id;
+        }
+        if (const auto& raw_search = parsed->flag("search"); !raw_search.empty()) {
+            req.search = raw_search;
+        }
+        if (const auto& raw_include_ended = parsed->flag("include_ended");
+            !raw_include_ended.empty()) {
+            if (!parse_flag(raw_include_ended, req.include_ended)) {
+                fail(out) << "include_ended must be 'true' or 'false'." << std::endl;
+                return;
+            }
+        }
+        if (const auto& raw_publication_id = parsed->flag("publication_id");
+            !raw_publication_id.empty()) {
+            req.publication_id = raw_publication_id;
+        }
+        if (const auto& raw_offset = parsed->flag("offset"); !raw_offset.empty()) {
+            req.offset = ores::shell::app::from_token<std::uint32_t>(raw_offset, "offset");
+        }
+        if (const auto& raw_limit = parsed->flag("limit"); !raw_limit.empty()) {
+            req.limit = ores::shell::app::from_token<std::uint32_t>(raw_limit, "limit");
+        }
+    } catch (const std::exception& e) {
+        fail(out) << e.what() << std::endl;
+        return;
+    }
+
+    std::optional<ores::marketdata::messaging::list_published_ir_vol_surfaces_response> result;
+    if constexpr (request_type::requires_session) {
+        result =
+            do_auth_request<ores::marketdata::messaging::list_published_ir_vol_surfaces_response>(
+                out, session, std::string(req.nats_subject), req);
+    } else {
+        result = do_request<ores::marketdata::messaging::list_published_ir_vol_surfaces_response>(
             out, session, std::string(req.nats_subject), req);
     }
     if (!result)

@@ -131,6 +131,41 @@ public:
     }
 
     /**
+     * @brief The published surfaces the filters select, the one in use first.
+     *
+     * A surface is read under the permission its publish record is read under: a
+     * person who may read that one was published may read which ones were.
+     */
+    void list_published(ores::nats::message msg) {
+        using namespace ores::logging;
+        using namespace ores::service::messaging;
+        [[maybe_unused]] const auto correlation_id =
+            log_handler_entry(ir_vol_surface_operations_handler_lg(), msg);
+        auto req_ctx = ores::service::service::make_request_context(ctx_, msg, verifier_);
+        if (!req_ctx) {
+            error_reply(nats_, msg, req_ctx.error());
+            return;
+        }
+        if (!has_permission(*req_ctx, "marketdata::ir_vol_surface_publishes:read")) {
+            error_reply(nats_, msg, ores::service::error_code::forbidden);
+            return;
+        }
+        const auto req = decode<list_published_ir_vol_surfaces_request>(msg);
+        if (!req) {
+            error_reply(nats_, msg, ores::service::error_code::bad_request);
+            return;
+        }
+        list_published_ir_vol_surfaces_response resp;
+        try {
+            resp = ores::marketdata::service::app::list_published_ir_vol_surfaces(*req_ctx, *req);
+        } catch (const std::exception& e) {
+            resp.success = false;
+            resp.message = e.what();
+        }
+        reply(nats_, msg, resp);
+    }
+
+    /**
      * @brief Reads the published surface of a blueprint: never a candidate, so it needs the
      * permission to read market data.
      */

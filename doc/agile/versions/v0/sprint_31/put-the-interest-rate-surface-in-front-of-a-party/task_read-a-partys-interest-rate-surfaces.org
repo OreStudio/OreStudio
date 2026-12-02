@@ -109,7 +109,9 @@ not a surface, so it is not in the list: the party cannot price from it, and the
 acts screen is where its request is read. And the blueprint's own facts are read
 in the installation's context and not joined into the caller's read, because the
 reference data's party policy answers a person's session with the publish row and
-none of the blueprint it names. The search follows the same rule: it resolves to
+none of the blueprint it names, which
+[[id:0A22E1A3-5EC7-4ECF-80ED-91BCD7041961][A person's read of a publish record
+sees no blueprint]] measures and leaves as the policy's own defect. The search follows the same rule: it resolves to
 the blueprints the installation holds and then filters the page by their ids, so a
 search never matches on a row the caller cannot read.
 

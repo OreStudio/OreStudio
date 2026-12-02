@@ -172,6 +172,42 @@ BEGIN
 END $$;
 
 -- =============================================================================
+-- Licence Links
+--
+-- Each dataset names the licence of the publisher whose values it carries. The
+-- link is what the install reads; the free-text licence_info below is derived
+-- from it rather than stated twice, so the two cannot disagree.
+-- =============================================================================
+
+insert into ores_dq_dataset_licences_tbl (
+    tenant_id, licence_code, dataset_code, display_order, version,
+    modified_by, performed_by, change_reason_code, change_commentary)
+values
+    (ores_utility_system_tenant_id_fn(), 'ecb', 'marketdata.public_history_ecb', 1, 0,
+     current_user, current_user, 'system.initial_load', 'Initial population of the cache licence links'),
+    (ores_utility_system_tenant_id_fn(), 'imf', 'marketdata.public_history_imf', 1, 0,
+     current_user, current_user, 'system.initial_load', 'Initial population of the cache licence links'),
+    (ores_utility_system_tenant_id_fn(), 'boc', 'marketdata.public_history_boc', 1, 0,
+     current_user, current_user, 'system.initial_load', 'Initial population of the cache licence links'),
+    (ores_utility_system_tenant_id_fn(), 'tcmb', 'marketdata.public_history_tcmb', 1, 0,
+     current_user, current_user, 'system.initial_load', 'Initial population of the cache licence links')
+on conflict (tenant_id, licence_code, dataset_code)
+where valid_to = ores_utility_infinity_timestamp_fn()
+do nothing;
+
+update ores_dq_datasets_tbl d
+set license_info = 'Licence: ' || l.name || ' (' || l.code || '). Terms: ' || l.terms_url
+        || '. Cached to spare the publisher''s API calls and not published onward.'
+from ores_dq_dataset_licences_tbl dl
+join ores_dq_licences_tbl l
+  on l.code = dl.licence_code
+ and l.valid_to = ores_utility_infinity_timestamp_fn()
+where dl.dataset_code = d.code
+  and dl.valid_to = ores_utility_infinity_timestamp_fn()
+  and d.tenant_id = ores_utility_system_tenant_id_fn()
+  and d.valid_to = ores_utility_infinity_timestamp_fn();
+
+-- =============================================================================
 -- Bundle Registration
 --
 -- The bundle carries cached rows only, so no provisioning script names it and a

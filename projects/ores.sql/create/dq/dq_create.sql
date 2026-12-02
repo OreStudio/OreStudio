@@ -93,6 +93,9 @@
 -- Refusal of an install whose licences are not accepted
 \ir ./dq_licence_refusal_create.sql
 
+-- The credits a bundle's values require
+\ir ./dq_bundle_credits_create.sql
+
 -- Core artefact tables
 \ir ./dq_calendar_types_artefact_create.sql
 \ir ./dq_payment_frequencies_artefact_create.sql

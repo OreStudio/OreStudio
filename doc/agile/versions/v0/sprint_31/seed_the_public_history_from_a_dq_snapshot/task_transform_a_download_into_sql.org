@@ -13,7 +13,7 @@
 #+blocked_since:
 #+created: 2026-12-01
 #+updated: 2026-12-01
-#+environment:
+#+environment: merry_newton
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,11 +26,11 @@ A committed Python script reads a downloaded publisher file and writes the SQL i
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Take one downloaded file and write the transform against it, with its stored response. |
+| Next         | Nothing. |
 | Last touched | 2026-12-01                               |
 
 * Acceptance
@@ -47,6 +47,15 @@ A committed Python script reads a downloaded publisher file and writes the SQL i
 are distilled into the parent story's =* Decisions= at close, but the
 plan itself stays — it is the historical record of what we did.)
 
+1. Read the response shape the publisher answers with, and the artefact
+   columns the staging table already has.
+2. Write the transform under =tools/=, taking the response and the dataset.
+3. Derive the series URI the way the catalogue already spells it: the
+   publisher's own base currency, its source tag and the quoted currency.
+4. Make a malformed row stop the run with its line number and write no file.
+5. Store a response beside the test, so the suite never reaches the network.
+6. Wire the test into the check that already runs the tooling suites.
+
 * Measurements
 
 Every number this task claims about a tree, with the command that produced it
@@ -59,7 +68,10 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Tests for the transform | 7 of 7 pass, on stored responses only | =python3 -m pytest tools/tests -q= | d0dc891b73 |
+| Same input, same output | byte-identical, sha256 bc1af405b14b6230 | =cmp tmp/ecb_a.sql tmp/ecb_b.sql= | d0dc891b73 |
+| The emitted SQL applies | 4 rows staged, 2026-11-30 to 2026-12-01 | =./compass.sh sql -u ddl -- -f tmp/ecb_a.sql= | d0dc891b73 |
+| The check that runs the tooling suites | passes, and now includes tools/tests | =./compass.sh check --only build-script-tests= | d0dc891b73 |
 
 * Notes
 
@@ -87,3 +99,32 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+=tools/transform_frankfurter_history.py= reads the JSON a publisher answers with
+and writes the SQL that stages its rows, taking the response and the dataset as
+=--input= and =--dataset=.
+
+The series URI is derived the way the catalogue already spells it, so the rows
+land on series the feeds know: =oresmd://fx/<base>?type=fixing&index=fx&source=<tag>&ccy=<currency>=,
+where the base is the publisher's own currency and the tag is the one the
+catalogue's fixing URIs carry. The four mappings are stated in the script, and
+a dataset it does not know is refused rather than guessed at.
+
+The header of every generated file states the dataset, the purpose, the source,
+the licence and the date range, so the methodology travels with the rows. The
+purpose is the same sentence the dataset's business context uses: cached values,
+held to spare the publisher's API calls, not published onward.
+
+Determinism is by construction. The rows are sorted by date and then by
+currency, the values are read as decimals rather than floats, and the whole file
+is rendered from one template. Two runs of the same input are byte-identical,
+which the suite asserts rather than the author claiming it.
+
+A malformed row names the line it came from and the reason, and nothing is
+written: the file is written to a partial name and renamed, so a failure leaves
+no half-file behind. A dataset the script does not know exits 2 with the list of
+the ones it does.
+
+The suite runs only on stored responses, so it never reaches the network. It is
+wired into the check that already runs the tooling suites, which is how it runs
+on every gate rather than by hand.

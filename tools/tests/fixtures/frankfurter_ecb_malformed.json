@@ -1,0 +1,9 @@
+{
+  "amount": 1.0,
+  "base": "EUR",
+  "start_date": "2026-11-30",
+  "end_date": "2026-11-30",
+  "rates": {
+    "2026-11-30": { "USD": "not-a-rate" }
+  }
+}

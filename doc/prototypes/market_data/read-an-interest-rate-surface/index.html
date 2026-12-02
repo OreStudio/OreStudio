@@ -18,6 +18,13 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}
 .lead{color:var(--ink-dim);font-size:.86rem}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px;display:grid;gap:10px}
 .panel>h2{border-bottom:1px solid var(--line-soft);padding-bottom:6px}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line-soft);padding-bottom:6px;flex-wrap:wrap}
+.panel-head h2{border:none;padding:0}
+h3.sub{font-size:.82rem;font-weight:600;color:var(--ink);margin:2px 0 0}
+.seg{display:flex;gap:2px;background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:2px}
+.seg button{background:none;border:none;color:var(--ink-dim);padding:5px 11px;border-radius:6px;font-size:.8rem}
+.seg button:hover{color:var(--ink)}
+.seg button.on{background:var(--accent-dim);color:var(--ink)}
 .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 .field{display:grid;gap:4px;min-width:150px}.field label{font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint)}
 .field .value,.field select,.field input{background:var(--panel-2);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
@@ -60,14 +67,13 @@ td.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-num
 
   The design question is the third axis. The FX surface is expiry x strike and
   one smile across the strikes; this one is expiry x term x strike level, so
-  every reading of it fixes one axis and draws the other two. Which axis the
-  person fixes is what the variants answer.
+  every reading of it fixes one axis and draws the other two. Each reading is
+  a view, and the four ship together.
 
-  Variants with ?variant=a|b|c|d: a the ladder grid (a strike level fixed,
-  terms as columns), b the term strips (an expiry fixed, one smile per term),
-  c the surface (a level fixed, expiries x terms as a filled, turnable
-  surface), d the cube (all five levels stacked, the axis that makes the
-  swaption surface four dimensional).
+  Four readings with ?view=ladder|smiles|surface|cube. All four ship: the
+  ladder for the numbers, the skew for the slope, the surface for the shape,
+  the cube for the level axis. Which one answers a question depends on the
+  question, so the switch is part of the screen.
   ?state=published|stale|none switches the mock answer.
 -->
 <div class="proto-note" id="note"></div>
@@ -75,7 +81,11 @@ td.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-num
 <div class="proto-bar" id="bar"></div>
 <script>
 const params = new URLSearchParams(location.search);
-const VARIANT = params.get('variant') || 'a';
+/* Four readings of one surface, and all four ship: which one answers a question
+   depends on the question, so the switch belongs to the screen and not to the
+   choice of a design. */
+const VIEWS = [['ladder', 'Ladder'], ['skew', 'Skew'], ['surface', 'Surface'], ['cube', 'Cube']];
+const VIEW = VIEWS.some(([id]) => id === params.get('view')) ? params.get('view') : 'ladder';
 const STATE = params.get('state') || 'published';
 
 const PARTY = 'SMOTRA';
@@ -97,17 +107,22 @@ const EXPIRIES = ['1M','3M','6M','1Y','2Y','3Y','5Y','7Y','10Y'];
 const TERMS = ['2Y','5Y','10Y','30Y'];
 const LEVELS = ['-2','-1','ATM','+1','+2'];
 
-/* The grid the calibration wrote: a level that rises with the expiry, a skew
-   linear in the standardised distance, the way the normal_skew model states
-   it. Every number is mock. */
+/* The grid the calibration wrote. A cell of the published record is an
+   =at_money= and a =skew=, one fit through its five quoted levels, so a cell
+   is a line and not a curve: =normal_skew= states the level at the money and a
+   slope linear in the standardised distance. The slope steepens as the term
+   shortens, which is the term structure the strips exist to show. Mock. */
 function yearsOf(expiry){
   const count = Number(expiry.slice(0, -1));
   return expiry.endsWith('Y') ? count : count / 12;
 }
+function skewOf(term){
+  return 0.00030 - 0.00003 * TERMS.indexOf(term);
+}
 function vol(expiry, term, level){
-  const atMoney = 0.0080 + 0.0004 * Math.log1p(yearsOf(expiry)) + 0.00006 * TERMS.indexOf(term);
+  const atMoney = 0.0080 + 0.0004 * Math.log1p(yearsOf(expiry)) + 0.00008 * TERMS.indexOf(term);
   const distance = level === 'ATM' ? 0 : Number(level);
-  return atMoney * (1 + 0.03 * distance);
+  return atMoney + skewOf(term) * distance;
 }
 const CELLS = EXPIRIES.map((e) =>
   TERMS.map((t) => LEVELS.map((l) => vol(e, t, l))));
@@ -217,11 +232,14 @@ function levelPicker(){
   </div>`;
 }
 
-/* a: a level fixed, expiries as rows and terms as columns */
-function grid(){
+function viewSwitcher(){
+  return `<div class="seg" role="tablist" aria-label="how to read the surface">${VIEWS.map(([id, name]) =>
+    `<button role="tab" data-view="${id}" aria-selected="${id === VIEW}" class="${id === VIEW ? 'on' : ''}">${name}</button>`).join('')}</div>`;
+}
+
+/* a: a level fixed, expiries as rows and terms as columns */function grid(){
   const k = levelIndex();
-  return `<div class="panel">
-    <h2>The ladder grid — one strike level, both axes on the page</h2>
+  return `<h3 class="sub">The ladder grid — one strike level, both axes on the page</h3>
     ${levelPicker()}
     <table>
       <thead><tr><th>expiry \\ term</th>${TERMS.map((t) => `<th class="num">${t}</th>`).join('')}</tr></thead>
@@ -230,18 +248,20 @@ function grid(){
         `<td class="num">${money(CELLS[i][j][k])}</td>`).join('')}</tr>`).join('')}
       </tbody>
     </table>
-    <p class="faint">Basis points of normal volatility. Every cell is one point the calibration wrote; the level is the axis the reader fixes, because five levels will not fit beside nine expiries and four terms.</p>
-  </div>`;
+    <p class="faint">Basis points of normal volatility. Every cell is one point the fit states; the level is the axis the reader fixes, because five levels will not fit beside nine expiries and four terms.</p>`;
 }
 
-/* b: one expiry fixed, one smile per term */
+/* b: one expiry fixed, one line per term. Every strip shares one scale, so a
+   steeper slope looks steeper instead of every line filling its own frame. */
 function strips(){
   const i = Math.max(0, EXPIRIES.indexOf(expiry));
-  const w = 520, h = 84, pad = 26;
+  const w = 640, h = 104, pad = 30;
   const xs = LEVELS.map((_, k) => pad + k * (w - 2 * pad) / (LEVELS.length - 1));
   const at = (j, k) => CELLS[i][j][LEVELS.indexOf(k)];
-  return `<div class="panel">
-    <h2>One expiry across its terms — the smile the axis hides</h2>
+  const all = TERMS.flatMap((_, j) => LEVELS.map((l) => at(j, l)));
+  const lo = Math.min(...all), hi = Math.max(...all);
+  const y = (v) => h - pad - (hi === lo ? 0.5 : (v - lo) / (hi - lo)) * (h - 2 * pad);
+  return `<h3 class="sub">One expiry across its terms — the slope the level hides</h3>
     <div class="row">
       <span class="faint">expiry</span>
       ${EXPIRIES.map((e) => `<button class="btn ${e === expiry ? 'on' : ''}" data-expiry="${e}">${e}</button>`).join('')}
@@ -249,20 +269,20 @@ function strips(){
     <div class="strips">
     ${TERMS.map((t, j) => {
       const ys = LEVELS.map((l) => at(j, l));
-      const lo = Math.min(...ys), hi = Math.max(...ys);
-      const y = (v) => h - pad - (hi === lo ? 0.5 : (v - lo) / (hi - lo)) * (h - 2 * pad);
       const path = xs.map((x, k) => `${k ? 'L' : 'M'}${x.toFixed(1)},${y(ys[k]).toFixed(1)}`).join(' ');
       return `<div class="chart"><svg viewBox="0 0 ${w} ${h}" role="img">
         <text x="${pad}" y="14" fill="#a1a1aa" font-size="10">${expiry} x ${t}</text>
+        <text x="${w - pad}" y="14" fill="#71717a" font-size="10" text-anchor="end">slope ${(skewOf(t) * 10000).toFixed(1)} bp/σ · ${money(ys[0])}–${money(ys[ys.length - 1])} bp</text>
         <path d="${path}" fill="none" stroke="#c084fc" stroke-width="2"/>
-        ${xs.map((x, k) => `<circle cx="${x}" cy="${y(ys[k])}" r="3" fill="#58a6ff"/>
-          <text x="${x}" y="${h - 6}" fill="#71717a" font-size="9" text-anchor="middle">${LEVELS[k]}</text>`).join('')}
-        <text x="${w - pad}" y="14" fill="#a1a1aa" font-size="10" text-anchor="end">${money(ys[0])} → ${money(ys[ys.length - 1])} bp</text>
+        ${xs.map((x, k) => `<circle cx="${x}" cy="${y(ys[k]).toFixed(1)}" r="3" fill="#58a6ff"/>
+          <text x="${x}" y="${h - 8}" fill="#71717a" font-size="9" text-anchor="middle">${LEVELS[k]}</text>`).join('')}
       </svg></div>`;
     }).join('')}
     </div>
-    <p class="faint">The same expiry at each term. A surface read only at the money hides that the far term is flatter than the near one; this is where a person sees it.</p>
-  </div>`;
+    <p class="faint">The same expiry at each term, on one shared scale so a steeper line looks steeper. The model is a
+    line and not a curve: the high level is richer than the money and the low level cheaper. The term is what sets the
+    slope — ${(skewOf('2Y') * 10000).toFixed(1)} bp per standard deviation at the 2Y term against
+    ${(skewOf('30Y') * 10000).toFixed(1)} at the 30Y.</p>`;
 }
 
 /* ---- drawing one surface, and the five that make a cube ------------------ */
@@ -394,8 +414,7 @@ function cubeSvg(){
 }
 
 function surfacePanel(){
-  return `<div class="panel">
-    <h2>The surface — one strike level, expiries against terms</h2>
+  return `<h3 class="sub">The surface — one strike level, expiries against terms</h3>
     ${levelPicker()}
     <div class="chart host" id="surface-host" role="application" tabindex="0"
          aria-label="swaption volatility surface, drag or arrow keys to turn it">${surfaceSvg()}</div>
@@ -403,15 +422,13 @@ function surfacePanel(){
       <b>turn it</b> drag, arrow keys, double-click to reset
       <span class="faint" id="angles">yaw ${view.yaw.toFixed(0)}° · pitch ${view.pitch.toFixed(0)}°</span>
     </div>
-    <p class="faint">A level at a time: the height and the colour are the volatility. The level switch is the
-    whole point of the picture — the wings climb away from the money, and the money is almost flat along the
-    term axis.</p>
-  </div>`;
+    <p class="faint">A level at a time: the height and the colour are the volatility. The sheet climbs with the
+    expiry and is almost flat along the term. The level switch moves the whole sheet along the slope, which is
+    the axis this picture cannot show and the cube is for.</p>`;
 }
 
 function cubePanel(){
-  return `<div class="panel">
-    <h2>The cube — every strike level at once, and the axis that makes it four</h2>
+  return `<h3 class="sub">The cube — every strike level at once, and the axis that makes it four</h3>
     ${levelPicker()}
     <div class="chart host" id="surface-host" role="application" tabindex="0"
          aria-label="five swaption volatility surfaces stacked, drag or arrow keys to turn it">${cubeSvg()}</div>
@@ -419,10 +436,10 @@ function cubePanel(){
       <b>turn it</b> drag, arrow keys, double-click to reset
       <span class="faint" id="angles">yaw ${view.yaw.toFixed(0)}° · pitch ${view.pitch.toFixed(0)}°</span>
     </div>
-    <p class="faint">One sheet per strike level. The FX surface is expiry against strike, so it has one sheet and
-    the word surface is exact; a swaption quotes an expiry against a swap term as well, so its sheet is a slice of a
-    cube and no picture holds all four numbers at once. The level you picked is the lit sheet.</p>
-  </div>`;
+    <p class="faint">One sheet per strike level, evenly stepped because the model is a line through the distance
+    and not a curve. The FX surface is expiry against strike, so it has one sheet and the word surface is exact; a
+    swaption quotes an expiry against a swap term as well, so its sheet is a slice of a cube and no picture holds
+    all four numbers at once. The level you picked is the lit sheet.</p>`;
 }
 
 function body(){
@@ -433,22 +450,28 @@ function body(){
       and no error to state. The list says the same: a set that was raised and nobody published is a
       request, not a surface.</div></div>`;
   }
-  if (VARIANT === 'b') return strips();
-  if (VARIANT === 'c') return surfacePanel();
-  if (VARIANT === 'd') return cubePanel();
+  if (VIEW === 'skew') return strips();
+  if (VIEW === 'surface') return surfacePanel();
+  if (VIEW === 'cube') return cubePanel();
   return grid();
 }
 
 function render(){
   document.getElementById('note').textContent =
-    `Prototype — mock data. Read an interest rate surface · variant ${VARIANT} · state ${STATE}`;
+    `Prototype — mock data. Read an interest rate surface · view ${VIEW} · state ${STATE}`;
   document.getElementById('app').innerHTML = `
     <div class="top">
       <h1>Read an interest rate surface</h1>
       <span class="lead">a published swaption volatility surface, and the grid the calibration wrote</span>
     </div>
     <div class="panel"><h2>The surface</h2>${facts()}${axes()}</div>
-    ${body()}
+    <div class="panel">
+      <div class="panel-head">
+        <h2>The reading</h2>
+        ${STATE === 'none' ? '' : viewSwitcher()}
+      </div>
+      ${body()}
+    </div>
     <div class="panel"><h2>Where these numbers come from</h2>
       <div class="kv">
         <span>source series <b class="mono">${SOURCE_SERIES}</b></span>
@@ -461,19 +484,13 @@ function render(){
     </div>
   `;
   document.getElementById('bar').innerHTML = `
-    <span class="label muted">Variant</span>
-    <button data-variant="a" class="${VARIANT === 'a' ? 'on' : ''}">a · ladder grid</button>
-    <button data-variant="b" class="${VARIANT === 'b' ? 'on' : ''}">b · term strips</button>
-    <button data-variant="c" class="${VARIANT === 'c' ? 'on' : ''}">c · surface</button>
-    <button data-variant="d" class="${VARIANT === 'd' ? 'on' : ''}">d · the cube</button>
-    <span class="sep">|</span>
     <span class="label muted">State</span>
     <button data-state="published" class="${STATE === 'published' ? 'on' : ''}">published</button>
     <button data-state="stale" class="${STATE === 'stale' ? 'on' : ''}">stale</button>
-    <button data-state="none" class="${STATE === 'none' ? 'on' : ''}">none</button>`;
+    <button data-state="none" class="${STATE === 'none' ? 'on' : ''}">nothing published</button>`;
 
-  document.querySelectorAll('[data-variant]').forEach((b) =>
-    b.onclick = () => go({variant: b.dataset.variant}));
+  document.querySelectorAll('[data-view]').forEach((b) =>
+    b.onclick = () => go({view: b.dataset.view}));
   document.querySelectorAll('[data-state]').forEach((b) =>
     b.onclick = () => go({state: b.dataset.state}));
   document.querySelectorAll('[data-level]').forEach((b) =>
@@ -489,7 +506,7 @@ function render(){
 function drawHost(){
   const host = document.getElementById('surface-host');
   if (!host) return;
-  host.innerHTML = VARIANT === 'd' ? cubeSvg() : surfaceSvg();
+  host.innerHTML = VIEW === 'cube' ? cubeSvg() : surfaceSvg();
   const angles = document.getElementById('angles');
   if (angles) angles.textContent =
     `yaw ${view.yaw.toFixed(0)}° · pitch ${view.pitch.toFixed(0)}°`;

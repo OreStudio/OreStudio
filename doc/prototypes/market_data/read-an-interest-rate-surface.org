@@ -2,7 +2,7 @@
 :ID: 4E7B2C51-9A3D-4F82-B6C1-7D5E8A0F3B24
 :END:
 #+title: Read an interest rate surface prototype
-#+description: A published swaption volatility surface on three axes, the cube those three axes make, and the question the third one asks: which axis the reader fixes, and what the other two say.
+#+description: A published swaption volatility surface read four ways — the numbers, the slope, the shape, and the cube those three axes make — and why the screen carries all four.
 #+type: knowledge
 #+level: cross
 #+filetags: :prototype:ui:market_data:surfaces:interest_rates:
@@ -21,20 +21,17 @@
 The sibling [[file:read-a-published-surface.org][Read a published surface]] argues the FX
 surface: expiry against strike, with one smile across the strikes, because a strike is where an
 FX book's risk sits. A swaption surface has a third axis — the swap term — and the calibration
-writes nine expiries, four terms and five strike levels, one point per cell. So every reading of
-it fixes one axis and draws the other two, and which axis the person fixes is the design
-question this page argues.
+writes nine expiries, four terms and five strike levels, one point per cell. Something has to be
+fixed for every picture, and what is fixed decides what the picture can answer.
 
-The prototype says the level is the axis a reader fixes most cheaply, because a level is a
-small closed set the reader chooses with one control, and the other two axes then read as the
-ladder a quant already reads: expiries down, terms across, the number in the cell as the
-volatility. It carries the second reading too, because a grid cannot show a wing: one expiry
-across its four terms, one smile per term, which is where the term structure of the skew is
-visible and where the money is seen to be almost flat along the term axis.
+So this page does not choose. It argues that four readings of one surface each answer a different
+question — the numbers, the slope, the shape, the level axis — and that a person changes question
+without changing screen. The screen carries all four behind one segmented control.
 
-It also carries the surface twice over: one level at a time as a filled plane the reader turns, and
-then all five levels stacked as the cube the trade names. The level switch is what shows a person
-that the wings climb away from the money while the money barely moves with the term.
+The fitted object is a line, not a curve. A cell of the published record is an =at_money= and a
+=skew=, one fit through the cell's five quoted levels, which is what =normal_skew= states. The page
+therefore shows a slope and calls it one. The FX sibling has a smile with curvature; borrowing its
+word here would misdescribe every number on the page.
 
 * Detail
 
@@ -49,53 +46,54 @@ swap's term and a strike level. The blueprint writes three lists — =output_exp
 =term= and =dimension=. Three axes with the volatility beside them is four numbers, so the trade
 calls the object a cube and not a surface.
 
-No drawing holds four numbers at once, so the page draws three. Fix the level and the other two are
-a true surface, which is variant =c=. Stack the levels instead and the surface recedes, which is
-variant =d= and the only picture that shows the axis FX does not have. The word surface survives
-because fixing the level leaves one, and because the blueprint is an =ir_vol_surface_blueprint=.
+No drawing holds four numbers at once, so every picture fixes one. Fix the level and the other two
+are a true surface. Stack the levels instead and the surface recedes along the axis FX does not
+have. The word surface survives because fixing the level leaves one, and because the blueprint is an
+=ir_vol_surface_blueprint=.
 
-** The question
+** The readings
 
 An interest rate surface will not fit on a page as three axes of nine, four and five labels.
-Something must be fixed. The candidates are the level, the expiry and the term, and each one
-leaves a different second reading:
+Something must be fixed, and what is fixed decides what the picture can answer:
 
-- fix the *level* and the reader gets expiries against terms — the ladder, in the shape the
-  curve screens already use, at the cost that the smile is invisible.
-- fix the *expiry* and the reader gets a smile per term — the skew, at the cost that only one
-  expiry is on the page.
-- fix the *term* and the reader gets a smile per expiry — what an FX reader expects, at the cost
-  that the term axis, which is the point of a swaption surface, disappears.
+- fix the *level* and the reader gets the numbers: expiries against terms, the ladder the curve
+  screens already use, at the cost that the slope is invisible.
+- fix the *expiry* and the reader gets one line per term, which is the only reading that shows the
+  slope and how its steepness changes with the term.
+- keep the *level* and draw the plane as a shape, and the reader gets the surface: where it rises,
+  where it is flat, and whether the calibration looks like a surface at all.
+- fix nothing and stack every level, and the reader gets the cube: the one picture that states the
+  axis FX does not have.
 
-The prototype takes the level as the fixed axis and keeps the other two readings one click away,
-because the level is the axis a person chooses by intent — "show me the wings" — and the expiries
-and terms are the market's own coordinates.
+The page does not choose between them. Four questions, one surface, and a person does not stop
+having three of them because they opened the fourth. The switch belongs to the screen.
 
-** The variants
+** The views
 
-Switch with the bar at the foot, or =?variant=.
+Switch with the segmented control at the head of the reading, or =?view=.
 
-| Variant | Name         | The structural argument |
-|---------+--------------+-------------------------|
-| =a=     | Ladder grid  | One strike level, nine expiries as rows and four terms as columns, every cell a volatility the calibration wrote in basis points. The level is a row of buttons above the table. |
-| =b=     | Term strips  | One expiry fixed by a row of buttons, and one small smile per term across the five levels, so the skew by term is the figure and not a number a reader infers. |
-| =c=     | Surface      | One strike level, expiries against terms as a filled surface: height and colour are the volatility, the expiries and terms are ticked on the two bottom edges nearest the eye, and the three edges the box hides are dashed. Drag, the arrow keys or a double-click turn it; the level switch steps through the wings. |
-| =d=     | The cube     | Every level at once: the five surfaces stacked along a labelled level axis, the picked level lit and the rest left pale. This is the axis FX does not have, so it is the one picture the FX prototype cannot draw, and the answer to why a swaption is four dimensional. |
+| View      | Name    | The task it answers |
+|-----------+---------+---------------------|
+| =ladder=  | Ladder  | The numbers. One strike level, nine expiries as rows and four terms as columns, every cell a volatility in basis points, so a person can read a value off, compare two cells, or hold the table against a quote sheet. |
+| =skew=    | Skew    | The slope. One expiry fixed, one line per term across the five levels, all four on one shared scale so a steeper line looks steeper. This is where the term structure of the skew is readable: 3.0 bp per standard deviation at the 2Y term against 2.1 at the 30Y. |
+| =surface= | Surface | The shape. One strike level, expiries against terms as a filled plane: height and colour are the volatility, the two market axes are ticked on the bottom edges nearest the eye, and the three edges the box hides are dashed. Drag, the arrow keys or a double-click turn it. This is the reading for judging whether a calibration has a shape worth publishing, and where it kinks. |
+| =cube=    | Cube    | The level axis. Every level at once, stacked along a labelled axis with the picked level lit and the rest pale. The axis FX does not have, so it is the one picture the FX prototype cannot draw. |
 
 ** The states
 
 - =?state=published= — a surface with a calibrating instant and a publish instant.
 - =?state=stale= — the publish is older than the threshold, and the badge says so.
-- =?state=none= — the blueprint exists and nothing is published: a notice, no grid, and the
-  sentence the list says. A set that was raised and nobody published is a request and not a
-  surface, so it cannot be drawn.
+- =?state=none= — the blueprint exists and nothing is published: a notice, no grid, and no view to
+  choose between. A set that was raised and nobody published is a request and not a surface, so it
+  cannot be drawn.
 
 ** What is fake
 
-The grid is generated by the same rule the seeded proof used: a level that rises with the
-expiry and a skew linear in the standardised distance, which is what =normal_skew= states. Nine
-by four by five is 180 points, the grid the served blueprint names. No number reads a service,
-and the errors, the counts and the instants are mock.
+The grid follows the rule the model states: a level at the money that rises with the expiry, and a
+slope linear in the standardised distance whose steepness falls as the term lengthens. So a cell is
+a line through its five levels and there is no curvature anywhere in the picture, which is what
+=normal_skew= means. Nine by four by five is 180 points, the grid the served blueprint names. The
+errors, the counts and the instants are mock; the shape of the record is not.
 
 ** Where the code lives
 
@@ -111,19 +109,23 @@ each angle is a URL parameter, so a view can be sent on.
 
 ** The verdict
 
-Take it. The level is the axis to fix, and the question the FX prototype could not answer — what
-the third axis costs — is answered by keeping the strips, the surface and the cube a click away
-rather than by choosing one of them. The two additions to the FX prototype are the axes strip, which
-states all three ladders before any reading, and the level control, which is the only control the
-reading needs.
+Take it, and take all four. The level is the axis a reader fixes most cheaply, but only the ladder
+turns that into numbers; the skew is the only reading that shows the slope and its term structure;
+the surface is the only one that shows whether the calibration has a shape; and the cube is the
+only one that states the axis that makes the object four dimensional. Keeping them behind one
+control costs a button and saves the reader a page change per question.
 
-It also states the fourth dimension instead of hiding it. A reader who is told only that this is a
-surface expects the FX object, and the stack of five levels is what corrects that: the level is an
-axis, the picture holds three of the four numbers, and the cube is the object's real name.
+The two additions to the FX prototype are the axes strip, which states all three ladders before any
+reading, and the level control, which every view except the skew keeps in reach because the skew
+needs all five levels at once.
 
-It does not settle two things a person may want to say: whether the list of published surfaces
-is the same screen's left side or a page of its own, and whether the level control belongs in
-the page's facts row rather than above each reading. Both are asked of the reader at sign-off.
+The page also states the fourth dimension instead of hiding it. A reader who is told only that this
+is a surface expects the FX object, and the stack of five levels is what corrects that: the level is
+an axis, the picture holds three of the four numbers, and the cube is the object's real name.
+
+It does not settle two things a person may want to say: whether the list of published surfaces is
+the same screen's left side or a page of its own, and whether the level control belongs in the
+page's facts row rather than above each reading. Both are asked of the reader at sign-off.
 
 * See also
 

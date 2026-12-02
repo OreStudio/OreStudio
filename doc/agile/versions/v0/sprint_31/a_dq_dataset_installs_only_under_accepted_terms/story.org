@@ -1,0 +1,58 @@
+:PROPERTIES:
+:ID: 091D8AD3-5408-40C1-BE6D-08E3CD0DE33A
+:END:
+#+title: Story: A DQ dataset installs only under accepted terms
+#+description: A dataset names the licences of the values it carries, and an install refuses when any of them has no current acceptance, so compliance rests on a check rather than on a claim.
+#+type: story
+#+category: enabler
+#+level: s2
+#+filetags: :sprint_31:v0:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+#+environment: merry_newton
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+A dataset cannot put values into a system whose administrator has not accepted the terms those values come under. The dataset names its licences. The install reads the acceptance that provisioning already records, and refuses with the licence and its terms page named when one is missing.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | BACKLOG                              |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | Not yet started. The acceptance record already exists; nothing reads it. |
+| Waiting on    | Nothing.                               |
+| Next          | Decide where a dataset's licences are recorded. |
+| Last touched  | 2026-12-01                               |
+
+* Acceptance
+
+- A dataset states the licences of the values it carries, as a link and not as free text.
+- The install is callable for one dataset and one target tenant, so a service can install on demand as well as through a bundle.
+- An install refuses when a licence the dataset names has no current acceptance, and it names that licence and its terms page.
+- An install proceeds when every licence the dataset names is accepted at the version read.
+- The check reads the acceptance that marketdata providers already record, and does not keep a second copy of it.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:6396DDE3-7733-4AEC-B226-A3432ADD31AD][Decide where a dataset's licences are recorded]] | BACKLOG | | | Choose how a dataset names the licences of the values it carries: a link to the provider terms, a licence entity of its own, or a reference from each source. Keep ores.dq free of market data types. |
+| [[id:85F90C88-E9E0-4639-AB27-FBD4ACACC72D][Refuse an install whose licences are not accepted]] | BACKLOG | | | The dataset install reads the acceptance that provisioning records and refuses when a licence the dataset names lacks it, naming the licence and its terms page in the refusal. |
+
+* Decisions
+
+- The acceptance is half built and the reading is missing. =marketdata.v1.ops.accept_many_provider_terms= records, per provider, a digest, the account and the time, and bootstrap setup accepts every public provider by default. A DQ dataset carries a free-text =license_info= and no link to that record, so an install never asks. Bootstrap setup accepts every public provider by default, so the check rarely refuses on a fresh system; it refuses when an acceptance is absent, declined, or cleared because a publisher changed its terms, which is the case it exists for.
+- The record stays where it is. A second acceptance store in =ores.dq= would let the two disagree, so the check reads the provider's record. What =ores.dq= needs is a reference to a licence, not a copy of its state.
+- =ores.dq= names licences and not market data providers. A dataset is a general concept, and a foreign key from it to a provider of FX rates would tie the two subsystems together for one consumer.
+- The gate is on the publication, not on the bundle. Every dataset reaches a store through the same publication, whether a bundle drove it or a service asked for it on demand, so one check there covers both. A check in bundle publication would miss the case that matters.
+- Membership is an open question for the consumer. A dataset joins one bundle today, and a cache belongs to whichever tenant demands it and must not install at provisioning, so [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] decides whether a published dataset may have no bundle at all.
+
+* Out of scope
+
+- Writing the acceptance. It belongs to provisioning and to the first run.
+- The terms of a supplier that is not a public source.

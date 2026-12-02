@@ -38,9 +38,9 @@ jobs:
 
       - name: Install clang-format
         # Refreshes the index first so this resolves to the same package
-        # version as codegen-drift.yml, which regenerates and reformats
-        # the same tree. If the two ever disagree on what formatted
-        # means, every generated C++ file reads as drifted.
+        # version as ores.codegen's clang_format_files(), which reformats
+        # the same tree after generating it. If the two ever disagree on
+        # what formatted means, every generated C++ file reads as drifted.
         run: |
           sudo apt-get update
           sudo apt-get install -y clang-format
@@ -58,11 +58,41 @@ jobs:
           find projects -type f \( -name "*.cpp" -o -name "*.hpp" -o -name "*.h" \) \
             | xargs clang-format -i
 
+      # Formatting moves lines, and a generated page that records the line
+      # something was found at goes stale the moment one of them moves. The
+      # route inventory is the one that has cost us: #5390 reformatted
+      # run_routes.cpp, moved one route from line 642 to 645, and left main
+      # red for six hours because nothing regenerated it. Regenerating here
+      # means the bot's own pull request carries the pages it staled, so no
+      # merge can land them out of step.
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Install the ores.web dependencies
+        # compass generate runs the typescript_format codec, which formats
+        # through the prettier that ores.web installs, as compass-check.yml
+        # does for its check.
+        run: npm ci --no-audit --no-fund
+        working-directory: projects/ores.web
+      - uses: ./.github/actions/install-compass
+      - name: Regenerate what the format pass staled
+        # Last, after the formatting has settled: the pages it writes record
+        # the line each thing now sits at, so generating before the last
+        # format pass would only stale them again.
+        run: compass generate
+
       - name: Create pull request if files changed
         uses: peter-evans/create-pull-request@v8
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           branch: bot/nightly-format
+          # Only the sources and the pages. With no add-paths the action stages
+          # the whole workspace, and compass generate keeps its store under
+          # build/output, which must not ride along.
+          add-paths: |
+            doc
+            projects
           commit-message: '[format] Nightly clang-format run'
           title: '[format] Nightly clang-format run'
           body: |
@@ -71,6 +101,11 @@ jobs:
             This PR was raised by the `nightly-format` workflow because one or
             more C++ source files differed from the canonical `.clang-format`
             style. Review and merge to keep the tree clean.
+
+            The same run regenerates the pages the formatting staled, because
+            they record the line each entry was found at. A file that changed
+            by one line number is that regeneration, not a formatting change,
+            and it belongs with the reformatting that moved the line.
 
             To reproduce locally:
             ```sh

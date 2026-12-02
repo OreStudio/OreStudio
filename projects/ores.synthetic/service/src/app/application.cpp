@@ -499,6 +499,11 @@ private:
      * adapter that does not write its notation would carry nothing.
      */
     void start_derived(const ores::marketdata::domain::feed& source) {
+        // A feed is attempted once per run, so a derivation whose items cannot be read is named
+        // once rather than on every re-read of the catalogue.
+        if (!derived_attempted_.insert(source.id).second)
+            return;
+
         ores::marketdata::client::market_data_client catalogue(svc_nats_);
         const auto scopes = catalogue.list_feed_scopes(source.id);
         if (!scopes) {
@@ -552,6 +557,59 @@ private:
         }
     }
 
+    // Serves a source the catalogue has gained since the adapters were built. The catalogue is
+    // the record of what the installation publishes, and it grows while the service runs: a
+    // provisioning run registers the synthetic sources of the feeds it publishes. An adapter is
+    // never dropped here, because a source that leaves the catalogue stops being demanded and its
+    // ticks carry no target.
+    void follow(const std::vector<ores::marketdata::domain::feed>& sources) {
+        // A derived source is a feed of its own, so the catalogue that grew may have gained one;
+        // start_derived reads each feed once and answers nothing for one it already served.
+        for (const auto& source : sources)
+            if (source.session_code == derived_session_code)
+                start_derived(source);
+
+        std::vector<std::string> added;
+        {
+            const std::lock_guard lock(mu_);
+            const auto stopped = stopped_rows(true);
+            auto built = make_adapters(
+                sources,
+                db_ctx_,
+                nats_,
+                generators_,
+                registry_,
+                build_,
+                faults_,
+                [this](const std::string& name) { return node_halted(name); },
+                &fixing_inputs_);
+            for (auto& one : built) {
+                if (find(one.name) != nullptr)
+                    continue;
+                one.stopped = stopped.contains(one.name);
+                try {
+                    if (!one.stopped)
+                        one.adapter->start();
+                } catch (const std::exception& e) {
+                    ORES_LOG_SEV(lg(), warn)
+                        << "A simulated source that appeared did not start: " << e.what();
+                    continue;
+                }
+                ORES_LOG_SEV(lg(), info) << "Simulated source " << one.name
+                                         << " appeared in the catalogue and is served";
+                added.push_back(one.name);
+                adapters_.push_back(std::move(one));
+            }
+        }
+        for (auto& one : adapters_) {
+            if (std::ranges::find(added, one.name) == added.end())
+                continue;
+            generators_.attach(*one.runner);
+        }
+        if (!added.empty())
+            halt_what_the_stops_starve();
+    }
+
     void run(ores::platform::concurrency::stop_token stop) {
         using namespace std::chrono_literals;
         auto wait = 2s;
@@ -562,7 +620,7 @@ private:
                 const auto sources = client.list_feeds();
                 if (sources) {
                     start_all(*sources);
-                    return;
+                    break;
                 }
                 failure = sources.error();
                 if (failure.find("denied") != std::string::npos)
@@ -577,6 +635,25 @@ private:
                 stop, std::chrono::duration_cast<std::chrono::milliseconds>(wait));
             wait = std::min(wait * 2, std::chrono::seconds(30));
         }
+
+        // The catalogue changes while the service runs, so it is read again: a source that
+        // appears later is served then.
+        constexpr auto reread = std::chrono::seconds{10};
+        while (!stop.stop_requested()) {
+            ores::platform::concurrency::wait_for(
+                stop, std::chrono::duration_cast<std::chrono::milliseconds>(reread));
+            if (stop.stop_requested())
+                return;
+            try {
+                ores::marketdata::client::market_data_client client(svc_nats_);
+                if (const auto sources = client.list_feeds())
+                    follow(*sources);
+            } catch (const std::exception& e) {
+                ORES_LOG_SEV(lg(), warn)
+                    << "The catalogue could not be read again, so no source was added: "
+                    << e.what();
+            }
+        }
     }
 
     ores::nats::service::client& nats_;
@@ -587,6 +664,8 @@ private:
     /// carries, of the derivation its items name.
     std::vector<std::unique_ptr<ores::synthetic::service::derived_fx_vol_adapter>> derived_;
     std::vector<std::unique_ptr<ores::synthetic::service::derived_ir_vol_adapter>> derived_ir_;
+    /// The derived feeds this run has read, so a catalogue read again serves only what is new.
+    std::set<boost::uuids::uuid> derived_attempted_;
     const feed_kind_registry& registry_;
     const ores::synthetic::feed::feed_build_context& build_;
     std::shared_ptr<ores::synthetic::feed::fault_state> faults_;

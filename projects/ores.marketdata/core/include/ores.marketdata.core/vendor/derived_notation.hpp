@@ -26,9 +26,12 @@
 
 namespace ores::marketdata::vendor {
 
-/// The provider whose source publishes the values the platform computes from
-/// data it already holds.
+/// The older code of the provider whose source publishes the values the platform
+/// computes from data it already holds.
 inline constexpr std::string_view derived_provider = "derived";
+
+/// The code the catalogue gives that provider, and the one its feeds carry.
+inline constexpr std::string_view platform_provider = "orestudio";
 
 /**
  * @brief The notation of the provider that states what we compute.

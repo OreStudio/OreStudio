@@ -1,0 +1,132 @@
+:PROPERTIES:
+:ID: C12EC3AC-A2DA-42BF-951B-42B4B604E036
+:END:
+#+title: Task: Regenerate the inventory after the format bot edits
+#+description: Task for: Keep main green
+#+type: task
+#+level: s1
+#+filetags: :keep_main_green:sprint_30:v0:
+#+owner: marco
+#+branch: fix/regenerate-after-the-format-bot-edits
+#+pr: 5400
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-02
+#+updated: 2026-12-02
+#+environment: eager_maxwell
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:4FCC628C-551E-4F7C-B1D7-69546174A9CD][Keep main green]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Stop the nightly format run from staling the generated pages and landing them
+out of step. Its pull request must carry the pages its own formatting broke.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | STARTED                              |
+| Parent story | [[id:4FCC628C-551E-4F7C-B1D7-69546174A9CD][Keep main green]] |
+| Now          | The workflow is changed; the next nightly is its first proof. |
+| Waiting on   | Nothing.                               |
+| Next         | Raise the PR, watch the next 02:00 run, and read what its PR carries. |
+| Last touched | 2026-12-02                               |
+
+* Acceptance
+
+- The format workflow regenerates after its last formatting pass.
+- Its pull request carries both the reformatting and the pages that reformatting staled.
+- It stages only =doc= and =projects=, so the compass store cannot ride along.
+
+* Plan
+
+The generated route inventory records the line each route was found at, so
+formatting a file that holds routes stales it. The bot formatted and stopped:
+it never regenerated, and its pull request merged with the tree already out of
+step. #5390 is the instance, and #5399 repaired the one line it cost.
+
+The workflow now regenerates after its last formatting pass:
+
+1. Two clang-format passes, unchanged. They must come first, because the pages
+   record the line the formatting leaves behind.
+2. =compass generate=, which writes the pages the formatting staled. Running it
+   before the format pass would only stale them again.
+3. The pull request, which now carries both.
+
+Two things had to come with it. The tool needs the ores.web dependencies
+because it runs the =typescript_format= codec, which formats through the
+prettier that ores.web installs, so the job installs node and runs =npm ci= as
+=compass-check.yml= does. And the pull request step now states =add-paths=:
+without it the action stages the whole workspace and the compass store under
+=build/output= rides along, which is the failure =nightly-includes.yml= already
+hit.
+
+A generator error now fails this job rather than being ignored. That is
+deliberate: a tree whose generators disagree is one the format bot should not
+be quietly formatting on top of.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Steps in the format job, before | 4 | =python3 -c "import subprocess,yaml;a=yaml.safe_load(subprocess.run(['git','show','origin/main:.github/workflows/nightly-format.yml'],capture_output=True,text=True).stdout);print(len(a['jobs']['format']['steps']))"= | 0c74df8409 |
+| Steps in the format job, after | 8 | as above, against the working tree | this branch |
+| =add-paths= on the pull request step, before | none | as above | 0c74df8409 |
+| Pages =compass generate= writes at main | 0 | =compass generate= | 0c74df8409 |
+
+* Notes
+
+=nightly-includes.yml= has the same hazard and is not fixed here: it edits C++
+in place with =check_includes.sh --fix= and stages =projects= only, so adding or
+removing an include can move a route line and stale the inventory the same way.
+It needs the same regenerate step, inside its container job, with =doc= added to
+its =add-paths=.
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5400][#5400]] | [ci] Regenerate the pages the format run stales |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+The format run regenerates after its last formatting pass, so its pull request
+carries the pages its own formatting staled. The pull request now stages only
+=doc= and =projects=, so the compass store cannot ride along.
+
+Verified: the workflow parses to eight steps with the regeneration last, before
+the pull request step. The local gate passed 7/7, =ci-actions= among them, which
+names only the actions that exist and requires every composite step to state its
+shell. =compass generate= writes nothing at the base commit, so the step is a
+no-op on a clean tree and only writes what the formatting staled.
+
+Not verified, because it cannot be from here: that the released compass runs
+=generate= on a runner with no store, as it already runs =check= in
+=compass-check.yml=. The next 02:00 run is the first proof, and the thing to read
+is whether its pull request carries a one-line page beside the reformatting.

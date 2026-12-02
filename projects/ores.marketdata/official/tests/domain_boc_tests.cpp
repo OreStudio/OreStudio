@@ -242,6 +242,23 @@ TEST_CASE("a_series_the_answer_states_as_null_has_no_observation", "[domain][boc
     CHECK((*read).at("FXRUBCAD").empty());
 }
 
+TEST_CASE("a_series_the_answer_states_in_an_unknown_shape_is_an_error", "[domain][boc]") {
+    // A Bank that changed how it writes a value would otherwise read as one publishing nothing.
+    const auto as_number = R"({"seriesDetail":{"FXIDRCAD":{}},)"
+                           R"("observations":[{"d":"2026-11-18","FXIDRCAD":12658.2278}]})";
+    const auto without_a_value =
+        R"({"seriesDetail":{"FXIDRCAD":{}},)"
+        R"("observations":[{"d":"2026-11-18","FXIDRCAD":{"label":"IDR/CAD"}}]})";
+
+    const auto numbered = parse_valet_series_text(as_number, {"FXIDRCAD"});
+    const auto valueless = parse_valet_series_text(without_a_value, {"FXIDRCAD"});
+
+    REQUIRE_FALSE(numbered.has_value());
+    CHECK(numbered.error().find("states FXIDRCAD as no object") != std::string::npos);
+    REQUIRE_FALSE(valueless.has_value());
+    CHECK(valueless.error().find("states FXIDRCAD with no value") != std::string::npos);
+}
+
 TEST_CASE("a_series_the_answer_does_not_list_is_an_error", "[domain][boc]") {
     const auto read = parse_valet_series_text(fx_partial_window, {"FXIDRCAD", "FXJPYCAD"});
 

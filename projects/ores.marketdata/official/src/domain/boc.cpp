@@ -40,10 +40,18 @@ namespace {
 std::expected<std::optional<std::string>, std::string>
 cell_text(const boost::json::object& row, std::string_view series, std::string_view date) {
     const auto* cell = row.if_contains(series);
-    if (cell == nullptr || !cell->is_object())
+    if (cell == nullptr)
         return std::optional<std::string>{};
+    // A cell of another shape is one this reader does not know, and is refused rather than read
+    // as an absence: a Bank that renamed the value would otherwise be read as publishing nothing.
+    if (!cell->is_object())
+        return std::unexpected("the observation of " + std::string(date) + " states " +
+                               std::string(series) + " as no object");
     const auto* value = cell->as_object().if_contains("v");
-    if (value == nullptr || value->is_null())
+    if (value == nullptr)
+        return std::unexpected("the observation of " + std::string(date) + " states " +
+                               std::string(series) + " with no value");
+    if (value->is_null())
         return std::optional<std::string>{};
     if (!value->is_string())
         return std::unexpected("the observation of " + std::string(date) +

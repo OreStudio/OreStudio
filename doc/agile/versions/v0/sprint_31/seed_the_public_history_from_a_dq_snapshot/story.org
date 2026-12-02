@@ -50,7 +50,7 @@ Every environment reaches the same years of daily public history without asking 
 | [[id:2DF7F6C2-B141-4E3D-A06E-38839BCEAE2C][Transform a download into SQL inserts]] | BACKLOG | | | A committed script reads a downloaded publisher file and writes the SQL inserts for its staging table, so the same input yields the same rows on every machine. |
 | [[id:7920683F-42B4-4351-8FDC-8B022ACE2DD1][Move the snapshot horizon forward on each release]] | BACKLOG | | | One recorded step moves the horizon to the release date, so the history grows by a known window and the gap the adapters fetch stays short. |
 | [[id:980B665E-8E1F-4F7F-B7D3-D943594DFC41][Load the history from the snapshot and fetch only the gap]] | BACKLOG | | | The adapter reads the stored history instead of the publishers, and asks each publisher only for the days after the horizon. |
-| [[id:A391856F-FA3C-4785-92AA-D97BCA17C24E][State the cache's purpose and licences on the dataset]] | BACKLOG | | | The dataset's methodology and business context say the values are cached to spare API calls and are not published, and the dataset names each publisher as a licence it carries. |
+| [[id:A391856F-FA3C-4785-92AA-D97BCA17C24E][State the cache's purpose and licences on the dataset]] | BLOCKED | 2026-12-02 | | The dataset's methodology and business context say the values are cached to spare API calls and are not published, and the dataset names each publisher as a licence it carries. |
 
 * Decisions
 

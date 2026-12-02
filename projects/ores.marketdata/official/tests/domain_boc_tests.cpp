@@ -230,6 +230,18 @@ TEST_CASE("a_series_the_answer_lists_with_no_observation_has_none", "[domain][bo
     CHECK((*read).at("FXRUBCAD").empty());
 }
 
+TEST_CASE("a_series_the_answer_states_as_null_has_no_observation", "[domain][boc]") {
+    const auto json =
+        R"({"seriesDetail":{"FXIDRCAD":{},"FXRUBCAD":{}},)"
+        R"("observations":[{"d":"2026-11-18","FXIDRCAD":{"v":"12658.2278"},"FXRUBCAD":{"v":null}}]})";
+
+    const auto read = parse_valet_series_text(json, {"FXIDRCAD", "FXRUBCAD"});
+
+    REQUIRE(read.has_value());
+    CHECK((*read).at("FXIDRCAD").size() == 1);
+    CHECK((*read).at("FXRUBCAD").empty());
+}
+
 TEST_CASE("a_series_the_answer_does_not_list_is_an_error", "[domain][boc]") {
     const auto read = parse_valet_series_text(fx_partial_window, {"FXIDRCAD", "FXJPYCAD"});
 

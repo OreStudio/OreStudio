@@ -23,9 +23,38 @@
 #include <boost/json/value.hpp>
 #include <algorithm>
 #include <format>
+#include <optional>
 #include <utility>
 
 namespace ores::marketdata::official::domain {
+
+namespace {
+
+/**
+ * @brief The value a Valet observation states for @p series, or nothing when it states none.
+ *
+ * The Bank writes a series it holds no value for as an empty string or as null, and either is an
+ * observation the window does not have. A value that is text is kept as the Bank published it;
+ * a value of another shape is one this reader does not know, and is not guessed at.
+ */
+std::expected<std::optional<std::string>, std::string>
+cell_text(const boost::json::object& row, std::string_view series, std::string_view date) {
+    const auto* cell = row.if_contains(series);
+    if (cell == nullptr || !cell->is_object())
+        return std::optional<std::string>{};
+    const auto* value = cell->as_object().if_contains("v");
+    if (value == nullptr || value->is_null())
+        return std::optional<std::string>{};
+    if (!value->is_string())
+        return std::unexpected("the observation of " + std::string(date) +
+                              " holds no value as text");
+    const auto text = value->as_string();
+    if (text.empty())
+        return std::optional<std::string>{};
+    return std::optional<std::string>{std::string(text)};
+}
+
+}
 
 std::expected<std::vector<published_fixing>, std::string>
 parse_valet_text_observations(std::string_view json, std::string_view series) {
@@ -46,20 +75,17 @@ parse_valet_text_observations(std::string_view json, std::string_view series) {
         const auto* date = row->if_contains("d");
         if (date == nullptr || !date->is_string())
             return std::unexpected("an observation lacks its date");
-        const auto* cell = row->if_contains(series);
-        if (cell == nullptr)
-            continue;
-        names_the_series = true;
-        const auto* value = cell->is_object() ? cell->as_object().if_contains("v") : nullptr;
-        if (value == nullptr || !value->is_string())
-            return std::unexpected("the observation of " + std::string(date->as_string()) +
-                                   " holds no value as text");
-        if (value->as_string().empty())
+        if (row->if_contains(series) != nullptr)
+            names_the_series = true;
+        auto text = cell_text(*row, series, date->as_string());
+        if (!text)
+            return std::unexpected(text.error());
+        if (!*text)
             continue;
         auto parsed = date_of(date->as_string());
         if (!parsed)
             return std::unexpected(parsed.error());
-        out.push_back({*parsed, std::string(series), std::string(value->as_string())});
+        out.push_back({*parsed, std::string(series), std::move(**text)});
     }
     if (!rows->as_array().empty() && !names_the_series)
         return std::unexpected("no observation names the series '" + std::string(series) + "'");
@@ -112,16 +138,12 @@ parse_valet_series_text(std::string_view json, const std::vector<std::string>& s
         if (!parsed)
             return std::unexpected(parsed.error());
         for (const auto& one : series) {
-            const auto* cell = row->if_contains(one);
-            if (cell == nullptr)
+            auto text = cell_text(*row, one, date->as_string());
+            if (!text)
+                return std::unexpected(text.error());
+            if (!*text)
                 continue;
-            const auto* value = cell->is_object() ? cell->as_object().if_contains("v") : nullptr;
-            if (value == nullptr || !value->is_string())
-                return std::unexpected("the observation of " + std::string(date->as_string()) +
-                                       " holds no value as text");
-            if (value->as_string().empty())
-                continue;
-            out[one].push_back({*parsed, one, std::string(value->as_string())});
+            out[one].push_back({*parsed, one, std::move(**text)});
         }
     }
     return out;

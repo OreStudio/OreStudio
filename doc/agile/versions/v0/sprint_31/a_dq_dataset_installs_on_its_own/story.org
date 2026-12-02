@@ -4,6 +4,7 @@
 #+title: Story: A DQ dataset installs on its own out of its bundle
 #+description: A bundle keeps its members and can still be installed whole, for a test, while a service installs one named dataset from it on demand, and provisioning leaves that bundle alone.
 #+type: story
+#+category: enabler
 #+level: s2
 #+filetags: :sprint_31:v0:
 #+created: 2026-12-01

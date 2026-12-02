@@ -4,6 +4,7 @@
 #+title: Story: A DQ dataset installs only under accepted terms
 #+description: A dataset names the licences of the values it carries, and an install refuses when any of them has no current acceptance, so compliance rests on a check rather than on a claim.
 #+type: story
+#+category: enabler
 #+level: s2
 #+filetags: :sprint_31:v0:
 #+created: 2026-12-01

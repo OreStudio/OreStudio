@@ -4,6 +4,7 @@
 #+title: Story: Seed the public history from a DQ snapshot with a moving horizon
 #+description: Every environment and every machine fetches the same years of daily public history from the publishers again. A static DQ snapshot carries that history with a horizon that moves forward on each release, and the adapters ask only for the days after it.
 #+type: story
+#+category: enabler
 #+level: s2
 #+filetags: :sprint_31:v0:
 #+created: 2026-12-01
@@ -67,6 +68,12 @@ Every environment reaches the same years of daily public history without asking 
 - The install is idempotent and it is awaited. A second install of a dataset the store already holds adds nothing, so a restart, a race between two services or a repeat after a rebuild costs nothing.
 - The install upserts and never replaces. A =replace_all= would close the rows the ingest is writing at that moment, so the cache only adds the dates the store lacks.
 - The cache freezes a correction. A value the publisher changed before the horizon stays as the cache holds it, because the adapter never asks for that date again. Moving the horizon picks up the days between the old one and the new one, and nothing older.
+
+* Documents
+
+| Document | What it records |
+|----------+-----------------|
+| [[id:20F38422-F181-4C4C-8568-CC32F6A20E19][Inventory of the public history every environment downloads]] | Every publisher, session, item and window the adapters download today, its terms, and what a cache may carry. |
 
 * Out of scope
 

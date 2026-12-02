@@ -1,0 +1,6 @@
+# =list=
+#
+# GENERATED from doc/recipes/shell/licences/licence.org — do not edit by hand.
+# Regenerate with: ./compass.sh build --direct tangle_shell_scripts
+#
+licences list --limit 1

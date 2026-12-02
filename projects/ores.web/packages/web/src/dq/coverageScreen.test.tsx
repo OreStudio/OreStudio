@@ -22,6 +22,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
+import type { AccountAccess } from '@ores/wire-protocol/browser';
 import type { BundleRosterBundle } from '@ores/wire-protocol/generated/dq/protocol/bundle_roster_protocol';
 import { TranslationProvider } from '../i18n/Provider.js';
 import { CoveragePage } from './CoveragePage.js';
@@ -75,10 +76,31 @@ const WORLD: readonly BundleRosterBundle[] = [
     },
 ];
 
-function render(roster: readonly BundleRosterBundle[]): string {
+function access(codes: string[]): AccountAccess {
+    return {
+        roles: [
+            {
+                roleId: '33333333-3333-3333-3333-333333333333' as AccountAccess['roles'][number]['roleId'],
+                name: 'Operations',
+                description: '',
+                permissionCodes: codes,
+                givenBy: 'priya',
+                givenAt: '2026-10-04',
+                reasonCode: 'access.new_joiner',
+                commentary: '',
+            },
+        ],
+    };
+}
+
+function render(roster: readonly BundleRosterBundle[], mayPublish = true): string {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     client.setQueryData(['dq-roster', ''], roster);
     client.setQueryData(['dq-roster', roster[0]?.code ?? ''], roster);
+    client.setQueryData(
+        ['my-access'],
+        access(mayPublish ? ['dq::datasets:write'] : ['dq::datasets:read']),
+    );
     return renderToStaticMarkup(
         <QueryClientProvider client={client}>
             <TranslationProvider>
@@ -94,7 +116,7 @@ describe('the coverage screen', () => {
     it('draws the bundles of each level beside the table of one bundle', () => {
         const html = render(WORLD);
 
-        expect(html).toContain('Reference data coverage');
+        expect(html).toContain('Data library');
         expect(html).toContain('world');
         expect(html).toContain('World reference data');
         expect(html).toContain('data-quality');
@@ -164,5 +186,17 @@ describe('the coverage screen', () => {
 
         expect(html).toContain('This database holds no bundle yet');
         expect(html).not.toContain('Staged');
+    });
+});
+
+describe("the coverage screen's publish action", () => {
+    it('is offered to a caller who may publish', () => {
+        const html = render(WORLD);
+        expect(html).toContain('>Publish</button>');
+    });
+
+    it('is not drawn for a caller who may only read', () => {
+        const html = render(WORLD, false);
+        expect(html).not.toContain('>Publish</button>');
     });
 });

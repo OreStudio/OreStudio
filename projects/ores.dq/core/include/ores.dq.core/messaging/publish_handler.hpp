@@ -224,13 +224,20 @@ public:
             // not a whitelist over the whole bundle, so a caller opting in to one
             // large GLEIF dataset still gets every non-optional member (badges,
             // fpml.* codes, countries, calendars, ...) alongside it.
+            // The caller's parameters, with the party the session knows and the
+            // request does not: a step whose target publishes for a party would
+            // otherwise be refused for want of a value this handler already has.
+            const auto params = build_params_json(
+                req->params_json,
+                ctx.party_id() ? std::optional(boost::uuids::to_string(*ctx.party_id())) :
+                                 std::nullopt);
+
+            // The filter reads the parameters the steps will carry, so what is
+            // opted in to and what is published cannot be two different lists.
             std::vector<std::string> allowed;
-            if (!req->params_json.empty()) {
-                auto parsed = ores::utility::codec::json::read_expected<publish_bundle_params>(
-                    req->params_json);
-                if (parsed)
-                    allowed = parsed->opted_in_datasets;
-            }
+            if (auto parsed =
+                    ores::utility::codec::json::read_expected<publish_bundle_params>(params))
+                allowed = parsed->opted_in_datasets;
             entries.erase(std::remove_if(entries.begin(),
                                          entries.end(),
                                          [&](const auto& e) {
@@ -251,7 +258,6 @@ public:
                 return;
             }
 
-            const std::string params = req->params_json.empty() ? "{}" : req->params_json;
             const auto instance_id = start_publish_workflow(entries,
                                                             req->bundle_code,
                                                             req->published_by,

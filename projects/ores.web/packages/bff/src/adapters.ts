@@ -64,6 +64,11 @@ const adapterSchema = z.looseObject({
      * `simulated` is the synthetic generator, `production` a real supplier.
      */
     kind: z.string().default(''),
+    /**
+     * The cadence the feed's service states, such as `end_of_day`, which is how
+     * often the source must produce for its silence to mean a fault.
+     */
+    service: z.string().default(''),
 });
 
 const replySchema = z.looseObject({
@@ -118,12 +123,16 @@ export function registerAdapterRoutes(
                 as_of: null,
             }),
         ]);
-        const sessionOfFeed = new Map(
+        const feedOf = new Map(
             feeds.map((row) => {
                 const feed = z
-                    .looseObject({ name: z.string(), session_code: z.string() })
+                    .looseObject({
+                        name: z.string(),
+                        session_code: z.string(),
+                        service: z.string().default(''),
+                    })
                     .parse(row);
-                return [feed.name, feed.session_code] as const;
+                return [feed.name, feed] as const;
             }),
         );
         const environmentOfSession = new Map(
@@ -135,10 +144,14 @@ export function registerAdapterRoutes(
             }),
         );
         return {
-            adapters: reply.adapters.map((adapter) => ({
-                ...adapter,
-                kind: environmentOfSession.get(sessionOfFeed.get(adapter.adapter_id) ?? '') ?? '',
-            })),
+            adapters: reply.adapters.map((adapter) => {
+                const feed = feedOf.get(adapter.adapter_id);
+                return {
+                    ...adapter,
+                    kind: environmentOfSession.get(feed?.session_code ?? '') ?? '',
+                    service: feed?.service ?? '',
+                };
+            }),
             success: reply.success,
             message: reply.message,
         };

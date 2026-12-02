@@ -2349,3 +2349,11 @@ tangled into the runnable script library
 * Ir Vol Surface Publishes
 
 - [[id:9EB7E68B-7BC1-5956-92C0-2C6242FBA4BE][How do I run the ir_vol_surface_publishes commands from the shell?]]
+
+* Dataset Licences
+
+- [[id:8644118A-221A-5CBE-8F92-0499FEF17011][How do I run the dataset_licences commands from the shell?]]
+
+* Licences
+
+- [[id:E270C0E6-3B36-54CF-BBEE-26BD8F88DB15][How do I run the licences commands from the shell?]]

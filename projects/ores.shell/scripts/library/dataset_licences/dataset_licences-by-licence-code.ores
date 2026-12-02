@@ -1,0 +1,6 @@
+# =by-licence-code=
+#
+# GENERATED from doc/recipes/shell/dataset_licences/dataset_licence.org — do not edit by hand.
+# Regenerate with: ./compass.sh build --direct tangle_shell_scripts
+#
+dataset_licences by-licence-code __none__ --limit 1

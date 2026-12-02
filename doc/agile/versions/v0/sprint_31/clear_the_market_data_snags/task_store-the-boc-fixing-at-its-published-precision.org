@@ -7,13 +7,13 @@
 #+level: s1
 #+filetags: :clear_the_market_data_snags:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/store-the-boc-fixing-at-its-published-precision
+#+pr: 5402
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
-#+updated: 2026-11-28
-#+environment:
+#+updated: 2026-12-02
+#+environment: clever_dijkstra
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,23 +26,58 @@ An inverted rate keeps the precision its publisher states, so the stored fixing 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-28                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-02                               |
 
 * Acceptance
 
-- The CAD/IDR fixing from BOC holds the distinct values its source publishes, and the inversion is asserted against a sample of them.
-- The ingestion states the precision it inverts at, so another pair cannot repeat the loss.
+- The CAD/IDR fixing holds the rate the Bank publishes, turned to the item's pair by a stated rule: 0.000077 becomes 12987.0130, and the two suites assert it.
+- The ingestion states the precision it inverts at, so another pair cannot repeat the loss: the places the reference data states for the pair or, where it names no pair, the four its own column defaults to, and the rounding type the currency states; a currency whose type the catalogue does not state is dropped rather than rounded by guess.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Reading the path changed the capture's premise. Nothing in the platform inverted
+the rate, and no inversion can recover the digits.
+
+- *The vendor inverts, not the platform.* Frankfurter answers
+  =/v2/providers/boc/rates?base=CAD= with =IDR= at 12987, already the rupiah
+  price of a Canadian dollar and already rounded. Nothing in the fetcher, the
+  translator or the store does arithmetic on a rate.
+- *The vendor states five significant figures.* Every rate of the Bank of Canada
+  it serves is five significant figures: 1.0191, 110.74, 12987. So a published
+  0.000077 becomes 12987 and the four places the Bank states after the point are
+  gone.
+- *The Bank states two significant figures.* =FXIDRCAD= is 0.000077 and
+  =FXCADIDR= is 12987.0130, and a year of the reciprocal series holds nine
+  distinct values, because the Bank computes it from its six-decimal text. The
+  grid is the publisher's: no inversion makes it finer.
+
+So the fix is to read the Bank's own rates and to do the inversion ourselves,
+under the conventions the system holds:
+
+- *The inversion is shared.* =ores.analytics.quant= already states the reciprocal
+  of a rate for the cross-rates matrix; =fx_rate_normaliser= builds on it and
+  rounds the derived rate. One place decides what the reciprocal of a published
+  rate is.
+- *The adapter reads the direction the Bank states.* The Bank names an exchange
+  rate series for its direction, =FXIDRCAD=, so the id of a value is the pair the
+  Bank states. The exchange rate fetcher reads a list of the Bank's series in one
+  request, because the Bank answers a list.
+- *The ingest turns it to the item's pair.* The item states the market's
+  direction, =fx/CAD= against the currency. Where the two are reverses the ingest
+  inverts and rounds; where they agree the published text is stored as it stands.
+- *The conventions are the reference data's.* The currency's rounding type and
+  its number of decimal places decide the rounding, and the ingest reads them,
+  because the conventions live where the tenant is and the adapter holds none.
+
+The Bank's series keep 27 levels whatever the platform does, because the Bank
+states the pair to two significant figures. A finer series needs a publisher that
+states IDR with more digits, which is the cross-rates machinery and not this
+task.
 
 * Measurements
 
@@ -56,9 +91,94 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| The rupiah's rate as Frankfurter serves it | 12987, five significant figures | =curl -s "https://api.frankfurter.dev/v2/providers/boc/rates?from=2026-11-01&to=2026-11-30&base=CAD"= | e142a70a8c |
+| The rupiah's rate as the Bank states it | =FXIDRCAD= 0.000077, =FXCADIDR= 12987.0130 | =curl -s "https://www.bankofcanada.ca/valet/observations/FXCADIDR/json?start_date=2026-11-01&end_date=2026-11-20"= | e142a70a8c |
+| Distinct values of the Bank's reciprocal series in a year | 9 in 499 observations | =curl -s ".../FXCADIDR/json?start_date=2024-01-01&end_date=2025-12-31"= | e142a70a8c |
+| The Bank's exchange rate series the catalogue keeps | 27 | =curl -s ".../valet/observations/FXAUDCAD,...,FXZARCAD/json"= | e142a70a8c |
+| The rupiah's rounding convention | =Closest=, 2 places | =grep "'IDR'" projects/ores.sql/populate/iso/iso_currencies_artefact_populate.sql= | e142a70a8c |
+| The value the ingest derives | 12987.0130 | =ores.marketdata.service.tests "[adapter_tick_translator]"= | (this branch) |
+| The stored series after a live acquisition run, before the pair-convention fix | 2,473 fixings, 27 distinct values, 9708.74 to 12987.01 | =select count(*), count(distinct value), min(value::numeric), max(value::numeric) from ores_marketdata_market_fixings_tbl f join ores_marketdata_market_series_tbl s on s.id=f.series_id where s.oresmd_uri='oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=IDR' and f.valid_to=ores_utility_infinity_timestamp_fn()= | (this branch, environment clever_dijkstra) |
+| The fixings the adapter sent in its backfill | 59,272 across the 27 pairs | =Sent 59272 fixing(s) of 'boc-fx'= in =ores.marketdata.official.0.log= | (this branch, environment clever_dijkstra) |
 
 * Notes
+
+** What the review caught
+
+The first cut of the inversion rounded every derived rate by the *currency's* number of decimal
+places, which is the precision of an amount and not of a rate. On the rupiah it looked right,
+because the reference data names no pair for CAD/IDR and two places are the rupiah's own. On the
+dollar it was a 60 basis point error: 1.4372 is 0.6958 dollars a Canadian dollar, and the currency
+would have stored 0.70 for every one of the 27 pairs the reference data does name. A finding of the
+task's own review, before merge, not of a run.
+
+The reference data holds both conventions and they answer different questions. A pair states the
+places a rate of it carries (four for =USD/CAD=); a currency states the rounding type alone (the
+dollar's is =Closest=). The ingest reads the pair first, in either direction, because an item names
+the pivot and a pair convention is the market's, and holds a pair no row names to the four places
+the column defaults to.
+
+The second cut of that fix still used the currency's amount places as the fallback, and the same
+review caught it: 22 of the 27 pairs have no row, and a currency worth more than the Canadian
+dollar inverts into a rate below one, where two places are a 60 basis point cut. =CHF/CAD= at
+1.6000 would have stored 0.63. A rate is now never rounded by an amount's places.
+
+Two more things the review found and this task settled:
+
+- The Bank of Canada had to be dropped from the Frankfurter provider list by hand, because the
+  script that generates the official catalogue still lists it and would restore the old feed on a
+  rerun. The script has drifted from its file in the same way since the feed scopes were added by
+  hand, so the repair is a task of its own and is recorded as one.
+- The feed named the overnight rates session, whose adapter module is the CORRA reader. It now names
+  =boc-valet-fx=, whose module is the exchange rate reader, so the catalogue states what the adapter
+  registry actually runs.
+
+** What the measurement settled
+
+The capture read the stored values as =round(1 000 000 / k)= for integers 77 to
+103 and concluded that the platform inverted a six-decimal rate and rounded the
+result to units. Both halves of that are the publisher's: the Bank states CAD per
+IDR at six decimals, and Frankfurter states the reciprocal at five significant
+figures. The platform did neither.
+
+So the three options the capture listed are now decided by measurement: option 1
+(the item the other way round) contradicts the market convention the catalogue
+keeps; option 2 (another publisher) needs a cross rate, which another story owns;
+option 3 (stop rounding) cannot help, because the vendor's five significant
+figures and the Bank's two are the limit.
+
+** A feed that has stopped sending
+
+The run that proved the fix also showed what the platform could not say. The
+Bank's feed failed its daily refresh on every poll, and nothing reported it: the
+adapter kept its heartbeat, so the service's state stayed =serving=, and the only
+trace was one warning in the adapter's own log. A person watching the ingest saw a
+source whose ticks had stopped, which is indistinguishable from a publisher with
+nothing new to say.
+
+Three questions were being answered as one. Liveness is the adapter process, and
+the heartbeat answers it. Productivity is what the ingest reads, and it kept a
+per-source tick age that nothing compared with anything. Correctness is whether
+the fetch succeeded, which only the adapter knew, in a log line.
+
+The ingest now answers productivity: it holds each source to the cadence of its
+feed's service, five days for an end-of-day source and five seconds for a live
+one, and says so once when a source goes quiet and once when it returns. A service
+that states no cadence, such as an import, is not judged, because its silence is
+normal. The cause of a failure -- the publisher refusing the request, the window
+being wrong -- stays in the adapter's log; carrying it to the service needs a field
+on the adapter protocol, and that is a task of its own.
+
+A feed's silence is deliberately not recorded against its values. A fixing of a
+past date is true even when today's fetch failed, and a quote already ages out by
+its own rule; an error on the row would confuse a value that is wrong with a fetch
+that did not happen.
+
+** The Bank's exchange rates
+
+The feed =boc-fx= names the Bank's 27 exchange rate series, one per pair, and
+reads them in one request. The item keeps =fx/CAD= against the currency, which is
+the market's direction, so every one of the 27 is stored as the reciprocal the
+ingest takes.
 
 * Test Scenarios
 
@@ -75,15 +195,81 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5402][#5402]] | [marketdata] Store the BOC fixing at its published precision |
 
 * Review
 
+Three rounds before the PR, the third on the fixes the first two produced. Each
+finding is recorded with the decision taken, and the fix is in this branch.
+
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | An inverted rate was rounded by the currency's number of decimal places, which is an amount's precision: 1.4372 was stored as 0.70. | adapter_tick_translator.cpp | Accepted | The places come from the pair conventions, either direction, with the reference data's own default of four where no row names the pair. |
+| 2 | The first correction still fell back to the currency's amount places, which leaves 22 of the 27 pairs rounded as amounts. | adapter_tick_translator.cpp | Accepted | The fallback is the default four; CHF/CAD would otherwise store 0.63. |
+| 3 | =normalised_fx_rate::decimal_places= was said to be the places the rate was rounded to, though a published rate keeps its own. | fx_rate_normaliser.hpp | Accepted | Documented as the places the pair states, which a derived rate is rounded to. |
+| 4 | One value cell of a shape the reader did not know failed the whole 27-series answer; a null was an error. | boc.cpp | Accepted | One cell reader treats a missing series, a null and an empty string as absences, and refuses an unknown shape by name. |
+| 5 | A feed routed after the loop started was judged from the process start, so a new feed reported itself not working. | feed_ingest_loop.cpp | Accepted | A feed is judged from when its first reader named it, and forgotten when it loses them all. |
+| 6 | Two places classified a service's cadence, and they disagreed about a service that states none. | adapter_limits.hpp | Accepted | =cadence_of= states it once; the web board holds the same rule and judges no such feed. |
+| 7 | The rounding names were sized by a hand-kept count, so a mismatch would let an empty code name a convention. | rounding_convention.cpp | Accepted | The array states its own size and the count is gone. |
+| 8 | The derived rate was not range-checked and a writer failure was ignored. | adapter_tick_translator.cpp | Accepted | Both are refused as =out_of_range= and =not_normalisable=. |
+| 9 | The Bank was removed from a generated script by hand, and rerunning that script restores the old feed. | marketdata_official_catalogue_populate.sql | Accepted, deferred | The script has drifted from its file since the feed scopes arrived; the repair is captured as a task of its own. |
+| 10 | The exchange rate feed named the session whose adapter module is the overnight rates reader. | marketdata_catalogue_populate.sql | Accepted | A =boc-valet-fx= session names the exchange rate reader. |
+| 11 | pgTAP still named =boc-frankfurter=, so the assertion had stopped covering the Bank. | marketdata_feeds_test.sql | Accepted | It asserts the exchange rate feed's own shape, and no longer passes with the feed absent. |
+| 12 | Two claims on the knowledge page were false: the rounding convention, and a cross-rates matrix that uses the reciprocal. | acquisition_of_daily_fixings_from_public_publishers.org | Accepted | Both corrected; this ingest is that code's first caller. |
+| 13 | The two Valet readers duplicated the row walk. | boc.cpp | Accepted in part | The cell reader is shared; the row walk differs in what it does with a value. |
+| 14 | The seeded item URIs were built by appending the currency to a prefix, and the codec test read the prefix as a whole id. | marketdata_official_catalogue_populate.sql | Accepted | The 27 are written whole, which puts all 27 under that test. |
+| 15 | The feeds board called a reference feed quiet five seconds after its import finished. | marketDataFeeds.ts | Accepted | Found here, not by a reviewer: no feed whose service states no cadence is judged. |
+| 16 | The silence reporting has no test of its wiring, since it is a private log line. | app_feed_ingest_loop_tests.cpp | Declined | The decision function is tested; what remains is a log line and a set of names already reported. |
+| 17 | Tests spell =find(...) != npos= where =contains()= reads better. | quant and boc tests | Declined | Style only, and the assertions are the point. |
+| 18 | The quiet windows are hard-coded in three locale strings and in the board. | locales, marketDataFeeds.ts | Declined | The client cannot read the C++ limits; the strings and the function live in one package. |
 
 * Result
+
+The Bank's own rates are read, and the platform states the reciprocal.
+
+- =ores.analytics.quant= holds the normalisation: a rounding convention beside
+  the five the reference data states, and =fx_rate_normaliser=, which resolves
+  the pair through =rate_reciprocator= and rounds a derived rate by the
+  convention its caller supplies. A rate the publisher states in the pair's own
+  direction keeps every published digit.
+- =ores.marketdata.official= reads the Bank's exchange rate series: the Valet
+  reader has a text form beside its percent form, because a rate is not a
+  percent, and =boc_fx_fetcher= reads one series or a list of them in one
+  request, naming each value by the pair the Bank states.
+- =ores.marketdata.service= turns a fixing to the item's pair as it is ingested,
+  rounding by the places the pair states and by the currency's type. A currency
+  that states no rounding is dropped as =no_convention=; a rate that cannot be
+  inverted as =not_normalisable=.
+- The catalogue reads the Bank from =boc-fx=, one feed over the 27 series, and
+  the Frankfurter inventory no longer holds the Bank's exchange rates, so no item
+  is claimed twice.
+- The rate's places are the pair's, not the currency's. The reference data quotes =USD/CAD= to four
+  places while a dollar amount holds two, so rounding an inverted rate by the currency alone stores
+  1.4372 as 0.70: the loss this task exists to remove, in the other direction. The ingest reads the
+  pair conventions, either way round, and holds a pair the reference data does not name to the four
+  places its own column defaults to, because such a pair still has to be stated to a rate's
+  precision and not to an amount's. The rupiah, which no pair names, therefore stores 12987.0130.
+- The ingest says when a feed has stopped sending. The live run found the gap: a
+  feed whose every fetch failed looked healthy, because an adapter is reported on
+  its heartbeat and a heartbeat says the process lives, not that the publisher
+  answers. Each source is now held to the cadence of its feed's service, and the
+  verdict is reported when it changes. See the note below.
+
+The stored value of =oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=IDR= on
+a day the Bank states 0.000077 is 12987.0130, and the suites assert it. An earlier
+live acquisition run, made under the currency-places rule the review corrected,
+stored 2,473 fixings of the pair between 9708.74 and 12987.01; the rule that
+replaces it states the same series to four places.
+
+The Bank's two significant figures remain the limit of the series, as the
+measurements record: the fix states the rule the value is derived by and keeps
+the digits the publisher publishes, and it cannot invent the digits the publisher
+did not.
+
+The run needed one act outside this task: the public providers' terms were
+accepted in this environment, on the operator's instruction, for the sixteen
+providers that state a terms page. Before that no public fixing was fetched at
+all, because the demand refuses a provider whose terms are unaccepted.
 
 * Promoted from capture
 

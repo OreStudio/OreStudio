@@ -1125,6 +1125,8 @@ const adapterStatusSchema = z.object({
     routes_seen: z.number(),
     ticks_last_minute: z.number(),
     last_tick_age_ms: z.number(),
+    /** The cadence the feed's service states, such as `end_of_day`. */
+    service: z.string().default(''),
     accepted: z.array(vendorIdSchema).default([]),
     rejected: z.array(z.object({ id: vendorIdSchema, reason: z.string().default('') })).default([]),
     /** The session environment the source's feed runs in, such as simulated. */

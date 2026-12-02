@@ -152,6 +152,7 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
     domain::ecb_fetcher ecb(transport, cfg.ecb_url);
     domain::boe_fetcher boe(transport, cfg.boe_url);
     domain::boc_fetcher boc(transport, cfg.boc_url);
+    domain::boc_fx_fetcher boc_fx(transport, cfg.boc_url);
     domain::boj_fetcher boj(transport, cfg.boj_url);
     domain::norges_bank_fetcher norges_bank(transport, cfg.norges_bank_url);
     auto riksbank_key =
@@ -182,6 +183,7 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
                               &ecb,
                               &boe,
                               &boc,
+                              &boc_fx,
                               &boj,
                               &norges_bank,
                               &riksbank,

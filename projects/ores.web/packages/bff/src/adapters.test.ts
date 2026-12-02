@@ -148,8 +148,8 @@ describe('the adapter status route', () => {
             [FEEDS]: {
                 result: { outcome: 'ok', code: '', message: '', fields: [] },
                 feeds: [
-                    { name: 'bloomberg-sim', session_code: 'bloomberg-sim' },
-                    { name: 'ore-sim', session_code: 'ore-sim' },
+                    { name: 'bloomberg-sim', session_code: 'bloomberg-sim', service: 'real_time' },
+                    { name: 'ore-sim', session_code: 'ore-sim', service: 'reference' },
                 ],
                 total: 2,
             },
@@ -166,8 +166,8 @@ describe('the adapter status route', () => {
         expect(response.statusCode).toBe(200);
         expect(response.json().success).toBe(true);
         expect(response.json().adapters).toEqual([
-            { ...adapters[0], kind: 'simulated' },
-            { ...adapters[1], kind: 'production' },
+            { ...adapters[0], kind: 'simulated', service: 'real_time' },
+            { ...adapters[1], kind: 'production', service: 'reference' },
         ]);
         expect(calls[0]?.subject).toBe(SUBJECT);
         expect(calls[0]?.body).toEqual({});

@@ -754,7 +754,7 @@ thirty-year expiry needs thirty years and more.
 - --treasury-format csv
 - --source ecb-frankfurter:ecb:frankfurter:ECB
 - --source imf-frankfurter:imf:frankfurter:IMF
-- --source boc-frankfurter:boc:frankfurter:BOC
+- --source boc-fx:boc:boc_valet_fx:FXAUDCAD,FXBRLCAD,FXCHFCAD,FXCNYCAD,FXEURCAD,FXGBPCAD,FXHKDCAD,FXIDRCAD,FXINRCAD,FXJPYCAD,FXKRWCAD,FXMXNCAD,FXMYRCAD,FXNOKCAD,FXNZDCAD,FXPENCAD,FXPLNCAD,FXRUBCAD,FXSARCAD,FXSEKCAD,FXSGDCAD,FXTHBCAD,FXTRYCAD,FXTWDCAD,FXUSDCAD,FXVNDCAD,FXZARCAD
 - --source tcmb-frankfurter:tcmb:frankfurter:TCMB
 - --source nyfed-sofr:nyfed:nyfed:SOFR
 - --source ecb-estr:ecb:ecb_portal:EST.B.EU000A2X2A25.WT

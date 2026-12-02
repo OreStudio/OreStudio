@@ -325,7 +325,8 @@ private:
     };
 
     void status_loop();
-    void log_status() const;
+    /// Writes a status line per source, and reports a source that has gone quiet once.
+    void log_status();
 
     ores::nats::service::client& nats_;
     ores::database::context ctx_;
@@ -342,10 +343,24 @@ private:
         std::make_shared<adapter_tick_translator>(
             std::vector<domain::feed>{},
             std::vector<domain::market_data_vendor_instrument>{},
-            std::vector<domain::market_data_mapping>{});
-    /// Adapter and reason pairs already reported as dropped, so each is reported once per
-    /// refresh().
-    std::set<std::string> adapter_drop_warned_;
+            std::vector<domain::market_data_mapping>{},
+            rate_conventions{});
+    /**
+     * @brief What the status line has already said, so a fault is reported when it starts
+     * and a recovery when it ends, and neither once per status line.
+     */
+    struct watch final {
+        /// When the loop started to listen, from which a source that never sent is judged.
+        std::chrono::system_clock::time_point since = std::chrono::system_clock::now();
+        /// When each source was first seen in the catalogue, so a feed routed after the loop
+        /// started is judged from its own first sighting and not from the loop's.
+        std::unordered_map<std::string, std::chrono::system_clock::time_point> first_seen;
+        /// Adapter and reason pairs already reported as dropped, per refresh().
+        std::set<std::string> drops_reported;
+        /// The sources already reported as silent.
+        std::set<std::string> silent_reported;
+    };
+    watch watch_;
     using sources_map = std::map<std::string, source_feed>;
 
     /// The routes by source, and the delivery built from them for each source and

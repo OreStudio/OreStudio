@@ -19,6 +19,7 @@
  */
 #include "ores.dq.core/messaging/registrar.hpp"
 #include "ores.dq.api/messaging/artefact_type_protocol.hpp"
+#include "ores.dq.api/messaging/bundle_publish_plan_protocol.hpp"
 #include "ores.dq.api/messaging/bundle_roster_protocol.hpp"
 #include "ores.dq.api/messaging/catalog_protocol.hpp"
 #include "ores.dq.api/messaging/change_reason_category_protocol.hpp"
@@ -29,6 +30,7 @@
 #include "ores.dq.api/messaging/dataset_protocol.hpp"
 #include "ores.dq.api/messaging/lei_entity_summary_protocol.hpp"
 #include "ores.dq.api/messaging/publication_protocol.hpp"
+#include "ores.dq.api/messaging/publication_runs_protocol.hpp"
 #include "ores.dq.api/messaging/publish_bundle_protocol.hpp"
 #include "ores.dq.api/messaging/publish_datasets_protocol.hpp"
 #include "ores.dq.api/messaging/publish_from_dq_protocol.hpp"
@@ -64,6 +66,8 @@
 #include "ores.dq.core/messaging/dataset_contents_handler.hpp"
 #include "ores.dq.core/messaging/dataset_handler.hpp"
 #include "ores.dq.core/messaging/dataset_history_provider_registrar.hpp"
+#include "ores.dq.core/messaging/dataset_licence_history_provider_registrar.hpp"
+#include "ores.dq.core/messaging/dataset_licence_registrar.hpp"
 #include "ores.dq.core/messaging/dataset_profile_handler.hpp"
 #include "ores.dq.core/messaging/dataset_registrar.hpp"
 #include "ores.dq.core/messaging/fsm_state_history_provider_registrar.hpp"
@@ -74,12 +78,15 @@
 #include "ores.dq.core/messaging/lei_entity_registrar.hpp"
 #include "ores.dq.core/messaging/lei_entity_summary_handler.hpp"
 #include "ores.dq.core/messaging/lei_relationship_registrar.hpp"
+#include "ores.dq.core/messaging/licence_history_provider_registrar.hpp"
+#include "ores.dq.core/messaging/licence_registrar.hpp"
 #include "ores.dq.core/messaging/methodology_history_provider_registrar.hpp"
 #include "ores.dq.core/messaging/methodology_registrar.hpp"
 #include "ores.dq.core/messaging/nature_dimension_history_provider_registrar.hpp"
 #include "ores.dq.core/messaging/nature_dimension_registrar.hpp"
 #include "ores.dq.core/messaging/origin_dimension_history_provider_registrar.hpp"
 #include "ores.dq.core/messaging/origin_dimension_registrar.hpp"
+#include "ores.dq.core/messaging/plan_handler.hpp"
 #include "ores.dq.core/messaging/publication_log_handler.hpp"
 #include "ores.dq.core/messaging/publication_registrar.hpp"
 #include "ores.dq.core/messaging/publish_from_dq_handler.hpp"
@@ -302,6 +309,19 @@ registrar::register_handlers(ores::nats::service::client& nats,
         }));
 
     // =========================================================================
+    // The plan verb reads the run a bundle publish would start: the members and
+    // the datasets they depend on, in the order the closure dispatches them. It
+    // is what a screen reads before it asks for the run, so it asks for the read.
+    // =========================================================================
+
+    auto plan = std::make_shared<plan_handler>(nats, ctx, verifier);
+
+    subs.push_back(nats.queue_subscribe(
+        bundle_publish_plan_request::nats_subject, queue_group, [plan](ores::nats::message msg) {
+            plan->bundle_publish_plan(std::move(msg));
+        }));
+
+    // =========================================================================
     // The dataset publications verb reads the run log of one dataset, which a
     // dataset's own page needs and the generated list states no filter for.
     // =========================================================================
@@ -311,6 +331,13 @@ registrar::register_handlers(ores::nats::service::client& nats,
     subs.push_back(nats.queue_subscribe(
         dataset_publications_request::nats_subject, queue_group, [publog](ores::nats::message msg) {
             publog->dataset_publications(std::move(msg));
+        }));
+
+    // The same log read by the other key: the runs a tenant's history holds,
+    // grouped by the instance that names each one.
+    subs.push_back(nats.queue_subscribe(
+        publication_runs_request::nats_subject, queue_group, [publog](ores::nats::message msg) {
+            publog->publication_runs(std::move(msg));
         }));
 
     // =========================================================================
@@ -446,6 +473,16 @@ registrar::register_handlers(ores::nats::service::client& nats,
         subs.insert(subs.end(),
                     std::make_move_iterator(dataset_bundle_member_subs.begin()),
                     std::make_move_iterator(dataset_bundle_member_subs.end()));
+
+        auto licence_subs = register_licence_handlers(nats, ctx, verifier);
+        subs.insert(subs.end(),
+                    std::make_move_iterator(licence_subs.begin()),
+                    std::make_move_iterator(licence_subs.end()));
+
+        auto dataset_licence_subs = register_dataset_licence_handlers(nats, ctx, verifier);
+        subs.insert(subs.end(),
+                    std::make_move_iterator(dataset_licence_subs.begin()),
+                    std::make_move_iterator(dataset_licence_subs.end()));
     }
 
     // ----------------------------------------------------------------
@@ -461,6 +498,8 @@ registrar::register_handlers(ores::nats::service::client& nats,
         register_artefact_type_history_provider(hist_registry);
         register_badge_mapping_history_provider(hist_registry);
         register_dataset_bundle_member_history_provider(hist_registry);
+        register_licence_history_provider(hist_registry);
+        register_dataset_licence_history_provider(hist_registry);
         register_badge_definition_history_provider(hist_registry);
         register_badge_severity_history_provider(hist_registry);
         register_catalog_history_provider(hist_registry);

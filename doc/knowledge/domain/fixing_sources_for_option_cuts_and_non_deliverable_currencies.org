@@ -61,7 +61,7 @@ Four central-bank reference rates serve FX trades that name them rather than
 an option cut: the ECB euro reference rates at about 14:15
 CET, and the reference rates of the Bank of Canada, the IMF and the Central Bank
 of the Republic of Türkiye. Their labels are =ECB=, =BOC=, =IMF= and =TCMB=. See
-[[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Public publishers publish daily fixings through a supplier session]].
+[[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Acquisition of daily fixings from public publishers]].
 
 =TR20H= is the label ORE's example data uses for FX fixings. ORE does not
 document which source it stands for, so ORE Studio keeps it only for imported

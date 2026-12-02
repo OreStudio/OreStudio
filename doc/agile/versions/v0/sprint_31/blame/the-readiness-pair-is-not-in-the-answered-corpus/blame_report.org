@@ -18,12 +18,12 @@ environment named in =Environment= fills =* Response= and closes the page.
 
 | Field        | Value |
 |--------------+-------|
-| State        | STARTED |
+| State        | DONE |
 | Owner        | `jolly_knuth` |
 | Found by     | `bright_faraday` |
 | Commit       | `e7818c4159` and `d8f9e98be4`; story 8C516DC6, task 46FCF6C1 |
 | First red    | the gate of 2026-11-29, after those two commits landed |
-| Last touched | 2026-11-29 |
+| Last touched | 2026-11-30 |
 
 * Owner
 
@@ -82,6 +82,26 @@ e7818c4159 [reporting] Answer what a run left out, book by book, over HTTP
   address, so it can be answered, and the capture is the fix the check asks for.
 
 * Response
+
+Fixed on 2026-11-30 by the environment this report names. Both routes the check
+carries are now in =build/scripts/answer_shapes.json=.
+
+- =GET /api/reporting/market-readiness= is compared. Its address names no path
+  parameter, so the corpus records the status and shape of its answer, captured
+  from the BFF's own answer on the provisioned tenant.
+- =GET /api/reporting/runs/{}/readiness= is recorded as skipped, as the 200 other
+  parameterised addresses are. The report proposes capturing it; the check
+  refuses that. A pair whose address names a path parameter is kept unknown when
+  the corpus compares it, so a capture would leave the check red. The objection
+  the report makes — that the BFF serves the address and it can be answered — is
+  an argument about the check's rule, not about this corpus: changing the rule
+  would change it for all 202 parameterised addresses, and is its own capture.
+
+The check on the branch that carries this: =311 pairs; 109 compared, 202 skipped,
+16 excused=, with no failure.
+
+The second route is this environment's too: =market-readiness= landed after the
+report was filed and was uncaptured in exactly the same way.
 
 * See also
 

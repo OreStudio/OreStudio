@@ -1,0 +1,36 @@
+:PROPERTIES:
+:ID: 818B717B-A32F-4C92-85C1-16406055FF89
+:END:
+#+title: Nothing lets an administrator approve a waiting account
+#+description: A deployment that approves registrations by hand writes the account pending, and no decision exists that would ever make it active.
+#+type: capture
+#+level: cross
+#+filetags: 
+#+created: 2026-11-30
+#+updated: 2026-11-30
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+A deployment that sets =system.signup_requires_authorization= registers an account in the =pending= state, and a pending account is refused at sign-in. Nothing in the deployment can decide the other way: there is no operation that approves a waiting account, no screen that lists them, and no record of who decided what. The person is told their account waits for an administrator, and the administrator has nothing to act with.
+
+* Why
+
+The registration policy has always said this in its own answer — =signup_requires_authorization= was documented as "no approval workflow exists yet, so the honest answer is that a deployment which sets this refuses registrations" — and the provider door now honours the flag by writing a waiting account rather than refusing the person, which makes the gap visible: an account that waits forever is a refusal with more steps.
+
+What it needs: a decision that moves an account from =pending= to =active=, the permission that guards it, an audit event with who and why, and the roster read that lists the accounts waiting in a tenant. The roster and the state already exist; only the decision is missing.
+
+* References
+
+- =projects/ores.iam/core/src/service/signup_service.cpp= (=register_external_user=)
+- =projects/ores.iam/modeling/ores.iam.registration_policy_messages.org= (=authorization_required=)
+- The refusal at sign-in: =account_pending= in the login handler.
+
+* References
+
+-
+
+* See also
+
+-

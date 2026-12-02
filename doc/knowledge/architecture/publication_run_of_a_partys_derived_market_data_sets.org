@@ -1,0 +1,125 @@
+:PROPERTIES:
+:ID: 25EFBB1D-95C3-4BB3-8F63-E88FEE5648E7
+:END:
+#+title: Publication run of a party's derived market data sets
+#+description: One firing for one party publishes every due set as one act, under one approval request, in dependency order.
+#+type: knowledge
+#+level: cross
+#+filetags: :marketdata:architecture:publication:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+#+startup: inlineimages
+
+* Summary
+
+A publication run is the unit in which a party's derived market data sets are
+published: one firing, for one party, at one as-of, which publishes every due set
+of every kind as one act under one approval request. The run computes its
+candidates in dependency order, each later kind reading the candidates of the
+earlier kinds in the same run, so the request names one consistent market and one
+decision covers it. A scheduled firing, a provisioning step and a person all start
+runs; a person who publishes one set starts a run of one. A run is the same act
+whatever its origin and whatever kinds it holds, so a party is asked to decide
+once for each market it publishes rather than once for each set in it.
+
+* Detail
+
+** Definition of a run
+
+#+caption: A run computes its members in dependency order, raises one request that names them all, and applies them under one act once the request is approved.
+#+attr_html: :width 100%
+[[proj:doc/knowledge/architecture/publication_run_of_a_partys_derived_market_data_sets.png]]
+
+Source: [[./publication_run_of_a_partys_derived_market_data_sets.puml][=publication_run_of_a_partys_derived_market_data_sets.puml=]].
+Regenerate with
+=plantuml -tpng doc/knowledge/architecture/publication_run_of_a_partys_derived_market_data_sets.puml=.
+
+A run has a party, an as-of, the account that started it and its origin:
+=scheduled=, =provisioning= or =manual=. Its /members/ are the subjects it
+publishes, each a subject of one kind: a bootstrap configuration, a currency pair
+or a surface blueprint. The run is recorded as one /act of publishing/, the row
+=marketdata.publication=, and the publish record of every member names that act
+([[id:EEE9DBF4-F190-4FCD-8193-40B583184BD4][Publication record of a derived market data set]]).
+The act is what a reader opens to see everything a firing moved.
+
+** The members and their order
+
+A run's members are the party's due subjects of every kind: a scheduled firing
+takes every subject whose cadence has come round, provisioning takes every
+subject the party holds, and a person names one. The run computes the members in
+the dependency order of
+[[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]],
+and a member reads the candidates the run computed before it rather than the
+party's published sets. A forward set in a run therefore reads the run's own
+funding curves, and a surface reads the run's own forward set. A member whose
+inputs the run does not compute reads the party's published sets, as a compute
+outside a run does.
+
+The rule holds inside a kind as well, and a curve family is why. A family's
+anchor and its projections are members of one kind, so the run computes the
+anchor first and the projections read the run's own anchor. If a projection read
+only the published anchor, a family could not be decided as one market: the
+anchor would wait for its own request while the projections waited for the
+anchor. The same reading covers an anchor that reads a foreign currency's, so the
+order inside the kind is the plan's levels and not the order the members were
+named in.
+
+Reading the run's own candidates is what lets one decision cover the run. If a
+forward set read only the published curves, it could not be computed until the
+curves of the same run were decided and applied, and the run would need one
+request for each level of the order. A run whose members read each other is one
+consistent market, and the decider approves that market, not a sequence of
+pieces of it.
+
+** The request
+
+The run raises one approval request of the kind =marketdata.publication_run=,
+which names every member and the candidate version of each. The raise checks
+each member as
+[[id:BF14C932-D699-4224-98DA-0481E49FA394][Raising a publish request for a candidate version]]
+states, and it checks the maker's permission of each member's kind, because the
+permission to publish is the kind's. A member the raise refuses leaves the run,
+named with the refusal, and so does every member computed from it; the other
+members stay. A refusal therefore costs the party the sets that depend on the
+refused one and no more. A run left with no member raises nothing.
+
+The decision is one decision for the run, made by a person who holds the
+decider's permission, or by a rule that closes the request as it is raised
+([[id:71146F3F-B884-4E61-BA8B-A8A0731703C6][Rules for the automatic approval of requests]],
+[[id:F8559BFA-9FF8-4F6D-8D70-780ECE9C5737][Automatic approval during provisioning]]).
+A rule that closes the request applies the run in the raise's transaction, so
+no request is left approved and unapplied.
+
+** The apply
+
+An approved run begins its act and applies its members in dependency order. Each
+member is applied in its own transaction, which supersedes the member's live set
+and writes its successor together, because a series promises one live set at a
+time ([[id:86D8986F-5247-4138-85C7-F8899C029F24][Application of an approved publish]]).
+A member whose apply fails is named, and the members computed from it are not
+applied; the members applied before it stay published, and the act records
+exactly what it moved. Each applied member writes its own notice, and a reader
+is told of the act as one line
+([[id:B3F03DBB-EBD1-4649-94E5-6C5C1B67A084][Announcement of change in a published market data set]]).
+
+** Acts that remain per set
+
+A run batches the publish and nothing after it. A published set is read,
+corrected and withdrawn on its own, because a set is what a reader prices from
+and a wrong set is taken out of use without taking its run with it
+([[id:E474FB93-2ACE-4981-9761-33E214B3D268][Withdrawal of published market data sets]]).
+
+** Limits
+
+A run is all of one party's due sets at one as-of. Two parties are two runs,
+because each party decides its own market, and a run never spans as-ofs, because
+its members must describe one instant.
+
+* See also
+
+- [[id:B74CEF18-B533-45A1-B65E-F7DF836988D6][Publishing derived market data]] — the structure note that orders this cluster.
+- [[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]] — completes: the publish stage of the chain, and the order the run follows.
+- [[id:186B44DD-51EA-45AA-971E-0C2D4D21A6DD][Publication of derived market data sets]] — completes: the lifecycle each member's set goes through.
+- [[id:BF14C932-D699-4224-98DA-0481E49FA394][Raising a publish request for a candidate version]] — completes: the checks each member passes.
+- [[id:EEE9DBF4-F190-4FCD-8193-40B583184BD4][Publication record of a derived market data set]] — completes: the record that names the act.
+- [[id:E21DFC83-9F3F-45BE-AD3F-48262126DFAC][Four-eyes framework]] — exemplifies: one maker and one decider, for a market rather than a set.

@@ -24,7 +24,7 @@ Add the persisted config surface the CRM needs in =ores.marketdata=
 (topology + driver pairs + curated on-demand derived pairs), fully
 codegen-generated, laying the groundwork to wire the
 =ores.analytics.quant= CRM engine into =ores.marketdata='s ingest path
-(the follow-up task) following the [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] doc's
+(the follow-up task) following the [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] doc's
 "drivers in, derived rates out" section -- without the naive design of
 republishing every derived pair as an official tick on every driver
 movement (an O(n^2) fan-out for no real benefit, since triangulation is
@@ -84,7 +84,7 @@ plan itself stays — it is the historical record of what we did.)
 Considered and rejected: recomputing and republishing every reachable
 derived pair as an official tick whenever any driver ticks. Real market
 data systems (vendor feeds, and this story's own
-[[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] doc) publish only *observed* legs at full tick
+[[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] doc) publish only *observed* legs at full tick
 rate; derived/calculated values are either computed client-side by a
 shared calc library (cheap, zero added server load, zero added latency --
 exactly what =ores.analytics.quant::rate_engine= already is, embeddable

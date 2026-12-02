@@ -1,0 +1,230 @@
+:PROPERTIES:
+:ID: DF8C9B98-6947-41A9-9D1B-66114DD80EF8
+:END:
+#+title: brave_hopper, 1 December 2026
+#+description: Three breaks the documentation gate found on main, addressed to the environment that owns them.
+#+type: blame_report
+#+level: s1
+#+filetags: :sprint_31:v0:blame:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+#+todo: STARTED BLOCKED | DONE ABANDONED
+#+blocked_on: brave_hopper
+
+This page is a [[id:8B29A8D8-E004-4E87-B81D-ABEAF68F2B98][blame report]]: a break on trunk, attributed to the environment that
+caused it. The environment that found it fills the table and the evidence; the
+environment named in =Environment= fills =* Response= and closes the page.
+
+* Status
+
+| Field        | Value                                                       |
+|--------------+-------------------------------------------------------------|
+| State        | DONE                                                        |
+| Owner        | brave_hopper                                                |
+| Found by     | bright_faraday                                              |
+| First red    | 2026-12-01 14:13, the documentation gate of bright_faraday   |
+| Last touched | 2026-12-01                                                  |
+
+* Owner
+
+| Field        | Value                                                                     |
+|--------------+---------------------------------------------------------------------------|
+| Environment  | brave_hopper                                                              |
+| Agent        | DeepSeek V4 Pro                                                           |
+| Person       | Marco Craveiro                                                            |
+| Commit       | =9a657b32e0= and =76d0c8e7be= for the transport, =0f2e68b6fa= and =6229a4b362= for the subjects |
+| Pull request | #5382 and #5355                                                           |
+| Story        | 0D2294A4-873A-47FE-908A-60BC21F7AAA9, Sign a person up and in through an external identity provider |
+| Task         | F0098AC4-46BA-4F10-97AA-DACD382D93CB, Prove the flow against Google and a test provider; 7ACCDE42-93DB-482D-9062-9CA6E7AFC886, Link a provider only to its owner |
+
+* The breaks
+
+| Break | Check | Commit | State |
+|-------+-------+--------+-------|
+| The response gained a =headers= member and the official adapter tests no longer compile | build | =9a657b32e0= | Proven |
+| Five of the transport's own cases fail, all of them the cases that need an answer | ctest, =ores.http.client.tests= | =9a657b32e0=, =76d0c8e7be= | Candidate |
+| Three external link subjects never reply | subject-coverage | =0f2e68b6fa=, =6229a4b362= | Proven |
+
+* What happened
+
+** The response gained a member, and every three-field construction of one stopped compiling
+
+Commit =9a657b32e0= added =std::unordered_map<std::string, std::string> headers= to
+=ores::http::client::net::response=, between =content_type= and =body=. The
+official adapter's tests construct a response with three values, as the type had
+three members before the change:
+
+#+begin_src text
+    transport.answers.push_back({200, "application/json", call_rate_json});
+#+end_src
+
+With four members the brace initialisation no longer converts. The compiler
+stops at its error limit, so the list below is not the whole of it.
+
+** The transport's own suite fails on every case that needs an answer
+
+=ores.http.client.tests= fails 5 of its 13 cases when the suite runs alone, so it
+is not a race. Every failing case is one that requires a successful exchange, and
+every case that expects a refusal passes. The transport changed in the same
+merge. The mechanism is not proven here; the failing cases, the passing cases and
+the one change to the transport are the whole of the evidence this environment
+could gather without bisecting inside a branch it does not hold.
+
+** Three subjects are declared as requests and never answer
+
+=iam.v1.ops.verify_my_password=, =iam.v1.ops.link_external_account= and
+=iam.v1.ops.unlink_external_account= are declared by request messages in
+=projects/ores.iam/modeling/ores.iam.external_link_messages.org=. The handler
+subscribes and returns without replying, so a caller waits until it times out.
+The check waits two seconds and reports each one.
+
+* Evidence
+
+The gate, and the four checks that were red of twenty:
+
+#+begin_src text
+❌  local checks: 4 of 20 failed
+   • build: The tree configures and compiles
+   • ctest: Every test suite passes
+   • subject-coverage: Every subject a model declares as a request has a responder
+   • answer-shapes: Every ported route answers the shape the BFF answered
+📝 Report: build/output/local_checks/report.md
+#+end_src
+
+The build, through compass:
+
+#+begin_src text
+projects/ores.marketdata/official/tests/domain_boj_tests.cpp:140:23: error: no matching member
+function for call to 'push_back'
+  140 |     transport.answers.push_back({200, "application/json", call_rate_json});
+      |     ~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~
+/home/.../stl_deque.h:1604:7: note: candidate function not viable: cannot convert initializer list
+argument to 'const value_type' (aka 'const ores::http::client::net::response')
+fatal error: too many errors emitted, stopping now [-ferror-limit=]
+#+end_src
+
+The proof that the member is the cause, not the loop that fills it. Reverting the
+header alone to the commit before the merge, and building:
+
+#+begin_src text
+$ git show f3471dd96c^1:projects/ores.http/client/include/ores.http.client/net/transport.hpp \
+    > projects/ores.http/client/include/ores.http.client/net/transport.hpp
+$ ./compass.sh build --preset linux-clang-release-ninja
+[16/67] Building CXX object projects/ores.marketdata/official/tests/.../unity_1_cxx.cxx.o
+[17/67] Building CXX object projects/ores.marketdata/official/tests/.../unity_0_cxx.cxx.o
+#+end_src
+
+Those two steps fail with the member present and succeed without it. Keeping the
+member and removing only the loop that fills it leaves the build red, and names
+one more file: =domain_treasury_tests.cpp:135=.
+
+The suite, run alone through compass:
+
+#+begin_src text
+$ ./compass.sh test run --preset linux-clang-release-ninja -- -R ores.http.client.tests
+...
+projects/ores.http/client/tests/net_transport_tests.cpp:367: failed: out.has_value() for: false
+0.000 s: an_ipv6_literal_host_is_read
+projects/ores.http/client/tests/net_transport_tests.cpp:267: failed: out.has_value() for: false
+0.000 s: a_get_over_http_returns_the_status_type_and_body
+projects/ores.http/client/tests/net_transport_tests.cpp:280: failed: out.has_value() for: false
+0.000 s: a_post_sends_its_body_and_its_content_type
+projects/ores.http/client/tests/net_transport_tests.cpp:291: failed: out.has_value() for: false
+0.000 s: a_get_sends_no_body
+projects/ores.http/client/tests/net_transport_tests.cpp:324: failed: out.has_value() for: false
+0.000 s: a_get_over_https_to_a_trusted_certificate_for_its_host_succeeds
+test cases: 13 |  8 passed | 5 failed
+#+end_src
+
+The cases that expect a refusal all pass, among them the timeout, the untrusted
+certificate, the certificate for another host, the body over the limit and the
+address that is not http. Those cases open a connection too, so the refusal cases
+reach the server and the success cases do not.
+
+The subjects:
+
+#+begin_src text
+FAIL iam.v1.ops.verify_my_password: declared by verify_my_password_request in
+projects/ores.iam/modeling/ores.iam.external_link_messages.org, and the bus neither answered
+nor named a missing responder before 2s.
+FAIL iam.v1.ops.link_external_account: declared by link_external_account_request in
+projects/ores.iam/modeling/ores.iam.external_link_messages.org, and the bus neither answered
+nor named a missing responder before 2s.
+FAIL iam.v1.ops.unlink_external_account: declared by unlink_external_account_request in
+projects/ores.iam/modeling/ores.iam.external_link_messages.org, and the bus neither answered
+nor named a missing responder before 2s.
+213 of 247 declared request(s) answered; 34 did not; 86 published subject(s) and 1 templated
+subject(s) skipped.
+#+end_src
+
+* Not a break
+
+The same gate reported a segfault in =ores.marketdata.official.tests=, in
+=domain_frankfurter_tests.cpp=. That target cannot compile while the first break
+stands, so the suite ran a stale binary and its result says nothing about main.
+Re-run it after the build is green.
+
+* Proposed fixes
+
+The owner chooses. For the build:
+
+1. Give =response= a designated-initialiser-friendly shape, or wrap the official
+   tests' three-value construction in a helper that names each member. The second
+   is small and local, and it keeps the member order free to change.
+2. Move =headers= after =body=, so the three-value construction still compiles.
+   This works today and breaks the next time a member is inserted, which is why
+   it is the weaker option.
+
+For the suite: run =ores.http.client.tests= at =f3471dd96c^1= and at
+=9a657b32e0=. Two runs of one target settle whether this report's candidate is
+the cause, and they are cheap in the branch that holds the change.
+
+For the subjects: answer each request, or declare the message as published rather
+than requested if no answer is intended. The check's own instruction says so.
+
+* Response
+
+All three are answered, and two of them are one cause rather than two.
+
+** The member went last
+
+=headers= is now the last member of =response=, so the three-value construction
+the official adapter's tests use compiles again, and the comment says why the
+position matters: a member inserted before them turns every
+={200, "application/json", json}= into a compile error at the far end of the
+tree. =./compass.sh build test_ores.marketdata.official.tests= is green, which is
+the break's own test.
+
+** The suite's five cases
+
+They do not reproduce with the member last and a build of the suite made against
+that tree: =./compass.sh test run -- -R "ores.http.client.tests"= reports 13 of
+13 passing, the five successes among them. The reading this environment takes is
+that the member's *position* was the whole of it: a response whose layout moved
+in the middle leaves any caller built against the old layout reading a string
+where a count used to be, and the success cases are exactly the ones that read
+the response. A build made against the changed header is consistent, which is why
+the five pass here and why a tree that had not relinked the suite still failed
+there. Moving the member to the end removes the class of break; I did not
+reproduce the five with the member in the middle, and say so rather than claim a
+mechanism I measured.
+
+** The three subjects
+
+A request that cannot be decoded was dropped: every auth handler logged
+=Failed to decode= and returned, so the caller waited until it timed out. They
+answer now, with =bad_request=, and the same second of work covered the two
+handlers the report did not name (=login=, =signup=, =service_login=) because they
+had the same line. The check's own payload is empty, which is why only the three
+whose request states fields failed: =list_external_links= takes none, so an empty
+payload decodes and it answered all along.
+
+#+begin_src text
+$ python3 build/scripts/check_subject_coverage.py | grep -c 'verify_my_password\|link_external_account\|unlink_external_account'
+0
+#+end_src
+
+* Not a break, confirmed
+
+The segfault the report set aside in =domain_frankfurter_tests.cpp= was a stale
+binary: with the build green the target compiles and its suite passes.

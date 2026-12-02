@@ -1,0 +1,50 @@
+' -*- mode: plantuml; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+'
+' Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+'
+' This program is free software; you can redistribute it and/or modify it under
+' the terms of the GNU General Public License as published by the Free Software
+' Foundation; either version 3 of the License, or (at your option) any later
+' version.
+'
+' This program is distributed in the hope that it will be useful, but WITHOUT
+' ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+' FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+'
+' You should have received a copy of the GNU General Public License along with
+' this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
+' Street, Fifth Floor, Boston, MA 02110-1301, USA.
+'
+@startuml
+
+title One publication run of one party
+
+actor "Origin\n(schedule, provisioning\nor a person)" as origin
+participant "Publication run" as run
+participant "Kind's compute" as compute
+participant "Approval request" as request
+participant "Decider or rule" as decider
+participant "Act of publishing" as act
+participant "Readers" as readers
+
+origin -> run : fire for a party at an as-of
+loop each kind, in dependency order
+    run -> compute : compute the due subjects' candidates,\nreading this run's earlier candidates
+    compute --> run : candidates, with their checks
+end
+run -> run : leave out a refused member\nand every member built from it
+run -> request : raise one request\nnaming every member
+alt a rule closes the request
+    request -> decider : the rule approves in the raise
+else a person decides
+    decider -> request : approve or reject the run
+end
+opt approved
+    run -> act : begin the act
+    loop each member, in dependency order
+        run -> act : apply the member,\nsuperseding its live set
+    end
+    act -> readers : a notice for each set,\nread as one line for the act
+end
+
+@enduml

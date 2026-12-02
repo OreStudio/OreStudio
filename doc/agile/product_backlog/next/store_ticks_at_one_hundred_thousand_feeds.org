@@ -59,7 +59,7 @@ shared instance against ten environments.
 * References
 
 - =projects/ores.sql/create/marketdata/marketdata_ticks_create.sql=
-- =doc/knowledge/architecture/tick_ingest_pipeline.org=
+- =doc/knowledge/architecture/the_tick_ingest_pipeline_prioritisation_of_freshness.org=
 
 * See also
 

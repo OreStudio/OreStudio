@@ -241,4 +241,4 @@ short end is data plus one configuration.
 - [[id:013BC5B0-9461-4AD4-A55E-374BCF34D8A4][IMM Dates]] — the ROLL_QUARTER schedule's rule.
 - [[id:99044531-76EB-4F0A-980A-597C4FA84408][FOMC Dates]] — the FOMC_MEETING schedule's calendar.
 - [[id:E808F432-2FDA-47E8-B003-1E8B908870FE][Interest Rate Curves]] — single-curve bootstrapping mechanics.
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — how the raw grid (=market_observations=) reaches consumers.
+- [[id:C54174E4-D926-4A30-B15B-6549265CE76F][Construction of a party's curves and surfaces]] — how the raw grid (=market_observations=) reaches consumers.

@@ -578,6 +578,36 @@
 - --site-config ../web/environments.json
 - --cors-origins http://localhost:{http_port},http://localhost:{bff_port}
 
+* ores.test.provider
+:PROPERTIES:
+:description: An identity provider a suite proves a sign-in through
+:display_name: Test Identity Provider
+:summary:     Speaks OpenID Connect discovery, authorization, the token endpoint and the key set, and approves everyone who asks, so a suite proves a sign-in with no Google account and no network.
+:replicas:    1
+:enabled:     false
+:runtime:     script
+:entry_point: build/scripts/test_oidc_provider.py
+:END:
+
+It admits anyone who asks, on the loopback address it is given: that is what
+makes it a test provider and what makes it the wrong thing to start by default.
+=enabled: false= means the unit is generated and not wanted by the fleet's target,
+so no deployment runs it. An environment that wants it starts it by name, which
+=compass services= cannot do because it lists only the fleet's own rows:
+
+#+begin_src sh :results verbatim
+systemctl --user start ores.test.provider-<environment>.service
+#+end_src
+
+The port and the address the suites read are =ORES_TEST_OIDC_PORT= and
+=ORES_TEST_OIDC_ISSUER=, both declared in [[proj:compass/checks/env_format.org][the environment format]].
+
+** Extra args
+
+- --port {provider_port}
+- --subject test-subject
+- --email person@example.com
+
 * ores.web.service
 :PROPERTIES:
 :description: TypeScript web interface. One process serves the browser bundle and the HTTP API on ORES_WEB_PORT, and reaches the services over NATS.
@@ -701,6 +731,15 @@ or of the overnight rates catalogue,
 =projects/ores.sql/populate/marketdata/marketdata_overnight_rates_catalogue_populate.sql=,
 named with the adapter that reads it.
 
+=--treasury-format csv= is the shape the US Treasury's par yield curve is read in. A
+publisher changes the shape of what it serves without asking its readers: the site
+states a data API beside the yearly export, and the export has already answered an
+error for every year while the site's own download button, which builds the same
+address, failed the same way. So the shape is a setting and not a build, and a
+format this build has no reader for is refused by name when the adapter starts. A
+deployment that moves to the API changes this one argument once the reader for it
+exists, and nothing else.
+
 =--backfill-days 3650= is the longest window the adapter accepts for every source, ten years. A
 source may state its own history as a fifth part of its =--source=, in days. The US Treasury's
 par yields state 13515, about 37 years, which reaches 1990, the first year the Treasury publishes
@@ -712,6 +751,7 @@ thirty-year expiry needs thirty years and more.
 ** Extra args
 
 - --backfill-days 3650
+- --treasury-format csv
 - --source ecb-frankfurter:ecb:frankfurter:ECB
 - --source imf-frankfurter:imf:frankfurter:IMF
 - --source boc-frankfurter:boc:frankfurter:BOC

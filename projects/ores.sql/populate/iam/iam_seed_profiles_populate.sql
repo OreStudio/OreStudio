@@ -248,7 +248,8 @@ cross join (values
         {"party": "Smokehouse Trading Ltd", "provider": "bloomberg", "source": "bloomberg-a"},
         {"party": "Smokehouse Trading Ltd", "provider": "ice", "source": "ice-a"},
         {"party": "Smokehouse Trading Ltd", "provider": "lseg", "source": "lseg-a"},
-        {"party": "Smokehouse Trading Ltd", "provider": "orestudio", "source": "derived-fx-vol"}
+        {"party": "Smokehouse Trading Ltd", "provider": "orestudio", "source": "derived-fx-vol"},
+        {"party": "Smokehouse Trading Ltd", "provider": "orestudio", "source": "derived-ir-vol"}
     ]}'::jsonb),
     -- The two curves and the one pair this tenant quotes, stated rather than
     -- inherited. Copying the whole catalogue costs every curve the installation
@@ -339,6 +340,10 @@ cross join (values
         {"party": "ACME Corporation UK plc", "provider": "orestudio", "source": "derived-fx-vol"},
         {"party": "ACME Corporation US Inc", "provider": "orestudio", "source": "derived-fx-vol"},
         {"party": "ACME Corporation HK Ltd", "provider": "orestudio", "source": "derived-fx-vol"},
+        {"party": "Acme Corporation Plc", "provider": "orestudio", "source": "derived-ir-vol"},
+        {"party": "ACME Corporation UK plc", "provider": "orestudio", "source": "derived-ir-vol"},
+        {"party": "ACME Corporation US Inc", "provider": "orestudio", "source": "derived-ir-vol"},
+        {"party": "ACME Corporation HK Ltd", "provider": "orestudio", "source": "derived-ir-vol"},
         {"party": "Acme Corporation Plc", "provider": "ice", "source": "ice-a"},
         {"party": "Acme Corporation Plc", "provider": "tradeweb", "source": "tradeweb-a"},
         {"party": "ACME Corporation UK plc", "provider": "ice", "source": "ice-a"},

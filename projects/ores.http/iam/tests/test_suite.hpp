@@ -19,11 +19,29 @@
 #ifndef ORES_HTTP_IAM_TESTS_TEST_SUITE_HPP
 #define ORES_HTTP_IAM_TESTS_TEST_SUITE_HPP
 
+#include "ores.platform/environment/environment.hpp"
+#include <optional>
+#include <string>
 #include <string_view>
 
 /**
  * @brief The logger name of every test file in this target.
  */
 inline constexpr std::string_view test_suite("ores.http.iam.tests");
+
+/**
+ * @brief The value the run stated for @p name, or nothing when it stated none
+ * or stated it empty.
+ *
+ * A live case is written to skip where a deployment states nothing, and the
+ * stating is the same reading in every case: the environment, one name, an
+ * empty value read as absent.
+ */
+inline std::optional<std::string> test_suite_environment(const char* name) {
+    auto value = ores::platform::environment::environment::get_value(name);
+    if (value && !value->empty())
+        return value;
+    return std::nullopt;
+}
 
 #endif

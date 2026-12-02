@@ -146,10 +146,10 @@ requirement_coverage_repository::read(const context& ctx,
         const auto as_bool = [&row](std::size_t column) {
             return row[column] && (*row[column] == "t" || *row[column] == "true");
         };
-        const auto cause = !one.series_id ? domain::gap_cause::no_series
-                            : !as_bool(3)  ? domain::gap_cause::no_point
-                            : !as_bool(4)  ? domain::gap_cause::stale
-                                           : domain::gap_cause::answered;
+        const auto cause = !one.series_id ? domain::gap_cause::no_series :
+                           !as_bool(3)    ? domain::gap_cause::no_point :
+                           !as_bool(4)    ? domain::gap_cause::stale :
+                                            domain::gap_cause::answered;
         one.gap_cause = std::string(domain::to_string(cause));
         one.remedy_code = std::string(domain::to_string(domain::remedy_of(one.oresmd_uri, cause)));
         out.push_back(std::move(one));

@@ -1,0 +1,88 @@
+:PROPERTIES:
+:ID: 980B665E-8E1F-4F7F-B7D3-D943594DFC41
+:END:
+#+title: Task: Load the history from the snapshot and fetch only the gap
+#+description: The adapter reads the stored history instead of the publishers, and asks each publisher only for the days after the horizon.
+#+type: task
+#+level: s1
+#+filetags: :seed_the_public_history_from_a_dq_snapshot:sprint_31:v0:
+#+owner: marco
+#+branch: feature/seed-the-public-history-from-a-dq-snapshot
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The adapter asks for the cache's install before it asks the publisher, so the store holds the horizon when the first fetch computes its window, and the fetch covers only the days after it.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] |
+| Now          | Not yet started.                       |
+| Waiting on   | [[id:091D8AD3-5408-40C1-BE6D-08E3CD0DE33A][A DQ dataset installs only under accepted terms]], which the install calls. |
+| Next         | Read how the adapter computes its window today, then place the install before it. |
+| Last touched | 2026-12-01                               |
+
+* Acceptance
+
+- The adapter calls the cache's install for its tenant before it computes its first fetch window, and waits for the answer.
+- The install is a no-op when the store already holds the dataset, so a restart or a repeat changes nothing.
+- The first fetch after the install asks the publisher only for the days after the horizon, and a log line states the window and the horizon.
+- A refused install leaves a line that names the licence and the terms page, and the adapter does not fall back to fetching a full window in silence.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

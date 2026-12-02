@@ -35,7 +35,7 @@ seeded GMM process, published over NATS, persisted as market observations, and
 displayed in a live trading-style chart (line + candlestick) in the Qt client —
 end-to-end for EUR/USD. Along the way it produced the =ores.marketdata.client=
 library, the =FxSpotChartWindow=, fixed service authentication / IAM grants, and
-drove the [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] and [[id:48F6FD8D-56C7-4FF7-A369-CD13D08A6057][cross-rates matrix]] knowledge.
+drove the [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] and [[id:48F6FD8D-56C7-4FF7-A369-CD13D08A6057][cross-rates matrix]] knowledge.
 
 The PoC deliberately exercised the stack with raw/transient config and
 system-tenant data. The productionising work (persisted configs, correct
@@ -84,7 +84,7 @@ stories under the *Market data generation* epic rather than expanding this PoC.
 
 - [[id:F3010EA7-6A0E-405C-81FA-1EF051749B5E][Market data identifiers]] — RIC, Bloomberg, and ORE canonical key schemes; NATS tick subject mapping (=marketdata.v1.tick.fx.rate.eur.usd=); two-level subscription model (generation config vs client subscription).
 - [[id:E4736D88-03B2-4A40-B7F4-01B06B9B9FD7][Series and observation]] — existing stack inventory: DB schema, tenant scoping, NATS subjects, Qt components, ORE CSV format, service registry.
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — architecture: gap analysis, new =ores.synthetic= service, tick data flow, NATS subjects, Qt chart window, open design questions, implementation order. Gates implementation.
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — architecture: gap analysis, new =ores.synthetic= service, tick data flow, NATS subjects, Qt chart window, open design questions, implementation order. Gates implementation.
 - [[id:BB2B7C4C-FD4E-4DCA-BF1D-00F929622B87][Synthetic market data generation: approach]] — the approach document driving all algorithm choices in this PoC.
 - [[id:C951B5F1-B51C-4274-BA4D-6297AD46A4FB][Polymorphic types over NATS]] — pattern used for typed feed config parameter serialisation: type-specific NATS subjects, discriminator on =market_feed_config.feed_type=, two-phase dispatch, wrapper structs.
 - [[id:E1C64302-FA31-4C25-8E92-38265013F644][The generator library]] — the =IStochasticProcess= interface and the process factory shared by both producers.

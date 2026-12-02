@@ -78,7 +78,7 @@ The story closes on the tasks it finished:
   range in one reply, and it merges them by coordinate and time. The server never merges
   history with the live stream, and a reply has no pages. The design is in
   =doc/knowledge/architecture/a_chart_reads_a_series_in_two_calls.org=.
-- The design is in =doc/knowledge/architecture/tick_ingest_pipeline.org=. Step 1 is built.
+- The design is in =doc/knowledge/architecture/the_tick_ingest_pipeline_prioritisation_of_freshness.org=. Step 1 is built.
   Steps 2 and 3 are the tasks below.
 
 * Out of scope

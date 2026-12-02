@@ -8,11 +8,11 @@
 #+filetags: :put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
 #+owner: marco
 #+branch: feature/publish-the-ir-surfaces-at-provisioning
-#+pr: 5332
+#+pr: 5396
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
-#+updated: 2026-11-30
+#+updated: 2026-12-01
 #+environment: bright_faraday
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -30,24 +30,34 @@ and never reaches a party.
 
 | Field        | Value |
 |--------------+-------|
-| State        | STARTED |
+| State        | DONE |
 | Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
-| Now          | Reviewed on 30 November: every source is stated, the issues are listed, and a prototype published a USD surface of realistic size from per-term fixings. |
-| Waiting on   | The recovery tasks of the story, which run first; the table "Which task fixes each issue" names them. |
-| Next         | Run the plan's stack, starting with the documentation and the projection's square root of the expiry. |
-| Last touched | 2026-11-30 |
+| Now          | Nothing. |
+| Waiting on   | Nothing. Its second acceptance moved to the capture the proof filed, because a party's quote series holding no point is the delivery's defect and not this step's. |
+| Next         | Nothing. |
+| Last touched | 2026-12-01 |
 
 * Acceptance
 
 - The catalogue states an interest rate derived source, and a party provisioned
-  with the demonstration profile is routed to the class it carries.
+  with the demonstration profile is routed to the class it carries. **Met** in
+  PR #5392: the feed =derived-ir-vol=, its route and its 180 ids.
 - The party holds interest rate volatility quotes after the provisioning run.
+  **Not met, and not this step's**: the party's quote series is written by the
+  delivery and holds no point, for either kind.
+  [[id:CD503A10-B85D-405C-8456-1E5A6B64CB7D][A party's quote series holds no
+  point for its surface to calibrate from]] measures it and states the two
+  shapes that would close it.
 - A provisioning step copies the system's interest rate blueprint to the party,
   calibrates it from the party's quotes and publishes it through the one
   lifecycle, so `ores_marketdata_ir_vol_surface_publishes_tbl` holds a row for the
-  party.
+  party. **Met**: the party's copy is written, the calibration fits 36 cells at a
+  largest cell error of 4.0e-09, and the publish writes 180 points and one row,
+  with the quotes a hand-seeded store stated.
 - A run whose party holds no quote states the absence as a warning, which
-  `publish_party_surfaces` already does for its own kind.
+  `publish_party_surfaces` already does for its own kind. **Met**: the run ends
+  =completed_with_warnings= and publishes nothing, where the FX pass's own
+  refusal fails its set.
 
 * What the architecture says, and what the data shows
 
@@ -227,9 +237,11 @@ never writes for a quote.
 * Plan
 
 #+begin_quote
-The plan below is what this task began with, and the sections above supersede it: the
-catalogue row, the route, the profile subscriptions and the instrument inventory are
-reverted, and the store the derivation reads comes before the step.
+The plan below is what this task began with. Its first steps, the catalogue row, the
+route, the profile subscriptions and the instrument inventory, are what this round
+built; the step that copies the blueprint and publishes is the next round; and its
+first paragraph, the store the derivation reads, was settled by the story's decision
+that a term's rate is a fixing.
 #+end_quote
 
 The prerequisite is the part that is easy to miss. The derived catalogue states
@@ -293,8 +305,143 @@ the tree's, and a fresh database is recreated before any code of this task lands
 | The adapter, after the reverted feed row | =Announced 'derived-ir-vol': 2275 served, 0 unknown=, and =accepted 2275 and rejected 0 of 2275 id(s)= | the synthetic and marketdata logs | the branch of this task, since reverted |
 | The quotes the party then holds | still 0 | the =rate_nvol= count again | the branch of this task, since reverted |
 | The derived source's instruments | 2,275, all three-field FX ids, and 0 four-field interest rate ids | =select count(*) from ores_marketdata_market_data_vendor_instruments_tbl where provider_code='orestudio' and external_id like '%/%/%/%'= | the branch of this task |
+| The derived interest rate feed, its items and its scopes | 1 feed, 180 vendor ids, 180 mappings, 180 scopes | =select count(*) from ores_marketdata_feed_scopes_tbl where feed_id = '7c4f9a12-3d6e-4b58-9e21-0a8f4d6c1b73' and valid_to = ores_utility_infinity_timestamp_fn()= | the branch of this task |
+| The source's announce | =Announced 'derived-ir-vol': 180 served, 0 unknown= | the synthetic service log | the branch of this task |
+| The Treasury route's demand, before its terms were accepted | 0 ids, refused =terms_not_accepted= | the marketdata service log | the branch of this task |
+| The same demand, after they were | 13 ids accepted | the marketdata service log | the branch of this task |
+| The mappings a fresh populate writes, against the addresses the source states | 180 of 180 agree, the wing =USD/10Y/2Y/+1= mapped to =...&term=2Y&dimension=Smile&strike_level=1= | a query that rebuilds each address from the blueprint grid and compares it with the mapping | the branch of this task |
+| The Treasury fixings in the store | 0, after twelve minutes and two restarts, the adapter beating and logging nothing | =select count(*) from ores_marketdata_market_fixings_tbl f join ores_marketdata_market_series_tbl s on s.id = f.series_id where s.oresmd_uri like '%index=cmb%'= | the branch of this task |
+| What the source does with no term fixing | =kept nothing ... leaving out 1 (the first: USD: the store holds no term fixing of USD)= | the synthetic service log | the branch of this task |
+| What the Treasury read states, after the logging | =The read of 'ustreasury-par-yield', key PAR_YIELD, from 1989-11-30 to 2026-12-01 failed in 14.4s: the Treasury held no par yield file for any of the 38 year(s)= | the official adapter log | the branch of this task |
+| The wait between failed reads | 5s, 10s, 20s, 40s, 80s, 160s, and then the fifteen minute ceiling | the official adapter log | the branch of this task |
+| The Treasury's CSV, from this host and from an independent network | 404 for 1989 and 2026 alike, while its pages answer 200 | =curl= of both | the branch of this task |
+| The party's interest rate copy at provisioning | 1 blueprint under Smokehouse Trading Ltd, its source the party's own swaption series and its output the party's own surface series | =select b.name, b.source_series_id, b.output_series_id from ores_refdata_ir_vol_surface_blueprints_tbl b join ores_refdata_parties_tbl p on p.id = b.party_id where p.full_name = 'Smokehouse Trading Ltd'= | the branch of this task, 1 December |
+| The calibration at provisioning | 36 cells, the largest cell error 4.0e-09, 0 cells beyond tolerance, 0 violations, 0 missing cells | =select max_cell_error, cells_beyond_tolerance, jsonb_array_length(violations) from ores_marketdata_ir_vol_surface_calibrations_tbl= | the same |
+| The publish at provisioning | 1 row for the party, published at 23:46:24 | =select count(*) from ores_marketdata_ir_vol_surface_publishes_tbl b join ores_refdata_parties_tbl p on p.id = b.party_id where b.published_at is not null= | the same |
+| The surface the publish wrote | 180 points, one per expiry, term and strike level | =select count(*) from ores_marketdata_market_observations_tbl where series_id = 'e9c02e6b-ed19-56e7-99c8-1d0193b2d30a'= | the same |
+| What the step states | =published 1 of 2 surface(s)=, and =1 interest rate surface(s) it can calibrate, 0 without their quotes= | the marketdata service log, =publish_party_surfaces= | the same |
+| The same step's FX pass, on the same run | EURGBP_SSVI refused: 0 expiries fitted, 3 needed, every expiry "no pillar quoted" | the step's own log | the same |
+| A party's volatility series, by holder | System Party 11,275 points over 35 series; Smokehouse Trading Ltd 0 over the same 35 | =select p.full_name, count(*), sum((select count(*) from ores_marketdata_market_observations_tbl o where o.series_id = s.id)) from ores_marketdata_market_series_tbl s join ores_refdata_parties_tbl p on p.id = s.party_id where s.oresmd_uri like 'oresmd://fx/%instrument=fx_option%' group by 1= | the same |
+| The step with a party that holds no quote | =completed_with_warnings=, 0 published, and the absence among its warnings rather than among the surfaces it could not publish | =setup-rerun publish_party_surfaces= in the tenant | the same |
+| The permission the copy needed | =refdata::ir_vol_surface_blueprints:write=, held by no role, so the copy was refused =forbidden= | the step's own log, before the grant | the same |
 
 * Notes
+
+** The step that publishes both kinds, as built
+
+=publish_party_surfaces= is two passes over each party, one for each kind, and one record. The FX
+pass is the code it always was, moved behind a named method; the interest rate pass is the work
+this round added. Each pass copies what it needs, calibrates, raises one request for its kind's
+set, applies every member and states what it came to as lines that carry their party, so the step
+merges both without knowing which kind said what.
+
+Four decisions are worth reading back:
+
+- *The catalogue is the system party's.* A party's copy is a copy of the blueprint the
+  installation states, so the plan must not see a copy and copy it again. The step reads the
+  system tenant and keeps the blueprints whose party is the system party, which the FX catalogue
+  does not do.
+- *An absence is not a refusal.* The party's series exists as soon as it subscribes and holds no
+  point until the quotes arrive, so a calibration asked anyway answers that the series holds no
+  quote. The step reads the series once before calibrating and states the empty one as an absence:
+  a warning, not a surface it could not publish. The same read is what tells a party that never
+  received its quotes from a party whose quotes do not fit.
+- *The interest rate pass waits for nothing.* The quotes are the derived source's, which states a
+  day's rates once. A run that has them has them; a run that lacks them waits on a source and not
+  on this step, which is why the FX pass's fifteen-minute patience has no counterpart here.
+- *The copy is written under a party session, and the service could not write it.* The step enters
+  the tenant as the service and names the party, and the service's role held
+  =refdata::fx_vol_surface_blueprints:write= and not the interest rate twin, so every copy was
+  refused =forbidden= after the calibration had already been authorised. The two grants are now
+  stated beside the FX ones in =iam_roles_populate.sql=, and a database populated before them needs
+  them assigned by hand, because the roles seed is not re-runnable.
+
+The proof ran against a store seeded by hand, because the party's own quote series holds no point
+(see the measurements and [[id:CD503A10-B85D-405C-8456-1E5A6B64CB7D][A party's quote series
+holds no point for its surface to calibrate from]]). The CMB fixings the derived source reads were
+written by hand too, so the source could state its 180 quotes, and the party's 180 quotes were
+written as one authored normal volatility ladder: a level that rises with the expiry and a skew
+linear in the distance. Nothing in the run is a market observation, and every number here is a
+proof of the chain and not a reading of a market.
+
+** The step that publishes a party's interest rate surface
+
+The publish step knows one kind. It builds its recipes from
+=ores::marketdata::service::app::fx_vol_surface_calibration_service::read_party_recipes=,
+calibrates through the FX service and raises
+=derived_kind::fx_vol_surface= alone
+(=provisioning_step_handler.hpp=, =publish_party_surfaces=). The interest rate
+kind is declared in the kinds table, the calibration service and the published
+reader exist (=ir_vol_surface_calibration_service::calibrate= and
+=ir_vol_surface_published_reader::read_published=), and the lifecycle already
+serves =derived_kind::ir_vol_surface=, so what is missing is the step's own work,
+in this order:
+
+1. Read the system tenant's blueprints,
+   =ores::refdata::repository::ir_vol_surface_blueprint_repository::read_latest=,
+   once, as =read_surface_catalogue= reads the FX ones.
+2. Give each named party its own copy, named by
+   =party_copy_id(party, "ir_vol_surface_blueprint", system blueprint id)=, with
+   its own output series under the party. Its =source_series_id= names the
+   party's own series of the item the system blueprint reads, found by the
+   =oresmd_uri= and =provider_code= of the system's series, as
+   =plan_party_surfaces= rebinds an FX pillar source. A party that holds no such
+   series holds no quote, and the step states that as a warning and publishes
+   nothing for it, which is the acceptance's fourth item.
+3. Calibrate the copy through =ir_vol_surface_calibration_service::calibrate= at
+   the present instant, and publish it through
+   =raise_publication(party_ctx, derived_kind::ir_vol_surface, requests, ...)=,
+   then apply the decision as the FX set does. A blueprint whose surface is
+   already published at the as-of is named as such, so a rerun publishes only
+   what is still missing.
+4. Test it against a store seeded by hand: a party holding a quote series of the
+   item publishes one surface with a row in
+   =ores_marketdata_ir_vol_surface_publishes_tbl=, and a party holding none
+   states the warning. Neither needs the Treasury's archive.
+
+** The source crossed the port, and the feed is the catalogue's
+
+The source stated its quotes straight into the series of the system party. No
+feed carried them, so no party was ever delivered one, and nothing metered them:
+the chain's first rule says a producer's values enter the store only through the
+marketdata service and under its feed. The catalogue now holds the feed
+=derived-ir-vol= of the session =derived-local=, the system party's route to it
+for =interest_rates=, and the 180 vendor ids the source serves, with their
+mappings and the feed's scopes.
+
+The ids are read from the interest rate blueprint's grid, so the ladder stays in
+one place: the blueprint states the expiries, the terms and the strike levels,
+and every cell of that grid is one id and one item. A wing states its distance
+from the money and the money states none, which is the swaption datum's own
+=dimension=. The level is a number, so the seed states the wing's label as the
+number the source writes: =+1= becomes =strike_level=1=. That leaves the
+label-to-distance rule in two places, which the task owes a decision on: the
+blueprint should state the distance beside the label, or the service should write
+its own instruments.
+
+A database populated before this round keeps the mappings it was given, so it
+needs a recreate to state the addresses the source does. The recreate of 1
+December did, and the 180 mappings all agree with the addresses the source
+states.
+
+The service no longer builds this source by name. It builds one derived adapter
+for each feed of the derived session, of the derivation that feed's items are
+named in, and learns which from the feed's scopes. Both sources hold the demand
+that arrives before their loop takes it, so that rule moved into
+=adapter_demand.hpp=.
+
+The source now announces 180 ids, 0 unknown, subscribes to its demand subject and
+beats. What it cannot yet state is one quote: USD reads its terms from the US
+Treasury, and no Treasury fixing arrives, because the publisher's par yield CSV
+answers 404 for every year, from this host and from an independent one, and the
+address the publisher's own page builds answers 404 too. The capture in the inbox
+carries the evidence and the one reading left that only a browser can make.
+
+Reading that fault was impossible at first because a publisher read wrote nothing
+to the log. Every read now states its source, window, address, status and time, a
+read of five seconds or more is stated at info, and a failing read backs off from
+five seconds to fifteen minutes instead of being retried every five seconds for a
+service that repeats its demand.
 
 **The naming layer has no interest rate rows, and that is the real gate.** The
 derived source's instruments are the catalogue's =orestudio= rows: 2,275 vendor
@@ -446,7 +593,7 @@ own documentation.
 ** The code against the documentation
 
 1. *The tick store keeps no bars.* The ingest policy states "7 days, bars for good"
-   (=tick_ingest_pipeline.org=), and the schema holds only the raw ticks with a 7 day
+   (=the_tick_ingest_pipeline_prioritisation_of_freshness.org=), and the schema holds only the raw ticks with a 7 day
    retention (=marketdata_ticks_create.sql=).
 2. *The tick store compression disagrees.* The documentation says closed chunks are
    compressed. The table's own comment says "The table is not compressed."
@@ -604,12 +751,54 @@ that turns this into changes is at
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5396][#5396]] | [marketdata] Publish a party's interest rate surfaces at provisioning |
+| [[https://github.com/OreStudio/OreStudio/pull/5392][#5392]] | [marketdata] Catalogue the IR feed and log publisher reads |
 | [[https://github.com/OreStudio/OreStudio/pull/5332][#5332]] | [agile] Cut the interest rate surface story into its three tasks |
 
 * Review
 
+The review of PR #5392 ran twice. It found three defects, which the round fixed, and four
+points it left open, each of which is stated here because the task page outlives the pull
+request.
+
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | A cell went out once and never again: the feed skipped a cell it had sent on any day, where the FX source compares the day | =derived_ir_vol_feed.cpp= | Fixed | The feed compares the day now, and a test grows a history by a day and checks the second quote. =ac63fab7a1= |
+| 2 | 72 of the 180 mappings named =strike_level=+1= where the source states =1= | =marketdata_derived_inventory_populate.sql= | Fixed | The level is the number the source writes, and a fresh populate maps all 180 to the addresses the source states. =ac63fab7a1= |
+| 3 | A feed whose scopes cannot be read stopped every derived source of its derivation in silence | =application.cpp= | Fixed | It states at error what that costs and which grant reads them. =ac63fab7a1= |
+| 4 | Neither derived adapter has a test | =derived_fx_vol_adapter.cpp=, =derived_ir_vol_adapter.cpp= | Accepted, filed | [[id:E7A9D9AA-5362-48BC-B660-D53832CA2C7F][The derived adapters share one shape and carry no test]] |
+| 5 | The two adapters repeat the port, and the service keeps a vector and a stop loop for each | =application.cpp= | Accepted, filed | The same capture as 4: one interface over both is the fix for both. |
+| 6 | The wing's label-to-distance rule is stated by the seed as well as by the code | =marketdata_derived_inventory_populate.sql= | Accepted, filed | [[id:6822904F-9D64-432F-9620-1DA8A79584E5][The strike level's distance is stated in two places]] |
+| 7 | The day-advance test states an as-of date its history never reaches | =feeds_derived_ir_vol_tests.cpp= | Disputed | The history runs from 2026-01-01, so 400 points end on 2027-02-04 and 401 on 2027-02-05. The as-of is 2027-12-31, and both days precede it, which is what the test needs: the second day must be visible at the same as-of as the first. |
 
 * Result
+
+The interest rate surface reaches a party through the step that publishes the party's surfaces.
+=publish_party_surfaces= is two passes now, one for each kind, and one record: the interest rate
+pass reads the system party's blueprint, copies it under the party with the party's own quote
+series and the party's own surface series, calibrates it in the party's context, raises the
+party's set once and applies it member by member through the lifecycle the FX set already uses.
+A party whose quote series holds no point is stated as an absence rather than counted among the
+surfaces the step could not publish, and a party that was never given the blueprint is named with
+the series it lacks.
+
+Proved against a store seeded by hand on the provisioned Smokehouse tenant: the copy is one
+blueprint for the party, the calibration fits 36 cells with a largest cell error of 4.0e-09 and no
+violation, the publish writes 180 points and one row in
+=ores_marketdata_ir_vol_surface_publishes_tbl= with its instant, and the step states
+=published 1 of 2 surface(s)=. The run whose party held no quote ended
+=completed_with_warnings= instead of failing.
+
+Two things the round found are not this task's to fix, and both are stated where they belong. The
+first is that the copy was refused =forbidden= until the service's role was granted the interest
+rate blueprint's write: the grant is now in the roles seed, and a populated database needs it by
+hand because that seed is not re-runnable. The second is the larger one: a party's quote series
+holds no point, for either kind, because the delivery writes ticks and the calibration reads
+observations, so the FX pass refused the one blueprint the tenant holds on the same run. The
+capture in the inbox carries the measurement and the two shapes that would close it, and the
+task's second acceptance moves to it: this task's work is the producer's side of the chain, and
+the quotes are the delivery's.
+
+The four acceptance items stand as: the feed, the route and the 180 ids are done; the party's
+quotes are not, and the reason is the capture; the copy, the calibration and the publish are done
+and measured; and the absence is a warning.

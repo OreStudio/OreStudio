@@ -18,7 +18,7 @@ no table constraint, no subject and no screen should need a change.
 
 * Detail
 
-** What the kind may affect
+** Permitted effects of the source kind
 
 - *Display.* A badge on a source, a filter on a list and the text on a series
   page.
@@ -26,7 +26,7 @@ no table constraint, no subject and no screen should need a change.
   shadow bill.
 - *Installation.* Which bundle installs the source and its adapter.
 
-** What the kind may not affect
+** Prohibited effects of the source kind
 
 - The mapping, the quality checks, the storage, the delivery and the metering.
 - Any NATS subject, table name, source name pattern or constraint.
@@ -45,7 +45,7 @@ A change fails review when it does any of these.
 4. It lets a consumer read a value from the simulator that a live source could
    not publish.
 
-** Why the rule matters
+** Rationale
 
 If the system special-cases the simulator, a test with the simulator does not
 prove the system works with live data. The rule makes every simulated run a
@@ -58,6 +58,6 @@ that branches on it breaks the rule, and the review test catches it.
 
 * See also
 
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the structure note that orders this cluster.
-- [[id:5ABE694A-7F87-46A9-943E-B6734B3B6EF9][A live and a simulated source differ only inside the adapter]] — exemplifies: the rule applied part by part.
+- [[id:2E3F9D9B-7A19-4448-B90C-C50D1757FB23][Market data production]] — the structure note that orders this cluster.
+- [[id:5ABE694A-7F87-46A9-943E-B6734B3B6EF9][Modes of market data production: acquisition, derivation and generation]] — exemplifies: the rule applied part by part.
 - [[id:C6D75337-0EA6-40F0-8E8B-52737558851D][The source kind]] — completes: where the kind is stored.

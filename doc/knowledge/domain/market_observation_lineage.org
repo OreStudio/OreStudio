@@ -19,7 +19,7 @@ marker. The common OBSERVED case writes none.
 
 * Detail
 
-** What one row records
+** Contents of a lineage row
 
 - =series_id= and =observation_datetime= point at the
   =market_observation= row this lineage describes.
@@ -31,7 +31,7 @@ marker. The common OBSERVED case writes none.
 - =source_series_ids= is a serialised JSON array of the upstream
   =market_series= ids the observation was derived from.
 
-** How =source_as_of= fixes a rerun
+** Rerun stability through =source_as_of=
 
 A rerun of a derivation over the same natural key closes the prior
 generation's lineage row and inserts a new one, which is the same soft
@@ -40,7 +40,7 @@ Because each row carries the upstream as of timestamp it read, a reader can
 tell which upstream vintage each generation used instead of guessing from
 the current values.
 
-** Why it is not a hypertable
+** Rationale against a hypertable
 
 The lineage table is a standard bitemporal entity with GIST exclusion and
 the soft update and delete triggers. It is not a hypertable, because
@@ -67,6 +67,6 @@ bootstrapper stamps it to IR_CURVE_BOOTSTRAP.
 * See also
 
 
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the structure note that orders this cluster, and where to read this page in it.
+- [[id:B3DAE7D2-7859-45DD-9982-FF61BBB2C03F][The market data service]] — the structure note that orders this cluster, and where to read this page in it.
 - [[id:573F9165-C20B-463C-B0B3-F324AFE4E81F][Curve Point Provenance]], the curve specific view of provenance, which this note must not restate.
 - [[id:E4736D88-03B2-4A40-B7F4-01B06B9B9FD7][Series and observation]], the tables a lineage row points at.

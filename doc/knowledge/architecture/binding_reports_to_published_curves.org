@@ -35,7 +35,7 @@ from the published set's points, and it refuses a set that is not in the publish
 state. The name the market document carries is derived, not typed. This closes the
 chain described in [[id:FDD02CA9-1DAD-4162-95AC-C7C5C611DDDC][Tracking market data identity from fixing to report]].
 
-* Why a name is not enough
+* Insufficiency of a name
 
 The binding's =market_configuration_name= is a free string that matches a
 configuration set in =todaysmarket.xml=, which =ores.analytics= owns. See
@@ -76,7 +76,7 @@ A withdrawn or superseded set is refused unless the run explicitly asks for a
 historical as-of, which is the only way a rerun reproduces an old result. The
 refusal names the set and its state, so a person sees why the run cannot start.
 
-** The XML is built from the set
+** XML construction from the set
 
 The export writes the market configuration from the set's published points: the
 curve identity, the as-of and the points, in the ORE vocabulary of the boundary,
@@ -91,20 +91,20 @@ The entity changes: =configuration_market_binding= gains =publish_id= and
 published curve with a picker over the published read, drawn by the curve, its party
 and its as-of, and shows the state; today's shared =RecordPicker= cannot carry it,
 because its choices are its whole kind read once and it draws no state. The screen
-itself is settled in [[*What the screen settles][What the screen settles]]. The ORE
+itself is settled in [[*Decisions of the screen][What the screen settles]]. The ORE
 export reads the set instead of a name. The report run records the publish record it
 used.
 
 The demonstration needs the binding of its report configuration to the published
 USD-SOFR curve, so a run can be shown end to end.
 
-* What the screen settles
+* Decisions of the screen
 
 The [[id:3E207A59-C1F8-429C-BA23-99DBAEB6EA5E][Market bindings prototype]] draws the screen this
 decision implies, and it settles five things the decision left to it. The person's
 side of them is [[id:3FCDF005-AE5B-42AF-A053-BFEBAEDAD6AD][Bind a report to a published curve]].
 
-** The bindings are a collection of the run settings, and a tab of its page
+** Bindings as a collection of the run settings
 
 The rows belong to the run settings configuration, so they are a collection of that
 kind: one row per market role, changed in a dialog, saved once for the document, and
@@ -114,20 +114,20 @@ bindings* and they follow the
 screen of their own. The report page's market tab is the second door, so a person who
 starts from the report reaches the binding in one step.
 
-** The state is the row's first fact, and it is the binding's verdict
+** The state as the binding's verdict
 
 The row draws the verdict — Published, Historical, Refused, Ended, No binding — with the
 set's stored state under it. The two are different facts: a set that was superseded is
 not the set this run would use, and the screen must say the second.
 
-** A candidate is refused where it is picked
+** Refusal of a candidate at selection
 
 The picker draws the published sets with the curve, the party, the as-of, the state and
 the publisher, and it refuses a candidate at the row. *Bind* is not drawn for one, so
 the screen will not stage a write the run would refuse. Nothing on the screen writes a
 candidate, and the refusal says what would make the set usable: an approval.
 
-** The ended set is refused, and the pin is on the binding
+** Refusal of an ended set, and the pin on the binding
 
 An ended set is refused in the same place, and the one route past the refusal is the
 person stating the set's as-of as a historical as-of. That statement is a field of the
@@ -137,7 +137,7 @@ history, and it holds for every run of that configuration until somebody changes
 run dialog that asked for an as-of would keep the same answer in a place nobody can
 read before the press.
 
-** The run names the set, and the refusal reaches it
+** The set named by the run, and the refusal's reach
 
 The ORE name is drawn and never typed: the row carries a *Writes* column showing the
 market configuration name the export will derive from the set's curve and party. The
@@ -147,7 +147,7 @@ the run and not from the binding, because the binding may move afterwards. A run
 binding names a candidate, names an ended set with no pinned as-of, or names nothing at
 all is refused before the engine is reached, in the same words the screen uses.
 
-* What this does not settle
+* Open questions
 
 - Which deal population the run valued. The binding names the curve and the
   as-of and says nothing about the trades, so a report that must state both

@@ -74,7 +74,7 @@ tenant, and "who decides this request" for any approval.
 * What this cluster does not cover
 
 The general subject is not here. The market data service, its adapters and its
-pipeline are [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]];
+pipeline are [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]];
 the approval record, its queue and its lifecycle are
 [[id:0FE6BDD9-EB24-4B07-8B0C-D816AAF1BEBF][Approval requests]]; the role model is
 [[id:3CAA394F-E84C-3434-331B-6E664F7E84D2][Role-Based Access Control]]. These
@@ -89,7 +89,7 @@ uses are the [[id:D602E114-F896-42CA-893A-841AD6FC3221][user journeys]].
 * See also
 
 - [[id:7474935C-95D1-3034-B833-83DCD9FB3A09][Knowledge]] — the index of all knowledge notes.
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — completes: the general subject this cluster instantiates.
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — completes: the general subject this cluster instantiates.
 - [[id:0FE6BDD9-EB24-4B07-8B0C-D816AAF1BEBF][Approval requests]] — completes: the record these decisions are written to.
 - [[id:3CAA394F-E84C-3434-331B-6E664F7E84D2][Role-Based Access Control]] — completes: the model the matrix reads.
 - [[id:E3B70401-5142-4ACC-A61F-1BBF19F8470F][Zettelkasten]] — exemplifies: the atomic-note method that shapes each page of this cluster.

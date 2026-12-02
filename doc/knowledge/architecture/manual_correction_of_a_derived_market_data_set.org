@@ -26,7 +26,7 @@ decision to publish the corrected candidate is the ordinary four-eyes act
 
 * Detail
 
-** Why a person keys a point
+** Rationale for a manual point
 
 A person keys a point for one of three reasons, and the record names which
 applies. The market is wrong, so the hand value corrects a value a contributor
@@ -35,7 +35,7 @@ no contributor quoted. The person wants a what-if, so the hand value is a
 candidate and nothing more. A correction and a stand-in change what a set would
 be if it were published; a what-if never leaves the desk.
 
-** What a manual point carries
+** Contents of a manual point
 
 | Fact | Why it is needed |
 |------+------------------|
@@ -74,7 +74,7 @@ back clears the correction rather than waiting for the market to overwrite it.
 Source: [[proj:doc/knowledge/architecture/manual_correction_precedence.puml][=manual_correction_precedence.puml=]]. Regenerate with
 =plantuml -tpng doc/knowledge/architecture/manual_correction_precedence.puml=.
 
-** Where the rule is enforced
+** Enforcement of the rule
 
 The rule is one guard that sits before the shared insert of an observation, and
 not a condition in each writer. Every writer that is not a person reaches the
@@ -86,7 +86,7 @@ the rule.
 Only the operation that keys a manual point writes a manual point, and it does
 not pass through the guard.
 
-** What a correction leaves behind
+** Records of a correction
 
 Each key writes a new observation row, so a node adjusted twice holds two rows,
 and the history keeps every correction rather than the last one. An annex row
@@ -102,7 +102,7 @@ still be replaced by an automatic write at its instant. The window is one round
 trip wide. Closing it needs the check inside the insert statement itself, which
 is a single statement and not a second round trip.
 
-** What has no manual form
+** Values without a manual form
 
 A mark is one point. A spread overlay is many points moved by one decision: a
 parallel shift or a twist, over a node or a segment, with its own reason. That
@@ -110,7 +110,7 @@ act does not exist, and it is not a loop of manual points, because the overlay a
 whatever the automatic values are at the time it is read, and a manual point
 fixes one value forever.
 
-** Where the kinds stand
+** Coverage of the kinds
 
 The operation is shape-driven, so it addresses a curve and a surface by the axes
 the shape declares, and it serves both. What differs is the way a person reaches

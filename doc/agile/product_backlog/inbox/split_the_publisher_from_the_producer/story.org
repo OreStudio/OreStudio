@@ -28,7 +28,7 @@ external, so the model can hold a value no party may see without inventing a
 party to own it. Every derivation will name the series it read.
 
 When the story closes, the words on
-[[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] are the
+[[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] are the
 words of the store, and no provider names a mechanism.
 
 * Status

@@ -29,7 +29,7 @@ tick rate, not the number of tenants.
 | Linger | tens of milliseconds | A quiet stream's tick is not held |
 
 The queue in front of a lane is bounded and keeps the newest tick of a datum,
-as [[id:6F3F1A80-5B4C-4F33-ADF0-F42CDE8FF8C2][The tick ingest pipeline: freshness first]] describes, so a slow store costs old ticks, never memory.
+as [[id:6F3F1A80-5B4C-4F33-ADF0-F42CDE8FF8C2][The tick ingest pipeline: prioritisation of freshness]] describes, so a slow store costs old ticks, never memory.
 
 ** Binary COPY
 
@@ -55,5 +55,5 @@ points carry no tenant ([[id:D71F9446-C62E-48A6-A87B-136EF598A59E][Storage and e
 * See also
 
 - [[id:CE41E828-18EB-4E88-BB02-6A4930E7B67C][The data path]] — the structure note that orders this cluster.
-- [[id:6F3F1A80-5B4C-4F33-ADF0-F42CDE8FF8C2][The tick ingest pipeline: freshness first]] — the lane, its ring buffer and its age gate in full.
+- [[id:6F3F1A80-5B4C-4F33-ADF0-F42CDE8FF8C2][The tick ingest pipeline: prioritisation of freshness]] — the lane, its ring buffer and its age gate in full.
 - [[id:A79C25FA-9F70-453B-A52E-780B4402ABAA][Bounded retention in the tick store]] — what happens to the rows once they are stored.

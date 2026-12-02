@@ -28,28 +28,28 @@ real vendor contract fits without a change of model.
 
 These follow the way vendors price access. A vendor licence for derived data
 covers internal use only and is priced for each legal entity. See
-[[id:1B8A3DB7-006A-4E14-AC11-57FA3741222D][A rate card on the source turns usage into a bill the platform shares]] for the sources.
+[[id:1B8A3DB7-006A-4E14-AC11-57FA3741222D][Rate cards and the allocation of market data cost]] for the sources.
 
-** Where the rights are checked
+** Enforcement of the rights
 
 - A demand checks that the subscription holds the right that the use needs. A
   pricing engine needs =non_display=.
 - A composite needs =derived= on the subscription of every input provider. See
-  [[id:41D84AD1-0058-4135-9B9D-BDE08BE8169A][A composite attributes its use to the providers of its inputs]].
+  [[id:41D84AD1-0058-4135-9B9D-BDE08BE8169A][Usage attribution of a composite to the providers of its inputs]].
 - A screen read needs =display=.
 
-** What the rights drive
+** Charges driven by the rights
 
-Each right is a driver of a charge component in a rate card. See [[id:1B8A3DB7-006A-4E14-AC11-57FA3741222D][A rate card on the source turns usage into a bill the platform shares]].
+Each right is a driver of a charge component in a rate card. See [[id:1B8A3DB7-006A-4E14-AC11-57FA3741222D][Rate cards and the allocation of market data cost]].
 
-** What is not modelled yet
+** Rights outside the model
 
 Redistribution to another legal entity, and a limit on the number of display
 users, are not modelled. A later change adds them as new rights or new limits.
 
 * See also
 
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the structure note that orders this cluster.
+- [[id:B3DAE7D2-7859-45DD-9982-FF61BBB2C03F][The market data service]] — the structure note that orders this cluster.
 - [[id:31BCA3F8-31AD-49C2-9B6B-F2312EE7DECB][Market data subscriptions]] — completes: the row that carries the rights.
-- [[id:41D84AD1-0058-4135-9B9D-BDE08BE8169A][A composite attributes its use to the providers of its inputs]] — completes: the main user of the derived right.
-- [[id:1B8A3DB7-006A-4E14-AC11-57FA3741222D][A rate card on the source turns usage into a bill the platform shares]] — completes: how a right becomes a charge.
+- [[id:41D84AD1-0058-4135-9B9D-BDE08BE8169A][Usage attribution of a composite to the providers of its inputs]] — completes: the main user of the derived right.
+- [[id:1B8A3DB7-006A-4E14-AC11-57FA3741222D][Rate cards and the allocation of market data cost]] — completes: how a right becomes a charge.

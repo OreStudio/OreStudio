@@ -30,7 +30,7 @@ The collection carries three things a reader has to hold apart.
   bundle dataset produced each one. A container made by hand has no dataset of
   origin, and that absence is how the two are told apart.
 - Its owner. Every collection belongs to the system tenant and the system party.
-  See [[id:3EF67CE4-6AF2-45FC-AA9B-D543550EF8C2][Generators belong to the system tenant and the system party]].
+  See [[id:3EF67CE4-6AF2-45FC-AA9B-D543550EF8C2][Ownership of synthetic generators by the system tenant]].
 - Its =enabled= flag and a free-text description, and the usual audit block with
   =modified_by=, =performed_by=, a change reason code and a change commentary.
 
@@ -69,8 +69,8 @@ container can hold a generator the tree does not show.
 * See also
 
 
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the structure note that orders this cluster, and where to read this page in it.
+- [[id:247B72A6-EE85-46BD-B0F2-20A807782719][Synthetic generators and their configuration]] — the structure note that orders this cluster, and where to read this page in it.
 - [[id:5779B40E-1C82-478D-951E-C81C13F7DFEA][Synthetic data generation screens]], which draws the tree and the editors behind it.
-- [[id:3EF67CE4-6AF2-45FC-AA9B-D543550EF8C2][Generators belong to the system tenant and the system party]] — completes: who owns the collection.
+- [[id:3EF67CE4-6AF2-45FC-AA9B-D543550EF8C2][Ownership of synthetic generators by the system tenant]] — completes: who owns the collection.
 - [[id:0CB45982-0B4C-49DC-87AA-C69C6B7E7A98][The FX spot generation config]], the first kind of child.
 - [[id:316F0EA0-2DA4-4E96-87D5-F4EAE7490938][The IR curve generation config]], the second kind of child.

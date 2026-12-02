@@ -380,7 +380,7 @@ work this journey needs.
 - [[id:E69C008D-7092-4855-98EC-47A75F422F61][Configuration screen standard]] — the list, the tabs, the collection, the reach, the history and the lifecycle the tab follows.
 - [[id:2BF7F03F-6BF4-45FF-8E26-4D3B4E2D943D][Record screen standard]] — the picker, the cells, the states, the writes and the refusals.
 - [[id:339F0405-43AE-4049-B6B3-EB12E5A38CA4][Menu structure]] — where the run settings and its bindings sit.
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the producers, the authority and the consumers a published set stands between.
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — the producers, the authority and the consumers a published set stands between.
 
 * See also
 

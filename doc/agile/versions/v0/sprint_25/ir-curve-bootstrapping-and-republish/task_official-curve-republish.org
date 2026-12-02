@@ -33,7 +33,7 @@ timestamp the bootstrap read), and =source_series_ids= (the
 
 This is the "republish/remap" half of the story's goal: analogous to
 =ores.marketdata='s existing raw-producer-tick remap onto the official
-tenant-scoped stream ([[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]]), except the transform
+tenant-scoped stream ([[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]]), except the transform
 is a bootstrap rather than a passthrough — downstream consumers read
 =output_series_id= exactly like any other official series, with no
 knowledge that it was derived rather than observed.

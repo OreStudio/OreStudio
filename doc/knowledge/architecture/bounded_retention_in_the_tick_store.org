@@ -34,7 +34,7 @@ chunks on every edition; the table states no policy of its own.
 | Raw ticks | ninety days, by the housekeeping policy =ticks_90d= |
 | Bars of one second and one minute | longer; designed, not built |
 
-The policy table of [[id:6F3F1A80-5B4C-4F33-ADF0-F42CDE8FF8C2][The tick ingest pipeline: freshness first]] states the window of each class.
+The policy table of [[id:6F3F1A80-5B4C-4F33-ADF0-F42CDE8FF8C2][The tick ingest pipeline: prioritisation of freshness]] states the window of each class.
 
 ** Compression
 

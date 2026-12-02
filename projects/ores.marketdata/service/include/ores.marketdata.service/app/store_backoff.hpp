@@ -35,7 +35,8 @@ namespace ores::marketdata::service::app {
  *
  * Not thread safe: the caller holds its own lock.
  *
- * @see The tick ingest pipeline (doc/knowledge/architecture/tick_ingest_pipeline.org)
+ * @see The tick ingest pipeline
+ * (doc/knowledge/architecture/the_tick_ingest_pipeline_prioritisation_of_freshness.org)
  */
 class store_backoff final {
 public:

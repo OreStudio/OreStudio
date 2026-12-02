@@ -1,0 +1,54 @@
+:PROPERTIES:
+:ID: CB9ABBD0-826B-4F80-A9F6-B7CE58086823
+:END:
+#+title: Story: A DQ dataset installs on its own out of its bundle
+#+description: A bundle keeps its members and can still be installed whole, for a test, while a service installs one named dataset from it on demand, and provisioning leaves that bundle alone.
+#+type: story
+#+category: enabler
+#+level: s2
+#+filetags: :sprint_31:v0:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+#+environment: merry_newton
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+A bundle stays the place a dataset belongs, so the catalogue, the reports and the licence check all see it there. A caller installs one member by name and gets that dataset alone, and a whole bundle is still installable when a test wants all of it. The cache bundles are their own bundles: no existing bundle carries one, and no provisioning script names one.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | BACKLOG                              |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | Not yet started.                       |
+| Waiting on    | Nothing.                               |
+| Next          | Install one named dataset out of its bundle. |
+| Last touched  | 2026-12-01                               |
+
+* Acceptance
+
+- A caller installs one dataset by code, and the answer says what was installed and how many rows it carried.
+- A bundle is still installable whole, and the whole install is the same steps the named install takes, run per member.
+- The cache bundles are their own bundles, carried by no existing bundle and named by no provisioning script, and a check fails if one script grows a reference to one.
+- The licence check sees a named install the same way it sees a bundle install.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:8C931D34-21A9-49A0-A6A1-54724D4F7F6F][Install one named dataset out of its bundle]] | BACKLOG | | | A caller names a dataset by code and gets that dataset alone: the request, the workflow entry and the command, so a service can install what it needs without the rest of the bundle. |
+| [[id:BCC90F3C-8BCC-453F-9105-866B69CE6421][Keep the cache bundles out of provisioning]] | BACKLOG | | | No existing bundle carries a cache dataset and no provisioning script names a cache bundle. State the bundles the cache uses, and add a check that fails when a bootstrap or a seed profile grows a reference to one. |
+
+* Decisions
+
+- The exclusion is a convention, and conventions rot. Provisioning publishes the bundles that its bootstrap and its seed profiles name, so leaving the cache bundles out of those lists is all it takes today. Nothing stops a later edit from adding one, and that mistake costs tens of thousands of rows in every new system, so a check states the convention instead of a comment.
+- A member is not a join. The bundle stays the catalogue's grouping and the reports read it there; installing one member must not install its siblings, which is what the whole-bundle path does.
+- The bundle keeps its level, and the level still fixes the target tenant for a whole install. A named install carries its tenant in the call, because the caller knows which tenant is fetching.
+
+* Out of scope
+
+- A bundle state that means "installed on demand". A field that provisioning honours is more machinery than a list that does not name the bundle.

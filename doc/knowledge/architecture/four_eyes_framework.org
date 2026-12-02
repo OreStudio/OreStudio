@@ -25,7 +25,7 @@ is then one policy row, one descriptor, and the operation that applies it.
 
 * Detail
 
-** What exists
+** Existing parts
 
 | Part of the design | Built | Where |
 |--------------------+-------+-------|
@@ -42,7 +42,7 @@ is then one policy row, one descriptor, and the operation that applies it.
 A kind with its own detail table and its own raise operation works today. It does
 not scale to the refdata journeys, where every gated entity would need both.
 
-** What the gated writes need that does not exist
+** Missing parts for gated writes
 
 | Need | Why the prototypes draw it | Gap |
 |------+----------------------------+-----|

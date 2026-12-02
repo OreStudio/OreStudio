@@ -25,7 +25,7 @@
 -- reads them, because a simulated feed stands for one observation in the world
 -- and every party must see the same value. A session writes only its own
 -- tenant's rows, so only the system tenant writes the installation's generators.
--- See doc/knowledge/domain/generator_ownership.org.
+-- See doc/knowledge/domain/ownership_of_synthetic_generators_by_the_system_tenant.org.
 --
 -- The policy is the shared reference shape: a tenant reads its own rows and the
 -- system tenant's, and writes only its own. No policy reads the party, because no

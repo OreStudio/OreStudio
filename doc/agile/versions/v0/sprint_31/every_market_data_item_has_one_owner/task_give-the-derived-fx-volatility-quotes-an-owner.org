@@ -116,7 +116,7 @@ smokehouse profiles subscribe their parties to the derived source, and the
 provisioning step =give_party_surface_blueprints= gives each party its own copy
 of the surface blueprints, "reading the volatility quotes its subscription to the
 derived source delivers". A value a party subscribes to is external by
-[[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]]'s own rule.
+[[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]]'s own rule.
 
 [[id:142FDA27-36E6-4C0D-95F2-6FAE223FC5E3][Split the publisher of a market data value from its producer]]
 still needs a standing for the values no party ever sees. Those are the =latent=
@@ -258,5 +258,5 @@ are the part it cannot finish without the standing.
 - =projects/ores.synthetic/service/src/derived_fx_vol_adapter.cpp= — the
   adapter that infers the quotes and writes its series with
   =derivation_kind = FX_VOL_DERIVATION=.
-- =doc/knowledge/architecture/market_data_architecture.org= — the internal and
+- [[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]] — the internal and
   external values, and the rule that an internal value never becomes a series.

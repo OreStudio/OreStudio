@@ -5,7 +5,7 @@
 #+description: The target state: identities that distinguish observed, generated, derived and published data, lineage that connects them, and reports that reference published curves.
 #+type: knowledge
 #+level: cross
-#+filetags: :marketdata:path:oresmd:publish:report:structure_note:
+#+filetags: :marketdata:path:oresmd:publish:report:
 #+created: 2026-10-28
 #+updated: 2026-10-30
 
@@ -39,7 +39,7 @@ must name the quote it came from and the act that published the set. Identity
 without lineage gives distinct names with no history; lineage without identity
 gives records that cannot be compared.
 
-* Why identity must distinguish
+* Rationale for distinct identities
 
 The market does not supply term structures ready for valuation. A quote is
 observed; a curve is constructed from quotes by a bootstrap, and the construction
@@ -127,9 +127,9 @@ not what it is called.
 
 Tracks it: the subscription, its rights, the route and the computed demand.
 See [[id:31BCA3F8-31AD-49C2-9B6B-F2312EE7DECB][Market data subscriptions]],
-[[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][A party routes to exactly one source for each provider]],
+[[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a party to one source for each provider]],
 [[id:083D4B54-549B-4D56-AE89-430A8A4277FF][Demand drives what an adapter publishes]] and
-[[id:7D1DE23F-AA14-44AB-81D5-9961EF02533C][Market data ticks because ownership, demand and a smoke check agree]].
+[[id:7D1DE23F-AA14-44AB-81D5-9961EF02533C][Preconditions for ticking market data: ownership, demand and a smoke check]].
 
 ** Derivation
 
@@ -200,7 +200,7 @@ and the set on the published screen share the same output series, as-of and
 publish record. The provenance chain then runs unbroken from the report to the
 publication, the derivation, the delivery, the generation and the fixing.
 
-* What the target makes answerable
+* Questions the target answers
 
 The records support the provenance queries the lifecycle implies, end to end. From
 a number in a report, the report's market binding names the publish record and the
@@ -264,9 +264,9 @@ output series within the blueprint lifecycle.
 - [[id:316F0EA0-2DA4-4E96-87D5-F4EAE7490938][The IR curve generation config]]
 - [[id:FB57F761-0FC3-4283-AD32-CCF2FE68AD2E][The IR curve producer]]
 - [[id:31BCA3F8-31AD-49C2-9B6B-F2312EE7DECB][Market data subscriptions]]
-- [[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][A party routes to exactly one source for each provider]]
+- [[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a party to one source for each provider]]
 - [[id:083D4B54-549B-4D56-AE89-430A8A4277FF][Demand drives what an adapter publishes]]
-- [[id:7D1DE23F-AA14-44AB-81D5-9961EF02533C][Market data ticks because ownership, demand and a smoke check agree]]
+- [[id:7D1DE23F-AA14-44AB-81D5-9961EF02533C][Preconditions for ticking market data: ownership, demand and a smoke check]]
 - [[id:7AE57098-08D4-4D4A-83D6-918FE520B68E][Market series identity in curve pillars]]
 - [[id:73A5FAA1-377C-45A6-999E-4AD4DE406F78][IR Curve Bootstrap Config]]
 - [[id:5DC8A225-A2FD-4ECC-8284-C1D333F0EB3A][IR Curve Bootstrap Pillar]]
@@ -280,7 +280,7 @@ output series within the blueprint lifecycle.
 - [[id:A85B6C4E-0F93-4410-BF2E-7167722849ED][Decide a publish]]
 - [[id:53F31919-86FA-4E35-8594-9E72197C4A3B][Publish the approved set]]
 - [[id:B05A31CC-FA22-4534-848E-601A30822992][Withdraw or replace a published curve]]
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]]
+- [[id:B7FBE26F-EDE2-4017-9915-8931B54FB473][The market data pipeline]]
 - [[id:446F28DF-155A-47EC-8D66-FDB90A8FBFA7][Bootstrapping a curve: from quotes to a published set]]
 - [[id:7474935C-95D1-3034-B833-83DCD9FB3A09][Knowledge]]
 

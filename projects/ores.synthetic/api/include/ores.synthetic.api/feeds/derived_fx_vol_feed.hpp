@@ -20,6 +20,7 @@
 #define ORES_SYNTHETIC_API_FEEDS_DERIVED_FX_VOL_FEED_HPP
 
 #include "ores.synthetic.api/export.hpp"
+#include "ores.synthetic.api/feeds/adapter_demand.hpp"
 #include "ores.synthetic.api/feeds/derived_fx_vol.hpp"
 #include <chrono>
 #include <cstdint>
@@ -163,17 +164,6 @@ private:
     /** The series and the days held of each pair kept so far, by pair. */
     std::map<std::string, std::pair<std::string, std::set<std::chrono::year_month_day>>> kept_;
 };
-
-/**
- * @brief The demand a source holds when @p later arrives before it took @p earlier.
- *
- * The later demand states the ids, since each demand states them all. Its image does
- * not: an id is named for an image only in the demand where a party first needs it, so
- * the images of both are kept, or a party subscribing in a burst never gets its value.
- */
-[[nodiscard]] ORES_SYNTHETIC_API_EXPORT marketdata::messaging::adapter_demand_request
-coalesce_demands(marketdata::messaging::adapter_demand_request earlier,
-                 marketdata::messaging::adapter_demand_request later);
 
 }
 

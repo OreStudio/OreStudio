@@ -32,7 +32,7 @@ their calibration stay in Phase 5 of the approach note.
 
 The design is settled; build it as the notes state it:
 
-- [[id:25C467BE-07A3-432C-8CB8-6B194E748570][Shared Brownian factors give every synthetic series a signed correlation]]
+- [[id:25C467BE-07A3-432C-8CB8-6B194E748570][Shared Brownian factors and the correlation of synthetic series]]
   -- the driver, the requirements R1 to R8, the block rule, determinism and its
   two bounds, the zero-loading identity, the cost, and the measures.
 - [[id:14C79EA2-4E36-4EF2-A0DB-0EB932655029][Keyed Brownian paths from counter-based draws]]

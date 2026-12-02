@@ -1,0 +1,82 @@
+:PROPERTIES:
+:ID: 1BBE607F-BC85-462B-AFF5-9D8C0579AA8A
+:END:
+#+title: Add a vendor adapter
+#+description: Checklist for a new vendor adapter: a component that speaks the port, reads the vendor's notation, and joins the catalogue.
+#+type: runbook
+#+level: cross
+#+filetags: :llm:marketdata:runbook:adapter:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+
+This page documents a [[id:B555D2A6-10CA-4A93-973E-F2AF4E1D7E55][runbook]] — a named, repeatable composition of [[id:0C57932D-D13A-480F-B426-49525AA8BA3D][recipes]] and [[id:6054CC20-5F41-482F-A587-759512577B1D][skills]] for a complete multi-step procedure. Each step references a recipe, a skill or a knowledge page by id-link.
+
+* Goal
+
+A vendor's protocol sits behind the adapter port: a process of its own that announces one provider, answers the demand for the ids it serves, publishes ticks in the vendor's own ids and fields, and heartbeats. Everything behind the port is the vendor's; everything in front of it is unchanged, which is the property the port exists to keep.
+
+* Preconditions
+
+- Read [[id:5DFA094B-4F9F-4190-8251-8D4D0B77A5C7][The market data adapter contract]] first, then the tags beside it in [[id:2E3F9D9B-7A19-4448-B90C-C50D1757FB23][Market data production]]: the subjects, the lifecycle, identity and demand.
+- Read [[id:8ECCBD02-21F5-455C-B520-193E4631092F][Anatomy of a Service]] for the layers, the service registry, the certificates and the IAM account a service needs.
+- The vendor's own documents are at hand. Its session, its wire format and its authentication are the vendor's, and its id scheme is what the adapter translates into a tick.
+- The nearest existing process is =projects/ores.marketdata/official=. It is one adapter per access route rather than per vendor, and its shape is the one to copy.
+
+* Steps
+
+** Phase 1: the component
+
+- [ ] *Create the component and its process.* [[id:9E427AF2-7CFB-4C12-9827-C8DF55681BBD][Create a new component]] scaffolds the layers and the CMake, and [[id:8ECCBD02-21F5-455C-B520-193E4631092F][Anatomy of a Service]] lists what the layers hold and what the registry, the certificates and the IAM entries must say. Place it beside =official=, under =projects/ores.marketdata/=, unless the vendor's own library forces a separate component.
+- [ ] *Take its identity as a system service.* The adapter runs with a service identity that holds no tenant and no party, and the market data service authenticates it by its service token: [[id:A7D1927B-CB42-49A9-94EF-DBB40225274C][Adapter identity]]. A person never starts an adapter on behalf of a party.
+- [ ] *Never let it learn a party.* It is told which ids to serve and never who wants them. The demand set carries ids: [[id:083D4B54-549B-4D56-AE89-430A8A4277FF][Demand-driven production in market data adapters]].
+
+** Phase 2: the port
+
+- [ ] *Implement the four messages and no fifth.* Announce, demand, tick and heartbeat. A producer that sends anything else is outside the architecture: [[id:5DFA094B-4F9F-4190-8251-8D4D0B77A5C7][The market data adapter contract]].
+- [ ] *Take the subjects from the grammar.* Its ingress subject carries the adapter and the vendor's id token, its control subjects carry the announce and the demand, and it publishes nothing else: [[id:97208391-AE4B-4032-9744-8F8B228FD567][The adapter subjects]]. No subject carries the word =synthetic= or any other mark of a source kind.
+- [ ] *Follow the lifecycle the service tracks.* Five states, and each change has one message behind it: [[id:B4729C76-4D88-4F3C-B3D3-5FC7BD62D158][The adapter lifecycle]].
+- [ ] *Answer demand on the bus's thread.* A refresh that waits on the vendor must not delay the answer to a demand set. The process keeps the universe in memory, answers from it, and lets the refresh loop take the answer.
+- [ ] *Restore work after a restart.* An adapter that restarts re-announces and serves its demand again without a person. What survives and what is rebuilt is [[id:A7D1927B-CB42-49A9-94EF-DBB40225274C][Adapter identity]].
+- [ ] *Time the heartbeat under the service's expiry.* The service expires an adapter that has not heartbeated, so the interval, the re-announce and the retry are chosen against that expiry and not against the vendor's polling.
+
+** Phase 3: the vendor's notation
+
+- [ ] *Write the notation class.* One class reads and writes the vendor's ids, and a corpus proves a read and a write return the same string: [[id:7C994EDE-829A-4F82-A095-D9E5198E2AD9][Provider notation classes and their round trip]].
+- [ ] *Check the provider format page from the vendor's documents.* The vendor's id scheme, fields and mapping are recorded against its own documents: [[id:B3DAE7D2-7859-45DD-9982-FF61BBB2C03F][The market data service]], the notation band.
+
+** Phase 4: the catalogue
+
+- [ ] *Follow the catalogue runbook.* The provider, its source, its feed, its vendor instruments, its mappings and its rate card are [[id:0059C683-4666-427C-B90A-BC55A1FED5EB][Add a provider to the market data catalogue]]. Its phase 1 is not repeated here.
+- [ ] *Name this adapter's code on the source.* One row binds the source to the process, and a source whose code matches no adapter is refused.
+- [ ] *Test what crosses the port.* A test asserts each of the four messages, and a test asserts that a vendor id maps to the item the catalogue says. Nothing past the port needs a test here, because nothing past the port changed.
+
+** Phase 5: deployment and proof
+
+- [ ] *Deploy the process into the fleet* with its certificate and its IAM entry, as [[id:8ECCBD02-21F5-455C-B520-193E4631092F][Anatomy of a Service]] states.
+- [ ] *Watch one tick arrive.* It is mapped, checked, stored once and delivered on the feed's subject as the party's tick: [[id:B7FBE26F-EDE2-4017-9915-8931B54FB473][The market data pipeline]].
+- [ ] *Diagnose a silent adapter in the documented order.* [[id:7D1DE23F-AA14-44AB-81D5-9961EF02533C][Preconditions for ticking market data: ownership, demand and a smoke check]].
+- [ ] *Run the gates:* =./compass.sh check= and the component's suite with =.env= loaded.
+
+* Pitfalls
+
+- *A fifth message, or a direct write.* A value enters the store only through the service. An adapter that writes series itself is invisible to delivery, metering and every party.
+- *A first adapter written as a second simulator.* The vendor's ids and fields go on the wire, not internal items. The mapping is the service's work.
+- *A party in the adapter.* The moment an adapter learns a party, it is a consumer and not a producer.
+- *A heartbeat against no expiry.* The service expires an adapter that goes quiet, and the adapter must not be the one that decides how quiet is too quiet.
+- *A refresh on the reply thread.* A vendor that answers slowly then stalls the demand reply, and the service reads the adapter as stale.
+- *A vendor's clock replaced by ours.* The time on the tick is the market's, and the acquisition page states why.
+- *A universe that becomes the catalogue.* The announce is checked against the catalogue. An id nobody catalogued is a finding, not a row.
+
+* Postconditions
+
+- A process of its own speaks the four messages, announces one provider, and serves its demand.
+- Its notation class round-trips the vendor's ids, and its catalogue rows name its adapter code.
+- One tick of its provider reaches a party's series, and the gates pass.
+
+* See also
+
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — the hub of hubs whose subject this runbook changes.
+- [[id:D1125E49-3C4E-48D4-B7F9-15CAA45B3ADD][Runbooks catalogue]] — the catalogue this runbook is listed in.
+- [[id:720DFD77-505A-4893-BC94-B2C8DEE4DD2A][Take a new asset class through the market data chain]] — completes: the umbrella whose phase 2 this runbook performs for an acquired class.
+- [[id:CB8C3C3B-4A30-4DF1-BDF6-0A936D4830C4][Add a public source to the official adapter]] — contrasts: the same port for an official publisher, inside one shared process.
+- [[id:AC0C19EF-158C-4766-8661-A1DCECE3D424][Vendor adapters]] — completes: what a live adapter adds behind the port.

@@ -46,10 +46,10 @@ and the correlations/vol surfaces built on the same pattern.
 - *Volatility* → [[id:0C37CE80-6795-4DEB-A318-975C53A21A0C][Volatility surface driving]] and [[id:C39E7B78-B305-4E14-A46B-29EF85BFCBCC][Correlation management]]
   reuse the driver/derived pattern for vol rather than spot.
 
-** Where it fits the market data architecture
+** Place in the market data architecture
 
 The CRM is the *consistency engine* inside the =ores.marketdata= authority (see
-[[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]]). It refines the "subscribe → persist → remap" role:
+[[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]]). It refines the "subscribe → persist → remap" role:
 
 - Producers (e.g. synthetic, vendors) feed *driver* rates only — the independent,
   most-liquid legs — onto their own channels.
@@ -71,7 +71,7 @@ driver/derived/proxy relationship is the typed-variant case described in
 
 - [[id:784D9D97-721A-42EC-BA91-A85764979CD0][Fixings]] — the structure note that orders this cluster, and where to read this page in it.
 - [[id:47E963BF-2299-5565-BAE7-4F8C9BBA421C][The US dollar as the anchor of FX forward curves]] — completes: the same hub for forwards.
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — where the CRM sits in the producer/authority model.
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — where the CRM sits in the producer/authority model.
 - [[id:F3010EA7-6A0E-405C-81FA-1EF051749B5E][Market data identifiers]] — ORE keys for the pairs the CRM holds.
 - [[id:C951B5F1-B51C-4274-BA4D-6297AD46A4FB][Polymorphic types over NATS]] — driver/derived/proxy as typed variants.
 - [[id:BB2B7C4C-FD4E-4DCA-BF1D-00F929622B87][Synthetic market data generation: approach]] — a producer of driver rates.

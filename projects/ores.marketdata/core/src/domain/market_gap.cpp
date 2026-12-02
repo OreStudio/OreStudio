@@ -26,14 +26,14 @@ namespace ores::marketdata::domain {
 
 std::string_view to_string(gap_cause c) {
     switch (c) {
-    case gap_cause::answered:
-        return {};
-    case gap_cause::no_series:
-        return "no_series";
-    case gap_cause::no_point:
-        return "no_point";
-    case gap_cause::stale:
-        return "stale";
+        case gap_cause::answered:
+            return {};
+        case gap_cause::no_series:
+            return "no_series";
+        case gap_cause::no_point:
+            return "no_point";
+        case gap_cause::stale:
+            return "stale";
     }
     return {};
 }
@@ -55,11 +55,11 @@ address_kind kind_of(std::string_view oresmd_uri) {
     // that names a bond cannot also be a series of one.
     if (const auto index = datum::oresmd_uri_codec::read_index(oresmd_uri)) {
         switch (index->family()) {
-        case datum::index_family::bond:
-        case datum::index_family::bond_future:
-            return address_kind::reference_fixing;
-        default:
-            return address_kind::published_fixing;
+            case datum::index_family::bond:
+            case datum::index_family::bond_future:
+                return address_kind::reference_fixing;
+            default:
+                return address_kind::published_fixing;
         }
     }
     if (const auto one = datum::oresmd_uri_codec::read(oresmd_uri)) {
@@ -76,41 +76,41 @@ address_kind kind_of(std::string_view oresmd_uri) {
 
 std::string_view to_string(gap_remedy r) {
     switch (r) {
-    case gap_remedy::none:
-        return "none";
-    case gap_remedy::build_curve:
-        return "build_curve";
-    case gap_remedy::subscribe_publisher:
-        return "subscribe_publisher";
-    case gap_remedy::fix_reference_data:
-        return "fix_reference_data";
-    case gap_remedy::extend_series:
-        return "extend_series";
+        case gap_remedy::none:
+            return "none";
+        case gap_remedy::build_curve:
+            return "build_curve";
+        case gap_remedy::subscribe_publisher:
+            return "subscribe_publisher";
+        case gap_remedy::fix_reference_data:
+            return "fix_reference_data";
+        case gap_remedy::extend_series:
+            return "extend_series";
     }
     return "none";
 }
 
 gap_remedy remedy_of(std::string_view oresmd_uri, gap_cause cause) {
     switch (cause) {
-    case gap_cause::answered:
-        return gap_remedy::none;
-    case gap_cause::no_point:
-    case gap_cause::stale:
-        return gap_remedy::extend_series;
-    case gap_cause::no_series:
-        break;
+        case gap_cause::answered:
+            return gap_remedy::none;
+        case gap_cause::no_point:
+        case gap_cause::stale:
+            return gap_remedy::extend_series;
+        case gap_cause::no_series:
+            break;
     }
     switch (kind_of(oresmd_uri)) {
-    case address_kind::derived_series:
-        return gap_remedy::build_curve;
-    case address_kind::observed_series:
-    case address_kind::quote:
-    case address_kind::published_fixing:
-        return gap_remedy::subscribe_publisher;
-    case address_kind::reference_fixing:
-        return gap_remedy::fix_reference_data;
-    case address_kind::unreadable:
-        return gap_remedy::none;
+        case address_kind::derived_series:
+            return gap_remedy::build_curve;
+        case address_kind::observed_series:
+        case address_kind::quote:
+        case address_kind::published_fixing:
+            return gap_remedy::subscribe_publisher;
+        case address_kind::reference_fixing:
+            return gap_remedy::fix_reference_data;
+        case address_kind::unreadable:
+            return gap_remedy::none;
     }
     return gap_remedy::none;
 }

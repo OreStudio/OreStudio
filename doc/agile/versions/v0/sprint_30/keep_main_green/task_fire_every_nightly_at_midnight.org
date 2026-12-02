@@ -1,0 +1,103 @@
+:PROPERTIES:
+:ID: B779C674-375D-418F-AF44-693428AA3F06
+:END:
+#+title: Task: Fire every nightly at midnight
+#+description: Task for: Keep main green
+#+type: task
+#+level: s1
+#+filetags: :keep_main_green:sprint_30:v0:
+#+owner: marco
+#+branch:
+#+pr: 5381
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+#+environment: eager_maxwell
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:4FCC628C-551E-4F7C-B1D7-69546174A9CD][Keep main green]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Start the three platform nightlies at the same hour, 00:00 UTC, instead of
+staggering them an hour apart.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:4FCC628C-551E-4F7C-B1D7-69546174A9CD][Keep main green]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-01                               |
+
+* Acceptance
+
+- =nightly-linux.yml=, =nightly-windows.yml= and =nightly-macos.yml= all state =cron: '0 0 * * *'=.
+
+* Plan
+
+The stagger was there because Windows and macOS followed the Linux build in a
+tier chain. They no longer depend on it: each leg takes its own runner and its
+own job limit, so a shared hour costs nothing and makes one night's results
+belong to one tree.
+
+What the change cannot do: GitHub starts scheduled runs late. The night of
+30 November began at 06:07 against a 00:00 cron, and 01:00 and 02:00 crons began
+at 09:14 and 11:01. Asking for one hour is all a workflow can say.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5381][#5381]] | [ci] Start the three platform nightlies at the same hour |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+* Result
+
+`nightly-linux.yml`, `nightly-windows.yml` and `nightly-macos.yml` all state
+`cron: '0 0 * * *'`, with the comments that explained the stagger rewritten to
+say why they now share the hour.
+
+The two maintenance nightlies keep their hours: Nightly Format at 02:00 and
+Nightly Include Hygiene at 03:00, an hour apart because the second reads what
+the first leaves on main. They rewrite files and push; moving them onto the
+builds' hour would put a commit on main while three build legs are checking it
+out.

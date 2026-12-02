@@ -117,7 +117,7 @@ withdrawn, closed.
    asked never decides. One person approves a part once. A refusal is final.
    A stated rule may close the request instead ([[id:71146F3F-B884-4E61-BA8B-A8A0731703C6][Rules for the automatic approval of requests]]).
 4. *Apply.* The trader applies the approved request
-   ([[id:86D8986F-5247-4138-85C7-F8899C029F24][The trader applies an approved publish, which supersedes the live set and tells its readers]]).
+   ([[id:86D8986F-5247-4138-85C7-F8899C029F24][Application of an approved publish]]).
    The apply re-checks the request, the candidate version and the candidate's
    inputs. Then, in one transaction, it publishes the set, supersedes every
    live set of the series that this one replaces, and writes the notice. An

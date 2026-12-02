@@ -14,7 +14,7 @@
 This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:9A17E8DF-7E94-4F55-8A14-BCB7D9A16D6B][Product backlog — next]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
 
 Future work under the Market data generation epic; proves the
-[[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] is genuinely source-agnostic.
+[[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] is genuinely source-agnostic.
 
 * Goal
 

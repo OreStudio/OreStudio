@@ -46,4 +46,4 @@ with the workspaces feature.
 
 * See also
 
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]]
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]]

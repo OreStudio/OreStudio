@@ -26,11 +26,11 @@ Provisioning publishes a tenant's own sets, such as each party's curves, before 
 
 The profile's first step that raises a request takes the grant, with the reason that provisioning runs without waiting on approvals ([[id:6014CFE1-D978-4ABA-BBA9-D87040FE44BA][The acme_demo seed profile]]). The run releases it when it completes, fails or is abandoned, as part of closing the run.
 
-** Why a grant and not the mode
+** Rationale for a grant over the mode
 
 A run that changed the tenant's mode would have to restore it, and would lose an administrator's own choice or a deployment's. A grant is the run's alone. Two overlapping runs each hold their own grant, and the end of one does not end the other's. A run whose process died never releases its grant, and its expiry ends it.
 
-** What it covers
+** Scope of the grant
 
 Every request of a granted kind closes under the =provisioning= rule ([[id:71146F3F-B884-4E61-BA8B-A8A0731703C6][Rules for the automatic approval of requests]]) and names it, whoever raises it. A withdrawal is never covered, because it takes data out of use. Every screen shows a held grant.
 

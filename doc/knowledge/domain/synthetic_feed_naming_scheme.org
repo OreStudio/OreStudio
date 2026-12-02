@@ -315,6 +315,7 @@ Association fixes, beside the HKD HIBOR (=hibor.hkd=) a vendor quotes.
 
 * See also
 
+- [[id:E1B34352-4F09-493A-9F71-A5EB689FF5B3][The synthetic market data simulator]] — the structure note that orders this cluster.
 - [[id:8DE041AE-95E6-40CE-9B62-2CE3BA77838A][Model the synthetic feeds as a dependency graph]] -- the story this scheme opens; its nodes are named by it.
 - [[id:C3E053CA-0D4B-480B-9119-E11530160EC1][oresmd: ORE Studio Market Data URI]] -- the grammar the scheme borrows its asset classes and instruments from.
 - [[id:CE99CD2A-B31F-4306-865F-CBC519FBC1B8][The oresmd datum identity]] -- why a URI names what is observed and not who observes it, which is the half a feed name adds.

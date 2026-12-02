@@ -130,7 +130,7 @@ enum class gap_remedy : std::uint8_t {
  * the read that would name one cannot.
  */
 [[nodiscard]] ORES_MARKETDATA_CORE_EXPORT gap_remedy remedy_of(std::string_view oresmd_uri,
-                                                             gap_cause cause);
+                                                               gap_cause cause);
 
 }
 

@@ -28,7 +28,7 @@ previously untracked as concrete stories:
    framework.
 2. An "official curve" republish/remap step, analogous to
    =ores.marketdata='s existing remap of a raw producer tick onto the
-   *official* tenant-scoped stream (see [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]]) —
+   *official* tenant-scoped stream (see [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]]) —
    so downstream consumers read a real usable curve, not raw ticks.
 
 Filed while designing the IR Rates synthetic data generation story's
@@ -211,7 +211,7 @@ a plain string, not a queryable typed field). Captured, not fixed here:
 
 - [[id:3ECC4BA8-6ACA-4028-9E42-AE7F25FC3B98][IR Rates synthetic data generation]] — the story whose raw-tick
   output this would bootstrap.
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the producer/authority/consumer
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — the producer/authority/consumer
   remap pattern this would extend to bootstrapped curves.
 - [[id:E808F432-2FDA-47E8-B003-1E8B908870FE][Interest Rate Curves]] — pillar instruments, bootstrapping,
   curve template concepts.

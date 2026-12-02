@@ -60,7 +60,7 @@ Read, not run. The documents and the code read, and what each contributed:
 |--------+-----------------|
 | [[id:BB2B7C4C-FD4E-4DCA-BF1D-00F929622B87][Synthetic market data generation: approach]] | the dependency order (IR curves, then spot, then derived forwards, then surfaces), constraint 1 (forwards are derived, never sampled), constraint 3 (the ATM strike is the forward at each maturity), and the measure split |
 | [[id:8D5466B2-74B5-4C0D-B6DC-528CD466A47F][How the synthetic market is generated jointly]] | the shared Brownian factors decision, and its last open question: the surface's forward "from published values (a desk's view) or from a market board the feeds publish to" |
-| [[id:25C467BE-07A3-432C-8CB8-6B194E748570][Shared Brownian factors give every synthetic series a signed correlation]] | the design as landed, including the sentence that a surface is struck "against the forward built from the spot and the two discount curves last published" |
+| [[id:25C467BE-07A3-432C-8CB8-6B194E748570][Shared Brownian factors and the correlation of synthetic series]] | the design as landed, including the sentence that a surface is struck "against the forward built from the spot and the two discount curves last published" |
 | [[id:D4C7C4A7-CD2D-4307-AB06-DA9BE3C3A334][A synthetic contributor publishes noisy observations of a latent surface]] | the vendor/contributor split, and the statement that a clean quote set and its bootstrap give the true curve |
 | [[id:53D14F31-EE32-493E-BBEB-140AA4906BE4][Constructing a volatility surface: from quotes to a published set]] | the party side: a calibration reads the forward to the expiry "from the published curves of the two currencies" |
 | [[id:84E7CEA8-9654-431C-A8D1-C8B97E35B6D5][Paper summary: Gaussian GenAI]] | Kienitz's joint observation vector and its closed-form conditionals, including "given this yield curve, what vol surface is consistent?" |
@@ -288,7 +288,7 @@ their subjects were corrected where they were ambiguous:
   two measured facts (from state to quotes); and a new section, "How this compares
   to the literature", places the design beside Kienitz and van den Berg's two
   papers.
-- [[id:25C467BE-07A3-432C-8CB8-6B194E748570][Shared Brownian factors give every synthetic series a signed correlation]] --
+- [[id:25C467BE-07A3-432C-8CB8-6B194E748570][Shared Brownian factors and the correlation of synthetic series]] --
   "the two discount curves last published" named no publisher. It now names the
   run's own board, and says why a party's published curves cannot be the source.
 - [[id:D4C7C4A7-CD2D-4307-AB06-DA9BE3C3A334][A synthetic contributor publishes noisy observations of a latent surface]] --
@@ -297,7 +297,7 @@ their subjects were corrected where they were ambiguous:
 - [[id:53D14F31-EE32-493E-BBEB-140AA4906BE4][Constructing a volatility surface: from quotes to a published set]] -- "the
   published curves of the two currencies" is now explicitly the party's own, with
   the bootstrap difference stated.
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] -- the new page is item 4 of the synthetic
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] -- the new page is item 4 of the synthetic
   generation reading order.
 
 The owner accepted the path and its four choices on 2026-11-13. No code changed

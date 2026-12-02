@@ -25,8 +25,11 @@ on:  # yamllint disable-line rule:truthy
   schedule:
     # macOS left the continuous tier: the matrix ran 4h40m to 5h40m on its last
     # green run, too close to the six-hour job limit to run every three hours.
-    # It runs once a night, after the Nightly Build and the Nightly Windows run.
-    - cron: '0 2 * * *'
+    # It runs once a night, at the same hour as the other platforms, so one
+    # night's CI is one batch. GitHub starts scheduled runs late -- the night of
+    # 30 November began at 06:07 against a 00:00 cron -- and there is nothing a
+    # workflow can do about that, but the three now ask for the same hour.
+    - cron: '0 0 * * *'
   push:
     tags:
       - '*'

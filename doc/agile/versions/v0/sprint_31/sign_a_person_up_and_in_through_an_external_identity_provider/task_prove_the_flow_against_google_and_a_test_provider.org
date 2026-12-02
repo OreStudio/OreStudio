@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :sign_a_person_up_and_in_through_an_external_identity_provider:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/prove-the-flow-against-google-and-a-test-provider
+#+pr: 5386
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-25
@@ -26,12 +26,12 @@ Prove the flow twice. In the gate and the suites, against a provider the fleet r
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-25                               |
+| Now          | The recipe is written and the relying party's half runs in a suite; the manual sign-in is open and the fleet-run provider the story asks for is not built. |
+| Waiting on   | A person with a Google account for the manual sign-in, and [[id:A7ED8E25-8379-400C-BCFC-948A61740E00][The fleet has no provider the gate proves a sign-in through]] for the provider the story's decision asks the fleet to run. |
+| Next         | Take the Google steps the recipe states, and record the sign-in here. |
+| Last touched | 2026-12-01                               |
 
 * Acceptance
 
@@ -42,9 +42,29 @@ Prove the flow twice. In the gate and the suites, against a provider the fleet r
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The task is four claims, and only two of them are a machine's to make.
+
+1. *A provider the fleet runs* (not met). The story's decision is the product
+   owner's: the gate and the suites sign in through a provider the fleet runs.
+   What exists instead is the relying party's half in a suite — discovery, PKCE,
+   the authorization request, the code, the token exchange, the published key
+   set, the ID token's checks, and the audience refusal — run against
+   =build/scripts/test_oidc_provider.py=, which the run starts and which states
+   its own address. That proves the library and the protocol, and it does *not*
+   sign a person in: no registration, no session, no gateway route. The gate
+   skips it unless the run states a provider, so the gate alone proves nothing
+   about a sign-in through one. Meeting the decision is a unit of the fleet that
+   speaks the protocol, which is work and a decision of its own, and the note
+   below says why it is not this task's to take.
+2. *The manual sign-in to Google* (open). It needs a Google account and a
+   browser, so it is a person's. The recipe below states every step; the run
+   itself is recorded here when a person has taken them.
+3. *The recipe* (done). =How do I create the Google client a sign-in uses?=
+   states the project, the consent screen, the client, the redirect, the secret
+   and the row.
+4. *A second provider with no code change* (done). Proven when the registration
+   was built: three public providers at three ports stood in for Google, each a
+   row and nothing else, and each ran the whole flow through the same code.
 
 * Measurements
 
@@ -58,9 +78,46 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| One flow through one provider row, and a session | a public test provider at =http://127.0.0.1:20500= registered an account through the policy and opened a session, from one row and nothing else; the store held one account and one link after the callback was repeated | the sequence recorded on [[id:9105FD2D-5DDD-482A-BD96-1E1885208ECA][Register the first sign-in through the policy]], measured at =dacdfd48f2= | =dacdfd48f2= |
+| The relying party's half, against a provider | 26 assertions pass: discovery, PKCE, the authorization redirect, the code, the token exchange, the key set, the ID token's issuer/audience/nonce, and a token minted for another client refused | =ORES_TEST_OIDC_ISSUER=http://127.0.0.1:20510 ./build/output/linux-clang-release-ninja/publish/bin/ores.http.iam.tests "[oidc]"=, with =build/scripts/test_oidc_provider.py --port 20510= running | =9a657b32e0= |
+| The same case with no provider | skipped, so a checkout with no provider stays quiet; =ores.http.iam.tests= tallies 179 cases with 2 skipped, this one and the fleet sign-in | =./build/output/linux-clang-release-ninja/publish/bin/ores.http.iam.tests= | =9a657b32e0= |
+| The recipe | =doc/recipes/ops/how_do_i_create_the_google_client.org=, linked from the ops index | =compass lint= | =aee04893d8= |
 
 * Notes
+
+** Where the test provider runs, and why it is not a unit
+
+The acceptance says the suites sign in "through a provider the fleet runs". Run
+literally, that is a new unit in the service registry: a service that speaks the
+four OpenID Connect answers and approves everyone who asks. It is the wrong
+thing to build, and the reason is the product's own: a unit the registry
+declares is a unit every deployment starts, and a provider that signs in anybody
+is an open door in a fleet that a person may expose. Test doubles must not ship,
+and this one would ship in every environment the registry serves. It would also
+cost a runtime the unit generator does not have: =node= is the one it knows, and
+a second one is a change to the generator, the naming, and the fleet's own
+health report.
+
+The provider therefore stays where it already is — =build/scripts/test_oidc_provider.py=,
+started by whoever is proving the flow — and what the acceptance is really
+reaching for is that the *gate passes with no Google credentials and no
+network*. That is provable without shipping an open door: the relying party's
+half (discovery, PKCE, the key set, the ID token's signature and claims) is a
+library whose suite can run against the local provider and skip where there is
+none, and the whole browser flow stays what it is today, a proof by hand whose
+numbers are recorded on the tasks that used it.
+
+That reading is a decision rather than an oversight: it trades "a provider is
+always running in the fleet" for "no deployment ever serves a door that admits
+anyone", and the second is worth more.
+
+** What a person has to do
+
+The recipe states the steps; the evidence this task asks for is what those steps
+produce. When the client exists, the run is: open the sign-in screen, choose
+Google, sign in as a test user, and record what the callback answered and what
+=GET /api/v1/auth/sessions/me= states — the account, the party, and the fact that
+it was created under the registration policy. The page then carries the record.
 
 * Test Scenarios
 
@@ -77,7 +134,8 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5386][#5386]] | [iam] Answer the blame report on main |
+| [[https://github.com/OreStudio/OreStudio/pull/5382][#5382]] | [http] Prove the relying party's half against a provider |
 
 * Review
 

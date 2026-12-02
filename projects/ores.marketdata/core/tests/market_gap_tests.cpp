@@ -29,7 +29,8 @@ using namespace ores::marketdata::domain;
 // The three addresses a provisioned tenant's run left unanswered, as it wrote
 // them, so the remedy each implies is read from the shape the store holds.
 constexpr std::string_view overnight_pillar =
-    "oresmd://ir/GBP?type=series&instrument=zero&quote=rate&curve_id=GBP1D&day_counter=ACT/365.FIXED";
+    "oresmd://ir/GBP?type=series&instrument=zero&quote=rate&curve_id=GBP1D&day_counter=ACT/"
+    "365.FIXED";
 constexpr std::string_view bond_fixing = "oresmd://security/POP1ZIJUHJ9T8?type=fixing&index=bond";
 
 }
@@ -70,8 +71,7 @@ TEST_CASE("what_a_source_observes_is_a_publisher_to_subscribe", "[market_gap]") 
           gap_remedy::subscribe_publisher);
 }
 
-TEST_CASE("a_reference_instruments_own_fixing_is_reference_data_to_complete",
-          "[market_gap]") {
+TEST_CASE("a_reference_instruments_own_fixing_is_reference_data_to_complete", "[market_gap]") {
     // A bond's fixing is not published by a source the party can subscribe to:
     // it is a row about the security, so the security's record is what is short.
     CHECK(remedy_of(bond_fixing, gap_cause::no_series) == gap_remedy::fix_reference_data);

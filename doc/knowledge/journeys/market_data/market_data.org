@@ -39,6 +39,9 @@ the provenance is what tells them apart.
 | [[id:E01E9FB6-AB3D-44A4-B852-6A0CB23775F3][Watch the vendors' quotes]] | anyone who watches the market; the system tenant | Each vendor's quotes as they tick, any asset class, through the party's subscriptions; every vendor for the system tenant |
 | [[id:6ACE3F41-4ECD-4AE8-AC96-F557845193E0][Watch the market and clear its exceptions]] | trader, operations | The raw quotes, and the fallbacks for the ones that fail |
 | [[id:F55B08E3-0ADA-4267-8CB9-127FF1814549][Bootstrap or refresh a curve]] | trader | A candidate curve from the day's market |
+| [[id:9cae5752-ae4c-4ed5-9fd3-7935299d0b83][Assemble a currency's curve families]] | trader | The families a currency holds, their relations, and the members of each |
+| [[id:39df5a0d-5cbc-46ba-93dd-c0e1452b5109][Build and publish a currency's families]] | trader, approver | Every due member of a currency in one pass, and one decision that covers them |
+| [[id:dcc641b6-54fe-4f9f-857f-ce8fa9fc6237][Compare one index across two funding bases]] | trader, quant | One index under two bases, the quotes they share, and what the split changed |
 | [[id:89537A61-5C48-4A8D-AE3A-8DD4069433DF][Calibrate or refresh a surface]] | trader | A candidate surface from the day's market |
 | [[id:478EFA03-AB47-4286-A3CE-583C7438632D][Adjust a curve or surface by hand]] | trader | A manual point or a spread overlay, with a reason |
 | [[id:3AC1CC5B-3366-428A-A604-C5921CBEE2C8][Check a curve's fit]] | trader, quant | The candidate against the quotes it came from |
@@ -66,6 +69,7 @@ the provenance is what tells them apart.
 * Related
 
 - [[id:6EA42D11-94F4-4D3A-9A51-024EC56EFC44][Funding and Projection Curves]]
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — the cluster these journeys walk through, hub of hubs.
 - [[id:E808F432-2FDA-47E8-B003-1E8B908870FE][Interest Rate Curves]]
 - [[id:573F9165-C20B-463C-B0B3-F324AFE4E81F][Curve Point Provenance]]
 - [[id:D602E114-F896-42CA-893A-841AD6FC3221][User Journeys]]

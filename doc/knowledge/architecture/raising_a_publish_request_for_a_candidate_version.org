@@ -7,11 +7,22 @@
 #+level: cross
 #+filetags: :architecture:marketdata:publish:approval:
 #+created: 2026-11-11
-#+updated: 2026-11-11
+#+updated: 2026-12-01
 
 * Summary
 
-A raise asks for one candidate version to become the published set of its series at its as-of. It refuses, in words one place states, a subject of another party, no candidate at the as-of, a candidate that failed a blocking check, a second open request for the same subject and as-of, and no reason given. A kind answers only the checks its subject allows, and a kind whose candidate is computed at the raise answers none of the candidate checks, because no stored version exists to check. The request and the subject record, which names the candidate's version, are written in one transaction. When a stated rule closes the request, the apply runs in that same transaction, so a request is never left approved and unapplied by a rule.
+A raise asks, for every member of a
+[[id:25EFBB1D-95C3-4BB3-8F63-E88FEE5648E7][publication run]], for its candidate
+version to become the published set of its series at its as-of. It checks each
+member, and it refuses, in words one place states, a subject of another party, no
+candidate at the as-of, a candidate that failed a blocking check, a candidate
+older than the live set, a second open request for the same subject and as-of,
+and no reason given. Every kind answers every check, because every kind stores
+its candidate before the raise. A refused member leaves the run with the members
+computed from it, and the rest are raised. The request and the subject record of
+every member are written in one transaction, and when a stated rule closes the
+request the apply runs in that same transaction, so a request is never left
+approved and unapplied by a rule.
 
 * Detail
 
@@ -20,7 +31,7 @@ A raise asks for one candidate version to become the published set of its series
 Source: [[proj:doc/knowledge/architecture/publish_lifecycle_sequence.puml][=publish_lifecycle_sequence.puml=]]. Regenerate with
 =plantuml -tpng doc/knowledge/architecture/publish_lifecycle_sequence.puml=. The diagram follows one publish from the compute to the notice, with both endings of the raise.
 
-** What a raise refuses
+** Refusals of a raise
 
 Each refusal names the candidate it refused and the check that refused it. The
 candidate is the kind's own word for what it publishes, its subject and its
@@ -30,45 +41,38 @@ volatility surface, =curve set of <series> as of <instant>= for a curve, and
 stated once, in =publication_refusals=, and the code pins each sentence, so one
 check reads one way whichever kind answers it.
 
-| Check | Words | Curve | FX forward | Volatility surface |
-|-------+-------+-------+------------+--------------------|
-| The subject belongs to another party | =The <candidate> belongs to another party, and only a person acting for that party publishes it.= | Answers | A pair belongs to no party | Answers |
-| No candidate exists for the subject and as-of | =There is no candidate to decide: the <candidate> does not exist. Compute it first.= | The bootstrap runs at the apply | The ladder is computed at the raise | Answers |
-| The candidate failed a blocking check | =The <candidate> failed a blocking check, so no rule may publish it: <why>.= | No check runs before the apply | The ladder states no blocking check | Answers |
-| A request for the same subject and as-of is waiting, or approved and within its apply window | =Request <id> already asks to publish the <candidate>, and it is <state>.= | None, because a raise asks for no version | None | Answers |
-| No reason is given | =Say why the set should be published, so the decider reads a reason.= | Answers | Answers | Answers |
+| Check | Words |
+|-------+-------|
+| The subject belongs to another party | =The <candidate> belongs to another party, and only a person acting for that party publishes it.= |
+| No candidate exists for the subject and as-of | =There is no candidate to decide: the <candidate> does not exist. Compute it first.= |
+| The candidate failed a blocking check | =The <candidate> failed a blocking check, so no rule may publish it: <why>.= |
+| The candidate is older than the live set | =The <candidate> is older than the set it would replace, and a publish never moves a series back in time.= |
+| A request for the same subject and as-of is waiting, or approved and within its apply window | =Request <id> already asks to publish the <candidate>, and it is <state>.= |
+| No reason is given | =Say why the set should be published, so the decider reads a reason.= |
 
-A kind whose candidate is computed in the raise's own transaction has nothing to
-check first: the curve's bootstrap and the forward's ladder write nothing until
-the raise runs them, so a missing input refuses that work rather than a stored
-version. That is why their rows above say what they say, and it is the departure
-[[id:5041D73E-B440-40B2-9F45-99AF6BC6B87E][Name the candidate a curve's raise refuses]]
-records. Moving either compute before its raise would let its kind answer the
-candidate checks, and it would change this table.
-
-One check the page used to state is answered by no kind at all: a candidate whose
-as-of is older than the live set. Every kind accepts it today, and the apply then
-supersedes the newer set with the older one, which is the outcome
-[[id:B74CEF18-B533-45A1-B65E-F7DF836988D6][Publishing derived market data]] says a
-publish never produces. It is captured rather than answered here.
+Every kind answers every row, because its candidate is a stored version before
+any raise ([[id:24950B8E-7FC4-4F0A-8AA4-9603B344F970][Candidate computation and storage before publication]]):
+a check reads that version, and a missing input refuses the compute rather than
+the raise.
 
 A candidate at the same as-of as the live set is a correction and is not refused: once applied, it supersedes the live set. The as-of is an instant, so a correction during the day has an as-of of its own.
 
 ** One transaction
 
-The request, written by the inbox's library, and the subject record, written by market data, are one database transaction, as [[id:E21DFC83-9F3F-45BE-AD3F-48262126DFAC][Four-eyes framework]] states for every raise; the inbox and market data share one database. The raise reads the approval kind and the approvals mode before it opens that transaction, under the tenant and with no party restriction, because a transaction's tenant and parties are fixed when it opens ([[id:31F9FEF5-4693-4C63-AE93-E74BA88DE175][Fixed tenant and party in transaction-bound contexts]]). The rule in force when the raise begins is the rule that closes it, and the request records which.
+The request, written by the inbox's library, and the subject records of every member, written by market data, are one database transaction, as [[id:E21DFC83-9F3F-45BE-AD3F-48262126DFAC][Four-eyes framework]] states for every raise; the inbox and market data share one database. The raise reads the approval kind and the approvals mode before it opens that transaction, under the tenant and with no party restriction, because a transaction's tenant and parties are fixed when it opens ([[id:31F9FEF5-4693-4C63-AE93-E74BA88DE175][Fixed tenant and party in transaction-bound contexts]]). The rule in force when the raise begins is the rule that closes it, and the request records which.
 
-** When a rule closes the request
+** Closure of the request by a rule
 
-If [[id:71146F3F-B884-4E61-BA8B-A8A0731703C6][Rules for the automatic approval of requests]] closes the request as it is raised, the apply runs inside the raise's transaction, with every check of the apply ([[id:86D8986F-5247-4138-85C7-F8899C029F24][The trader applies an approved publish, which supersedes the live set and tells its readers]]). If the apply refuses, the whole raise rolls back and the trader reads why, so no request is left approved with nothing applied.
+If [[id:71146F3F-B884-4E61-BA8B-A8A0731703C6][Rules for the automatic approval of requests]] closes the request as it is raised, the apply runs inside the raise's transaction, with every check of the apply ([[id:86D8986F-5247-4138-85C7-F8899C029F24][Application of an approved publish]]). If the apply refuses, the whole raise rolls back and the trader reads why, so no request is left approved with nothing applied.
 
 * See also
 
 
 - [[id:B74CEF18-B533-45A1-B65E-F7DF836988D6][Publishing derived market data]] — the structure note that orders this cluster, and where to read this page in it.
+- [[id:25EFBB1D-95C3-4BB3-8F63-E88FEE5648E7][Publication run of a party's derived market data sets]] — the run whose members a raise checks.
 - [[id:186B44DD-51EA-45AA-971E-0C2D4D21A6DD][Publication of derived market data sets]]
 - [[id:24950B8E-7FC4-4F0A-8AA4-9603B344F970][Candidate computation and storage before publication]]
-- [[id:86D8986F-5247-4138-85C7-F8899C029F24][The trader applies an approved publish, which supersedes the live set and tells its readers]]
+- [[id:86D8986F-5247-4138-85C7-F8899C029F24][Application of an approved publish]]
 - [[id:71146F3F-B884-4E61-BA8B-A8A0731703C6][Rules for the automatic approval of requests]]
 - [[id:239E4C3C-12E7-4A87-9DE3-16B9F093BC14][Ask for a publish to be approved]]
 - [[id:0FE6BDD9-EB24-4B07-8B0C-D816AAF1BEBF][Approval requests]]

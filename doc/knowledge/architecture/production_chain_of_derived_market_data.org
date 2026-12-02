@@ -1,0 +1,277 @@
+:PROPERTIES:
+:ID: FC423F07-E47D-4BD5-91C3-8E77AA9BDE97
+:END:
+#+title: Production chain of derived market data
+#+description: The one chain every derived market object follows, from a producer behind the adapter port to a party's published set.
+#+type: knowledge
+#+level: cross
+#+filetags: :marketdata:architecture:publication:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+#+startup: inlineimages
+
+* Summary
+
+Every derived market object — an interest rate curve, an FX forward set, an FX
+volatility surface and an interest rate volatility surface — is produced by one
+chain, and the adapter port divides that chain into two sides. On the
+/production/ side the data is obtained in one of three modes: /acquisition/ of
+market observations from a free or paid source, /derivation/ of derived data
+from primary data the platform already holds, by a stated method, or
+/generation/ of synthetic market observations in the simulator. On the /consumption/ side the market data service
+records the value once, delivers it to each party entitled to it, and the party
+builds and publishes its own sets from what it received. The consumption side
+never asks which producer made a value, so a live vendor replaces a simulated
+one by a change on the production side alone, from generation to acquisition. A kind is an instance of the chain,
+and it departs from the chain only where this page states the reason.
+
+* Detail
+
+** The two sides of the adapter port
+
+#+caption: The producers of the production side meet the consumption side at one port of four messages, and every stage below the port reads only what the stage above it left.
+#+attr_html: :width 60%
+[[proj:doc/knowledge/architecture/production_chain_of_derived_market_data_sides.png]]
+
+Source: [[./production_chain_of_derived_market_data_sides.puml][=production_chain_of_derived_market_data_sides.puml=]].
+Regenerate with
+=plantuml -tpng doc/knowledge/architecture/production_chain_of_derived_market_data_sides.puml=.
+
+The port is the port of a ports-and-adapters architecture (Cockburn, 2005): a
+boundary the application defines, which each adapter implements for one
+external party. It is a module boundary in the sense of Parnas (1972): it hides the one
+decision most likely to change, which is how a value is produced. A producer
+speaks the four messages of
+[[id:5DFA094B-4F9F-4190-8251-8D4D0B77A5C7][The market data adapter contract]]
+and nothing else, and the service learns no more of a producer than its feed.
+Three modes of production stand behind the port, and they differ only there:
+
+- /acquisition/: an adapter obtains market observations from a source outside
+  the platform, a free public publisher or a paid vendor, speaking that
+  supplier's protocol ([[id:AC0C19EF-158C-4766-8661-A1DCECE3D424][Vendor adapters]],
+  [[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Acquisition of daily fixings from public publishers]]);
+- /derivation/: a derived source applies a stated method to primary data the
+  platform already holds, such as a history of fixings, and quotes the derived
+  data it creates ([[id:D77749C9-D863-460E-BC7B-8C95D8E78555][Derived sources of market quotes]]);
+- /generation/: the simulator creates synthetic market observations, quoting a
+  vendor's own ids from a synthetic market ([[id:69287DA4-3558-4EAE-972B-82BC7F9296E9][Scope of the market data simulator]]).
+
+What the consumption side reads is the same for all three modes: a feed of a
+publisher, a stream of ticks, and the series a party holds of each item. That
+sameness is the property the rest of this page depends on, and it is argued in
+[[id:5ABE694A-7F87-46A9-943E-B6734B3B6EF9][Modes of market data production: acquisition, derivation and generation]].
+
+** The stages
+
+A value passes through eight stages. The first two are production; the other six
+are consumption, and each is owned by the page in the last column.
+
+| Stage | Side | What happens | Owner |
+|-------+------+--------------+-------|
+| Input | production | The producer reads what it quotes from: a supplier's wire, the synthetic market, or the stored fixings and reference data a derivation reads | the producer's own page |
+| Produce | production | The producer announces its ids, answers the demand for them, and sends one tick for each value | [[id:083D4B54-549B-4D56-AE89-430A8A4277FF][Demand-driven production in market data adapters]] |
+| Record | consumption | The ingest maps each vendor id to an item, checks the value, and stores it once in the stream of its feed | [[id:00D63182-C7FF-4AC9-8A83-9A5D984B2876][The market data ingest loop]] |
+| Deliver | consumption | A party with a subscription to the publisher and a route to the feed for the asset class holds its own series of the item, which points at the stream and is read under that entitlement | [[id:D71F9446-C62E-48A6-A87B-136EF598A59E][Storage and entitlement of stored ticks]] |
+| Blueprint | consumption | The party holds its own copy of each catalogue blueprint it builds from, and the copy names the party's own series as its sources | this page |
+| Build | consumption | A compute reads the party's blueprint, its series and its published sets, and writes a candidate in the party's tenant | the kind's construction page, below |
+| Publish | consumption | A publication run makes the party's due candidates its published sets, as one act under one approval request | [[id:25EFBB1D-95C3-4BB3-8F63-E88FEE5648E7][Publication run of a party's derived market data sets]] |
+| Read | consumption | A reader takes the newest published set at or before its as-of, and is told when a set moves | [[id:B74CEF18-B533-45A1-B65E-F7DF836988D6][Publishing derived market data]] |
+
+** Rules of the chain
+
+Seven rules keep every kind on the chain. Each closes a way a kind could leave it.
+
+1. /Every producer stands behind a catalogued feed./ A producer has a session,
+   a feed of its publisher with a scope, and vendor instruments mapped to items.
+   Its values enter the store only through the market data service and under
+   that feed: the ingest records the current day, and the service's history
+   write records the days before it. A producer that wrote a series any other
+   way would be invisible to delivery, to metering and to every party.
+2. /A value a party builds from is external./ Its publisher is a provider a
+   party may subscribe to. An intermediate value of production is internal and
+   never reaches a party, for the reasons the next section states.
+3. /A party reads only what it was delivered or published./ A build in a party's
+   tenant reads the party's own series and the party's own published sets, and
+   never a series of the system tenant. The system party is a party like any
+   other: it subscribes, routes and publishes in the system tenant, and its sets
+   are its own.
+4. /A blueprint is catalogued once and copied for each party./ The system tenant
+   holds the catalogue of blueprints — the curve bootstrap configurations and
+   the surface blueprints — and each party holds its own copy, named by the party
+   and the catalogue blueprint so that a second copy is never written. The copy
+   is the party's to change, and its sources name the party's series, which is
+   what binds a build to the party's entitlement.
+5. /The kinds are built in dependency order./ A kind is built after every kind
+   whose published sets it reads, as the next section draws.
+6. /A kind departs from the chain only where it states why./ The table of kinds
+   below is the register of departures, and an empty cell means none.
+7. /A family is many members of one kind./ The kinds multiply per currency: a
+   curve family holds an anchor and a projection per quoted index tenor, and a
+   currency holds a family per funding basis. Their order is inside the kind, and
+   the plan that orders one member's inputs orders all of them, so the build
+   reads every due blueprint once, solves the plan's levels in memory and writes
+   every candidate together. A member whose anchor did not build is deferred, and
+   the reason names the anchor.
+
+** Internal and external values
+
+Production needs values that are not market data. Generation shows why most
+plainly. A realistic synthetic market cannot be made by drawing each vendor's
+quotes on its own, because real vendors quote one market and their quotes agree
+to within their noise. The simulator therefore generates intermediate values
+first — the /latent market/: the state of each currency's short-rate model, each
+pair's volatility surface, and the shared random factors that move them
+together — and then generates each vendor's quotes as observations of that
+latent market, each with the vendor's own noise, gaps and bias
+([[id:D4C7C4A7-CD2D-4307-AB06-DA9BE3C3A334][Synthetic contributor observations of a latent surface]],
+[[id:25C467BE-07A3-432C-8CB8-6B194E748570][Shared Brownian factors and the correlation of synthetic series]]).
+Derivation has intermediate values as well: a term's spread, measured from its
+fixings, is an intermediate value until the projection carries it to the
+option's expiry and makes it a quote.
+
+A value is therefore /external/ when acquisition could supply it — a quote, a
+fixing, a derived quote of an item a vendor also quotes — and /internal/ when it
+is an intermediate value of production that the market never publishes. The
+line matters for three reasons.
+
+1. /It protects the port./ No vendor sells the latent surface, because the real
+   market has none. A party that could receive it could build on a value
+   acquisition can never supply, and replacing generation with acquisition would
+   then break consumption, which is the property the port exists to keep.
+2. /It keeps the answer hidden./ The latent market is the truth the synthetic
+   world is made from, and a test compares a party's marked surface against it.
+   A party that read it would mark from the answer instead of from contributor
+   quotes, and the marking, the calibration and the quality checks would be
+   tested against nothing.
+3. /It keeps entitlement honest./ An external value has a publisher a party
+   subscribes to, a licence and a meter. An internal value has none of them: it
+   is held under a provider of the kind =system=, such as =latent=, which no
+   tenant may name, no tick carries it, and it never becomes a party's series.
+
+The feed graph marks the internal values as its latent nodes, so the line is
+data and not a convention
+([[id:2376A086-4C3C-4D61-92E5-29B122DB6A41][Synthetic feed graph]]).
+
+** Provenance, lineage and data quality
+
+Consumption does not branch on how a value was produced, but it never forgets.
+Every value keeps its /provenance/, which states who produced it, in which mode
+and by which method, and its /lineage/, which states the values it was made
+from. The distinction is Buneman, Khanna and Tan's (2001): provenance answers
+where a value came from, and lineage answers why it is what it is. Each mode
+records its own provenance, and each stage of consumption adds a link of lineage.
+
+| Where | Provenance | Lineage |
+|-------+------------+---------|
+| Acquisition | the publisher, the feed, the vendor instrument and the time the market stated | none: an acquired observation is primary data |
+| Derivation | the publisher =orestudio=, the derivation kind, the method and its version | the primary data the method read ([[id:78B65BF0-C003-48F6-84E3-615A36D39266][Lineage and provenance]]) |
+| Generation | the source kind =simulated= of the source that sent it | none recorded: the latent market a generator reads is internal and never stored |
+| Build | the candidate version and the blueprint it followed | the party's series and published sets it read |
+| Publish | the request, the decision and the act of publishing | the candidate version the act made authoritative |
+
+The record is what data quality is judged against. Quality is measured on the
+dimensions DAMA UK (2013) states — completeness, uniqueness, timeliness,
+validity, accuracy and consistency — and the platform holds them as
+[[id:A19D2750-D97D-09A4-BD2B-5218D9654E56][Data quality]] states. Three of the
+judgements depend on the record above.
+
+- /Accuracy is judged against the mode./ An acquired observation is accurate when
+  it matches what its publisher stated; a derived or generated one is plausible
+  and not observed, and a reader who cannot tell the two apart over-trusts the
+  second. The provenance says which a value is, and a person can always read it.
+- /A fault is traced forward./ A bad input, such as a wrong fixing corrected
+  after the fact, reaches every quote derived from it and every set built from
+  those quotes. Lineage names them, so the sets to rebuild or withdraw are a
+  query and not an investigation.
+- /A number is traced back./ A report's number leads, through the published set
+  its market binding names, to the candidate, the quotes, the producer and its
+  mode ([[id:FDD02CA9-1DAD-4162-95AC-C7C5C611DDDC][Tracking market data identity from fixing to report]]),
+  so a quality failure found downstream is attributed to the stage that caused it.
+
+The quality checks themselves run once, between mapping and storage, and ignore
+the mode ([[id:98E49FCD-10E4-4DCE-9099-E728359B6D60][Quality checks on ingested market data]]):
+a value is checked the same way whoever produced it, and the provenance records
+who did.
+
+** The order of the kinds
+
+#+caption: Each derived object reads the party's delivered series and the published sets of the objects before it, so a party's objects are built in this order.
+#+attr_html: :width 80%
+[[proj:doc/knowledge/architecture/production_chain_of_derived_market_data_order.png]]
+
+Source: [[./production_chain_of_derived_market_data_order.puml][=production_chain_of_derived_market_data_order.puml=]].
+Regenerate with
+=plantuml -tpng doc/knowledge/architecture/production_chain_of_derived_market_data_order.puml=.
+
+A discount curve reads only the party's delivered quotes. A projection curve
+reads the anchor of its family, which discounts the instruments it is
+bootstrapped from; that anchor is the party's published curve, or the candidate
+the same run computed. An FX forward set reads the published anchor of each of
+its two currencies and the delivered spot rate. An FX volatility surface
+reads the pair's published forward set, because its quotes name strikes by
+delta and the forward places them. An interest rate volatility surface reads no
+published set, because its quotes name strikes as spreads from the money. The
+order is therefore discount curves, projection curves, forward sets and then
+surfaces, and a publication run applies its sets in it.
+
+The order continues inside a kind, because a kind is many members rather than
+one object. A family holds an anchor and a projection per quoted index tenor, and
+a currency holds a family per funding basis, so the first level holds every
+anchor that discounts itself, the second every anchor that reads another
+currency's, the third every projection, and the kinds that follow come after
+them. A batch builds and a run applies level by level, never family by family and
+never curve by curve.
+
+** The kinds as instances of the chain
+
+| Kind | Delivered inputs | Published inputs | Blueprint | Build | Departure from the chain |
+|------+------------------+------------------+-----------+-------+--------------------------|
+| Interest rate curve | rate quotes | the discount curve, for a projection curve | bootstrap configuration | [[id:446F28DF-155A-47EC-8D66-FDB90A8FBFA7][the bootstrap]] | |
+| FX forward set | the spot rate | the two funding curves | none | [[id:AB7A0BE5-7EB8-5B44-B98D-05E0CD58E51D][covered interest parity]] | It has no blueprint. Its subject is a currency pair, whose convention is reference data every party shares, and it names no quote source a party copy would have to rebind. |
+| FX volatility surface | volatility quotes | the pair's forward set | surface blueprint | [[id:53D14F31-EE32-493E-BBEB-140AA4906BE4][the calibration]] | |
+| Interest rate volatility surface | swaption quotes | none | surface blueprint | [[id:53D14F31-EE32-493E-BBEB-140AA4906BE4][the calibration]] | |
+
+The producers of a kind's quotes are not a column, because the consumption side
+does not know them. An acquiring, a deriving and a generating producer may each
+quote the same item, and the party's route chooses which one it reads.
+
+** Limits
+
+The page states the shape and not the inside of a stage. Three subjects lie
+outside it. How the simulator makes its values belongs to
+[[id:E1B34352-4F09-493A-9F71-A5EB689FF5B3][The synthetic market data simulator]] and
+[[id:247B72A6-EE85-46BD-B0F2-20A807782719][Synthetic generators and their configuration]]. A fixing
+is an input to a producer and to the fixing process rather than a derived
+object, and it is owned by
+[[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Acquisition of daily fixings from public publishers]].
+The acts of publication — the raise, the decision, the apply and the
+withdrawal — are owned by [[id:B74CEF18-B533-45A1-B65E-F7DF836988D6][Publishing derived market data]].
+
+* See also
+
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — the hub of hubs; this page is its map of the whole.
+- [[id:a0ca38e7-12bb-4a4e-b7d6-86379cff6adb][Classification of the platform's yield curves]] — completes: the curves above and below the port, and what reads each.
+- [[id:5ABE694A-7F87-46A9-943E-B6734B3B6EF9][Modes of market data production: acquisition, derivation and generation]] — completes: the argument that the port hides the producer.
+- [[id:D77749C9-D863-460E-BC7B-8C95D8E78555][Derived sources of market quotes]] — completes: the third producer, behind the same port.
+- [[id:25EFBB1D-95C3-4BB3-8F63-E88FEE5648E7][Publication run of a party's derived market data sets]] — completes: the publish stage.
+- [[id:D71F9446-C62E-48A6-A87B-136EF598A59E][Storage and entitlement of stored ticks]] — completes: why delivery to every party stores each value once.
+- [[id:B74CEF18-B533-45A1-B65E-F7DF836988D6][Publishing derived market data]] — completes: the acts of the publish stage.
+- [[id:3EF67CE4-6AF2-45FC-AA9B-D543550EF8C2][Ownership of synthetic generators by the system tenant]] — contradicts on its face: generators belong to the system, while every value a party builds from is delivered to the party. The two hold together because a generator is a producer and stops at the port.
+- [[id:FDD02CA9-1DAD-4162-95AC-C7C5C611DDDC][Tracking market data identity from fixing to report]] — completes: the identity a value keeps through every stage.
+- [[id:78B65BF0-C003-48F6-84E3-615A36D39266][Lineage and provenance]] — completes: the row that marks a derived observation and names its inputs.
+- [[id:A19D2750-D97D-09A4-BD2B-5218D9654E56][Data quality]] — completes: the dimensions the provenance and lineage let a value be judged on.
+- [[id:98E49FCD-10E4-4DCE-9099-E728359B6D60][Quality checks on ingested market data]] — completes: the checks every mode passes alike.
+
+* Sources
+
+- Buneman, P., Khanna, S. and Tan, W.-C. (2001). Why and where: A
+  characterization of data provenance. In /Database Theory — ICDT 2001/,
+  Lecture Notes in Computer Science 1973, 316–330. Springer.
+  [[https://doi.org/10.1007/3-540-44503-X_20]]
+- DAMA UK Working Group (2013). /The six primary dimensions for data quality
+  assessment/. DAMA UK.
+- Cockburn, A. (2005). Hexagonal architecture: ports and adapters.
+  [[https://alistair.cockburn.us/hexagonal-architecture/]]
+- Parnas, D. L. (1972). On the criteria to be used in decomposing systems into
+  modules. /Communications of the ACM/, 15(12), 1053–1058.
+  [[https://doi.org/10.1145/361598.361623]]

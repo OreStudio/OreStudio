@@ -36,23 +36,21 @@ namespace {
  * What an owner said, or what the call failed with when it said nothing. A
  * refusal by the owner is the owner's sentence, not a paraphrase of it.
  */
-std::string refused_by(std::string_view what,
-                       const std::string& error,
-                       const std::string& owner_message) {
-    return std::format("Could not read {}: {}", what, owner_message.empty() ? error :
-                                                                             owner_message);
+std::string
+refused_by(std::string_view what, const std::string& error, const std::string& owner_message) {
+    return std::format(
+        "Could not read {}: {}", what, owner_message.empty() ? error : owner_message);
 }
 
 }
 
 market_readiness_read_service::market_readiness_read_service(ores::nats::service::nats_client nats,
-                                                            renew_client renew)
+                                                             renew_client renew)
     : nats_(std::move(nats))
     , renew_(std::move(renew)) {}
 
-market_readiness
-market_readiness_read_service::read(const std::vector<std::string>& book_ids,
-                                    const std::optional<std::string>& as_of) {
+market_readiness market_readiness_read_service::read(const std::vector<std::string>& book_ids,
+                                                     const std::optional<std::string>& as_of) {
     if (book_ids.empty())
         throw std::invalid_argument("market readiness: a read names the books it judges");
 
@@ -64,9 +62,8 @@ market_readiness_read_service::read(const std::vector<std::string>& book_ids,
     ids_req.book_ids = book_ids;
     const auto ids_resp = call(ids_req, err);
     if (!ids_resp || !ids_resp->success)
-        throw std::runtime_error(refused_by("the trades of the books in scope",
-                                            err,
-                                            ids_resp ? ids_resp->message : std::string{}));
+        throw std::runtime_error(refused_by(
+            "the trades of the books in scope", err, ids_resp ? ids_resp->message : std::string{}));
 
     std::vector<booked_trade> trades;
     std::vector<std::string> trade_ids;
@@ -97,8 +94,8 @@ market_readiness_read_service::read(const std::vector<std::string>& book_ids,
     for (const auto& one : req_resp->trade_requirements) {
         for (const auto& uri : one.oresmd_uris)
             addresses.insert(uri);
-        requirements.push_back(trade_requirement{.trade_id = one.trade_id,
-                                                 .oresmd_uris = one.oresmd_uris});
+        requirements.push_back(
+            trade_requirement{.trade_id = one.trade_id, .oresmd_uris = one.oresmd_uris});
     }
 
     // Whether the market answers them, asked once for the whole set.

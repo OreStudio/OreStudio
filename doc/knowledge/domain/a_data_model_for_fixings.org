@@ -57,7 +57,7 @@ teaching; their status records that they have ceased.
 | Entity | Held | Where |
 |--------+------+-------|
 | Definition | Yes | The oresmd fixing URI and its =market_index= model, one per ORE index. See [[id:C3E053CA-0D4B-480B-9119-E11530160EC1][oresmd: ORE Studio Market Data URI]]. |
-| Observation | Yes | A versioned row of the fixing series of the definition, under the system party. See [[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Public publishers publish daily fixings through a supplier session]]. |
+| Observation | Yes | A versioned row of the fixing series of the definition, under the system party. See [[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Acquisition of daily fixings from public publishers]]. |
 | Source | In part | The FX publisher is a field of the FX index (=source=ECB=); the public publishers are a catalogue with terms. No source holds a method, a calendar, a status or a version, and an interest rate index names no source at all. |
 | Publisher | Yes, for the central banks | The public publishers are a catalogue with terms, reached through adapters. The administrators of the other sources are not yet publishers in the catalogue. |
 | Party fixing, override, event, schedule | No | |
@@ -83,7 +83,7 @@ The supported sources are listed in
 
 - [[id:F24FA489-790A-4065-B8E1-DCC141595356][Synthetic generation of fixings]] — completes: how the synthetic data generation produces observations.
 - [[id:784D9D97-721A-42EC-BA91-A85764979CD0][Fixings]] — the structure note.
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — completes: the market data components this model would extend.
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — completes: the market data components this model would extend.
 
 * Sources
 

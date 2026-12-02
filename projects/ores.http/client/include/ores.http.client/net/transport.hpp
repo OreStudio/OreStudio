@@ -28,6 +28,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 
 namespace ores::http::client::net {
 
@@ -42,11 +43,25 @@ struct request_limits final {
 
 /**
  * @brief What a server answered.
+ *
+ * The headers are kept by name in lower case, one value per name, because a
+ * protocol whose answer is a redirect states where it points in one: an OpenID
+ * Connect provider answers the authorization request with no body at all and a
+ * =Location= carrying the code. Where a server repeats a field, the last value
+ * is the one kept, which is what a caller reading a single value would do
+ * anyway.
  */
 struct response final {
     unsigned status = 0;
     std::string content_type;
     std::string body;
+    /*
+     * Last, so a response a test states as three values still reads as the
+     * three it names: a member inserted before them turns every
+     * ={200, "application/json", json}= into a compile error at the far end of
+     * the tree. A caller that wants the headers names the member.
+     */
+    std::unordered_map<std::string, std::string> headers;
 };
 
 /**

@@ -291,7 +291,7 @@ data feeds, and none is added here either.* Vendor feeds never assert
 a curve is reconstructed downstream, by taking the latest tick <= an
 as-of time independently per point. Adding a synthetic-only
 =batch_id= would have been exactly the kind of source-specific
-extension the architecture (see [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]]) is meant to
+extension the architecture (see [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]]) is meant to
 avoid. The correct pattern is a read-side *as-of query* --
 =SELECT DISTINCT ON (point_id) ... WHERE series_id = ? AND
 observation_datetime <= ? ORDER BY point_id, observation_datetime

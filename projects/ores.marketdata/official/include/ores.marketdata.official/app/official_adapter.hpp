@@ -49,6 +49,15 @@ struct adapter_timing final {
     std::chrono::milliseconds reply_timeout{2000};
     /// The time between two refreshes of a source once its demand is served.
     std::chrono::milliseconds poll_interval{std::chrono::hours(1)};
+    /**
+     * @brief The longest a source waits after a read of its publisher failed.
+     *
+     * A read that fails is tried again, and each failure doubles the wait from
+     * @c retry_interval up to this ceiling: a publisher that is down, that refuses the caller or
+     * that answers an error is not asked again every few seconds, which reads as abuse and is
+     * what turns a short fault into a block.
+     */
+    std::chrono::milliseconds failure_backoff_ceiling{std::chrono::minutes(15)};
 };
 
 /**
@@ -109,6 +118,8 @@ private:
         std::chrono::steady_clock::time_point next_announce{};
         std::chrono::steady_clock::time_point next_heartbeat{};
         std::chrono::steady_clock::time_point next_refresh{};
+        /// How many reads of the publisher failed one after another, which sets the backoff.
+        std::size_t failed_reads = 0;
     };
 
     void on_demand(served& s, const ores::nats::message& msg);

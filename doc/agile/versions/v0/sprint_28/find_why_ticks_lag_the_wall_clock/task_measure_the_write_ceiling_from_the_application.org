@@ -91,12 +91,12 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-| 1 | The 20 and 80 times claims mix the trigger and the writer | tick_ingest_pipeline.org | Fixed | Added a COPY shape with a copy of the insert trigger: writer about 5 times, trigger about 5 times. |
-| 2 | Heading said one connection, text said two | tick_ingest_pipeline.org | Fixed | Heading now states both cases. |
-| 3 | History cost overstated | tick_ingest_pipeline.org, task | Fixed | 6 to 25 percent, from single runs. |
-| 4 | Apache statements untested | tick_ingest_pipeline.org, task | Fixed | Marked as not tested. |
-| 5 | Chunk count 62 | tick_ingest_pipeline.org, task | Fixed | 61. |
-| 6 | 100-row range | tick_ingest_pipeline.org | Fixed | 12,000 to 19,000. |
+| 1 | The 20 and 80 times claims mix the trigger and the writer | the_tick_ingest_pipeline_prioritisation_of_freshness.org | Fixed | Added a COPY shape with a copy of the insert trigger: writer about 5 times, trigger about 5 times. |
+| 2 | Heading said one connection, text said two | the_tick_ingest_pipeline_prioritisation_of_freshness.org | Fixed | Heading now states both cases. |
+| 3 | History cost overstated | the_tick_ingest_pipeline_prioritisation_of_freshness.org, task | Fixed | 6 to 25 percent, from single runs. |
+| 4 | Apache statements untested | the_tick_ingest_pipeline_prioritisation_of_freshness.org, task | Fixed | Marked as not tested. |
+| 5 | Chunk count 62 | the_tick_ingest_pipeline_prioritisation_of_freshness.org, task | Fixed | 61. |
+| 6 | 100-row range | the_tick_ingest_pipeline_prioritisation_of_freshness.org | Fixed | 12,000 to 19,000. |
 | 7 | Benchmark hygiene | repository_market_write_ceiling_tests.cpp | Fixed | PQconnectdbParams, schema guard, settings documented, clock alias renamed, pollution noted. The shape filter also matched the wrong way round, and now works. |
 
 * Result

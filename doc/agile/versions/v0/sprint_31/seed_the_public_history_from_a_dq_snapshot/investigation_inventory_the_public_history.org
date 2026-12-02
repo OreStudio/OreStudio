@@ -1,0 +1,130 @@
+:PROPERTIES:
+:ID: 20F38422-F181-4C4C-8568-CC32F6A20E19
+:END:
+#+title: Investigation: Inventory of the public history every environment downloads
+#+description: Every session, item and window the public sources adapters download, the terms of each publisher, and a classification of what a DQ snapshot may carry.
+#+type: investigation
+#+level: s1
+#+filetags: :seed_the_public_history_from_a_dq_snapshot:sprint_31:v0:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+
+A point-in-time record, written while [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][the story]] that commissioned it was open, of an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] into what the public sources adapters download.
+
+It is a snapshot, not a description of the system. Whatever it concludes that the code must keep doing belongs on the page that owns the subject; cite that page from code, recipes and models, not this one.
+
+* Context
+
+Every environment fetches the same public history for itself. A session carries a window, and on the first demand for each item it asks its publisher for that window, oldest first. The store skips what it already holds, so one environment pays the window once. A second environment pays it again, and so does every rebuild, every machine and every test rig.
+
+The story needs to know the size of that payment before it decides what a snapshot carries. This investigation counts it.
+
+** The purpose of the values
+
+The values exist here to spare API calls while the system is built. They are a cache: a copy of what a publisher already serves, kept so that a rebuild does not ask for it again. They are not a product, they are not offered to anyone outside the project, and they are not published.
+
+That purpose is what the licence reading rests on. A publisher that forbids commercial reuse forbids a use we are not making. A publisher that forbids storing, or that asks for something other than permission to reuse commercially, is not covered by it.
+
+** What is fetched today
+
+Fifteen public sessions carry the eighteen publisher-and-session rows in the table below. Sixteen publishers are involved, because the ECB and the Bank of Canada take two sessions each: one for FX through Frankfurter, and one for their overnight rate.
+
+* Methodology
+
+The counts come from the populate SQL that a fresh environment loads, read at commit =e142a70a8c= of =origin/main=. The database is not consulted, because a census of the rows a database already holds answers a different question, and because the seed SQL is what every new environment reads.
+
+The sources, with the command that lists each:
+
+| What | File |
+|------+------|
+| FX publishers read through Frankfurter | =projects/ores.sql/populate/marketdata/marketdata_official_catalogue_populate.sql= |
+| Overnight rates | =projects/ores.sql/populate/marketdata/marketdata_overnight_rates_catalogue_populate.sql= |
+| US Treasury par yields | =projects/ores.sql/populate/marketdata/marketdata_treasury_par_yields_catalogue_populate.sql= |
+| Session windows | =grep -rn backfill_days projects/ores.sql/populate/marketdata/= |
+| The adapters and their configuration | =projects/ores.sql/populate/marketdata/marketdata_adapters_artefact_populate.sql= |
+| What the terms say | [[id:3F9D6EAE-9FB8-4A0D-9BAF-1EA3EA93AB4F][Free public sources for synthetic price calibration]] |
+
+Every item count below is =grep -c 'oresmd://'= on the file that declares the publisher, split by =provider_code=. The adapter codes are the defined ones, read from the adapter artefact.
+
+* The inventory
+
+Fifteen public sessions serve sixteen publishers. Two publishers, the ECB and the Bank of Canada, take two sessions each: one for FX through Frankfurter, one for their overnight rate.
+
+| Publisher | Session | Adapter | Items | Window | Key | Terms | Class |
+|-----------+---------+---------+-------+--------+-----+-------+-------|
+| ECB (FX) | =frankfurter-eu= | =frankfurter= | 44 | 400 d | none | read | ships, read |
+| IMF (FX) | =frankfurter-eu= | =frankfurter= | 48 | 400 d | none | permission for commercial reuse | ships, accepted |
+| Bank of Canada (FX) | =frankfurter-eu= | =frankfurter= | 27 | 400 d | none | read | ships, read |
+| TCMB (FX) | =frankfurter-eu= | =frankfurter= | 21 | 400 d | none | permission for commercial use | ships, accepted |
+| NY Fed (SOFR) | =nyfed-markets= | =nyfed= | 1 | 400 d | none | read | ships, read |
+| ECB (Euro short rate) | =ecb-data-portal= | =ecb_portal= | 1 | 400 d | none | read | ships, read |
+| Bank of England (SONIA) | =boe-database= | =boe_iadb= | 1 | 400 d | none | read | ships, read |
+| Bank of Canada (overnight) | =boc-valet= | =boc_valet= | 1 | 400 d | none | read | ships, read |
+| Bank of Japan (TONA) | =boj-stat= | =boj_stat= | 1 | 400 d | none | read | ships, read |
+| Norges Bank (NOWA) | =norgesbank-data= | =nb_sdmx= | 1 | 400 d | none | not read | ships, accepted |
+| Riksbank (SWESTR) | =riksbank-api= | =riksbank_swestr= | 1 | 400 d | vault | not read | ships, accepted |
+| RBA (AONIA) | =rba-statistics= | =rba_table= | 1 | 400 d | none | read | ships, read |
+| BCB (CDI) | =bcb-sgs= | =bcb_sgs= | 1 | 400 d | none | not read | ships, accepted |
+| Banxico (TIIE de Fondeo) | =banxico-sie= | =banxico_sie= | 1 | 400 d | vault | not read | ships, accepted |
+| BCCh (Camara) | =bcch-bde= | =bcch_bde= | 1 | 400 d | vault | not read | ships, accepted |
+| CNB (CZEONIA) | =cnb-czeonia= | =cnb_czeonia= | 1 | 400 d | none | not read | ships, accepted |
+| MAS (SORA) | =mas-dir= | =mas_dir= | 1 | 400 d | none | not read | ships, accepted |
+| US Treasury (par yield) | =ustreasury-par-yield= | =treasury_par_yield= | 13 | 3650 d | none | not read; usable on the owner's judgement | ships, accepted |
+
+Totals:
+
+| Measure | Value |
+|---------+-------|
+| Public sessions | 15 |
+| Distinct publishers | 16 |
+| Items a full window demands | 166 |
+| Items shippable, terms read from the publisher | 77 |
+| Items shippable, terms accepted on the project's decision | 89 |
+| Items held back | 0 |
+
+* What one environment pays
+
+The adapters read daily series, so the rows a window yields are its business days. A 400-day window holds about 275 business days; a 3650-day window holds about 2 600. These are computed from the window, not measured, and the holidays of each market will pull them down a little.
+
+| Class | Items | Window | Rows per environment |
+|-------+-------+--------+----------------------|
+| FX through Frankfurter | 140 | 400 d | ~38 500 |
+| Overnight rates | 13 | 400 d | ~3 575 |
+| US Treasury par yield | 13 | 3650 d | ~33 800 |
+| *Total* | *166* | | *~76 000* |
+
+The number of requests is small, because each adapter asks for a series and not for a day. Frankfurter takes one request for a provider's window; each overnight publisher takes one; the Treasury fetcher takes one yearly file for each year of its window, about ten.
+
+So the cost is not the request count. It is about 76 000 rows and 166 series of history, fetched again by every environment and every rig, and the ten years of Treasury history dominate it while the one year of FX history is the widest.
+
+* Paths taken
+
+- The counts come from the populate SQL, and not from a running database. A database answers what one installation already holds, and the story asks what a fresh environment fetches, so the seed SQL is both the right source and a reproducible one.
+- The terms were first read as a hard stop, which held back the IMF and the TCMB. They constrain commercial reuse, and the project's use of the values is non-commercial, so every one of the 166 series became cacheable.
+- The Fed looked like a gap in the catalogue. The history shows a decision instead: the FRED aggregator was rejected on terms, and the Board's own H.10 pages are read by a tool that builds a pinned vintage. It stays out of this story.
+
+* Conclusions
+
+- The history is small enough to carry. 166 series and about 76 000 rows is a modest table set; the ten-year Treasury window is the reason the figure reaches five digits.
+- The terms permit the cache. ORE Studio is open source and its use of the values is non-commercial, and the values are held to spare API calls rather than to be published. A clause that asks for permission to reuse the values commercially does not bind that use; the IMF and the TCMB name that clause and no other. All sixteen publishers state =allows_storage= true in the catalogue.
+- The acceptance is already recorded, and nothing reads it. A provisioned system accepts each public provider's terms through =marketdata.v1.ops.accept_many_provider_terms=, which stores a digest, the account and the time on the provider row, and bootstrap setup accepts them by default. A DQ dataset carries a free-text =license_info= and no link to that record, so a dataset installs whatever the acceptance state is. This is the one gap the cache opens.
+- Eight of the eighteen publisher-and-session rows rest on that decision rather than on a reading, fifteen sessions serving sixteen publishers: the seven overnight publishers whose pages nobody read, and the US Treasury. Reading those pages makes the record stronger, and none of them is now in the way.
+- The windows are uniform except for the Treasury. One horizon, moved forward once per release, describes fifteen of the sixteen publishers exactly.
+- No publisher here is fetched per environment because its API demands it. Every one of them serves a range, so every one of them can serve a gap.
+
+* Recommendations
+
+- Make the acceptance the condition of a dataset install. A dataset states the licences it carries, and an install refuses when any of them has no current acceptance. Until that exists, the cache's compliance rests on a claim rather than on a check. See [[id:091D8AD3-5408-40C1-BE6D-08E3CD0DE33A][A DQ dataset installs only under accepted terms]].
+- State the purpose on the dataset itself: the values are cached to spare API calls, are held for development, and are not published. The dataset's methodology and business context are where that belongs, so that a reader of the data learns the purpose without reading this page.
+- Carry each publisher's =terms_credit= wherever the values are shown. The credit is what the non-commercial reading is given for, and a copy that drops it breaks the reading it relies on. The provider rows already hold it.
+- Keep the values out of the repository. A cache committed to a public repository is a publication, whatever the intent, so the repository holds the recipe and the manifest and not the rows.
+- Read the seven outstanding terms pages and the US Treasury page when the opportunity comes, and record the result on [[id:3F9D6EAE-9FB8-4A0D-9BAF-1EA3EA93AB4F][Free public sources for synthetic price calibration]]. The cache does not wait on it.
+- Carry the cache's horizon as one value, a date, and carry the Treasury as the same horizon: its fetcher reads the years that the horizon spans.
+- Do not carry the values of a publisher that later withdraws permission to store them. Its rows leave, and the acceptance gate refuses the next install until the dataset stops naming it.
+
+* See also
+
+- [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] — the story this investigation was written for.
+- [[id:1226D830-9285-4C45-9F5C-72F72AFC7352][Seed the public fixings history from a DQ snapshot]] — the abandoned predecessor.
+- [[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Acquisition of daily fixings from public publishers]] — the architecture that owns the fetch.
+- [[id:F19A6B98-1CAD-4206-913B-A4EAAED2DEAF][From an entity model to a published row]] — the DQ route the snapshot takes.

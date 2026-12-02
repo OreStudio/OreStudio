@@ -42,7 +42,7 @@ trigger fires once for the set published and once for each set it ended, and no
 reader could tell from those rows which of them was the act. The notice is
 written once, by the act, and says what the act meant.
 
-** What the notice names
+** Contents of the notice
 
 The same shape serves a publish and a withdrawal, and the difference is one
 field.
@@ -64,7 +64,7 @@ are read ([[id:A541CB69-7CB6-4FF6-9AF5-DA0179C59B5E][Retrieval of a published ma
 
 The notice is a row written in the transaction that publishes or withdraws the
 set, and it is delivered from there after the commit
-([[id:86D8986F-5247-4138-85C7-F8899C029F24][The trader applies an approved publish, which supersedes the live set and tells its readers]]).
+([[id:86D8986F-5247-4138-85C7-F8899C029F24][Application of an approved publish]]).
 The order matters in both directions. Written outside the transaction, a publish
 that rolled back would have told its readers of a move that never happened.
 Delivered inside the transaction, a mail server that was down would hold a
@@ -108,7 +108,7 @@ find the change only at their next read
 * See also
 
 - [[id:B74CEF18-B533-45A1-B65E-F7DF836988D6][Publishing derived market data]] — the structure note that orders this cluster.
-- [[id:86D8986F-5247-4138-85C7-F8899C029F24][The trader applies an approved publish, which supersedes the live set and tells its readers]] — the act that writes the notice.
+- [[id:86D8986F-5247-4138-85C7-F8899C029F24][Application of an approved publish]] — the act that writes the notice.
 - [[id:E474FB93-2ACE-4981-9761-33E214B3D268][Withdrawal of published market data sets]] — the second act that writes one.
 - [[id:7FAF3C0D-1131-4C32-9C29-3D1EF6D1005D][Notification requirements]] — the subsystem's contract, which governs both channels.
 - [[id:A541CB69-7CB6-4FF6-9AF5-DA0179C59B5E][Retrieval of a published market data set]] — where the values are read instead.

@@ -19,12 +19,12 @@ marks its surface from contributor quotes, as a desk marks from broker quotes.
 The noise touches only what is quoted, so the dynamics do not depend on it, and
 a contributor whose noise profile is =none= returns the clean quotes unchanged,
 which are the truth a test compares a marked surface against. The whole layer is
-behind the adapter seam.
+behind the adapter port.
 
 The latent market is the internal value of the model: it is consumed by the
 contributors alone, no tick carries it, and it never becomes a series. A
 contributor's quotes are external, because a party may be entitled to them.
-[[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] states the
+[[id:247B72A6-EE85-46BD-B0F2-20A807782719][Synthetic generators and their configuration]] states the
 two standings.
 
 * Detail
@@ -53,7 +53,7 @@ entity model for its config, a builder registered under the kind
 ="fx_vol_surface"= in the generator factory, a permission and its grant, and
 catalogue rows for each contributor's vendor ids. The runner, the subject
 builders, the adapter contract and the ingest loop need no edit
-([[id:D67C930B-261F-480B-B5EF-020C6D617333][The generator factory and the kind seam]]).
+([[id:D67C930B-261F-480B-B5EF-020C6D617333][The generator factory and the kind variation point]]).
 
 Its configuration is four tables, each holding typed facts and nothing derived:
 
@@ -75,7 +75,7 @@ can drift out of shape. The points a feed quotes are its expiries by the 25 and
 from a real vol source or from
 [[id:099697A6-8526-48E0-A63D-DB3932C06468][the derived source]].
 
-** Why the layer exists
+** Rationale for the layer
 
 A curve's quotes are its pillars, and the IR curve producer quotes them
 directly. A surface's quotes are not the surface: in a real market several
@@ -87,7 +87,7 @@ receives and leaves the construction to the tenant's surface blueprint, as
 [[id:53D14F31-EE32-493E-BBEB-140AA4906BE4][Constructing a volatility surface: from quotes to a published set]]
 describes.
 
-** Every surface is struck against a curve the vendor holds
+** Strikes against the vendor's curve
 
 A surface's quotes are volatilities at delta labels, and a delta becomes a strike
 only against the forward of its expiry. The generator therefore holds, per
@@ -100,14 +100,14 @@ it settles are [[id:675E89FC-B5AA-4250-8B86-78062F0F22BC][Forwards for synthetic
 party's own curve differs from it by the bootstrap is
 [[id:53D14F31-EE32-493E-BBEB-140AA4906BE4][Constructing a volatility surface: from quotes to a published set]].
 
-** Every quote is a mid
+** Mid quotes
 
 Valuation runs on mids, so a contributor quotes a mid for every point. The
 noise scale per point stands in for the width of the market. Two-way prices, a
 bid and an ask around the mid, are an extension of the contributor and leave the
 mid path unchanged.
 
-** The truth is a contributor
+** The clean contributor as the truth
 
 The clean contributor is a provider like the others, routed like the others. Its
 quotes, constructed by the same calibration as any tenant's, give the true surface, as
@@ -116,21 +116,21 @@ that provider only if the system routes it to the tenant. Because the truth is
 known, the distance between a tenant's marked surface and the true one can be
 measured, which no real feed allows.
 
-** Behind the seam
+** Behind the port
 
 The layer is inside the simulator adapter, which
-[[id:69287DA4-3558-4EAE-972B-82BC7F9296E9][stops at the adapter seam]]:
+[[id:69287DA4-3558-4EAE-972B-82BC7F9296E9][stops at the adapter port]]:
 contributors quote through the four messages of
-[[id:5DFA094B-4F9F-4190-8251-8D4D0B77A5C7][An adapter and the service meet at four messages]],
+[[id:5DFA094B-4F9F-4190-8251-8D4D0B77A5C7][The market data adapter contract]],
 and their quotes are stored as series keyed by item, provider and party. Past
-the seam a contributor's quote is a vendor's quote, as
+the port a contributor's quote is a vendor's quote, as
 [[id:F64DB34E-084D-4437-B536-392AA26D8B77][Simulated sources as data rather than code paths]]
 requires, so a real vendor replaces a contributor by a change of route.
 
 * See also
 
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the structure note that orders this cluster.
-- [[id:69287DA4-3558-4EAE-972B-82BC7F9296E9][The simulator stops at the adapter seam]] — completes: stale values, gaps and bad ticks per contributor and per point, where that note's fault injection works per generator.
+- [[id:247B72A6-EE85-46BD-B0F2-20A807782719][Synthetic generators and their configuration]] — the structure note that orders this cluster.
+- [[id:69287DA4-3558-4EAE-972B-82BC7F9296E9][Scope of the market data simulator]] — completes: stale values, gaps and bad ticks per contributor and per point, where that note's fault injection works per generator.
 - [[id:53D14F31-EE32-493E-BBEB-140AA4906BE4][Constructing a volatility surface: from quotes to a published set]] — completes: the construction a tenant performs on the quotes the contributors make.
-- [[id:F64DB34E-084D-4437-B536-392AA26D8B77][Simulated sources as data rather than code paths]] — exemplifies: noise that lives entirely behind the seam.
+- [[id:F64DB34E-084D-4437-B536-392AA26D8B77][Simulated sources as data rather than code paths]] — exemplifies: noise that lives entirely behind the port.
 - [[id:478EFA03-AB47-4286-A3CE-583C7438632D][User Journey: Adjust a curve or surface by hand]] — answers: what a trader's hand marks correct, which a clean feed would leave nothing to correct.

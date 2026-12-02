@@ -41,7 +41,8 @@ namespace ores::marketdata::service::app {
  * A close ends the wait of both sides. The batches that are queued at that time stay, so the
  * copy stage finishes them before it stops.
  *
- * @see The tick ingest pipeline (doc/knowledge/architecture/tick_ingest_pipeline.org)
+ * @see The tick ingest pipeline
+ * (doc/knowledge/architecture/the_tick_ingest_pipeline_prioritisation_of_freshness.org)
  */
 template <typename T>
 class batch_handoff final {

@@ -85,4 +85,4 @@ via its "Verifies task" field.
 
 * Result
 
-The page [[id:7D1DE23F-AA14-44AB-81D5-9961EF02533C][Market data ticks because ownership, demand and a smoke check agree]] lists seven shortcomings and the order of the work. Six backlog tasks of the story carry the work. One decision stays open: whether ticks are stored once for each source. Its task measures first. The plan reads the code of the supervisor and the ingest loop. It does not read the usage recorder or the delivery meter.
+The page [[id:7D1DE23F-AA14-44AB-81D5-9961EF02533C][Preconditions for ticking market data: ownership, demand and a smoke check]] lists seven shortcomings and the order of the work. Six backlog tasks of the story carry the work. One decision stays open: whether ticks are stored once for each source. Its task measures first. The plan reads the code of the supervisor and the ingest loop. It does not read the usage recorder or the delivery meter.

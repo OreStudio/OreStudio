@@ -19,6 +19,7 @@
  */
 #include "ores.marketdata.client/market_data_client.hpp"
 #include "ores.marketdata.api/messaging/feed_protocol.hpp"
+#include "ores.marketdata.api/messaging/feed_scope_protocol.hpp"
 #include "ores.marketdata.api/messaging/market_data_vendor_instrument_protocol.hpp"
 #include "ores.marketdata.api/messaging/market_observation_protocol.hpp"
 #include "ores.marketdata.api/messaging/market_series_protocol.hpp"
@@ -361,6 +362,19 @@ market_data_client::list_vendor_instruments(const std::string& provider_code) {
     if (resp->result.outcome != ores::utility::domain::outcome::ok)
         return std::unexpected(describe(resp->result));
     return std::move(resp->vendor_instruments);
+}
+
+std::expected<std::vector<domain::feed_scope>, std::string>
+market_data_client::list_feed_scopes(const boost::uuids::uuid& feed_id) {
+    messaging::list_feed_scopes_request req;
+    req.limit = all_rows;
+    req.filter = messaging::feed_scopes_filter{.feed_id = feed_id};
+    auto resp = send(nats_, req);
+    if (!resp)
+        return std::unexpected(resp.error());
+    if (resp->result.outcome != ores::utility::domain::outcome::ok)
+        return std::unexpected(describe(resp->result));
+    return std::move(resp->scopes);
 }
 
 }

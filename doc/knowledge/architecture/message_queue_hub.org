@@ -138,7 +138,7 @@ schema, and with it the database half of the eventing relay — the notification
 that becomes a published event. This cluster starts on the bus side of that
 seam.
 
-[[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] is a
+[[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] is a
 domain cluster whose interface happens to be this protocol. Read the protocol
 here and what market data does with it there.
 

@@ -12,7 +12,7 @@ system = ffffffff-ffff-ffff-ffff-ffffffffffff.
 Read in this order:
 
 - =doc/knowledge/architecture/market_data_architecture.org= — the structure note.
-- =doc/knowledge/architecture/public_source_fixings.org= — a public publisher's
+- =doc/knowledge/architecture/acquisition_of_daily_fixings_from_public_publishers.org= — a public publisher's
   daily rate is an FX index whose identity carries the publisher:
   =oresmd://fx/EUR?type=fixing&index=fx&source=ECB&ccy=USD= is ORE's
   =FX-ECB-EUR-USD=. The system party subscribes to each public provider and
@@ -22,7 +22,7 @@ Read in this order:
 - =doc/knowledge/architecture/market_data_demand.org= — a party's items come from
   its subscriptions and routes; the demand set is the union over the parties
   routed to an adapter.
-- =doc/knowledge/architecture/market_data_catalogue_install.org= — the catalogue
+- =doc/knowledge/architecture/installation_of_the_market_data_catalogue_and_the_simulator_universe.org= — the catalogue
   is the system bundle; "an id in the catalogue and not in the universe cannot be
   demanded. The source screen lists it."
 - =doc/knowledge/domain/market_data_requirements_resolution_hub.org= — the step

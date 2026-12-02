@@ -1,0 +1,128 @@
+:PROPERTIES:
+:ID: 2E3F9D9B-7A19-4448-B90C-C50D1757FB23
+:END:
+#+title: Market data production
+#+description: Structure note for the production side: the port, its four messages, and the three modes of production behind it.
+#+type: knowledge
+#+level: cross
+#+filetags: :architecture:marketdata:adapters:structure_note:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+
+* Summary
+
+A value enters the platform from one of three kinds of producer, and all three
+meet the same port. An adapter obtains market observations from a source outside
+the platform, free or paid. A derived source computes quotes from primary data
+the platform already holds, by a stated method. The simulator generates
+synthetic observations. The port is four messages, and nothing else crosses it,
+so the service behind the port learns no more of a producer than the feed its
+values arrive on. The mode of production is a property of the feed and never a
+branch of code, and this side is the only place where the three modes differ.
+
+This hub orders the pages of the production side. It states the rule the side
+rests on, then the three modes side by side, then the port itself, then the
+producers that adopt it, and last the two operations that run it. The pages of
+acquisition and derivation sit together because both are producers the platform
+owns or connects to in full. The simulator keeps two hubs of its own, and the
+pages here reach it only at the port.
+
+* Reading order
+
+** The governing rule
+
+[[id:F64DB34E-084D-4437-B536-392AA26D8B77][Simulated sources as data rather than code paths]]
+comes first because every later page is written against it. The source kind is a
+row a person can read, and no code path in the service, in a consumer or in the
+contract changes because that row says =simulated=. A reader who has not settled
+that rule will read the rest as a comparison of two systems rather than one.
+
+[[id:5ABE694A-7F87-46A9-943E-B6734B3B6EF9][Modes of market data production: acquisition, derivation and generation]]
+then states the same conclusion as a table: what the three modes share, what
+differs, and that the differences sit inside the adapter and in the rate card.
+It is read before the port because it says what the port has to hide.
+
+** The port
+
+[[id:5DFA094B-4F9F-4190-8251-8D4D0B77A5C7][The market data adapter contract]]
+is the four messages. Everything below assumes them, and a producer that sends a
+fifth is outside the architecture.
+
+[[id:97208391-AE4B-4032-9744-8F8B228FD567][The adapter subjects]]
+gives the grammar the messages travel on and the token rule for a vendor id, so
+the reader can place a message on the bus.
+
+[[id:B4729C76-4D88-4F3C-B3D3-5FC7BD62D158][The adapter lifecycle]]
+then says what the service makes of those messages over time: five states, and
+the transition each message causes.
+
+[[id:A7D1927B-CB42-49A9-94EF-DBB40225274C][Adapter identity]]
+states why an adapter holds no tenant and no party, which is what lets one
+adapter serve many parties without learning who they are.
+
+[[id:083D4B54-549B-4D56-AE89-430A8A4277FF][Demand-driven production in market data adapters]]
+closes the port. It says which ids an adapter must produce, that the service
+computes the set from the subscriptions and routes of its parties, and that the
+same intervals are the basis of what the platform pays.
+
+** The producers at the port
+
+[[id:AC0C19EF-158C-4766-8661-A1DCECE3D424][Vendor adapters]]
+is the acquisition mode in full: a vendor session behind the contract, and the
+vendor's own ids and fields on the wire.
+
+[[id:D77749C9-D863-460E-BC7B-8C95D8E78555][Derived sources of market quotes]]
+is the derivation mode in full: an adapter of the platform's own that computes
+quotes of items a vendor also quotes, and sends them on a catalogued feed under
+the publisher =orestudio=. It keeps the vendor adapter's shape and replaces only
+its source of values.
+
+[[id:099697A6-8526-48E0-A63D-DB3932C06468][Derivation of FX volatility quotes from historical fixings]]
+then [[id:CD714EEF-ABFF-46B1-A7D0-48E6BCE8E072][Derivation of interest rate volatility quotes from per-term fixings]]
+are the two instances of that shape, read in that order because the FX instance
+states the shape whole and the interest rate instance departs from it only in
+how it carries a spread to an expiry.
+
+[[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Acquisition of daily fixings from public publishers]]
+is the acquisition mode applied to a durable value. It is read last of the
+producers because a fixing is at once a producer's output and an input to the
+producers above, so the reader needs both sides of it.
+
+** Running the side
+
+[[id:FA280E9B-7E00-4747-8D29-42B3D4258873][Switching the source of a market data provider]]
+shows the property the port exists for: a party changes one route, and its
+series, ids and consumers do not change.
+
+[[id:7D1DE23F-AA14-44AB-81D5-9961EF02533C][Preconditions for ticking market data: ownership, demand and a smoke check]]
+closes the hub with the evidence that the side can be complete on paper and
+silent in practice, and with the ordered work that removes each cause.
+
+* Exclusions
+
+The inside of the simulator is not here. Its runtime is
+[[id:E1B34352-4F09-493A-9F71-A5EB689FF5B3][The synthetic market data simulator]]
+and what its generators compute is
+[[id:247B72A6-EE85-46BD-B0F2-20A807782719][Synthetic generators and their configuration]].
+The pages here reach the simulator only at the port, because that is the only
+place the service reaches it.
+
+The rows a producer stands behind are the catalogue, which is
+[[id:B3DAE7D2-7859-45DD-9982-FF61BBB2C03F][The market data service]].
+A producer has a session, a feed and a mapping, and this hub does not state
+their columns.
+
+Where a tick lands, and how many of them a store keeps, belongs to
+[[id:CE41E828-18EB-4E88-BB02-6A4930E7B67C][The data path]]. The process
+mathematics a generator steps is
+[[id:A8C46639-0639-4587-B07D-B8B006C46618][Stochastic Processes]]. A logical
+need for market data, and how it becomes a concrete item, is
+[[id:FD427B5B-BDC5-4803-AFCD-97A59E31FE25][Market Data Requirements and Resolution]].
+
+* See also
+
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — orders this hub, and the six beside it.
+- [[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]] — completes: the map of the chain this side opens.
+- [[id:B3DAE7D2-7859-45DD-9982-FF61BBB2C03F][The market data service]] — completes: the service on the other side of the port, and the catalogue a producer stands behind.
+- [[id:B7FBE26F-EDE2-4017-9915-8931B54FB473][The market data pipeline]] — completes: what the service does with what this side produces.
+- [[id:C79B5E4D-71D0-44C2-9D06-444EA2AC1CB7][Scheduled Work Acting as a Tenant]] — contradicts: scheduled work acts as a tenant, and an adapter acts as none.

@@ -19,7 +19,7 @@ It implements =i_generator=, and its =kind()= returns the string constant
 
 * Detail
 
-** How the generator is built
+** Construction of the generator
 
 =make_ir_curve_feed= is the builder the start paths share, so the auto-start
 pass and an on-demand start cannot drift.
@@ -48,7 +48,7 @@ Each pass does this.
 3. For every resolved entry it builds one adapter tick, each with that same
    vendor time, and the adapter publishes it on its ingress subject.
 
-** How a pillar tick is named and priced
+** Naming and pricing of a pillar tick
 
 A curve is a series, as [[id:C3E053CA-0D4B-480B-9119-E11530160EC1][oresmd: ORE Studio Market Data URI]] explains. Each entry names its own pillar. The
 loop builds a quote key through =ores::marketdata::core::make_pillar_quote_key=
@@ -113,13 +113,13 @@ points alongside it.
 
 
 - [[id:FDD02CA9-1DAD-4162-95AC-C7C5C611DDDC][The market data path: a public fixing, a curve, a report]] — the structure note that orders this cluster, and where to read this page in it.
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the structure note that orders this cluster, and where to read this page in it.
+- [[id:247B72A6-EE85-46BD-B0F2-20A807782719][Synthetic generators and their configuration]] — the structure note that orders this cluster, and where to read this page in it.
 - [[id:316F0EA0-2DA4-4E96-87D5-F4EAE7490938][The IR curve generation config]], which this feed reads.
 - [[id:F15697C8-091E-4FA7-804E-C49021B9BDEF][The IR curve template and its parameters]], the ladder this feed resolves.
 - [[id:D6FDEFC6-ECF9-4C9A-A566-9BB61FCDBAC1][The yield curve process type catalogue]], the engines the config may name.
 - [[id:E1C64302-FA31-4C25-8E92-38265013F644][The generator library]], which builds the short-rate process.
 - [[id:AC0C19EF-158C-4766-8661-A1DCECE3D424][Vendor adapters]], the contract this generator's adapter shares with a live adapter.
-- [[id:D67C930B-261F-480B-B5EF-020C6D617333][The generator factory and the kind seam]], where =ir_curve_generator_kind= selects this builder.
+- [[id:D67C930B-261F-480B-B5EF-020C6D617333][The generator factory and the kind variation point]], where =ir_curve_generator_kind= selects this builder.
 - [[id:1F609D0D-5C72-4A21-B988-6957F18D426F][The market tick]], the tick the party receives for each pillar.
 - [[id:C3E053CA-0D4B-480B-9119-E11530160EC1][oresmd: ORE Studio Market Data URI]] — how a curve is a series, and what the grammar leaves to the consumer.
 - [[id:3A6CF3BC-3378-4F84-B0B6-F5D6F488AC33][Term Structure]] — what a curve is.

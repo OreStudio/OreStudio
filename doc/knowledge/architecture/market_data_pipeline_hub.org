@@ -1,0 +1,113 @@
+:PROPERTIES:
+:ID: B7FBE26F-EDE2-4017-9915-8931B54FB473
+:END:
+#+title: The market data pipeline
+#+description: Structure note for the pipeline: the ingest loop, the tick, the reads, and the usage the deliveries record.
+#+type: knowledge
+#+level: cross
+#+filetags: :architecture:marketdata:ingest:structure_note:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+
+* Summary
+
+Every tick takes one path, and every read answers from what that path stored. The
+ingest maps a vendor id to an internal item, checks the value, stores it once in
+the stream of its feed, and delivers it on the subject of that feed to each party
+routed to it. Delivery never waits for the store, so the party stream carries the
+value before the history does. The path is the same for every adapter, every asset
+class and every mode of production, and the checks in it ignore the mode as well.
+What a party reads afterwards is the history this path left, through one call for
+a span of ticks, a pair of calls for a chart, or a snapshot of a whole object. Each
+delivery is also the event that the platform rates, so the same path that moves a
+value is what tells the platform who used it.
+
+This hub orders what the service does with a tick and with a stored series. It
+states the path, the tick the path emits, the reads a consumer makes over what the
+path stored, and the usage the deliveries record, then closes with the identity a
+value keeps through all of them. How the writes reach the store, and how much of
+it is kept, is [[id:CE41E828-18EB-4E88-BB02-6A4930E7B67C][The data path]].
+
+* Reading order
+
+** The path
+
+[[id:00D63182-C7FF-4AC9-8A83-9A5D984B2876][The market data ingest loop]]
+comes first because every later page is a consequence of it: the one path from an
+adapter's tick to the stored series and the party stream, and the rule that keeps
+the newest value when the store is slow.
+
+[[id:98E49FCD-10E4-4DCE-9099-E728359B6D60][Quality checks on ingested market data]]
+is read second because the checks sit inside that path, between the mapping and
+the store, and because a drop is the first thing a reader of a missing series has
+to rule out.
+
+[[id:1F609D0D-5C72-4A21-B988-6957F18D426F][The market tick]]
+is what leaves the path. It is the message a party receives, it is not the message
+an adapter sent, and the difference between the two is the mapping the loop did.
+
+** The reads
+
+[[id:10E479D2-990E-4627-95A2-1DA0FA5D68D5][Charting a series from its history and its live stream]]
+opens the read side because it states the shape every other read follows: a live
+subscription plus one call over the store, merged by the client and never by the
+server.
+
+[[id:E1A582A6-9E12-4074-877E-91ACD7E64301][Range reads of tick history]]
+then gives the contract of that one call: a span, a single reply, and a refusal
+that names its ceiling rather than returning part of a span.
+
+[[id:4EE26B23-003B-4DF1-AA83-1196CC6810C3][Snapshots and cuts]]
+turns from a series over time to an object at an instant: the latest value of every
+node of a composite, a slice of one node across a range, and the matrix of both.
+
+[[id:D1A25B9E-B1A0-4E7C-AB5C-1C7C3EF07F90][ORE import and export]]
+closes the band with the path that needs no producer at all: a stored vintage of an
+ORE market file becomes series and observations, and the store is written back out
+in the same two formats.
+
+** The usage
+
+[[id:3E51B0BD-D22B-4790-821F-E2FED44D152C][Event-based metering of market data usage]]
+is read after the reads because a delivery is the event it records, and because the
+event deliberately holds no price.
+
+[[id:1B8A3DB7-006A-4E14-AC11-57FA3741222D][Rate cards and the allocation of market data cost]]
+then applies a price to those events and splits the result among the parties that
+used the source.
+
+[[id:41D84AD1-0058-4135-9B9D-BDE08BE8169A][Usage attribution of a composite to the providers of its inputs]]
+closes the band at the case that needs the rule: an item the service derives from
+several series, whose use is metered against the providers of the inputs and never
+against the composite.
+
+** The identity of a value
+
+[[id:FDD02CA9-1DAD-4162-95AC-C7C5C611DDDC][Tracking market data identity from fixing to report]]
+is read last, or skipped and returned to when a number has to be traced. It
+follows one value from the public fixing that started it, through the
+observation, the build and the published set, to the report that reads it, and it
+states which identity each stage gives it.
+
+* Exclusions
+
+How the writes reach the store, how many ticks are kept, and how the live path
+delivers under load is [[id:CE41E828-18EB-4E88-BB02-6A4930E7B67C][The data path]].
+That hub owns storage and entitlement of stored ticks, delivery and entitlement of
+live ticks, the sharded write, the retention window and the ingest pipeline's lanes
+in full. This hub states what a tick means and what a reader may ask for. That hub
+states how it is moved and kept at scale.
+
+The catalogue behind the port, and the series a party holds, are
+[[id:B3DAE7D2-7859-45DD-9982-FF61BBB2C03F][The market data service]]. What a
+party builds from what it received is
+[[id:C54174E4-D926-4A30-B15B-6549265CE76F][Construction of a party's curves and surfaces]],
+and how a built object becomes authoritative is
+[[id:B74CEF18-B533-45A1-B65E-F7DF836988D6][Publishing derived market data]].
+
+* See also
+
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — orders this hub, and the six beside it.
+- [[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]] — completes: the stage this hub owns, as one of the chain's eight.
+- [[id:4682A7D5-04FC-494B-BD7C-6816500EB3C9][Message Queue]] — completes: the subject grammar the tick and the read requests travel on.
+- [[id:48F6FD8D-56C7-4FF7-A369-CD13D08A6057][Cross-rates matrix (CRM)]] — exemplifies: a composite whose usage this hub attributes.

@@ -98,7 +98,7 @@ Three more neighbours, and why each boundary falls where it does:
 - [[id:C5C95B29-2EF9-4DFC-9E04-428C41C1925D][ORE Products by Asset Class]]
   covers what the products mean. This cluster only cares that a product type is
   a key in the document.
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]]
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]]
   covers where the numbers come from. A market data file reaches ORE by another
   path and is not one of the five documents here.
 

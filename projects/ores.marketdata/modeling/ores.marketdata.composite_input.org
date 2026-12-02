@@ -197,5 +197,5 @@ Two inputs of a composite never share a place, so the order a rule reads does no
 
 * See also
 
-- [[id:41D84AD1-0058-4135-9B9D-BDE08BE8169A][A composite attributes its use to the providers of its inputs]] -- the inputs this table records.
+- [[id:41D84AD1-0058-4135-9B9D-BDE08BE8169A][Usage attribution of a composite to the providers of its inputs]] -- the inputs this table records.
 

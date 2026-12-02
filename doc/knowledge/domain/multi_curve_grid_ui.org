@@ -2,117 +2,128 @@
 :ID: A26CFA71-21C0-4E98-ABC4-25F0EAD517E3
 :END:
 #+title: Multicurve Management
-#+description: What reviewing an entire curve family at once entails, and a tenor x curve-identity lookup grid as one way of organising that review.
+#+description: The screen a desk reviews a currency's curve families on: the families the currency holds, the relations between their anchors, and the tenor by member grid of the family it selects.
 #+type: knowledge
 #+audience: user
 #+level: cross
 #+filetags: :knowledge:domain:finance:rates:curves:ore:ui:
 #+created: 2026-07-11
-#+updated: 2026-07-12
++#+updated: 2026-12-01
 
 * Summary
 
-Constructing a [[id:6EA42D11-94F4-4D3A-9A51-024EC56EFC44][curve family]] is
-only half the problem a curve-management interface must solve: once a
-Funding Curve and its dependent Projection Curves exist, a user still needs
-a way to *inspect* them as a coherent whole, rather than navigating to each
-constituent curve individually and losing sight of how they relate. This
-document states that inspection need as a domain requirement, independent
-of any particular implementation, and records one candidate solution to
-it — a tenor-by-curve-identity lookup grid, referred to here as the *Multi
-Curve Grid*.
+Constructing a [[id:6EA42D11-94F4-4D3A-9A51-024EC56EFC44][curve family]]
+answers how one curve is built. It does not answer what a currency's curves are
+together: an anchor, its dependent curves, the relations between the families the
+currency holds, and the members of each. A reviewer needs that second answer, and
+visiting each curve in turn does not give it, because a currency holds more than
+one family, since its cash earns more than one rate.
+
+The screen is therefore scoped to a currency and shows three bands in order: the
+families the currency holds, the relations between their anchors, and the
+members of the family a person selects. Each band answers one question, and no
+band edits what it shows. Reviewing is a read-only activity because a published
+curve is what a report prices from, and an edit on the screen would change one
+without a decision.
 
 * Detail
 
-** Reviewing a curve family as a whole
+** The currency is the unit of review
 
-A currency's full interest-rate picture is a
-[[id:6EA42D11-94F4-4D3A-9A51-024EC56EFC44][curve family]]: one Funding
-Curve and a discrete set of Projection Curves, each independently
-[[id:E808F432-2FDA-47E8-B003-1E8B908870FE][bootstrapped]]. Reviewing such
-a family is a distinct activity from constructing one, and it has its own
-character, independent of how any particular interface might realise it.
+A desk does not ask for one curve. It asks what GBP looks like, and the answer
+spans every basis the currency trades on. A screen scoped to a curve answers a
+narrower question than the one being asked, and a screen scoped to the tenant
+answers a wider one. The currency is the unit in which the question is put.
 
-Central to that activity is joint visibility: every curve belonging to one
-family is examined together, in a single view, rather than reconstructed
-mentally by visiting each constituent curve in turn. Reviewing is also
-kept apart from constructing. Bootstrapping — selecting pillar
-instruments, resolving day-count conventions, choosing an interpolation
-method (see [[id:E808F432-2FDA-47E8-B003-1E8B908870FE][Interest Rate
-Curves]] and [[id:85B48CF7-3858-44C8-97AA-91D21C634A9D][Interpolation]])
-— is a separate activity with its own inputs and its own failure modes; a
-review of curves that already exist is a read-only concern, and conflating
-it with the stateful, error-prone business of construction would blur two
-activities that are better kept distinct.
+** The families band
 
-Because a party typically holds curve families for many currencies at
-once, review also extends one level above the family itself: families are
-grouped for display — by desk, region, or similar operational criteria —
-without altering the internal structure of any individual family. This
-grouping concerns *families*, not the curves within a family, and is
-therefore orthogonal to how any one family is itself presented.
+One row per [[id:f9945224-7199-47ca-9897-a67c0c4105c4][funding basis]] the
+currency quotes: the overnight family, the legacy family, the families of the
+foreign currencies a trade can be collateralised in, and the onshore families of
+the jurisdictions the currency trades into. Each row states the anchor's name,
+the basis it discounts for, the number of members the family holds, and the
+state of its last build. A currency with one basis has one row, and the band
+degenerates to a header.
 
-Finally, each curve's provenance remains inspectable throughout review.
-This has two parts. The first is the specific set of instruments and
-parameters used to bootstrap the curve — its *curve template*, the same
-pillar-instrument selection introduced in
-[[id:E808F432-2FDA-47E8-B003-1E8B908870FE][Interest Rate Curves]]'s
-discussion of pillar instruments and bootstrapping segments, here
-considered a named, inspectable artefact rather than a one-off input to a
-bootstrapping run. The second is the curve's full revision history,
-including time-travel to a prior state and diff-against-previous-version
-comparison. Absent either part, a reviewer can see a curve's current
-values but cannot account for why they take those values or how they have
-changed.
+** The relations band
 
-** A tenor x curve-identity grid
+The anchors of one currency are not independent, and the dependency is what a
+reviewer most often gets wrong: a GBP curve under USD collateral is not a GBP
+overnight curve, and it reads the USD overnight anchor to discount. The band
+draws the relations, so a reviewer sees which families read another anchor and
+which discount themselves.
 
-A grid such as the following provides the necessary structure: a
-two-dimensional lookup with [[id:1427C01C-17C0-4D7E-AE55-BF16C414FD58][tenor]]
-on one axis and curve identity on the other:
+The drawing is not maintained by hand. It is the plan the build reads, filtered
+to the currency, so the picture cannot disagree with what a build will do. A
+relation the band omits is an edge the build does not read.
+
+** The family band
+
+Selecting a family opens its grid: a two-dimensional lookup with a
+[[id:1427C01C-17C0-4D7E-AE55-BF16C414FD58][tenor]] on one axis and a family
+member on the other.
 
 #+BEGIN_EXAMPLE
-┌───────┬──────────────────────┬─────────────────────────┬─────────────┬─────┐
-│       │  Discount Rate       │  Collateralised Curve   │  Euribor    │ ... │
-│ Tenor │  Date  │  Rate       │  Date   │  Rate         │ Date │ Rate │ ... │
-├───────┼────────┼─────────────┼─────────┼───────────────┼──────┼──────┼─────┤
-│ S/N   │        │             │         │               │      │      │     │
-│ 1W    │        │             │         │               │      │      │     │
-│ 1M    │        │             │         │               │      │      │     │
-│ ...   │        │             │         │               │      │      │     │
-└───────┴────────┴─────────────┴─────────┴───────────────┴──────┴──────┴─────┘
+┌───────┬───────────────────┬───────────────────┬───────────────────┬─────┐
+│       │  Overnight anchor │  Projection 1M    │  Projection 3M    │ ... │
+│ Tenor │  Date  │  Rate    │  Date   │  Rate   │  Date   │  Rate   │ ... │
+├───────┼────────┼──────────┼─────────┼─────────┼─────────┼─────────┼─────┤
+│ O/N   │        │          │         │         │         │         │     │
+│ 1W    │        │          │         │         │         │         │     │
+│ 1M    │        │          │         │         │         │         │     │
+│ ...   │        │          │         │         │         │         │     │
+└───────┴────────┴──────────┴─────────┴─────────┴─────────┴─────────┴─────┘
 #+END_EXAMPLE
 
-Each row is a tenor label; each column is a curve identity — Funding,
-Collateralised, EURIBOR, and so on — with one column per curve in the
-family. Each cell holds an independent (Date, Rate) pair looked up by the
-(tenor, curve identity) coordinate; no interpolation is implied between
-columns, so the grid is properly a *lookup* structure, not a continuous
-field. This distinction matters for the same reason a
-[[id:6EA42D11-94F4-4D3A-9A51-024EC56EFC44][curve family]] itself is not a
-mathematical surface: curve identity is a discrete, enumerable label, not a
-second continuous axis alongside tenor. For reviewing a single curve
-rather than a whole family, the same idea reduces to a plain tenor-indexed
-table with one (Date, Rate) column, the degenerate case of the grid above.
+Each column is one independently bootstrapped curve, and the anchor is the first
+column. A cell holds the point of that curve at that tenor, or nothing where the
+curve has none. No interpolation is implied between columns: the grid is a
+lookup structure, not a continuous field, for the same reason a family is not a
+mathematical surface. Curve identity is a discrete, enumerable label, so it is a
+second axis of labels beside a continuous axis of tenors.
 
-The family's curves populate the grid's columns, so reviewing the family
-is reviewing one screen rather than a sequence of screens — joint
-visibility follows from the layout itself. The grid, as such, exposes no
-editing or bootstrapping affordance of its own; construction, where it is
-reachable at all from a surface built on this pattern, sits behind a
-separate, dedicated workflow rather than behind an editable cell in the
-grid, keeping review and construction apart. Grouping families for display
-by desk, region, or similar criteria operates one level above any single
-family's grid, independently of how that grid is laid out, so the two
-concerns do not need to know about each other. And a curve template and a
-full revision history attach to each curve the grid displays, rather than
-to the grid as a whole, since provenance is a property of a curve — the
-grid's role is only to make that per-curve property reachable from a
-family-level view.
+For reviewing one curve rather than a family, the same idea reduces to a plain
+tenor-indexed table with one point column, which is the degenerate case of the
+grid.
+
+** Review is separate from construction
+
+Bootstrapping is a separate activity with its own inputs and its own failure
+modes: selecting pillar instruments, resolving day-count conventions, choosing an
+interpolation method, and reading the quotes the market supplied. See
+[[id:E808F432-2FDA-47E8-B003-1E8B908870FE][Interest Rate Curves]] and
+[[id:85B48CF7-3858-44C8-97AA-91D21C634A9D][Interpolation]].
+
+A review of curves that already exist is a read-only concern. Conflating the two
+would blur an activity that changes nothing with one that changes what the desk
+prices from. A family is therefore built by the workflow the family band opens,
+and the grid never offers an editable cell.
+
+The separation has a second reason a reviewer can see. A published curve is what
+a report prices from, and a cell edited in a grid would change a published set
+without a decision. Adding or removing a member is a change to a blueprint, and a
+build is an act with a record, so both leave the grid.
+
+** Provenance at every level
+
+Each curve's provenance stays inspectable throughout review, and the basis makes
+the family a level of its own. A reviewer can read the basis and the anchor of
+the family, the blueprint version of each member, and the set each member was
+published from. That continues to the point: the instruments and parameters used
+to bootstrap a curve are its curve template, the same pillar selection that
+[[id:E808F432-2FDA-47E8-B003-1E8B908870FE][Interest Rate Curves]] introduces,
+here a named, inspectable artefact rather than a one-off input to a run.
+
+The curve's revision history completes the record. It carries time travel to a
+prior state and a comparison against the previous version, so a reviewer can
+account for how a curve reached its present values and not only for what those
+values are.
 
 * See also
 
 - [[id:29F0F3B1-91A6-42BD-A53F-97F1E72A4FB9][Interest Rate Curve Families]] — the hub.
-- [[id:6EA42D11-94F4-4D3A-9A51-024EC56EFC44][Funding and Projection Curves]] — the family this pattern would display.
-- [[id:71E4EB7A-20EA-46E1-8832-05D103C330EF][Curve Sets (Storage Grouping)]] — the storage object such a review surface would typically read from.
-- [[id:E808F432-2FDA-47E8-B003-1E8B908870FE][Interest Rate Curves]] — pillar instruments, bootstrapping, and the curve template concept this pattern makes inspectable.
+- [[id:6EA42D11-94F4-4D3A-9A51-024EC56EFC44][Funding and Projection Curves]] — the family this screen displays.
+- [[id:f9945224-7199-47ca-9897-a67c0c4105c4][The Funding Basis of a Curve Family]] — the rows of the families band.
+- [[id:71E4EB7A-20EA-46E1-8832-05D103C330EF][Curve Sets (Storage Grouping)]] — the storage object such a review surface reads from.
+- [[id:12FEEA51-92A0-45C1-A9DA-67C7DB670C2C][Market Data Build Order]] — the plan the relations band draws.
+- [[id:E808F432-2FDA-47E8-B003-1E8B908870FE][Interest Rate Curves]] — pillar instruments, bootstrapping, and the curve template this screen makes inspectable.

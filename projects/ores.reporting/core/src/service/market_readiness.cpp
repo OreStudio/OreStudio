@@ -127,9 +127,8 @@ readiness_summary summarise_market_readiness(const market_readiness& readiness) 
         else
             ++book.excluded;
 
-        trade_readiness_answer answer{.book_id = trade.book_id,
-                                      .trade_id = trade.trade_id,
-                                      .complete = trade.complete};
+        trade_readiness_answer answer{
+            .book_id = trade.book_id, .trade_id = trade.trade_id, .complete = trade.complete};
         std::set<break_key> stops;
         const auto found = gaps_of.find(trade.trade_id);
         if (found != gaps_of.end()) {

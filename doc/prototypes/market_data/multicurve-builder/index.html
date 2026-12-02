@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multicurve builder — GBP prototype</title>
+<style>
+:root{color-scheme:dark;--bg:#121214;--panel:#1a1a1e;--panel-2:#26262b;--panel-3:#1e1e23;--line:#30363d;--line-soft:#21262d;--ink:#e3e3e6;--ink-dim:#a1a1aa;--ink-faint:#71717a;--accent:#58a6ff;--accent-dim:#1f3d5c;--ok:#3fb950;--warn:#d29922;--bad:#f85149;--radius:.5rem;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--ink)}
+body{margin:0;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;padding:2.5rem 1.5rem 7rem}
+h1,h2,h3{margin:0;font-weight:600}h1{font-size:1.15rem}h2{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-dim)}
+p{margin:0}ul{margin:0;padding:0;list-style:none}a{color:var(--accent);text-decoration:none}
+button{font:inherit;color:inherit;cursor:pointer}
+.mono{font-family:var(--mono)}.muted{color:var(--ink-dim)}.faint{color:var(--ink-faint)}
+.wrap{max-width:1180px;margin:0 auto;display:grid;gap:14px}
+.top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.top .sub{color:var(--ink-dim);font-family:var(--mono);font-size:.78rem}
+.top .right{margin-left:auto}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px;display:grid;gap:10px}
+.panel>h2{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-bottom:1px solid var(--line-soft);padding-bottom:6px}
+.panel>h2 .right{font-family:var(--mono);font-size:.7rem;letter-spacing:0;text-transform:none;color:var(--ink-faint);text-align:right}
+.panel>p{font-size:.84rem;color:var(--ink-dim)}
+.facts{display:flex;flex-wrap:wrap;gap:14px 26px;align-items:flex-start}
+.fact{display:grid;gap:1px}
+.fact .k{font-family:var(--mono);font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint)}
+.fact .v{font-size:.86rem}
+.fact.act{margin-left:auto;justify-items:end;text-align:right}
+.fact.act .faint{font-size:.7rem}
+.tag{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:0 7px;font-size:.68rem;line-height:1.55;color:var(--ink-dim);white-space:nowrap;letter-spacing:0;text-transform:none}
+.tag.ok{color:var(--ok);border-color:#1f4d29}.tag.warn{color:var(--warn);border-color:#4a3a17}
+.tag.bad{color:var(--bad);border-color:#5a2320}.tag.acc{color:var(--accent);border-color:#1f3d5c}
+.btn{display:inline-block;background:var(--panel-2);border:1px solid var(--line);border-radius:6px;padding:5px 11px;font-size:.8rem;white-space:nowrap}
+a.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#0d1117;font-weight:600}
+.btn[disabled],.btn.off{opacity:.45;cursor:not-allowed}
+.notice{border:1px dashed var(--line);border-radius:var(--radius);padding:9px 11px;color:var(--ink-dim);background:#161619;font-size:.82rem}
+.banner{border:1px solid var(--line);border-left:3px solid var(--warn);border-radius:6px;padding:10px 12px;background:#1f1c14;color:var(--ink-dim);font-size:.84rem;display:grid;gap:6px}
+.banner.legacy{border-left-color:var(--accent);background:#151c26}
+.banner strong{color:var(--ink)}
+.banner p{display:block}
+.banner-input{font-family:var(--mono);font-size:.74rem;color:var(--ink-faint);background:var(--panel-2);border:1px solid var(--line-soft);border-radius:5px;padding:5px 8px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.84rem}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line-soft);vertical-align:top}
+thead th{font-size:.66rem;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint);font-weight:600;background:var(--panel)}
+.num{text-align:right}
+.fams .anchor{font-size:.86rem;overflow-wrap:anywhere}
+.fams .act{text-align:right;white-space:nowrap}
+.fams tbody tr:hover td{background:var(--panel-2)}
+.fams tr.sel td{background:#1d2530}
+.fams tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+.fams .last{white-space:normal;min-width:15rem}
+.fams td{font-size:.82rem}
+.band-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.band-head p{font-size:.84rem;color:var(--ink-dim);max-width:60ch}
+.scope{position:relative;border:1px dashed var(--line);border-radius:8px;padding:16px 12px 12px;margin-top:6px}
+.scope-tag{position:absolute;top:-9px;left:12px;background:var(--panel);padding:0 6px;font-family:var(--mono);font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint)}
+.rel-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media(max-width:960px){.rel-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rel-card{background:var(--panel-2);border:1px solid var(--line);border-radius:6px;padding:9px;display:grid;gap:7px;align-content:start}
+.rel-card.sel{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.rel-head{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.rel-basis{font-size:.78rem;font-weight:600;letter-spacing:.04em}
+.rel-card.sel .rel-basis{color:var(--accent)}
+.rel-what{font-size:.7rem;color:var(--ink-faint)}
+.rel-id{font-size:.74rem;overflow-wrap:anywhere}
+.rel-self{display:flex;align-items:center;gap:6px;color:var(--ink-dim);font-size:.72rem}
+.loop{color:var(--ink-faint);flex:none;display:block}
+.rel-read{border:1px solid var(--line);border-radius:5px;background:var(--panel-3);padding:6px 7px;display:grid;gap:5px}
+.rel-edge{display:flex;align-items:center;gap:4px;font-size:.64rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.feed{color:var(--accent);flex:none;display:block}
+.rel-ext{border:1px dashed var(--line);border-radius:5px;background:var(--panel-2);padding:6px;display:grid;gap:1px}
+.rel-ext-scope{font-size:.6rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint)}
+.rel-ext-id{font-size:.74rem}
+.rel-foot{font-size:.68rem;line-height:1.4}
+.rel-legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:.72rem;color:var(--ink-faint)}
+.rel-legend span{flex:1 1 240px}
+.rel-legend b{color:var(--ink-dim);font-weight:600}
+.grid{min-width:940px;font-size:.82rem}
+.grid thead th{vertical-align:top;border-bottom:1px solid var(--line)}
+.grid th.mem{width:17%;padding:8px 9px;background:var(--panel-2)}
+.grid th.mem.col0{border-left:1px solid var(--line)}
+.grid .mline{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:4px}
+.grid .mno{font-size:.62rem}
+.grid .mid{font-family:var(--mono);font-size:.74rem;text-transform:none;letter-spacing:0;color:var(--ink);margin-bottom:2px;overflow-wrap:anywhere}
+.grid .mindex{font-size:.66rem;text-transform:none;letter-spacing:0;line-height:1.35}
+.grid th.ten{width:5.5rem;font-family:var(--mono);font-size:.78rem;color:var(--ink-dim);border-right:1px solid var(--line-soft)}
+.grid th.ten .faint{display:block;font-family:inherit;font-size:.62rem;letter-spacing:0;text-transform:none;line-height:1.3;margin-top:2px}
+.grid td.pt{font-family:var(--mono);font-size:.76rem;white-space:nowrap;border-left:1px solid var(--line-soft)}
+.grid td.pt .d{display:block;font-size:.68rem;color:var(--ink-faint)}
+.grid td.pt .r{display:block}
+.grid td.pt.empty .d,.grid td.pt.empty .r{color:#3a3f46}
+.grid tbody tr:nth-child(even) td{background:#191a1e}
+.grid tbody tr:nth-child(even) th.ten{background:#191a1e}
+.grid tbody th.ten{background:var(--panel)}
+.foot{display:grid;gap:6px;border-top:1px solid var(--line);padding-top:12px;color:var(--ink-dim);font-size:.8rem}
+.foot .meta{display:flex;flex-wrap:wrap;gap:10px 20px;font-family:var(--mono);font-size:.7rem;color:var(--ink-faint)}
+.proto-note{position:fixed;top:0;left:0;right:0;z-index:60;padding:6px 14px;background:repeating-linear-gradient(45deg,#2a2113,#2a2113 10px,#241d11 10px,#241d11 20px);border-bottom:1px solid #4a3a17;color:var(--warn);font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.proto-bar{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:60;display:flex;gap:2px;align-items:center;padding:5px 7px;background:#0b0e13;border:1px solid var(--line);border-radius:999px;box-shadow:0 8px 30px rgba(0,0,0,.6);font-size:12px;max-width:95vw;flex-wrap:wrap;justify-content:center}
+.proto-bar a{padding:5px 10px;border-radius:999px;color:var(--ink-dim);text-decoration:none}
+.proto-bar a:hover{background:var(--panel-2);color:var(--ink)}
+.proto-bar a.on{background:var(--accent-dim);color:var(--ink);box-shadow:inset 0 0 0 1px #2a4a6a}
+.proto-bar .label{padding:0 8px;color:var(--ink-faint)}
+.proto-bar .sep{color:var(--line)}
+@media print{
+  :root{color-scheme:light;--bg:#fff;--panel:#fff;--panel-2:#f4f5f7;--panel-3:#f4f5f7;--line:#b6bbc2;--line-soft:#d7dbe0;--ink:#111;--ink-dim:#333;--ink-faint:#555;--accent:#0b4f9c;--accent-dim:#e6eef9;--ok:#1a6b25;--warn:#7a5200;--bad:#a31818}
+  html,body{background:#fff;color:#111}
+  body{padding:0;font-size:11px}
+  .proto-note{position:static;display:block;background:#fff;border-bottom:1px solid #999;color:#333;padding:3px 0;font-size:9px}
+  .proto-bar{display:none}
+  .wrap{max-width:none;display:block}
+  .wrap>*{margin-bottom:8px}
+  .panel{break-inside:avoid;page-break-inside:avoid;padding:8px;border-color:#999}
+  .notice,.banner,.banner-input{background:#fff}
+  .scroll{overflow:visible}
+  .grid{min-width:0;font-size:9px}
+  .grid th.mem,.grid td.pt{padding:3px 4px}
+  .grid th.mem,.grid th.ten,.grid td.pt,.grid .mid,.grid .mindex{font-size:9px}
+  .grid td.pt .d,.grid th.ten .faint{font-size:7.5px}
+  .grid .tag{font-size:8px;padding:0 5px}
+  .grid th.mem,.grid tbody tr:nth-child(even) td,.grid tbody tr:nth-child(even) th.ten{background:#f4f5f7}
+  .fams tr.sel td{background:#e9eef5}
+  .tag.ok{border-color:#2f6b37}.tag.warn{border-color:#8a6a1f}.tag.bad{border-color:#a04a44}.tag.acc{border-color:#0b4f9c}
+  .btn.primary{background:#fff;color:#111;border-color:#999}
+  a{color:#111;text-decoration:underline}
+  thead{display:table-header-group}
+  tr{break-inside:avoid;page-break-inside:avoid}
+}
+</style>
+</head>
+<body>
+
+<!--
+  PROTOTYPE. Throwaway. Mock data, no backend, no build step, no session.
+
+  The multicurve builder for one currency
+  (doc/knowledge/domain/multi_curve_grid_ui.org): the families GBP holds, the
+  relations between their anchors, and the tenor by member grid of the family
+  the header selects. Nothing here is published and no control writes.
+
+  The bands answer three questions in order: which pictures of GBP exist,
+  which anchor each one reads for discounting, and what the selected family
+  holds per member and tenor.
+
+  Three mock worlds, named by ?variant= rather than left as A/B/C:
+    a  OIS family, every member built, the grid full.
+    b  USD family, its anchor deferred because the USD OIS anchor has no
+       published set, so the grid is empty.
+    c  UNSECURED family, the legacy case: every member projects the same
+       index, so the columns hold the same points.
+
+  The grid is a lookup, not a surface: a column is one independently
+  bootstrapped curve and no interpolation is implied between columns.
+
+  Everything below is a constant in this file. There is no fetch, no feed, no
+  local storage and no build step; the page cannot write.
+-->
+
+<div class="proto-note" id="note"></div>
+
+<noscript><div class="wrap"><div class="notice">This static prototype reads the <span class="mono">?variant=</span> query parameter with plain JavaScript to draw its bands. It fetches nothing and writes nothing. Add <span class="mono">?variant=a</span> (or <span class="mono">b</span>, <span class="mono">c</span>) to the address and enable scripts.</div></div></noscript>
+
+<div class="wrap" id="app"></div>
+
+<div class="proto-bar" id="bar" role="navigation" aria-label="Prototype variants"></div>
+
+<script>
+const params = new URLSearchParams(location.search);
+const VARIANT = ['a', 'b', 'c'].includes(params.get('variant')) ? params.get('variant') : 'a';
+
+const AS_OF = '2026-12-01 16:00 London (GMT)';
+const SET = 'GBP-SET-2026-12-01';
+const TENORS = ['O/N', '1W', '1M', '3M', '6M', '1Y', '2Y', '5Y', '10Y'];
+const DATES = ['2026-12-02', '2026-12-08', '2027-01-04', '2027-03-02', '2027-06-02',
+               '2027-12-02', '2028-12-04', '2031-12-02', '2036-12-02'];
+
+// GBP OIS zero curve, mock. The shape a desk sees after a cutting cycle: below
+// four per cent at the front, gently inverted to 2Y, then a term premium to 10Y.
+const OIS_ZERO = [3.940, 3.935, 3.912, 3.874, 3.842, 3.806, 3.789, 3.861, 4.014];
+
+// A projection sits a few basis points above the anchor, more of them at longer
+// index tenors: a term reference carries a premium the compounded overnight
+// rate does not. Basis points, per tenor row.
+const LIFT = {
+  '1M': [3, 3, 2, 3, 4, 5, 6, 8, 9],
+  '3M': [9, 8, 8, 10, 12, 15, 18, 22, 24],
+  '6M': [14, 13, 13, 16, 19, 23, 27, 32, 34],
+  '12M': [20, 19, 19, 22, 26, 31, 36, 42, 45]
+};
+const lift = bp => OIS_ZERO.map((zero, i) => zero + bp[i] / 100);
+
+// The legacy family: one index, one discount rate, five names for one curve.
+// Every member holds the same points, and a three-month term rate quotes no
+// overnight or one-week point, so those two rows are null.
+const LIBOR_ZERO = [null, null, 4.006, 4.021, 4.046, 4.077, 4.101, 4.148, 4.205];
+
+const VARIANT_INFO = {
+  a: {family: 'ois', short: 'OIS family', what: 'every member built; the grid is full'},
+  b: {family: 'usd', short: 'USD family', what: 'anchor deferred; the grid is empty'},
+  c: {family: 'unsec', short: 'UNSECURED family', what: 'the legacy case; one index, five names'}
+};
+
+const STATE_TAG = state => `<span class="tag ${state === 'built' ? 'ok' : state === 'deferred' ? 'warn' : 'bad'}">${state}</span>`;
+
+function member(role, indexTenor, id, index, state, zeros){
+  return {role, indexTenor, id, index, state, zeros};
+}
+
+// One family per funding basis the currency quotes. GBP quotes four, so the
+// families band has four rows and no row is derivable from another.
+const FAMILIES = [
+  {key: 'ois', basis: 'OIS', what: 'domestic collateral', variant: 'a', state: 'built', at: '16:02',
+   note: 'discounts in GBP domestic collateral',
+   members: [
+     member('ANCHOR', null, 'GBP-SONIA-OIS', 'GBP-SONIA', 'built', OIS_ZERO),
+     member('PROJECTION', '1M', 'GBP-SONIA-OIS-1M', 'GBP-SONIA-1M', 'built', lift(LIFT['1M'])),
+     member('PROJECTION', '3M', 'GBP-SONIA-OIS-3M', 'GBP-SONIA-3M', 'built', lift(LIFT['3M'])),
+     member('PROJECTION', '6M', 'GBP-SONIA-OIS-6M', 'GBP-SONIA-6M', 'built', lift(LIFT['6M'])),
+     member('PROJECTION', '12M', 'GBP-SONIA-OIS-12M', 'GBP-SONIA-12M', 'built', lift(LIFT['12M']))
+   ]},
+  {key: 'usd', basis: 'USD', what: 'USD collateral', variant: 'b', state: 'deferred', at: '16:02',
+   note: 'reads the USD OIS anchor, then discounts in USD collateral',
+   deferred: 'It reads the USD OIS anchor, which has no published set.',
+   members: [
+     member('ANCHOR', null, 'GBP-SONIA-USD', 'GBP-SONIA', 'deferred', null),
+     member('PROJECTION', '1M', 'GBP-SONIA-USD-1M', 'GBP-SONIA-1M', 'deferred', null),
+     member('PROJECTION', '3M', 'GBP-SONIA-USD-3M', 'GBP-SONIA-3M', 'deferred', null),
+     member('PROJECTION', '6M', 'GBP-SONIA-USD-6M', 'GBP-SONIA-6M', 'deferred', null),
+     member('PROJECTION', '12M', 'GBP-SONIA-USD-12M', 'GBP-SONIA-12M', 'deferred', null)
+   ]},
+  {key: 'unsec', basis: 'UNSECURED', what: 'legacy interbank', variant: 'c', legacy: true,
+   state: 'built', at: '16:02', note: 'discounts itself; every member projects GBP-LIBOR-3M',
+   members: [
+     member('ANCHOR', null, 'GBP-LIBOR-UNSEC', 'GBP-LIBOR-3M', 'built', LIBOR_ZERO),
+     member('PROJECTION', '1M', 'GBP-LIBOR-UNSEC-1M', 'GBP-LIBOR-3M', 'built', LIBOR_ZERO),
+     member('PROJECTION', '3M', 'GBP-LIBOR-UNSEC-3M', 'GBP-LIBOR-3M', 'built', LIBOR_ZERO),
+     member('PROJECTION', '6M', 'GBP-LIBOR-UNSEC-6M', 'GBP-LIBOR-3M', 'built', LIBOR_ZERO),
+     member('PROJECTION', '12M', 'GBP-LIBOR-UNSEC-12M', 'GBP-LIBOR-3M', 'built', LIBOR_ZERO)
+   ]},
+  {key: 'onshore', basis: 'ONSHORE', what: 'restricted cash', state: 'failed', at: '16:02',
+   failure: 'no onshore deposit ladder at this as-of', note: 'discounts itself; restricted cash in one jurisdiction',
+   members: [
+     member('ANCHOR', null, 'GBP-SONIA-ONSHORE', 'GBP-SONIA', 'failed', null)
+   ]}
+];
+
+const LOOP = `<svg class="loop" viewBox="0 0 84 24" width="84" height="24" aria-hidden="true">
+  <path d="M8 4 C 6 20, 66 20, 64 6" fill="none" stroke="currentColor" stroke-width="1.2"/>
+  <polygon points="64,3 59,11 69,11" fill="currentColor"/></svg>`;
+const FEED = `<svg class="feed" viewBox="0 0 26 10" width="26" height="10" aria-hidden="true">
+  <path d="M1 5 H18" fill="none" stroke="currentColor" stroke-width="1.2"/>
+  <polygon points="18,1.5 26,5 18,8.5" fill="currentColor"/></svg>`;
+
+const COLUMN_NOTE = 'Each column is one independently bootstrapped curve: its own pillars, its own template, its own build record. No interpolation is implied between columns. The grid is a lookup, not a surface, so a value between two columns does not exist: a row compares one tenor across curves, and it does not join them.';
+const CELL_NOTE = 'Each cell holds the member\'s forward date for the row and its zero rate, in per cent, ACT/365F. All five members share the GBP calendar and spot lag, so a row repeats its date; a member on another calendar would put a different date in the same row.';
+
+function header(){
+  const info = VARIANT_INFO[VARIANT];
+  const total = FAMILIES.reduce((n, family) => n + family.members.length, 0);
+  return `
+  <div class="top">
+    <h1>Multicurve builder</h1>
+    <span class="tag acc">GBP</span>
+    <span class="tag">variant ${VARIANT} &middot; ${info.short}</span>
+    <span class="sub">as of ${AS_OF}</span>
+    <span class="faint">${info.what}</span>
+    <a class="right" href="../../../knowledge/domain/multi_curve_grid_ui.html">the design &rarr;</a>
+  </div>
+  <div class="notice">One currency and one as-of. GBP quotes four funding bases, so it holds four families: the rows below are four pictures of GBP, not four points of one curve. Review is read-only here, so no cell changes a published set.</div>
+  <section class="panel">
+    <h2>Scope <span class="right">currency &middot; as-of &middot; published set</span></h2>
+    <div class="facts">
+      <div class="fact"><div class="k">Currency</div><div class="v">GBP &middot; pound sterling</div></div>
+      <div class="fact"><div class="k">As-of</div><div class="v mono">${AS_OF}</div></div>
+      <div class="fact"><div class="k">Published set</div><div class="v mono">${SET}</div></div>
+      <div class="fact"><div class="k">Families</div><div class="v">${FAMILIES.length} &middot; ${total} members</div></div>
+      <div class="fact"><div class="k">Tenors</div><div class="v">${TENORS.length} &middot; ${TENORS[0]} to ${TENORS[TENORS.length - 1]}</div></div>
+      <div class="fact act">
+        <button class="btn primary" type="button" disabled aria-disabled="true" title="Disabled: no backend serves this control yet. This is a static prototype, so nothing is written.">Build this currency</button>
+        <div class="faint">would build every family of GBP in the plan's order</div>
+      </div>
+    </div>
+  </section>`;
+}
+
+function familiesBand(){
+  const selected = VARIANT_INFO[VARIANT].family;
+  const rows = FAMILIES.map(family => {
+    const isSelected = family.key === selected;
+    const projections = family.members.length - 1;
+    const last = family.state === 'built'
+      ? `${STATE_TAG('built')} <span class="faint mono">${family.at}</span><div class="faint">set ${SET}</div>`
+      : family.state === 'deferred'
+      ? `${STATE_TAG('deferred')} <span class="faint mono">${family.at}</span><div class="faint">${family.deferred}</div>`
+      : `${STATE_TAG('failed')} <span class="faint mono">${family.at}</span><div class="faint">${family.failure}</div>`;
+    const open = family.variant
+      ? `<a class="btn" href="?variant=${family.variant}"${family.variant === VARIANT ? ' aria-current="page"' : ''} title="Show the ${family.basis} family alone: ?variant=${family.variant}">Open</a>`
+      : `<span class="btn off" title="No variant selects the ONSHORE family: this static prototype shows it only as a row.">Open</span>`;
+    return `
+    <tr${isSelected ? ' class="sel" data-selected="true"' : ''}>
+      <td><div class="anchor mono">${family.members[0].id}</div><div class="faint">${family.note}</div></td>
+      <td><span class="mono">${family.basis}</span>${family.legacy ? ' <span class="tag">legacy</span>' : ''}<div class="faint">${family.what}</div></td>
+      <td class="num">${family.members.length}<div class="faint">${projections ? '1 + ' + projections : 'anchor only'}</div></td>
+      <td class="last">${last}</td>
+      <td class="act">${isSelected ? '<span class="tag acc">selected</span> ' : ''}${open}</td>
+    </tr>`;
+  }).join('');
+  return `
+  <section class="panel" id="families">
+    <h2>Families of GBP <span class="right">one row per funding basis &middot; ${FAMILIES.length} rows</span></h2>
+    <div class="scroll">
+      <table class="fams" aria-label="Families of GBP">
+        <thead><tr><th>Anchor</th><th>Funding basis</th><th class="num">Members</th><th>Last build</th><th class="act">Open</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+    <div class="notice">A currency with one basis has one row, and this band degenerates to a header. GBP quotes four, so a reviewer sees the whole currency at once instead of visiting four curves in turn.</div>
+  </section>`;
+}
+
+function selfBody(){
+  return `<div class="rel-self">${LOOP}<span>discounts itself</span></div>`;
+}
+
+function readBody(){
+  return `<div class="rel-read">
+    <span class="rel-edge">reads${FEED}</span>
+    <div class="rel-ext">
+      <div class="rel-ext-scope">USD currency</div>
+      <div class="rel-ext-id mono">USD-SOFR-OIS</div>
+      <div class="faint">no published set at this as-of</div>
+    </div>
+  </div>`;
+}
+
+function relationsBand(){
+  const selected = VARIANT_INFO[VARIANT].family;
+  const cards = FAMILIES.map(family => `
+    <div class="rel-card${family.key === selected ? ' sel' : ''}">
+      <div class="rel-head"><span class="rel-basis">${family.basis}</span><span class="rel-what">${family.what}</span></div>
+      <div class="rel-id mono">${family.members[0].id}</div>
+      ${family.key === 'usd' ? readBody() : selfBody()}
+      <div class="rel-foot faint">${family.note}</div>
+    </div>`).join('');
+  return `
+  <section class="panel" id="relations">
+    <h2>Relations between the anchors <span class="right">one reads &middot; three self</span></h2>
+    <p>An anchor either discounts itself or reads another anchor for discounting. The arrow points from an anchor to the anchor whose set it reads. The selected family is outlined in blue.</p>
+    <div class="scope">
+      <span class="scope-tag">GBP &middot; the four anchors</span>
+      <div class="rel-grid">${cards}</div>
+    </div>
+    <div class="rel-legend">
+      <span><b>Self</b> &mdash; the anchor reads no other anchor, so its own curve discounts its cash.</span>
+      <span><b>Reads</b> &mdash; the anchor takes discounting from another currency's anchor and cannot build without that set.</span>
+      <span>In the real screen this band is the plan the build reads, filtered to GBP, so an edge it omits is an edge no build reads. Here the plan is mock.</span>
+    </div>
+  </section>`;
+}
+
+function memberHead(m, i){
+  const role = m.role === 'ANCHOR' ? 'Anchor' : 'Projection';
+  const kind = m.role === 'ANCHOR' ? 'acc' : '';
+  return `<th scope="col" class="mem${i === 0 ? ' col0' : ''}">
+    <div class="mline"><span class="tag ${kind}">${role}</span><span class="mno faint">#${i}</span>${STATE_TAG(m.state)}</div>
+    <div class="mid">${m.id}</div>
+    <div class="mindex faint">projects ${m.index}</div>
+  </th>`;
+}
+
+function cell(m, ti){
+  const zero = m.zeros ? m.zeros[ti] : null;
+  if (zero == null){
+    const why = !m.zeros
+      ? 'deferred: the anchor has no published set, so no point was built'
+      : m.state === 'failed' ? 'failed: no point at this tenor' : 'no point: the index does not quote this tenor';
+    return `<td class="pt empty" title="${m.id} &middot; ${TENORS[ti]} &middot; ${why}"><span class="d">&mdash;</span><span class="r"></span></td>`;
+  }
+  return `<td class="pt" title="${m.id} &middot; ${TENORS[ti]} &middot; ${DATES[ti]} &middot; ${zero.toFixed(3)}%">
+    <span class="d">${DATES[ti]}</span><span class="r">${zero.toFixed(3)}%</span></td>`;
+}
+
+function deferredBanner(){
+  return `<div class="banner">
+    <strong>Deferred.</strong> Nothing discounts this family, so no member was built and every column below is empty. The family waits for a published set instead of approximating one.
+    <div class="banner-input">reads USD-SOFR-OIS &middot; USD overnight &middot; USD currency &middot; as of ${AS_OF} &middot; published set: none</div>
+    <p>It reads the USD OIS anchor, which has no published set.</p>
+  </div>`;
+}
+
+function legacyBanner(){
+  return `<div class="banner legacy">
+    <strong>Legacy case.</strong> One curve used to do both jobs: it projected GBP-LIBOR-3M and discounted the cash it projected.
+    <p>The family keeps that shape. The anchor and the four projection members all project GBP-LIBOR-3M and all discount themselves, so the five columns hold the same points: where two columns differ, the build is at fault, not the basis. It is kept so a reader can see what the split changed &mdash; the roles became separate curves, the identities stopped being interchangeable, and a desk now prices from the OIS family unless it asks for the legacy case.</p>
+    <p>The index is a three-month term rate, so it quotes no overnight or one-week point: an empty cell there is a tenor the index does not hold, not a missing build.</p>
+  </div>`;
+}
+
+function familyBand(){
+  const info = VARIANT_INFO[VARIANT];
+  const family = FAMILIES.find(f => f.key === info.family);
+  const banner = family.state === 'deferred' ? deferredBanner() : family.legacy ? legacyBanner() : '';
+  const rows = TENORS.map((tenor, ti) => `<tr>
+      <th scope="row" class="ten">${tenor}</th>
+      ${family.members.map(m => cell(m, ti)).join('')}
+    </tr>`).join('');
+  return `
+  <section class="panel" id="family">
+    <h2>Family &mdash; ${family.basis}${family.legacy ? ' <span class="tag">legacy</span>' : ''} <span class="right">${family.members[0].id} &middot; ${family.members.length} members &middot; ${family.state} ${family.at}</span></h2>
+    <div class="band-head">
+      <p>One column per member: the anchor first, then the projection members in index-tenor order. One row per tenor, short to long. A cell that holds no point stays empty.</p>
+      <button class="btn primary" type="button" disabled aria-disabled="true" title="Disabled: no backend serves this control yet. This is a static prototype, so nothing is written.">Build</button>
+    </div>
+    ${banner}
+    <div class="scroll">
+      <table class="grid" aria-label="${family.basis} family: tenors by member">
+        <thead><tr>
+          <th scope="col" class="ten">Tenor<span class="faint">date / zero</span></th>
+          ${family.members.map((m, i) => memberHead(m, i)).join('')}
+        </tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+    <div class="notice">${COLUMN_NOTE}</div>
+    <div class="faint" style="font-size:.74rem">${CELL_NOTE}</div>
+  </section>`;
+}
+
+function footer(){
+  return `
+  <div class="foot">
+    <div><strong style="color:var(--ink)">Static prototype.</strong> The data is mock and lives in this file. No request leaves the page: there is no fetch, no feed and no service behind any control. Nothing is written, so no curve, set or blueprint changes.</div>
+    <div class="meta">
+      <span>GBP &middot; ${AS_OF} &middot; ${SET}</span>
+      <span>variant ${VARIANT} of a, b, c</span>
+      <a href="../bootstrap-or-refresh-a-curve/index.html">the bootstrap screen &rarr;</a>
+    </div>
+  </div>`;
+}
+
+function render(){
+  document.getElementById('app').innerHTML =
+    header() + familiesBand() + relationsBand() + familyBand() + footer();
+  document.getElementById('note').textContent =
+    `Prototype · multicurve · GBP · variant ${VARIANT} (${VARIANT_INFO[VARIANT].short}) · mock data · nothing is written`;
+  document.getElementById('bar').innerHTML =
+    `<span class="label">Family</span>` +
+    FAMILIES.filter(f => f.variant).map(f =>
+      `<a href="?variant=${f.variant}"${f.variant === VARIANT ? ' class="on" aria-current="page"' : ''}>${f.basis}</a>`).join('') +
+    `<span class="sep">|</span><span class="label">Mock set</span><span class="faint mono">${SET}</span>`;
+}
+
+render();
+</script>
+</body>
+</html>

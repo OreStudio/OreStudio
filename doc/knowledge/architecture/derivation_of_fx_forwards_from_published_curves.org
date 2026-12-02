@@ -15,13 +15,13 @@ ORE Studio derives each FX forward from one spot and two published funding curve
 
 * Detail
 
-** Why
+** Rationale
 
 The calculation is a pure function of its inputs, and the curves already pass through a publish per currency. The published set records what the firm used at an as-of: the numbers, the spot, both curve publishes, the convention, the method and the approval. A later change to an input does not alter it. The set is a record of a decision, so it does not go stale. It can only be superseded.
 
 The calculation uses dates and discount factors, so different day-count conventions do not enter it. See [[id:9CDD445B-964A-5C7E-8E65-DB9967E99F55][FX forward calculations run on discount factors and not quoted rates]].
 
-** What this costs
+** Costs
 
 - A market forward holds the basis, and the BIS documents a persistent basis since 2007. A quoted forward and an ORE price under a cross-currency curve will differ.
 - Points are outputs. See [[id:F1F326CE-5384-559E-AF4A-88DBBC4EC557][Equivalence of swap points and interest rate differentials]].
@@ -33,7 +33,8 @@ A forward set belongs to a party, and so do the two funding curves it reads. The
 
 * See also
 
-- [[id:9FB155A4-54FD-57D5-93A1-1FECB3A05F95][FX forwards]] — the structure note.
+- [[id:C54174E4-D926-4A30-B15B-6549265CE76F][Construction of a party's curves and surfaces]] — the structure note that orders this cluster.
+- [[id:9FB155A4-54FD-57D5-93A1-1FECB3A05F95][FX forwards]] — completes: the domain of the forward this page derives.
 - [[id:B74CEF18-B533-45A1-B65E-F7DF836988D6][Publishing derived market data]] — completes: how the set is published, superseded and withdrawn.
 - [[id:47E963BF-2299-5565-BAE7-4F8C9BBA421C][The US dollar as the anchor of FX forward curves]] — exemplifies: the hub this scope starts from.
 - [[id:5498FC33-2DDA-5E17-99E0-F524BFACA460][Backing out FX-implied curves from forward points]] — contradicts: the other direction, which holds the basis.

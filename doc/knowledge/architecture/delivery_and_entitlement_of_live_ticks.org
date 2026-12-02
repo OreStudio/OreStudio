@@ -24,7 +24,7 @@ Delivery is not publication. The ingest delivers a value it took in; publication
 is the act that makes a derived set current for a party, with a record, a version
 and a supersession, as
 [[id:B74CEF18-B533-45A1-B65E-F7DF836988D6][Publishing derived market data]] states. A
-[[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] states the four acts and the word for each.
+[[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] states the four acts and the word for each.
 
 The story [[id:726A5326-E52C-44FB-9453-133D1E51C242][See the market as the vendors quote it]] built it. Until then the
 ingest delivered a copy of each tick for each routed party.
@@ -146,6 +146,6 @@ same reply:
 * See also
 
 - [[id:D71F9446-C62E-48A6-A87B-136EF598A59E][Storage and entitlement of stored ticks]] — the stored half of the same rule.
-- [[id:6F3F1A80-5B4C-4F33-ADF0-F42CDE8FF8C2][The tick ingest pipeline: freshness first]] — the pipeline that delivers the tick.
+- [[id:6F3F1A80-5B4C-4F33-ADF0-F42CDE8FF8C2][The tick ingest pipeline: prioritisation of freshness]] — the pipeline that delivers the tick.
 - [[id:CE41E828-18EB-4E88-BB02-6A4930E7B67C][The data path]] — the structure note that orders this cluster.
 - [[id:726A5326-E52C-44FB-9453-133D1E51C242][See the market as the vendors quote it]] — the story that built the live path.

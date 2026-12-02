@@ -33,5 +33,5 @@ window's volume approaches the 300 GB target of the size estimate. Raised by the
 
 * See also
 
-- [[id:6F3F1A80-5B4C-4F33-ADF0-F42CDE8FF8C2][The tick ingest pipeline: freshness first]]
+- [[id:6F3F1A80-5B4C-4F33-ADF0-F42CDE8FF8C2][The tick ingest pipeline: prioritisation of freshness]]
 - [[id:A79C25FA-9F70-453B-A52E-780B4402ABAA][Bounded retention in the tick store]]

@@ -7,11 +7,11 @@
 #+level: cross
 #+filetags: :architecture:structure_note:marketdata:publish:approval:
 #+created: 2026-11-11
-#+updated: 2026-11-11
+#+updated: 2026-12-01
 
 * Summary
 
-A curve, an FX forward set and an FX volatility surface are each derived from market quotes, and each becomes the set the system prices from in the same way. A compute writes a candidate. The maker raises a publish naming it. A second person decides, or a stated rule closes the request. The trader applies the approval, which publishes the set, supersedes the set it replaces and tells its readers. A published set is later withdrawn through a request of its own. A reader always takes the newest published set at or before its as-of.
+A curve, an FX forward set, an FX volatility surface and an interest rate volatility surface are each derived from market quotes, and each becomes the set the system prices from in the same way. Publication is the last stage of the [[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][production chain of derived market data]], and like every stage of the consumption side it does not depend on which producer made the quotes. A party's sets are published in runs: one firing publishes every due set of the party as one act. A compute writes a candidate. The maker raises one publish naming the run's candidates. A second person decides, or a stated rule closes the request. The trader applies the approval, which publishes the set, supersedes the set it replaces and tells its readers. A published set is later withdrawn through a request of its own. A reader always takes the newest published set at or before its as-of.
 
 This page orders the cluster. Read it top to bottom when changing how a derived object is published; read one page when changing one step. Every page states the target, in the present tense.
 
@@ -22,18 +22,19 @@ This page orders the cluster. Read it top to bottom when changing how a derived 
 The order follows dependency: each page needs the one before it.
 
 1. [[id:186B44DD-51EA-45AA-971E-0C2D4D21A6DD][Publication of derived market data sets]] — the shape every kind shares, its states, and what a kind supplies.
-2. [[id:EEE9DBF4-F190-4FCD-8193-40B583184BD4][Publication record of a derived market data set]] — the one record every kind writes, its subject part, and what it does not hold.
-3. [[id:24950B8E-7FC4-4F0A-8AA4-9603B344F970][Candidate computation and storage before publication]] — where the numbers come from, and why they exist before anyone is asked.
-4. [[id:BF14C932-D699-4224-98DA-0481E49FA394][Raising a publish request for a candidate version]] — how a request is raised for one candidate version, and what it refuses.
-5. [[id:71146F3F-B884-4E61-BA8B-A8A0731703C6][Rules for the automatic approval of requests]] — when a raised request closes without a person, and why.
-6. [[id:F8559BFA-9FF8-4F6D-8D70-780ECE9C5737][Automatic approval during provisioning]] — the grant a provisioning run holds so its own publishes close without a person, and how it ends.
-7. [[id:86D8986F-5247-4138-85C7-F8899C029F24][The trader applies an approved publish, which supersedes the live set and tells its readers]] — how an approved request becomes the live set, and how readers learn of it.
-8. [[id:E474FB93-2ACE-4981-9761-33E214B3D268][Withdrawal of published market data sets]] — how a live set is taken out of use.
-9. [[id:86158AAD-423A-421A-8BE2-CC5123109297][As-of resolution of published market data sets]] — what every reader is given.
-10. [[id:A541CB69-7CB6-4FF6-9AF5-DA0179C59B5E][Retrieval of a published market data set]] — the list, the record, the comparison and the values, as a party reads them.
-11. [[id:C1C37A35-7DE8-4FD2-8A2F-E7E2CF08EED4][Manual correction of a derived market data set]] — a hand value that owns its coordinate against every automatic write.
-12. [[id:B3F03DBB-EBD1-4649-94E5-6C5C1B67A084][Announcement of change in a published market data set]] — the two channels that say a set moved, and what they may not carry.
-13. [[id:31F9FEF5-4693-4C63-AE93-E74BA88DE175][Fixed tenant and party in transaction-bound contexts]] — the database rule that lets the raise be one transaction and still read the tenant's approval rule.
+2. [[id:25EFBB1D-95C3-4BB3-8F63-E88FEE5648E7][Publication run of a party's derived market data sets]] — the unit a party publishes in: one act, one request and one decision for every due set, in dependency order.
+3. [[id:EEE9DBF4-F190-4FCD-8193-40B583184BD4][Publication record of a derived market data set]] — the one record every kind writes, its subject part, and what it does not hold.
+4. [[id:24950B8E-7FC4-4F0A-8AA4-9603B344F970][Candidate computation and storage before publication]] — where the numbers come from, and why they exist before anyone is asked.
+5. [[id:BF14C932-D699-4224-98DA-0481E49FA394][Raising a publish request for a candidate version]] — how a run's request is raised, and what it refuses for each member.
+6. [[id:71146F3F-B884-4E61-BA8B-A8A0731703C6][Rules for the automatic approval of requests]] — when a raised request closes without a person, and why.
+7. [[id:F8559BFA-9FF8-4F6D-8D70-780ECE9C5737][Automatic approval during provisioning]] — the grant a provisioning run holds so its own publishes close without a person, and how it ends.
+8. [[id:86D8986F-5247-4138-85C7-F8899C029F24][Application of an approved publish]] — how an approved request becomes the live set, and how readers learn of it.
+9. [[id:E474FB93-2ACE-4981-9761-33E214B3D268][Withdrawal of published market data sets]] — how a live set is taken out of use.
+10. [[id:86158AAD-423A-421A-8BE2-CC5123109297][As-of resolution of published market data sets]] — what every reader is given.
+11. [[id:A541CB69-7CB6-4FF6-9AF5-DA0179C59B5E][Retrieval of a published market data set]] — the list, the record, the comparison and the values, as a party reads them.
+12. [[id:C1C37A35-7DE8-4FD2-8A2F-E7E2CF08EED4][Manual correction of a derived market data set]] — a hand value that owns its coordinate against every automatic write.
+13. [[id:B3F03DBB-EBD1-4649-94E5-6C5C1B67A084][Announcement of change in a published market data set]] — the two channels that say a set moved, and what they may not carry.
+14. [[id:31F9FEF5-4693-4C63-AE93-E74BA88DE175][Fixed tenant and party in transaction-bound contexts]] — the database rule that lets the raise be one transaction and still read the tenant's approval rule.
 
 ** The kinds of object
 
@@ -42,12 +43,24 @@ The order follows dependency: each page needs the one before it.
 | IR curve | a bootstrap configuration of the party | the bootstrap | [[id:446F28DF-155A-47EC-8D66-FDB90A8FBFA7][Bootstrapping a curve: from quotes to a published set]] |
 | FX forward set | a currency pair of the party | the forward compute, by covered interest parity from two published curves | [[id:AB7A0BE5-7EB8-5B44-B98D-05E0CD58E51D][Derivation of FX forwards from published curves]] |
 | FX volatility surface | a surface blueprint of the party | the calibration | [[id:53D14F31-EE32-493E-BBEB-140AA4906BE4][Constructing a volatility surface: from quotes to a published set]] |
+| Interest rate volatility surface | a surface blueprint of the party | the calibration | [[id:53D14F31-EE32-493E-BBEB-140AA4906BE4][Constructing a volatility surface: from quotes to a published set]] |
 
 The approval record and its rules are [[id:0FE6BDD9-EB24-4B07-8B0C-D816AAF1BEBF][Approval requests]] and [[id:E21DFC83-9F3F-45BE-AD3F-48262126DFAC][Four-eyes framework]]. The journeys a trader and a decider follow are [[id:239E4C3C-12E7-4A87-9DE3-16B9F093BC14][Ask for a publish to be approved]], [[id:A85B6C4E-0F93-4410-BF2E-7167722849ED][Decide a publish]], [[id:53F31919-86FA-4E35-8594-9E72197C4A3B][Publish the approved set]] and [[id:B05A31CC-FA22-4534-848E-601A30822992][Withdraw or replace a published curve]]. A report consumes a published set through [[id:FB8F701C-E56A-49A9-AA90-1B6BD0B02092][Binding reports to published curves]].
 
+** One kind, many members
+
+A run of one kind is rarely a run of one set. A curve's subject is a blueprint, and
+a party's [[id:6EA42D11-94F4-4D3A-9A51-024EC56EFC44][family]] holds one blueprint
+per member: the anchor, and a projection for each index tenor the family's market
+quotes, for each [[id:f9945224-7199-47ca-9897-a67c0c4105c4][funding basis]] the
+currency trades on. The run computes and applies those members in the plan's
+levels, so an anchor precedes the projections that discount off it, and the party
+decides one market rather than one curve at a time.
+
 * See also
 
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]]
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — orders this hub, and names the six beside it.
+- [[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]] — completes: the chain whose last stage this cluster is.
 - [[id:FDD02CA9-1DAD-4162-95AC-C7C5C611DDDC][Tracking market data identity from fixing to report]]
 - [[id:0FE6BDD9-EB24-4B07-8B0C-D816AAF1BEBF][Approval requests]]
 - [[id:CE41E828-18EB-4E88-BB02-6A4930E7B67C][The data path]]

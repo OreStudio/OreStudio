@@ -1,0 +1,53 @@
+:PROPERTIES:
+:ID: A7ED8E25-8379-400C-BCFC-948A61740E00
+:END:
+#+title: The fleet has no provider the gate proves a sign-in through
+#+description: The story decides the gate and the suites sign in through a provider the fleet runs, and what exists is the relying party's half in a suite that skips without a provider a person started.
+#+type: capture
+#+level: cross
+#+filetags: 
+#+created: 2026-12-01
+#+updated: 2026-12-01
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the
+*discarded* bucket of the product backlog — recorded, and since delivered.
+
+* Resolution
+
+Delivered by [[id:AF2E93D4-2BA3-4380-8142-04163ADF4C31][Serve a test provider from
+the fleet]] on 2026-12-01: the registry declares =ores.test.provider= with
+=runtime: script= and =enabled: false=, the generator writes the unit from the
+checkout root with the registry's own arguments, and a suite proves a sign-in
+against the provider the fleet runs. The problem this page states — that nothing
+the fleet runs speaks OpenID Connect — no longer holds; what remains true is its
+last paragraph, that the gate itself runs no component suite, which the task
+states as a property of the gate rather than of this unit.
+
+* What
+
+The story decides that "the gates and the suites prove the flow against a provider the fleet runs, with no Google credentials and no network". Nothing the fleet runs speaks OpenID Connect. What proves the flow instead is =build/scripts/test_oidc_provider.py=, a process a person starts, and the suite that uses it skips when the run states no provider — so the gate alone proves the relying party's library and never a sign-in.
+
+* Why
+
+The gap is a product decision rather than an oversight, which is why it is a capture and not a bug. Meeting it means a unit in the service registry that answers discovery, authorization, the token endpoint and the key set, so the gate has a provider whenever a fleet is up. Three things have to be decided first:
+
+- *Safety*: such a unit admits anyone who asks, on any address, by design. It must never run in a deployment a person can reach, so it is =:enabled: false= and an environment opts in, rather than a unit every deployment starts.
+- *Runtime*: the registry knows =native= and =node=, and the unit generator reads the second specially. A third runtime — =python=, for the script that already speaks the protocol — is a change to the generator, the unit naming and the fleet's health report. A native unit is a new service component in C++, which is more work and more to keep working.
+- *The provider row and its secret*: the suites need a row the tenant enables and, if the unit is a confidential client, a client secret in the vault. A public client needs neither secret nor exchange, which is what the script already is.
+
+Until then the honest state is what the task records: the relying party's half is proven in the gate, the browser flow is proven by hand, and the acceptance's first clause is unmet.
+
+* References
+
+- The decision: =doc/agile/versions/v0/sprint_31/sign_a_person_up_and_in_through_an_external_identity_provider/story.org=, *Decisions*, "The flow is proven without Google's credentials".
+- The task that found the gap: =task_prove_the_flow_against_google_and_a_test_provider.org=.
+- The suite: =projects/ores.http/iam/tests/oidc_provider_live_tests.cpp=.
+- The script: =build/scripts/test_oidc_provider.py=.
+
+* References
+
+-
+
+* See also
+
+-

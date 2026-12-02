@@ -18,15 +18,16 @@ a spread measured from its history holds the loading, and applying the whole
 projection would apply it twice. The derived source reads each term's fixings from one source a
 currency, measures the spread over a window as long as the expiry, and carries
 it through the model of the curve that discounts the currency. It is the
-interest rate counterpart of
-[[id:099697A6-8526-48E0-A63D-DB3932C06468][Derivation of FX volatility quotes from historical fixings]], and it
-keeps its quotes under the same derived source identity.
+interest rate instance of the
+[[id:D77749C9-D863-460E-BC7B-8C95D8E78555][derived sources of market quotes]]: it
+quotes on its own feed =derived-ir-vol= of the publisher =orestudio=, and every
+party subscribed to it receives the quotes as its own series.
 
 * Detail
 
 ** The shape
 
-#+caption: The components an interest rate volatility quote passes through, from the fixing publishers and the curve config, through the derived source's selection, measurement, model and projection, to the derived series a surface blueprint reads.
+#+caption: The components an interest rate volatility quote passes through, from the fixing publishers and the curve config, through the derived source's selection, measurement, model and projection, to the adapter port its quotes cross on their own feed.
 [[proj:doc/knowledge/architecture/derivation_of_interest_rate_volatility_quotes_from_per_term_fixings.png]]
 
 Source: [[./derivation_of_interest_rate_volatility_quotes_from_per_term_fixings.puml][=derivation_of_interest_rate_volatility_quotes_from_per_term_fixings.puml=]].
@@ -36,8 +37,9 @@ Regenerate with
 The publishers write each term's rate as a fixing series of its own. The derived
 source selects one source a currency, measures each term's history, reads the
 model of the currency's curve, and states one day's quotes, at the money and on
-the smile, under a series that names the method and its version. A surface
-blueprint reads those quotes as it reads a vendor's.
+the smile, under a series that names the method and its version. A
+party receives those quotes through the adapter port, on the feed
+=derived-ir-vol=, exactly as it receives a vendor's.
 
 ** One source a currency
 
@@ -147,14 +149,19 @@ expiries its history fills.
   =ores.synthetic.api/feeds/derived_ir_vol.hpp= read each term after its last
   break, select one source a currency, and read the curve's parameters.
 - =derived_ir_vol_adapter= in =ores.synthetic.service= reads the fixing store
-  and the curve config, and keeps the quotes under the derivation's method
-  =IR_VOL_DERIVATION=.
+  and the curve config, quotes on the feed =derived-ir-vol= of the session
+  =derived-local=, and keeps the history under the derivation's method
+  =IR_VOL_DERIVATION=. The feed and the system party's route to it are in
+  =marketdata_derived_catalogue_populate.sql=, and the vendor ids it serves, their
+  mappings and the feed's scopes in =marketdata_derived_inventory_populate.sql=,
+  which reads the blueprint's grid.
 
 * See also
 
-- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market Data Architecture]] — the structure note that orders this cluster.
-- [[id:099697A6-8526-48E0-A63D-DB3932C06468][Derivation of FX volatility quotes from historical fixings]] — completes: the same derived source for the FX class.
-- [[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Public publishers publish daily fixings through a supplier session]] — completes: how a government par yield curve reaches the fixing store.
+- [[id:2E3F9D9B-7A19-4448-B90C-C50D1757FB23][Market data production]] — the structure note that orders this cluster.
+- [[id:D77749C9-D863-460E-BC7B-8C95D8E78555][Derived sources of market quotes]] — the shape this derivation is an instance of.
+- [[id:099697A6-8526-48E0-A63D-DB3932C06468][Derivation of FX volatility quotes from historical fixings]] — completes: the FX instance of the same shape.
+- [[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Acquisition of daily fixings from public publishers]] — completes: how a government par yield curve reaches the fixing store.
 - [[id:F24FA489-790A-4065-B8E1-DCC141595356][Synthetic generation of fixings]] — completes: how a swap rate's history is generated where no public one is held.
 - [[id:BB2B7C4C-FD4E-4DCA-BF1D-00F929622B87][Synthetic market data generation: approach]] — completes: how a curve's process parameters are fitted.
 - [[id:2350DE1D-00F7-4909-8308-D91831F4C0EA][Cox-Ingersoll-Ross (CIR) Process]] — exemplifies: the square-root process whose bond loading and conditional variance the projection reads.

@@ -127,6 +127,20 @@ public:
     static boost::asio::awaitable<ores::http::domain::http_response>
     handle_change_password(const ores::http::domain::http_request& req,
                            ores::nats::service::nats_client& session);
+
+    /**
+     * @brief POST /api/v1/iam/ops/waiting_accounts — Waiting accounts.
+     */
+    static boost::asio::awaitable<ores::http::domain::http_response>
+    handle_waiting_accounts(const ores::http::domain::http_request& req,
+                            ores::nats::service::nats_client& session);
+
+    /**
+     * @brief POST /api/v1/iam/ops/decide_sign_up — Decide sign up.
+     */
+    static boost::asio::awaitable<ores::http::domain::http_response>
+    handle_decide_sign_up(const ores::http::domain::http_request& req,
+                          ores::nats::service::nats_client& session);
 };
 
 }

@@ -451,6 +451,91 @@ public:
         reply(nats_, msg, resp);
     }
 
+    void waiting_accounts(ores::nats::message msg) {
+        [[maybe_unused]] const auto correlation_id = log_handler_entry(account_handler_lg(), msg);
+        auto req = decode<waiting_accounts_request>(msg);
+        if (!req) {
+            ORES_LOG_SEV(account_handler_lg(), warn) << "Failed to decode: " << msg.subject;
+            return;
+        }
+        waiting_accounts_response resp;
+        auto ctx_expected = ores::service::service::make_request_context(
+            ctx_, msg, std::optional<ores::security::jwt::jwt_authenticator>{signer_});
+        if (!ctx_expected) {
+            error_reply(nats_, msg, ctx_expected.error());
+            return;
+        }
+        const auto& ctx = *ctx_expected;
+        if (!has_permission(ctx, "iam::accounts:read")) {
+            error_reply(nats_, msg, ores::service::error_code::forbidden);
+            return;
+        }
+        try {
+            service::account_operations_service svc(ctx);
+            std::uint64_t total = 0;
+            for (const auto& row : svc.list_waiting_accounts(req->offset, req->limit, total)) {
+                resp.rows.push_back(waiting_account_row{.account_id = row.account_id,
+                                                        .username = row.username,
+                                                        .email = row.email,
+                                                        .provider_code = row.provider_code,
+                                                        .provider_display_name =
+                                                            row.provider_display_name,
+                                                        .issuer = row.issuer,
+                                                        .subject = row.subject,
+                                                        .email_verified = row.email_verified,
+                                                        .linked_at = row.linked_at});
+            }
+            resp.total = total;
+        } catch (const std::exception& e) {
+            ORES_LOG_SEV(account_handler_lg(), error) << msg.subject << " failed: " << e.what();
+            resp.result.outcome = ores::utility::domain::outcome::failed;
+            resp.result.message = e.what();
+        }
+        ORES_LOG_SEV(account_handler_lg(), debug) << "Completed " << msg.subject;
+        reply(nats_, msg, resp);
+    }
+
+    void decide_sign_up(ores::nats::message msg) {
+        [[maybe_unused]] const auto correlation_id = log_handler_entry(account_handler_lg(), msg);
+        auto req = decode<decide_sign_up_request>(msg);
+        if (!req) {
+            ORES_LOG_SEV(account_handler_lg(), warn) << "Failed to decode: " << msg.subject;
+            return;
+        }
+        decide_sign_up_response resp;
+        auto ctx_expected = ores::service::service::make_request_context(
+            ctx_, msg, std::optional<ores::security::jwt::jwt_authenticator>{signer_});
+        if (!ctx_expected) {
+            error_reply(nats_, msg, ctx_expected.error());
+            return;
+        }
+        const auto& ctx = *ctx_expected;
+        if (!has_permission(ctx, "iam::accounts:update")) {
+            error_reply(nats_, msg, ores::service::error_code::forbidden);
+            return;
+        }
+        try {
+            service::account_operations_service svc(ctx);
+            boost::uuids::string_generator sg;
+            const auto answer = svc.decide_sign_up(sg(req->account_id),
+                                                  req->decision,
+                                                  req->party_ids,
+                                                  req->role_ids,
+                                                  req->change_reason_code,
+                                                  req->change_commentary);
+            resp.result.outcome = answer.outcome;
+            resp.result.code = answer.code;
+            resp.result.message = answer.message;
+            resp.account_status = answer.account_status;
+        } catch (const std::exception& e) {
+            ORES_LOG_SEV(account_handler_lg(), error) << msg.subject << " failed: " << e.what();
+            resp.result.outcome = ores::utility::domain::outcome::failed;
+            resp.result.message = e.what();
+        }
+        ORES_LOG_SEV(account_handler_lg(), debug) << "Completed " << msg.subject;
+        reply(nats_, msg, resp);
+    }
+
     void reset_password(ores::nats::message msg) {
         [[maybe_unused]] const auto correlation_id = log_handler_entry(account_handler_lg(), msg);
         auto req = decode<reset_password_request>(msg);

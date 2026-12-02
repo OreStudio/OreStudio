@@ -40,6 +40,10 @@
 #include "ores.iam.core/repository/account_party_repository.hpp"
 #include "ores.iam.core/repository/account_repository.hpp"
 #include "ores.iam.core/repository/auth_event_log.hpp"
+#include "ores.iam.core/repository/external_identity_repository.hpp"
+#include "ores.iam.core/repository/identity_provider_repository.hpp"
+#include "ores.logging/boost_severity.hpp"
+#include "ores.service/messaging/handler_helpers.hpp"
 #include "ores.iam.core/repository/database_info_lookups.hpp"
 #include "ores.iam.core/repository/login_info_repository.hpp"
 #include "ores.iam.core/repository/role_repository.hpp"
@@ -77,6 +81,15 @@
 #include <stdexcept>
 
 namespace ores::iam::messaging {
+
+/*
+ * Imported at the namespace's head because the free functions above the handler use
+ * both, and the header is read on its own in a unity build: the names must resolve
+ * without another header having introduced them first.
+ */
+using ores::service::messaging::error_reply;
+using namespace ores::logging;
+
 
 namespace {
 
@@ -458,6 +471,7 @@ using namespace ores::logging;
 
 class auth_handler {
 public:
+
     auth_handler(ores::nats::service::client& nats,
                  const ores::database::context& ctx,
                  ores::security::jwt::jwt_authenticator signer,

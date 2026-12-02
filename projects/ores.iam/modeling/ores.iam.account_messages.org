@@ -1369,3 +1369,165 @@ from here is what the registrar subscribes with.
  */
 #+end_src
 
+
+** waiting_account_row
+
+*** account_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** username
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** email
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** provider_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** provider_display_name
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** issuer
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** subject
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** email_verified
+:PROPERTIES:
+:cpp_type: bool
+:default: false
+:END:
+
+*** linked_at
+:PROPERTIES:
+:cpp_type: std::chrono::system_clock::time_point
+:END:
+
+** waiting_accounts_request
+:PROPERTIES:
+:subject: iam.v1.ops.waiting_accounts
+:response: waiting_accounts_response
+:http_route: true
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The accounts a registration left waiting, with the link that named each.
+ *
+ * The decision needs the person's evidence, and nothing joins an account to the
+ * link its provider made, so this read does both and the screen draws the answer
+ * without a second round trip.
+ */
+#+end_src
+
+*** offset
+:PROPERTIES:
+:cpp_type: std::uint32_t
+:default: 0
+:END:
+
+*** limit
+:PROPERTIES:
+:cpp_type: std::uint32_t
+:default: 50
+:END:
+
+** waiting_accounts_response
+
+*** result
+:PROPERTIES:
+:cpp_type: ores::utility::domain::result
+:END:
+
+*** rows
+:PROPERTIES:
+:cpp_type: std::vector<waiting_account_row>
+:END:
+
+*** total
+:PROPERTIES:
+:cpp_type: std::uint64_t
+:default: 0
+:END:
+
+** decide_sign_up_request
+:PROPERTIES:
+:subject: iam.v1.ops.decide_sign_up
+:response: decide_sign_up_response
+:http_route: true
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Finishes a waiting account, or refuses it, in one act.
+ *
+ * Approval attaches the parties the person works for, gives the roles, and makes
+ * the account active, in one unit of work. An account that became active with no
+ * party is the state the sign-in refuses with no_party_assignment, so a failure
+ * between the parts must leave none of them written. A refusal deletes the
+ * account and the link that named it, and keeps the reason on the record.
+ */
+#+end_src
+
+*** account_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** decision
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief @c approve or @c refuse: the caller's answer, not a state.
+ */
+#+end_src
+
+*** party_ids
+:PROPERTIES:
+:cpp_type: std::vector<std::string>
+:END:
+
+*** role_ids
+:PROPERTIES:
+:cpp_type: std::vector<std::string>
+:END:
+
+*** change_reason_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+*** change_commentary
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+** decide_sign_up_response
+
+*** result
+:PROPERTIES:
+:cpp_type: ores::utility::domain::result
+:END:
+
+*** account_status
+:PROPERTIES:
+:cpp_type: std::string
+:END:

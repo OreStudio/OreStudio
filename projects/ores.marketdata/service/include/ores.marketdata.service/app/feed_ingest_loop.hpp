@@ -344,7 +344,7 @@ private:
             std::vector<domain::feed>{},
             std::vector<domain::market_data_vendor_instrument>{},
             std::vector<domain::market_data_mapping>{},
-            std::map<std::string, currency_rounding>{});
+            rate_conventions{});
     /**
      * @brief What the status line has already said, so a fault is reported when it starts
      * and a recovery when it ends, and neither once per status line.
@@ -352,6 +352,9 @@ private:
     struct watch final {
         /// When the loop started to listen, from which a source that never sent is judged.
         std::chrono::system_clock::time_point since = std::chrono::system_clock::now();
+        /// When each source was first seen in the catalogue, so a feed routed after the loop
+        /// started is judged from its own first sighting and not from the loop's.
+        std::unordered_map<std::string, std::chrono::system_clock::time_point> first_seen;
         /// Adapter and reason pairs already reported as dropped, per refresh().
         std::set<std::string> drops_reported;
         /// The sources already reported as silent.

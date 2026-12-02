@@ -26,6 +26,7 @@
 #include <cmath>
 #include <map>
 #include <optional>
+#include <system_error>
 #include <utility>
 
 namespace ores::marketdata::service::app {
@@ -66,10 +67,12 @@ std::optional<std::pair<std::string, std::string>> pair_of_id(std::string_view i
 }
 
 /// @p value as plain decimal text at @p decimal_places places, which is how a rate is stored.
-std::string fixed_text(double value, int decimal_places) {
+std::optional<std::string> fixed_text(double value, int decimal_places) {
     char buffer[64];
     const auto written = std::to_chars(
         buffer, buffer + sizeof(buffer), value, std::chars_format::fixed, decimal_places);
+    if (written.ec != std::errc{})
+        return std::nullopt;
     return std::string(buffer, written.ptr);
 }
 
@@ -79,8 +82,8 @@ adapter_tick_translator::adapter_tick_translator(
     std::vector<domain::feed> sources,
     std::vector<domain::market_data_vendor_instrument> instruments,
     std::vector<domain::market_data_mapping> mappings,
-    std::map<std::string, currency_rounding> currency_roundings)
-    : currency_roundings_(std::move(currency_roundings)) {
+    rate_conventions conventions)
+    : conventions_(std::move(conventions)) {
     for (auto& source : sources) {
         auto name = source.name;
         sources_.emplace(std::move(name), std::move(source));
@@ -190,11 +193,10 @@ adapter_tick_translator::normalised_value(const std::string& item,
     if (quote == nullptr)
         return tick.value;
 
-    const auto rounding = currency_roundings_.find(*quote);
-    if (rounding == currency_roundings_.end())
+    const auto type = conventions_.rounding_types.find(*quote);
+    if (type == conventions_.rounding_types.end())
         return std::unexpected(adapter_tick_drop::no_convention);
-    const auto method =
-        ores::analytics::quant::domain::rounding_convention_named(rounding->second.rounding_type);
+    const auto method = ores::analytics::quant::domain::rounding_convention_named(type->second);
     if (!method)
         return std::unexpected(adapter_tick_drop::no_convention);
 
@@ -208,7 +210,7 @@ adapter_tick_translator::normalised_value(const std::string& item,
         .base_code = index->subject(),
         .quote_code = *quote,
         .rounding = *method,
-        .decimal_places = rounding->second.decimal_places,
+        .decimal_places = rate_places(index->subject(), *quote),
     };
     const auto normalised = ores::analytics::quant::service::fx_rate_normaliser::normalise(
         ores::analytics::quant::service::published_fx_rate{
@@ -222,7 +224,26 @@ adapter_tick_translator::normalised_value(const std::string& item,
     // A rate the publisher states in the item's direction is stored as the publisher wrote it.
     if (!normalised->inverted)
         return tick.value;
-    return fixed_text(normalised->rate, normalised->decimal_places);
+    // A rate this small has no reciprocal a rate can state, and is refused rather than written
+    // as a value no reader could use.
+    auto text = fixed_text(normalised->rate, normalised->decimal_places);
+    if (!text)
+        return std::unexpected(adapter_tick_drop::not_normalisable);
+    return std::move(*text);
+}
+
+int adapter_tick_translator::rate_places(const std::string& base,
+                                         const std::string& quote) const {
+    // An item names the pivot first, such as fx/CAD against the rupiah, and the reference data
+    // may name the same pair the other way round, because a pair convention is the market's and
+    // an item is the pivot's. Either states the places a rate of the pair carries.
+    if (const auto direct = conventions_.pair_places.find(base + "/" + quote);
+        direct != conventions_.pair_places.end())
+        return direct->second;
+    if (const auto reverse = conventions_.pair_places.find(quote + "/" + base);
+        reverse != conventions_.pair_places.end())
+        return reverse->second;
+    return rate_conventions::default_places;
 }
 
 std::chrono::milliseconds

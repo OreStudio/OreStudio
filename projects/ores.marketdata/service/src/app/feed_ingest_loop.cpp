@@ -39,6 +39,7 @@
 #include "ores.marketdata.service/app/tick_plan.hpp"
 #include "ores.nats/domain/message.hpp"
 #include "ores.nats/domain/wire_codec.hpp"
+#include "ores.refdata.core/repository/currency_pair_convention_repository.hpp"
 #include "ores.refdata.core/repository/currency_repository.hpp"
 #include <boost/functional/hash.hpp>
 #include <boost/uuid/random_generator.hpp>
@@ -200,22 +201,25 @@ void feed_ingest_loop::refresh() {
     auto instruments =
         repository::market_data_vendor_instrument_repository{}.read_latest(system_ctx);
     auto mappings = repository::market_data_mapping_repository{}.read_latest(system_ctx);
-    // An inverted rate is rounded by the convention of the currency it is stated in, so the
-    // translator carries one rounding per currency. The reference data is read here, where the
-    // tenant is, and not in the adapter, which holds none.
-    std::map<std::string, currency_rounding> roundings;
+    // An inverted rate is turned to the item's pair under the conventions the reference data
+    // holds: the pair states the places a rate carries, and the currency states its rounding
+    // type and the places its amounts use. The reference data is read here, where the tenant is,
+    // and not in the adapter, which holds none.
+    rate_conventions conventions;
     for (auto& currency : ores::refdata::repository::currency_repository{}.read_latest(system_ctx))
-        roundings.insert_or_assign(
-            currency.iso_code,
-            currency_rounding{.rounding_type = currency.rounding_type,
-                              .decimal_places = currency.rounding_precision});
+        conventions.rounding_types.insert_or_assign(currency.iso_code, currency.rounding_type);
+    for (auto& pair : ores::refdata::repository::currency_pair_convention_repository{}.read_latest(
+             system_ctx))
+        conventions.pair_places.insert_or_assign(pair.pair_code, pair.decimal_places);
     auto routes = repository::route_repository{}.read_latest_all_tenants(ctx_);
     keep_live_tenants(routes, repository::live_tenant_repository{}.read(ctx_));
     // Every feed of the catalogue is a source, routed or not: the system tenant watches every
     // feed, so a feed that no route names still publishes its ticks, and stores none.
     for (const auto& source : sources)
-        wanted->by_source[source.name] =
-            source_feed{source.publisher_code, source.service, source.id, {}};
+        wanted->by_source[source.name] = source_feed{.provider_code = source.publisher_code,
+                                                     .service = source.service,
+                                                     .feed_id = source.id,
+                                                     .consumers = {}};
     std::size_t routed = 0;
     for (const auto& route : routes) {
         const auto source = std::ranges::find(sources, route.feed_id, &domain::feed::id);
@@ -225,10 +229,15 @@ void feed_ingest_loop::refresh() {
         ++routed;
     }
     auto translator = std::make_shared<adapter_tick_translator>(
-        std::move(sources), std::move(instruments), std::move(mappings), std::move(roundings));
+        std::move(sources), std::move(instruments), std::move(mappings), std::move(conventions));
 
     std::lock_guard lock(mu_);
     consumers_by_source_ = wanted;
+    // A feed that a route adds after the loop started is judged from when it was first seen, and
+    // not from the loop's start, so a catalogue change does not report every new feed as silent.
+    const auto now = std::chrono::system_clock::now();
+    for (const auto& [name, feed] : consumers_by_source_->by_source)
+        watch_.first_seen.try_emplace(name, now);
     translator_ = std::move(translator);
     watch_.drops_reported.clear();
     series_ids_.clear();
@@ -1040,7 +1049,9 @@ void feed_ingest_loop::log_status() {
         const auto source = consumers_by_source_->by_source.find(name);
         if (source == consumers_by_source_->by_source.end())
             continue;
-        const auto silence = silence_of(source->second.service, newest, watch_.since, now);
+        const auto seen = watch_.first_seen.find(name);
+        const auto watching_since = seen == watch_.first_seen.end() ? watch_.since : seen->second;
+        const auto silence = silence_of(source->second.service, newest, watching_since, now);
         if (!silence.judged)
             continue;
         if (silence.silent && watch_.silent_reported.insert(name).second)

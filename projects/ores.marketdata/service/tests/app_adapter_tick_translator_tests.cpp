@@ -29,7 +29,7 @@ namespace {
 using namespace std::chrono_literals;
 using ores::marketdata::service::app::adapter_tick_drop;
 using ores::marketdata::service::app::adapter_tick_translator;
-using ores::marketdata::service::app::currency_rounding;
+using ores::marketdata::service::app::rate_conventions;
 using ores::marketdata::service::app::tick_class;
 
 const std::string eur_usd_spot = "oresmd://fx/EUR?type=quote&instrument=fx_spot&quote=rate&ccy=USD";
@@ -101,10 +101,23 @@ TEST_CASE("a_mapped_tick_becomes_the_tick_of_its_item_and_source",
 namespace {
 
 const std::string boc_cad_idr_fixing = "oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=IDR";
+const std::string boc_cad_usd_fixing = "oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=USD";
 
-/// The rupiah's rounding, as the reference data states it.
-std::map<std::string, currency_rounding> idr_rounding() {
-    return {{"IDR", currency_rounding{.rounding_type = "Closest", .decimal_places = 2}}};
+/// The rupiah's rounding, as the reference data states it: no pair names CAD/IDR, so a rate of
+/// it falls to the places the reference data defaults a pair to.
+rate_conventions idr_rounding() {
+    rate_conventions conventions;
+    conventions.rounding_types.emplace("IDR", "Closest");
+    return conventions;
+}
+
+/// The dollar's conventions: USD/CAD is a pair the reference data names, and the dollar's own
+/// places are the two an amount carries and not the four a rate does.
+rate_conventions usd_rounding() {
+    rate_conventions conventions;
+    conventions.rounding_types.emplace("USD", "Closest");
+    conventions.pair_places.emplace("USD/CAD", 4);
+    return conventions;
 }
 
 /// The Bank of Canada's exchange rate source, which states the pair in its id.
@@ -114,7 +127,8 @@ struct fx_catalogue final {
     ores::marketdata::domain::market_data_mapping mapping;
     std::chrono::system_clock::time_point now = std::chrono::system_clock::now();
 
-    explicit fx_catalogue(const std::string& published_pair) {
+    explicit fx_catalogue(const std::string& published_pair,
+                          const std::string& item = boc_cad_idr_fixing) {
         boost::uuids::random_generator gen;
         source.id = gen();
         source.name = "boc-idr";
@@ -127,7 +141,7 @@ struct fx_catalogue final {
         instrument.field = "v";
         mapping.id = gen();
         mapping.vendor_instrument_id = instrument.id;
-        mapping.oresmd_uri = boc_cad_idr_fixing;
+        mapping.oresmd_uri = item;
         mapping.effective_from = now - 24h;
     }
 
@@ -154,7 +168,33 @@ TEST_CASE("a_rate_the_publisher_states_the_other_way_is_turned_to_the_items_pair
 
     REQUIRE(out.has_value());
     CHECK(out->tick.oresmd_uri == boc_cad_idr_fixing);
-    CHECK(out->tick.value == "12987.01");
+    CHECK(out->tick.value == "12987.0130");
+}
+
+TEST_CASE("a_rate_is_rounded_to_the_places_its_pair_states_and_not_its_amounts",
+          "[app][adapter_tick_translator]") {
+    // The dollar holds two places as an amount and four as a rate: 1.4372 is 0.6958 dollars a
+    // Canadian dollar, and rounding by the amount would store 0.70.
+    fx_catalogue c("USD/CAD", boc_cad_usd_fixing);
+    adapter_tick_translator sut({c.source}, {c.instrument}, {c.mapping}, usd_rounding());
+
+    const auto out = sut.translate("boc-idr", c.tick("1.4372"), c.now);
+
+    REQUIRE(out.has_value());
+    CHECK(out->tick.value == "0.6958");
+}
+
+TEST_CASE("a_pair_the_reference_data_does_not_name_is_stated_to_the_default_places",
+          "[app][adapter_tick_translator]") {
+    // No pair names CAD/IDR, so the rate is stated to the places the reference data defaults a
+    // pair to, and not to the rupiah's two, which are the places of an amount.
+    fx_catalogue c("IDR/CAD");
+    adapter_tick_translator sut({c.source}, {c.instrument}, {c.mapping}, idr_rounding());
+
+    const auto out = sut.translate("boc-idr", c.tick("0.000077"), c.now);
+
+    REQUIRE(out.has_value());
+    CHECK(out->tick.value == "12987.0130");
 }
 
 TEST_CASE("a_rate_the_publisher_states_in_the_items_pair_is_kept_as_published",

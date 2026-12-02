@@ -831,7 +831,8 @@ function caseC() {
     screen says they are the same human.</div>
     <div class="note"><span class="kbd">&uarr;</span> <span class="kbd">&darr;</span>
     move down the queue. The decision follows the selection, so a reviewer never
-    leaves the list.</div>
+    leaves the list. The state named in the strip describes the selected row; the
+    queue holds all four.</div>
   </div>`;
 
   const decision = `<div class="panel">
@@ -879,13 +880,13 @@ function caseC() {
  */
 const PROVENANCE = [
   ['the person and the username', 'ores_iam_accounts_tbl',
-    'the list request carries a limit, an order, an as-of time and a filter of ids or a search. A state is not one of them, so &ldquo;only the waiting&rdquo; is a read the screen cannot ask for, and the Waiting count cannot be counted.'],
+    'the list request takes a limit, an order, an as-of time and a filter of ids or a search, and no state. The status does not travel either: the HTTP projection of an account omits it, and the web&rsquo;s contract has no field for it. So &ldquo;only the waiting&rdquo; is a read no screen can ask for, and the count cannot be counted.'],
   ['the provider', 'ores_iam_identity_providers_tbl',
     'the generated list read serves the tenant&rsquo;s providers. No roster draws one.'],
   ['the subject, the address, verification', 'ores_iam_external_identities_tbl',
     'the table has a generated read (collection links). No screen joins a link to the account it names, so this panel is the first.'],
   ['the parties a person may have', 'refdata parties',
-    'read by the party pickers the record page already uses.'],
+    'the tenant&rsquo;s parties are read, and the parties a person works in come from the reporting tree. No screen assigns one, so the picker this decision needs is new work.'],
   ['the roles, and the default', 'ores_iam_roles_tbl',
     'the tenant&rsquo;s roles are read, and is_registration_default travels on the row.'],
   ['the decision', 'no table, no operation',
@@ -899,11 +900,12 @@ function provenance() {
       <tbody>${PROVENANCE.map(([value, table, read]) =>
         `<tr><td>${escapeHtml(value)}</td><td class="mono">${escapeHtml(table)}</td><td>${read}</td></tr>`).join('')}
       </tbody></table>
-    <div class="notice">Two reads do not exist: a filter by state, and a join from a
-    link to the account it names. The decision exists nowhere at all. The count is the
-    one that looks free and is not: the roster asks for a page of accounts, so a count
-    taken over it counts every account the caller may see, and the screen cannot say
-    how many people wait.</div>
+    <div class="notice">Three things do not exist: a filter by state, a join from a
+    link to the account it names, and a picker that assigns a party. The state itself
+    never reaches a screen, because the projection omits it and the contract has no
+    field for it. The decision exists nowhere at all. The count is the one that looks
+    free and is not: the roster asks for a page of accounts, so a count taken over it
+    counts every account the caller may see.</div>
   </div>`;
 }
 

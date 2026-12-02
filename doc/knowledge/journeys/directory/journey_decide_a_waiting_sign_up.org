@@ -55,10 +55,12 @@ person never waits for the administrator.
 * Steps
 
 1. *See that someone is waiting.* The administrator opens the accounts roster,
-   which shows a *Waiting* count beside the list. This is a read of the tenant's
-   accounts by state, and the roster's read cannot ask for one: its filter
-   holds a set of identifiers or a search, so the count and the list both wait on
-   the filter growing a state.
+   which shows a *Waiting* count beside the list. Neither the list nor the count
+   can be asked for today. The read filters by a set of identifiers or a search
+   and not by state, and the state does not reach a screen at all: the account the
+   web receives carries no status, and neither the projection that builds it nor
+   the contract that parses it has a field for one. "What is missing" names the
+   four pieces.
 2. *Open the waiting list.* The list shows each waiting account's username, the
    provider it came from, the address the provider verified and the time of the
    sign-in. The provider and address are the person's evidence, and no screen
@@ -84,10 +86,12 @@ person never waits for the administrator.
 
 * Screens and wireframes
 
-Two screens, and neither is new in shape. The roster gains a state filter and a
-count; the record page is the standard record page with the two panels a decision
-fills. The decision itself is a dialog on the record page with a commentary
-field, because it is a write with an audit, not a menu action.
+Three screens, and none is new in shape: the roster filtered to the waiting, the
+inbox request the registration raises, and the record page. The roster gains a
+state filter and a count; the request routes an approval to the page that composes
+it; and the record page is the standard record page with the two panels a decision
+fills. The decision itself is a dialog there, with a commentary field, because it
+is a write with an audit and not a menu action.
 
 The record screen follows
 [[id:2BF7F03F-6BF4-45FF-8E26-4D3B4E2D943D][the record screen standard]],
@@ -146,9 +150,16 @@ workflow that raises it as an approval is a second.
   account with its link. =iam.v1.ops.update_account= carries no status, and
   =lock= and =unlock= write the login row instead, so no existing operation
   reaches it.
-- *The state filter.* =iam.v1.accounts.list= takes a limit, an order, an as-of
-  time and a filter of identifiers or a search. Without a state among them, the
-  roster cannot show a waiting list or count one.
+- *The state, end to end.* =iam.v1.accounts.list= takes a limit, an order, an
+  as-of time and a filter of identifiers or a search, so nothing selects a pending
+  account; =account_view=, the projection behind =/api/accounts=, does not emit
+  =account_status=; and =accountSchema=, the web's contract for an account, has no
+  field for it. A filter alone would return the right rows and leave the screen
+  with nothing to show.
+- *The party picker.* No screen assigns a party to an account. The person page
+  watches =account_parties=, and the roster draws the parties a person works in
+  from the reporting tree, so the panel this decision fills is new work rather
+  than a panel reused.
 - *The join.* The link read serves the links, and the account read serves the
   accounts. Neither returns the other, so the evidence panel has no read.
 - *The permission.* The decision needs a code of its own, and the page names the

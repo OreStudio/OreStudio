@@ -107,7 +107,7 @@ all six. Switch with the buttons in the bottom bar, or =?state=.
 | =race= | Her verified address was free at the first sign-in and is held by an account created by hand two hours later. Approving as drawn would give one person two accounts, so the verb becomes a link. |
 | =noparty= | The button was pressed with no party chosen. The refusal is the state the sign-in already answers with =no_party_assignment=. |
 | =approved= | Active, with the parties attached, the roles given, and the decision carrying who, when and why. |
-| =refused= | The account and its link are deleted, and the decision stays on record. |
+| =refused= | The account and its link are deleted. The request keeps the reason; with no request, only the audit event does. |
 | =empty= | The deployment approves its own registrations, so nothing waits. |
 
 The states are not decoration. Each one names something the decision operation
@@ -123,19 +123,25 @@ decision itself:
 
 | Value | Table | Read today |
 |-------+-------+------------|
-| the person and the username | =ores_iam_accounts_tbl= | the list request carries a limit, an order, an as-of time and a filter of ids or a search. A state is not one of them. |
+| the person and the username | =ores_iam_accounts_tbl= | the list request takes a limit, an order, an as-of time and a filter of ids or a search, and no state. The status does not travel either: the HTTP projection of an account omits it, and the web contract has no field for it. |
 | the provider | =ores_iam_identity_providers_tbl= | the generated list read serves the tenant's providers, and no roster draws one. |
 | the subject and the verified address | =ores_iam_external_identities_tbl= | the table has a generated read, and no screen joins a link to the account it names. |
-| the parties | =refdata= parties | read by the party pickers the record page already draws. |
+| the parties | =refdata= parties | the tenant's parties are read, and the parties a person works in come from the reporting tree. No screen assigns one, so the picker this decision needs is new work. |
 | the roles and the default | =ores_iam_roles_tbl= | read, and =is_registration_default= travels on the row. |
 | the decision | none | no table and no operation: it is the task. |
+
+Three things are missing rather than one, and they are worth separating because
+they cost very different amounts. A filter by state is a protocol change. The
+field is two: the HTTP projection of an account does not emit the status, and the
+web contract has no place to put it. And a picker that assigns a party does not
+exist anywhere, so the panel the decision fills is new work rather than a panel
+reused.
 
 The count is the answer that looks free and is not. The roster would show a
 *Waiting* count beside the list, the list asks for a page of accounts, and its
 filter holds a set of identifiers or a search. A count taken over that read
 counts every account the caller may see, so either the filter grows a state or
-the screen cannot say how many people wait, and the journey's first step is one
-the server does not yet serve.
+the screen cannot say how many people wait.
 
 ** The collision
 
@@ -252,7 +258,8 @@ raises another request, and says nothing about whether she is told the reason.
   time and a filter of identifiers or a search, with no account state among
   them.
 - ORE Studio, =projects/ores.web/packages/web/src/api/client.ts=, the
-  =accountsPage= call: the roster's own request, which carries the same five.
+  =accountsPage= call: the roster's own request, which sends an offset, a limit, a
+  search, an order and a direction, and nothing else.
 - ORE Studio, =projects/ores.sql/create/iam/iam_accounts_create.sql=,
   =ores_iam_accounts_tbl=: the account's own fields, including =account_status=,
   =default_party_id= and =email=.

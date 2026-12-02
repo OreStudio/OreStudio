@@ -81,8 +81,11 @@ inbox raises the request and routes an approval here, and the queue lists and
 routes. So this task owns the only write.
 
 The prototype also found that the read this task's acceptance asks for does not
-exist: the accounts read filters by identifiers or a search and never by state,
-and no read joins an account to its identity link.
+exist, and that it is four pieces rather than one: the list filters by identifiers
+or a search and never by state; the HTTP projection behind =/api/accounts= does
+not emit =account_status=; the web's account contract has no field for it; and no
+screen assigns a party to an account, so the party panel is new work. No read
+joins an account to its identity link either.
 
 * Test Scenarios
 

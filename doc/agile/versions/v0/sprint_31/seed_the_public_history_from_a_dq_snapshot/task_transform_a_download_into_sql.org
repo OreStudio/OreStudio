@@ -68,10 +68,10 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| Tests for the transform | 7 of 7 pass, on stored responses only | =python3 -m pytest tools/tests -q= | d0dc891b73 |
-| Same input, same output | byte-identical, sha256 bc1af405b14b6230 | =cmp tmp/ecb_a.sql tmp/ecb_b.sql= | d0dc891b73 |
-| The emitted SQL applies | 4 rows staged, 2026-11-30 to 2026-12-01 | =./compass.sh sql -u ddl -- -f tmp/ecb_a.sql= | d0dc891b73 |
-| The check that runs the tooling suites | passes, and now includes tools/tests | =./compass.sh check --only build-script-tests= | d0dc891b73 |
+| Tests for the transform | 7 of 7 pass, on stored responses only | =python3 -m pytest tools/tests -q= | 9909bdd07e |
+| Same input, same output | byte-identical, sha256 bc1af405b14b6230 | =cmp tmp/ecb_a.sql tmp/ecb_b.sql= | 9909bdd07e |
+| The emitted SQL applies | 4 rows staged, 2026-11-30 to 2026-12-01 | =./compass.sh sql -u ddl -- -f tmp/ecb_a.sql= | 9909bdd07e |
+| The check that runs the tooling suites | passes, and now includes tools/tests | =./compass.sh check --only build-script-tests= | 9909bdd07e |
 
 * Notes
 

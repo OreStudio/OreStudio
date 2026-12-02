@@ -235,8 +235,7 @@ adapter_tick_translator::normalised_value(const std::string& item,
     return std::move(*text);
 }
 
-int adapter_tick_translator::rate_places(const std::string& base,
-                                         const std::string& quote) const {
+int adapter_tick_translator::rate_places(const std::string& base, const std::string& quote) const {
     // An item names the pivot first, such as fx/CAD against the rupiah, and the reference data
     // may name the same pair the other way round, because a pair convention is the market's and
     // an item is the pivot's. Either states the places a rate of the pair carries.

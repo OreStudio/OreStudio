@@ -47,7 +47,7 @@ cell_text(const boost::json::object& row, std::string_view series, std::string_v
         return std::optional<std::string>{};
     if (!value->is_string())
         return std::unexpected("the observation of " + std::string(date) +
-                              " holds no value as text");
+                               " holds no value as text");
     const auto text = value->as_string();
     if (text.empty())
         return std::optional<std::string>{};

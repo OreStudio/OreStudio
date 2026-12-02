@@ -63,8 +63,7 @@ struct adapter_limits {
      * writes its values once and is done is never held to a cadence at all. The two questions
      * are asked here together so a service code cannot be judged by one and not the other.
      */
-    static constexpr std::optional<std::chrono::milliseconds>
-    cadence_of(std::string_view service) {
+    static constexpr std::optional<std::chrono::milliseconds> cadence_of(std::string_view service) {
         if (service == "end_of_day")
             return max_end_of_day_age;
         if (service == "real_time")

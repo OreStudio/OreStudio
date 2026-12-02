@@ -208,8 +208,8 @@ void feed_ingest_loop::refresh() {
     rate_conventions conventions;
     for (auto& currency : ores::refdata::repository::currency_repository{}.read_latest(system_ctx))
         conventions.rounding_types.insert_or_assign(currency.iso_code, currency.rounding_type);
-    for (auto& pair : ores::refdata::repository::currency_pair_convention_repository{}.read_latest(
-             system_ctx))
+    for (auto& pair :
+         ores::refdata::repository::currency_pair_convention_repository{}.read_latest(system_ctx))
         conventions.pair_places.insert_or_assign(pair.pair_code, pair.decimal_places);
     auto routes = repository::route_repository{}.read_latest_all_tenants(ctx_);
     keep_live_tenants(routes, repository::live_tenant_repository{}.read(ctx_));

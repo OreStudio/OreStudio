@@ -12,7 +12,7 @@
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-25
-#+updated: 2026-12-01
+#+updated: 2026-12-02
 #+environment: swift_curie
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -36,12 +36,12 @@ read rather than a sentence about a gap.
 
 | Field        | Value                                                                                   |
 |--------------+-----------------------------------------------------------------------------------------|
-| State        | STARTED                                                                                 |
+| State        | DONE                                                                                    |
 | Parent story | [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] |
-| Now          | Built and proven live on 2026-12-01: the route, the plan read, the five-step rail, the history the receipts belong to, the three data quality cards, and a publish of =tenant_defaults= that wrote four log rows under one instance. |
+| Now          | Built, proven live and green on the gate: the route, the plan read, the five-step rail, the history the receipts belong to, the three data quality cards, and publishes of =tenant_defaults= and =party_essentials= that wrote their log rows under one instance each. |
 | Waiting on   | nothing                                                                                 |
-| Next         | Raise the PR.                                                                           |
-| Last touched | 2026-12-01                                                                              |
+| Next         | Nothing. The PR is the only step left.                                                  |
+| Last touched | 2026-12-02                                                                              |
 
 * Acceptance
 
@@ -218,3 +218,54 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+A bundle is published from a screen, and the log that publish writes has a home.
+
+- *The plan read.* =dq.v1.ops.bundle_publish_plan= answers the run before it starts:
+  the dependency closure in dispatch order, the readiness facts of each member, the
+  optional members and the datasets the run leaves out. It reads the same core call
+  the publish takes its entries from, so a plan and a run cannot disagree. Measured:
+  =acme_uk= lists 18 members and dispatches 30; =world= lists 40 and dispatches 41.
+- *The publish route.* =POST /api/v1/dq/publish_bundle= forwards the verb under
+  =dq::datasets:write= and answers the workflow instance and the count of datasets
+  dispatched. The service owns the permission and refuses in its own words, which the
+  screen draws.
+- *The party.* A bundle publish now fills the party from the session when the caller
+  states none, as the dataset verb had always done. Live, =party_essentials= had
+  failed at =marketdata.fx_driver_rates= because the verb passed the parameters
+  through untouched; the merged parameters published five datasets, three =published=
+  and two =published_with_warnings=, none failed.
+- *The log by run.* =dq.v1.ops.dataset_publications= takes an instance as well as a
+  dataset code, and =dq.v1.ops.publication_runs= groups the tenant's rows by instance
+  and states what each run wrote. The log has no run table and needs none: a run is
+  the rows that share an instance.
+- *The rail.* Five steps under =dq/PublishBundlePage.tsx= -- contents, options,
+  readiness, run, receipt -- with the step, the mode, the opted-in members and the
+  instance in the address. Contents draws the closure's order, not the display order;
+  a filter narrows the table and never the run or the position numbers; readiness
+  states only what the store answers and says why the insert, update and skip counts
+  are absent.
+- *The history.* =/data-quality/publications= lists the runs and opens one at
+  =/data-quality/publications/:instance=. A dataset's publication row opens the same
+  page, and one =RunReceipt= draws the run for both the rail and the run's own page.
+- *The area.* Three cards replace one: *Data library* (the renamed coverage screen,
+  which now opens on a bundle named in the address), *Publications*, and the workflow
+  *Publish a bundle* at =/data-quality/publish=. The roster answers
+  =caller_may_publish=, so a bundle the caller's tenant cannot publish states that
+  where the run would be offered.
+
+Tests: four handler cases for the plan, two for the runs read, four for the parameter
+merge, one each for the three routes, and thirteen page cases -- eight for the rail,
+five for the run list, the run page and the filter. The live proof: =tenant_defaults=
+wrote four rows under one instance with 386 updated, and =party_essentials= five rows
+under another.
+
+Gate, on the merged tree: 21 of 21 checks passed -- build, db, ctest, pgtap,
+ticks-smoke, step-consumers, subject-coverage, answer-shapes, format, lint,
+compass-ng, codegen-tests and drift, plus the web suite. The run needed the test OIDC
+provider on port 20320, because =ores.http.iam.tests= reads live discovery.
+
+Not done, and stated rather than hidden: no target service answers a dry run, so the
+rail cannot state the insert, update and skip counts before the write, and one
+sentence on the readiness step says so. The root-LEI parameter page the prototype
+names stays out of the rail.

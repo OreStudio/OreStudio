@@ -2170,7 +2170,7 @@ const pt: SourceCatalogue = {
                 'Cada fluxo que o serviço de dados de mercado executa: o estado do seu adaptador, os identificadores aceites e recusados, e há quanto tempo deu o último tick.',
             updated: 'Lido às {at}',
             tag: {
-                lead: 'Um fluxo está silencioso quando serve, o serviço lhe pede identificadores e nada deu tick nos últimos cinco minutos.',
+                lead: 'Um fluxo está silencioso quando serve, o serviço lhe pede identificadores e nada deu tick dentro da janela que o seu serviço declara: cinco dias para um fluxo de fim de dia, cinco segundos para um fluxo em direto.',
                 noDemand: '{count} sem procura',
                 stale: '{count} obsoletos',
                 quiet: '{count} silenciosos',

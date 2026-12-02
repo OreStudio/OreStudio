@@ -31,11 +31,11 @@ import { createTranslator } from '../i18n/translate.js';
 import { ADAPTERS_KEY } from '../marketdata/synthetic/adapterStatus.js';
 import { MarketDataFeedsPage, RejectedIds } from './MarketDataFeedsPage.js';
 import {
-    QUIET_AFTER_MS,
     feedFigures,
     feedOf,
     feedRows,
     formatTickAge,
+    quietAfterMs,
     formatVendorId,
     stateTone,
 } from './marketDataFeeds.js';
@@ -55,6 +55,7 @@ function adapter(overrides: Partial<AdapterStatus> = {}): AdapterStatus {
     return {
         adapter_id: 'bloomberg-a',
         provider_code: 'bloomberg',
+        service: 'real_time',
         state: 'serving',
         last_heartbeat_at: '2026-10-26 09:00:00Z',
         heartbeat_counter: 42,
@@ -73,7 +74,7 @@ function adapter(overrides: Partial<AdapterStatus> = {}): AdapterStatus {
 const quiet = adapter({
     adapter_id: 'lseg-a',
     provider_code: 'lseg',
-    last_tick_age_ms: QUIET_AFTER_MS + 1000,
+    last_tick_age_ms: quietAfterMs('real_time') + 1000,
     demanded_count: 4,
     accepted: [],
     ticks_last_minute: 0,
@@ -110,6 +111,20 @@ describe('one feed', () => {
         expect(feedOf(adapter()).quiet).toBe(false);
         expect(feedOf(adapter({ last_tick_age_ms: -1 })).quiet).toBe(true);
         expect(feedOf(adapter({ demanded_count: 0, last_tick_age_ms: -1 })).quiet).toBe(false);
+    });
+
+    it('is judged by the window its service states and not by one window for all', () => {
+        const tenMinutes = 10 * 60 * 1000;
+        const sixDays = 6 * 24 * 60 * 60 * 1000;
+
+        // A live feed silent for ten minutes is not working; an end-of-day feed is.
+        expect(feedOf(adapter({ last_tick_age_ms: tenMinutes })).quiet).toBe(true);
+        expect(feedOf(adapter({ service: 'end_of_day', last_tick_age_ms: tenMinutes })).quiet).toBe(
+            false,
+        );
+        expect(feedOf(adapter({ service: 'end_of_day', last_tick_age_ms: sixDays })).quiet).toBe(
+            true,
+        );
     });
 
     it('keeps the ids the adapter refused, with the reason for each', () => {

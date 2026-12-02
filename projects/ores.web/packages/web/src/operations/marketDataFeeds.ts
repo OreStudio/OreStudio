@@ -38,7 +38,8 @@ import { ADAPTERS_EVERY_MS, ADAPTERS_KEY } from '../marketdata/synthetic/adapter
 
 /**
  * The longest a feed of @p service may go without a tick before the board calls
- * it quiet, in milliseconds.
+ * it quiet, in milliseconds, or null when the service states no cadence and the
+ * board cannot judge it.
  *
  * The journey defines quiet against the interval a feed's demand implies, and
  * the feed's service states that interval: an end-of-day source sends one value
@@ -46,11 +47,19 @@ import { ADAPTERS_EVERY_MS, ADAPTERS_KEY } from '../marketdata/synthetic/adapter
  * live source sends continuously, so five seconds is. The numbers are the
  * service's own, from `adapter_limits` in
  * ores.marketdata.api/domain/adapter_limits.hpp, so the board and the ingest
- * judge a feed by the same rule. A service that states no cadence, such as an
- * import, is held to the live window, the shortest the board states.
+ * judge a feed by the same rule -- including this one: a service that states no
+ * cadence, such as an import, is judged by neither, because silence is its
+ * normal state and a board that called it quiet would cry on every read.
  */
-export function quietAfterMs(service: string): number {
-    return service === 'end_of_day' ? 5 * 24 * 60 * 60 * 1000 : 5_000;
+export function quietAfterMs(service: string): number | null {
+    switch (service) {
+        case 'end_of_day':
+            return 5 * 24 * 60 * 60 * 1000;
+        case 'real_time':
+            return 5_000;
+        default:
+            return null;
+    }
 }
 
 /**
@@ -140,6 +149,7 @@ function ageForOrder(lastTickAgeMs: number): number {
 /** One feed, read from one adapter. */
 export function feedOf(adapter: AdapterStatus): FeedRow {
     const lastTickAgeMs = adapter.last_tick_age_ms;
+    const quietAfter = quietAfterMs(adapter.service);
     return {
         name: adapter.adapter_id,
         provider: adapter.provider_code,
@@ -163,7 +173,8 @@ export function feedOf(adapter: AdapterStatus): FeedRow {
         quiet:
             adapter.state === 'serving' &&
             adapter.demanded_count > 0 &&
-            (lastTickAgeMs < 0 || lastTickAgeMs > quietAfterMs(adapter.service)),
+            quietAfter !== null &&
+            (lastTickAgeMs < 0 || lastTickAgeMs > quietAfter),
         notServed: Math.max(0, adapter.demanded_count - adapter.accepted.length),
     };
 }

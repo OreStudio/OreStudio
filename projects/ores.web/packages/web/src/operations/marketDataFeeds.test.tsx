@@ -74,7 +74,8 @@ function adapter(overrides: Partial<AdapterStatus> = {}): AdapterStatus {
 const quiet = adapter({
     adapter_id: 'lseg-a',
     provider_code: 'lseg',
-    last_tick_age_ms: quietAfterMs('real_time') + 1000,
+    // One second past the live window, and not merely past the end-of-day one.
+    last_tick_age_ms: 6_000,
     demanded_count: 4,
     accepted: [],
     ticks_last_minute: 0,
@@ -125,6 +126,17 @@ describe('one feed', () => {
         expect(feedOf(adapter({ service: 'end_of_day', last_tick_age_ms: sixDays })).quiet).toBe(
             true,
         );
+    });
+
+    it('is not called quiet when its service states no cadence', () => {
+        // An import writes its values once and is done, so silence is its normal
+        // state and the ingest does not judge it either.
+        const sixDays = 6 * 24 * 60 * 60 * 1000;
+
+        expect(feedOf(adapter({ service: 'reference', last_tick_age_ms: sixDays })).quiet).toBe(
+            false,
+        );
+        expect(feedOf(adapter({ service: 'reference', last_tick_age_ms: -1 })).quiet).toBe(false);
     });
 
     it('keeps the ids the adapter refused, with the reason for each', () => {

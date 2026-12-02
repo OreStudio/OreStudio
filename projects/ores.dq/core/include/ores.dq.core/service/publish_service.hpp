@@ -29,6 +29,7 @@
 #include "ores.dq.api/messaging/bundle_publish_plan_protocol.hpp"
 #include "ores.dq.api/messaging/bundle_roster_protocol.hpp"
 #include "ores.dq.api/messaging/dataset_contents_protocol.hpp"
+#include "ores.dq.api/messaging/dataset_preview_protocol.hpp"
 #include "ores.dq.api/messaging/dataset_profile_protocol.hpp"
 #include "ores.dq.api/messaging/dataset_publications_protocol.hpp"
 #include "ores.dq.api/messaging/publication_runs_protocol.hpp"
@@ -190,6 +191,38 @@ public:
      */
     std::vector<messaging::bundle_roster_member>
     list_bundle_members(const std::string& bundle_code);
+
+    /**
+     * @brief Reads what publishing one dataset would do.
+     *
+     * The four facts that decide whether a dataset can publish -- a dataset row
+     * naming the code, an artefact type the store holds, a target subject, rows
+     * staged -- are the roster's facts for that dataset, read through the same
+     * member read the roster and the plan use, so a preview cannot disagree with
+     * the run it previews. The level is the carrying bundle's, because a dataset
+     * has no level of its own: the bundle that carries it decides the tenant.
+     *
+     * A code that names no dataset row is refused by name rather than answered
+     * with an empty preview, because an empty preview reads as a dataset with
+     * nothing staged.
+     *
+     * @param dataset_code The dataset to preview.
+     * @return The preview, or =success= false with the reason it cannot be read.
+     */
+    messaging::dataset_preview_response dataset_preview(const std::string& dataset_code);
+
+    /**
+     * @brief The level the dataset publishes at, read from the bundle that carries it.
+     *
+     * A dataset has no level of its own. The bundle that carries it decides the
+     * tenant its rows land in, so that bundle's level is the answer. A dataset no
+     * bundle carries answers nothing: it is published by a caller that names it,
+     * and the read policies are what bound which dataset that caller can see.
+     *
+     * @param dataset_code The dataset whose level to read.
+     * @return The level, or nothing when no bundle carries the dataset.
+     */
+    std::optional<std::string> dataset_level(const std::string& dataset_code);
 
     /**
      * @brief Reads what publishing a bundle would dispatch: the run, in order.

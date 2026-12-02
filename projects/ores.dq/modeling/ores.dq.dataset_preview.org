@@ -1,0 +1,242 @@
+:PROPERTIES:
+:ID: 4F1C1DB4-8529-42E1-8A52-2614D7624407
+:ores.cpp.wire-codec.enabled: true
+:END:
+#+title: ores.dq.dataset_preview
+#+description: Codegen operation model for the dq dataset preview verb, rendered to C++ and TypeScript from one source.
+#+type: ores.codegen.operation
+#+component: dq
+#+subcomponent: api
+#+entity_singular: dataset_preview
+#+namespace: ores::dq::messaging
+#+brief: Reports what publishing one dataset would do, and whether the caller may start it.
+#+filetags: :model:operation:dq:
+#+created: 2026-12-02
+#+updated: 2026-12-02
+
+The dataset preview verb: one request that names a dataset, and one reply that
+states the facts a publish of it would depend on.
+
+It is an operation rather than an entity verb because the answer is not the
+dataset's row. Whether the dataset can publish is decided by four facts the tables
+do not hold together -- a dataset row naming the code, an artefact type the store
+holds, a target subject to write to, and rows staged to write -- and the level that
+decides the tenant is read from the bundle that carries it. The roster answers the
+same four facts per member of a bundle; this answers them for one dataset, which is
+what a dataset's own page asks.
+
+The insert, update and skip counts a preview cannot state. No target service answers
+a dry run, and the publish functions compute those counts as they write, so a reply
+that carried them would be inventing them.
+
+* Includes
+
+#+begin_src cpp :name includes
+#include <cstdint>
+#include <string>
+#include <string_view>
+#+end_src
+
+* Messages
+
+** dataset_preview_request
+:PROPERTIES:
+:subject:  dq.v1.ops.dataset_preview
+:response: dataset_preview_response
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Asks what publishing one dataset would do.
+ */
+#+end_src
+
+*** dataset_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The dataset to preview.
+ */
+#+end_src
+
+** dataset_preview_response
+:PROPERTIES:
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Reports what publishing the dataset would do, or why it cannot publish.
+ */
+#+end_src
+
+*** success
+:PROPERTIES:
+:cpp_type: bool
+:default:  false
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Whether the preview was read. False when no dataset row names the code.
+ */
+#+end_src
+
+*** error_message
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Why the preview could not be read, when it could not.
+ */
+#+end_src
+
+*** dataset_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The dataset the preview names.
+ */
+#+end_src
+
+*** dataset_name
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The dataset's name, or empty when no row names its code.
+ */
+#+end_src
+
+*** artefact_type
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The artefact type whose table the dataset stages into.
+ */
+#+end_src
+
+*** artefact_table
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The table, or family of tables, the dataset stages into.
+ */
+#+end_src
+
+*** target_subject
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The subject a publish writes to, or empty when it names none.
+ */
+#+end_src
+
+*** has_dataset
+:PROPERTIES:
+:cpp_type: bool
+:default:  false
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Whether a dataset row names the code.
+ */
+#+end_src
+
+*** has_artefact_type
+:PROPERTIES:
+:cpp_type: bool
+:default:  false
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Whether the dataset's artefact type is one the store holds.
+ */
+#+end_src
+
+*** staged_count
+:PROPERTIES:
+:cpp_type: std::int64_t
+:default:  0
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief How many rows the dataset has staged, ready to publish.
+ */
+#+end_src
+
+*** is_publishable
+:PROPERTIES:
+:cpp_type: bool
+:default:  false
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Whether the dataset has both a dataset row and a target subject.
+ */
+#+end_src
+
+*** bundle_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The bundle that carries the dataset, or empty when none does.
+ *
+ * A dataset is published through the bundle that carries it, and the bundle's
+ * level is what decides the tenant, so the preview cannot state a level for a
+ * dataset no bundle carries.
+ */
+#+end_src
+
+*** level
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The level the carrying bundle publishes at: platform, world or tenant.
+ */
+#+end_src
+
+*** caller_may_publish
+:PROPERTIES:
+:cpp_type: bool
+:default:  false
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Whether that level admits the caller's tenant as a publisher.
+ *
+ * A tenant bundle writes where the caller works, and a platform or world bundle
+ * writes into the system tenant once, so only the system tenant may publish it. A
+ * screen that offered the publish and left the refusal to the verb would offer an
+ * operation that cannot happen.
+ */
+#+end_src

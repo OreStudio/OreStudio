@@ -26,6 +26,7 @@
 #include <algorithm>
 #include <format>
 #include <map>
+#include <ranges>
 #include <set>
 #include <stdexcept>
 #include <utility>
@@ -560,6 +561,69 @@ publish_service::list_bundle_members(const std::string& bundle_code) {
 
     ORES_LOG_SEV(lg(), debug) << "Read " << members.size() << " members of bundle " << bundle_code;
     return members;
+}
+
+std::optional<std::string> publish_service::dataset_level(const std::string& dataset_code) {
+    const auto carrying = bundle_of_dataset(dataset_code);
+    if (!carrying)
+        return std::nullopt;
+    return bundle_level(*carrying);
+}
+
+messaging::dataset_preview_response
+publish_service::dataset_preview(const std::string& dataset_code) {
+    messaging::dataset_preview_response resp;
+    resp.dataset_code = dataset_code;
+
+    // A dataset is published through the bundle that carries it, so that bundle
+    // answers the level and whether the caller may start the run. A dataset no
+    // bundle carries has neither, and the preview says so rather than inventing
+    // a level.
+    const auto carrying = bundle_of_dataset(dataset_code);
+    const auto members =
+        carrying ? list_bundle_members(*carrying) : std::vector<messaging::bundle_roster_member>{};
+    const auto member = std::ranges::find_if(
+        members, [&](const auto& one) { return one.dataset_code == dataset_code; });
+
+    if (member == members.end()) {
+        // The roster answers no member because either no bundle carries the
+        // dataset or no dataset row names the code. The facts are read from the
+        // dataset itself to tell the two apart, because the first is a dataset
+        // that cannot be published from a screen and the second is a code that
+        // names nothing.
+        const auto facts = read_dataset_facts(dataset_code);
+        if (!facts.has_dataset) {
+            resp.error_message = std::format("No such dataset: {}", dataset_code);
+            return resp;
+        }
+        resp.dataset_name = facts.name;
+        resp.artefact_type = facts.artefact_type;
+        resp.has_dataset = facts.has_dataset;
+        resp.has_artefact_type = facts.has_artefact_type;
+        resp.staged_count = facts.staged_count;
+        resp.success = true;
+        return resp;
+    }
+
+    resp.dataset_name = member->dataset_name;
+    resp.artefact_type = member->artefact_type;
+    resp.artefact_table = member->artefact_table;
+    resp.target_subject = member->target_subject;
+    resp.has_dataset = member->has_dataset;
+    resp.has_artefact_type = member->has_artefact_type;
+    resp.staged_count = member->staged_count;
+    resp.is_publishable = member->is_publishable;
+    resp.bundle_code = *carrying;
+
+    const auto roster = list_bundle_roster();
+    const auto bundle =
+        std::ranges::find_if(roster, [&](const auto& one) { return one.code == resp.bundle_code; });
+    if (bundle != roster.end()) {
+        resp.level = bundle->level;
+        resp.caller_may_publish = bundle->caller_may_publish;
+    }
+    resp.success = true;
+    return resp;
 }
 
 std::vector<messaging::dataset_publication>

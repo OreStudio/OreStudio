@@ -112,6 +112,38 @@ public:
             service::publish_service svc(ctx);
             const auto entries = svc.list_publishable_datasets(uuids, req->resolve_dependencies);
 
+            // The level decides the tenant a publish writes into. A platform or
+            // world dataset belongs to the system tenant and is published by it
+            // alone, because a tenant that published one would hold a second copy
+            // of rows the model forbids from existing twice. The level is read
+            // from the bundle that carries each dataset and never from the
+            // caller: a caller who could state their own level would publish the
+            // system tenant's rows into their own tenant by claiming 'tenant'.
+            static const auto system_tenant = boost::uuids::string_generator{}(
+                ores::database::service::tenant_context::system_tenant_id);
+            const auto caller = ctx.tenant_id().to_uuid();
+            for (const auto& entry : entries) {
+                const auto level = svc.dataset_level(entry.dataset_code);
+                if (!level)
+                    continue;
+                const bool shared = *level == "platform" || *level == "world";
+                if (!shared)
+                    continue;
+                if (caller == system_tenant)
+                    continue;
+                ORES_LOG_SEV(publish_handler_lg(), warn)
+                    << "Refused dataset publish: dataset=" << entry.dataset_code
+                    << " level=" << *level << " caller=" << caller;
+                publish_datasets_response resp;
+                resp.success = false;
+                resp.message = "Dataset " + entry.dataset_code + " publishes into the system " +
+                               "tenant, and a " + *level +
+                               " dataset is published only by it. A tenant reads these rows "
+                               "where they lie.";
+                reply(nats_, msg, resp);
+                return;
+            }
+
             if (entries.empty()) {
                 publish_datasets_response resp;
                 resp.success = false;

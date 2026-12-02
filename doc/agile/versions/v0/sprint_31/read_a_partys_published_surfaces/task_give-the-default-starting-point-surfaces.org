@@ -28,10 +28,10 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:58E7AD14-ED53-478B-AA37-34FE6607E794][Read a party's published surfaces]] |
-| Now          | PR 5372 raises the steps, the feed registration and the fixes that let the walk run; the task waits on the synthetic-market decision. |
-| Waiting on   | Nothing.                               |
-| Next         | Decide where a tenant's synthetic market comes from, which [[id:319926FA-E01E-471D-AC25-0D3A03D23E6C][the decision task]] owns. |
-| Last touched | 2026-11-29                               |
+| Now          | PR 5372 carries the steps and the producer fixes, rebased onto main on 2 December. A walked tenant runs the steps and its feeds are served, and it still ends with no published surface: the derived source refuses every pair. |
+| Waiting on   | Nothing. The crossing that stops the derived source is another environment's work, and the backlog carries it. |
+| Next         | Re-run the gate on the rebased branch, and let the crossing land from the story that owns it. |
+| Last touched | 2026-12-02                               |
 
 * Acceptance
 
@@ -76,6 +76,23 @@ that the bus does not answer, the reporting readiness route absent from the answ
 corpus, pgTAP's deadlock against a running fleet, and the clang-format drift in
 files that came with main's merges -- and one it does: three old revert commits of
 the branch carry no trailers, so compass-ng's commit-provenance gate names them.
+
+The rebase onto main on 2 December found that the reading this task states had
+never run. The argument readers refused a =parties= list that was absent or
+empty, so the two rows this task adds to the default starting point would have
+failed before the helper that reads an empty list as every party was reached,
+and the walk's steps ran with lists the shell supplied. The readers for the two
+surface steps now take an absent list, and an empty one, as none: a list that
+names an empty party is still refused, and the readers for the curve and the
+forward steps still demand the list they are given.
+
+The same rebase made the producer's re-read complete. The adapter fleet serves
+the sources the catalogue gains, and a derived feed the catalogue gains is now
+started when it appears, once, rather than waiting for the next restart.
+
+The crossing that stops the derived source has a home of its own: the backlog
+capture [[id:9F8C6114-3982-45E6-B5EC-444157BB78B4][The derived source refuses every pair its only publisher quotes
+across bases]].
 
 
 * Test Scenarios

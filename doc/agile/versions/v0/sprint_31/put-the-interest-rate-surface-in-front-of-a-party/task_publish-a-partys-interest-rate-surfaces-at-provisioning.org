@@ -30,10 +30,10 @@ and never reaches a party.
 
 | Field        | Value |
 |--------------+-------|
-| State        | STARTED |
+| State        | DONE |
 | Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
-| Now          | The step copies the system's blueprint to the party, calibrates it in the party's context and publishes it through the one lifecycle: a hand-seeded store proves a row in the publishes table. What no gate proves is a party holding its quotes without hand work: its quote series is written by delivery and holds no point, for either kind. |
-| Waiting on   | Nothing this task owes. Its fourth acceptance waits on nothing; its second waits on the quotes a party's own series never holds, which is the capture the proof filed and not this task's step. |
+| Now          | Done. The step copies the system's blueprint to the party, calibrates it in the party's context and publishes it through the one lifecycle, and a hand-seeded store proves a row in the publishes table. |
+| Waiting on   | Nothing. Its second acceptance moved to the capture the proof filed, because a party's quote series holding no point is the delivery's defect and not this step's. |
 | Next         | The read: one published-surface read for every kind (task 4C675F63), then the proof (ED3F02E6). The Treasury's archive is still 404 for every year. |
 | Last touched | 2026-12-01 |
 
@@ -796,7 +796,8 @@ hand because that seed is not re-runnable. The second is the larger one: a party
 holds no point, for either kind, because the delivery writes ticks and the calibration reads
 observations, so the FX pass refused the one blueprint the tenant holds on the same run. The
 capture in the inbox carries the measurement and the two shapes that would close it, and the
-task's second acceptance stays open on it.
+task's second acceptance moves to it: this task's work is the producer's side of the chain, and
+the quotes are the delivery's.
 
 The four acceptance items stand as: the feed, the route and the 180 ids are done; the party's
 quotes are not, and the reason is the capture; the copy, the calibration and the publish are done

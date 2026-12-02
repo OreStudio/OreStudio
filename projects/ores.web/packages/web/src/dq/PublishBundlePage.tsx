@@ -35,6 +35,7 @@ import {
     reasonOf,
     type PublishMode,
 } from '../api/dq.js';
+import { matchesFilter } from './filter.js';
 import { RunReceipt } from './RunReceipt.js';
 import { REASON_KEY } from './readiness.js';
 import { useTranslation } from '../i18n/Provider.js';
@@ -97,6 +98,7 @@ export function PublishBundlePage(): ReactNode {
     const navigate = useNavigate();
     const session = useSession();
     const [refusal, setRefusal] = useState('');
+    const [text, setText] = useState('');
 
     const step = stepOf(params.get('step'));
     const mode = modeOf(params.get('mode'));
@@ -213,6 +215,19 @@ export function PublishBundlePage(): ReactNode {
      * refusal is named where the operation is offered.
      */
     const mayPublish = bundle?.caller_may_publish !== false;
+
+    /*
+     * The filter narrows the tables and never the run: a dataset hidden by it is
+     * still published, and its position is still the position the run gives it, so
+     * filtering cannot make a screen say a run is six datasets long when it is
+     * twenty-eight.
+     */
+    const shown = entries.filter((entry) =>
+        matchesFilter(
+            [entry.dataset_code, entry.dataset_name, entry.artefact_type, entry.target_subject],
+            text,
+        ),
+    );
     const settled = !OPEN_RUN.has(progress.data?.status ?? '');
     const title = t('dq.publish.title', { bundle: code });
 
@@ -233,6 +248,17 @@ export function PublishBundlePage(): ReactNode {
 
             <Rail step={step} />
 
+            {step === 'contents' || step === 'readiness' ? (
+                <input
+                    type="search"
+                    value={text}
+                    aria-label={t('dq.publish.filterDatasets')}
+                    placeholder={t('dq.publish.filterDatasets')}
+                    onChange={(event) => setText(event.target.value)}
+                    className="w-full rounded-md border border-line bg-surface-raised px-3 py-1.5 text-sm"
+                />
+            ) : null}
+
             <section className="overflow-hidden rounded-md border border-line">
                 <div className="space-y-4 px-4 py-4">
                     {step === 'contents' ? (
@@ -240,6 +266,7 @@ export function PublishBundlePage(): ReactNode {
                             bundleName={bundle?.name ?? ''}
                             level={plan.data.level}
                             entries={entries}
+                            shown={shown}
                             runCount={run.length}
                             tenantName={tenantName}
                             username={username}
@@ -258,7 +285,7 @@ export function PublishBundlePage(): ReactNode {
                         />
                     ) : null}
                     {step === 'readiness' ? (
-                        <Readiness entries={entries} runCount={run.length} />
+                        <Readiness entries={entries} shown={shown} runCount={run.length} />
                     ) : null}
                     {step === 'run' ? (
                         <Run
@@ -374,13 +401,17 @@ function Contents({
     bundleName,
     level,
     entries,
+    shown,
     runCount,
     tenantName,
     username,
 }: {
     readonly bundleName: string;
     readonly level: string;
+    /** Every dataset of the run, which is what the sentence above the table counts. */
     readonly entries: readonly BundlePublishPlanEntry[];
+    /** The ones the filter lets through, which are the ones the table draws. */
+    readonly shown: readonly BundlePublishPlanEntry[];
     readonly runCount: number;
     readonly tenantName: string;
     readonly username: string;
@@ -420,9 +451,15 @@ function Contents({
                     </tr>
                 </thead>
                 <tbody>
-                    {entries.map((entry) => (
-                        <PlanRow key={entry.dataset_code} entry={entry} />
-                    ))}
+                    {shown.length === 0 ? (
+                        <tr>
+                            <td colSpan={5} className="px-3 py-4 text-sm text-ink-muted">
+                                {t('dq.publish.noDatasetMatch')}
+                            </td>
+                        </tr>
+                    ) : (
+                        shown.map((entry) => <PlanRow key={entry.dataset_code} entry={entry} />)
+                    )}
                 </tbody>
             </table>
             <p className="text-xs text-ink-faint">{t('dq.publish.contents.hint')}</p>
@@ -543,9 +580,13 @@ function Options({
 
 function Readiness({
     entries,
+    shown,
     runCount,
 }: {
+    /** Every dataset of the run, which is what the count below the table states. */
     readonly entries: readonly BundlePublishPlanEntry[];
+    /** The ones the filter lets through, which are the ones the table draws. */
+    readonly shown: readonly BundlePublishPlanEntry[];
     readonly runCount: number;
 }): ReactNode {
     const { t } = useTranslation();
@@ -568,7 +609,14 @@ function Readiness({
                     </tr>
                 </thead>
                 <tbody>
-                    {entries.map((entry) => {
+                    {shown.length === 0 ? (
+                        <tr>
+                            <td colSpan={5} className="px-3 py-4 text-sm text-ink-muted">
+                                {t('dq.publish.noDatasetMatch')}
+                            </td>
+                        </tr>
+                    ) : null}
+                    {shown.map((entry) => {
                         const reason = reasonOf(entry);
                         return (
                             <tr

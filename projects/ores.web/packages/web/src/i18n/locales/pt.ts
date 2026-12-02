@@ -9049,6 +9049,11 @@ const pt: SourceCatalogue = {
                 title: 'Publicar um conjunto',
                 lead: 'Escolha um conjunto e leia a execução antes de acontecer: os seus conjuntos de dados, o modo, a preparação, a execução em si, e o que escreveu.',
             },
+            filterBundles: 'Filtrar conjuntos por código ou nome',
+            filterDatasets:
+                'Filtrar conjuntos de dados por código, nome, tipo de artefacto ou assunto',
+            noBundleMatch: 'Nenhum conjunto corresponde a este filtro.',
+            noDatasetMatch: 'Nenhum conjunto de dados corresponde a este filtro.',
             openRun: 'Abrir a execução',
             notPublishable:
                 'Este conjunto publica no inquilino de sistema, e só o inquilino de sistema o pode publicar. Está a trabalhar em {tenant}, por isso esta não é uma execução que possa iniciar; as suas linhas leem-se na biblioteca.',

@@ -25,7 +25,9 @@ import { readBundleRoster } from '../api/dq.js';
 import { useTranslation } from '../i18n/Provider.js';
 import { bundlePublishPath, coveragePath } from '../shell/paths.js';
 import { AreaTrail } from '../shell/AreaTrail.js';
+import { matchesFilter } from './filter.js';
 import { LinkButton, Notice, PageHeader } from '../ui/Primitives.js';
+import { useState } from 'react';
 
 /** The levels a bundle publishes at, in the order this screen groups them. */
 const LEVELS: readonly string[] = ['tenant', 'world', 'platform'];
@@ -45,7 +47,15 @@ const LEVELS: readonly string[] = ['tenant', 'world', 'platform'];
 export function PublishStartPage(): ReactNode {
     const { t } = useTranslation();
     const roster = useQuery({ queryKey: ['dq-roster', ''], queryFn: () => readBundleRoster() });
+    const [text, setText] = useState('');
     const trail = <AreaTrail area="dq" screen={t('dq.publish.card.title')} />;
+
+    /*
+     * A filter over what the page lists, and not over what the server holds: the
+     * roster is one read of every bundle, so narrowing it costs nothing and answers
+     * as fast as a person types.
+     */
+    const matches = (code: string, name: string): boolean => matchesFilter([code, name], text);
 
     return (
         <div className="space-y-4">
@@ -57,15 +67,28 @@ export function PublishStartPage(): ReactNode {
                 />
             </div>
 
+            <input
+                type="search"
+                value={text}
+                aria-label={t('dq.publish.filterBundles')}
+                placeholder={t('dq.publish.filterBundles')}
+                onChange={(event) => setText(event.target.value)}
+                className="w-full rounded-md border border-line bg-surface-raised px-3 py-1.5 text-sm"
+            />
+
             {roster.isError ? (
                 <Notice tone="error">{roster.error.message}</Notice>
             ) : roster.data === undefined ? (
                 <p className="text-sm text-ink-muted">{t('common.loading')}</p>
             ) : roster.data.length === 0 ? (
                 <Notice tone="info">{t('dq.coverage.noBundles')}</Notice>
+            ) : roster.data.filter((one) => matches(one.code, one.name)).length === 0 ? (
+                <Notice tone="info">{t('dq.publish.noBundleMatch')}</Notice>
             ) : (
                 LEVELS.map((level) => {
-                    const bundles = (roster.data ?? []).filter((one) => one.level === level);
+                    const bundles = (roster.data ?? []).filter(
+                        (one) => one.level === level && matches(one.code, one.name),
+                    );
                     if (bundles.length === 0) {
                         return null;
                     }

@@ -9120,6 +9120,10 @@ const fr: SourceCatalogue = {
                 title: 'Publier un lot',
                 lead: 'Choisissez un lot et lisez l’exécution avant qu’elle n’ait lieu : ses jeux de données, le mode, la préparation, l’exécution elle-même, et ce qu’elle a écrit.',
             },
+            filterBundles: 'Filtrer les lots par code ou nom',
+            filterDatasets: 'Filtrer les jeux de données par code, nom, type d’artefact ou sujet',
+            noBundleMatch: 'Aucun lot ne correspond à ce filtre.',
+            noDatasetMatch: 'Aucun jeu de données ne correspond à ce filtre.',
             openRun: 'Ouvrir l’exécution',
             notPublishable:
                 'Ce lot publie dans le locataire système, et seul le locataire système peut le publier. Vous travaillez dans {tenant} : ce n’est pas une exécution que vous pouvez lancer ; ses lignes se lisent dans la bibliothèque.',

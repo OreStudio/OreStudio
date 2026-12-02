@@ -182,5 +182,8 @@ describe('the door a publish starts at', () => {
         // and offers no run, rather than a run that would be refused later.
         expect(html).toContain('Only the system tenant publishes this bundle');
         expect(html).not.toContain('/data-quality/publish/world');
+        // The list is long enough to need narrowing, and the box says what it
+        // searches.
+        expect(html).toContain('Filter bundles by code or name');
     });
 });

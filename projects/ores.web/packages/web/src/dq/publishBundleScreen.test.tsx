@@ -167,6 +167,8 @@ describe('the publish screen', () => {
         expect(html).toContain('In the bundle');
         expect(html).toContain('World reference data');
         expect(html).toContain('The order is the dependency closure');
+        // A run of 28 steps needs narrowing to find one dataset in it.
+        expect(html).toContain('Filter datasets by code, name, artefact type or subject');
     });
 
     it('states what the server can answer about readiness, and says what it cannot', () => {

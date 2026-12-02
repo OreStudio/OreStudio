@@ -20,7 +20,7 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-(Describe what user-visible-or-internal change this task produces.)
+An install refuses when a licence the dataset names has no current acceptance, and the refusal says which licence it is and where its terms are published.
 
 * Status
 
@@ -30,12 +30,16 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 | Parent story | [[id:091D8AD3-5408-40C1-BE6D-08E3CD0DE33A][A DQ dataset installs only under accepted terms]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Read the publication path once, place the check there, then refuse. |
 | Last touched | 2026-12-01                               |
 
 * Acceptance
 
--
+- The install reads the acceptance the provider records, and treats an absent or cleared acceptance as a refusal.
+- The refusal names the licence, its terms page and the account that can accept it, and it stops the install before a row is written.
+- An install whose every licence is accepted at the version read proceeds, and it does not rewrite the acceptance.
+- The check runs for a named install and for a whole-bundle install alike, because both pass through the same publication.
+- A test covers a refused install and an accepted one, and neither reaches the network.
 
 * Plan
 

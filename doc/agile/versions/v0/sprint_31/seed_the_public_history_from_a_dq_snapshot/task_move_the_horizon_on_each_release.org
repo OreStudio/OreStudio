@@ -20,7 +20,7 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-(Describe what user-visible-or-internal change this task produces.)
+One recorded step moves the cache's horizon to the release date, so the history grows by a known band and the gap a fetch asks for stays short.
 
 * Status
 
@@ -30,12 +30,15 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 | Parent story | [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | State the horizon with the dataset, then make the move one documented step. |
 | Last touched | 2026-12-01                               |
 
 * Acceptance
 
--
+- The horizon is one date, stored with the dataset and stated in the artefact, and moving it is a single documented step.
+- The step adds the band between the old horizon and the new one, and never rewrites a row before it.
+- A release that moves the horizon says so in its notes, naming the band it added.
+- Running the step twice for the same release adds nothing the second time.
 
 * Plan
 

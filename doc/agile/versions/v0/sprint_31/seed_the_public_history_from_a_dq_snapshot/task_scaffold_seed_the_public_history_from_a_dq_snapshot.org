@@ -20,7 +20,7 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-(Describe what user-visible-or-internal change this task produces.)
+The story is opened with its tasks, the census that sizes it, the two stories that carry the DQ work it needs, and the capture that records what it supersedes.
 
 * Status
 
@@ -32,10 +32,13 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 | Waiting on   | Nothing.                               |
 | Next         | Nothing. |
 | Last touched | 2026-12-01                               |
-
 * Acceptance
 
--
+- The story and its tasks exist in the sprint's folder and are wired into the sprint's =* Stories= table.
+- The census is written, and its counts reconcile with the table it reports them for.
+- The two stories the work needs exist in the same sprint as siblings, not as bundle members of this one.
+- The capture that records the superseded story is filed in the inbox.
+- The local docs gate passes on the branch.
 
 * Plan
 
@@ -84,6 +87,6 @@ via its "Verifies task" field.
 
 * Result
 
-The story is open, with its six working tasks, the census that sizes them, two stories it depends on and one capture. PR #5394 holds the branch.
+The story is open, with its seven working tasks, the census that sizes them, the two stories that carry the DQ work it needs, and one capture. PR #5394 holds the branch.
 
 Opening it changed the shape of the work twice. The story was scaffolded into Sprint 30, which was already DONE, so it moved to Sprint 31. And the first reading of the terms held back the IMF and the TCMB for commercial reuse, which does not bind an open-source project, so every one of the 166 series became cacheable.

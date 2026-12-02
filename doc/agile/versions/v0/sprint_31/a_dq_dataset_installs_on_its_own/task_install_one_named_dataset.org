@@ -20,7 +20,7 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-(Describe what user-visible-or-internal change this task produces.)
+A caller installs one dataset by code and gets that dataset alone, while a whole bundle stays installable for a test.
 
 * Status
 
@@ -30,12 +30,16 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 | Parent story | [[id:CB9ABBD0-826B-4F80-A9F6-B7CE58086823][A DQ dataset installs on its own out of its bundle]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Read how a bundle publish builds its per-dataset steps, then expose one of them. |
 | Last touched | 2026-12-01                               |
 
 * Acceptance
 
--
+- A caller names a dataset by code and a target tenant, and the answer states what was installed and how many rows it carried.
+- The named install runs the same steps the bundle install runs for that member, and installs no sibling.
+- A whole-bundle install still works and is those steps run per member, so the two paths cannot drift.
+- An unknown code is refused and names the nearest match in the catalogue.
+- A test installs one member and asserts that the bundle's other members are untouched.
 
 * Plan
 

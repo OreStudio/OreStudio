@@ -20,7 +20,7 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-(Describe what user-visible-or-internal change this task produces.)
+The cache bundles are named where the cache lives, and no bootstrap or seed profile can install them by accident.
 
 * Status
 
@@ -30,12 +30,15 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 | Parent story | [[id:CB9ABBD0-826B-4F80-A9F6-B7CE58086823][A DQ dataset installs on its own out of its bundle]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | List the bundle codes the cache uses, then write the check against the provisioning lists. |
 | Last touched | 2026-12-01                               |
 
 * Acceptance
 
--
+- The task states the cache's bundle codes in one place, and that place is not a provisioning list.
+- A check fails when a bootstrap script or a seed profile's ={"bundles": [...]}= names a cache bundle code.
+- The check runs in the local gate, and its failure names the file and the bundle it found.
+- The provisioning path is otherwise untouched: no bundle gains a field, a level or a flag.
 
 * Plan
 

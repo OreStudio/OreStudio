@@ -34,7 +34,7 @@ Every environment reaches the same years of daily public history without asking 
 - The dataset states that the values are cached to spare API calls, and names the licences it carries.
 - Every environment loads the history from the DQ snapshot, and fetches only the days after the snapshot's horizon.
 - The snapshot's tables come from codegen flags on the models that own the rows, not from hand-written SQL.
-- One committed script turns a downloaded file into SQL inserts, and the same input yields the same rows on every machine.
+- One committed Python script turns a downloaded file into SQL inserts, the same input yields the same rows on every machine, and the transform follows the DQ methodology the dataset states.
 - One recorded step moves the horizon forward on each release.
 - The load runs twice without storing a row twice.
 
@@ -54,7 +54,7 @@ Every environment reaches the same years of daily public history without asking 
 * Decisions
 
 - This story supersedes [[id:1226D830-9285-4C45-9F5C-72F72AFC7352][Seed the public fixings history from a DQ snapshot]], abandoned on 2026-11-17. Its one task moved to [[id:0E718054-03B7-43A5-9289-61E505235BBD][Run a report on the generated trades with the market data they need]], where it generates synthetic fixings from curves. That task does not store a public history, so the snapshot work stopped there. This story takes it up again with the scope the inventory gives it.
-- The database is already a cache of the history, per environment. Each session carries =backfill_days= 400 and the store skips what it holds, so one environment fetches 400 days once. The waste is between environments and machines: every one of them fetches the same 400 days for itself.
+- The database is already a cache of the history, per environment. Each session carries a backfill window, 400 days for fifteen of the sixteen publishers and 3650 for the US Treasury, and the store skips what it holds, so one environment fetches its window once. The waste is between environments and machines: every one of them fetches the same 400 days for itself.
 - The stored values are the same values the publisher sent. A transform may reorder, type and name them, and may not smooth, fill or rescale them.
 - The values are a cache, not a publication. They are kept to spare API calls while the system is built. They are not offered outside the project and they are not committed to the repository, which holds the recipe and the manifest instead. That purpose is what the licence reading rests on.
 - The cache carries every publisher the account holds. ORE Studio is open source and its use of the values is non-commercial, so a clause that asks for permission to reuse them commercially does not bind that use. A publisher that asks for something else is not covered, and its rows leave.

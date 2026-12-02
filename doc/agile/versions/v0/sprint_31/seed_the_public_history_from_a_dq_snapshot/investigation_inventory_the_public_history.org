@@ -27,6 +27,8 @@ That purpose is what the licence reading rests on. A publisher that forbids comm
 
 ** What is fetched today
 
+Fifteen public sessions carry the eighteen publisher-and-session rows in the table below. Sixteen publishers are involved, because the ECB and the Bank of Canada take two sessions each: one for FX through Frankfurter, and one for their overnight rate.
+
 * Methodology
 
 The counts come from the populate SQL that a fresh environment loads, read at commit =e142a70a8c= of =origin/main=. The database is not consulted, because a census of the rows a database already holds answers a different question, and because the seed SQL is what every new environment reads.
@@ -95,12 +97,18 @@ The number of requests is small, because each adapter asks for a series and not 
 
 So the cost is not the request count. It is about 76 000 rows and 166 series of history, fetched again by every environment and every rig, and the ten years of Treasury history dominate it while the one year of FX history is the widest.
 
+* Paths taken
+
+- The counts come from the populate SQL, and not from a running database. A database answers what one installation already holds, and the story asks what a fresh environment fetches, so the seed SQL is both the right source and a reproducible one.
+- The terms were first read as a hard stop, which held back the IMF and the TCMB. They constrain commercial reuse, and the project's use of the values is non-commercial, so every one of the 166 series became cacheable.
+- The Fed looked like a gap in the catalogue. The history shows a decision instead: the FRED aggregator was rejected on terms, and the Board's own H.10 pages are read by a tool that builds a pinned vintage. It stays out of this story.
+
 * Conclusions
 
 - The history is small enough to carry. 166 series and about 76 000 rows is a modest table set; the ten-year Treasury window is the reason the figure reaches five digits.
 - The terms permit the cache. ORE Studio is open source and its use of the values is non-commercial, and the values are held to spare API calls rather than to be published. A clause that asks for permission to reuse the values commercially does not bind that use; the IMF and the TCMB name that clause and no other. All sixteen publishers state =allows_storage= true in the catalogue.
 - The acceptance is already recorded, and nothing reads it. A provisioned system accepts each public provider's terms through =marketdata.v1.ops.accept_many_provider_terms=, which stores a digest, the account and the time on the provider row, and bootstrap setup accepts them by default. A DQ dataset carries a free-text =license_info= and no link to that record, so a dataset installs whatever the acceptance state is. This is the one gap the cache opens.
-- Eight of the eighteen publisher sessions rest on that decision rather than on a reading: seven overnight publishers and the US Treasury. Reading those pages makes the record stronger, and none of them is now in the way.
+- Eight of the eighteen publisher-and-session rows rest on that decision rather than on a reading, fifteen sessions serving sixteen publishers: the seven overnight publishers whose pages nobody read, and the US Treasury. Reading those pages makes the record stronger, and none of them is now in the way.
 - The windows are uniform except for the Treasury. One horizon, moved forward once per release, describes fifteen of the sixteen publishers exactly.
 - No publisher here is fetched per environment because its API demands it. Every one of them serves a range, so every one of them can serve a gap.
 

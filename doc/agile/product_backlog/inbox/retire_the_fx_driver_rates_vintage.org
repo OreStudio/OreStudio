@@ -29,11 +29,11 @@ The Board's disclaimer page was read and recorded, and the H.10 is a United Stat
 
 This is not an oversight, and the next reader should not re-open it by accident.
 
-=Add the FRED adapter=, task =C884743B=, promised a module that reads FRED series by id for SOFR and the H.15 curve. It was abandoned on 2026-11-09. The survey chose the New York Fed's own API for SOFR and nobody had read FRED's terms, and the story recorded the rule that decides the question: each publisher is read directly, and not through an aggregator such as FRED, because the survey read the terms of each publisher and not of the aggregators.
+[[id:C884743B-8461-4B8F-9312-B370E978A891][Add the FRED adapter]] promised a module that reads FRED series by id for SOFR and the H.15 curve. It was abandoned on 2026-11-09. The survey chose the New York Fed's own API for SOFR and nobody had read FRED's terms, and the story recorded the rule that decides the question: each publisher is read directly, and not through an aggregator such as FRED, because the survey read the terms of each publisher and not of the aggregators.
 
 Reading the Fed directly is a different matter, and it is consistent with that rule. The Board publishes its H.10 pages itself, its public domain notice covers them, and =tools/fetch_fed_h10_rates.py= already reads them: =external/fed_h10/= holds the manifest, the methodology and the archived pages. So the Fed is read today, by a tool that builds a pinned vintage, and not by a session that feeds the store.
 
-A cache entry for the Fed would therefore take the Board's own route and not FRED's, which the decision already forbids. The architecture page says the first catalogue takes every daily provider whose terms allow storage while the generator installed four, so the intended breadth of that catalogue is worth confirming before the Fed is added to it.
+A cache entry for the Fed would therefore take the Board's own route and not FRED's, which the decision already forbids. The [[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][acquisition page]] says the first catalogue takes every daily provider whose terms allow storage, while the generator installed four.
 
 * When it can go
 

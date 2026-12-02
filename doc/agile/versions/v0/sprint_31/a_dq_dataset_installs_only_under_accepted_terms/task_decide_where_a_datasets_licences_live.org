@@ -20,7 +20,7 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-(Describe what user-visible-or-internal change this task produces.)
+The tree settles how a dataset names the licences of the values it carries, so that one check can read them and neither subsystem depends on the other's types.
 
 * Status
 
@@ -30,12 +30,16 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 | Parent story | [[id:091D8AD3-5408-40C1-BE6D-08E3CD0DE33A][A DQ dataset installs only under accepted terms]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Weigh a licence of ores.dq's own against a reference from each source. |
 | Last touched | 2026-12-01                               |
 
 * Acceptance
 
--
+- The task states the shape, a licence of =ores.dq= or a reference from each source, and why the other was rejected.
+- =ores.dq= names licences and not market data providers, and the chosen shape keeps that boundary.
+- The state the check reads is the acceptance the provider already records, its digest, its account and its time, and no second copy of that state is written.
+- The task names the codegen work the shape needs, in the order [[id:F19A6B98-1CAD-4206-913B-A4EAAED2DEAF][From an entity model to a published row]] gives.
+- The decision is recorded on the story, so the task after it does not revisit it.
 
 * Plan
 

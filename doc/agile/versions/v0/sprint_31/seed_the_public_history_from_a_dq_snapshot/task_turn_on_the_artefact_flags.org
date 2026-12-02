@@ -20,7 +20,7 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-(Describe what user-visible-or-internal change this task produces.)
+The history tables come from the models that own the fixing rows, through the one documented route from an entity model to a published row, and no artefact SQL is written by hand.
 
 * Status
 
@@ -30,12 +30,16 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 | Parent story | [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Read how the artefact flag generates a table, then turn it on for the owning model. |
 | Last touched | 2026-12-01                               |
 
 * Acceptance
 
--
+- The owning model carries =:ores.sql.schema.domain_entity_artefact_create.enabled: true=, with an =* Artefact columns= section only where the staging shape differs from the model's projection.
+- Codegen emits the artefact table, its drop, and the table access the owning component uses, and no hand-written artefact SQL is added.
+- The dataset, its artefact type, its bundle member and its dependencies follow the steps of [[id:F19A6B98-1CAD-4206-913B-A4EAAED2DEAF][From an entity model to a published row]].
+- The publish function lives in the owning component and its subject is registered, so a named install reaches the store.
+- Every generated file is regenerated rather than edited, and the drift gate passes on the branch.
 
 * Plan
 

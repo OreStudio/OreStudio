@@ -20,7 +20,7 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-(Describe what user-visible-or-internal change this task produces.)
+A committed Python script reads a downloaded publisher file and writes the SQL inserts for its staging table. The same input yields the same file, so the cache is built the same way on every machine.
 
 * Status
 
@@ -30,12 +30,16 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 | Parent story | [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Take one downloaded file and write the transform against it, with its stored response. |
 | Last touched | 2026-12-01                               |
 
 * Acceptance
 
--
+- The script is Python, lives under =tools/=, and takes the downloaded file and the dataset it feeds as its arguments.
+- The same input yields byte-identical output, and each run states the dataset, the row count and the date range it wrote.
+- The values are the publisher's, unchanged. The script may reorder, type and name them, and may not smooth, fill or rescale them.
+- The run follows the DQ methodology the dataset states, so the dataset's purpose, its source and its terms are carried with the rows it writes.
+- A malformed row stops the run with its line number and leaves no partial file, and a test runs the transform on a stored response, so no test reaches the network.
 
 * Plan
 

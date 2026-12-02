@@ -128,7 +128,7 @@ std::string ir_curve_bootstrap_config_web_routes::catalogue_entry(const http_req
     return std::string(
                R"json({"key":"ir-curve-bootstrap-configs","entityType":"ores.refdata.ir_curve_bootstrap_config","keyFields":["id"],"versioned":true,"writable":)json") +
            (because ? "false" : "true") +
-           R"json(,"search":true,"sortable":["name","currency_code","index_tenor","curve_family_role","interpolation_method","day_count_convention"],"events":{"component":"refdata","entity":"ir_curve_bootstrap_configs"},"writePermission":"refdata::ir_curve_bootstrap_configs:write","deletePermission":"refdata::ir_curve_bootstrap_configs:delete"})json";
+           R"json(,"search":true,"sortable":["name","currency_code","index_tenor","curve_family_role","funding_basis_code","interpolation_method","day_count_convention"],"events":{"component":"refdata","entity":"ir_curve_bootstrap_configs"},"writePermission":"refdata::ir_curve_bootstrap_configs:write","deletePermission":"refdata::ir_curve_bootstrap_configs:delete"})json";
 }
 
 /// The order, the search and the filters a query states, on a page request.
@@ -145,6 +145,7 @@ ir_curve_bootstrap_config_web_query(messaging::list_ir_curve_bootstrap_configs_r
                                                  "currency_code",
                                                  "index_tenor",
                                                  "curve_family_role",
+                                                 "funding_basis_code",
                                                  "interpolation_method",
                                                  "day_count_convention",
                                                  ""};
@@ -167,8 +168,11 @@ ir_curve_bootstrap_config_web_query(messaging::list_ir_curve_bootstrap_configs_r
         if (!name.starts_with("f."))
             continue;
         const auto member = name.substr(2);
-        constexpr std::string_view filters[] = {
-            "currency_code", "curve_family_role", "discount_curve_config_id", ""};
+        constexpr std::string_view filters[] = {"currency_code",
+                                                "curve_family_role",
+                                                "funding_basis_code",
+                                                "discount_curve_config_id",
+                                                ""};
         if (std::find(std::begin(filters), std::end(filters) - 1, member) == std::end(filters) - 1)
             rr::invalid("ir-curve-bootstrap-configs cannot be filtered by " + member + ".");
     }
@@ -181,6 +185,11 @@ ir_curve_bootstrap_config_web_query(messaging::list_ir_curve_bootstrap_configs_r
         if (!msg.filter)
             msg.filter = messaging::ir_curve_bootstrap_configs_filter{};
         msg.filter->curve_family_role = rr::read<std::string>(raw, "f.curve_family_role");
+    }
+    if (const auto raw = req.get_query_param("f.funding_basis_code"); !raw.empty()) {
+        if (!msg.filter)
+            msg.filter = messaging::ir_curve_bootstrap_configs_filter{};
+        msg.filter->funding_basis_code = rr::read<std::string>(raw, "f.funding_basis_code");
     }
     if (const auto raw = req.get_query_param("f.discount_curve_config_id"); !raw.empty()) {
         if (!msg.filter)

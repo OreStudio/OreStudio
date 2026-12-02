@@ -72,24 +72,24 @@ from t_party;
 
 insert into ores_refdata_ir_curve_bootstrap_configs_tbl (
     id, tenant_id, version, output_series_id, party_id, name, currency_code, index_tenor,
-    curve_family_role, discount_curve_config_id, interpolation_method,
+    curve_family_role, funding_basis_code, discount_curve_config_id, interpolation_method,
     day_count_convention, tenor_convention_code, split_tenor_code,
     modified_by, performed_by, change_reason_code, change_commentary)
 select '00000000-0000-0000-0000-0000000f9001', ores_utility_system_tenant_id_fn(), 0,
     '00000000-0000-0000-0000-0000000f9001', id, 'TST-PGTAP-FUNDING', 'TST', '1D',
-    'FUNDING', null, 'LOG_LINEAR_DISCOUNT',
+    'FUNDING', 'OIS', null, 'LOG_LINEAR_DISCOUNT',
     'A360', 'RATES_SPOT_FORWARD', '30Y',
     current_user, current_user, 'system.new_record', 'Blueprint claim pgTAP fixture'
 from t_party;
 
 insert into ores_refdata_ir_curve_bootstrap_configs_tbl (
     id, tenant_id, version, output_series_id, party_id, name, currency_code, index_tenor,
-    curve_family_role, discount_curve_config_id, interpolation_method,
+    curve_family_role, funding_basis_code, discount_curve_config_id, interpolation_method,
     day_count_convention, tenor_convention_code, split_tenor_code,
     modified_by, performed_by, change_reason_code, change_commentary)
 select '00000000-0000-0000-0000-0000000f9002', ores_utility_system_tenant_id_fn(), 0,
     '00000000-0000-0000-0000-0000000f9002', id, 'TST-PGTAP-DERIVED', 'TST', '1D',
-    'FUNDING', null, 'LOG_LINEAR_DISCOUNT',
+    'FUNDING', 'OIS', null, 'LOG_LINEAR_DISCOUNT',
     'A360', 'RATES_SPOT_FORWARD', '30Y',
     current_user, current_user, 'system.new_record', 'Blueprint claim pgTAP fixture'
 from t_party;

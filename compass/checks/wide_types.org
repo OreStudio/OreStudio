@@ -17,8 +17,16 @@ is what compass runs; the rest says why.
 
 No class, struct or union of ORE Studio's C++ declares more than fifteen
 non-static data members. A type over fifteen is listed in =* Ceilings= with
-the count it has; it may shrink, and its row comes down with it, but it may
-not grow, and no new type joins the list.
+the count it has; it may shrink, and its row comes down with it, and no new
+type joins the list. A row rises only when the type gains a field the codec
+requires it to carry, which is a change to the record every writer states and
+not a grouping left undone.
+
+Two rows rose on 2026-12-02, from nineteen and twenty to twenty and twenty-one:
+=ir_curve_bootstrap_config= and its entity. The blueprint gained
+=funding_basis_code=, the second half of its family key, and a row without it
+names no family. The rise is one field in each, which is what the record now
+carries and not a group left unextracted.
 
 * Why
 
@@ -316,7 +324,7 @@ when its type sheds fields; remove it when the type is at or under fifteen.
 | projects/ores.refdata/core/include/ores.refdata.core/repository/counterparty_identifier_change_entity.hpp | counterparty_identifier_change_entity | 20 |
 | projects/ores.refdata/core/include/ores.refdata.core/repository/cross_currency_basis_spread_leg_entity.hpp | cross_currency_basis_spread_leg_entity | 20 |
 | projects/ores.refdata/core/include/ores.refdata.core/repository/curve_quote_entity.hpp | curve_quote_entity | 20 |
-| projects/ores.refdata/core/include/ores.refdata.core/repository/ir_curve_bootstrap_config_entity.hpp | ir_curve_bootstrap_config_entity | 20 |
+| projects/ores.refdata/core/include/ores.refdata.core/repository/ir_curve_bootstrap_config_entity.hpp | ir_curve_bootstrap_config_entity | 21 |
 | projects/ores.refdata/core/include/ores.refdata.core/repository/party_entity.hpp | party_entity | 20 |
 | projects/ores.refdata/core/include/ores.refdata.core/repository/tenor_basis_swap_pay_receive_entity.hpp | tenor_basis_swap_pay_receive_entity | 20 |
 | projects/ores.refdata/core/include/ores.refdata.core/repository/yield_volatility_config_entity.hpp | yield_volatility_config_entity | 20 |
@@ -369,7 +377,7 @@ when its type sheds fields; remove it when the type is at or under fifteen.
 | projects/ores.refdata/api/include/ores.refdata.api/domain/counterparty_identifier_change.hpp | counterparty_identifier_change | 19 |
 | projects/ores.refdata/api/include/ores.refdata.api/domain/cross_currency_basis_spread_leg.hpp | cross_currency_basis_spread_leg | 19 |
 | projects/ores.refdata/api/include/ores.refdata.api/domain/curve_quote.hpp | curve_quote | 19 |
-| projects/ores.refdata/api/include/ores.refdata.api/domain/ir_curve_bootstrap_config.hpp | ir_curve_bootstrap_config | 19 |
+| projects/ores.refdata/api/include/ores.refdata.api/domain/ir_curve_bootstrap_config.hpp | ir_curve_bootstrap_config | 20 |
 | projects/ores.refdata/api/include/ores.refdata.api/domain/party.hpp | party | 19 |
 | projects/ores.refdata/api/include/ores.refdata.api/domain/yield_volatility_config.hpp | yield_volatility_config | 19 |
 | projects/ores.refdata/api/include/ores.refdata.api/domain/zero_convention.hpp | zero_convention | 19 |

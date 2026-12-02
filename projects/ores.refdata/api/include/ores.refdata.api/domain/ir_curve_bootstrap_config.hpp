@@ -78,6 +78,16 @@ namespace ores::refdata::domain {
  * basis-linked/cyclic Projection dependencies as an explicit out-of-scope modelling gap, not
  * something this design should silently permit), and must not reference itself.
  *
+ * funding_basis_code states what the discounting cash of the family earns, and
+ * together with currency_code it is the family key: a currency holds one family
+ * per basis its market quotes. The vocabulary is
+ * [[id:f9945224-7199-47ca-9897-a67c0c4105c4][The funding basis of a curve family]].
+ * A FUNDING row states the basis its own cash earns; a PROJECTION row states
+ * the basis of the anchor it names, and the insert trigger holds the two equal,
+ * because the members of a family share one anchor and therefore share its basis.
+ * A projection that stated another basis would be a member of a family whose
+ * anchor it does not read.
+ *
  * interpolation_method and curve_family_role are small,
  * fixed-vocabulary fields intrinsic to this record (not references to
  * another entity), following the same plain-check-constraint pattern
@@ -168,6 +178,21 @@ struct ir_curve_bootstrap_config final {
      * validated by a plain SQL check.
      */
     std::string curve_family_role = "FUNDING";
+
+    /**
+     * @brief What the cash this curve's discounting anchor earns is invested at, and with
+     * currency_code the key of its family: OIS, the currency's own overnight index; USD, USD
+     * overnight collateral; UNSECURED, the currency's unsecured interbank rate; or ONSHORE-<JUR>,
+     * the restricted cash of one jurisdiction, where <JUR> is its ISO 3166-1 alpha-2 code. The
+     * vocabulary is [[id:f9945224-7199-47ca-9897-a67c0c4105c4][The funding basis of a curve
+     * family]]. Fixed vocabulary intrinsic to this record, not a reference to another entity -- no
+     * soft FK, validated by a plain SQL check.
+     *
+     * Never empty, on either role. A FUNDING config that stated no basis would name no family, and
+     * a PROJECTION config that did would leave its reader guessing which of its currency's families
+     * it belongs to.
+     */
+    std::string funding_basis_code;
 
     /**
      * @brief Self-referencing: the FUNDING config this config's own pillars discount off during

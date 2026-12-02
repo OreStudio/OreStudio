@@ -50,6 +50,7 @@ const config = (fields: Readonly<Record<string, unknown>> = {}): RecordRow =>
         currency_code: 'USD',
         index_tenor: '1D',
         curve_family_role: 'FUNDING',
+        funding_basis_code: 'OIS',
         discount_curve_config_id: null,
         interpolation_method: 'LOG_LINEAR_DISCOUNT',
         split_tenor_code: '1Y',
@@ -205,6 +206,32 @@ describe('the recipe checks', () => {
             discount: other,
         });
         expect(checks.find((check) => check.id === 'projection_funding')?.passed).toBe(false);
+    });
+
+    it('passes a projection of another basis nowhere', () => {
+        const other = config({ id: 'config-2', funding_basis_code: 'USD' });
+        const checks = checkRecipe({
+            config: config({
+                curve_family_role: 'PROJECTION',
+                discount_curve_config_id: 'config-2',
+            }),
+            pillars: sound,
+            discount: other,
+        });
+        expect(checks.find((check) => check.id === 'projection_funding')?.passed).toBe(false);
+    });
+
+    it('passes a projection of its own currency and basis', () => {
+        const anchor = config({ id: 'config-2' });
+        const checks = checkRecipe({
+            config: config({
+                curve_family_role: 'PROJECTION',
+                discount_curve_config_id: 'config-2',
+            }),
+            pillars: sound,
+            discount: anchor,
+        });
+        expect(checks.find((check) => check.id === 'projection_funding')?.passed).toBe(true);
     });
 });
 

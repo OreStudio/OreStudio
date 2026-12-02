@@ -23,10 +23,10 @@ A party holds several curve families per currency, one per funding basis, and ev
 |---------------+----------------------------------------|
 | State         | STARTED                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | The documentation is signed off and closed. |
-| Waiting on    | The merge of PR #5389, which carries it. |
-| Next          | Name a curve's role and funding basis in its address. |
-| Last touched  | 2026-12-01                               |
+| Now           | The blueprint states its family's funding basis, so the address task has the record it reads the basis from. |
+| Waiting on    | The merge of the blueprint task's branch, and of the identity task's. |
+| Next          | Finish the address's shapes and the seeded addresses. |
+| Last touched  | 2026-12-02                               |
 
 * Acceptance
 
@@ -46,7 +46,7 @@ A party holds several curve families per currency, one per funding basis, and ev
 | [[id:FE36B05B-870C-4F83-A47C-B8BDC2D1B33D][Scaffold story: Build and publish a currency's curve families]] | DONE | 2026-12-01 | 2026-12-01 | Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR. |
 | [[id:77EB14F3-04A6-4308-8194-CA27214BE1F1][Reconcile the multicurve docs with the target state]] | DONE | 2026-12-01 | 2026-12-01 | Initial task for: Build and publish a currency's curve families |
 | [[id:F651F90B-A994-4BB4-A5B7-1B540BB406C8][Name a curve's role and funding basis in its address]] | BACKLOG | | | The curve series identity gains the role, the funding basis, and for a projection its index and tenor, so a family and its members are readable from the address alone. |
-| [[id:3D93851C-5C8E-48B2-830D-71CEAD9E58BA][Put the funding basis on the curve blueprint]] | BACKLOG | | | The blueprint states the basis its funding curve discounts for, and a projection keeps naming the funding member it discounts off. |
+| [[id:3D93851C-5C8E-48B2-830D-71CEAD9E58BA][Put the funding basis on the curve blueprint]] | STARTED | 2026-12-02 | | The blueprint states the basis its funding curve discounts for, and a projection keeps naming the funding member it discounts off. |
 | [[id:A4463CFE-64ED-449D-A19D-EA4598CBE7B3][Discount a projection off its funding curve]] | BACKLOG | | | The bootstrap engine prices a projection curve's instruments with the funding curve already solved, so a projection member is built rather than approximated. |
 | [[id:93FC0174-5704-491F-A323-EEEE7E12BC9D][Build every due curve in one pass]] | BACKLOG | | | One read of the configs and the observations the batch needs, one in-memory solve in the plan's levels, one write of every candidate. |
 | [[id:948957FE-4B3C-4A5E-909A-C99A05DC2438][Publish a curve from a stored candidate]] | BACKLOG | | | A curve's numbers are computed, versioned and checked before anyone is asked to approve them, so the curve kind stops computing at the apply. |

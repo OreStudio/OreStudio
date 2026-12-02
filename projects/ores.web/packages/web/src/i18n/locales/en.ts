@@ -5074,6 +5074,7 @@ export const en: SourceCatalogue = {
             output_series_id: 'Output series',
             index_tenor: 'Index tenor',
             curve_family_role: 'Role',
+            funding_basis_code: 'Funding basis',
             discount_curve_config_id: 'Discount curve',
             interpolation_method: 'Interpolation method',
             day_count_convention: 'Day count',
@@ -6310,6 +6311,13 @@ export const en: SourceCatalogue = {
                     other: 'A role this screen does not know.',
                 },
                 discountMeans: 'The funding curve this projection discounts off during the build.',
+                fundingBasisMeans: {
+                    OIS: "The currency's own overnight index: the cash this curve discounts earns the domestic overnight rate.",
+                    USD: 'USD overnight collateral, which places the curve against the USD OIS family by the cross-currency basis.',
+                    UNSECURED:
+                        "The currency's unsecured interbank rate, the arrangement that preceded the collateralised one.",
+                    other: 'A basis this screen does not list, such as the restricted cash of one jurisdiction.',
+                },
                 interpolationMeans: {
                     LOG_LINEAR_DISCOUNT:
                         'Interpolates the log of the discount factor between pillars.',
@@ -6357,7 +6365,7 @@ export const en: SourceCatalogue = {
                 deposit_from_spot: 'Every deposit pillar starts at spot.',
                 split_tenor: 'The split tenor closes the ladder the way the method says it does.',
                 projection_funding:
-                    'A projection names a funding blueprint of its currency, and not itself.',
+                    'A projection names a funding blueprint of its currency and its funding basis, and not itself.',
                 funding_not_projection:
                     'The blueprint a projection names is not itself a projection.',
             },

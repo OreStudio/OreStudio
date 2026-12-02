@@ -144,12 +144,16 @@ std::pair<usd_leg, spot_reading> read_usd_leg(const context& ctx,
 ores::refdata::domain::ir_curve_bootstrap_config
 find_funding_config(const context& ctx, const std::string& currency, const std::string& party_id) {
     refdata_repo::ir_curve_bootstrap_config_repository config_repo;
-    // The currency's funding curves, read through the filter the store applies.
-    // The party is narrowed after the read, because the store keeps no filter
-    // for it and a currency has one or two funding curves.
+    // The currency's OIS family, read through the filter the store applies. A
+    // ladder's forwards settle in the currency, so each leg's cash earns that
+    // currency's overnight index, and a currency holds as many funding curves as
+    // bases its market quotes: the currency alone would answer with another
+    // family's anchor. The party is narrowed after the read, because the store
+    // keeps no filter for it.
     ores::refdata::messaging::ir_curve_bootstrap_configs_filter funding;
     funding.currency_code = currency;
     funding.curve_family_role = "FUNDING";
+    funding.funding_basis_code = "OIS";
     auto configs = read_all_pages([&](std::uint32_t offset, std::uint32_t limit) {
         return config_repo.read_latest(ctx, offset, limit, {}, funding);
     });

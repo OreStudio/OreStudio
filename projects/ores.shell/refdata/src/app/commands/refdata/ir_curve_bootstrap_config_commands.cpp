@@ -143,8 +143,8 @@ void ir_curve_bootstrap_config_commands::register_commands(cli::Menu& root_menu,
             process_add(std::ref(out), std::ref(session), std::move(args));
         },
         "add <output_series_id> <name> <currency_code> <index_tenor> <curve_family_role> "
-        "<discount_curve_config_id> <interpolation_method> <day_count_convention> "
-        "<tenor_convention_code> <split_tenor_code> <reason> <commentary>");
+        "<funding_basis_code> <discount_curve_config_id> <interpolation_method> "
+        "<day_count_convention> <tenor_convention_code> <split_tenor_code> <reason> <commentary>");
 
     menu->Insert(
         "set",
@@ -152,8 +152,9 @@ void ir_curve_bootstrap_config_commands::register_commands(cli::Menu& root_menu,
             process_set(std::ref(out), std::ref(session), std::move(args));
         },
         "set <id> <output_series_id> <name> <currency_code> <index_tenor> <curve_family_role> "
-        "<discount_curve_config_id> <interpolation_method> <day_count_convention> "
-        "<tenor_convention_code> <split_tenor_code> <reason> <commentary> [--version <n>]");
+        "<funding_basis_code> <discount_curve_config_id> <interpolation_method> "
+        "<day_count_convention> <tenor_convention_code> <split_tenor_code> <reason> <commentary> "
+        "[--version <n>]");
 
     menu->Insert(
         "put-many",
@@ -161,8 +162,9 @@ void ir_curve_bootstrap_config_commands::register_commands(cli::Menu& root_menu,
             process_put_many(std::ref(out), std::ref(session), std::move(args));
         },
         "put-many --count <n> <id> <output_series_id> <name> <currency_code> <index_tenor> "
-        "<curve_family_role> <discount_curve_config_id> <interpolation_method> "
-        "<day_count_convention> <tenor_convention_code> <split_tenor_code> <reason> <commentary>");
+        "<curve_family_role> <funding_basis_code> <discount_curve_config_id> "
+        "<interpolation_method> <day_count_convention> <tenor_convention_code> <split_tenor_code> "
+        "<reason> <commentary>");
 
     menu->Insert(
         "delete",
@@ -363,8 +365,8 @@ void ir_curve_bootstrap_config_commands::process_add(std::ostream& out,
     [[maybe_unused]] std::size_t next = 0;
     try {
 
-        if (parsed->positionals.size() != 10 + 2) {
-            fail(out) << "Expected " << (10 + 2) << " arguments, got " << parsed->positionals.size()
+        if (parsed->positionals.size() != 11 + 2) {
+            fail(out) << "Expected " << (11 + 2) << " arguments, got " << parsed->positionals.size()
                       << "." << std::endl;
             return;
         }
@@ -379,6 +381,8 @@ void ir_curve_bootstrap_config_commands::process_add(std::ostream& out,
             req.change.write.index_tenor, parsed->positionals[next++], "index_tenor");
         ir_curve_bootstrap_config_read_token(
             req.change.write.curve_family_role, parsed->positionals[next++], "curve_family_role");
+        ir_curve_bootstrap_config_read_token(
+            req.change.write.funding_basis_code, parsed->positionals[next++], "funding_basis_code");
         ir_curve_bootstrap_config_read_token(req.change.write.discount_curve_config_id,
                                              parsed->positionals[next++],
                                              "discount_curve_config_id");
@@ -437,8 +441,8 @@ void ir_curve_bootstrap_config_commands::process_set(std::ostream& out,
     [[maybe_unused]] std::size_t next = 0;
     try {
 
-        if (parsed->positionals.size() != 11 + 2) {
-            fail(out) << "Expected " << (11 + 2) << " arguments, got " << parsed->positionals.size()
+        if (parsed->positionals.size() != 12 + 2) {
+            fail(out) << "Expected " << (12 + 2) << " arguments, got " << parsed->positionals.size()
                       << "." << std::endl;
             return;
         }
@@ -454,6 +458,8 @@ void ir_curve_bootstrap_config_commands::process_set(std::ostream& out,
             req.change.write.index_tenor, parsed->positionals[next++], "index_tenor");
         ir_curve_bootstrap_config_read_token(
             req.change.write.curve_family_role, parsed->positionals[next++], "curve_family_role");
+        ir_curve_bootstrap_config_read_token(
+            req.change.write.funding_basis_code, parsed->positionals[next++], "funding_basis_code");
         ir_curve_bootstrap_config_read_token(req.change.write.discount_curve_config_id,
                                              parsed->positionals[next++],
                                              "discount_curve_config_id");
@@ -524,8 +530,8 @@ void ir_curve_bootstrap_config_commands::process_put_many(std::ostream& out,
             return;
         }
         const auto change_count = ores::shell::app::from_token<std::uint32_t>(count_raw, "count");
-        if (parsed->positionals.size() != change_count * 11 + 2) {
-            fail(out) << "Expected " << (change_count * 11 + 2) << " arguments, got "
+        if (parsed->positionals.size() != change_count * 12 + 2) {
+            fail(out) << "Expected " << (change_count * 12 + 2) << " arguments, got "
                       << parsed->positionals.size() << "." << std::endl;
             return;
         }
@@ -543,6 +549,8 @@ void ir_curve_bootstrap_config_commands::process_put_many(std::ostream& out,
                 change.write.index_tenor, parsed->positionals[next++], "index_tenor");
             ir_curve_bootstrap_config_read_token(
                 change.write.curve_family_role, parsed->positionals[next++], "curve_family_role");
+            ir_curve_bootstrap_config_read_token(
+                change.write.funding_basis_code, parsed->positionals[next++], "funding_basis_code");
             ir_curve_bootstrap_config_read_token(change.write.discount_curve_config_id,
                                                  parsed->positionals[next++],
                                                  "discount_curve_config_id");

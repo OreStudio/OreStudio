@@ -56,6 +56,7 @@ struct ir_curve_bootstrap_config_write {
     std::string currency_code;
     std::string index_tenor;
     std::string curve_family_role;
+    std::string funding_basis_code;
     std::optional<boost::uuids::uuid> discount_curve_config_id;
     std::string interpolation_method;
     std::string day_count_convention;
@@ -93,10 +94,12 @@ struct ir_curve_bootstrap_config_lookup {
 struct ir_curve_bootstrap_configs_filter {
     std::optional<std::string> currency_code;
     std::optional<std::string> curve_family_role;
+    std::optional<std::string> funding_basis_code;
     std::optional<std::optional<boost::uuids::uuid>> discount_curve_config_id;
     std::optional<std::vector<boost::uuids::uuid>> id_one_of;
     std::optional<std::vector<std::string>> currency_code_one_of;
     std::optional<std::vector<std::string>> curve_family_role_one_of;
+    std::optional<std::vector<std::string>> funding_basis_code_one_of;
     std::optional<std::vector<boost::uuids::uuid>> discount_curve_config_id_one_of;
     std::optional<std::string> search;
 
@@ -411,6 +414,8 @@ inline constexpr std::string_view deleted = "refdata.v1.events.ir_curve_bootstra
         utility::codec::field{"index_tenor", &ir_curve_bootstrap_config_write::index_tenor},
         utility::codec::field{"curve_family_role",
                               &ir_curve_bootstrap_config_write::curve_family_role},
+        utility::codec::field{"funding_basis_code",
+                              &ir_curve_bootstrap_config_write::funding_basis_code},
         utility::codec::field{"discount_curve_config_id",
                               &ir_curve_bootstrap_config_write::discount_curve_config_id},
         utility::codec::field{"interpolation_method",
@@ -483,6 +488,8 @@ inline constexpr std::string_view deleted = "refdata.v1.events.ir_curve_bootstra
         utility::codec::field{"currency_code", &ir_curve_bootstrap_configs_filter::currency_code},
         utility::codec::field{"curve_family_role",
                               &ir_curve_bootstrap_configs_filter::curve_family_role},
+        utility::codec::field{"funding_basis_code",
+                              &ir_curve_bootstrap_configs_filter::funding_basis_code},
         utility::codec::field{"discount_curve_config_id",
                               &ir_curve_bootstrap_configs_filter::discount_curve_config_id},
         utility::codec::field{"id_one_of", &ir_curve_bootstrap_configs_filter::id_one_of},
@@ -490,6 +497,8 @@ inline constexpr std::string_view deleted = "refdata.v1.events.ir_curve_bootstra
                               &ir_curve_bootstrap_configs_filter::currency_code_one_of},
         utility::codec::field{"curve_family_role_one_of",
                               &ir_curve_bootstrap_configs_filter::curve_family_role_one_of},
+        utility::codec::field{"funding_basis_code_one_of",
+                              &ir_curve_bootstrap_configs_filter::funding_basis_code_one_of},
         utility::codec::field{"discount_curve_config_id_one_of",
                               &ir_curve_bootstrap_configs_filter::discount_curve_config_id_one_of},
         utility::codec::field{"search", &ir_curve_bootstrap_configs_filter::search},

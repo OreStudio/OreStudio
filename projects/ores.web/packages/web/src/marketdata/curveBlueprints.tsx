@@ -63,6 +63,7 @@ import { useRecordStore } from '../refdata/store.js';
 import {
     CURVE_FAMILY_ROLES,
     INTERPOLATION_METHODS,
+    NAMED_FUNDING_BASES,
     PILLAR_ROLES,
     TWO_SEGMENT_METHOD,
     buildPoints,
@@ -189,6 +190,21 @@ export function blueprintFields(inputs: {
             means: {
                 key: 'marketdata.curveBlueprints.fields.roleMeans',
                 values: [...CURVE_FAMILY_ROLES],
+            },
+        },
+        {
+            field: 'funding_basis_code',
+            history: 'Funding Basis Code',
+            /*
+             * Typed rather than chosen, because the fourth basis carries the code
+             * of a jurisdiction and no fixed list holds every one of them. The
+             * store refuses a value outside the vocabulary, and the screen shows
+             * that refusal, so the words about the field are what teach it.
+             */
+            kind: { kind: 'text', max: 20 },
+            means: {
+                key: 'marketdata.curveBlueprints.fields.fundingBasisMeans',
+                values: [...NAMED_FUNDING_BASES],
             },
         },
         {

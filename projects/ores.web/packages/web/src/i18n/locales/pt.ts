@@ -5098,6 +5098,7 @@ const pt: SourceCatalogue = {
             output_series_id: 'Série de saída',
             index_tenor: 'Tenor do índice',
             curve_family_role: 'Papel',
+            funding_basis_code: 'Base de financiamento',
             discount_curve_config_id: 'Curva de desconto',
             interpolation_method: 'Método de interpolação',
             day_count_convention: 'Base de contagem',
@@ -6344,6 +6345,13 @@ const pt: SourceCatalogue = {
                 },
                 discountMeans:
                     'A curva de financiamento em que esta projecao se desconta durante a construcao.',
+                fundingBasisMeans: {
+                    OIS: 'O indice a vista da propria moeda: o dinheiro que esta curva desconta rende a taxa a vista domestica.',
+                    USD: 'Garantia a vista em USD, que situa a curva face a familia OIS USD pela base de cambio.',
+                    UNSECURED:
+                        'A taxa interbancaria nao garantida da moeda, o acordo que precedeu o garantido.',
+                    other: 'Uma base que este ecra nao lista, como o dinheiro restrito de uma jurisdicao.',
+                },
                 interpolationMeans: {
                     LOG_LINEAR_DISCOUNT:
                         'Interpola o logaritmo do fator de desconto entre os pilares.',
@@ -6391,7 +6399,7 @@ const pt: SourceCatalogue = {
                 deposit_from_spot: 'Cada pilar de deposito comeca no spot.',
                 split_tenor: 'O tenor de divisao fecha a escada como o metodo diz.',
                 projection_funding:
-                    'Uma projecao nomeia uma planta de financiamento da sua moeda, e nao a si propria.',
+                    'Uma projecao nomeia uma planta de financiamento da sua moeda e da sua base de financiamento, e nao a si propria.',
                 funding_not_projection:
                     'A planta que uma projecao nomeia nao e ela propria uma projecao.',
             },

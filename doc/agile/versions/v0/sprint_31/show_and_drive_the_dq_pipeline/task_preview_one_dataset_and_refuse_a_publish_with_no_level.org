@@ -35,11 +35,11 @@ the level on the dataset publish verb.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                                 |
 | Parent story | [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] |
-| Now          | The bundle readiness read this task first asked for landed with the publish-a-bundle work, so what is left is the per-dataset preview and the level gate. |
+| Now          | The preview read, the level gate and the dataset page's refusal are built; the gate is the last step. |
 | Waiting on   | Nothing.                               |
-| Next         | Serve =dq.v1.ops.dataset_preview=, then gate the dataset publish on the level its tenant decides. |
+| Next         | Nothing. The PR is the only step left. |
 | Last touched | 2026-12-02                               |
 
 * Acceptance
@@ -84,6 +84,8 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
+| Members the =world= bundle carries | 40 | =select count(*) from ores_dq_dataset_bundle_members_tbl where bundle_code='world' and valid_to=ores_utility_infinity_timestamp_fn()= | 103c30ed21 |
+| Datasets a preview reads for one code | 1, against the 40 a roster of =world= reads | the preview verb against the seeded store | 103c30ed21 |
 |      |       |         |        |
 
 * Notes
@@ -129,3 +131,45 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+* Result
+
+One dataset answers what publishing it would do, and the publish behind it is gated
+on the level its own tenant decides.
+
+- *The preview read.* =dq.v1.ops.dataset_preview= states the four facts that decide
+  whether a dataset can publish -- a dataset row naming the code, an artefact type
+  the store holds, a target subject, rows staged -- plus whether it can publish, the
+  bundle that carries it and the level that bundle publishes at. The facts come from
+  the member read the roster and the plan already use, so a preview and the run it
+  previews cannot disagree. A code that names neither a dataset row nor a bundle
+  member is refused by name; a member whose dataset row is missing is previewed with
+  =has_dataset= false, because that is the "no dataset" reason a membership states
+  rather than an unreadable code.
+- *The level gate.* The dataset publish verb derives the level from the bundle that
+  carries each dataset and refuses a platform or world dataset to any tenant but the
+  system tenant, in the words the bundle verb already uses. The level is never taken
+  from the caller: a caller who could state their own level would publish the system
+  tenant's rows into their own tenant by claiming =tenant=, which is the change this
+  task exists to prevent.
+- *The route.* =GET /api/v1/dq/dataset_preview= forwards the read under
+  =dq::datasets:read= and refuses a request that names no dataset. A preview is a
+  read, so it asks for the read: a person reads what a publish would do before they
+  are admitted to run it.
+- *The screen.* A dataset's page reads the preview and offers its publish only where
+  the write and the level both admit the caller. Where the level refuses, the page
+  states in the dataset's own words that the bundle publishes into the system tenant
+  and only it may publish — before the person asks for a run that would be refused.
+  The sentence names the tenant from the level the preview states, so the page reads
+  no session for it.
+
+Tests: three handler cases -- the facts and the level against the roster's own answer
+for the same member, the refusal of a code that names nothing, and the read the verb
+asks for rather than the write -- one route case, one case for the dataset verb's
+level refusal, and two page cases holding the publish link to the level.
+
+The preview's set of tests taught one thing worth recording: a test that plants a
+bundle member for a code must not share that code with another suite. The plan's
+dangling-member fixture names =no_such_dataset_at_all=, so a preview of that code
+answers the member's facts rather than refusing, and the two suites disagree only
+when they run in parallel. The preview's refusal case now uses a code of its own.

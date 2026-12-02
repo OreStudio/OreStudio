@@ -1,0 +1,208 @@
+:PROPERTIES:
+:ID: 7C4E1B92-3A6D-4F58-9E21-5B0D8A34C671
+:END:
+#+title: User Journey: Decide a waiting sign-up
+#+description: A tenant administrator sees the people a registration left waiting, decides each one, and finishes the account with its parties and roles.
+#+type: user_journey
+#+level: cross
+#+filetags: :user_journey:security:identity:
+#+created: 2026-12-02
+#+updated: 2026-12-02
+#+startup: inlineimages
+
+This page documents a [[id:F44766FA-1E9C-416F-849A-E131101B2ECA][user journey]]: a
+tenant administrator decides the accounts a registration left waiting.
+
+A user journey describes what one person is trying to do, before anything is
+built. It is a design document that outlives any sprint, so it names the
+screens, the entity fields each screen shows, and the operations and messages
+each step needs.
+
+* Goal
+
+"I do not want strangers in my tenant, and I do not want to turn people away
+because I did not see them." A person signs in through a provider ORE has never
+seen. The deployment refuses to open a session and writes the account waiting.
+The administrator sees who is waiting, decides, and either finishes the account
+with its parties and roles or refuses it with a reason.
+
+The journey is done when every waiting account has a decision, and a person who
+was approved signs in and reaches the data their parties allow.
+
+* Actor and trigger
+
+The tenant administrator: an account of type =user= in the tenant, holding the
+role that administers accounts. The trigger is a person signing in through a
+provider, a decision that has waited too long, or a review of who is waiting.
+
+It starts when the administrator opens the accounts area and finds the waiting
+count, and ends when the list holds no waiting account they have not decided.
+
+* The states this journey decides
+
+A sign-in through a provider refuses in three ways, and only the first is this
+journey's:
+
+| Refusal | What it means | This journey |
+|---------+---------------+--------------|
+| =account_pending= | the account exists and is waiting for a decision | decides it |
+| =signup_disabled= | the deployment does not accept registrations at all | nothing to decide: no account exists |
+| =signup_requires_authorization= | the deployment approves by hand, and the approval step does not exist yet | decides it, which is why this journey exists |
+
+An account that already has a link signs in without any of this, so a returning
+person never waits for the administrator.
+
+* Steps
+
+1. *See that someone is waiting.* The administrator opens the accounts roster,
+   which shows a *Waiting* count beside the list. Neither the list nor the count
+   can be asked for today. The read filters by a set of identifiers or a search
+   and not by state, and the state does not reach a screen at all: the account the
+   web receives carries no status, and neither the projection that builds it nor
+   the contract that parses it has a field for one. "What is missing" names the
+   four pieces.
+2. *Open the waiting list.* The list shows each waiting account's username, the
+   provider it came from, the address the provider verified and the time of the
+   sign-in. The provider and address are the person's evidence, and no screen
+   shows them today: the list needs a read that joins the account to its identity
+   link.
+3. *Open one person.* The record page shows the account, the link that named it,
+   and the two panels this decision fills: parties and roles. It also shows what
+   the deployment would assign if nobody decided: the tenant's registration
+   default role, which is why a decision is usually a confirmation rather than a
+   blank form.
+4. *Choose the parties.* The administrator links the parties the person works
+   for, or accepts the tenant's own party. This is one link per party:
+   =iam.v1.account_parties.put=, which exists.
+5. *Choose the roles.* The administrator confirms or widens the role the
+   deployment nominated. This is =iam.v1.ops.assign_role=, which exists.
+6. *Decide.* The administrator approves or refuses, with a commentary that says
+   why. Approval sets the account active; refusal deletes the waiting account and
+   its identity link. No operation decides an account today, and this is the one
+   the journey turns on: it must attach the parties, set the roles and change the
+   state as one act, so that no account is left active with no party.
+7. *Leave.* The administrator returns to the roster, where the decided account
+   has left the waiting list and joined the active one.
+
+* Screens and wireframes
+
+Three screens, and none is new in shape: the roster filtered to the waiting, the
+inbox request the registration raises, and the record page. The roster gains a
+state filter and a count; the request routes an approval to the page that composes
+it; and the record page is the standard record page with the two panels a decision
+fills. The decision itself is a dialog there, with a commentary field, because it
+is a write with an audit and not a menu action.
+
+The record screen follows
+[[id:2BF7F03F-6BF4-45FF-8E26-4D3B4E2D943D][the record screen standard]],
+and the feedback after a decision follows
+[[id:21DF0AEE-76FA-4C8B-9C59-A8A490809942][the screen review checklist]].
+
+* Prototype
+
+[[id:4DB0C4EA-7270-41AB-9F95-6F8D5BC51351][Sign off a waiting sign-up
+prototype]] draws this decision at the three moments it is taken: the record page
+the previous section describes, the inbox as one more kind of request, and a queue
+of waiting people. The three are cases rather than rivals, and a tenant meets all
+of them. The prototype sits at
+=doc/prototypes/directory/sign-off-a-waiting-sign-up/= and draws six states: a
+person waiting, her address claimed while she waited, approval with no party,
+approved, refused, and nothing waiting.
+
+The prototype is signed off: the inbox raises the request and notifies whoever may
+answer, the queue lists what waits and routes a decision, and the record page
+writes. The steps above are therefore the ones that write, and step 1's waiting
+list is a read the queue shares with the roster.
+
+* Entities composed
+
+| Entity model | Fields that appear | The panel it contributes |
+|--------------+--------------------+--------------------------|
+| =ores.iam.account= | =username=, =account_status=, =email=, =full_name=, =job_title=, =default_party_id= | the roster's columns and the record page's Details panel |
+| =ores.iam.external_identity= | =issuer=, =subject=, =email=, =email_verified=, =linked_at=, =last_used_at= | the evidence panel: which provider named her, and when she last tried |
+| =ores.iam.identity_provider= | =code=, =display_name=, =issuer=, =allowed_email_domains= | the provider named in the evidence and on the waiting row |
+| =ores.iam.account_party= | =party_id=, =valid_from=, =closed_by= | the Parties panel the decision fills |
+| =ores.iam.account_role= | =role_id=, =valid_from=, =closed_by= | the Roles panel the decision confirms or widens |
+| =ores.inbox.approval_request= and =ores.inbox.approval_decision= | =kind_code=, =state_code=, =decision_code=, =comment= | the row the second task raises, and the record the decision leaves |
+
+The two junction tables are versioned and carry =closed_by=, so a party or a role
+given and then taken away leaves the period it was held. Neither signs a person
+in: the link does, which is why the decision changes the account's state and the
+link needs nothing.
+
+* Operations and messages
+
+| Step | Operation | Subject | Server |
+|------+-----------+---------+--------|
+| reading the waiting accounts | the tenant's accounts, by state | =iam.v1.accounts.list= | the read, yes; the state filter, no |
+| the person's evidence | accounts joined to their identity links | =iam.v1.external_identities.list= | the link read, yes; the join, no |
+| the parties | one link per party | =iam.v1.account_parties.put= | yes |
+| the roles | the nominated or widened role | =iam.v1.ops.assign_role= | yes |
+| the decision | assign, activate, or refuse, as one act | none | no |
+
+The decision is the only new operation. It exists as a task of its own, and the
+workflow that raises it as an approval is a second.
+
+* What is missing
+
+- *The decision.* One operation that attaches the parties, sets the roles and
+  moves the account from =pending= to =active=, or refuses and deletes the
+  account with its link. =iam.v1.ops.update_account= carries no status, and
+  =lock= and =unlock= write the login row instead, so no existing operation
+  reaches it.
+- *The state, end to end.* =iam.v1.accounts.list= takes a limit, an order, an
+  as-of time and a filter of identifiers or a search, so nothing selects a pending
+  account; =account_view=, the projection behind =/api/accounts=, does not emit
+  =account_status=; and =accountSchema=, the web's contract for an account, has no
+  field for it. A filter alone would return the right rows and leave the screen
+  with nothing to show.
+- *The party picker.* No screen assigns a party to an account. The person page
+  watches =account_parties=, and the roster draws the parties a person works in
+  from the reporting tree, so the panel this decision fills is new work rather
+  than a panel reused.
+- *The join.* The link read serves the links, and the account read serves the
+  accounts. Neither returns the other, so the evidence panel has no read.
+- *The permission.* The decision needs a code of its own, and the page names the
+  act without deciding the grant.
+- *The approval kind.* A sign-up that needs authorization reaches the inbox as a
+  kind, and the kind does not exist.
+
+* What this journey does not decide
+
+- *Who may decide.* An account permission, granted with the rest, is the
+  authority; the journey states the act and not the grant.
+- *Whether an approval is raised.* A deployment that approves its own
+  registrations finishes the account at the sign-in, and the journey happens with
+  an empty waiting list.
+- *The order a certificate or a password arrives in.* This journey ends at an
+  active account, and how a person gets a first credential is
+  [[id:2FB693D1-ACC7-4112-924F-56732FF9DE0B][Bring someone in]].
+
+* Related journeys
+
+- [[id:2FB693D1-ACC7-4112-924F-56732FF9DE0B][Bring someone in]] — the same
+  administrator deciding before a person arrives rather than after.
+- [[id:99ABD4E6-A69E-4D3F-902D-A69EBE2A565F][See who has access]] — the roster
+  this journey filters, and the list a decided account joins.
+- [[id:504863AB-C45A-47E8-BB77-AADCB620A305][The entry journeys]] — where a
+  sign-in is refused and which code it carries.
+
+* Related knowledge
+
+- [[id:8408B333-FE16-4D3C-AB31-DCB3400C1D07][The registration of a first
+  external sign-in]] — the policy that writes the waiting account, which is the
+  state this journey starts from.
+- [[id:2BF7F03F-6BF4-45FF-8E26-4D3B4E2D943D][The record screen standard]] — the
+  page shape the decision is taken on.
+- [[id:4DB0C4EA-7270-41AB-9F95-6F8D5BC51351][Sign off a waiting sign-up
+  prototype]] — the three screens this journey could be built on, and the
+  verdict this page waits for.
+
+* See also
+
+- [[id:D602E114-F896-42CA-893A-841AD6FC3221][User Journeys]] — the index this
+  journey belongs to.
+- [[id:818B717B-A32F-4C92-85C1-16406055FF89][Approve a waiting account]] — the
+  task that builds the decision and the two reads.
+- [[id:8AFCD56E-FFA6-4ADC-BB47-A2BE3B6128F0][Offer a waiting sign-up as an
+  approval]] — the task that routes the waiting sign-up to an administrator.

@@ -2284,9 +2284,8 @@ private:
             std::vector<surface_pass> passes;
             passes.push_back(
                 publish_party_fx_surfaces(wf, party_ctx, party->id, as_of, party_name));
-            passes.push_back(
-                publish_party_ir_surfaces(
-                    ir_catalogue, service_ctx, party_ctx, party->id, as_of, party_name));
+            passes.push_back(publish_party_ir_surfaces(
+                ir_catalogue, service_ctx, party_ctx, party->id, as_of, party_name));
             for (const auto& pass : passes) {
                 result.surfaces.insert(
                     result.surfaces.end(), pass.published.begin(), pass.published.end());

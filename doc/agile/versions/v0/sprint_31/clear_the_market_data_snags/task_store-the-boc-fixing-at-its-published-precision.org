@@ -12,7 +12,7 @@
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
-#+updated: 2026-11-28
+#+updated: 2026-12-02
 #+environment: clever_dijkstra
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -26,17 +26,17 @@ An inverted rate keeps the precision its publisher states, so the stored fixing 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] |
-| Now          | Built: the Bank's own rates are read, and the ingest inverts and rounds them. |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Run the gate, then the live acquisition run. |
-| Last touched | 2026-12-01                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-02                               |
 
 * Acceptance
 
-- The CAD/IDR fixing holds the rate the Bank publishes, turned to the item's pair by a stated rule: 0.000077 becomes 12987.01, and the two suites assert it.
-- The ingestion states the precision it inverts at, so another pair cannot repeat the loss: the currency's rounding type and number of decimal places, read from the reference data, and a currency that states none is dropped rather than rounded by guess.
+- The CAD/IDR fixing holds the rate the Bank publishes, turned to the item's pair by a stated rule: 0.000077 becomes 12987.0130, and the two suites assert it.
+- The ingestion states the precision it inverts at, so another pair cannot repeat the loss: the places the reference data states for the pair or, where it names no pair, the four its own column defaults to, and the rounding type the currency states; a currency whose type the catalogue does not state is dropped rather than rounded by guess.
 
 * Plan
 
@@ -96,11 +96,41 @@ task and name that file in the Command column.
 | Distinct values of the Bank's reciprocal series in a year | 9 in 499 observations | =curl -s ".../FXCADIDR/json?start_date=2024-01-01&end_date=2025-12-31"= | e142a70a8c |
 | The Bank's exchange rate series the catalogue keeps | 27 | =curl -s ".../valet/observations/FXAUDCAD,...,FXZARCAD/json"= | e142a70a8c |
 | The rupiah's rounding convention | =Closest=, 2 places | =grep "'IDR'" projects/ores.sql/populate/iso/iso_currencies_artefact_populate.sql= | e142a70a8c |
-| The value the ingest derives | 12987.01 | =ores.analytics.quant.tests "[fx_rate_normaliser]"= | (this branch) |
-| The stored series after a live acquisition run | 2,473 fixings, 27 distinct values, 9708.74 to 12987.01 | =select count(*), count(distinct value), min(value::numeric), max(value::numeric) from ores_marketdata_market_fixings_tbl f join ores_marketdata_market_series_tbl s on s.id=f.series_id where s.oresmd_uri='oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=IDR' and f.valid_to=ores_utility_infinity_timestamp_fn()= | (this branch, environment clever_dijkstra) |
+| The value the ingest derives | 12987.0130 | =ores.marketdata.service.tests "[adapter_tick_translator]"= | (this branch) |
+| The stored series after a live acquisition run, before the pair-convention fix | 2,473 fixings, 27 distinct values, 9708.74 to 12987.01 | =select count(*), count(distinct value), min(value::numeric), max(value::numeric) from ores_marketdata_market_fixings_tbl f join ores_marketdata_market_series_tbl s on s.id=f.series_id where s.oresmd_uri='oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=IDR' and f.valid_to=ores_utility_infinity_timestamp_fn()= | (this branch, environment clever_dijkstra) |
 | The fixings the adapter sent in its backfill | 59,272 across the 27 pairs | =Sent 59272 fixing(s) of 'boc-fx'= in =ores.marketdata.official.0.log= | (this branch, environment clever_dijkstra) |
 
 * Notes
+
+** What the review caught
+
+The first cut of the inversion rounded every derived rate by the *currency's* number of decimal
+places, which is the precision of an amount and not of a rate. On the rupiah it looked right,
+because the reference data names no pair for CAD/IDR and two places are the rupiah's own. On the
+dollar it was a 60 basis point error: 1.4372 is 0.6958 dollars a Canadian dollar, and the currency
+would have stored 0.70 for every one of the 27 pairs the reference data does name. A finding of the
+task's own review, before merge, not of a run.
+
+The reference data holds both conventions and they answer different questions. A pair states the
+places a rate of it carries (four for =USD/CAD=); a currency states the rounding type alone (the
+dollar's is =Closest=). The ingest reads the pair first, in either direction, because an item names
+the pivot and a pair convention is the market's, and holds a pair no row names to the four places
+the column defaults to.
+
+The second cut of that fix still used the currency's amount places as the fallback, and the same
+review caught it: 22 of the 27 pairs have no row, and a currency worth more than the Canadian
+dollar inverts into a rate below one, where two places are a 60 basis point cut. =CHF/CAD= at
+1.6000 would have stored 0.63. A rate is now never rounded by an amount's places.
+
+Two more things the review found and this task settled:
+
+- The Bank of Canada had to be dropped from the Frankfurter provider list by hand, because the
+  script that generates the official catalogue still lists it and would restore the old feed on a
+  rerun. The script has drifted from its file in the same way since the feed scopes were added by
+  hand, so the repair is a task of its own and is recorded as one.
+- The feed named the overnight rates session, whose adapter module is the CORRA reader. It now names
+  =boc-valet-fx=, whose module is the exchange rate reader, so the catalogue states what the adapter
+  registry actually runs.
 
 ** What the measurement settled
 
@@ -193,6 +223,12 @@ The Bank's own rates are read, and the platform states the reciprocal.
 - The catalogue reads the Bank from =boc-fx=, one feed over the 27 series, and
   the Frankfurter inventory no longer holds the Bank's exchange rates, so no item
   is claimed twice.
+- The rate's places are the pair's, not the currency's. The reference data quotes =USD/CAD= to four
+  places while a dollar amount holds two, so rounding an inverted rate by the currency alone stores
+  1.4372 as 0.70: the loss this task exists to remove, in the other direction. The ingest reads the
+  pair conventions, either way round, and holds a pair the reference data does not name to the four
+  places its own column defaults to, because such a pair still has to be stated to a rate's
+  precision and not to an amount's. The rupiah, which no pair names, therefore stores 12987.0130.
 - The ingest says when a feed has stopped sending. The live run found the gap: a
   feed whose every fetch failed looked healthy, because an adapter is reported on
   its heartbeat and a heartbeat says the process lives, not that the publisher
@@ -200,9 +236,10 @@ The Bank's own rates are read, and the platform states the reciprocal.
   verdict is reported when it changes. See the note below.
 
 The stored value of =oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=IDR= on
-a day the Bank states 0.000077 is 12987.01, and the suites assert it. A live
-acquisition run stores 2,473 fixings of the pair between 9708.74 and 12987.01:
-the Bank's own text, turned to the item's pair by the rupiah's convention.
+a day the Bank states 0.000077 is 12987.0130, and the suites assert it. An earlier
+live acquisition run, made under the currency-places rule the review corrected,
+stored 2,473 fixings of the pair between 9708.74 and 12987.01; the rule that
+replaces it states the same series to four places.
 
 The Bank's two significant figures remain the limit of the series, as the
 measurements record: the fix states the rule the value is derived by and keeps

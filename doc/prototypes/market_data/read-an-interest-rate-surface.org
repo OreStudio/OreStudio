@@ -116,16 +116,20 @@ only one that states the axis that makes the object four dimensional. Keeping th
 control costs a button and saves the reader a page change per question.
 
 The two additions to the FX prototype are the axes strip, which states all three ladders before any
-reading, and the level control, which every view except the skew keeps in reach because the skew
-needs all five levels at once.
+reading, and the level control. The level is a reader's pointer into the level axis and not a fact
+about the surface — the surface holds all five, and no server states one of them as the object's
+value — so it sits with the view switcher and not in the facts row, which carries what the server
+says: blueprint, party, currency, model, interpolation, instants and errors. It stays live in every
+view, because every view has a use for it: the slice views step through the wings, and the skew
+rings the picked point on all four lines.
 
 The page also states the fourth dimension instead of hiding it. A reader who is told only that this
 is a surface expects the FX object, and the stack of five levels is what corrects that: the level is
 an axis, the picture holds three of the four numbers, and the cube is the object's real name.
 
-It does not settle two things a person may want to say: whether the list of published surfaces is
-the same screen's left side or a page of its own, and whether the level control belongs in the
-page's facts row rather than above each reading. Both are asked of the reader at sign-off.
+Two questions were asked of the reader at sign-off, and both are settled. The list of a party's
+published surfaces is a page of its own, and an entry opens this screen; the list is not this
+screen's left side. The level control belongs with the reading controls, as argued above.
 
 * See also
 

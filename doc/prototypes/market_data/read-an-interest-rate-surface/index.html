@@ -25,6 +25,7 @@ h3.sub{font-size:.82rem;font-weight:600;color:var(--ink);margin:2px 0 0}
 .seg button{background:none;border:none;color:var(--ink-dim);padding:5px 11px;border-radius:6px;font-size:.8rem}
 .seg button:hover{color:var(--ink)}
 .seg button.on{background:var(--accent-dim);color:var(--ink)}
+.controls{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
 .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 .field{display:grid;gap:4px;min-width:150px}.field label{font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint)}
 .field .value,.field select,.field input{background:var(--panel-2);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
@@ -225,11 +226,13 @@ function axes(){
   </div>`;
 }
 
+/* The level is the reader's pointer into the level axis, so it sits with the
+   reading controls and not in the facts row: the surface holds all five levels
+   and no server states one of them as the value of the object. Every view uses
+   the pointer, which is why it stays live in all four. */
 function levelPicker(){
-  return `<div class="row">
-    <span class="faint">strike level</span>
-    ${LEVELS.map((l) => `<button class="btn ${l === level ? 'on' : ''}" data-level="${l}">${l === 'ATM' ? 'ATM' : (Number(l) > 0 ? '+' : '') + l}</button>`).join('')}
-  </div>`;
+  return `<span class="faint">level</span><div class="seg" role="group" aria-label="strike level">${LEVELS.map((l) =>
+    `<button data-level="${l}" aria-pressed="${l === level}" class="${l === level ? 'on' : ''}">${l === 'ATM' ? 'ATM' : (Number(l) > 0 ? '+' : '') + l}</button>`).join('')}</div>`;
 }
 
 function viewSwitcher(){
@@ -240,7 +243,6 @@ function viewSwitcher(){
 /* a: a level fixed, expiries as rows and terms as columns */function grid(){
   const k = levelIndex();
   return `<h3 class="sub">The ladder grid — one strike level, both axes on the page</h3>
-    ${levelPicker()}
     <table>
       <thead><tr><th>expiry \\ term</th>${TERMS.map((t) => `<th class="num">${t}</th>`).join('')}</tr></thead>
       <tbody>
@@ -261,6 +263,7 @@ function strips(){
   const all = TERMS.flatMap((_, j) => LEVELS.map((l) => at(j, l)));
   const lo = Math.min(...all), hi = Math.max(...all);
   const y = (v) => h - pad - (hi === lo ? 0.5 : (v - lo) / (hi - lo)) * (h - 2 * pad);
+  const picked = LEVELS.indexOf(level);
   return `<h3 class="sub">One expiry across its terms — the slope the level hides</h3>
     <div class="row">
       <span class="faint">expiry</span>
@@ -273,16 +276,17 @@ function strips(){
       return `<div class="chart"><svg viewBox="0 0 ${w} ${h}" role="img">
         <text x="${pad}" y="14" fill="#a1a1aa" font-size="10">${expiry} x ${t}</text>
         <text x="${w - pad}" y="14" fill="#71717a" font-size="10" text-anchor="end">slope ${(skewOf(t) * 10000).toFixed(1)} bp/σ · ${money(ys[0])}–${money(ys[ys.length - 1])} bp</text>
+        <line x1="${xs[picked].toFixed(1)}" y1="20" x2="${xs[picked].toFixed(1)}" y2="${h - 16}" stroke="#333c52" stroke-dasharray="3 4"/>
         <path d="${path}" fill="none" stroke="#c084fc" stroke-width="2"/>
-        ${xs.map((x, k) => `<circle cx="${x}" cy="${y(ys[k]).toFixed(1)}" r="3" fill="#58a6ff"/>
-          <text x="${x}" y="${h - 8}" fill="#71717a" font-size="9" text-anchor="middle">${LEVELS[k]}</text>`).join('')}
+        ${xs.map((x, k) => `<circle cx="${x}" cy="${y(ys[k]).toFixed(1)}" r="${k === picked ? 5 : 3}" fill="${k === picked ? '#e6edf3' : '#58a6ff'}"/>
+          <text x="${x}" y="${h - 8}" fill="${k === picked ? '#a1a1aa' : '#71717a'}" font-size="9" text-anchor="middle">${LEVELS[k]}</text>`).join('')}
       </svg></div>`;
     }).join('')}
     </div>
     <p class="faint">The same expiry at each term, on one shared scale so a steeper line looks steeper. The model is a
     line and not a curve: the high level is richer than the money and the low level cheaper. The term is what sets the
     slope — ${(skewOf('2Y') * 10000).toFixed(1)} bp per standard deviation at the 2Y term against
-    ${(skewOf('30Y') * 10000).toFixed(1)} at the 30Y.</p>`;
+    ${(skewOf('30Y') * 10000).toFixed(1)} at the 30Y. The level you picked is the marked point on every line.</p>`;
 }
 
 /* ---- drawing one surface, and the five that make a cube ------------------ */
@@ -415,7 +419,6 @@ function cubeSvg(){
 
 function surfacePanel(){
   return `<h3 class="sub">The surface — one strike level, expiries against terms</h3>
-    ${levelPicker()}
     <div class="chart host" id="surface-host" role="application" tabindex="0"
          aria-label="swaption volatility surface, drag or arrow keys to turn it">${surfaceSvg()}</div>
     <div class="axis-strip">
@@ -429,7 +432,6 @@ function surfacePanel(){
 
 function cubePanel(){
   return `<h3 class="sub">The cube — every strike level at once, and the axis that makes it four</h3>
-    ${levelPicker()}
     <div class="chart host" id="surface-host" role="application" tabindex="0"
          aria-label="five swaption volatility surfaces stacked, drag or arrow keys to turn it">${cubeSvg()}</div>
     <div class="axis-strip">
@@ -468,7 +470,7 @@ function render(){
     <div class="panel">
       <div class="panel-head">
         <h2>The reading</h2>
-        ${STATE === 'none' ? '' : viewSwitcher()}
+        ${STATE === 'none' ? '' : `<div class="controls">${levelPicker()}${viewSwitcher()}</div>`}
       </div>
       ${body()}
     </div>

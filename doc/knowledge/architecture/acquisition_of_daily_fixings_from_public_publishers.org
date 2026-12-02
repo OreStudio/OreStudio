@@ -92,23 +92,25 @@ direction the market quotes it, =fx/CAD= with =ccy=IDR=, which is the rupiahs on
 buys. The two are reciprocals, and the item is the market's.
 
 The ingest therefore turns a published rate to the item's pair. It inverts a rate whose
-publisher states the pair the other way round, and it rounds the result by the convention the
-reference data holds for the currency the rate is stated in: its rounding type, such as
-=Closest=, and its number of decimal places. A published rate of 0.000077 is stored as 12987.01,
-and the same rate read as if the bank had published it in the market's direction would be
-stored as 12987.
+publisher states the pair the other way round, and it rounds the result by the conventions the
+reference data holds, which answer two different questions. The pair states the places a rate of
+it carries, in either direction: a dollar amount holds two places and a dollar rate four, so an
+inverted rate rounded by the amount would store 1.4372 as 0.70. The currency states the rounding
+type alone, such as =Closest=, and a pair the reference data does not name is held to the places
+its own column defaults to, four. A published rate of 0.000077 is stored as 12987.0130, and a rate
+the publisher states in the item's own direction is not rounded at all, because the platform did
+not derive it and keeps every digit it was given.
 
-The inversion belongs to =ores.analytics.quant=, which already states the reciprocal of a rate
-for the cross-rates matrix, and the rounding belongs beside it, so one place decides what the
-reciprocal of a published rate is. The ingest reads the reference data, which is where the
-conventions are, and the adapter reads the publisher, which is where the rates are; neither
-holds the other's knowledge.
+The inversion belongs to =ores.analytics.quant=, which holds the reciprocal of a rate as shared
+code, and the rounding belongs beside it, so one place decides what the reciprocal of a published
+rate is; the ingest is that code's first caller. The ingest reads the reference data, which is
+where the conventions are, and the adapter reads the publisher, which is where the rates are;
+neither holds the other's knowledge.
 
-The publisher's own digits are the reason a bank with a rate above one is read from its own API
-and not through an aggregator. An aggregator rebases a provider's rates to a base of its
-choosing and states the result at five significant figures, so a rate of 12987.0130 arrives as
-12987 and the decimals the bank published are gone before the platform sees them. The Bank of
-Canada's exchange rates are read from its Valet API for this reason.
+A supplier's five significant figures leave an inversion little to work with: 12987 inverts to
+0.0000770 and no further, because rounding is not reversible. The Bank's exchange rates are
+therefore read from its Valet API, as the fetchers above state, and turned to the item's pair
+here.
 
 ** A durable class with its own table
 

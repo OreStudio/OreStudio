@@ -1,0 +1,50 @@
+:PROPERTIES:
+:ID: 95BED14E-3EFE-4A93-8892-EB10F98CD95C
+:END:
+#+title: An FX surface is drawn upside down
+#+description: The read-a-published-surface prototype adds its height term downwards, so the highest volatility sits at the foot of the page while the fixed labels put VMAX at the top. The IR prototype copies the projection and had to correct it, so the defect is still in the shipped FX artefact.
+#+type: capture
+#+level: cross
+#+filetags: :prototype:ui:surfaces:fx:
+#+created: 2026-12-02
+#+updated: 2026-12-02
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+In =doc/prototypes/market_data/read-a-published-surface/index.html=, =project()= returns
+=sy = y1 * sin(pitch) - z * cos(pitch)=, and =fitter()= maps a larger =sy= to a smaller page
+coordinate. The height term is therefore subtracted twice over, so a cell with a high volatility
+is drawn low on the page.
+
+The measurement, taken from the page's own =fitter()= and =VOLS=: the highest-volatility cell
+(10.57%) lands at page y 340.3, and the lowest (7.49%) at page y 176.0. A larger page y is lower,
+so the surface is upside down. The fixed label block in the same svg puts =VOL= at y 96 with
+=VMAX= at y 116 and =VMIN= at y 300, so the labels and the drawing state opposite things.
+
+The same sign reached the interest rate prototype, which copies this projection. That page corrects
+it by adding the height term, and records the departure in its design note.
+
+* Why
+
+A prototype is the artefact a person reads to learn what a screen will do. An inverted height axis
+reads a smile as a valley, and it hid for as long as it did because a surface seen from underneath
+still looks like a surface: the frame, the mesh and the colour are all still there.
+
+The correction is one sign in =project()=. The neighbouring fault is worth the same edit: the frame
+dashes every edge that has a =z= of one rather than the three edges that meet at the corner furthest
+from the eye, so the dashes mark the top face instead of the hidden corner.
+
+* References
+
+- =doc/prototypes/market_data/read-a-published-surface/index.html= — the page, lines 113 to 122
+  (the projection) and 151 to 201 (the frame and the labels).
+- [[file:../../../prototypes/market_data/read-an-interest-rate-surface.org][Read an interest rate surface prototype]] — the sibling that corrects the sign, and the note that
+  records why.
+- The measurement is reproducible: load the page's script, call =fitter()=, and project the cells
+  holding the maximum and the minimum of =VOLS=.
+
+* See also
+
+- [[file:../../../prototypes/market_data/read-a-published-surface.org][Read a published surface prototype]] — the page that carries the fault.

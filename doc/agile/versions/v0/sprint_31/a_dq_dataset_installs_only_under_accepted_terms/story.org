@@ -22,11 +22,11 @@ A dataset cannot put values into a system whose administrator has not accepted t
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | STARTED                              |
+| State         | DONE                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | Not yet started. The acceptance record already exists; nothing reads it. |
+| Now           | Nothing. |
 | Waiting on    | Nothing.                               |
-| Next          | Decide where a dataset's licences are recorded. |
+| Next          | Nothing. |
 | Last touched  | 2026-12-01                               |
 
 * Acceptance
@@ -60,3 +60,28 @@ A dataset cannot put values into a system whose administrator has not accepted t
 
 - Writing the acceptance. It belongs to provisioning and to the first run.
 - The terms of a supplier that is not a public source.
+
+* Result
+
+A dataset names the licences of the values it carries, and an install whose
+licences are not accepted is refused before a row is written.
+
+=ores_dq_licences_tbl= states each licence's code, name, description, terms
+URL, credit and the authority and code that decide acceptance.
+=ores_dq_dataset_licences_tbl= joins a dataset to its licences by code, so DQ
+holds no foreign key into any subsystem. =ores_dq_refuse_unaccepted_licences_fn=
+reads the dataset's licences, dispatches on each licence's authority, and raises
+naming the licence, its terms page and the code a person accepts. It holds no
+acceptance of its own.
+
+The check runs in =publish_service::publish_dataset=, the one function a named
+install and a bundle both pass through, so neither path can skip it.
+
+The acceptance is now a stored fact. A publisher's digest covers its terms URL,
+its credit and its storage flag, and the service carried the acceptance columns
+across an edit, so a row kept an acceptance for terms nobody had seen. A trigger
+clears it when any of the three changes, and the C++ comparison stays as the
+second line of defence.
+
+The four public publishers the cache carries — ECB, IMF, Bank of Canada and
+TCMB — are seeded with their own terms and credits.

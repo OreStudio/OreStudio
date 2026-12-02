@@ -32,6 +32,7 @@ and managed here, but the journey is not the same one.
 | [[id:99ABD4E6-A69E-4D3F-902D-A69EBE2A565F][See who has access]] | tenant administrator | Read the roster and each account's state |
 | [[id:2FB693D1-ACC7-4112-924F-56732FF9DE0B][Bring someone in]] | tenant administrator | Create a person's account with its parties, roles and first password |
 | [[id:0010510B-470E-4B67-98DC-B6DBF44E1680][Register a service account]] | tenant administrator | Create a non-human identity for a service, an algorithm or an LLM |
+| [[id:7C4E1B92-3A6D-4F58-9E21-5B0D8A34C671][Decide a waiting sign-up]] | tenant administrator | See the people a registration left waiting, and finish or refuse each account |
 
 * Related
 

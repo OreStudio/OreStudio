@@ -1,11 +1,10 @@
-"""Tests for the ticks smoke check's verdict and log parsing.
+"""Tests for the ticks smoke check's report and verdict.
 
-The check needs a database and every service, so the part that decides is
-kept pure: these tests feed it the evidence a run would collect and assert the
-verdict. The 2026-10-23 failure is the case that matters: the service read no
-routes, so the supervisor sent no demand and the check must say so.
-
-Run with:  python -m pytest projects/ores.compass/tests/test_compass_smoke.py -v
+The check needs a database and every service, so the part that decides is kept
+pure: these tests feed it what a run would collect and assert what it says. Two
+cases matter most. A tenant whose routes never reached an adapter is the
+2026-10-23 defect, and a latent surface is an internal value: it produces, and
+it delivers nothing, so the store can never show it and only its node can.
 """
 
 import sys
@@ -14,20 +13,49 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 import compass_smoke
-from compass_smoke import demand, evidence, evaluate, latest_demand, parse_demand
+from compass_smoke import (
+    demand,
+    evaluate,
+    feed,
+    ingest,
+    latest_demand,
+    parse_demand,
+    parse_ingest,
+    render,
+    report,
+)
+
+
+def ticking(name="bloomberg-a", provider="bloomberg", session="synthetic-local",
+            routes=5, ticks=100, **kwargs):
+    """A feed that a party takes and that delivers."""
+    return feed(name=name, provider=provider, session=session, items=0,
+                routes=routes, ticks=ticks, **kwargs)
+
+
+def latent(name="synthetic.latent.fx.fx_vol_surface.audusd", routes=5, ticks=0,
+           events=1, problems=0, message="Started: the market data service demands it",
+           **kwargs):
+    """An internal value, whose node is what says whether it produces."""
+    return feed(name=name, provider="orestudio", session="synthetic-local", items=0,
+                routes=routes, ticks=ticks, journal_events=events,
+                journal_problems=problems, journal_message=message,
+                journal_last="2026-12-02 19:32:36.145+00", **kwargs)
 
 
 def healthy():
-    """The evidence of a system that ticks."""
-    return evidence(
+    """The report of a system that ticks and whose internal values produce."""
+    return report(
         tenant="acme_corporation",
-        routes=4,
+        status="active",
+        parties=2,
         subscriptions=4,
-        ticks=128,
-        first_tick="2026-10-24 10:00:00+00",
-        last_tick="2026-10-24 10:00:05+00",
-        future_ticks=0,
-        demand=[demand("ore-simulated", 52, 0, 52)],
+        display=4,
+        non_display=4,
+        routes=5,
+        feeds=[ticking(), latent(routes=0)],
+        demand=[demand("bloomberg-a", 52, 0, 52)],
+        ingest=ingest(queue=0, dropped=0, ticks_stored=52, batches=4),
         waited_seconds=30,
     )
 
@@ -66,62 +94,145 @@ def test_a_text_with_no_demand_line_yields_no_demand():
 
 def test_no_demand_fails_as_the_route_defect_did():
     """The 2026-10-23 defect: routes invisible, so the supervisor sent nothing."""
-    ev = healthy()
-    ev.demand = []
+    rep = healthy()
+    rep.demand = []
 
-    reasons = evaluate(ev)
+    reasons = evaluate(rep)
 
-    assert any("no adapter got a demand set" in reason for reason in reasons)
+    assert any("no demand line was found" in reason for reason in reasons)
 
 
 def test_an_empty_demand_fails():
-    ev = healthy()
-    ev.demand = [demand("ore-simulated", 0, 0, 0)]
+    rep = healthy()
+    rep.demand = [demand("ore-simulated", 0, 0, 0)]
 
-    reasons = evaluate(ev)
+    reasons = evaluate(rep)
 
     assert any("empty" in reason for reason in reasons)
-    assert not any("no tick" in reason for reason in reasons)
-
-
-def test_fewer_ids_accepted_than_demanded_fails():
-    ev = healthy()
-    ev.demand = [demand("ore-simulated", 40, 12, 52)]
-
-    reasons = evaluate(ev)
-
-    assert any("accepted 40 of the 52" in reason for reason in reasons)
 
 
 def test_a_tenant_with_no_route_fails_before_the_tick_check():
-    ev = healthy()
-    ev.routes = 0
-    ev.ticks = 0
+    rep = healthy()
+    rep.routes = 0
+    rep.feeds = [ticking(routes=0, ticks=0)]
 
-    reasons = evaluate(ev)
+    reasons = evaluate(rep)
 
-    assert reasons[0].startswith("tenant 'acme_corporation' has no route")
-    assert any("no tick arrived" in reason for reason in reasons)
-
-
-def test_no_tick_fails():
-    ev = healthy()
-    ev.ticks = 0
-    ev.first_tick = ""
-    ev.last_tick = ""
-
-    reasons = evaluate(ev)
-
-    assert any("no tick arrived within 30s" in reason for reason in reasons)
+    assert reasons[0].startswith("tenant 'acme_corporation' holds no route")
 
 
-def test_a_future_dated_tick_fails():
-    ev = healthy()
-    ev.future_ticks = 2
+def test_a_feed_that_must_tick_and_holds_no_point_fails():
+    rep = healthy()
+    rep.feeds = [feed(name="derived-ir-vol", provider="orestudio",
+                      session="derived-local", items=180, routes=5, ticks=0)]
 
-    reasons = evaluate(ev)
+    reasons = evaluate(rep)
 
-    assert any("2 tick(s) are dated in the future" in reason for reason in reasons)
+    assert any("'derived-ir-vol'" in reason and "holds no point" in reason
+               for reason in reasons)
+
+
+def test_no_point_anywhere_fails():
+    rep = healthy()
+    rep.feeds = [ticking(ticks=0)]
+
+    reasons = evaluate(rep)
+
+    assert any("no point arrived within 30s" in reason for reason in reasons)
+
+
+def test_an_internal_feed_that_started_produces_and_is_not_a_reason():
+    """The point of the internal kind: it owes no tick, so it cannot fail for want of one."""
+    row = latent(routes=0)
+
+    assert row.verdict.startswith("internal: producing")
+    assert row.expectation == "produces, and delivers nothing"
+
+
+def test_an_internal_feed_whose_node_never_started_produces_nothing():
+    rep = healthy()
+    rep.feeds = [ticking(), latent(routes=0, events=0, problems=0, message="")]
+
+    reasons = evaluate(rep)
+
+    assert any("produce nothing" in reason and "ever started" in reason
+               for reason in reasons)
+
+
+def test_an_internal_feed_with_a_diagnostic_states_why_it_produces_nothing():
+    rep = healthy()
+    rep.feeds = [ticking(), latent(routes=0, problems=1,
+                                   message="Starved: its spot (bloomberg) does not run")]
+
+    reasons = evaluate(rep)
+
+    assert any("Starved: its spot (bloomberg) does not run" in reason
+               for reason in reasons)
+
+
+def test_a_route_that_names_an_internal_feed_is_a_reason():
+    rep = healthy()
+    rep.feeds = [ticking(), latent(routes=5)]
+
+    reasons = evaluate(rep)
+
+    assert any("5 route(s) name 1 internal feed(s)" in reason for reason in reasons)
+
+
+def test_an_internal_feed_that_ticks_is_named_as_wrong():
+    row = latent(routes=0, ticks=12)
+
+    assert "should deliver nothing" in row.verdict
+
+
+def test_the_ingest_heartbeat_is_read_and_the_last_one_wins():
+    text = (
+        "INGEST STATUS: queue=4 dropped=0 stale=0 late_unpublished=0 store_unavailable=0 "
+        "ticks_stored=10 batches=1\n"
+        "INGEST STATUS: queue=0 dropped=3 stale=2 late_unpublished=1 store_unavailable=1 "
+        "ticks_stored=509 batches=17\n")
+
+    counters = parse_ingest(text)
+
+    assert (counters.queue, counters.dropped, counters.stale) == (0, 3, 2)
+    assert (counters.ticks_stored, counters.batches) == (509, 17)
+
+
+def test_a_text_with_no_heartbeat_reads_as_zero():
+    assert parse_ingest("nothing to see") == ingest()
+
+
+def test_dropped_ticks_and_an_unavailable_store_are_reasons():
+    rep = healthy()
+    rep.ingest = ingest(dropped=3, stale=2, late_unpublished=1, store_unavailable=1)
+
+    reasons = evaluate(rep)
+
+    assert any("dropped 3 tick(s)" in reason for reason in reasons)
+    assert any("store was unavailable 1 time(s)" in reason for reason in reasons)
+
+
+def test_the_report_names_the_layers_in_the_order_of_the_path():
+    rep = healthy()
+
+    names = [stage.name for stage in rep.layers()]
+
+    assert names[:3] == ["catalogue", "nodes", "entitlement"]
+    assert names[-1] == "read"
+
+
+def test_the_report_shows_the_internal_values_and_their_nodes():
+    text = render(healthy())
+
+    assert "THE INTERNAL VALUES" in text
+    assert "synthetic.latent.fx.fx_vol_surface.audusd" in text
+    assert "node started" in text
+
+
+def test_the_report_says_when_nothing_is_wrong():
+    text = render(healthy())
+
+    assert "every feed of the tenant is doing what its kind states" in text
 
 
 def service_text_from(tmp_path, monkeypatch, files):

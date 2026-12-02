@@ -95,13 +95,11 @@ struct ORES_IAM_CORE_EXPORT login_error : std::runtime_error {
  * apply it, so the rule is exercised without a database and the service asks in
  * one place.
  */
-inline std::optional<std::pair<std::string, std::string>>
-sign_up_decision_refusal(const std::string& account_status,
-                         const std::string& decision,
-                         std::size_t party_count) {
+inline std::optional<std::pair<std::string, std::string>> sign_up_decision_refusal(
+    const std::string& account_status, const std::string& decision, std::size_t party_count) {
     if (account_status != "pending")
-        return std::pair<std::string, std::string>{
-            "already_decided", "This account is not waiting for a decision."};
+        return std::pair<std::string, std::string>{"already_decided",
+                                                   "This account is not waiting for a decision."};
     if (decision != "approve" && decision != "refuse")
         return std::pair<std::string, std::string>{"invalid_request",
                                                    "A decision is approve or refuse."};
@@ -267,9 +265,8 @@ public:
      * @param limit How many rows to return, zero for the rest
      * @param total Set to the number of waiting accounts the tenant has
      */
-    std::vector<waiting_account> list_waiting_accounts(std::uint32_t offset,
-                                                       std::uint32_t limit,
-                                                       std::uint64_t& total);
+    std::vector<waiting_account>
+    list_waiting_accounts(std::uint32_t offset, std::uint32_t limit, std::uint64_t& total);
 
     /**
      * @brief Finishes a waiting account, or refuses it, in one act.

@@ -19,10 +19,8 @@
  */
 
 #include "ores.iam.core/messaging/auth_handler.hpp"
-#include "ores.utility/serialization/error_code.hpp"
-#include <catch2/catch_test_macros.hpp>
-
 #include "ores.iam.core/service/account_operations_service.hpp"
+#include "ores.utility/serialization/error_code.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <string>
 

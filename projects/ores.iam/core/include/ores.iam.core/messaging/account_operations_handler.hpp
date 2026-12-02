@@ -474,16 +474,16 @@ public:
             service::account_operations_service svc(ctx);
             std::uint64_t total = 0;
             for (const auto& row : svc.list_waiting_accounts(req->offset, req->limit, total)) {
-                resp.rows.push_back(waiting_account_row{.account_id = row.account_id,
-                                                        .username = row.username,
-                                                        .email = row.email,
-                                                        .provider_code = row.provider_code,
-                                                        .provider_display_name =
-                                                            row.provider_display_name,
-                                                        .issuer = row.issuer,
-                                                        .subject = row.subject,
-                                                        .email_verified = row.email_verified,
-                                                        .linked_at = row.linked_at});
+                resp.rows.push_back(
+                    waiting_account_row{.account_id = row.account_id,
+                                        .username = row.username,
+                                        .email = row.email,
+                                        .provider_code = row.provider_code,
+                                        .provider_display_name = row.provider_display_name,
+                                        .issuer = row.issuer,
+                                        .subject = row.subject,
+                                        .email_verified = row.email_verified,
+                                        .linked_at = row.linked_at});
             }
             resp.total = total;
         } catch (const std::exception& e) {
@@ -518,11 +518,11 @@ public:
             service::account_operations_service svc(ctx);
             boost::uuids::string_generator sg;
             const auto answer = svc.decide_sign_up(sg(req->account_id),
-                                                  req->decision,
-                                                  req->party_ids,
-                                                  req->role_ids,
-                                                  req->change_reason_code,
-                                                  req->change_commentary);
+                                                   req->decision,
+                                                   req->party_ids,
+                                                   req->role_ids,
+                                                   req->change_reason_code,
+                                                   req->change_commentary);
             resp.result.outcome = answer.outcome;
             resp.result.code = answer.code;
             resp.result.message = answer.message;

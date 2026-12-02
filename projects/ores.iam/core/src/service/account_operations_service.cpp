@@ -20,12 +20,12 @@
 #include "ores.iam.core/service/account_operations_service.hpp"
 #include "ores.dq.api/domain/change_reason_constants.hpp"
 #include "ores.iam.core/repository/account_party_repository.hpp"
+#include "ores.iam.core/repository/auth_event_log.hpp"
 #include "ores.iam.core/repository/external_identity_repository.hpp"
 #include "ores.iam.core/repository/identity_provider_repository.hpp"
-#include "ores.iam.core/service/authorization_service.hpp"
-#include "ores.iam.core/repository/auth_event_log.hpp"
 #include "ores.iam.core/repository/session_repository.hpp"
 #include "ores.iam.core/repository/tenant_lookups.hpp"
+#include "ores.iam.core/service/authorization_service.hpp"
 #include "ores.security/crypto/password_hasher.hpp"
 #include "ores.security/validation/email_validator.hpp"
 #include "ores.security/validation/password_validator.hpp"
@@ -35,10 +35,10 @@
 #include <boost/uuid/uuid_generators.hpp>
 #include <boost/uuid/uuid_io.hpp>
 #include <algorithm>
-#include <map>
 #include <array>
 #include <format>
 #include <limits>
+#include <map>
 #include <openssl/evp.h>
 #include <optional>
 #include <set>
@@ -1478,9 +1478,9 @@ account_operations_service::decide_sign_up(const boost::uuids::uuid& account_id,
     if (const auto refusal =
             sign_up_decision_refusal(account.account_status, decision, party_ids.size())) {
         ORES_LOG_SEV(lg(), warn) << "The decision on " << id << " is refused: " << refusal->first;
-        return {.outcome = refusal->first == "already_decided"
-                               ? ores::utility::domain::outcome::conflict
-                               : ores::utility::domain::outcome::invalid,
+        return {.outcome = refusal->first == "already_decided" ?
+                               ores::utility::domain::outcome::conflict :
+                               ores::utility::domain::outcome::invalid,
                 .code = refusal->first,
                 .message = refusal->second,
                 .account_status = account.account_status};
@@ -1523,11 +1523,8 @@ account_operations_service::decide_sign_up(const boost::uuids::uuid& account_id,
 
     service::authorization_service authorization(ctx_);
     for (const auto& role_id : role_ids) {
-        authorization.assign_role(account_id,
-                                  sg(role_id),
-                                  actor,
-                                  change_commentary,
-                                  change_reason_code);
+        authorization.assign_role(
+            account_id, sg(role_id), actor, change_commentary, change_reason_code);
     }
 
     account.account_status = "active";

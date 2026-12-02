@@ -28,9 +28,9 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:58E7AD14-ED53-478B-AA37-34FE6607E794][Read a party's published surfaces]] |
-| Now          | PR 5372 carries the steps and the producer fixes, rebased onto main on 2 December. A walked tenant runs the steps and its feeds are served, and it still ends with no published surface: the derived source refuses every pair. |
+| Now          | PR 5372 carries the steps, the producer fixes and a ticks report that states the path stage by stage. The report found that the subscribe step routed every party to fourteen internal values, and that step is gone. |
 | Waiting on   | Nothing. The crossing that stops the derived source is another environment's work, and the backlog carries it. |
-| Next         | Re-run the gate on the rebased branch, and let the crossing land from the story that owns it. |
+| Next         | Re-run the gate on the branch, and read the ticks report it prints to see what is left. |
 | Last touched | 2026-12-02                               |
 
 * Acceptance
@@ -66,6 +66,9 @@ task and name that file in the Command column.
 | Route natural key | =tenant_id, party_id, feed_id= | =grep -n "_uniq_idx" projects/ores.sql/create/marketdata/marketdata_routes_create.sql= | 544d4db913 |
 | Gate, everything but the smoke | 18 of 19 steps pass, ctest 116/116 | =./compass.sh check= | 3eb73a4bcd |
 | Latent adapters | 14 feeds announce 2455 ids each and accept none; the adapters accepted 5941 of the 40311 ids demanded | =./compass.sh smoke ticks --fresh= | d2a3fcd357 |
+| Routes to an internal value | 140 routes name 14 internal feeds, ten each | =./compass.sh smoke ticks --skip-provision= | eda26571f3 |
+| Internal nodes | 0 of 14 latent nodes have a journal entry, against 213 nodes that started | =select count(*) from ores_telemetry_logs_tbl where component='ores.synthetic.feed_graph'= | eda26571f3 |
+| The report after the removal | 47 feeds and 46 routes, none internal; 6026 ids demanded and 6026 accepted; 32259 ticks over 6 feeds; one feed left without a point | =./compass.sh smoke ticks --fresh= | 440db138f6 |
 
 * Notes
 
@@ -95,6 +98,23 @@ started when it appears, once, rather than waiting for the next restart.
 The crossing that stops the derived source has a home of its own: the backlog
 capture [[id:9F8C6114-3982-45E6-B5EC-444157BB78B4][The derived source refuses every pair its only publisher quotes
 across bases]].
+
+The gate's smoke check now answers where the path stops, and its first answer
+was this branch's own defect. It reports the catalogue, the nodes, the
+entitlement, the demand, the adapters, the ingest, the delivery and the store,
+in that order, and measures each feed against what its kind owes. A latent
+volatility surface is an internal value: the naming scheme states that it
+publishes nothing, and the model states that an internal value never becomes a
+series and no party can be entitled to it. The report leaves one feed without a
+point, and it is not internal: `derived-ir-vol` carries 180 items, eight routes
+name it, and it delivers nothing. What such a value produces is stated
+by its node's journal, which the report reads by the feed's own name.
+
+The report found 140 routes naming 14 internal feeds and no journal entry for
+any of their nodes. The subscribe step registered a catalogue feed for every
+latent surface and routed each party to it, so the step is removed: a party's
+volatility quotes arrive on the vendor sources it subscribes to, which is where
+the views that quote the surface publish.
 
 The gate's smoke check is the one step the branch does not pass, and the reason
 is the reading this task gave the platform's provider. Before the notation

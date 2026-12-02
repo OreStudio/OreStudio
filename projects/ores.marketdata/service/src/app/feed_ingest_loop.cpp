@@ -34,10 +34,13 @@
 #include "ores.marketdata.core/repository/series_classification_rule_repository.hpp"
 #include "ores.marketdata.core/repository/tick_coords_repository.hpp"
 #include "ores.marketdata.service/app/batch_size.hpp"
+#include "ores.marketdata.service/app/feed_health.hpp"
 #include "ores.marketdata.service/app/live_tenants.hpp"
 #include "ores.marketdata.service/app/tick_plan.hpp"
 #include "ores.nats/domain/message.hpp"
 #include "ores.nats/domain/wire_codec.hpp"
+#include "ores.refdata.core/repository/currency_pair_convention_repository.hpp"
+#include "ores.refdata.core/repository/currency_repository.hpp"
 #include <boost/functional/hash.hpp>
 #include <boost/uuid/random_generator.hpp>
 #include <boost/uuid/uuid_io.hpp>
@@ -137,6 +140,7 @@ void feed_ingest_loop::start() {
     const auto ingested = domain::ingest_subject_wildcards();
     const auto& wildcard = ingested.producers;
     ORES_LOG_SEV(lg(), info) << "Starting feed ingest loop: subscribing to '" << wildcard << "'";
+    watch_.since = std::chrono::system_clock::now();
     refresh();
     if (pipelined_) {
         announce_thread_ = std::thread(&feed_ingest_loop::announce_loop, this);
@@ -197,12 +201,25 @@ void feed_ingest_loop::refresh() {
     auto instruments =
         repository::market_data_vendor_instrument_repository{}.read_latest(system_ctx);
     auto mappings = repository::market_data_mapping_repository{}.read_latest(system_ctx);
+    // An inverted rate is turned to the item's pair under the conventions the reference data
+    // holds: the pair states the places a rate carries, and the currency states its rounding
+    // type and the places its amounts use. The reference data is read here, where the tenant is,
+    // and not in the adapter, which holds none.
+    rate_conventions conventions;
+    for (auto& currency : ores::refdata::repository::currency_repository{}.read_latest(system_ctx))
+        conventions.rounding_types.insert_or_assign(currency.iso_code, currency.rounding_type);
+    for (auto& pair :
+         ores::refdata::repository::currency_pair_convention_repository{}.read_latest(system_ctx))
+        conventions.pair_places.insert_or_assign(pair.pair_code, pair.decimal_places);
     auto routes = repository::route_repository{}.read_latest_all_tenants(ctx_);
     keep_live_tenants(routes, repository::live_tenant_repository{}.read(ctx_));
     // Every feed of the catalogue is a source, routed or not: the system tenant watches every
     // feed, so a feed that no route names still publishes its ticks, and stores none.
     for (const auto& source : sources)
-        wanted->by_source[source.name] = source_feed{source.publisher_code, source.id, {}};
+        wanted->by_source[source.name] = source_feed{.provider_code = source.publisher_code,
+                                                     .service = source.service,
+                                                     .feed_id = source.id,
+                                                     .consumers = {}};
     std::size_t routed = 0;
     for (const auto& route : routes) {
         const auto source = std::ranges::find(sources, route.feed_id, &domain::feed::id);
@@ -212,12 +229,27 @@ void feed_ingest_loop::refresh() {
         ++routed;
     }
     auto translator = std::make_shared<adapter_tick_translator>(
-        std::move(sources), std::move(instruments), std::move(mappings));
+        std::move(sources), std::move(instruments), std::move(mappings), std::move(conventions));
 
     std::lock_guard lock(mu_);
     consumers_by_source_ = wanted;
+    // A feed is judged from when the platform first expected it to produce, which is when its
+    // first route named it, and not from the loop's start: a feed the catalogue adds later, or one
+    // that gains its first reader later, would otherwise be reported silent the moment it appears.
+    const auto now = std::chrono::system_clock::now();
+    for (const auto& [name, feed] : consumers_by_source_->by_source)
+        if (!feed.consumers.empty())
+            watch_.first_seen.try_emplace(name, now);
+    // A feed the catalogue no longer routes is forgotten, so one that returns is judged afresh
+    // rather than from a sighting that no longer means anything.
+    std::erase_if(watch_.first_seen, [&](const auto& seen) {
+        return !consumers_by_source_->by_source.contains(seen.first);
+    });
+    std::erase_if(watch_.silent_reported, [&](const auto& name) {
+        return !consumers_by_source_->by_source.contains(name);
+    });
     translator_ = std::move(translator);
-    adapter_drop_warned_.clear();
+    watch_.drops_reported.clear();
     series_ids_.clear();
     unknown_warned_.clear();
     unnameable_warned_.clear();
@@ -257,7 +289,7 @@ feed_ingest_loop::accept_adapter_tick(std::string_view adapter_id,
         bool first = false;
         {
             std::lock_guard lock(mu_);
-            first = adapter_drop_warned_.insert(key).second;
+            first = watch_.drops_reported.insert(key).second;
         }
         if (first)
             ORES_LOG_SEV(lg(), warn)
@@ -983,7 +1015,7 @@ void feed_ingest_loop::status_loop() {
     }
 }
 
-void feed_ingest_loop::log_status() const {
+void feed_ingest_loop::log_status() {
     using namespace std::chrono;
     std::lock_guard lock(mu_);
     ORES_LOG_SEV(lg(), info)
@@ -1003,11 +1035,17 @@ void feed_ingest_loop::log_status() const {
         return;
     }
     const auto now = system_clock::now();
+    // The newest tick of each source, which is the one question a person asks of a feed, and
+    // not one per party that reads it.
+    std::map<std::string, std::optional<system_clock::time_point>> newest_of_source;
     for (const auto& [key, st] : stats_) {
         const auto count = st->tick_count.load(std::memory_order_relaxed);
         const auto last_tp = system_clock::time_point{
             system_clock::duration{st->last_tick_rep.load(std::memory_order_relaxed)}};
         const bool ever = last_tp != system_clock::time_point::min();
+        auto& newest = newest_of_source[key.source_name];
+        if (ever && (!newest || last_tp > *newest))
+            newest = last_tp;
         ORES_LOG_SEV(lg(), info) << "INGEST STATUS: source='" << key.source_name << "' tenant='"
                                  << key.tenant_id << "' party='" << key.party_id
                                  << "' ticks=" << count
@@ -1016,6 +1054,24 @@ void feed_ingest_loop::log_status() const {
                                                 duration_cast<seconds>(now - last_tp).count(),
                                                 st->last_lag_ms.load(std::memory_order_relaxed)) :
                                             std::string(" last_tick=never"));
+    }
+    for (const auto& [name, newest] : newest_of_source) {
+        const auto source = consumers_by_source_->by_source.find(name);
+        if (source == consumers_by_source_->by_source.end())
+            continue;
+        const auto seen = watch_.first_seen.find(name);
+        const auto watching_since = seen == watch_.first_seen.end() ? watch_.since : seen->second;
+        const auto silence = silence_of(source->second.service, newest, watching_since, now);
+        if (!silence.judged)
+            continue;
+        if (silence.silent && watch_.silent_reported.insert(name).second)
+            ORES_LOG_SEV(lg(), warn)
+                << "INGEST STATUS: source='" << name << "' is not working: it has sent nothing for "
+                << duration_cast<seconds>(silence.quiet_for).count() << "s, and its service '"
+                << source->second.service << "' allows "
+                << duration_cast<seconds>(silence.allowed).count() << "s";
+        else if (!silence.silent && watch_.silent_reported.erase(name) > 0)
+            ORES_LOG_SEV(lg(), info) << "INGEST STATUS: source='" << name << "' is sending again";
     }
 }
 

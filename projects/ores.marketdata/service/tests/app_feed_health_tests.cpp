@@ -27,9 +27,9 @@ namespace {
 
 const auto watched_from = std::chrono::system_clock::time_point{1000h};
 
-/// @p hours after the watch started.
-std::chrono::system_clock::time_point at(std::chrono::milliseconds hours) {
-    return watched_from + hours;
+/// @p offset after the watch started.
+std::chrono::system_clock::time_point at(std::chrono::milliseconds offset) {
+    return watched_from + offset;
 }
 
 }
@@ -37,7 +37,6 @@ std::chrono::system_clock::time_point at(std::chrono::milliseconds hours) {
 TEST_CASE("an_end_of_day_source_silent_for_five_days_is_not_working", "[app][feed_health]") {
     const auto silent = silence_of("end_of_day", at(1h), watched_from, at(1h + 6 * 24h));
 
-    INFO("held to " << silent.allowed.count() << "ms");
     CHECK(silent.judged);
     CHECK(silent.allowed == 5 * 24h);
     CHECK(silent.silent);

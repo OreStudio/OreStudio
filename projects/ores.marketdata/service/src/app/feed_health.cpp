@@ -29,12 +29,13 @@ feed_silence silence_of(std::string_view service,
     using namespace std::chrono;
     // A service that states no cadence -- an import writes its values once and is done -- is
     // not a feed that must keep producing, so its silence says nothing.
-    if (service != "end_of_day" && service != "real_time")
+    const auto cadence = domain::adapter_limits::cadence_of(service);
+    if (!cadence)
         return feed_silence{};
 
     feed_silence out;
     out.judged = true;
-    out.allowed = domain::adapter_limits::max_quote_age(service);
+    out.allowed = *cadence;
     const auto quiet_since = newest ? *newest : watching_since;
     const auto quiet_for = duration_cast<milliseconds>(now - quiet_since);
     out.quiet_for = quiet_for;

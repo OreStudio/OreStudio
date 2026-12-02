@@ -84,6 +84,15 @@
 \ir ./dq_datasets_create.sql
 \ir ./dq_datasets_notify_trigger_create.sql
 
+-- Licences, and the licences each dataset's values come under
+\ir ./dq_licences_create.sql
+\ir ./dq_licences_notify_trigger_create.sql
+\ir ./dq_dataset_licence_create.sql
+\ir ./dq_dataset_licences_notify_trigger_create.sql
+
+-- Refusal of an install whose licences are not accepted
+\ir ./dq_licence_refusal_create.sql
+
 -- Core artefact tables
 \ir ./dq_calendar_types_artefact_create.sql
 \ir ./dq_payment_frequencies_artefact_create.sql

@@ -1,0 +1,170 @@
+:PROPERTIES:
+:ores.cpp.wire-codec.enabled: true
+:ID: 0D3C7A64-2E91-4C58-9B7F-5A1E8C2D4F60
+:END:
+#+title: ores.dq.licence
+#+description: Codegen entity model for the dq licence table; the licences a dataset's values come under, and the authority whose record decides whether each is accepted.
+#+type: ores.codegen.entity
+#+component: dq
+#+filetags: :model:entity:dq:
+#+brief: A licence a dataset's values come under.
+#+entity_singular: licence
+#+entity_plural: licences
+#+entity_title: Licence
+#+created: 2026-12-02
+#+updated: 2026-12-02
+
+A licence that the values of a dataset come under, such as a publisher's
+terms for its published rates.
+
+The row states where the terms are published, the credit a person must display
+when the values are shown, and the authority whose record decides whether the
+licence is accepted. The authority and its code are plain text: DQ names the
+licence and never reads, copies or holds the acceptance itself, so no
+foreign key ties this table to the subsystem that records it.
+
+* Flags
+:PROPERTIES:
+:schema:    public
+:product:   ores
+:component: dq
+:profile:   simple-lookup
+:END:
+
+* Columns
+
+** code
+:PROPERTIES:
+:type:      text
+:cpp_type:  std::string
+:primary_key: true
+:END:
+
+Code identifying this licence.
+
+By convention it is the code the acceptance authority knows the licence by, so
+one code names the licence on both sides of the boundary. Examples: 'ecb',
+'imf'.
+
+#+begin_src cpp :name generator
+std::string(faker::word::noun()) + "_licence"
+#+end_src
+
+** name
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:END:
+
+Human-readable name of the licence.
+
+#+begin_src cpp :name generator
+std::string(faker::word::adjective()) + " " + std::string(faker::word::noun())
+#+end_src
+
+** description
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:END:
+
+What the licence covers and what it permits.
+
+#+begin_src cpp :name generator
+faker::lorem::sentence()
+#+end_src
+
+** terms_url
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:END:
+
+The URL the terms are published at, named in a refusal so a person can read
+them before accepting.
+
+#+begin_src cpp :name generator
+"https://example.org/terms/" + std::string(faker::word::noun())
+#+end_src
+
+** credit
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:END:
+
+The attribution a screen must display when it shows values under this licence.
+
+#+begin_src cpp :name generator
+std::string(faker::word::adjective()) + " " + std::string(faker::word::noun())
+#+end_src
+
+** acceptance_authority
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:END:
+
+The subsystem whose record decides whether this licence is accepted, such as
+'marketdata'. It is a name, not a foreign key.
+
+#+begin_src cpp :name generator
+"marketdata"
+#+end_src
+
+** acceptance_code
+:PROPERTIES:
+:type:     text
+:cpp_type: std::string
+:nullable: false
+:END:
+
+The code the acceptance authority holds this licence under, such as the
+provider code 'ecb'.
+
+#+begin_src cpp :name generator
+std::string(faker::word::noun())
+#+end_src
+
+* SQL
+
+** Flags
+:PROPERTIES:
+:tablename: ores_dq_licences_tbl
+:END:
+
+* Repository
+:PROPERTIES:
+:entity_singular_short: licence
+:entity_plural_short:   licences
+:entity_singular_words: licence
+:entity_plural_words:   licences
+:order_column:          code
+:END:
+
+* C++
+
+** Flags
+:PROPERTIES:
+:subcomponent:    api
+:END:
+
+** Conventions
+:PROPERTIES:
+:iterator_var: l
+:END:
+
+** Table display
+
+| column          | header      |
+|-----------------+-------------|
+| code            | Code        |
+| name            | Name        |
+| credit          | Credit      |
+| acceptance_code | Accepted As |
+| version         | Version     |

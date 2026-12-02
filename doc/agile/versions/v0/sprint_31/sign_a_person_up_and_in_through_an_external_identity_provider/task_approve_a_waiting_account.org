@@ -32,9 +32,9 @@ taken — are the three things this decision resolves.
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
-| Now          | The shape is settled by the prototype signed off on PR #5401: the record page writes, in one act. The operation and its two reads are not built. |
+| Now          | Built and compiling: the state reaches the screen, the waiting read joins the link and the provider, and the decision approves or refuses in one act. The rule is tested; the full gate and the PR are not run. |
 | Waiting on   | Nothing.                               |
-| Next         | Build the decision, the state filter on the accounts read, and the join that carries the evidence. |
+| Next         | Run the gate, then raise and merge the PR. The generic list keeps no state filter: the waiting screen reads its own operation instead. |
 | Last touched | 2026-12-02                               |
 
 * Acceptance

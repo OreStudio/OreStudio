@@ -7,12 +7,12 @@
 #+level: s1
 #+filetags: :put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
 #+owner: marco
-#+branch: feature/publish-the-ir-surfaces-at-provisioning
+#+branch: feature/read-a-partys-interest-rate-surfaces
 #+pr:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
-#+updated: 2026-11-30
+#+updated: 2026-12-02
 #+environment: bright_faraday
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -28,12 +28,12 @@ an act moved.
 
 | Field        | Value |
 |--------------+-------|
-| State        | BACKLOG |
+| State        | STARTED |
 | Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
-| Now          | Not yet started: the publish path comes first. |
-| Waiting on   | [[id:BC5069D0-90D0-4241-A3CC-EE6E038AA879][Publish a party's interest rate surfaces at provisioning]] |
+| Now          | Started. The publish path is on main, so a party holds an interest rate surface to read; what is missing is the delivery layers' branch for the kind. |
+| Waiting on   | Nothing. [[id:BC5069D0-90D0-4241-A3CC-EE6E038AA879][Publish a party's interest rate surfaces at provisioning]] is merged. |
 | Next         | Read what the delivery layers do with a kind. The recovery tasks of 30 November run before this one. |
-| Last touched | 2026-11-30 |
+| Last touched | 2026-12-02 |
 
 * Acceptance
 

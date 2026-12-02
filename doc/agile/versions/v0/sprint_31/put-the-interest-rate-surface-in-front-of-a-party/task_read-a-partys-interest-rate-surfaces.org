@@ -149,6 +149,31 @@ the reader at sign-off are settled by the reader: the list of a party's publishe
 surfaces is a page of its own, whose entries open this screen, and the level control
 sits with the reading controls.
 
+** What the running application found
+
+The screens are unit-tested, and two faults only the running system showed.
+
+The grid read refused the surface: "No interest rate volatility surface blueprint
+... is visible to your party". It resolved its blueprint in the caller's party
+context, where the reference data's party policy answers with the publish row and
+none of the blueprint, which is the defect
+[[id:0A22E1A3-5EC7-4ECF-80ED-91BCD7041961][A person's read of a publish record
+sees no blueprint]] measures. The list had already been changed to read the
+blueprint in the installation's context; the grid read now does the same, and so
+does the provisioning step that asks whether a surface is already published.
+
+The session also acts for the tenant's default party and not the account's
+default party, so a person who owns a surface still has to choose that party with
+the account menu's *Change party* before the surface opens. The guard is right: a
+party reads its own surface. What is worth deciding is whether signing in should
+land on the account's default party, which the account record carries.
+
+The data, not the screen, is the other finding: every term of a seeded swaption
+cell carries the same at-money and the same skew, so the term axis is flat in all
+four readings. That is recorded as
+[[id:7C1D5B23-4E8A-4F19-9B62-3D5C8E1A0F47][The seeded swaption quotes carry no
+term structure]].
+
 ** The read's own two grains
 
 The list is the party's; the grid is the blueprint's. A screen that draws a
@@ -185,6 +210,12 @@ The drawing is a pure module with its own test, so the one thing a reader must b
 able to trust is asserted rather than eyeballed: a higher volatility is drawn
 higher up the page. The prototype's projection had that sign inverted, which is how
 the test came to exist.
+
+The screens were then opened in the running application, against the Smokehouse
+tenant, through a browser driven by script: sign in, change party, the list, the
+surface, each of the four readings, and the level control moving the figures. That
+run is what found the grid read's blueprint context, and it is the only check that
+could have.
 
 Two of the task's three acceptance items are open, and both are screens: the list
 page, the surface page with the grid, and the acts screen naming a set beside the

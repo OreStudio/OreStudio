@@ -28,9 +28,9 @@ The tree settles how a dataset names the licences of the values it carries, so t
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:091D8AD3-5408-40C1-BE6D-08E3CD0DE33A][A DQ dataset installs only under accepted terms]] |
-| Now          | The shape is settled; the decision and the codegen plan are being written. |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Record the decision on the story, then build it in the task that follows. |
+| Next         | Build it: the two models, the populate script, the terms trigger and the refusal. |
 | Last touched | 2026-12-02                               |
 
 * Acceptance
@@ -70,7 +70,10 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| DQ tables whose name carries a licence | 0 | =grep -rn "ores_dq_licen" -- '*.sql'= | 061b2ede7f |
+| DQ tables whose name carries a credit | 0 | =grep -rn "credit" projects/ores.sql/create/dq/*.sql= | 061b2ede7f |
+| Providers whose terms have an acceptance reader | 0 in SQL, 1 in C++ (=terms_accepted()=) | =git grep -rn "terms_accepted_digest" -- '*.sql' '*.cpp'= | 061b2ede7f |
+| Gate: compass-ng and lint | pass, 2 of 2 checks | =./compass.sh check --only lint= | 061b2ede7f |
 
 * Notes
 

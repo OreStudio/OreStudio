@@ -148,6 +148,22 @@ make_adapters(const std::vector<ores::marketdata::domain::feed>& sources,
     return out;
 }
 
+/// The derived sources of the simulator: one adapter for every feed of the derived session, of
+/// the derivation its items name.
+struct derived_fleet final {
+    std::vector<std::unique_ptr<ores::synthetic::service::derived_fx_vol_adapter>> fx;
+    std::vector<std::unique_ptr<ores::synthetic::service::derived_ir_vol_adapter>> ir;
+    /// The derived feeds this run has read, so a catalogue read again serves only what is new.
+    std::set<boost::uuids::uuid> attempted;
+};
+
+/// What the simulator knows of the nodes an operator stopped, and of those their stops starve.
+struct node_stops final {
+    mutable std::mutex mu;
+    std::set<std::string> stopped;
+    std::set<std::string> halted;
+};
+
 // The adapters of the simulator, started once marketdata answers. The services of an installation
 // start in no fixed order, so the simulator asks again until the catalogue is readable. An
 // operator stops and starts one through the source control; a source stopped before the service
@@ -180,12 +196,12 @@ public:
         , worker_([this](ores::platform::concurrency::stop_token stop) { run(stop); }) {}
 
     ~adapter_fleet() override {
-        for (auto& one : derived_ir_)
+        for (auto& one : derived_.ir)
             one->stop();
         worker_.request_stop();
         if (worker_.joinable())
             worker_.join();
-        for (auto& one : derived_)
+        for (auto& one : derived_.fx)
             one->stop();
         for (auto& one : adapters_) {
             generators_.detach(*one.runner);
@@ -290,8 +306,8 @@ public:
         auto whole = build_graph();
         std::set<std::string> stopped;
         {
-            const std::lock_guard lock(nodes_mu_);
-            stopped = stopped_nodes_;
+            const std::lock_guard lock(nodes_.mu);
+            stopped = nodes_.stopped;
         }
         {
             const std::lock_guard lock(mu_);
@@ -332,11 +348,11 @@ private:
         if (!found)
             return false;
         {
-            const std::lock_guard lock(nodes_mu_);
+            const std::lock_guard lock(nodes_.mu);
             if (stopped)
-                stopped_nodes_.insert(name);
+                nodes_.stopped.insert(name);
             else
-                stopped_nodes_.erase(name);
+                nodes_.stopped.erase(name);
         }
         halt_what_the_stops_starve();
         ORES_LOG_SEV(lg(), info) << "Feed node " << name << " (" << found->kind << ")"
@@ -353,8 +369,8 @@ private:
         auto whole = build_graph();
         std::set<std::string> stopped;
         {
-            const std::lock_guard lock(nodes_mu_);
-            stopped = stopped_nodes_;
+            const std::lock_guard lock(nodes_.mu);
+            stopped = nodes_.stopped;
         }
         {
             const std::lock_guard lock(mu_);
@@ -368,8 +384,8 @@ private:
             if (n.state != node_state::running)
                 halted.insert(n.name);
         {
-            const std::lock_guard lock(nodes_mu_);
-            halted_ = halted;
+            const std::lock_guard lock(nodes_.mu);
+            nodes_.halted = halted;
         }
         // A feed reads the set on every tick, so a node a stop starves states nothing from
         // that moment rather than publishing the last value its input left on the board.
@@ -383,13 +399,13 @@ private:
     // Stopped is what an operator stopped; halted is that and every node it starves, which the
     // offers withhold.
     [[nodiscard]] bool node_stopped(const std::string& name) const {
-        const std::lock_guard lock(nodes_mu_);
-        return stopped_nodes_.contains(name);
+        const std::lock_guard lock(nodes_.mu);
+        return nodes_.stopped.contains(name);
     }
 
     [[nodiscard]] bool node_halted(const std::string& name) const {
-        const std::lock_guard lock(nodes_mu_);
-        return halted_.contains(name);
+        const std::lock_guard lock(nodes_.mu);
+        return nodes_.halted.contains(name);
     }
 
     simulated_adapter* find(const std::string& source_name) {
@@ -428,8 +444,8 @@ private:
         // The simulated fixing publisher reads each pair's cut and the days the market holds.
         fixing_inputs_ = read_fixing_offer_inputs(db_ctx_, svc_nats_);
         {
-            const std::lock_guard lock(nodes_mu_);
-            stopped_nodes_ = stopped_rows(false);
+            const std::lock_guard lock(nodes_.mu);
+            nodes_.stopped = stopped_rows(false);
         }
         // Seeded before the adapters are built, so no halted node is offered even once; the
         // sources' own stops join once the adapters are in.
@@ -501,7 +517,7 @@ private:
     void start_derived(const ores::marketdata::domain::feed& source) {
         // A feed is attempted once per run, so a derivation whose items cannot be read is named
         // once rather than on every re-read of the catalogue.
-        if (!derived_attempted_.insert(source.id).second)
+        if (!derived_.attempted.insert(source.id).second)
             return;
 
         ores::marketdata::client::market_data_client catalogue(svc_nats_);
@@ -544,12 +560,12 @@ private:
             auto one = std::make_unique<ores::synthetic::service::derived_fx_vol_adapter>(
                 nats_, svc_nats_, db_ctx_, source.name, source.publisher_code, source.id);
             one->start();
-            derived_.push_back(std::move(one));
+            derived_.fx.push_back(std::move(one));
         } else if (notation == ores::synthetic::feed::derived_ir_id_scheme) {
             auto one = std::make_unique<ores::synthetic::service::derived_ir_vol_adapter>(
                 nats_, svc_nats_, db_ctx_, source.name, source.publisher_code, source.id);
             one->start();
-            derived_ir_.push_back(std::move(one));
+            derived_.ir.push_back(std::move(one));
         } else {
             ORES_LOG_SEV(lg(), warn) << "The derived source '" << source.name << "' carries items "
                                      << "of the notation '" << notation
@@ -660,12 +676,8 @@ private:
     ores::nats::service::nats_client& svc_nats_;
     ores::database::context db_ctx_;
     generator_fleet& generators_;
-    /// The derived sources of one notation each: one adapter for every feed the derived session
-    /// carries, of the derivation its items name.
-    std::vector<std::unique_ptr<ores::synthetic::service::derived_fx_vol_adapter>> derived_;
-    std::vector<std::unique_ptr<ores::synthetic::service::derived_ir_vol_adapter>> derived_ir_;
-    /// The derived feeds this run has read, so a catalogue read again serves only what is new.
-    std::set<boost::uuids::uuid> derived_attempted_;
+    /// The derived sources of one notation each, and the feeds they were read from.
+    derived_fleet derived_;
     const feed_kind_registry& registry_;
     const ores::synthetic::feed::feed_build_context& build_;
     std::shared_ptr<ores::synthetic::feed::fault_state> faults_;
@@ -675,9 +687,8 @@ private:
     // Guards the adapters against an operator's stop or start while the worker builds them.
     mutable std::mutex mu_;
     std::vector<simulated_adapter> adapters_;
-    mutable std::mutex nodes_mu_;
-    std::set<std::string> stopped_nodes_;
-    std::set<std::string> halted_;
+    /// What an operator left stopped, and what those stops starve.
+    node_stops nodes_;
     ores::platform::concurrency::jthread worker_;
 };
 

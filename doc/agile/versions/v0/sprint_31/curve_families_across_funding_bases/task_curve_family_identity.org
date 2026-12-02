@@ -28,9 +28,9 @@ The address says which family a curve belongs to and which member it is, so a re
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Now          | The schema and the projection carry the two fields. |
+| Waiting on   | The blueprint's own basis, which the next task adds. |
+| Next         | Make the shapes strict and migrate the seeds. |
 | Last touched | 2026-12-01                               |
 
 * Acceptance

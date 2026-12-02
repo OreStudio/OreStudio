@@ -112,7 +112,7 @@ begin
          'Reads one or more exchange rate series of the Bank of Canada Valet API and sends each rate under the pair the Bank states.',
          'ores.marketdata.official', 'fx', 'end_of_day,reference',
          '{"url":{"type":"url","required":false,"default":"https://www.bankofcanada.ca"},"backfill_days":{"type":"int","required":false,"default":400},"poll_minutes":{"type":"int","required":false,"default":60}}',
-         15),
+         16),
         (v_dataset_id, ores_utility_system_tenant_id_fn(), 'boj_stat', 0,
          'Bank of Japan time-series statistics', '0.0.29',
          'Reads a series of the Bank of Japan time-series API and sends its values as fixings.',

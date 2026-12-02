@@ -84,7 +84,7 @@ values
      'The rates of International Monetary Fund read through Frankfurter by the official rates adapter.',
      current_user, current_user, 'system.initial_load', 'Initial population of the official rates feeds'),
     ('207857e2-7cf6-56db-a0e0-9aa774f82b23', ores_utility_system_tenant_id_fn(), 0,
-     'boc-fx', 'boc', 'boc-valet', 'end_of_day', 'FXAUDCAD,FXBRLCAD,FXCHFCAD,FXCNYCAD,FXEURCAD,FXGBPCAD,FXHKDCAD,FXIDRCAD,FXINRCAD,FXJPYCAD,FXKRWCAD,FXMXNCAD,FXMYRCAD,FXNOKCAD,FXNZDCAD,FXPENCAD,FXPLNCAD,FXRUBCAD,FXSARCAD,FXSEKCAD,FXSGDCAD,FXTHBCAD,FXTRYCAD,FXTWDCAD,FXUSDCAD,FXVNDCAD,FXZARCAD', true,
+     'boc-fx', 'boc', 'boc-valet-fx', 'end_of_day', 'FXAUDCAD,FXBRLCAD,FXCHFCAD,FXCNYCAD,FXEURCAD,FXGBPCAD,FXHKDCAD,FXIDRCAD,FXINRCAD,FXJPYCAD,FXKRWCAD,FXMXNCAD,FXMYRCAD,FXNOKCAD,FXNZDCAD,FXPENCAD,FXPLNCAD,FXRUBCAD,FXSARCAD,FXSEKCAD,FXSGDCAD,FXTHBCAD,FXTRYCAD,FXTWDCAD,FXUSDCAD,FXVNDCAD,FXZARCAD', true,
      'The exchange rates of the Bank of Canada read from its own Valet API by the official rates adapter.',
      current_user, current_user, 'system.initial_load', 'Initial population of the official rates feeds'),
     ('46fe8046-7d3a-59fa-80b8-1bf9ef7901fd', ores_utility_system_tenant_id_fn(), 0,
@@ -306,14 +306,14 @@ where f.tenant_id = ores_utility_system_tenant_id_fn()
  * arrives as 12987 and the four places the Bank states after the point are gone before the
  * platform sees them.
  *
- * A source serves one series, so the feed names them all: the adapter reads a source's key as
- * a list of series.
+ * A feed names one source, so the source names all 27 series in its key: the exchange rate
+ * adapter reads a key as a list of the Bank's series and asks for them in one request.
  */
 
 create temporary table t_boc_fx_inventory (
     external_id text primary key,
     oresmd_uri text not null
-);
+) on commit drop;
 
 insert into t_boc_fx_inventory (external_id, oresmd_uri)
 select c.code || '/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=' || c.code

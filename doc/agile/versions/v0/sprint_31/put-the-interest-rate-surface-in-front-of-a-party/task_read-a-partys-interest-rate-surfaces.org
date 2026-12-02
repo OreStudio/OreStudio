@@ -30,9 +30,9 @@ an act moved.
 |--------------+-------|
 | State        | STARTED |
 | Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
-| Now          | The service answers the list and one blueprint's grid, the delivery layer forwards both, and the prototype settles every layout question the screens were waiting on: four readings of one surface, the list on a page of its own, the level control beside the view switcher. |
+| Now          | All three screens are built against the settled prototype: the list on a page of its own, the surface screen with its four readings, and the acts screen naming an interest rate set beside the curve and FX sets. The web suite is green. |
 | Waiting on   | Nothing. [[id:BC5069D0-90D0-4241-A3CC-EE6E038AA879][Publish a party's interest rate surfaces at provisioning]] is merged. |
-| Next         | Build the screens against the settled prototype: the published surfaces page, the surface page an entry opens onto, and the acts screen that names an interest rate set beside the curve and FX sets. |
+| Next         | Look at the three screens in a browser against the provisioned Smokehouse tenant, which is the one check a unit test cannot make, then close the task. |
 | Last touched | 2026-12-02 |
 
 * Acceptance
@@ -40,12 +40,13 @@ an act moved.
 - The published surfaces list answers an interest rate publish record, with its
   blueprint joined and its party named. **Met**: the service's
   =list_published_ir_vol_surfaces= and the =/api/ir-vol-surfaces/published= route.
-- The surface page draws the grid the calibration fitted. **Open**: the read is in
-  place — =/api/ir-vol-surfaces/published-surface= answers the grid the calibration
-  wrote — and the page's design is settled, four readings behind one control with
-  the entry reached from the list.
+- The surface page draws the grid the calibration fitted. **Met**:
+  =PublishedIrSurfacePage= reads =/api/ir-vol-surfaces/published-surface= and draws
+  the cube four ways — ladder, skew, surface and the stacked cube — with the level
+  control beside the reading switcher.
 - The acts screen names an interest rate set beside the curve and FX sets.
-  **Open**: the publish record carries its act, and no screen names it yet.
+  **Met**: =PublicationPage= reads the act's interest rate sets and links each to
+  its surface screen.
 
 * Plan
 
@@ -70,6 +71,8 @@ the blueprint join.
 | The read's answer for the party's surface | one row: blueprint USD-SWAPTION, currency USD, nvol, normal_skew, party SMOTRA, state published, largest cell error 4.0e-09, as-of 2026-12-01 23:46:23, published 23:46:24 | =ir_vol_surface_operation list-published-ir-vol-surfaces --limit 10= | the branch of this task |
 | A person's session reading the blueprint by join | the publish row and none of its blueprint's columns: the reference data's party policy refuses a person the blueprint its own publish record names | the same command, before the blueprint was read in the installation's context | the branch of this task |
 | The protocol's new messages | a published row and a list request and response, with codec round-trip cases and a shell command | =compass codegen generate= | the branch of this task |
+| The wire names the screens read | 24 row fields, 12 grid fields and 4 point fields, each name and each nullability matching the generated protocol | the generated =ir_vol_surface_operation_protocol.hpp= against the zod schemas the client parses with | the branch of this task |
+| The web's own tests | 2903 passing in 233 files, 16 of them new: the projection, the plane, the cube and the three readings | =npx vitest run= in =packages/web= | the branch of this task |
 
 * Test Scenarios
 
@@ -170,6 +173,18 @@ Measured on the provisioned Smokehouse tenant, through the shell command the
 modelling generated: one row, USD-SWAPTION, USD, nvol, normal_skew, party SMOTRA,
 state published, largest cell error 4.0e-09, as-of 2026-12-01 23:46:23, published
 23:46:24.
+
+The three screens are built. The list is a page of its own at
+=/market-data/published-ir-surfaces=, beside the FX one, and a row opens
+=/market-data/published-ir-surfaces/<blueprint>/<as-of>=. The surface screen reads
+the cube four ways, and the level control sits beside the reading switcher because
+it is the reader's pointer into an axis and not a value the server states. The acts
+screen names the interest rate sets an act moved, beside the curve and FX sets.
+
+The drawing is a pure module with its own test, so the one thing a reader must be
+able to trust is asserted rather than eyeballed: a higher volatility is drawn
+higher up the page. The prototype's projection had that sign inverted, which is how
+the test came to exist.
 
 Two of the task's three acceptance items are open, and both are screens: the list
 page, the surface page with the grid, and the acts screen naming a set beside the

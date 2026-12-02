@@ -2,7 +2,7 @@
 :ID: 4E7B2C51-9A3D-4F82-B6C1-7D5E8A0F3B24
 :END:
 #+title: Read an interest rate surface prototype
-#+description: A published swaption volatility surface on three axes, and the question the third one asks: which axis the reader fixes, and what the other two say.
+#+description: A published swaption volatility surface on three axes, the cube those three axes make, and the question the third one asks: which axis the reader fixes, and what the other two say.
 #+type: knowledge
 #+level: cross
 #+filetags: :prototype:ui:market_data:surfaces:interest_rates:
@@ -32,11 +32,27 @@ volatility. It carries the second reading too, because a grid cannot show a wing
 across its four terms, one smile per term, which is where the term structure of the skew is
 visible and where the money is seen to be almost flat along the term axis.
 
-It also carries the surface, one level at a time, for the reason the FX prototype turns its
-mesh: the shape is the argument, and the level switch is what shows a person that the wings
-climb away from the money while the money barely moves with the term.
+It also carries the surface twice over: one level at a time as a filled plane the reader turns, and
+then all five levels stacked as the cube the trade names. The level switch is what shows a person
+that the wings climb away from the money while the money barely moves with the term.
 
 * Detail
+
+** The shape: two axes, and three
+
+The FX object is a surface in the exact sense. A quote there is one volatility for one expiry at one
+strike, the blueprint writes =output_expiries= and =output_strikes=, and the volatility drawn
+upwards over those two axes fills three dimensions. A swaption is not that. Its underlying is a
+swap, and a swap has a term of its own, so a quote states the option's expiry, the underlying
+swap's term and a strike level. The blueprint writes three lists — =output_expiries=,
+=output_terms=, =output_strike_levels= — and the market data URN names the same three =expiry=,
+=term= and =dimension=. Three axes with the volatility beside them is four numbers, so the trade
+calls the object a cube and not a surface.
+
+No drawing holds four numbers at once, so the page draws three. Fix the level and the other two are
+a true surface, which is variant =c=. Stack the levels instead and the surface recedes, which is
+variant =d= and the only picture that shows the axis FX does not have. The word surface survives
+because fixing the level leaves one, and because the blueprint is an =ir_vol_surface_blueprint=.
 
 ** The question
 
@@ -63,7 +79,8 @@ Switch with the bar at the foot, or =?variant=.
 |---------+--------------+-------------------------|
 | =a=     | Ladder grid  | One strike level, nine expiries as rows and four terms as columns, every cell a volatility the calibration wrote in basis points. The level is a row of buttons above the table. |
 | =b=     | Term strips  | One expiry fixed by a row of buttons, and one small smile per term across the five levels, so the skew by term is the figure and not a number a reader infers. |
-| =c=     | Surface      | One strike level, expiries against terms as a mesh whose colour is the volatility and whose depth is the term. Drag turns it; the level switch steps through the wings. |
+| =c=     | Surface      | One strike level, expiries against terms as a filled surface: height and colour are the volatility, the expiries and terms are ticked on the two bottom edges nearest the eye, and the three edges the box hides are dashed. Drag, the arrow keys or a double-click turn it; the level switch steps through the wings. |
+| =d=     | The cube     | Every level at once: the five surfaces stacked along a labelled level axis, the picked level lit and the rest left pale. This is the axis FX does not have, so it is the one picture the FX prototype cannot draw, and the answer to why a swaption is four dimensional. |
 
 ** The states
 
@@ -83,16 +100,26 @@ and the errors, the counts and the instants are mock.
 ** Where the code lives
 
 =doc/prototypes/market_data/read-an-interest-rate-surface/index.html=, self-contained: the
-design tokens are the application's, copied from =styles.css=, and the projection in variant =c=
-is the sibling prototype's, so the picture and the table cannot disagree.
+design tokens are the application's, copied from =styles.css=, and the projection is the sibling
+prototype's with one correction. The sibling adds its height term downwards, so a cell with a high
+volatility is drawn low on the page; every wing sits under its money and the vertical axis reads
+upside down. Here the height is added upwards, and the box dashes the three edges that meet at the
+far corner rather than every edge on the top face.
+
+The turn is the sibling's: the angles live outside the renderer, so a drag redraws in place, and
+each angle is a URL parameter, so a view can be sent on.
 
 ** The verdict
 
 Take it. The level is the axis to fix, and the question the FX prototype could not answer — what
-the third axis costs — is answered by keeping the strips and the mesh a click away rather than
-by choosing one of them. The two additions to the FX prototype are the axes strip, which states
-all three ladders before any reading, and the level control, which is the only control the
+the third axis costs — is answered by keeping the strips, the surface and the cube a click away
+rather than by choosing one of them. The two additions to the FX prototype are the axes strip, which
+states all three ladders before any reading, and the level control, which is the only control the
 reading needs.
+
+It also states the fourth dimension instead of hiding it. A reader who is told only that this is a
+surface expects the FX object, and the stack of five levels is what corrects that: the level is an
+axis, the picture holds three of the four numbers, and the cube is the object's real name.
 
 It does not settle two things a person may want to say: whether the list of published surfaces
 is the same screen's left side or a page of its own, and whether the level control belongs in

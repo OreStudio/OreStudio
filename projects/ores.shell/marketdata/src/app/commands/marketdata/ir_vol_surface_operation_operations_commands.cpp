@@ -50,7 +50,7 @@ namespace {
 /**
  * @brief Read a boolean token, which the shell spells out as a word.
  */
-bool parse_flag(const std::string& value, bool& out) {
+bool parse_ir_vol_surface_operation_flag(const std::string& value, bool& out) {
     if (value.empty() || value == "false") {
         out = false;
         return true;
@@ -401,7 +401,7 @@ void ir_vol_surface_operation_operations_commands::process_list_published_ir_vol
         }
         if (const auto& raw_include_ended = parsed->flag("include_ended");
             !raw_include_ended.empty()) {
-            if (!parse_flag(raw_include_ended, req.include_ended)) {
+            if (!parse_ir_vol_surface_operation_flag(raw_include_ended, req.include_ended)) {
                 fail(out) << "include_ended must be 'true' or 'false'." << std::endl;
                 return;
             }

@@ -30,17 +30,21 @@ an act moved.
 |--------------+-------|
 | State        | STARTED |
 | Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
-| Now          | Started. The publish path is on main, so a party holds an interest rate surface to read; what is missing is the delivery layers' branch for the kind. |
+| Now          | The service answers the list of a party's published interest rate surfaces and one blueprint's grid, and the delivery layer forwards both. The screens that read them are the next round. |
 | Waiting on   | Nothing. [[id:BC5069D0-90D0-4241-A3CC-EE6E038AA879][Publish a party's interest rate surfaces at provisioning]] is merged. |
-| Next         | Read what the delivery layers do with a kind. The recovery tasks of 30 November run before this one. |
+| Next         | The two screens over the routes: the list, the surface page with the grid, and the acts screen naming an interest rate set beside the curve and FX sets. |
 | Last touched | 2026-12-02 |
 
 * Acceptance
 
 - The published surfaces list answers an interest rate publish record, with its
-  blueprint joined and its party named.
-- The surface page draws the grid the calibration fitted.
+  blueprint joined and its party named. **Met**: the service's
+  =list_published_ir_vol_surfaces= and the =/api/ir-vol-surfaces/published= route.
+- The surface page draws the grid the calibration fitted. **Open**, and the read
+  it needs is in place: =/api/ir-vol-surfaces/published-surface= answers the grid
+  the calibration wrote, sliced at an expiry or a term.
 - The acts screen names an interest rate set beside the curve and FX sets.
+  **Open**: the publish record carries its act, and no screen names it yet.
 
 * Plan
 
@@ -60,6 +64,11 @@ the blueprint join.
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
 | Files outside the service that name the kind | 0 | =grep -rl ir_vol_surface projects/ores.http projects/ores.web/packages/bff projects/ores.web/packages/web= | =1e92a9474e= |
+| Files outside the service that name the kind, before this round | 0 | the same | =32744b2410= |
+| Files outside the service that name the kind, after | 2: the HTTP routes and the generated TypeScript protocol | the same | the branch of this task |
+| The read's answer for the party's surface | one row: blueprint USD-SWAPTION, currency USD, nvol, normal_skew, party SMOTRA, state published, largest cell error 4.0e-09, as-of 2026-12-01 23:46:23, published 23:46:24 | =ir_vol_surface_operation list-published-ir-vol-surfaces --limit 10= | the branch of this task |
+| A person's session reading the blueprint by join | the publish row and none of its blueprint's columns: the reference data's party policy refuses a person the blueprint its own publish record names | the same command, before the blueprint was read in the installation's context | the branch of this task |
+| The protocol's new messages | a published row and a list request and response, with codec round-trip cases and a shell command | =compass codegen generate= | the branch of this task |
 
 * Test Scenarios
 
@@ -79,4 +88,61 @@ the blueprint join.
 |---+-----------------+------+----------+-------|
 |   |                 |      |          |       |
 
+* Notes
+
+** The read the delivery layer needed
+
+The kind was known to the service and to no file of the delivery layer: 0 files
+under =projects/ores.http= and the web packages named it. The read is now three
+pieces, and the screens are what is left.
+
+The protocol is the modelling org's: a published row that states the record's own
+facts — the blueprint's name and currency, what the quotes are, the model, the
+series the points are read back under, the fit's largest cell error and its three
+counts, the as-of, the account and the instant, and the state — and a list request
+and response with the FX list's filters, so a screen filters and pages the
+service's read and never a page it was given.
+
+The service's list is a publish record's, as the FX one is. Two decisions are not
+the FX read's. A set that a request raised and nobody published is a request and
+not a surface, so it is not in the list: the party cannot price from it, and the
+acts screen is where its request is read. And the blueprint's own facts are read
+in the installation's context and not joined into the caller's read, because the
+reference data's party policy answers a person's session with the publish row and
+none of the blueprint it names. The search follows the same rule: it resolves to
+the blueprints the installation holds and then filters the page by their ids, so a
+search never matches on a row the caller cannot read.
+
+The delivery layer's two routes forward the two reads, at
+=/api/ir-vol-surfaces/published= and =/api/ir-vol-surfaces/published-surface=.
+
+** The read's own two grains
+
+The list is the party's; the grid is the blueprint's. A screen that draws a
+surface reads the list to choose one and the grid read to draw it, and the two
+answer at different grains: the list states what the fit came to, and the grid
+states the points the calibration wrote.
+
 * Result
+
+The service answers a party's published interest rate surfaces and the delivery
+layer forwards the answer. The list is a publish record's — the blueprint's name
+and currency, what the quotes are, the model, the series, the fit's largest cell
+error and its counts, the as-of, the account and the instant, and the state — with
+the blueprint's own facts read in the installation's context, because the
+reference data's party policy does not give a person the blueprint its own publish
+record names. The search is resolved the same way and then filters the page, so it
+never matches on a row the caller cannot read. A set that was raised and not
+published is not in the list: it is a request, and the acts screen is where it is
+read.
+
+Measured on the provisioned Smokehouse tenant, through the shell command the
+modelling generated: one row, USD-SWAPTION, USD, nvol, normal_skew, party SMOTRA,
+state published, largest cell error 4.0e-09, as-of 2026-12-01 23:46:23, published
+23:46:24.
+
+Two of the task's three acceptance items are open, and both are screens: the list
+page, the surface page with the grid, and the acts screen naming a set beside the
+curve and FX sets. What they need is in place — two routes and the grid read the
+kind already had — so the next round is the web and its tests, and not this
+service's work.

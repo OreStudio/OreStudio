@@ -74,7 +74,7 @@ std::vector<std::string> objects_split_list_token(const std::string& value) {
 /**
  * @brief Read a boolean token, which the shell spells out as a word.
  */
-bool parse_flag(const std::string& value, bool& out) {
+bool parse_objects_flag(const std::string& value, bool& out) {
     if (value.empty() || value == "false") {
         out = false;
         return true;
@@ -233,7 +233,7 @@ void objects_operations_commands::process_get_objects(std::ostream& out,
         req.key = parsed->positionals[next++];
         if (const auto& raw_include_content = parsed->flag("include_content");
             !raw_include_content.empty()) {
-            if (!parse_flag(raw_include_content, req.include_content)) {
+            if (!parse_objects_flag(raw_include_content, req.include_content)) {
                 fail(out) << "include_content must be 'true' or 'false'." << std::endl;
                 return;
             }
@@ -424,7 +424,7 @@ void objects_operations_commands::process_expire_objects(std::ostream& out,
             req.limit = ores::shell::app::from_token<std::uint32_t>(raw_limit, "limit");
         }
         if (const auto& raw_dry_run = parsed->flag("dry_run"); !raw_dry_run.empty()) {
-            if (!parse_flag(raw_dry_run, req.dry_run)) {
+            if (!parse_objects_flag(raw_dry_run, req.dry_run)) {
                 fail(out) << "dry_run must be 'true' or 'false'." << std::endl;
                 return;
             }

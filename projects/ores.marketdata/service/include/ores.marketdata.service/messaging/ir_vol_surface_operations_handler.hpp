@@ -20,6 +20,7 @@
 #define ORES_MARKETDATA_SERVICE_MESSAGING_IR_VOL_SURFACE_OPERATIONS_HANDLER_HPP
 
 #include "ores.database/domain/context.hpp"
+#include "ores.database/service/tenant_context.hpp"
 #include "ores.logging/logger.hpp"
 #include "ores.marketdata.api/messaging/ir_vol_surface_operation_protocol.hpp"
 #include "ores.marketdata.service/app/ir_vol_surface_calibration_service.hpp"
@@ -157,7 +158,12 @@ public:
         }
         list_published_ir_vol_surfaces_response resp;
         try {
-            resp = ores::marketdata::service::app::list_published_ir_vol_surfaces(*req_ctx, *req);
+            // The publish records are the caller's; the blueprint's display facts are the
+            // installation's read of the reference data.
+            const auto blueprint_ctx = ores::database::service::tenant_context::with_tenant(
+                ctx_, req_ctx->tenant_id().to_string());
+            resp = ores::marketdata::service::app::list_published_ir_vol_surfaces(
+                *req_ctx, blueprint_ctx, *req);
         } catch (const std::exception& e) {
             resp.success = false;
             resp.message = e.what();

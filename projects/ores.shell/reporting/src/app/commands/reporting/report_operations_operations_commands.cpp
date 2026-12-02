@@ -74,7 +74,7 @@ std::vector<std::string> report_operations_split_list_token(const std::string& v
 /**
  * @brief Read a boolean token, which the shell spells out as a word.
  */
-bool parse_flag(const std::string& value, bool& out) {
+bool parse_report_operations_flag(const std::string& value, bool& out) {
     if (value.empty() || value == "false") {
         out = false;
         return true;
@@ -1398,7 +1398,7 @@ void report_operations_operations_commands::process_resolve_cut(
         req.scope_code = parsed->positionals[next++];
         req.business_centre_code = parsed->positionals[next++];
         if (const auto& raw_preview = parsed->flag("preview"); !raw_preview.empty()) {
-            if (!parse_flag(raw_preview, req.preview)) {
+            if (!parse_report_operations_flag(raw_preview, req.preview)) {
                 fail(out) << "preview must be 'true' or 'false'." << std::endl;
                 return;
             }
@@ -1623,7 +1623,7 @@ void report_operations_operations_commands::process_take_cut(std::ostream& out,
             req.cut_time_code = raw_cut_time_code;
         }
         if (const auto& raw_preview = parsed->flag("preview"); !raw_preview.empty()) {
-            if (!parse_flag(raw_preview, req.preview)) {
+            if (!parse_report_operations_flag(raw_preview, req.preview)) {
                 fail(out) << "preview must be 'true' or 'false'." << std::endl;
                 return;
             }

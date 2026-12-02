@@ -66,7 +66,7 @@ std::vector<std::string> {{entity_singular}}{{^entity_singular}}{{name_singular}
 /**
  * @brief Read a boolean token, which the shell spells out as a word.
  */
-bool parse_flag(const std::string& value, bool& out) {
+bool parse_{{entity_singular}}_flag(const std::string& value, bool& out) {
     if (value.empty() || value == "false") {
         out = false;
         return true;
@@ -143,7 +143,7 @@ void {{entity_singular}}_operations_commands::process_{{identifier}}(
         req.{{name}} = {{entity_singular}}{{^entity_singular}}{{name_singular}}{{/entity_singular}}_split_list_token(parsed->positionals[next++]);
 {{/is_list}}
 {{#is_bool}}
-        if (!parse_flag(parsed->positionals[next++], req.{{name}})) {
+        if (!parse_{{entity_singular}}_flag(parsed->positionals[next++], req.{{name}})) {
             fail(out) << "{{name}} must be 'true' or 'false'." << std::endl;
             return;
         }
@@ -162,7 +162,7 @@ void {{entity_singular}}_operations_commands::process_{{identifier}}(
             req.{{name}} = {{entity_singular}}{{^entity_singular}}{{name_singular}}{{/entity_singular}}_split_list_token(raw_{{name}});
 {{/is_list}}
 {{#is_bool}}
-            if (!parse_flag(raw_{{name}}, req.{{name}})) {
+            if (!parse_{{entity_singular}}_flag(raw_{{name}}, req.{{name}})) {
                 fail(out) << "{{name}} must be 'true' or 'false'." << std::endl;
                 return;
             }

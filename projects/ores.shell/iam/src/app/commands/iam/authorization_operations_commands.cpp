@@ -74,7 +74,7 @@ std::vector<std::string> authorization_split_list_token(const std::string& value
 /**
  * @brief Read a boolean token, which the shell spells out as a word.
  */
-bool parse_flag(const std::string& value, bool& out) {
+bool parse_authorization_flag(const std::string& value, bool& out) {
     if (value.empty() || value == "false") {
         out = false;
         return true;
@@ -697,7 +697,7 @@ void authorization_operations_commands::process_list_role_permissions_page(
         req.search = parsed->positionals[next++];
         if (const auto& raw_include_unheld = parsed->flag("include_unheld");
             !raw_include_unheld.empty()) {
-            if (!parse_flag(raw_include_unheld, req.include_unheld)) {
+            if (!parse_authorization_flag(raw_include_unheld, req.include_unheld)) {
                 fail(out) << "include_unheld must be 'true' or 'false'." << std::endl;
                 return;
             }
@@ -770,7 +770,7 @@ void authorization_operations_commands::process_list_roles_page(
         req.area = parsed->positionals[next++];
         if (const auto& raw_include_service = parsed->flag("include_service");
             !raw_include_service.empty()) {
-            if (!parse_flag(raw_include_service, req.include_service)) {
+            if (!parse_authorization_flag(raw_include_service, req.include_service)) {
                 fail(out) << "include_service must be 'true' or 'false'." << std::endl;
                 return;
             }

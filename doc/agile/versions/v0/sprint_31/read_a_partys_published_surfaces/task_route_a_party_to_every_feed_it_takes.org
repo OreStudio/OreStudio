@@ -92,6 +92,31 @@ the producer that would fill the latent surface feeds is the next task. The one
 feed that carries every pair is the other way to close the gap, and the docs now
 state why the model admits either.
 
+** The producer the walk found
+
+Two defects kept the synthetic sources silent, and both are now fixed: the adapter
+fleet read the catalogue once at startup, so a source a provisioning run
+registered later was never served, and the platform's own provider had no
+notation, so an adapter of =orestudio= wrote no id at all. With both fixed, the
+latent surface adapters announce their points, and the fleet serves the sources
+the catalogue gains.
+
+The walk then reached a fact of the design rather than a defect. A latent surface
+is offered to the adapter of each contributor's provider
+(=simulator_offers.hpp=, the =fx_vol_surface_feed_kind= branch: a view whose
+provider is not the adapter's is skipped), so a =synthetic.latent.*= feed carries
+its points on the contributors' feeds and not on a feed of its own. A party routed
+to the latent feed therefore receives nothing on it. The quotes a party calibrates
+from are the platform's own, =derived_fx_vol= under =orestudio=, and the
+=derived-fx-vol= source holds no ticks either: the walk found 757,589 ticks on
+=bloomberg-a= and none on =derived-fx-vol=.
+
+** The next unit
+
+The derived source must publish the party's quotes from the fixings the store
+holds, and the party's blueprint must read them. That is the producer the surface
+tree needs, and it is where the arc stands.
+
 ** The gate
 
 The whole suite passes (116 of 116), and so do the format, the tangles, the

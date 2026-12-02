@@ -30,9 +30,9 @@ an act moved.
 |--------------+-------|
 | State        | STARTED |
 | Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
-| Now          | The service answers the list of a party's published interest rate surfaces and one blueprint's grid, and the delivery layer forwards both. The screens that read them are the next round. |
+| Now          | The service answers the list and one blueprint's grid, the delivery layer forwards both, and the prototype settles every layout question the screens were waiting on: four readings of one surface, the list on a page of its own, the level control beside the view switcher. |
 | Waiting on   | Nothing. [[id:BC5069D0-90D0-4241-A3CC-EE6E038AA879][Publish a party's interest rate surfaces at provisioning]] is merged. |
-| Next         | The two screens over the routes, against the prototype this round wrote: [[id:4E7B2C51-9A3D-4F82-B6C1-7D5E8A0F3B24][Read an interest rate surface]]. |
+| Next         | Build the screens against the settled prototype: the published surfaces page, the surface page an entry opens onto, and the acts screen that names an interest rate set beside the curve and FX sets. |
 | Last touched | 2026-12-02 |
 
 * Acceptance
@@ -40,9 +40,10 @@ an act moved.
 - The published surfaces list answers an interest rate publish record, with its
   blueprint joined and its party named. **Met**: the service's
   =list_published_ir_vol_surfaces= and the =/api/ir-vol-surfaces/published= route.
-- The surface page draws the grid the calibration fitted. **Open**, and the read
-  it needs is in place: =/api/ir-vol-surfaces/published-surface= answers the grid
-  the calibration wrote, sliced at an expiry or a term.
+- The surface page draws the grid the calibration fitted. **Open**: the read is in
+  place — =/api/ir-vol-surfaces/published-surface= answers the grid the calibration
+  wrote — and the page's design is settled, four readings behind one control with
+  the entry reached from the list.
 - The acts screen names an interest rate set beside the curve and FX sets.
   **Open**: the publish record carries its act, and no screen names it yet.
 
@@ -127,19 +128,23 @@ is where an FX book's risk sits. A swaption surface has a third axis — the swa
 term — so every reading of it fixes one axis and draws the other two, and which
 one the reader fixes is the design question.
 
-[[id:4E7B2C51-9A3D-4F82-B6C1-7D5E8A0F3B24][Read an interest rate surface]] answers it: the level is the
-axis a reader fixes, because a level is a small closed set chosen by intent, and
-the ladder of expiries against terms is what a quant already reads. The smile the
-ladder hides is one click away as a smile per term, and the shape one click away
-as a mesh whose depth is the term. It carries the three states a published set
-has — published, stale, and none, where a raised request is not a surface — and it
-is written to the same tokens as the application, so the screens built from it
-read as the product.
+[[id:4E7B2C51-9A3D-4F82-B6C1-7D5E8A0F3B24][Read an interest rate surface]] answers it, and refuses the
+question's premise: no single reading is enough. Four ship behind one control — the
+ladder for the numbers, the skew for the slope, the surface for the shape, and the
+cube for the level axis — because each answers a different question of the same
+surface and a person does not stop having three of them by opening the fourth.
 
-Its verdict is the sign-off record and it is taken. Two things it leaves to the
-reader at sign-off: whether the list of published surfaces is this screen's left
-side or a page of its own, and whether the level control belongs in the facts row
-rather than above each reading.
+Reading the record corrected the prototype twice. A cell is an =at_money= and a
+=skew=, one fit through its five quoted levels, so the fitted object is a line and
+not a curve: the page shows a slope and says so, where the first draft drew a smile
+the model cannot produce. And the level control is a reader's pointer into the
+level axis, not a fact about the surface, so it sits with the view switcher and
+rings the picked point in the skew reading.
+
+Its verdict is the sign-off record and it is taken, and the two things it left to
+the reader at sign-off are settled by the reader: the list of a party's published
+surfaces is a page of its own, whose entries open this screen, and the level control
+sits with the reading controls.
 
 ** The read's own two grains
 
@@ -168,6 +173,8 @@ state published, largest cell error 4.0e-09, as-of 2026-12-01 23:46:23, publishe
 
 Two of the task's three acceptance items are open, and both are screens: the list
 page, the surface page with the grid, and the acts screen naming a set beside the
-curve and FX sets. What they need is in place — two routes and the grid read the
+curve and FX sets. Their design is settled by the prototype — four readings, the
+list on its own page, the level beside the view switcher — so what remains is the
+web work and its tests. What they need is in place — two routes and the grid read the
 kind already had — so the next round is the web and its tests, and not this
 service's work.

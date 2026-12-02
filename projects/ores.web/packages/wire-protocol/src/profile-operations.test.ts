@@ -262,6 +262,7 @@ describe('updateAccount', () => {
         fullName: 'Ada Lovelace',
         email: 'ada@example.com',
         accountType: 'user',
+        accountStatus: 'active',
         jobTitle: 'Head of Desk',
         reportsToAccountId: MANAGER_ID,
         defaultPartyId: null,

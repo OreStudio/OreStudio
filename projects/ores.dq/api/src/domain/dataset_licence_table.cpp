@@ -32,10 +32,12 @@ std::string convert_to_table(const std::vector<dataset_licence>& v) {
     fort::char_table table;
     table.set_border_style(FT_BASIC_STYLE);
 
-    table << fort::header << fort::endr;
+    table << fort::header << "Licence" << "Dataset" << "Order" << "Modified By" << "Version"
+          << fort::endr;
 
-    for ([[maybe_unused]] const auto& : v) {
-        table << fort::endr;
+    for ([[maybe_unused]] const auto& d : v) {
+        table << d.licence_code << d.dataset_code << d.display_order << d.modified_by << d.version
+              << fort::endr;
     }
     return table.to_string();
 }

@@ -139,21 +139,21 @@ void dataset_licence_commands::register_commands(cli::Menu& root_menu, nats_clie
         [&session](std::ostream& out, std::vector<std::string> args) {
             process_add(std::ref(out), std::ref(session), std::move(args));
         },
-        "add <licence_code> <dataset_code> <reason> <commentary>");
+        "add <licence_code> <dataset_code> <display_order> <reason> <commentary>");
 
     menu->Insert(
         "set",
         [&session](std::ostream& out, std::vector<std::string> args) {
             process_set(std::ref(out), std::ref(session), std::move(args));
         },
-        "set <licence_code> <dataset_code> <reason> <commentary> [--version <n>]");
+        "set <licence_code> <dataset_code> <display_order> <reason> <commentary> [--version <n>]");
 
     menu->Insert(
         "put-many",
         [&session](std::ostream& out, std::vector<std::string> args) {
             process_put_many(std::ref(out), std::ref(session), std::move(args));
         },
-        "put-many --count <n> <licence_code> <dataset_code> <reason> <commentary>");
+        "put-many --count <n> <licence_code> <dataset_code> <display_order> <reason> <commentary>");
 
     menu->Insert(
         "delete",
@@ -353,8 +353,8 @@ void dataset_licence_commands::process_add(std::ostream& out,
     [[maybe_unused]] std::size_t next = 0;
     try {
 
-        if (parsed->positionals.size() != 2 + 2) {
-            fail(out) << "Expected " << (2 + 2) << " arguments, got " << parsed->positionals.size()
+        if (parsed->positionals.size() != 3 + 2) {
+            fail(out) << "Expected " << (3 + 2) << " arguments, got " << parsed->positionals.size()
                       << "." << std::endl;
             return;
         }
@@ -362,6 +362,8 @@ void dataset_licence_commands::process_add(std::ostream& out,
             req.change.write.licence_code, parsed->positionals[next++], "licence_code");
         dataset_licence_read_token(
             req.change.write.dataset_code, parsed->positionals[next++], "dataset_code");
+        dataset_licence_read_token(
+            req.change.write.display_order, parsed->positionals[next++], "display_order");
         req.intent.reason_code = parsed->positionals[next++];
         req.intent.commentary = parsed->positionals[next++];
         req.change.precondition.kind = ores::utility::domain::precondition_kind::must_not_exist;
@@ -406,8 +408,8 @@ void dataset_licence_commands::process_set(std::ostream& out,
     [[maybe_unused]] std::size_t next = 0;
     try {
 
-        if (parsed->positionals.size() != 2 + 2) {
-            fail(out) << "Expected " << (2 + 2) << " arguments, got " << parsed->positionals.size()
+        if (parsed->positionals.size() != 3 + 2) {
+            fail(out) << "Expected " << (3 + 2) << " arguments, got " << parsed->positionals.size()
                       << "." << std::endl;
             return;
         }
@@ -415,6 +417,8 @@ void dataset_licence_commands::process_set(std::ostream& out,
             req.change.write.licence_code, parsed->positionals[next++], "licence_code");
         dataset_licence_read_token(
             req.change.write.dataset_code, parsed->positionals[next++], "dataset_code");
+        dataset_licence_read_token(
+            req.change.write.display_order, parsed->positionals[next++], "display_order");
         req.intent.reason_code = parsed->positionals[next++];
         req.intent.commentary = parsed->positionals[next++];
         req.change.precondition.kind = ores::utility::domain::precondition_kind::any;
@@ -471,8 +475,8 @@ void dataset_licence_commands::process_put_many(std::ostream& out,
             return;
         }
         const auto change_count = ores::shell::app::from_token<std::uint32_t>(count_raw, "count");
-        if (parsed->positionals.size() != change_count * 2 + 2) {
-            fail(out) << "Expected " << (change_count * 2 + 2) << " arguments, got "
+        if (parsed->positionals.size() != change_count * 3 + 2) {
+            fail(out) << "Expected " << (change_count * 3 + 2) << " arguments, got "
                       << parsed->positionals.size() << "." << std::endl;
             return;
         }
@@ -482,6 +486,8 @@ void dataset_licence_commands::process_put_many(std::ostream& out,
                 change.write.licence_code, parsed->positionals[next++], "licence_code");
             dataset_licence_read_token(
                 change.write.dataset_code, parsed->positionals[next++], "dataset_code");
+            dataset_licence_read_token(
+                change.write.display_order, parsed->positionals[next++], "display_order");
             change.precondition.kind = ores::utility::domain::precondition_kind::must_not_exist;
             req.changes.push_back(std::move(change));
         }

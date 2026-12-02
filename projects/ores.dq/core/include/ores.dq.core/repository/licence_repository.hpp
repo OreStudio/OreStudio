@@ -154,9 +154,9 @@ public:
      * @return Total number of active licences
      */
     std::uint32_t
-    get_total__count(const context& ctx,
-                     const std::optional<messaging::licences_filter>& filter = std::nullopt,
-                     const std::optional<std::string>& as_of = std::nullopt);
+    get_total_licence_count(const context& ctx,
+                            const std::optional<messaging::licences_filter>& filter = std::nullopt,
+                            const std::optional<std::string>& as_of = std::nullopt);
 
     /**
      * @brief Deletes a licence by closing its temporal validity.

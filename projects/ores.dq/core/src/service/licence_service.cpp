@@ -176,9 +176,9 @@ licence_service::list_licences(const messaging::list_licences_request& request) 
             return response;
         }
     }
-    response.= repo_.read_latest(
+    response.licences = repo_.read_latest(
         ctx_, request.offset, request.limit, request.order, request.filter, as_of);
-    response.total = repo_.get_total__count(ctx_, request.filter, as_of);
+    response.total = repo_.get_total_licence_count(ctx_, request.filter, as_of);
     return response;
 }
 
@@ -271,12 +271,12 @@ licence_service::put_many_licences(const messaging::put_many_licences_request& r
     for (const auto& change : request.changes)
         claims.push_back(change.precondition);
     repo_.write(ctx_, batch, claims);
-    response..reserve(batch.size());
+    response.licences.reserve(batch.size());
     // The keys of the written rows are the keys read above: a write keeps
     // the key its change states.
     auto written = licence_read_many(repo_, ctx_, keys);
     for (std::size_t i = 0; i < batch.size(); ++i) {
-        response..push_back(written[i].empty() ? batch[i] : std::move(written[i].front()));
+        response.licences.push_back(written[i].empty() ? batch[i] : std::move(written[i].front()));
     }
     return response;
 }
@@ -437,25 +437,26 @@ licence_service::prepare_change(const messaging::licence_change& change,
 }
 
 
-std::vector<domain::licence> licence_service::list_(std::uint32_t offset, std::uint32_t limit) {
+std::vector<domain::licence> licence_service::list_licences(std::uint32_t offset,
+                                                            std::uint32_t limit) {
     ORES_LOG_SEV(lg(), debug) << "Listing all licences";
     return repo_.read_latest(ctx_, offset, limit);
 }
 
-std::uint32_t licence_service::count_() {
+std::uint32_t licence_service::count_licences() {
     ORES_LOG_SEV(lg(), debug) << "Getting total licences count";
-    return repo_.get_total__count(ctx_);
+    return repo_.get_total_licence_count(ctx_);
 }
 
 
-std::optional<domain::licence> licence_service::get__at_version(const std::string& code,
-                                                                std::uint32_t version) {
+std::optional<domain::licence> licence_service::get_licence_at_version(const std::string& code,
+                                                                       std::uint32_t version) {
     ORES_LOG_SEV(lg(), debug) << "Getting licence at version. " << "code: " << code
                               << " version: " << version;
     return repo_.read_at_version(ctx_, code, version);
 }
 
-std::optional<domain::licence> licence_service::get_(const std::string& code) {
+std::optional<domain::licence> licence_service::get_licence(const std::string& code) {
     ORES_LOG_SEV(lg(), debug) << "Getting licence. " << "code: " << code;
     auto results = repo_.read_latest(ctx_, code);
     if (results.empty())
@@ -463,11 +464,11 @@ std::optional<domain::licence> licence_service::get_(const std::string& code) {
     return results.front();
 }
 
-std::vector<domain::licence> licence_service::get_(const std::vector<std::string>& codes) {
+std::vector<domain::licence> licence_service::get_licences(const std::vector<std::string>& codes) {
     return repo_.read_latest(ctx_, codes);
 }
 
-void licence_service::save_(const domain::licence& v) {
+void licence_service::save_licence(const domain::licence& v) {
     if (v.code.empty())
         throw std::invalid_argument("Licence code cannot be empty.");
     ORES_LOG_SEV(lg(), debug) << "Saving licence. " << "code: " << v.code;
@@ -477,30 +478,30 @@ void licence_service::save_(const domain::licence& v) {
     ORES_LOG_SEV(lg(), info) << "Saved licence. " << "code: " << v.code;
 }
 
-void licence_service::save_(const std::vector<domain::licence>&) {
-    for (const auto& e :) {
+void licence_service::save_licences(const std::vector<domain::licence>& licences) {
+    for (const auto& e : licences) {
         if (e.code.empty())
             throw std::invalid_argument("Licence code cannot be empty.");
     }
-    ORES_LOG_SEV(lg(), debug) << "Saving " <<.size() << " licences";
-    auto ts = ;
+    ORES_LOG_SEV(lg(), debug) << "Saving " << licences.size() << " licences";
+    auto ts = licences;
     for (auto& e : ts) {
         stamp(e, ctx_);
     }
     repo_.write(ctx_, ts);
 }
 
-void licence_service::delete_(const std::string& code) {
+void licence_service::delete_licence(const std::string& code) {
     ORES_LOG_SEV(lg(), debug) << "Removing licence. " << "code: " << code;
     repo_.remove(ctx_, code);
     ORES_LOG_SEV(lg(), info) << "Removed licence. " << "code: " << code;
 }
 
-void licence_service::delete_(const std::vector<std::string>& codes) {
+void licence_service::delete_licences(const std::vector<std::string>& codes) {
     repo_.remove(ctx_, codes);
 }
 
-std::vector<domain::licence> licence_service::get__history(const std::string& code) {
+std::vector<domain::licence> licence_service::get_licence_history(const std::string& code) {
     ORES_LOG_SEV(lg(), debug) << "Getting history for licence. " << "code: " << code;
     return repo_.read_all(ctx_, code);
 }

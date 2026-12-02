@@ -90,6 +90,7 @@ domain::dataset_licence dataset_licence_to_domain(const messaging::dataset_licen
     domain::dataset_licence v;
     v.licence_code = write.licence_code;
     v.dataset_code = write.dataset_code;
+    v.display_order = write.display_order;
     return v;
 }
 

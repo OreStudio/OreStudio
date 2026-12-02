@@ -68,6 +68,14 @@ struct dataset_licence final {
     std::string dataset_code;
 
     /**
+     * @brief Order in which the licences of one dataset are listed.
+     *
+     * Lower numbers appear first, so the order a dataset names its licences is stable and a screen
+     * lists them as the seed wrote them.
+     */
+    int display_order = 0;
+
+    /**
      * @brief Username of the person who last modified this dataset licence.
      */
     std::string modified_by;

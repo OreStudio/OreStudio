@@ -38,7 +38,7 @@ void register_licence_history_provider(ores::history::service::dispatch_registry
         "dq::licences:read",
         [](const ores::database::context& scoped_ctx, const std::string& entity_id) {
             service::licence_service svc(scoped_ctx);
-            auto versions = svc.get__history(entity_id);
+            auto versions = svc.get_licence_history(entity_id);
             auto history = ores::history::service::build_entity_history_versions(
                 versions, presentation::render_licence_fields);
             // The versions an LLM agent wrote carry the agent, read from the

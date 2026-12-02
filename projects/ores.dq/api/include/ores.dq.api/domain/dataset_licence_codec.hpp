@@ -51,6 +51,7 @@ namespace ores::dq::domain {
         utility::codec::field{"tenant_id", &dataset_licence::tenant_id},
         utility::codec::field{"licence_code", &dataset_licence::licence_code},
         utility::codec::field{"dataset_code", &dataset_licence::dataset_code},
+        utility::codec::field{"display_order", &dataset_licence::display_order},
         utility::codec::field{"modified_by", &dataset_licence::modified_by},
         utility::codec::field{"performed_by", &dataset_licence::performed_by},
         utility::codec::field{"change_reason_code", &dataset_licence::change_reason_code},

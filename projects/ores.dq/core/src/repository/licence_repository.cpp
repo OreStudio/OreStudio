@@ -366,9 +366,9 @@ licence_repository::read_latest(const context& ctx,
 }
 
 std::uint32_t
-licence_repository::get_total__count(const context& ctx,
-                                     const std::optional<messaging::licences_filter>& filter,
-                                     const std::optional<std::string>& as_of) {
+licence_repository::get_total_licence_count(const context& ctx,
+                                            const std::optional<messaging::licences_filter>& filter,
+                                            const std::optional<std::string>& as_of) {
     ORES_LOG_SEV(lg(), debug) << "Retrieving total active licence count";
 
     const auto tid = ctx.tenant_id().to_string();

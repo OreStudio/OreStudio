@@ -41,6 +41,7 @@ render_dataset_licence_fields(const repository::dataset_licence_history_row& v) 
     fields.push_back({.name = "ID", .value = v.link.licence_code + "/" + v.link.dataset_code});
     fields.push_back({.name = "Licence", .value = v.link.licence_code});
     fields.push_back({.name = "Dataset", .value = v.link.dataset_code});
+    fields.push_back({.name = "Display Order", .value = std::to_string(v.link.display_order)});
     fields.push_back({.name = "Closed At",
                       .value = v.closed_at ?
                                    ores::platform::time::datetime::to_iso8601_utc(*v.closed_at) :

@@ -37,6 +37,7 @@ export interface DatasetLicenceKey {
 export interface DatasetLicenceWrite {
     licence_code: string;
     dataset_code: string;
+    display_order: number;
 }
 
 export interface DatasetLicenceChange {

@@ -140,11 +140,11 @@ std::string(faker::word::noun())
 
 * Repository
 :PROPERTIES:
-:name_singular_short: licence
-:name_short:          licences
-:name_singular_words: licence
-:name_words:          licences
-:order_column:        code
+:entity_singular_short: licence
+:entity_plural_short:   licences
+:entity_singular_words: licence
+:entity_plural_words:   licences
+:order_column:          code
 :END:
 
 * C++
@@ -153,3 +153,18 @@ std::string(faker::word::noun())
 :PROPERTIES:
 :subcomponent:    api
 :END:
+
+** Conventions
+:PROPERTIES:
+:iterator_var: l
+:END:
+
+** Table display
+
+| column          | header      |
+|-----------------+-------------|
+| code            | Code        |
+| name            | Name        |
+| credit          | Credit      |
+| acceptance_code | Accepted As |
+| version         | Version     |

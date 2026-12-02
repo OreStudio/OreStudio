@@ -35,6 +35,7 @@ export interface DatasetLicence {
     tenant_id: string;
     licence_code: string;
     dataset_code: string;
+    display_order: number;
     modified_by: string;
     performed_by: string;
     change_reason_code: string;

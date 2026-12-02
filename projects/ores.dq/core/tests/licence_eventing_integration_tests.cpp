@@ -180,15 +180,15 @@ TEST_CASE("write_licence_publishes_an_event", "[eventing][integration]") {
         v.change_commentary = "updated-by-crud-round-trip";
         repo.write(crud_ctx, v);
 
-        auto versions = svc.get__history(id_str);
+        auto versions = svc.get_licence_history(id_str);
         REQUIRE(versions.size() >= 2);
         REQUIRE(versions.front().change_commentary == "updated-by-crud-round-trip");
 
-        svc.delete_(id_str);
+        svc.delete_licence(id_str);
         // Delete soft-closes the active row (the instead-of delete
         // rule sets valid_to): the row disappears from latest reads,
         // and the version history keeps every version.
-        REQUIRE_FALSE(svc.get_(id_str).has_value());
-        REQUIRE(svc.get__history(id_str).size() == versions.size());
+        REQUIRE_FALSE(svc.get_licence(id_str).has_value());
+        REQUIRE(svc.get_licence_history(id_str).size() == versions.size());
     }
 }

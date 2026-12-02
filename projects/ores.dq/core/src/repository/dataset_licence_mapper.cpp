@@ -42,6 +42,7 @@ domain::dataset_licence dataset_licence_mapper::map(const dataset_licence_entity
     r.tenant_id = v.tenant_id;
     r.licence_code = v.licence_code;
     r.dataset_code = v.dataset_code;
+    r.display_order = v.display_order;
     r.modified_by = v.modified_by;
     r.performed_by = v.performed_by;
     r.change_reason_code = v.change_reason_code;
@@ -60,6 +61,7 @@ dataset_licence_entity dataset_licence_mapper::map(const domain::dataset_licence
     r.tenant_id = v.tenant_id;
     r.dataset_code = v.dataset_code;
     r.version = v.version;
+    r.display_order = v.display_order;
     r.modified_by = v.modified_by;
     r.performed_by = v.performed_by;
     r.change_reason_code = v.change_reason_code;

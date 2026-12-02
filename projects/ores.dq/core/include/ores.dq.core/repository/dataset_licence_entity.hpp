@@ -55,6 +55,9 @@ struct dataset_licence_entity {
     std::string dataset_code;
 
     int version = 0;
+
+    int display_order = 0;
+
     std::string modified_by;
     std::string performed_by;
     std::string change_reason_code;
@@ -73,6 +76,7 @@ struct dataset_licence_entity {
                query_builder::bind_text("tenant_id", &e::tenant_id) |
                query_builder::bind("dataset_code", &e::dataset_code) |
                query_builder::bind("version", &e::version) |
+               query_builder::bind("display_order", &e::display_order) |
                query_builder::bind("modified_by", &e::modified_by) |
                query_builder::bind("performed_by", &e::performed_by) |
                query_builder::bind("change_reason_code", &e::change_reason_code) |

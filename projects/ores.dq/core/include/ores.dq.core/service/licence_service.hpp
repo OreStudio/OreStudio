@@ -102,14 +102,14 @@ public:
      * @param limit Maximum number of records to return.
      * @return Vector of licences for the requested page.
      */
-    std::vector<domain::licence> list_(std::uint32_t offset, std::uint32_t limit);
+    std::vector<domain::licence> list_licences(std::uint32_t offset, std::uint32_t limit);
 
     /**
      * @brief Gets the total count of active licences.
      *
      * @return Total number of active licences.
      */
-    std::uint32_t count_();
+    std::uint32_t count_licences();
 
 
     /**
@@ -119,54 +119,55 @@ public:
      * @param version The version to fetch.
      * @return The licence at that version if found, std::nullopt otherwise.
      */
-    std::optional<domain::licence> get__at_version(const std::string& code, std::uint32_t version);
+    std::optional<domain::licence> get_licence_at_version(const std::string& code,
+                                                          std::uint32_t version);
 
     /**
      * @brief Retrieves a single licence by its primary key.
      *
      * @return The licence if found, std::nullopt otherwise.
      */
-    std::optional<domain::licence> get_(const std::string& code);
+    std::optional<domain::licence> get_licence(const std::string& code);
 
     /**
      * @brief Retrieves a batch of licences by primary key.
      */
-    std::vector<domain::licence> get_(const std::vector<std::string>& codes);
+    std::vector<domain::licence> get_licences(const std::vector<std::string>& codes);
 
     /**
      * @brief Saves a licence (creates or updates).
      *
-     * @param  The licence to save.
+     * @param licence The licence to save.
      * @throws std::exception on failure.
      */
-    void save_(const domain::licence&);
+    void save_licence(const domain::licence& licence);
 
     /**
      * @brief Saves a batch of licences.
      *
-     * @param  The licences to save.
+     * @param licences The licences to save.
      * @throws std::exception on failure.
      */
-    void save_(const std::vector<domain::licence>&);
+    void save_licences(const std::vector<domain::licence>& licences);
 
     /**
      * @brief Deletes a licence by its primary key.
      *
      * @throws std::exception on failure.
      */
-    void delete_(const std::string& code);
+    void delete_licence(const std::string& code);
 
     /**
      * @brief Deletes licences by their primary keys.
      */
-    void delete_(const std::vector<std::string>& codes);
+    void delete_licences(const std::vector<std::string>& codes);
 
     /**
      * @brief Retrieves all historical versions of a licence.
      *
      * Addressed by the entity's key, which is its storage key.
      */
-    std::vector<domain::licence> get__history(const std::string& code);
+    std::vector<domain::licence> get_licence_history(const std::string& code);
 
 private:
     context ctx_;

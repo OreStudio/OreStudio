@@ -39,6 +39,7 @@ create table if not exists "ores_dq_dataset_licences_tbl" (
     "tenant_id" uuid not null,
     "dataset_code" text not null,
     "version" integer not null,
+    "display_order" integer not null,
     "modified_by" text not null,
     "performed_by" text not null,
     "acting_agent" text not null default '',

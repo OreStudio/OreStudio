@@ -51,6 +51,7 @@ struct dataset_licence_key {
 struct dataset_licence_write {
     std::string licence_code;
     std::string dataset_code;
+    int display_order{};
 
     friend bool operator==(const dataset_licence_write&, const dataset_licence_write&) = default;
 };
@@ -327,6 +328,7 @@ struct list_by_licence_code_dataset_licences_response {
     return ::ores::utility::codec::field_list{
         utility::codec::field{"licence_code", &dataset_licence_write::licence_code},
         utility::codec::field{"dataset_code", &dataset_licence_write::dataset_code},
+        utility::codec::field{"display_order", &dataset_licence_write::display_order},
     };
 }
 

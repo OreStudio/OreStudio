@@ -40,6 +40,7 @@ generate_synthetic_dataset_licence(utility::generation::generation_context& ctx)
     r.tenant_id = tenant_id;
     r.licence_code = std::string(faker::word::noun()) + "_licence";
     r.dataset_code = std::string(faker::word::noun()) + "." + std::string(faker::word::noun());
+    r.display_order = faker::number::integer(1, 100);
     r.modified_by = modified_by;
     r.performed_by = modified_by;
     r.change_reason_code = "system.test";

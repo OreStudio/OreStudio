@@ -87,21 +87,23 @@ public:
                                  const std::vector<std::string>& args);
 
     /**
-     * @brief add <licence_code> <dataset_code> <reason> <commentary>
+     * @brief add <licence_code> <dataset_code> <display_order> <reason> <commentary>
      */
     static void process_add(std::ostream& out,
                             ores::nats::service::nats_client& session,
                             const std::vector<std::string>& args);
 
     /**
-     * @brief set <licence_code> <dataset_code> <reason> <commentary> [--version <n>]
+     * @brief set <licence_code> <dataset_code> <display_order> <reason> <commentary> [--version
+     * <n>]
      */
     static void process_set(std::ostream& out,
                             ores::nats::service::nats_client& session,
                             const std::vector<std::string>& args);
 
     /**
-     * @brief put-many --count <n> <licence_code> <dataset_code> <reason> <commentary>
+     * @brief put-many --count <n> <licence_code> <dataset_code> <display_order> <reason>
+     * <commentary>
      */
     static void process_put_many(std::ostream& out,
                                  ores::nats::service::nats_client& session,

@@ -386,6 +386,7 @@ package "dq_metadata" #E1F5FE {
         * dataset_code : text <<PK>>
         --
         * version : integer
+        * display_order : integer
         * modified_by : text
         * performed_by : text
         * acting_agent : text

@@ -52,9 +52,17 @@ struct dataset_publications_request {
      */
     static constexpr bool requires_session = true;
     /**
-     * @brief The dataset whose runs to read.
+     * @brief The dataset whose runs to read, or empty to read a run's own rows.
      */
     std::string dataset_code;
+    /**
+     * @brief The run whose rows to read, or empty to read one dataset's runs.
+     *
+     * A run dispatches many datasets and the log records one row per dataset, so the
+     * receipt of a run is every row that carries its instance. A caller that names
+     * both reads the run, because the narrower question is the one a person asked.
+     */
+    std::string instance_id;
 
     friend bool operator==(const dataset_publications_request&,
                            const dataset_publications_request&) = default;
@@ -64,6 +72,17 @@ struct dataset_publications_request {
  * @brief One run that published a dataset.
  */
 struct dataset_publication {
+    /**
+     * @brief The dataset the row published.
+     *
+     * Stated per row because a run's receipt holds one row per dataset and the
+     * request names none of them.
+     */
+    std::string dataset_code;
+    /**
+     * @brief The workflow instance the run ran under, or empty.
+     */
+    std::string instance_id;
     /**
      * @brief When the run finished, as the store records it.
      */
@@ -140,6 +159,7 @@ struct dataset_publications_response {
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<dataset_publications_request>) {
     return ::ores::utility::codec::field_list{
         ::ores::utility::codec::field{"dataset_code", &dataset_publications_request::dataset_code},
+        ::ores::utility::codec::field{"instance_id", &dataset_publications_request::instance_id},
     };
 }
 
@@ -153,6 +173,8 @@ struct dataset_publications_response {
  */
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<dataset_publication>) {
     return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"dataset_code", &dataset_publication::dataset_code},
+        ::ores::utility::codec::field{"instance_id", &dataset_publication::instance_id},
         ::ores::utility::codec::field{"published_at", &dataset_publication::published_at},
         ::ores::utility::codec::field{"published_by", &dataset_publication::published_by},
         ::ores::utility::codec::field{"mode", &dataset_publication::mode},

@@ -164,6 +164,17 @@ export interface BundleRosterBundle {
      */
     dataset_count: number;
     /**
+     * @brief Whether the level admits the caller's tenant as a publisher.
+     *
+     * The level decides the tenant a publish writes into and the callers it admits: a
+     * tenant bundle writes where the caller works, and a platform or world bundle
+     * writes into the system tenant once, so only the system tenant may publish it. A
+     * screen that offered every bundle and left the refusal to the publish would offer
+     * an operation that cannot happen, and its refusal would arrive after the person
+     * had read the whole run.
+     */
+    caller_may_publish: boolean;
+    /**
      * @brief The members, in the bundle's own order, when the request named it.
      */
     members: BundleRosterMember[];

@@ -17,6 +17,7 @@
  */
 #include "ores.http/routes/dq/dq_routes.hpp"
 #include "ores.http/routes/dq/artefact_type_routes.hpp"
+#include "ores.http/routes/dq/bundle_publish_plan_routes.hpp"
 #include "ores.http/routes/dq/bundle_roster_routes.hpp"
 #include "ores.http/routes/dq/dataset_bundle_member_routes.hpp"
 #include "ores.http/routes/dq/dataset_bundle_routes.hpp"
@@ -24,6 +25,8 @@
 #include "ores.http/routes/dq/dataset_profile_routes.hpp"
 #include "ores.http/routes/dq/dataset_publication_routes.hpp"
 #include "ores.http/routes/dq/dataset_routes.hpp"
+#include "ores.http/routes/dq/publication_run_routes.hpp"
+#include "ores.http/routes/dq/publish_bundle_routes.hpp"
 
 namespace ores::http::routes::dq {
 
@@ -36,6 +39,9 @@ void dq_routes::register_routes(std::shared_ptr<ores::http::net::router> router,
     artefact_type_routes::register_routes(router, registry, session);
     bundle_roster_routes::register_routes(router, registry, session);
     dataset_publication_routes::register_routes(router, registry, session);
+    publish_bundle_routes::register_routes(router, registry, session);
+    bundle_publish_plan_routes::register_routes(router, registry, session);
+    publication_run_routes::register_routes(router, registry, session);
     dataset_contents_routes::register_routes(router, registry, session);
     dataset_profile_routes::register_routes(router, registry, session);
 }

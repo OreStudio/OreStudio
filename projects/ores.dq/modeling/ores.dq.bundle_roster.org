@@ -408,6 +408,25 @@ bundle a caller names and never for every bundle on the roster.
  */
 #+end_src
 
+*** caller_may_publish
+:PROPERTIES:
+:cpp_type: bool
+:default:  false
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Whether the level admits the caller's tenant as a publisher.
+ *
+ * The level decides the tenant a publish writes into and the callers it admits: a
+ * tenant bundle writes where the caller works, and a platform or world bundle
+ * writes into the system tenant once, so only the system tenant may publish it. A
+ * screen that offered every bundle and left the refusal to the publish would offer
+ * an operation that cannot happen, and its refusal would arrive after the person
+ * had read the whole run.
+ */
+#+end_src
+
 *** members
 :PROPERTIES:
 :cpp_type: std::vector<bundle_roster_member>

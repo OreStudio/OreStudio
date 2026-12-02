@@ -64,11 +64,11 @@ public:
         , verifier_(std::move(verifier)) {}
 
     void bundle_roster(ores::nats::message msg) {
-        ORES_LOG_SEV(lg(), debug) << "Handling " << msg.subject;
+        ORES_LOG_SEV(lg(), logging::debug) << "Handling " << msg.subject;
 
         auto req = decode<bundle_roster_request>(msg);
         if (!req) {
-            ORES_LOG_SEV(lg(), warn) << "Failed to decode: " << msg.subject;
+            ORES_LOG_SEV(lg(), logging::warn) << "Failed to decode: " << msg.subject;
             return;
         }
         auto ctx_expected = ores::service::service::make_request_context(ctx_, msg, verifier_);
@@ -104,7 +104,7 @@ public:
             }
             resp.success = true;
         } catch (const std::exception& e) {
-            ORES_LOG_SEV(lg(), error) << "Failed to read the roster: " << e.what();
+            ORES_LOG_SEV(lg(), logging::error) << "Failed to read the roster: " << e.what();
             resp.success = false;
             resp.error_message = e.what();
         }

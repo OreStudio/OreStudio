@@ -62,11 +62,11 @@ public:
         , verifier_(std::move(verifier)) {}
 
     void dataset_contents(ores::nats::message msg) {
-        ORES_LOG_SEV(lg(), debug) << "Handling " << msg.subject;
+        ORES_LOG_SEV(lg(), logging::debug) << "Handling " << msg.subject;
 
         auto req = decode<dataset_contents_request>(msg);
         if (!req) {
-            ORES_LOG_SEV(lg(), warn) << "Failed to decode: " << msg.subject;
+            ORES_LOG_SEV(lg(), logging::warn) << "Failed to decode: " << msg.subject;
             return;
         }
         auto ctx_expected = ores::service::service::make_request_context(ctx_, msg, verifier_);
@@ -86,7 +86,7 @@ public:
             resp = svc.read_dataset_contents(
                 req->dataset_code, req->table_name, req->limit, req->offset);
         } catch (const std::exception& e) {
-            ORES_LOG_SEV(lg(), error) << "Failed to read the contents: " << e.what();
+            ORES_LOG_SEV(lg(), logging::error) << "Failed to read the contents: " << e.what();
             resp.success = false;
             resp.error_message = e.what();
         }

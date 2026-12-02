@@ -37,17 +37,22 @@ void dataset_publication_routes::register_routes(
 
     auto publications_route =
         router->get("/api/v1/dq/dataset_publications")
-            .summary("Read the runs that published one dataset")
+            .summary("Read the runs that published one dataset, or the rows one run wrote")
             .description("Forwards to the dq.v1.ops.dataset_publications operation: every run "
-                         "that published the named dataset, newest first, with what each wrote "
-                         "and what it said.")
+                         "that published the named dataset, newest first, or every dataset a "
+                         "named run dispatched, with what each wrote and what it said.")
             .tags({"dq"})
             // A tool names one operation, and the roster already holds "read" in
             // this area, so this route states a name of its own.
             .operation_catalogue("dq", "dataset_publications", "dataset_publications_read")
             .auth_required()
             .query_param(
-                "dataset_code", "string", "", true, "The dataset whose publication runs to read")
+                "dataset_code", "string", "", false, "The dataset whose publication runs to read")
+            .query_param("instance_id",
+                         "string",
+                         "",
+                         false,
+                         "The run whose rows to read, which answers a receipt")
             .handler(
                 [&session](const http_request& req) { return handle_publications(req, session); });
     const auto built = publications_route.build();
@@ -60,6 +65,15 @@ dataset_publication_routes::handle_publications(const http_request& req, nats_cl
     try {
         messaging::dataset_publications_request msg;
         msg.dataset_code = req.get_query_param("dataset_code");
+        msg.instance_id = req.get_query_param("instance_id");
+        // Neither names anything the log can answer, and an empty filter would
+        // read every tenant's runs as one history.
+        if (msg.dataset_code.empty() && msg.instance_id.empty()) {
+            co_return http_response::api_error(
+                ores::http::domain::http_status::bad_request,
+                "invalid-request",
+                "A read names a dataset, or a run, whose publications to read.");
+        }
         co_return ores::http::forwarding::respond(req, session, msg);
     } catch (const std::exception& e) {
         co_return http_response::api_error(

@@ -26,10 +26,12 @@
 #include "ores.dq.api/domain/dataset_dependency.hpp"
 #include "ores.dq.api/domain/publication_mode.hpp"
 #include "ores.dq.api/domain/publication_result.hpp"
+#include "ores.dq.api/messaging/bundle_publish_plan_protocol.hpp"
 #include "ores.dq.api/messaging/bundle_roster_protocol.hpp"
 #include "ores.dq.api/messaging/dataset_contents_protocol.hpp"
 #include "ores.dq.api/messaging/dataset_profile_protocol.hpp"
 #include "ores.dq.api/messaging/dataset_publications_protocol.hpp"
+#include "ores.dq.api/messaging/publication_runs_protocol.hpp"
 #include "ores.dq.core/export.hpp"
 #include "ores.dq.core/repository/artefact_type_repository.hpp"
 #include "ores.dq.core/repository/dataset_dependency_repository.hpp"
@@ -190,16 +192,60 @@ public:
     list_bundle_members(const std::string& bundle_code);
 
     /**
-     * @brief Reads the runs that published one dataset, newest first.
+     * @brief Reads what publishing a bundle would dispatch: the run, in order.
+     *
+     * The bundle's own members answer the readiness facts, and the dependency
+     * closure answers the order, because the two are different questions: a
+     * bundle lists its members in a display order that breaks ties in the
+     * closure and decides nothing else, and the closure adds datasets the bundle
+     * does not list.
+     *
+     * A member that cannot run, or that nobody opted in to, is listed with
+     * =in_run= false rather than dropped: a run smaller than the person expected
+     * has to say which dataset was left out. A dataset that cannot run is not
+     * raised on, unlike on the publish path, because the plan exists to be read
+     * before the refusal.
+     *
+     * @param bundle_code The bundle whose run to plan.
+     * @param opted_in_datasets The optional members the caller would opt in to.
+     * @return The plan, or =success= false with the reason the bundle cannot run.
+     */
+    messaging::bundle_publish_plan_response
+    bundle_publish_plan(const std::string& bundle_code,
+                        const std::vector<std::string>& opted_in_datasets);
+
+    /**
+     * @brief Reads the runs that published one dataset, or the rows one run wrote.
      *
      * The log is append-only, so a page is the whole history of a dataset that
-     * anyone reads. A run that failed is in it, with what it said.
+     * anyone reads. A run that failed is in it, with what it said. A run names
+     * its instance on every row it writes, so the same read answers a receipt:
+     * every dataset the run dispatched, and what each of them wrote.
      *
-     * @param dataset_code The dataset whose runs to read.
-     * @return The runs, newest first.
+     * @param dataset_code The dataset whose runs to read, or empty.
+     * @param instance_id The run whose rows to read, or empty.
+     * @return The matching rows, newest first.
      */
     std::vector<messaging::dataset_publication>
-    list_dataset_publications(const std::string& dataset_code);
+    list_dataset_publications(const std::string& dataset_code, const std::string& instance_id = "");
+
+    /**
+     * @brief Reads the runs this tenant's log holds, newest first.
+     *
+     * A run is not a row: the log records one row per dataset per publish, and a
+     * run is the rows that share an instance. This groups them, so a person can
+     * ask what a publish did without first knowing which dataset to ask about.
+     *
+     * A row that names no instance is not a run and is left out. What it holds is
+     * reachable from its dataset's own page.
+     *
+     * @param limit The most runs to answer.
+     * @param offset How many runs to skip before the ones answered.
+     * @param instance_id The one run to answer, or empty for a page of them.
+     * @return The runs, and how many the log holds in total.
+     */
+    messaging::publication_runs_response
+    list_publication_runs(int limit, int offset, const std::string& instance_id = "");
 
     /**
      * @brief Reads what a dataset has staged: the tables its artefact type
@@ -289,6 +335,53 @@ public:
 
 
 private:
+    /** One dataset a bundle lists, and whether a caller has to opt in to it. */
+    struct bundle_member_ref {
+        boost::uuids::uuid id;
+        bool optional = false;
+    };
+
+    /**
+     * @brief Reads the bundle's direct members as IDs, in its display order.
+     *
+     * A member whose code names no dataset row is left out here rather than
+     * raised on: the publish refuses it, and a plan that raised could not say
+     * which member stopped the run.
+     *
+     * @param bundle_code The bundle to read.
+     * @return The resolvable members, in the bundle's own order.
+     */
+    std::vector<bundle_member_ref> bundle_member_refs(const std::string& bundle_code);
+
+    /**
+     * @brief Reads the members of a bundle whose code names no dataset row.
+     *
+     * @param bundle_code The bundle to read.
+     * @return The codes, in the bundle's own order.
+     */
+    std::vector<std::string> unresolved_bundle_members(const std::string& bundle_code);
+
+    /** What a dataset states about itself, and how many rows it has staged. */
+    struct dataset_facts {
+        std::string name;
+        std::string artefact_type;
+        bool has_dataset = false;
+        bool has_artefact_type = false;
+        std::int64_t staged_count = 0;
+    };
+
+    /**
+     * @brief Reads one dataset's own facts, for a dataset no member row states.
+     *
+     * The closure pulls in datasets the bundle does not list, and the plan states
+     * as much about them as it does about a member: what they are called, the
+     * table they stage into and how many rows they hold.
+     *
+     * @param dataset_code The dataset to read.
+     * @return Its facts; =has_dataset= false when no row names the code.
+     */
+    dataset_facts read_dataset_facts(const std::string& dataset_code);
+
     /**
      * @brief Builds a cache of artefact types for the given datasets.
      *

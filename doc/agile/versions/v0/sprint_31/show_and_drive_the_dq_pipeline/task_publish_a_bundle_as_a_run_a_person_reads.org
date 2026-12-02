@@ -2,17 +2,17 @@
 :ID: BE40AF90-534D-4A6A-B103-6AF9056E8E06
 :END:
 #+title: Task: Publish a bundle as a run a person reads
-#+description: The publish-a-bundle prototype as a screen: the members in the closure's order, the optional ones, the mode, the readiness the server can answer, the run, and the receipt the run left in the publication log.
+#+description: The publish-a-bundle prototype as a screen, the history its receipt belongs to, and the cards that reach both: the run in the closure's order, the options, the readiness the server can answer, the run, and the rows it wrote.
 #+type: task
 #+level: s1
 #+filetags: :dq:web:publishing:sprint_31:v0:show_and_drive_the_dq_pipeline:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/publish-a-bundle-as-a-run-a-person-reads
+#+pr: 5398
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-25
-#+updated: 2026-11-29
+#+updated: 2026-12-02
 #+environment: swift_curie
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -36,12 +36,12 @@ read rather than a sentence about a gap.
 
 | Field        | Value                                                                                   |
 |--------------+-----------------------------------------------------------------------------------------|
-| State        | BACKLOG                                                                                 |
+| State        | DONE                                                                                    |
 | Parent story | [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] |
-| Now          | Specified on 2026-11-29 against the signed-off prototype and the publish handler.       |
-| Waiting on   | the run identifier on the log (16FD5B35)                                                |
-| Next         | Add the route, then build the rail against it.                                          |
-| Last touched | 2026-11-29                                                                              |
+| Now          | Built, proven live and green on the gate: the route, the plan read, the five-step rail, the history the receipts belong to, the three data quality cards, and publishes of =tenant_defaults= and =party_essentials= that wrote their log rows under one instance each. |
+| Waiting on   | nothing                                                                                 |
+| Next         | Nothing. The PR is the only step left.                                                  |
+| Last touched | 2026-12-02                                                                              |
 
 * Acceptance
 
@@ -49,6 +49,26 @@ read rather than a sentence about a gap.
   the workflow instance and the number of datasets dispatched. A refusal is drawn in
   the words the service used, and a caller without the write permission is refused
   there and not only in the log.
+- A route forwards =dq.v1.ops.bundle_publish_plan=, which answers the run the publish
+  would start: the dependency closure in dispatch order, the facts that say whether
+  each dataset can run, and the datasets the run leaves out. The plan is read from the
+  same service call the publish takes its entries from, so a plan and a run cannot
+  disagree, and a bundle that lists 18 members while dispatching 30 states 30.
+- The audit log of one run is read by the instance the publish answered, which is how
+  the receipt is the log and not a window of time: =dq.v1.ops.dataset_publications=
+  takes a run's identifier as well as a dataset's code.
+- The log has a home. =dq.v1.ops.publication_runs= groups the tenant's rows by the
+  instance that names each run and states what it wrote, and the area draws a
+  *Publications* card that lists them: a run opens at
+  =/data-quality/publications/:instance=, and a dataset's publication row opens the
+  same page. One receipt component draws the run for the rail's fifth step and for
+  the run's own page, so the two cannot disagree.
+- The area holds three cards: *Data library* (the screen that was called Reference
+  data coverage), *Publications*, and the workflow *Publish a bundle*,
+  which chooses the bundle at =/data-quality/publish= before the rail reads it. Each
+  bundle's code links to the library opened on that bundle, and a bundle whose level
+  does not admit the caller states so where the run would be offered: the roster
+  answers =caller_may_publish=, so the refusal is read before the run is read.
 - The screen is the prototype's five steps: contents, options, readiness, run, and
   receipt. The rail is walked forwards only, as a run is, and a link reopens the
   same step.
@@ -87,6 +107,32 @@ read rather than a sentence about a gap.
    instance this run answered.
 4. Tests at the route, at the page, and one for the refusal the screen must show.
 
+Written on 2026-11-30, when the work started, and done as three parts:
+
+1. *The publish route.* =POST /api/v1/dq/publish_bundle= forwards the verb and answers
+   the service's own answer -- the workflow instance and the count -- so a screen can
+   follow the run it started. It checks no permission itself: the service owns
+   =dq::datasets:write= and refuses in its own words, which is what the screen draws.
+   A body that names no bundle, and a body the codec cannot read, are refused before
+   the bus is asked.
+2. *The plan read.* The screen has to state the run before it starts one, and the
+   roster cannot: a bundle's members are not the run. =tenant_defaults= dispatches the
+   four datasets it lists because none of them has a dependency; =world= lists 40 and
+   dispatches 41, and one of its members pulls in a dataset the bundle never names.
+   =dq.v1.ops.bundle_publish_plan= answers the closure through the same core the
+   publish uses, with the readiness facts the roster already states and the datasets
+   the run leaves out.
+3. *The rail.* Five steps under =dq/PublishBundlePage.tsx=: contents, options,
+   readiness, run, receipt. The step, the mode, the opted-in members and the instance
+   travel in the address, so a link reopens the screen where it was. The run is
+   followed by the workflow read the provisioning journeys already use, and the
+   receipt is the log read by instance.
+4. *The history, and the doors.* The log is grouped by instance into runs, listed at
+   =/data-quality/publications= and drawn one at a time under it; a dataset's
+   publication row and the rail's receipt both open that page, which draws the same
+   receipt component. The area's one card becomes three: the library, the history,
+   and the workflow that starts a publish.
+
 * Measurements
 
 | What                                      | Value                                                        | Command                                                                          | Commit     |
@@ -95,6 +141,11 @@ read rather than a sentence about a gap.
 | Members of the bundle in the prototype    | 4                                                            | the prototype's mock                                                             | 495EFAFA   |
 | Log rows one run leaves                   | one per dataset dispatched                                   | =ores_dq_record_publication_fn=                                                  | 678b5c8824 |
 | Runs the ACME tenant's provision recorded | 197                                                          | =select count(*) from ores_dq_dataset_publications_tbl where tenant_id = (acme)= | 678b5c8824 |
+| Datasets =acme_uk= lists, and dispatches  | 18 members, 30 in the closure                                | a recursive CTE over =ores_dq_dataset_dependencies_tbl=                          | 2026-12-01 |
+| Datasets =world= lists, and dispatches    | 40 members, 41 in the closure                                | the same CTE                                                                     | 2026-12-01 |
+| A live publish of =tenant_defaults=       | 4 datasets, 0 inserted, 386 updated, 4 log rows, one instance | the screen, against the demo tenant, instance =766cddd0-…=                       | 2026-12-01 |
+| Runs the ACME tenant's log held, after the gate recreated the database | 1, then 3 after three publishes | =dq.v1.ops.publication_runs=                                                     | 2026-12-01 |
+| Rows in the log that name no instance     | 0                                                            | =select count(*) from ores_dq_dataset_publications_tbl where instance_id is null= | 2026-12-01 |
 
 * Notes
 
@@ -116,6 +167,33 @@ The root-LEI parameter page the prototype names stays out: =lei.parties= needs a
 root legal entity, and a parameter page is a question of its own rather than a sixth
 step of this rail.
 
+The plan states one row per dataset code. ==gleif.lei_entities.tiny== names two
+dataset rows -- the same dataset staged in the system tenant and in a caller's -- and
+the roster states both, one of them with an artefact type that names no subject. The
+plan keeps the member that can run, because that is the one the closure dispatches;
+the other is a copy the publish never sees.
+
+A bundle publish now carries the party the session knows, which it did not before.
+The datum that failed a live run on 2026-12-01: =party_essentials= pulls in
+=marketdata.fx_driver_rates=, whose target publishes market data observations for a
+party, and the bundle verb passed the caller's parameters through untouched. The
+dataset verb had always filled the party from the request context, so the two verbs
+disagreed about a step both dispatch. The merge keeps every field a caller states
+and fills the party only when the caller states none; a body the codec refuses is
+read as no body, so the party is still filled. The run that proved it published five
+datasets: three =published= and two =published_with_warnings=, none failed.
+
+The history is one read of the same rows and not a second record of them. The log
+has no run table, so a run is the rows that share an instance, and the two reads
+divide the work by what each can answer: the runs read states a run, and the rows
+read states the datasets inside one. A run whose steps never reached a target
+service writes no row, so it appears in neither, which is the truth about it.
+
+The rail is walked forwards only and the address is its state: the step, the mode, the
+opted-in members and the instance are the query string, so a reload or a shared link
+reopens the same step. That is also why the receipt can be read later: nothing on the
+screen holds the run, and the instance is what names it.
+
 * Test Scenarios
 
 Manual QA scenarios (scaffolded via =compass add test_scenario=)
@@ -131,7 +209,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5398][#5398]] | [dq,web] Publish a bundle as a run a person reads |
 
 * Review
 
@@ -140,3 +218,63 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+A bundle is published from a screen, and the log that publish writes has a home.
+
+- *The plan read.* =dq.v1.ops.bundle_publish_plan= answers the run before it starts:
+  the dependency closure in dispatch order, the readiness facts of each member, the
+  optional members and the datasets the run leaves out. It reads the same core call
+  the publish takes its entries from, so a plan and a run cannot disagree. Measured:
+  =acme_uk= lists 18 members and dispatches 30; =world= lists 40 and dispatches 41.
+- *The publish route.* =POST /api/v1/dq/publish_bundle= forwards the verb under
+  =dq::datasets:write= and answers the workflow instance and the count of datasets
+  dispatched. The service owns the permission and refuses in its own words, which the
+  screen draws.
+- *The party.* A bundle publish now fills the party from the session when the caller
+  states none, as the dataset verb had always done. Live, =party_essentials= had
+  failed at =marketdata.fx_driver_rates= because the verb passed the parameters
+  through untouched; the merged parameters published five datasets, three =published=
+  and two =published_with_warnings=, none failed.
+- *The log by run.* =dq.v1.ops.dataset_publications= takes an instance as well as a
+  dataset code, and =dq.v1.ops.publication_runs= groups the tenant's rows by instance
+  and states what each run wrote. The log has no run table and needs none: a run is
+  the rows that share an instance.
+- *The rail.* Five steps under =dq/PublishBundlePage.tsx= -- contents, options,
+  readiness, run, receipt -- with the step, the mode, the opted-in members and the
+  instance in the address. Contents draws the closure's order, not the display order;
+  a filter narrows the table and never the run or the position numbers; readiness
+  states only what the store answers and says why the insert, update and skip counts
+  are absent.
+- *The history.* =/data-quality/publications= lists the runs and opens one at
+  =/data-quality/publications/:instance=. A dataset's publication row opens the same
+  page, and one =RunReceipt= draws the run for both the rail and the run's own page.
+- *The area.* Three cards replace one: *Data library* (the renamed coverage screen,
+  which now opens on a bundle named in the address), *Publications*, and the workflow
+  *Publish a bundle* at =/data-quality/publish=. The roster answers
+  =caller_may_publish=, so a bundle the caller's tenant cannot publish states that
+  where the run would be offered.
+- *The refusals a review found missing.* The plan refuses a bundle that names a
+  dataset no row answers, in the publish's own sentence, so a plan cannot promise a
+  run the publish would not start. Every publish action is drawn only for a caller
+  whose roles carry =dq::datasets:write=, and the rail withholds the run until the
+  roster states =caller_may_publish= -- an unknown level no longer reads as
+  permission. A body whose parameters do not decode is refused rather than published
+  with defaults, and a page number is refused unless it is whole and within the
+  bound.
+
+Tests: five handler cases for the plan, five for the bundle verb, two for the runs
+read, four for the parameter merge, two each for the runs and the publish routes, and
+nineteen page cases -- seven for the rail, six for the run list, the run page and the
+door, four for the filter, and two for the publish action the area withholds. The
+live proof: =tenant_defaults= wrote four rows under one instance with 386 updated,
+and =party_essentials= five rows under another.
+
+Gate, on the merged tree: 21 of 21 checks passed -- build, db, ctest, pgtap,
+ticks-smoke, step-consumers, subject-coverage, answer-shapes, format, lint,
+compass-ng, codegen-tests and drift, plus the web suite. The run needed the test OIDC
+provider on port 20320, because =ores.http.iam.tests= reads live discovery.
+
+Not done, and stated rather than hidden: no target service answers a dry run, so the
+rail cannot state the insert, update and skip counts before the write, and one
+sentence on the readiness step says so. The root-LEI parameter page the prototype
+names stays out of the rail.

@@ -8,12 +8,12 @@
 #+filetags: :curve_families_across_funding_bases:sprint_31:v0:
 #+owner: marco
 #+branch: feature/consolidate-ir-curve-publishing
-#+pr:
-#+blocked_on:
+#+pr: 5422
+#+blocked_on: none
 #+blocked_since:
 #+created: 2026-12-03
 #+updated: 2026-12-03
-#+environment:
+#+environment: jolly_knuth
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -28,11 +28,11 @@ that statement instead of spelling the address again.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] |
-| Now          | Not yet started.                       |
+| Now          | The analysis is written: two models of one curve, disjoint, and neither an accident. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | One statement that builds a curve series address, and every writer calling it. |
 | Last touched | 2026-12-03                               |
 
 * Acceptance
@@ -106,6 +106,7 @@ answer decides whether the second path is removed, merged or taught. Removal
 before addition: a path that nothing replaces is deleted, not kept beside the
 one that supersedes it.
 
+
 * Measurements
 
 Every number this task claims about a tree, with the command that produced it
@@ -118,6 +119,9 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
+| Curve ids the two models share | 0 of 38 blueprints and 22 document curves | =select count(*) from bp join yc on yc.curve_id=bp.name= | f41f502245 |
+| Document curves that name themselves as their discount curve | 35 of 35 | =select case when y.discount_curve = d.curve_id then 'names itself' ...= | f41f502245 |
+| Tables whose name holds "curve" | 97, of which 24 are DQ document tables | =select count(*) from pg_tables where tablename like '%curve%'= | f41f502245 |
 | SQL functions that build an interest rate curve address | 3 | =grep -rn "'oresmd://ir/" --include=*.sql projects/ores.sql/create/ \| wc -l= | 53b5d04ca9 |
 | SQL sites that match one by pattern | 7 | =grep -rn "oresmd://ir/.*%" --include=*.sql projects/ores.sql/ \| wc -l= | 53b5d04ca9 |
 | C++ sites that build one, outside tests | 6 | =grep -rn "\"oresmd://ir/" --include=*.cpp --include=*.hpp projects/ \| grep -v tests \| wc -l= | 53b5d04ca9 |
@@ -125,6 +129,192 @@ task and name that file in the Command column.
 | Curve series the data quality publish has landed | 35, stating no family | =select count(*) from ores_marketdata_market_series_tbl where oresmd_uri like '%instrument=zero%'= | 53b5d04ca9 |
 
 * Notes
+
+The analysis this task produced is the investigation beside this story,
+which the first entry names. Decisions and observations follow in the order
+they were made.
+
+** The conflict this analysis found
+
+The corpus already decided against part of what was just merged, and the
+analysis found it rather than a reviewer.
+
+[[id:C3E053CA-0D4B-480B-9119-E11530160EC1][oresmd: ORE Studio Market Data URI]],
+under *What the grammar does not hold*, states:
+
+#+begin_quote
+The grammar names /what is observed/. It does not hold three ideas of the first
+design: the /curve role/, discount or projection. A role says how a consumer uses
+a curve, and the same series can serve more than one use. A role is a property of
+the consumer, such as a bootstrap configuration or a synthetic feed, and each of
+them states it in its own data.
+#+end_quote
+
+The address task then put =role= and =basis= into 39 seeded curve addresses, and
+merged that as PR #5414. So the tree now states in an address a property its own
+corpus says belongs to the consumer, and the two documents disagree.
+
+The finding is not that one of them is wrong on its own terms. Both arguments
+hold, and they answer different questions:
+
+- The address is a *name of an observation*. A series is what a writer wrote, and
+  the same series may be read by one consumer as a discount curve and by another
+  as a projection. Naming the consumer's use inside the name therefore names
+  something the name does not own.
+- The family is *how a party reads a curve*. A party needs to find its anchor by
+  currency and basis to order a build, and reading it from the address is the
+  cheapest way to do that.
+
+The second is a consumer-side read. It can be served without writing the consumer
+into the name: a projection of the curve set is a query over the consumer's own
+records, which is what the corpus says a consumer should do with a role.
+
+*** What this changes about the recommendation
+
+The path forward below therefore gives the family a consumer-side home rather than
+an address-side one, and the address keeps naming what is observed. That is a
+reversal of PR #5414, argued rather than assumed, and it is the reason this
+analysis was worth doing before any more code moved.
+
+
+** The break this analysis found, which is not a preference
+
+The reversal above is not only a matter of taste. Putting =role= and =basis= into a
+curve's series address breaks the export of a published curve to ORE, and the
+mechanism is narrow and certain.
+
+=ore_key_codec::write= appends *every* field that holds something. A =discount=
+datum whose series carried =role=FUNDING&basis=OIS= therefore writes
+=DISCOUNT/RATE/EUR/EUR-ESTR/FUNDING/OIS/1Y=, and =read_discount= accepts exactly
+three tokens after the quote type. The writer then reads its own key back, the
+read refuses it, and the mandatory round-trip check returns
+=does not read back as the datum written=. A point datum copies its series' fields,
+so every point of the 39 seeded curves carries them.
+
+Nothing strips them, and no test covers the export of a discount curve series, so
+the fault is latent rather than observed. It sits at exactly the seam this task
+exists to state, which is the argument for stating the seam once.
+
+
+** The investigation
+
+The analysis that answers this task's question is written as its own record, kept
+beside the story it was commissioned by:
+[[id:590ED2B4-01D5-42E6-AA7A-72766E4F7408][Investigation: Two representations of an interest rate curve]].
+It is a point-in-time record of the tree at =f41f502245=, so what it concludes the
+code must keep doing belongs on the durable pages it cites, and the sections below
+are the conclusions in brief.
+
+
+** The analysis
+
+*** Two models of one thing
+
+The platform describes an interest rate curve twice, and the two descriptions
+never meet. One is a recipe: =ir_curve_bootstrap_config= with its pillars says
+which quotes to read and how to solve them, and its publish names the config by
+id. The other is a document: =curve_configuration= holds sections,
+=sections= hold =curve_definitions=, and a =yield_curve_config= states the
+currency, the day counter and the curve an entry discounts on, beside the
+twenty-four =curve_segment_*= tables that mirror ORE's own element structure.
+
+They are disjoint in fact, not merely in principle. Thirty-eight blueprints are
+seeded and twenty-two document curves are published, and not one curve id is in
+both:
+
+#+begin_example
+  blueprints  yield configs  in both
+          38             22        0
+#+end_example
+
+So the same concept -- an interest rate curve -- has two records, two writers of
+its series address, two notions of its identity, and a family that lands on one of
+them and not the other.
+
+*** What each is for
+
+Neither model is an accident, and that is why both are still here.
+
+- The *recipe* answers how a curve is built: which series each pillar reads, at
+  which tenors, under which convention. Only it can bootstrap a curve, and the
+  publish it produces names it by =bootstrap_config_id=.
+- The *document* answers what a file says. It mirrors ORE's XML closely enough to
+  round-trip one, which is why =curve_definition= is positioned within a section
+  rather than standing alone as a curve's identity, and why every element of the
+  format has a table.
+
+The recipe cannot replace the document, because a document is not a recipe. The
+document cannot replace the recipe, because a section position is not a way to
+build a curve.
+
+*** Where they should share
+
+They should share the one thing they both need and neither owns: the statement
+that turns a curve's family and identity into a series address. Today that
+statement does not exist. An address is written by whoever needs one, which is
+how a field a curve's identity gains has to be found in three SQL functions, six
+C++ sites and seven pattern matches, and why nobody finds them all.
+
+*** What the second writer needs, and can derive
+
+The blocker was that the document path cannot state a basis, because
+=yield_curve_config= holds none. It does not need to hold one: it already states
+the anchor relation in =discount_curve=, and the basis follows from it. Every
+document curve seeded names itself as its discount curve -- thirty-five of
+thirty-five -- so each is self-discounting and belongs to the domestic basis. A
+curve that named another would discount off that curve's family and inherit its
+basis, which is the rule the domain page states.
+
+So the basis is derived from the document and not added to it, which keeps the
+document faithful to ORE and gives the address what it needs.
+
+*** What the consolidation is
+
+1. One statement builds a curve series address. It takes the curve's identity --
+   the currency, the curve id, the role and the basis -- and not a parameter list
+   whose order a caller has to remember.
+2. Every writer calls it: the bootstrap seeds, the publish a curve configuration
+   produces, and the surface path, which has the same problem for a surface.
+3. The document path derives a curve's family from its =discount_curve= rather
+   than storing one.
+4. The tests stop spelling an address out, so a grammar change is not two hundred
+   edits.
+
+*** What this decides for the address task
+
+The address task's strict shapes wait on exactly this: once the second writer
+states a family, one shape can require it of both. That is why this task comes
+first, and why the address task stays open rather than being closed with its
+shapes permissive.
+
+
+** The three cases, and the order they are taken in
+
+Agreed on 2026-12-03. A curve reaches ORE in one of three ways, and they are not
+alternatives: all three will be supported, in this order.
+
+1. *ORE is given discount factors.* First priority, because it is what lets a
+   report run end to end. ORE does not bootstrap, but it is not idle: it applies
+   the interpolation and extrapolation the curve declares and derives every zero
+   and forward rate from it. So the interpolation we declare must be the one the
+   curve was built with, or its legs will not reprice the curve we handed it. The
+   settings are ours to populate: a curve already states its interpolation method
+   and day count, so the XML takes them from the curve.
+2. *The ORE XML import and export pipeline.* Second: iron out once reports run end
+   to end. Emitting is a projection from our records; ingesting maps ORE's
+   structure into ours and refuses what it cannot hold rather than dropping it.
+3. *Full parity with ORE and QuantLib.* Last, and captured in the inbox as
+   =ir_curve_parity_with_ore_and_quantlib=: every interpolation method and pairing,
+   every segment and instrument type, the iterative bootstrap, the curve's own day
+   count as the time metric, and extrapolation as a setting.
+
+One correction to the obvious reading of case one: supplying factors does not cost
+us par risk. ORE's =parSensitivity= is a post-processing conversion driven by
+=ParConversion= sections in the sensitivity configuration, which name the
+instruments — and our pillars state exactly those instruments. What the DF path
+cannot do is let ORE independently re-derive the curve, which is a conformance
+question, not a reporting one.
+
 
 * Test Scenarios
 
@@ -141,7 +331,8 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5422][#5422]] | [doc] Keep one Result heading on the consolidation task |
+| [[https://github.com/OreStudio/OreStudio/pull/5421][#5421]] | [doc] Document the curve representations, the measures and the ORE boundary |
 
 * Review
 
@@ -150,3 +341,31 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The analysis this task was opened for is delivered, and the consolidation it
+recommends is not. The task stays STARTED.
+
+Delivered, in PR #5421:
+
+- =Investigation: Two representations of an interest rate curve= records why a
+  curve is held as a record and as a document, where the two meet, and the path
+  forward. It is a snapshot of the tree at =f41f502245=.
+- =The forms of a curve at the ORE boundary= states the three forms, each with its
+  one purpose, and the rule that the import model must never publish our own
+  curves. It is the page a reader consults instead of repeating the investigation.
+- The three cases and the order they are taken in: discount factors first, the ORE
+  XML import and export pipeline second, parity with ORE and QuantLib last.
+- The parity work is captured in the inbox as
+  =ir_curve_parity_with_ore_and_quantlib=, because reports do not need it.
+- A task records the missing mixture fit, sideloaded here so it is not forgotten.
+
+Not delivered, and why the task stays open: the consolidation itself. No single
+statement builds a curve series address yet; the address template is still written
+in more than one place, and the document path still derives its series its own way.
+Until that is done the accidental complexity this task names still exists, and the
+findings above are records of it rather than repairs.
+
+One finding needs a decision before any of that code moves: the address change
+merged as #5414 puts a curve's role and basis into its series address, which the
+corpus argues against and which breaks the ORE export of a published curve. The
+reversal is argued in the investigation and is not implemented.

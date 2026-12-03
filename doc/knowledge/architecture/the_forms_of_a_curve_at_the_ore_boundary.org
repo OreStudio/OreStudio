@@ -1,0 +1,161 @@
+:PROPERTIES:
+:ID: 6D1F3A92-58C4-4B17-9E60-2A7C8D5B4E13
+:END:
+#+title: The forms of a curve at the ORE boundary
+#+description: A curve meets ORE in three forms -- the platform's own record, discount factors handed to a run, and an ORE document that is imported -- and each has exactly one purpose, because they are not interchangeable and the heaviest is not the general one.
+#+type: knowledge
+#+audience: user
+#+level: cross
+#+filetags: :knowledge:architecture:marketdata:curves:ore:structure_note:
+#+created: 2026-12-03
+#+updated: 2026-12-03
+#+startup: inlineimages
+
+* Detail
+
+** The three forms
+
+
+An interest rate curve is one idea with three forms, and only one of them is the
+platform's own. The curve is built here and held in the platform's own records.
+To price with it, a run is given its *numbers*. To read a file that someone else
+wrote, the platform holds a *document*.
+
+| Form | What it holds | Its one purpose |
+|------+---------------+-----------------|
+| The platform's record | A blueprint and its pillars: which series each pillar reads, how they are solved, the series the result is published into | Everything the platform does with a curve |
+| Numbers for a run | The curve's discount factors, as the run's market data | Handing our own curve to a pricer |
+| An ORE document | An ORE file's own structure, element by element | Reading and writing a file we did not author |
+
+The distinction is not cosmetic. The third form exists to reproduce somebody
+else's document faithfully, and it carries machinery for that alone. Reaching for
+it to publish our own curves is the mistake this page exists to prevent: it is the
+most expensive of the three and it answers a question we are not asking.
+
+#+caption: Two forms are projections of the platform's record; the third reproduces a file written elsewhere and is closed to publishing.
+#+attr_html: :width 100%
+[[proj:doc/knowledge/architecture/the_forms_of_a_curve_at_the_ore_boundary.png]]
+
+Source: [[./the_forms_of_a_curve_at_the_ore_boundary.puml][=the_forms_of_a_curve_at_the_ore_boundary.puml=]].
+Regenerate with
+=plantuml -tpng doc/knowledge/architecture/the_forms_of_a_curve_at_the_ore_boundary.puml=.
+
+** The platform's record
+
+This is the only form that is authoritative. A curve here is a recipe: the
+currency and curve identity, the pillar series it reads, the convention that turns
+tenors into dates, the interpolation it is solved and queried under, the family it
+belongs to, and the series its points are published into. Everything the platform
+does with a curve — rebuilding it at another as-of, comparing it with the other
+members of its family, holding it against the quotes it inverted, putting it on a
+grid beside its siblings — is done in this form and nowhere else.
+
+The other two forms are derived from it. A form that disagrees with this one is
+wrong by definition, which is why neither of the others may become a place where a
+curve is *edited*.
+
+** Numbers for a run
+
+A pricing run needs a market, and the cheapest honest way to give it one is to
+hand over the numbers we already computed. The curve is read back from its
+published points and written into the run's market data as discount factors, and
+into the run's curve configuration as a curve whose discount factors are given
+rather than derived.
+
+Two things follow, and both matter.
+
+- The run does not rebuild the curve. It takes our numbers and prices with them,
+  which is exactly what we want: the curve is ours, the inference is ours, and the
+  pricer is not invited to disagree.
+- The *interpolation we declare* is then a modelling decision, not a formatting
+  one. A run derives every zero and forward rate from the numbers by inverting
+  whatever interpolation it was told to use, so a curve built under one method and
+  declared under another will not reprice the instruments it came from. The
+  declared settings therefore come from the curve itself — its own method, its own
+  day count — and a test that revalues the pillars is what proves the pairing is
+  right.
+
+This is the form the grid uses. It is a projection of our record, and it is
+deliberately thin: it carries no document structure, because a run needs the
+numbers and the settings, not a copy of a file.
+
+** An ORE document
+
+The third form exists because a file written elsewhere has to be read without
+loss. ORE's configuration states more than we do: twelve segment elements, about
+twenty interpolation methods, several discount links per curve where we keep one.
+Reproducing those faithfully needs a model of the file itself — every element the
+document wrote, in the file's own spelling, in the file's own order, including the
+empty sections that carry meaning only by existing.
+
+That model earns its keep for exactly one job: importing a document, and writing
+back the document that was imported. It is the wrong tool for anything else.
+
+- It is not a way to *publish* our curves. Writing our curve through the document
+  model would make the file the record, and our curve would be a translation of a
+  translation.
+- It is not a way to *hold* our curves. The document's grain is the file's, so
+  identity is a label unique within one section of one document, not a curve the
+  platform can order, version and publish.
+- It is not a way to *feed a run*. A run needs numbers and the settings they are
+  read under, which is the second form.
+
+Import maps the file's structure into ours where it can, and refuses the elements
+it cannot hold rather than dropping them, because a dropped element passes as a
+round trip while losing data.
+
+Two structures, side by side, and the two names they share:
+
+#+caption: What the record and the document each hold. The record states a family, an anchor edge and the series a curve publishes into; the document states a label the file gives a curve and a discount link that is another label. The address and the ORE name are the only places both appear.
+#+attr_html: :width 100%
+[[proj:doc/knowledge/architecture/the_two_representations_of_an_interest_rate_curve.png]]
+
+Source: [[./the_two_representations_of_an_interest_rate_curve.puml][=the_two_representations_of_an_interest_rate_curve.puml=]].
+Regenerate with
+=plantuml -tpng doc/knowledge/architecture/the_two_representations_of_an_interest_rate_curve.puml=.
+
+The difference the figure makes plain is one of grain. The record holds a curve
+as a thing with members and a build order; the document holds it as an entry in a
+section, beneath a link that is a name rather than a reference. That is why the
+document cannot be the record, and why the record is not a rendering of a file.
+
+** The rule
+
+Each form has one purpose, and using a form outside its purpose is the defect this
+page names.
+
+| Do | Do not |
+|----+--------|
+| Publish our curves from our own records | Publish them through the document model |
+| Give a run our numbers and the settings they were built under | Ask a run to rebuild a curve we have already built |
+| Import a document into our records, refusing what does not map | Edit our curves through a document, or treat a document as the record |
+
+The one place the forms legitimately meet is the address: a curve's series is
+named the same way whichever form reads it, and a single statement builds that
+name so the two cannot drift apart.
+
+** What the platform aims to support
+
+A run may also be asked to *bootstrap* a curve itself, from a recipe in ORE's own
+terms rather than from our numbers. That is a conformance and coverage question
+rather than a reporting one: it is how the platform checks its own solver against
+ORE's, and it is the route for an instrument our own engine cannot yet solve.
+
+The ambition is to support every interpolation method and every segment and
+instrument type that ORE and QuantLib support, porting their numerics and their
+tests rather than re-deriving them. At present the platform supports a subset of
+each, which is sufficient for its own curves and not sufficient for arbitrary
+documents.
+
+** Where this sits
+
+The build path this page follows is
+[[id:C54174E4-D926-4A30-B15B-6549265CE76F][Construction of a party's curves and
+surfaces]]. The record's own form is
+[[id:446F28DF-155A-47EC-8D66-FDB90A8FBFA7][Bootstrapping a curve: from quotes to
+a published set]], and the family it models is
+[[id:7CB0024B-84FB-4AE0-ADF2-763079E888D5][Multi-Curve Construction]]. The one
+name all three forms share is
+[[id:C3E053CA-0D4B-480B-9119-E11530160EC1][oresmd: ORE Studio Market Data URI]],
+which also states why a curve's role is not part of it. The domain these refine is
+[[id:FA45D3D1-C3D9-4FDB-B03B-8AB724D71092][Interest Rate Curves]].

@@ -1,0 +1,92 @@
+' -*- mode: plantuml; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+'
+' Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+'
+' This program is free software; you can redistribute it and/or modify it under
+' the terms of the GNU General Public License as published by the Free Software
+' Foundation; either version 3 of the License, or (at your option) any later
+' version.
+'
+' This program is distributed in the hope that it will be useful, but WITHOUT
+' ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+' FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+'
+' You should have received a copy of the GNU General Public License along with
+' this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
+' Street, Fifth Floor, Boston, MA 02110-1301, USA.
+'
+@startuml
+skinparam packageStyle rectangle
+skinparam shadowing false
+hide empty members
+
+package "The recipe: how a curve is built" as recipe {
+  class "ir_curve_bootstrap_config" as cfg {
+    currency_code
+    index_tenor
+    curve_family_role
+    funding_basis_code
+    discount_curve_config_id
+    output_series_id
+  }
+  class "ir_curve_bootstrap_pillar" as pillar {
+    start_tenor_code
+    end_tenor_code
+    curve_role_code
+    market_series_id
+  }
+  class "curve_publish" as publish {
+    points, as-of, version
+  }
+}
+
+package "The document: what an ORE file says" as document {
+  class "curve_configuration" as conf
+  class "curve_configuration_section" as sect
+  class "curve_definition" as defn {
+    curve_id
+  }
+  class "yield_curve_config" as ycc {
+    currency
+    discount_curve
+    day_counter
+  }
+  class "curve_segment_*" as seg {
+    projection_curve
+  }
+}
+
+package "The seam: the only places both appear" as seam {
+  class "oresmd series address" as uri
+  class "ORE name Yield/<ccy>/<CurveId>" as orekey
+}
+
+cfg "1" *-- "many" pillar
+cfg --> publish : builds
+pillar ..> uri : reads by series
+
+conf "1" *-- "many" sect
+sect "1" *-- "many" defn
+defn "1" *-- "1" ycc
+defn "1" *-- "many" seg
+
+conf ..> uri : publishes a series
+ycc ..> orekey : rendered for a run
+
+uri <..> orekey : crosses at the XML boundary
+
+note bottom of recipe
+  A family lives here: an anchor and its members,
+  ordered by the one edge the planner sees.
+end note
+
+note bottom of document
+  No family, no basis, no order.
+  The discount link is free text the store never reads.
+end note
+
+note bottom of seam
+  Both sides write the address separately:
+  once in SQL, once in C++, and 210 times in the tests.
+end note
+@enduml

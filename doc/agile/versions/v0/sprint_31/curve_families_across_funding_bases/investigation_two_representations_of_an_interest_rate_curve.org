@@ -1,0 +1,195 @@
+:PROPERTIES:
+:ID: 590ED2B4-01D5-42E6-AA7A-72766E4F7408
+:END:
+#+title: Investigation: Two representations of an interest rate curve
+#+description: An interest rate curve is held as a recipe and as a document, the two are not linked, and keeping them in step is hand work; why each exists, where they meet, and the path forward.
+#+type: investigation
+#+level: s1
+#+filetags: :curve_families_across_funding_bases:sprint_31:v0:
+#+created: 2026-12-03
+#+updated: 2026-12-03
+
+A point-in-time record, written while the story that commissioned it was open, of an [[id:A7F8D9E2-3C4B-4A5D-B67C-8E9F0A1B2C3D][investigation]] into a curve the platform holds twice, and what it would take to stop keeping the two in step by hand.
+
+It is a snapshot, not a description of the system. Whatever it concludes that the code must keep doing belongs on the page that owns the subject; cite that page from code, recipes and models, not this one.
+
+* Context
+
+A curve is held twice in this platform, and the two holdings are not linked. The
+question this investigation answers is why that is, whether both are needed, and
+what it would take to stop keeping them in step by hand.
+
+It came from a small, sharp problem. The address task was putting a curve's
+family into its series address, and could not make the identity shapes strict,
+because a second writer of curve series — the data quality publish — cannot state
+a family at all. Teaching that one function a basis would have answered the
+question and left the cause. The cause turned out to be that an interest rate
+curve is described twice, by two models that share no key, no curve id and no
+writer.
+
+The significance is that an agreement nobody owns has to be maintained by hand,
+and a change to one side is invisible to the other. That is accidental
+complexity, and it was worth measuring before more code moved.
+
+* Methodology
+
+Four independent traces were run over the tree, one per slice, each reading the
+implementations rather than the names:
+
+- the recipe: blueprint, pillars, the solve, and what a published curve is;
+- the document: the ORE file's model, the import that fills it, the render that
+  writes it back;
+- the seam: every place a curve crosses from one representation to the other, and
+  whether anything reconciles them;
+- multi-curve: how a family is expressed on each side.
+
+The corpus was consulted first, and deliberately: =doc/knowledge/domain/= was read
+for the curve cluster, =interest_rate_curves_hub.org= and
+=curve_and_surface_construction_hub.org= for what is already stated, and
+=market_data_urn.org= for the identity rules.
+
+Counts were measured against a database rebuilt from the seeds, and each is
+recorded with its command on the parent task's measurements table. The corpus
+itself was read from =build/output/linux-clang-release-ninja/xml-roundtrip/=,
+which holds the round-tripped ORE documents.
+
+Everything below is true of the tree at =f41f502245=, the merge of PR #5414, and
+of the database rebuilt from its seeds.
+
+* Paths taken
+
+** The corpus had already decided part of the question
+
+The first useful finding was a contradiction rather than a fact.
+[[id:C3E053CA-0D4B-480B-9119-E11530160EC1][oresmd: ORE Studio Market Data URI]],
+under *What the grammar does not hold*, states that a curve's role is not part of
+an address:
+
+#+begin_quote
+A role says how a consumer uses a curve, and the same series can serve more than
+one use. A role is a property of the consumer, such as a bootstrap configuration
+or a synthetic feed, and each of them states it in its own data.
+#+end_quote
+
+PR #5414 had just put =role= and =basis= into 39 seeded curve addresses. So the
+tree stated in a name a property its own corpus assigns to the consumer.
+
+This path was not abandoned. It became the conclusion: the address is a name of an
+observation, the family is how a party reads a curve, and the second is a
+consumer-side read.
+
+** A break, not only a disagreement
+
+Following the contradiction into the code turned it from a matter of taste into a
+fault. =ore_key_codec::write= in
+=projects/ores.marketdata/api/src/datum/ore_key_codec.cpp= appends every field a
+datum carries, then reads its own key back and refuses it if it does not match. A
+=discount= datum whose series carried =role=FUNDING&basis=OIS= therefore writes
+=DISCOUNT/RATE/EUR/EUR-ESTR/FUNDING/OIS/1Y=, which =read_discount= refuses because
+it accepts exactly three tokens after the quote type. A point datum copies its
+series' fields, so every point of the seeded curves carries them.
+
+Nothing strips the fields and no test covers the export of a discount curve
+series, so the fault is latent. It sits at exactly the seam this investigation
+exists to state.
+
+** The measurement that made the problem unavoidable
+
+The two models were compared by curve id, and they share nothing:
+
+#+begin_example
+  blueprints  yield configs  in both
+          38             22        0
+#+end_example
+
+They are not two views of one curve. They are two disjoint populations, and
+=ir_curve_bootstrap_config= holds no =curve_definition_id=, so "the same curve" in
+both is a coincidence of currency rather than a fact the store can check.
+
+** What each side turned out to be for
+
+An early hypothesis — that the document model was the accident and could be
+deleted — did not survive. Its shape is forced by three constraints that are not
+the platform's: nothing may be dropped, so an empty section is a row and a boolean
+keeps the file's own spelling; one identity must serve nineteen section schemas;
+and ORE states which curve discounts what at three grains at once, per curve, per
+segment and per currency or index in =todaysmarket.xml=, where the recipe collapses
+all three into one optional reference.
+
+The opposite hypothesis — that the recipe is the accident — did not survive
+either: a document cannot be solved, since its segments say which instrument fills
+a pillar rather than the discounts that instrument implies.
+
+** The multi-curve comparison
+
+Multi-curve is where the difference stops being cosmetic. The recipe owns a family
+and can order a build: the planner sees one edge, the anchor, so anchors land in
+level zero and members above. The document has no family, no basis and no order; a
+currency's four collateral families would be four hand-chosen sets of =CurveId=
+strings with nothing saying they belong together.
+
+* Conclusions
+
+The shape of the problem, before the findings:
+
+#+caption: The two representations share one seam and nothing else. The recipe builds a series, the document renders a file, and the address and the ORE name are the only places both appear.
+#+attr_html: :width 100%
+[[proj:doc/agile/versions/v0/sprint_31/curve_families_across_funding_bases/the_two_representations_of_an_interest_rate_curve.png]]
+
+A durable rewrite of the same structure, in the corpus' vocabulary of forms, is
+on [[id:6D1F3A92-58C4-4B17-9E60-2A7C8D5B4E13][The forms of a curve at the ORE
+boundary]]; this copy is the snapshot that investigation took.
+
+Source: [[./the_two_representations_of_an_interest_rate_curve.puml][=the_two_representations_of_an_interest_rate_curve.puml=]].
+Regenerate with
+=plantuml -tpng doc/agile/versions/v0/sprint_31/curve_families_across_funding_bases/the_two_representations_of_an_interest_rate_curve.puml=.
+
+- Both representations are necessary, and for different reasons. The recipe makes a
+  curve computable and checkable; the document makes a file round-trip. Neither can
+  do the other's job.
+- The discomfort is not that two records exist. It is that the agreement between
+  them is carried in four places by hand: the address template is spelled in SQL
+  and in C++ with nothing comparing them; a curve's family has no document
+  counterpart; one concept has two instrument shapes, =zero= from documents and
+  =discount= from blueprints; and the two records are not linked at all.
+- The measured spread is wider than the two-model split suggests. An interest rate
+  curve address is built in three SQL functions and six C++ sites, matched by
+  pattern in seven more, and spelled out in two hundred and ten places in the
+  tests.
+- The change merged as PR #5414 contradicts a documented decision and breaks ORE
+  export of a published curve. Both follow from putting a consumer-side property
+  into a name.
+- Multi-curve is expressed differently in kind on each side, not in detail. The
+  recipe says which curves form a family and orders them; the document says which
+  curve each segment prices against and orders nothing.
+
+* Recommendations
+
+1. *Give the family a consumer-side home.* A family is how a party reads a curve —
+   which anchor discounts it and what its cash earns. It is a projection over the
+   party's own blueprints, not a field in an address. This reverses PR #5414, and
+   the reversal removes the export fault with it.
+2. *Let the document own the file.* It keeps ORE's shape, drops nothing, and states
+   no basis, because a file has none.
+3. *State the crossing once.* One function turns a curve's currency and id into a
+   series address, and every writer calls it. Today the same template is written in
+   SQL and in C++, independently.
+4. *Assert the crossing.* A test holds the two spellings equal, and a check refuses
+   a document curve whose address another writer already claimed.
+5. *Link a blueprint to the document curve it builds.* The relation belongs in a
+   reference, so the store can refuse a blueprint for a curve no document holds.
+
+Two things follow that are not this investigation's to decide. Whether the ORE
+export should read a blueprint's discount points rather than a document's zero
+series is a contract decision. And the export fault needs a test that fails before
+it is fixed, so the seam cannot silently break again.
+
+* See also
+
+- [[id:FA45D3D1-C3D9-4FDB-B03B-8AB724D71092][Interest Rate Curves]] — the cluster this investigates.
+- [[id:446F28DF-155A-47EC-8D66-FDB90A8FBFA7][Bootstrapping a curve: from quotes to a published set]] — the recipe, end to end.
+- [[id:C3E053CA-0D4B-480B-9119-E11530160EC1][oresmd: ORE Studio Market Data URI]] — the identity rules, including why a role is not part of it.
+- [[id:7AE57098-08D4-4D4A-83D6-918FE520B68E][Market series identity in curve pillars]] — the identity that crosses.
+- [[id:7CB0024B-84FB-4AE0-ADF2-763079E888D5][Multi-Curve Construction]] — the family the recipe models.
+- [[id:f9945224-7199-47ca-9897-a67c0c4105c4][The funding basis of a curve family]] — what the recipe's basis states and the document cannot.
+- [[id:FCAEEE33-0C17-49AB-89CC-8AF587599F60][Publish an interest rate curve by one path]] — the task that commissioned this investigation.

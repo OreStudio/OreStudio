@@ -25,7 +25,6 @@
 #include "ores.dq.api/domain/dataset.hpp"
 #include "ores.dq.api/domain/dataset_dependency.hpp"
 #include "ores.dq.api/domain/publication_mode.hpp"
-#include "ores.dq.api/domain/publication_result.hpp"
 #include "ores.dq.api/messaging/bundle_publish_plan_protocol.hpp"
 #include "ores.dq.api/messaging/bundle_roster_protocol.hpp"
 #include "ores.dq.api/messaging/dataset_contents_protocol.hpp"
@@ -103,26 +102,6 @@ public:
      * @param ctx The database context for executing queries.
      */
     explicit publish_service(const context& ctx);
-
-    /**
-     * @brief Publishes one or more datasets to production tables.
-     *
-     * This is the main entry point for dataset publication. It:
-     * 1. Validates that all dataset IDs exist
-     * 2. Resolves dependencies and determines publication order
-     * 3. Publishes each dataset in dependency order
-     *
-     * @param dataset_ids The IDs of the datasets to publish.
-     * @param mode How to handle conflicts with existing data.
-     * @param published_by Username of the person initiating publication.
-     * @param resolve_dependencies If true, automatically include dependencies.
-     * @return Results for each dataset published.
-     */
-    std::vector<domain::publication_result>
-    publish(const std::vector<boost::uuids::uuid>& dataset_ids,
-            domain::publication_mode mode,
-            const std::string& published_by,
-            bool resolve_dependencies = true);
 
     /**
      * @brief Lists publishable datasets in a bundle for workflow dispatch.
@@ -241,6 +220,46 @@ public:
      *         names the code.
      */
     dataset_publish_level dataset_level(const std::string& dataset_code);
+
+    /**
+     * @brief The dataset a code names, or nothing when no dataset holds it.
+     *
+     * A uuid names a dataset for a machine and a code names it for a person or a
+     * service that holds no roster. The publish verb addresses datasets by id
+     * because its first caller read the roster; a caller that installs one
+     * dataset knows its code.
+     *
+     * @param dataset_code The code to resolve (e.g., 'iso.countries').
+     * @return The dataset, or nothing when the store holds no dataset by that code.
+     */
+    std::optional<domain::dataset> dataset_by_code(const std::string& dataset_code);
+
+    /**
+     * @brief Every dataset code the store holds.
+     *
+     * A refusal that only says nothing matched leaves a caller who wrote a code by
+     * hand guessing, so it reads the catalogue and names the nearest code.
+     */
+    std::vector<std::string> dataset_codes();
+
+    /**
+     * @brief The code a caller probably meant, when the one it wrote names no dataset.
+     *
+     * A code written by hand goes wrong in one of a few ways: a dropped plural, a
+     * transposed pair of letters, a separator where the catalogue has a dot. The
+     * catalogue already holds the answer, so a refusal names the entry closest to
+     * what the caller wrote rather than only saying that nothing matched. The
+     * distance is the number of single-character edits that separate the two
+     * codes, compared without case; the nearest wins, and an equal distance is
+     * settled by the order the codes sort in, so the same catalogue answers the
+     * same code every time. A code that matches exactly is its own answer.
+     *
+     * @param requested The code the caller wrote.
+     * @param catalogue Every code the store holds.
+     * @return The nearest code, or nothing when the catalogue is empty.
+     */
+    static std::optional<std::string>
+    suggest_dataset_code(const std::string& requested, const std::vector<std::string>& catalogue);
 
     /**
      * @brief Reads what publishing a bundle would dispatch: the run, in order.
@@ -441,48 +460,6 @@ private:
      */
     std::map<std::string, domain::artefact_type>
     build_artefact_type_cache(const std::vector<domain::dataset>& datasets);
-
-    /**
-     * @brief Publishes a single dataset.
-     *
-     * Determines the artefact type and calls the appropriate
-     * dq_populate_* function.
-     *
-     * @param dataset The dataset to publish.
-     * @param mode The publication mode.
-     * @param artefact_type_cache Cache of artefact types to avoid DB queries.
-     * @return Publication result with counts.
-     */
-    domain::publication_result
-    publish_dataset(const domain::dataset& dataset,
-                    domain::publication_mode mode,
-                    const std::string& published_by,
-                    const std::map<std::string, domain::artefact_type>& artefact_type_cache);
-
-    /**
-     * @brief Records a publication in the per-dataset run log.
-     *
-     * The workflow path does not call this: it logs no run of its own, and the
-     * provenance on each published row is the record. Only the retired
-     * in-process publish path still reaches it.
-     *
-     * @param result The publication result to record.
-     * @param mode The publication mode used.
-     * @param published_by The username of the publisher.
-     */
-    void record_publication(const domain::publication_result& result,
-                            domain::publication_mode mode,
-                            const std::string& published_by);
-
-    /**
-     * @brief Calls the artefact type's NATS target subject via SQL (single dataset).
-     *
-     * Used by the `publish` path (individual dataset publication).
-     */
-    domain::publication_result call_populate_function(const domain::dataset& dataset,
-                                                      const domain::artefact_type& artefact_type,
-                                                      domain::publication_mode mode,
-                                                      const std::string& published_by);
 
     context ctx_;
     repository::dataset_repository dataset_repo_;

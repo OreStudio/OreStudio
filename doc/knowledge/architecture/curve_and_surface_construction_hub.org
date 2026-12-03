@@ -87,6 +87,11 @@ The series a build reads, the blueprints the system tenant catalogues and the
 rights a party needs are
 [[id:B3DAE7D2-7859-45DD-9982-FF61BBB2C03F][The market data service]].
 
+When a curve leaves this path, it leaves in one of three forms, and only one of
+them is ours: [[id:6D1F3A92-58C4-4B17-9E60-2A7C8D5B4E13][The forms of a curve at
+the ORE boundary]] states them, what each is for, and why the machinery built to
+import somebody else's document must never be used to publish our own curves.
+
 The mathematics of a curve is
 [[id:FA45D3D1-C3D9-4FDB-B03B-8AB724D71092][Interest Rate Curves]], and the
 concept of a surface is

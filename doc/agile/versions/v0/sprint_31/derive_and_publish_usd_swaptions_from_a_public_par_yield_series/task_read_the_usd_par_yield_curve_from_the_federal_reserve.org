@@ -1,0 +1,106 @@
+:PROPERTIES:
+:ID: 60B96F8A-3157-4687-82B6-A9D1C4FB8CB3
+:END:
+#+title: Task: Read the USD par yield curve from the Federal Reserve
+#+description: Nothing supplies a USD term fixing: the Treasury retired its CSV export and its new archive keeps three years. Read the Fed's daily constant-maturity series, map them onto the item addresses the catalogue already states, and backfill to 1990.
+#+type: task
+#+level: s1
+#+filetags: :marketdata:official:ir:treasury:derive_and_publish_usd_swaptions_from_a_public_par_yield_series:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-03
+#+updated: 2026-12-03
+#+environment: solid_dirac
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:07CB07DE-B418-4D62-8F93-D0F00BE8B94A][Derive and publish USD swaptions from a public par yield series]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The derived interest rate source needs a rate per tenor, and the only admissible source for USD is the government par yield curve. The Treasury's per-year CSV export answers 404 for every year, and its replacement archive keeps 2024 onward. The Federal Reserve publishes the same curve as daily constant-maturity series with history from 1962, and its values match the Treasury's archive on every overlapping day. Read that series under the item addresses the catalogue already states, under a provider that names the Fed, so the derivation's selection does not change and each series records who supplied it.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:07CB07DE-B418-4D62-8F93-D0F00BE8B94A][Derive and publish USD swaptions from a public par yield series]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-03                               |
+
+* Acceptance
+
+- The store holds the USD par yield terms from 1990 and each series names the Fed as its provider.
+- The values agree with the Treasury's own archive on every day both sources state.
+- A year the Fed does not hold is stated and costs nothing, and a series that stops is named rather than skipped.
+- The licence of the Fed's series is recorded and an install refuses when no current acceptance exists.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| The Treasury export the adapter builds | 404, text/html, the site's own Page Not Found | =evidence/public_source_probe.txt=, section 1 | =e10f9729b6= |
+| The legacy XML page | 404 | the same, section 2 | =e10f9729b6= |
+| The annual archive the site now builds | 200 for 2024, 2025 and 2026; 404 for 2023 and every earlier year probed | the same, section 4 | =e10f9729b6= |
+| The new API the page names | 404 at the host root, page-relative and with its query | the same, section 6 | =e10f9729b6= |
+| The Fed's coverage | =DGS5=, =DGS10=, =DGS20= from 1962-01-02; =DGS2= from 1976-06-01; =DGS30= from 1977-02-15, 12,992 to 16,937 rows | the same, section 7 | =e10f9729b6= |
+| The two sources on 2026-12-01 | 2Y 4.84, 5Y 4.89, 10Y 5.06, 20Y 5.46, 30Y 5.41, identical | the same, section 7 | =e10f9729b6= |
+| The Fed's lag | one business day: last row 2026-12-01 while the archive states 12/02/2026 | the same, section 7 | =e10f9729b6= |
+| The 30Y window the Fed fills | 2003-06-02 4.64, 2004-06-01 5.48, 2005-06-01 4.27, where the Treasury has none | the same, section 7 | =e10f9729b6= |
+| A day a series does not state | an empty value, not a dot: =DGS20= is empty from 1987 to 1993 | the same, section 7 | =e10f9729b6= |
+
+* Notes
+
+The probe behind the Measurements table is =evidence/public_source_probe.txt=,
+beside the story rather than beside this task, because the investigation that
+commissioned it cites the same transcript.
+
+Two properties of the Fed's series need a decision when this task starts. It
+publishes a business day behind the Treasury, so a missing latest day is a lag
+and not a stopped series. And it states 30Y values from 2002-02-15 to 2006-02-08
+where the Treasury's curve has none, so the window must be settled before the
+derivation reads that history as continuous.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

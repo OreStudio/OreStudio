@@ -85,3 +85,7 @@ looked empty, and the cause was three lines of detail that nothing wrote.
 * See also
 
 - [[id:6A8797C9-4780-4926-B2A1-430D31B4C748][Read the US Treasury par yield curve as constant maturity fixings]] — the task that built the fetch this capture reports.
+- [[id:07CB07DE-B418-4D62-8F93-D0F00BE8B94A][Derive and publish USD swaptions from a public par yield series]],
+  which takes the question to the Fed's public series.
+- [[id:D8F34948-7C16-41F3-B4BA-E348280E654D][Investigation: What public source states the USD par yield curve]],
+  which records every address probed and every value compared.

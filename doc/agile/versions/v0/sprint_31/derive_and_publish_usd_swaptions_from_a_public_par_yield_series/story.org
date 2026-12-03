@@ -1,0 +1,88 @@
+:PROPERTIES:
+:ID: 07CB07DE-B418-4D62-8F93-D0F00BE8B94A
+:END:
+#+title: Story: Derive and publish USD swaptions from a public par yield series
+#+description: USD swaptions derive nothing because the Treasury retired its CSV export and nothing supplies USD term fixings. Read the par yield curve from the Federal Reserve's public series under the same item addresses, and give a party the quotes its surface calibrates from.
+#+type: story
+#+level: s2
+#+filetags: :marketdata:ir:swaption:acquisition:sprint_31:v0:
+#+created: 2026-12-03
+#+updated: 2026-12-03
+#+environment: solid_dirac
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+On a fresh tenant the derived interest rate source announces its 180 USD
+swaption quotes and derives none, because the store holds no term fixing of USD.
+The US Treasury's per-year CSV export answers 404 for every year, and the
+archive that replaced it holds only 2024 onward. The Federal Reserve states the
+same curve as daily constant-maturity series from 1962, and its values agree with
+the Treasury's archive on every day both hold.
+
+This story makes USD swaptions work from that public source. It reads the USD
+par yield curve from the Fed under the item addresses the catalogue already
+states, so the derivation's selection does not change and each series records
+who supplied its value. It then closes the second break in the same chain: a
+party's copy of the derived quotes holds ticks while the calibration reads
+observations, so a store full of fixings still leaves a party with nothing to
+fit.
+
+The source question is settled in
+[[id:D8F34948-7C16-41F3-B4BA-E348280E654D][What public source states the USD par yield curve]],
+which records every address probed and every value compared.
+
+The story ends when a fresh tenant derives its 180 USD quotes and a party
+calibrates and publishes its USD surface with no hand work.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | BACKLOG                              |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | Not yet started.                       |
+| Waiting on    | Nothing.                               |
+| Next          | Read the USD par yield curve from the Fed, then give a party the quotes its surface fits. |
+| Last touched  | 2026-12-03                               |
+
+* Acceptance
+
+- The store holds USD par yields for every tenor the ladder reads, backfilled to 1990, and each series names the Fed as the provider that supplied it.
+- On a fresh tenant the derived interest rate source derives the 180 USD quotes it announces, and compass smoke ticks reports the feed as ticking.
+- A party provisioned from the default starting point calibrates its USD surface from its own quote series, with no hand work, and publishes it.
+- A term the source cannot state is refused by name with the reason, and never silently skipped.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:60B96F8A-3157-4687-82B6-A9D1C4FB8CB3][Read the USD par yield curve from the Federal Reserve]] | BACKLOG | | | Nothing supplies a USD term fixing: the Treasury retired its CSV export and its new archive keeps three years. Read the Fed's daily constant-maturity series, map them onto the item addresses the catalogue already states, and backfill to 1990. |
+| [[id:1E2EC51E-2A22-43F0-B6E1-3C540B79782A][Give a party the quotes its surface calibrates from]] | BACKLOG | | | A party's series of the derived quotes holds ticks while the calibration reads observations, so a fresh party fits nothing for either kind. Decide the shape, implement it, and prove a party's USD surface calibrates and publishes without hand work. |
+| [[id:13F13DDF-5F60-4144-A11F-9F06BF26FCD3][Prove the USD swaption path on a fresh tenant]] | BACKLOG | | | The 180 quotes and a party's published surface are this story's evidence. Prove them end to end on a database built from nothing, with the smoke check naming the feed as ticking. |
+
+* Decisions
+
+- *The Fed is USD's publisher, under the item addresses the Treasury already
+  had.* The Treasury cannot state the history: its per-year CSV export answers
+  404 for every year, and the archive that replaced it keeps 2024 onward. The
+  Fed states the same curve daily from 1962. The item addresses stay
+  =oresmd://security/US-TREASURY?type=fixing&index=cmb&tenor=...=, so
+  =derived_ir_term_sources= selects them unchanged, and the series records the
+  Fed as the provider that supplied the value. Measured 2026-12-03: both sources
+  state 2Y 4.84, 5Y 4.89, 10Y 5.06, 20Y 5.46 and 30Y 5.41 for 2026-12-01.
+
+- *The one-source rule stands.* A currency with a government par yield curve
+  reads that curve and no other, so this work restores the source rather than
+  adding a second one. USD does not fall back to its swap rates or to a term
+  index compounded from its overnight curve. Either fallback would mix two
+  publishers' last fixing days in one surface, and neither is needed once the
+  Fed answers.
+
+* Out of scope
+
+- A licensed swaption dataset. The surface is derived from per-term fixings.
+- Any second source for USD's terms while the government curve can be read. A
+  fallback is a new decision about the one-source rule, not part of this work.

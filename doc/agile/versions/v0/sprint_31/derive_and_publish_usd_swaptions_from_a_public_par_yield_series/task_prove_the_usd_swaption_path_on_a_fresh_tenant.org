@@ -1,0 +1,87 @@
+:PROPERTIES:
+:ID: 13F13DDF-5F60-4144-A11F-9F06BF26FCD3
+:END:
+#+title: Task: Prove the USD swaption path on a fresh tenant
+#+description: The 180 quotes and a party's published surface are this story's evidence. Prove them end to end on a database built from nothing, with the smoke check naming the feed as ticking.
+#+type: task
+#+level: s1
+#+filetags: :marketdata:verification:ir:derive_and_publish_usd_swaptions_from_a_public_par_yield_series:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-03
+#+updated: 2026-12-03
+#+environment: solid_dirac
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:07CB07DE-B418-4D62-8F93-D0F00BE8B94A][Derive and publish USD swaptions from a public par yield series]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The arc before this story closed its interest rate half on a store seeded by hand. This story can only claim USD swaptions work when a database built from nothing states it. Recreate the database, provision the default starting point, and read back the four facts that matter: the feed announces 180 and ticks, the store holds the USD terms from 1990 under the Fed's provider, a party's copy of the quotes holds points, and the party's surface calibrates and publishes. Record every number with its command and commit.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:07CB07DE-B418-4D62-8F93-D0F00BE8B94A][Derive and publish USD swaptions from a public par yield series]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-03                               |
+
+* Acceptance
+
+- compass smoke ticks reports the derived interest rate feed as ticking on a fresh tenant.
+- The party's surface publishes with no hand work, and the publish record names it.
+- Every number is recorded with its command and commit, and the evidence file holds the raw output.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

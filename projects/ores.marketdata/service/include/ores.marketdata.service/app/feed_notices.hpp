@@ -43,8 +43,9 @@ struct feed_state final {
     /// The cadence the feed's service states.
     std::string service;
     feed_cause cause{feed_cause::delivering};
-    /// How long the source has been quiet, when the cause is its silence.
-    std::optional<std::chrono::milliseconds> quiet_for;
+    /// How long the source has been quiet, counted from when the platform first expected it to
+    /// produce, which the health read always states.
+    std::chrono::milliseconds quiet_for{};
     /// The longest silence its service allows.
     std::chrono::milliseconds allowed{};
     /// Demanded ids the adapter did not accept, when the cause is a refused id.

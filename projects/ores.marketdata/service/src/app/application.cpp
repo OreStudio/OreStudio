@@ -184,9 +184,13 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
     // The supervisor knows the demand and the catalogue, and only the ingest knows what
     // arrived: a feed's silence is judged on both.
     supervisor->set_health_source([ingest] {
-        std::map<std::string, std::pair<std::int64_t, std::uint64_t>> out;
+        std::map<std::string, adapter_supervisor::source_health> out;
         for (const auto& [adapter, health] : ingest->health())
-            out.emplace(adapter, std::pair{health.last_tick_age_ms, health.ticks_last_minute});
+            out.emplace(
+                adapter,
+                adapter_supervisor::source_health{.last_tick_age_ms = health.last_tick_age_ms,
+                                                  .ticks_last_minute = health.ticks_last_minute,
+                                                  .watching_for_ms = health.watching_for_ms});
         return out;
     });
     auto meter = std::make_shared<delivery_meter>();

@@ -279,7 +279,7 @@ bool adapter_supervisor::send_demand(const std::string& adapter_id) {
 void adapter_supervisor::check_feeds(std::chrono::system_clock::time_point now) {
     using namespace std::chrono;
     const auto snap = current();
-    std::map<std::string, std::pair<std::int64_t, std::uint64_t>> health;
+    std::map<std::string, source_health> health;
     if (health_.source)
         health = health_.source();
 
@@ -296,11 +296,14 @@ void adapter_supervisor::check_feeds(std::chrono::system_clock::time_point now) 
         if (feed == feed_of.end())
             continue;
         std::optional<std::chrono::system_clock::time_point> newest;
-        if (const auto found = health.find(adapter.adapter_id); found != health.end())
-            if (found->second.first >= 0)
-                newest = now - milliseconds(found->second.first);
+        auto watching_since = health_.since;
+        if (const auto found = health.find(adapter.adapter_id); found != health.end()) {
+            if (found->second.last_tick_age_ms >= 0)
+                newest = now - milliseconds(found->second.last_tick_age_ms);
+            watching_since = now - milliseconds(found->second.watching_for_ms);
+        }
 
-        const auto silence = silence_of(feed->second->service, newest, health_.since, now);
+        const auto silence = silence_of(feed->second->service, newest, watching_since, now);
         const auto provider = provider_of.find(adapter.provider_code);
         // A provider whose terms are not accepted is not read at all, so its silence is
         // the platform's own doing and not the publisher's.

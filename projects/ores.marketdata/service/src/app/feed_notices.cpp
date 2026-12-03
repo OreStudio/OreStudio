@@ -119,7 +119,7 @@ void feed_notices::raise(std::string_view kind_code, const feed_state& feed) {
                                        feed.refused);
                 case feed_cause::quiet_source:
                     return std::format("nothing has arrived for {}, and its service allows {}",
-                                       feed.quiet_for ? spell(*feed.quiet_for) : "no time",
+                                       spell(feed.quiet_for),
                                        spell(feed.allowed));
                 case feed_cause::delivering:
                     return "it is delivering";

@@ -326,12 +326,18 @@ std::map<std::string, feed_ingest_loop::adapter_health> feed_ingest_loop::health
     std::lock_guard lock(mu_);
     const auto now = steady_clock::now();
     const auto minute = duration_cast<minutes>(system_clock::now().time_since_epoch()).count();
+    const auto wall = system_clock::now();
     std::map<std::string, adapter_health> out;
     for (const auto& [adapter, arrivals] : arrivals_) {
         adapter_health h;
         h.ticks_last_minute = arrivals.minute_bucket == minute ? arrivals.minute_count : 0;
         if (arrivals.last_arrival != steady_clock::time_point{})
             h.last_tick_age_ms = duration_cast<milliseconds>(now - arrivals.last_arrival).count();
+        // An adapter id is the name of its source, so the sighting the status line judges from
+        // is the one this reader judges from.
+        const auto seen = watch_.first_seen.find(adapter);
+        const auto watching_since = seen == watch_.first_seen.end() ? watch_.since : seen->second;
+        h.watching_for_ms = duration_cast<milliseconds>(wall - watching_since).count();
         out.emplace(adapter, h);
     }
     return out;

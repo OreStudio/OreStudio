@@ -112,14 +112,24 @@ public:
     }
 
     /**
-     * @brief What the ingest knows of each source: how recently it sent, and how much.
+     * @brief What the ingest knows of each source: how recently it sent, how much, and how long
+     * the platform has expected it to produce.
      *
-     * The supervisor knows the demand and the catalogue; only the ingest knows what
-     * arrived. The health check reads its answer through this, so a feed that is
-     * demanded and silent is told rather than merely left quiet.
+     * The supervisor knows the demand and the catalogue; only the ingest knows what arrived.
+     * The health check reads its answer through this, so a feed that is demanded and silent is
+     * told rather than merely left quiet -- and the start it is judged from is the ingest's, so
+     * the two never disagree about a feed that was routed after either of them started.
      */
-    void set_health_source(
-        std::function<std::map<std::string, std::pair<std::int64_t, std::uint64_t>>()> source) {
+    struct source_health final {
+        /// How long ago the source last sent, or a negative number when it never has.
+        std::int64_t last_tick_age_ms = -1;
+        /// How many ticks it sent in the last minute.
+        std::uint64_t ticks_last_minute = 0;
+        /// How long the platform has expected the source to produce.
+        std::int64_t watching_for_ms = 0;
+    };
+
+    void set_health_source(std::function<std::map<std::string, source_health>()> source) {
         health_.source = std::move(source);
     }
 
@@ -182,9 +192,8 @@ private:
      * when the watch started.
      */
     struct feed_health_watch final {
-        /// What the ingest knows of each source, keyed by adapter id: the age of its last
-        /// arrival in milliseconds, and the ticks it sent last minute.
-        std::function<std::map<std::string, std::pair<std::int64_t, std::uint64_t>>()> source;
+        /// What the ingest knows of each source, keyed by adapter id.
+        std::function<std::map<std::string, source_health>()> source;
         /// The notices of a feed that stopped delivering, and of one that delivers again.
         feed_notices notices;
         /// When the watch started, from which a feed that never sent is judged.

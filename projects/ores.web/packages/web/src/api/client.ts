@@ -3096,6 +3096,52 @@ export const api = {
         );
     },
 
+    /**
+     * States one day of a fixing item the platform did not state.
+     *
+     * The day, its value, the reason code and the explanation travel together. The
+     * server writes the day under the party's own source, so every fixing read
+     * answers it beside the published and computed ones; its refusal names the day
+     * and why, which is what a screen shows.
+     */
+    async stateFixing(reply: {
+        readonly item: string;
+        readonly fixingDate: string;
+        readonly value: string;
+        readonly reasonCode: string;
+        readonly commentary: string;
+    }): Promise<StatedFixing> {
+        return statedFixingSchema.parse(
+            await request('/api/marketdata/fixings', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    item: reply.item,
+                    provider_code: '',
+                    fixing_date: reply.fixingDate,
+                    value: reply.value,
+                    change_reason_code: reply.reasonCode,
+                    change_commentary: reply.commentary,
+                }),
+            }),
+        );
+    },
+
+    /** Releases a day the party stated, so the source's value shows again. */
+    async clearStatedFixing(item: string, fixingDate: string): Promise<StatedFixing> {
+        return statedFixingSchema.parse(
+            await request('/api/marketdata/fixings/clear', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    item,
+                    provider_code: '',
+                    fixing_date: fixingDate,
+                }),
+            }),
+        );
+    },
+
     /** How every feed of a class resolves under its policy; nothing starts. */
     /** A class's calibration, or only the feed that @p configId names when it is given. */
     async calibration(assetClass: string, configId?: string): Promise<Calibration> {
@@ -5786,3 +5832,8 @@ const fixingSeriesSchema = z.object({
 
 /** One stored item, named by its oresmd URI: the series, its fixings and the feeds that carry it. */
 export type FixingSeries = z.infer<typeof fixingSeriesSchema>;
+
+/** What a stated fixing writes back: the day, and what the write did to it. */
+const statedFixingSchema = z.object({ day: z.string(), done: z.string() });
+
+export type StatedFixing = z.infer<typeof statedFixingSchema>;

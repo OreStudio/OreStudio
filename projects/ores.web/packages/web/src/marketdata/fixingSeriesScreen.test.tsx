@@ -57,6 +57,36 @@ const SERIES: FixingSeries = {
     ],
 };
 
+/** The same item, with one day a party stated beside the days the source stated. */
+const SERIES_WITH_STATED: FixingSeries = {
+    ...SERIES,
+    values: {
+        ...SERIES.values!,
+        count: 3,
+        last: '2026-10-31',
+        rows: [
+            ...SERIES.values!.rows,
+            { date: '2026-10-31', value: '1.1400', source: 'manual.operator' },
+        ],
+    },
+};
+
+/** A person's access, holding one role that may state a fixing day. */
+const ACCESS = {
+    roles: [
+        {
+            id: '11111111-1111-4111-8111-111111111111',
+            version: 1,
+            name: 'Operations',
+            description: 'Operations',
+            service: false,
+            registrationDefault: false,
+            requestable: false,
+            permissionCodes: ['marketdata::market_fixings:write'],
+        },
+    ],
+};
+
 function render(uri: string, label?: string): string {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     client.setQueryData(['fixing-series', uri], SERIES);
@@ -94,6 +124,55 @@ describe('the fixing series screen', () => {
         expect(html).toContain('Fixing observations');
         expect(html).toContain('Back to fixing observations');
         expect(html).toContain('The fixings of EUR/USD');
+    });
+
+    it('marks a day a party stated and offers to release it', () => {
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+        client.setQueryData(['fixing-series', URI], SERIES_WITH_STATED);
+        const at = `/market-data/fixings?uri=${encodeURIComponent(URI)}`;
+        const html = renderToStaticMarkup(
+            <QueryClientProvider client={client}>
+                <TranslationProvider>
+                    <MemoryRouter initialEntries={[at]}>
+                        <FixingSeriesPage />
+                    </MemoryRouter>
+                </TranslationProvider>
+            </QueryClientProvider>,
+        );
+
+        expect(html).toContain('Stated by the party');
+        expect(html).toContain('Release');
+        // The two days the source stated read as such, so the mark is the stated day's alone.
+        expect(html.match(/Stated by the party/g)).toHaveLength(1);
+    });
+
+    it('offers the form to a person who may write a fixing', () => {
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+        client.setQueryData(['fixing-series', URI], SERIES);
+        client.setQueryData(['my-access'], ACCESS);
+        const at = `/market-data/fixings?uri=${encodeURIComponent(URI)}`;
+        const html = renderToStaticMarkup(
+            <QueryClientProvider client={client}>
+                <TranslationProvider>
+                    <MemoryRouter initialEntries={[at]}>
+                        <FixingSeriesPage />
+                    </MemoryRouter>
+                </TranslationProvider>
+            </QueryClientProvider>,
+        );
+
+        expect(html).toContain('State a day the platform did not');
+        expect(html).toContain('State the day');
+        // The day and the value are typed, the reason is chosen and the explanation is written.
+        expect(html.match(/<input/g)).toHaveLength(2);
+        expect(html.match(/<textarea/g)).toHaveLength(1);
+        expect(html.match(/<select/g)).toHaveLength(1);
+    });
+
+    it('offers no form to a person who may not write a fixing', () => {
+        const html = render(URI);
+
+        expect(html).not.toContain('State a day the platform did not');
     });
 
     it('names the item by its address when the address carried no name', () => {

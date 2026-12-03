@@ -41,6 +41,7 @@ export const PERMISSION = {
     counterpartiesWrite: 'refdata::counterparties:write',
     curveSnapshotsRead: 'marketdata::curve_snapshots:read',
     observationsWrite: 'marketdata::market_observations:write',
+    fixingsWrite: 'marketdata::market_fixings:write',
     fxFeedsRead: 'synthetic::fx_spot_generation_configs:read',
     irFeedsRead: 'synthetic::ir_curve_generation_configs:read',
     feedsRun: 'synthetic::feeds:run',

@@ -49,6 +49,7 @@ const WORDS = {
     [PERMISSION.deploymentRead]: 'permissionWords.deploymentRead',
     [PERMISSION.curveSnapshotsRead]: 'permissionWords.curveSnapshotsRead',
     [PERMISSION.observationsWrite]: 'permissionWords.observationsWrite',
+    [PERMISSION.fixingsWrite]: 'permissionWords.fixingsWrite',
     [PERMISSION.fxFeedsRead]: 'permissionWords.fxFeedsRead',
     [PERMISSION.irFeedsRead]: 'permissionWords.irFeedsRead',
     [PERMISSION.feedsRun]: 'permissionWords.feedsRun',

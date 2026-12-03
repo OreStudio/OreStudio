@@ -8,7 +8,7 @@
 #+filetags: :marketdata:official:ir:treasury:derive_and_publish_usd_swaptions_from_a_public_par_yield_series:sprint_31:v0:
 #+owner: marco
 #+branch: feature/read-the-usd-par-yield-curve-from-the-federal-reserve
-#+pr:
+#+pr: 5420
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-03
@@ -179,7 +179,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5420][#5420]] | [marketdata] Read the US Treasury curve from the Fed |
 
 * Review
 

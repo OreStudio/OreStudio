@@ -340,3 +340,33 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+* Result
+
+The analysis this task was opened for is delivered, and the consolidation it
+recommends is not. The task stays STARTED.
+
+Delivered, in PR #5421:
+
+- =Investigation: Two representations of an interest rate curve= records why a
+  curve is held as a record and as a document, where the two meet, and the path
+  forward. It is a snapshot of the tree at =f41f502245=.
+- =The forms of a curve at the ORE boundary= states the three forms, each with its
+  one purpose, and the rule that the import model must never publish our own
+  curves. It is the page a reader consults instead of repeating the investigation.
+- The three cases and the order they are taken in: discount factors first, the ORE
+  XML import and export pipeline second, parity with ORE and QuantLib last.
+- The parity work is captured in the inbox as
+  =ir_curve_parity_with_ore_and_quantlib=, because reports do not need it.
+- A task records the missing mixture fit, sideloaded here so it is not forgotten.
+
+Not delivered, and why the task stays open: the consolidation itself. No single
+statement builds a curve series address yet; the address template is still written
+in more than one place, and the document path still derives its series its own way.
+Until that is done the accidental complexity this task names still exists, and the
+findings above are records of it rather than repairs.
+
+One finding needs a decision before any of that code moves: the address change
+merged as #5414 puts a curve's role and basis into its series address, which the
+corpus argues against and which breaks the ORE export of a published curve. The
+reversal is argued in the investigation and is not implemented.

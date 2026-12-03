@@ -474,6 +474,69 @@ const publishedSurfaceGridSchema = z.object({
 
 export type PublishedSurfaceGrid = z.infer<typeof publishedSurfaceGridSchema>;
 
+/** One row of a party's published interest rate surfaces. */
+const publishedIrSurfaceSchema = z.object({
+    publish_id: z.string().default(''),
+    request_id: z.string().default(''),
+    publication_id: z.string().default(''),
+    party_id: z.string().default(''),
+    party: z.string().default(''),
+    blueprint_id: z.string().default(''),
+    blueprint_name: z.string().default(''),
+    currency_code: z.string().default(''),
+    volatility_type: z.string().default(''),
+    smile_model: z.string().default(''),
+    output_series_id: z.string().default(''),
+    series_uri: z.string().default(''),
+    calibration_id: z.string().default(''),
+    calibration_version: z.int().nonnegative().default(0),
+    max_cell_error: z.number().default(0),
+    cells_beyond_tolerance: z.int().nonnegative().default(0),
+    violation_count: z.int().nonnegative().default(0),
+    missing_cell_count: z.int().nonnegative().default(0),
+    as_of: wireTimestampSchema,
+    published_by: z.string().default(''),
+    published_at: wireTimestampSchema,
+    state_code: z.string().default(''),
+    superseded_at: nullableWireTimestampSchema,
+    superseded_by_request_id: z.string().default(''),
+});
+
+export type PublishedIrSurface = z.infer<typeof publishedIrSurfaceSchema>;
+
+/**
+ * One cell of a published interest rate surface.
+ *
+ * A cell is a fitted point, not a quote: the calibration fits a level at the money
+ * and a slope through the five levels a cell quotes, and states the fit at each.
+ */
+const publishedIrSurfacePointSchema = z.object({
+    expiry: z.string().default(''),
+    term: z.string().default(''),
+    strike_level: z.string().default(''),
+    volatility: z.number().default(0),
+});
+
+export type PublishedIrSurfacePoint = z.infer<typeof publishedIrSurfacePointSchema>;
+
+/** The three ladders and the points of one published interest rate surface. */
+const publishedIrSurfaceGridSchema = z.object({
+    blueprint_name: z.string().default(''),
+    model: z.string().default(''),
+    publish_request_id: z.string().default(''),
+    as_of: wireTimestampSchema,
+    series_id: z.string().default(''),
+    published_at: nullableWireTimestampSchema,
+    published_by: z.string().default(''),
+    superseded_at: nullableWireTimestampSchema,
+    expiries: z.array(z.string()).default([]),
+    terms: z.array(z.string()).default([]),
+    strike_levels: z.array(z.string()).default([]),
+    points: z.array(publishedIrSurfacePointSchema).default([]),
+});
+
+export type PublishedIrSurfaceGrid = z.infer<typeof publishedIrSurfaceGridSchema>;
+
 /** One act of publishing: the row a firing wrote, which names the sets it moved. */
 const publicationActSchema = z.object({
     id: z.string(),
@@ -3903,6 +3966,68 @@ export const api = {
                     as_of: query.asOf,
                     expiry: query.expiry ?? '',
                     strike: query.strike ?? '',
+                }),
+            }),
+        );
+    },
+
+    /**
+     * The party's published interest rate surfaces, newest first.
+     *
+     * The filters and the pager are the service's, so a screen never filters a page
+     * it was given, and an act of publishing asks for the sets it moved by naming
+     * itself.
+     */
+    async publishedIrSurfaces(query: {
+        readonly partyId?: string;
+        readonly search?: string;
+        readonly includeEnded?: boolean;
+        readonly publicationId?: string;
+        readonly offset?: number;
+        readonly limit?: number;
+    }): Promise<{ readonly surfaces: readonly PublishedIrSurface[]; readonly total: number }> {
+        return z
+            .object({
+                surfaces: z.array(publishedIrSurfaceSchema).default([]),
+                total: z.number().default(0),
+            })
+            .parse(
+                await request('/api/ir-vol-surfaces/published', {
+                    method: 'POST',
+                    headers: JSON_HEADERS,
+                    body: JSON.stringify({
+                        party_id: query.partyId ?? '',
+                        search: query.search ?? '',
+                        include_ended: query.includeEnded ?? false,
+                        publication_id: query.publicationId ?? '',
+                        offset: query.offset ?? 0,
+                        limit: query.limit ?? 50,
+                    }),
+                }),
+            );
+    },
+
+    /**
+     * One interest rate blueprint's published surface at an as-of, with its grid.
+     *
+     * Naming an expiry reads that expiry across the terms and naming a term reads
+     * that term across the expiries; naming neither reads the whole cube.
+     */
+    async publishedIrSurface(query: {
+        readonly blueprintId: string;
+        readonly asOf: string;
+        readonly expiry?: string;
+        readonly term?: string;
+    }): Promise<PublishedIrSurfaceGrid> {
+        return publishedIrSurfaceGridSchema.parse(
+            await request('/api/ir-vol-surfaces/published-surface', {
+                method: 'POST',
+                headers: JSON_HEADERS,
+                body: JSON.stringify({
+                    blueprint_id: query.blueprintId,
+                    as_of: query.asOf,
+                    expiry: query.expiry ?? '',
+                    term: query.term ?? '',
                 }),
             }),
         );

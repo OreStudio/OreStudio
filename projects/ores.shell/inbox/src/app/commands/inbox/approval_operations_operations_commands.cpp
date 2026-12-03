@@ -74,7 +74,7 @@ std::vector<std::string> approval_operations_split_list_token(const std::string&
 /**
  * @brief Read a boolean token, which the shell spells out as a word.
  */
-bool parse_flag(const std::string& value, bool& out) {
+bool parse_approval_operations_flag(const std::string& value, bool& out) {
     if (value.empty() || value == "false") {
         out = false;
         return true;
@@ -581,7 +581,7 @@ void approval_operations_operations_commands::process_set_approvals_mode(
         req.reason = parsed->positionals[next++];
         if (const auto& raw_auto_approved = parsed->flag("auto_approved");
             !raw_auto_approved.empty()) {
-            if (!parse_flag(raw_auto_approved, req.auto_approved)) {
+            if (!parse_approval_operations_flag(raw_auto_approved, req.auto_approved)) {
                 fail(out) << "auto_approved must be 'true' or 'false'." << std::endl;
                 return;
             }

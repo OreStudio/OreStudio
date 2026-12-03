@@ -94,3 +94,19 @@ TEST_CASE("ores::marketdata::messaging::get_published_ir_vol_surface_response",
     ores::testing::check_wire_roundtrip<
         ores::marketdata::messaging::get_published_ir_vol_surface_response>();
 }
+
+TEST_CASE("ores::marketdata::messaging::published_ir_vol_surface", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::marketdata::messaging::published_ir_vol_surface>();
+}
+
+TEST_CASE("ores::marketdata::messaging::list_published_ir_vol_surfaces_request",
+          "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<
+        ores::marketdata::messaging::list_published_ir_vol_surfaces_request>();
+}
+
+TEST_CASE("ores::marketdata::messaging::list_published_ir_vol_surfaces_response",
+          "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<
+        ores::marketdata::messaging::list_published_ir_vol_surfaces_response>();
+}

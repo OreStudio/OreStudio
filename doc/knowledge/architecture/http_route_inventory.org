@@ -63,7 +63,7 @@ an API publishes no area, so it is counted under =(none)=.
 
 | Area | Owner components | Routes | Kinds |
 |------+------------------+--------+-------|
-|  | api, fixing-observations, housekeeping, iam, marketdata, refdata, scheduler, series-identity-shapes, synthetic, vault | 51 | unclassified 51 |
+|  | api, fixing-observations, housekeeping, iam, marketdata, refdata, scheduler, series-identity-shapes, synthetic, vault | 53 | unclassified 53 |
 | access | iam, server | 109 | composed view 2, resource 107 |
 | agile | agile-routes | 6 | composed view 2, resource 4 |
 | analytics | analytics, sensitivity-templates | 12 | resource 12 |
@@ -522,7 +522,7 @@ against the answer the BFF gives.
 
 * The inventory
 
-1575 routes: 350 answered by the BFF and 1225 by ores.http.
+1577 routes: 350 answered by the BFF and 1227 by ores.http.
 
 | Kind | Area | Method | Path | Server | Where | Note |
 |------+------+--------+------+--------+-------+------|
@@ -850,8 +850,8 @@ against the answer the BFF gives.
 | transport capability | changes | get | =/api/events= | ores.http | projects/ores.http/core/src/routes/change_routes.cpp:56 | The change stream in the shape ores.web reads, carrying only the collections the session watches, and the route that replaces that watch set. |
 | transport capability | changes | post | =/api/events/watch= | bff | projects/ores.web/packages/bff/src/server.ts:3015 | The change stream a client subscribes to, and the watch set that says which subjects it wants; delivery of events, not a domain object. |
 | transport capability | changes | post | =/api/events/watch= | ores.http | projects/ores.http/core/src/routes/change_routes.cpp:67 | The change stream in the shape ores.web reads, carrying only the collections the session watches, and the route that replaces that watch set. |
-|  |  | post | =/api/fx-vol-surfaces/published= | ores.http | projects/ores.http/marketdata/src/routes/marketdata/surface_routes.cpp:141 |  |
-|  |  | post | =/api/fx-vol-surfaces/published-surface= | ores.http | projects/ores.http/marketdata/src/routes/marketdata/surface_routes.cpp:185 |  |
+|  |  | post | =/api/fx-vol-surfaces/published= | ores.http | projects/ores.http/marketdata/src/routes/marketdata/surface_routes.cpp:159 |  |
+|  |  | post | =/api/fx-vol-surfaces/published-surface= | ores.http | projects/ores.http/marketdata/src/routes/marketdata/surface_routes.cpp:203 |  |
 | resource | auth | get | =/api/geo/country= | bff | projects/ores.web/packages/bff/src/audit.ts:166 | Resolves one address to a country against the tenant's published ranges, the read the sign-in audit uses to say where a session came from. |
 | resource | auth | get | =/api/geo/country= | ores.http | projects/ores.http/iam/src/routes/iam/audit_routes.cpp:209 | Resolves one address to a country against the tenant's published ranges, the read the sign-in audit uses to say where a session came from. |
 | transport capability | (none) | get | =/api/health= | bff | projects/ores.web/packages/bff/src/server.ts:708 | The liveness answer the deployment's probes read, beside the metrics endpoints the design puts in the server. |
@@ -871,6 +871,8 @@ against the answer the BFF gives.
 | resource | assets | get | =/api/images/:id= | bff | projects/ores.web/packages/bff/src/server.ts:2882 | The tenant's image catalogue: a page of the chooser's rows, an upload that answers the identifier, and one image's bytes. |
 | resource | assets | get | =/api/images/by-code/{code}= | ores.http | projects/ores.http/assets/src/routes/assets/image_screen_routes.cpp:308 | An image screen's read or upload at the address and in the shape the BFF answered, forwarded to the assets service as the caller. |
 | resource | assets | get | =/api/images/{id}= | ores.http | projects/ores.http/assets/src/routes/assets/image_screen_routes.cpp:284 | An image screen's read or upload at the address and in the shape the BFF answered, forwarded to the assets service as the caller. |
+|  |  | post | =/api/ir-vol-surfaces/published= | ores.http | projects/ores.http/marketdata/src/routes/marketdata/surface_routes.cpp:238 |  |
+|  |  | post | =/api/ir-vol-surfaces/published-surface= | ores.http | projects/ores.http/marketdata/src/routes/marketdata/surface_routes.cpp:282 |  |
 | not an API | (none) | get | =/api/labels= | bff | projects/ores.web/packages/bff/src/classifications.ts:260 | Every label and the labels each code domain uses: translated copy for display, which the design puts in the client. |
 | not an API | (none) | get | =/api/labels= | ores.http | projects/ores.http/refdata/src/routes/refdata/classification_routes.cpp:366 | The label catalogue the BFF answered, kept so the screens draw their codes when the BFF goes. |
 | resource | tenancy | get | =/api/lei-entities= | bff | projects/ores.web/packages/bff/src/server.ts:2554 | The root legal entities a tenant can be started from, matched and sized by the read because the deployment holds tens of thousands. |

@@ -23,6 +23,7 @@
 #include "ores.http.api/net/record_routes.hpp"
 #include "ores.http.nats/forwarding.hpp"
 #include "ores.marketdata.api/messaging/fx_vol_surface_operation_protocol.hpp"
+#include "ores.marketdata.api/messaging/ir_vol_surface_operation_protocol.hpp"
 #include "ores.platform/time/datetime.hpp"
 #include "ores.utility/codec/json_codec.hpp"
 #include <boost/asio/awaitable.hpp>
@@ -67,6 +68,14 @@ struct published_surface_body {
     std::string strike;
 };
 
+/// The body a screen sends to read one published interest rate surface.
+struct published_ir_surface_body {
+    std::string blueprint_id;
+    std::string as_of;
+    std::string expiry;
+    std::string term;
+};
+
 /// The body a screen sends to the published surface list.
 struct published_list_body {
     std::string party_id;
@@ -90,6 +99,15 @@ struct published_list_body {
         field{"as_of", &published_surface_body::as_of},
         field{"expiry", &published_surface_body::expiry},
         field{"strike", &published_surface_body::strike}};
+}
+
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<published_ir_surface_body>) {
+    using ores::utility::codec::field;
+    return ores::utility::codec::field_list{
+        field{"blueprint_id", &published_ir_surface_body::blueprint_id},
+        field{"as_of", &published_ir_surface_body::as_of},
+        field{"expiry", &published_ir_surface_body::expiry},
+        field{"term", &published_ir_surface_body::term}};
 }
 
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<published_list_body>) {
@@ -207,6 +225,84 @@ void surface_routes::register_routes(
                     msg.as_of = surfaces::instant_of(body.as_of, surfaces::malformed);
                     msg.expiry = rr::trimmed(body.expiry);
                     msg.strike = rr::trimmed(body.strike);
+                    const auto reply = forwarding::forward(req, session, msg);
+                    if (!reply.success)
+                        rr::refuse(http::domain::http_status::unprocessable_content,
+                                   "invalid-request",
+                                   reply.message);
+                    return http_response::json(
+                        rr::object_without_members(json::write(reply), {"success", "message"}));
+                });
+            }));
+
+    add(router->post("/api/ir-vol-surfaces/published")
+            .catalogue(
+                "web_post_ir_vol_surfaces_published", "market-data", "ir_surfaces_published", true)
+            .body<surfaces::published_list_body>()
+            .summary("The party's published interest rate surfaces, with the state each is in")
+            .description("The read is the list screen's whole page: the filters and the pager "
+                         "are the service's, so a screen never filters a page it was given. An "
+                         "act of publishing asks for the surfaces it moved by naming itself.")
+            .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
+                co_return guarded<marketdata_messaging::list_published_ir_vol_surfaces_request>(
+                    [&] {
+                        const auto body = rr::lenient_body_of<surfaces::published_list_body>(
+                            req,
+                            {"party_id",
+                             "search",
+                             "include_ended",
+                             "publication_id",
+                             "offset",
+                             "limit"},
+                            std::string(surfaces::malformed));
+                        marketdata_messaging::list_published_ir_vol_surfaces_request msg;
+                        msg.party_id = surfaces::id_of(body.party_id, surfaces::malformed);
+                        const auto search = rr::trimmed(body.search);
+                        if (rr::characters_of(search) > 200)
+                            rr::invalid(std::string(surfaces::malformed));
+                        msg.search = search;
+                        msg.include_ended = body.include_ended;
+                        msg.publication_id =
+                            surfaces::id_of(body.publication_id, surfaces::malformed);
+                        if (body.offset < 0 || body.limit < 1 ||
+                            body.limit > static_cast<int>(surfaces::most_rows))
+                            rr::invalid(std::string(surfaces::malformed));
+                        msg.offset = static_cast<std::uint32_t>(body.offset);
+                        msg.limit = static_cast<std::uint32_t>(body.limit);
+                        const auto reply = forwarding::forward(req, session, msg);
+                        if (!reply.success)
+                            rr::refuse(http::domain::http_status::unprocessable_content,
+                                       "invalid-request",
+                                       reply.message);
+                        return http_response::json(
+                            rr::object_without_members(json::write(reply), {"success", "message"}));
+                    });
+            }));
+
+    add(router->post("/api/ir-vol-surfaces/published-surface")
+            .catalogue("web_post_ir_vol_surfaces_published_surface",
+                       "market-data",
+                       "ir_published_surface",
+                       true)
+            .body<surfaces::published_ir_surface_body>()
+            .summary("One blueprint's published interest rate surface, exactly as it was published")
+            .description("The newest published set of the blueprint at or before the as-of, with "
+                         "its grid and the checks the fit recorded. Naming an expiry reads that "
+                         "expiry across the terms, and naming a term reads that term across the "
+                         "expiries.")
+            .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
+                co_return guarded<marketdata_messaging::get_published_ir_vol_surface_request>([&] {
+                    const auto body = rr::lenient_body_of<surfaces::published_ir_surface_body>(
+                        req,
+                        {"blueprint_id", "as_of", "expiry", "term"},
+                        std::string(surfaces::malformed));
+                    marketdata_messaging::get_published_ir_vol_surface_request msg;
+                    msg.blueprint_id = surfaces::id_of(body.blueprint_id, surfaces::malformed);
+                    if (msg.blueprint_id.empty())
+                        rr::invalid(std::string(surfaces::malformed));
+                    msg.as_of = surfaces::instant_of(body.as_of, surfaces::malformed);
+                    msg.expiry = rr::trimmed(body.expiry);
+                    msg.term = rr::trimmed(body.term);
                     const auto reply = forwarding::forward(req, session, msg);
                     if (!reply.success)
                         rr::refuse(http::domain::http_status::unprocessable_content,

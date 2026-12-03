@@ -13,8 +13,9 @@
 
 Market data enters ORE Studio from a producer, is recorded and delivered by one
 service, and leaves as the party's own curves and surfaces. The adapter port
-divides those two sides: on the production side a value is acquired, derived or
-generated, and on the consumption side it is recorded, delivered, built upon,
+divides those two sides: on the production side a value is
+[[id:9BDB56BE-3A8E-404C-86C9-52752C936AE9][emitted]] — acquired, derived or
+generated — and on the consumption side it is recorded, delivered, built upon,
 published and read. The mode of production is recorded as data and never tested
 by a branch of code, so a live vendor replaces the simulator by a change on the
 production side alone. Every value carries its provenance and its lineage through

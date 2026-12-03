@@ -1,0 +1,58 @@
+:PROPERTIES:
+:ID: 7C1D5B23-4E8A-4F19-9B62-3D5C8E1A0F47
+:END:
+#+title: The seeded swaption quotes carry no term structure
+#+description: Every term of a seeded swaption cell carries the same at-money and the same skew, so the term axis, which is the reason the object is a cube, is invisible in every reading of the published surface.
+#+type: capture
+#+level: cross
+#+filetags: :marketdata:seed:surfaces:interest_rates:
+#+created: 2026-12-02
+#+updated: 2026-12-02
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+The Smokehouse tenant's published swaption surface states one fit per expiry and
+term, 9 × 4 cells. Every term of a cell carries the same two numbers. Read from
+the calibration's own =cell_fits=:
+
+#+begin_example
+ expiry | term | at_money  | skew
+--------+------+-----------+----------
+ 1M     | 2Y   | 0.008032  | 0.000241
+ 1M     | 5Y   | 0.008032  | 0.000241
+ 1M     | 10Y  | 0.008032  | 0.000241
+ 1M     | 30Y  | 0.008032  | 0.000241
+ 10Y    | 2Y   | 0.008959  | 0.000269
+ 10Y    | 30Y  | 0.008959  | 0.000269
+#+end_example
+
+The screen states the same thing in every reading: the ladder's four term
+columns hold identical figures, the skew reading draws four lines that coincide,
+and the surface is a ramp along the expiry and flat along the term.
+
+* Why
+
+The term axis is the whole reason a swaption quote is a cube and not the FX
+surface beside it. A seed that varies only by expiry cannot show that, so the
+screens are correct and the demonstration is empty: a reader looking at them
+learns that the term axis exists but not what it does.
+
+The seed is the hand-provisioned Smokehouse tenant, whose 180 swaption quotes
+were generated from one value per expiry. A seed that carried a term structure —
+steeper at the short term, as the model's own skew is — would make the ladder,
+the skew and the cube each state something a reader could see.
+
+* References
+
+- =ores_marketdata_ir_vol_surface_calibrations_tbl= — the =cell_fits= column of
+  the published calibration, and its =at_money= and =skew= per cell.
+- [[id:4E7B2C51-9A3D-4F82-B6C1-7D5E8A0F3B24][Read an interest rate surface prototype]] — the four readings the screens
+  follow, drawn against a mock that does vary with the term.
+- [[id:4C675F63-43D4-46BC-8D76-86E8742BC111][Read a party's interest rate surfaces]] — the task that built the screens.
+
+* See also
+
+- [[file:derive_volatility_from_a_history/task_derive_the_swaption_volatilities_from_the_rate_history.org][Derive the swaption volatilities from the rate history]] — the derivation that
+  writes the quotes this seed stands in for.

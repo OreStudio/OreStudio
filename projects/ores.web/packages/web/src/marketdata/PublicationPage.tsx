@@ -25,11 +25,17 @@ import { Link, useParams } from 'react-router';
 import { api } from '../api/client.js';
 import { useTranslation } from '../i18n/Provider.js';
 import { AreaTrail, useAreaRoot } from '../shell/AreaTrail.js';
-import { publishedCurvePath, publishedSurfacePath } from '../shell/paths.js';
+import {
+    publishedCurvePath,
+    publishedIrSurfacePath,
+    publishedSurfacePath,
+} from '../shell/paths.js';
 import { Notice, PageHeader, Tag } from '../ui/Primitives.js';
 import { formatDateTime } from '../ui/Time.js';
 import { originLabelKey, usePartyName } from './PublicationsPage.js';
 import { stateOf } from './publishedCurves.js';
+import { useActIrSurfaces } from './PublishedIrSurfacesPage.js';
+import { irSurfaceStateKey } from './PublishedIrSurfacesPage.js';
 import { surfaceStateKey, useActSurfaces } from './PublishedSurfacesPage.js';
 
 /**
@@ -54,6 +60,7 @@ export function PublicationPage(): ReactNode {
         enabled: id !== '',
     });
     const surfaces = useActSurfaces(id);
+    const irSurfaces = useActIrSurfaces(id);
     const sets = useQuery({
         queryKey: ['publication-sets', id],
         queryFn: () => api.publishedCurves({ publicationId: id, includeEnded: true, limit: 200 }),
@@ -181,6 +188,52 @@ export function PublicationPage(): ReactNode {
                                     </span>
                                     <span className="ml-auto text-xs text-ink-faint">
                                         {t(surfaceStateKey(surface.state_code))}
+                                    </span>
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </section>
+
+            <section className="rounded-md border border-line">
+                <h2 className="border-b border-line px-4 py-2 text-xs font-semibold tracking-wide uppercase">
+                    {t('marketdata.irSurfaces.sets')}
+                    {irSurfaces.data !== undefined && (
+                        <span className="ml-2 font-normal normal-case text-ink-muted">
+                            {t('marketdata.publications.setCount', {
+                                count: String(irSurfaces.data.total),
+                            })}
+                        </span>
+                    )}
+                </h2>
+                {irSurfaces.isPending ? (
+                    <p className="px-4 py-3 text-sm text-ink-muted">{t('common.loading')}</p>
+                ) : irSurfaces.isError ? (
+                    <p className="px-4 py-3 text-sm text-ink-muted">{irSurfaces.error.message}</p>
+                ) : irSurfaces.data.surfaces.length === 0 ? (
+                    <p className="px-4 py-3 text-sm text-ink-muted">
+                        {t('marketdata.irSurfaces.noSets')}
+                    </p>
+                ) : (
+                    <ul className="divide-y divide-line-subtle">
+                        {irSurfaces.data.surfaces.map((surface) => (
+                            <li key={surface.publish_id}>
+                                <Link
+                                    className="flex flex-wrap items-center gap-3 px-4 py-2 text-sm hover:bg-surface-hover"
+                                    to={publishedIrSurfacePath(surface.blueprint_id, surface.as_of)}
+                                >
+                                    <span className="font-mono text-xs text-accent">
+                                        {surface.blueprint_name}
+                                    </span>
+                                    <span className="text-ink-muted">{surface.party}</span>
+                                    <span className="text-ink-faint">
+                                        {t('marketdata.published.asOfLead', {
+                                            at: formatDateTime(surface.as_of, language),
+                                        })}
+                                    </span>
+                                    <span className="ml-auto text-xs text-ink-faint">
+                                        {t(irSurfaceStateKey(surface.state_code))}
                                     </span>
                                 </Link>
                             </li>

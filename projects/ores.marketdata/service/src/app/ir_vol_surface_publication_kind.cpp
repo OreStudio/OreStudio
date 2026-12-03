@@ -18,6 +18,7 @@
  */
 #include "ores.marketdata.service/app/ir_vol_surface_publication_kind.hpp"
 #include "ores.database/domain/context.hpp"
+#include "ores.database/query_builder/execute.hpp"
 #include "ores.inbox.core/service/approval_lifecycle.hpp"
 #include "ores.logging/logger.hpp"
 #include "ores.marketdata.api/datum/oresmd_uri_codec.hpp"
@@ -36,13 +37,16 @@
 #include "ores.platform/numeric/floating_point.hpp"
 #include "ores.platform/time/datetime.hpp"
 #include "ores.refdata.core/repository/ir_vol_surface_blueprint_repository.hpp"
+#include "ores.refdata.core/repository/party_repository.hpp"
 #include "ores.service/messaging/handler_helpers.hpp"
 #include "ores.utility/codec/json_codec.hpp"
 #include <boost/uuid/random_generator.hpp>
 #include <boost/uuid/string_generator.hpp>
 #include <boost/uuid/uuid_io.hpp>
 #include <algorithm>
+#include <cctype>
 #include <cstdint>
+#include <map>
 #include <optional>
 #include <stdexcept>
 
@@ -171,6 +175,144 @@ ir_vol_blocking_failure_of(const domain::ir_vol_surface_calibration& calibration
     return out;
 }
 
+
+/// The columns a published interest rate surface is read from, in the order ir_surface_of reads
+/// them.
+///
+/// The blueprint is read through its own repository and not joined here: the reference data
+/// states who may read a row, and a join inside this service's own read answers with the
+/// columns of a row it may not see.
+constexpr const char* ir_surface_columns =
+    " sp.id::text, sp.request_id::text, coalesce(sp.publication_id::text, ''),"
+    " sp.party_id::text, sp.blueprint_id::text, sp.output_series_id::text,"
+    " coalesce(s.oresmd_uri, ''), sp.calibration_id::text, sp.calibration_version::text,"
+    " sp.max_cell_error::text, sp.cells_beyond_tolerance::text, sp.violation_count::text,"
+    " sp.missing_cell_count::text, sp.as_of::text, sp.published_by, sp.published_at::text,"
+    " sp.superseded_at::text, coalesce(sp.superseded_by_request_id::text, '')";
+
+constexpr const char* ir_surface_from = " from ores_marketdata_ir_vol_surface_publishes_tbl sp"
+                                        " left join ores_marketdata_market_series_tbl s"
+                                        "   on s.tenant_id = sp.tenant_id"
+                                        "  and s.id = sp.output_series_id"
+                                        "  and s.valid_to = ores_utility_infinity_timestamp_fn()";
+
+using ir_surface_row = std::vector<std::optional<std::string>>;
+
+/// The text with its letters lowered, so a search matches without case.
+std::string ir_lowered(std::string_view text) {
+    std::string out;
+    out.reserve(text.size());
+    for (const char c : text)
+        out += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    return out;
+}
+
+std::string ir_text_at(const ir_surface_row& row, std::size_t column) {
+    if (column >= row.size() || !row[column])
+        return {};
+    return *row[column];
+}
+
+time_point ir_required_instant_at(const ir_surface_row& row, std::size_t column) {
+    const auto value = ir_text_at(row, column);
+    if (value.empty())
+        throw std::runtime_error("the store holds no instant where one is required");
+    return datetime::from_db_string(value);
+}
+
+std::optional<time_point> ir_instant_at(const ir_surface_row& row, std::size_t column) {
+    const auto value = ir_text_at(row, column);
+    if (value.empty())
+        return std::nullopt;
+    return datetime::from_db_string(value);
+}
+
+double ir_number_at(const ir_surface_row& row, std::size_t column) {
+    const auto value = ir_text_at(row, column);
+    return value.empty() ? 0.0 : std::stod(value);
+}
+
+std::uint32_t ir_count_at(const ir_surface_row& row, std::size_t column) {
+    const auto value = ir_text_at(row, column);
+    return value.empty() ? 0U : static_cast<std::uint32_t>(std::stoul(value));
+}
+
+int ir_integer_at(const ir_surface_row& row, std::size_t column) {
+    const auto value = ir_text_at(row, column);
+    return value.empty() ? 0 : std::stoi(value);
+}
+
+/// One row of the list, as the screen reads it: the record's own facts, without the blueprint.
+msg::published_ir_vol_surface ir_surface_of(const ir_surface_row& row) {
+    msg::published_ir_vol_surface out;
+    out.publish_id = ir_text_at(row, 0);
+    out.request_id = ir_text_at(row, 1);
+    out.publication_id = ir_text_at(row, 2);
+    out.party_id = ir_text_at(row, 3);
+    out.blueprint_id = ir_text_at(row, 4);
+    out.output_series_id = ir_text_at(row, 5);
+    out.series_uri = ir_text_at(row, 6);
+    out.calibration_id = ir_text_at(row, 7);
+    out.calibration_version = ir_integer_at(row, 8);
+    out.max_cell_error = ir_number_at(row, 9);
+    out.cells_beyond_tolerance = ir_count_at(row, 10);
+    out.violation_count = ir_count_at(row, 11);
+    out.missing_cell_count = ir_count_at(row, 12);
+    out.as_of = ir_required_instant_at(row, 13);
+    out.published_by = ir_text_at(row, 14);
+    out.published_at = ir_required_instant_at(row, 15);
+    out.superseded_at = ir_instant_at(row, 16);
+    out.superseded_by_request_id = ir_text_at(row, 17);
+    out.state_code = out.superseded_at ? "superseded" : "published";
+    return out;
+}
+
+/// The blueprint's own facts beside each row, read where the reference data says they may be.
+void ir_name_blueprints(const context& ctx, std::vector<msg::published_ir_vol_surface>& surfaces) {
+    std::map<std::string, ores::refdata::domain::ir_vol_surface_blueprint> blueprint_of;
+    for (const auto& surface : surfaces) {
+        if (surface.blueprint_id.empty() || blueprint_of.contains(surface.blueprint_id))
+            continue;
+        const auto rows =
+            ores::refdata::repository::ir_vol_surface_blueprint_repository{}.read_latest(
+                ctx, surface.blueprint_id);
+        if (!rows.empty())
+            blueprint_of.emplace(surface.blueprint_id, rows.front());
+    }
+
+    for (auto& surface : surfaces) {
+        const auto found = blueprint_of.find(surface.blueprint_id);
+        if (found == blueprint_of.end())
+            continue;
+        surface.blueprint_name = found->second.name;
+        surface.currency_code = found->second.currency_code;
+        surface.volatility_type = found->second.volatility_type;
+        surface.smile_model = found->second.smile_model;
+    }
+}
+
+/// The party's short code beside each row, so a row names its party and not its id.
+void ir_name_parties(const context& ctx, std::vector<msg::published_ir_vol_surface>& surfaces) {
+    std::vector<std::string> ids;
+    for (const auto& surface : surfaces)
+        if (!surface.party_id.empty() &&
+            std::find(ids.begin(), ids.end(), surface.party_id) == ids.end())
+            ids.push_back(surface.party_id);
+
+    std::map<std::string, std::string> code_of;
+    if (!ids.empty()) {
+        ores::refdata::repository::party_repository repo;
+        for (const auto& party : repo.read_latest(ctx, ids))
+            code_of.emplace(boost::uuids::to_string(party.id), party.short_code);
+    }
+
+    for (auto& surface : surfaces) {
+        const auto found = code_of.find(surface.party_id);
+        if (found != code_of.end())
+            surface.party = found->second;
+    }
+}
+
 msg::get_ir_vol_surface_publish_subject_response
 ir_vol_surface_published_reader::read(const context& ctx,
                                       const msg::get_ir_vol_surface_publish_subject_request& req) {
@@ -235,11 +377,13 @@ ir_vol_surface_published_reader::read(const context& ctx,
 }
 
 msg::get_published_ir_vol_surface_response ir_vol_surface_published_reader::read_published(
-    const context& ctx, const msg::get_published_ir_vol_surface_request& req) {
+    const context& ctx,
+    const context& blueprint_ctx,
+    const msg::get_published_ir_vol_surface_request& req) {
     msg::get_published_ir_vol_surface_response out;
     try {
         const auto party = ores::service::messaging::session_party(ctx, "A surface");
-        const auto blueprint = ir_vol_blueprint_of(ctx, req.blueprint_id);
+        const auto blueprint = ir_vol_blueprint_of(blueprint_ctx, req.blueprint_id);
         if (blueprint.party_id != party)
             throw std::invalid_argument("The surface " + blueprint.name +
                                         " belongs to another party.");
@@ -556,6 +700,103 @@ public:
 const publication_kind& ir_vol_surface_publication_kind() {
     static const ir_vol_surface_publication_kind_impl instance;
     return instance;
+}
+
+msg::list_published_ir_vol_surfaces_response
+list_published_ir_vol_surfaces(const context& ctx,
+                               const context& blueprint_ctx,
+                               const msg::list_published_ir_vol_surfaces_request& request) {
+    msg::list_published_ir_vol_surfaces_response response;
+
+    const auto tenant = ctx.tenant_id().to_string();
+    // A parameter that is absent binds as SQL NULL: an empty text cannot be read
+    // as a uuid, and the statement compares the parameter with is null.
+    const std::optional<std::string> party =
+        request.party_id.empty() ? std::nullopt : std::optional{request.party_id};
+    const std::optional<std::string> publication =
+        request.publication_id.empty() ? std::nullopt : std::optional{request.publication_id};
+
+    // A search names the blueprint's own text, and the reference data is read where it says it
+    // may be, so the search is resolved to the blueprints the caller can see before the page is
+    // asked for: a filter on a joined row this service may not read would match nothing.
+    std::optional<std::string> matching;
+    if (!request.search.empty()) {
+        const auto wanted = ir_lowered(request.search);
+        std::vector<std::string> ids;
+        for (const auto& blueprint :
+             ores::refdata::repository::ir_vol_surface_blueprint_repository{}.read_latest(
+                 blueprint_ctx)) {
+            const bool its_party = !party || *party == boost::uuids::to_string(blueprint.party_id);
+            const bool named =
+                ir_lowered(blueprint.name).find(wanted) != std::string::npos ||
+                ir_lowered(blueprint.currency_code).find(wanted) != std::string::npos;
+            if (its_party && named)
+                ids.push_back(boost::uuids::to_string(blueprint.id));
+        }
+        if (ids.empty()) {
+            response.success = true;
+            return response;
+        }
+        std::string array = "{";
+        for (std::size_t i = 0; i < ids.size(); ++i)
+            array += (i == 0 ? "" : ",") + ids[i];
+        array += "}";
+        matching = array;
+    }
+
+    // A set a request raised and nobody published is a request and not a surface,
+    // so it is not in the list: what a party can price from is what was published.
+    const auto filter = " where sp.tenant_id = $1::uuid"
+                        "   and sp.valid_to = ores_utility_infinity_timestamp_fn()"
+                        "   and sp.published_at is not null"
+                        "   and ($2::uuid is null or sp.party_id = $2::uuid)"
+                        "   and ($3::boolean or sp.superseded_at is null)"
+                        "   and ($4::uuid is null or sp.publication_id = $4::uuid)"
+                        "   and ($5::uuid[] is null or sp.blueprint_id = any($5::uuid[]))";
+    const std::vector<std::optional<std::string>> filter_params{
+        tenant, party, request.include_ended ? "true" : "false", publication, matching};
+
+    // The set in use comes first and the superseded sets follow it, each newest
+    // first, so a set nobody can price from never stands above the live one.
+    const auto page_sql = std::string("select") + ir_surface_columns + ir_surface_from + filter +
+                          " order by (sp.superseded_at is not null), sp.published_at desc,"
+                          " sp.as_of desc, sp.blueprint_id::text"
+                          " offset $6::bigint limit $7::bigint";
+    auto page_params = filter_params;
+    page_params.push_back(std::to_string(request.offset));
+    page_params.push_back(std::to_string(std::max(1U, request.limit)));
+
+    const auto rows = ores::database::query_builder::execute_parameterized_multi_column_query(
+        ctx,
+        page_sql,
+        page_params,
+        ir_vol_publish_log(),
+        "Reading the published interest rate surfaces");
+
+    std::vector<msg::published_ir_vol_surface> surfaces;
+    surfaces.reserve(rows.size());
+    for (const auto& row : rows)
+        surfaces.push_back(ir_surface_of(row));
+    ir_name_blueprints(blueprint_ctx, surfaces);
+    ir_name_parties(ctx, surfaces);
+    response.surfaces = std::move(surfaces);
+
+    // The total is the whole filtered set and not the page, so a screen pages
+    // without a second read of its own.
+    const auto count_sql = std::string("select count(*)::text") + ir_surface_from + filter;
+    const auto counted = ores::database::query_builder::execute_parameterized_multi_column_query(
+        ctx,
+        count_sql,
+        filter_params,
+        ir_vol_publish_log(),
+        "Counting the published interest rate surfaces");
+    response.total = counted.empty() ? 0U : ir_count_at(counted.front(), 0);
+
+    response.success = true;
+    ORES_LOG_SEV(ir_vol_publish_log(), ores::logging::debug)
+        << "Read " << response.surfaces.size() << " published interest rate surface(s) of "
+        << response.total;
+    return response;
 }
 
 }

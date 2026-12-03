@@ -7,12 +7,12 @@
 #+level: s1
 #+filetags: :put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
 #+owner: marco
-#+branch: feature/publish-the-ir-surfaces-at-provisioning
-#+pr:
+#+branch: feature/read-a-partys-interest-rate-surfaces
+#+pr: 5417
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
-#+updated: 2026-11-30
+#+updated: 2026-12-02
 #+environment: bright_faraday
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -28,19 +28,25 @@ an act moved.
 
 | Field        | Value |
 |--------------+-------|
-| State        | BACKLOG |
+| State        | DONE |
 | Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
-| Now          | Not yet started: the publish path comes first. |
-| Waiting on   | [[id:BC5069D0-90D0-4241-A3CC-EE6E038AA879][Publish a party's interest rate surfaces at provisioning]] |
-| Next         | Read what the delivery layers do with a kind. The recovery tasks of 30 November run before this one. |
-| Last touched | 2026-11-30 |
+| Now          | Nothing. |
+| Waiting on   | Nothing. [[id:BC5069D0-90D0-4241-A3CC-EE6E038AA879][Publish a party's interest rate surfaces at provisioning]] is merged. |
+| Next         | Nothing. |
+| Last touched | 2026-12-02 |
 
 * Acceptance
 
 - The published surfaces list answers an interest rate publish record, with its
-  blueprint joined and its party named.
-- The surface page draws the grid the calibration fitted.
+  blueprint joined and its party named. **Met**: the service's
+  =list_published_ir_vol_surfaces= and the =/api/ir-vol-surfaces/published= route.
+- The surface page draws the grid the calibration fitted. **Met**:
+  =PublishedIrSurfacePage= reads =/api/ir-vol-surfaces/published-surface= and draws
+  the cube four ways — ladder, skew, surface and the stacked cube — with the level
+  control beside the reading switcher.
 - The acts screen names an interest rate set beside the curve and FX sets.
+  **Met**: =PublicationPage= reads the act's interest rate sets and links each to
+  its surface screen.
 
 * Plan
 
@@ -60,6 +66,13 @@ the blueprint join.
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
 | Files outside the service that name the kind | 0 | =grep -rl ir_vol_surface projects/ores.http projects/ores.web/packages/bff projects/ores.web/packages/web= | =1e92a9474e= |
+| Files outside the service that name the kind, before this round | 0 | the same | =32744b2410= |
+| Files outside the service that name the kind, after | 2: the HTTP routes and the generated TypeScript protocol | the same | the branch of this task |
+| The read's answer for the party's surface | one row: blueprint USD-SWAPTION, currency USD, nvol, normal_skew, party SMOTRA, state published, largest cell error 4.0e-09, as-of 2026-12-01 23:46:23, published 23:46:24 | =ir_vol_surface_operation list-published-ir-vol-surfaces --limit 10= | the branch of this task |
+| A person's session reading the blueprint by join | the publish row and none of its blueprint's columns: the reference data's party policy refuses a person the blueprint its own publish record names | the same command, before the blueprint was read in the installation's context | the branch of this task |
+| The protocol's new messages | a published row and a list request and response, with codec round-trip cases and a shell command | =compass codegen generate= | the branch of this task |
+| The wire names the screens read | 24 row fields, 12 grid fields and 4 point fields, each name and each nullability matching the generated protocol | the generated =ir_vol_surface_operation_protocol.hpp= against the zod schemas the client parses with | the branch of this task |
+| The web's own tests | 2903 passing in 233 files, 16 of them new: the projection, the plane, the cube and the three readings | =npx vitest run= in =packages/web= | the branch of this task |
 
 * Test Scenarios
 
@@ -71,7 +84,7 @@ the blueprint join.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5417][#5417]] | [marketdata,http,web] Read a party's published interest rate surfaces |
 
 * Review
 
@@ -79,4 +92,135 @@ the blueprint join.
 |---+-----------------+------+----------+-------|
 |   |                 |      |          |       |
 
+* Notes
+
+** The read the delivery layer needed
+
+The kind was known to the service and to no file of the delivery layer: 0 files
+under =projects/ores.http= and the web packages named it. The read is now three
+pieces, and the screens are what is left.
+
+The protocol is the modelling org's: a published row that states the record's own
+facts — the blueprint's name and currency, what the quotes are, the model, the
+series the points are read back under, the fit's largest cell error and its three
+counts, the as-of, the account and the instant, and the state — and a list request
+and response with the FX list's filters, so a screen filters and pages the
+service's read and never a page it was given.
+
+The service's list is a publish record's, as the FX one is. Two decisions are not
+the FX read's. A set that a request raised and nobody published is a request and
+not a surface, so it is not in the list: the party cannot price from it, and the
+acts screen is where its request is read. And the blueprint's own facts are read
+in the installation's context and not joined into the caller's read, because the
+reference data's party policy answers a person's session with the publish row and
+none of the blueprint it names, which
+[[id:0A22E1A3-5EC7-4ECF-80ED-91BCD7041961][A person's read of a publish record
+sees no blueprint]] measures and leaves as the policy's own defect. The search follows the same rule: it resolves to
+the blueprints the installation holds and then filters the page by their ids, so a
+search never matches on a row the caller cannot read.
+
+The delivery layer's two routes forward the two reads, at
+=/api/ir-vol-surfaces/published= and =/api/ir-vol-surfaces/published-surface=.
+
+** The prototype the screens follow
+
+The repository's method asks for a prototype before a screen, and the FX one did
+not cover this case: [[file:../../../prototypes/market_data/read-a-published-surface.org][Read a published surface]]
+argues expiry against strike, with one smile across the strikes, because a strike
+is where an FX book's risk sits. A swaption surface has a third axis — the swap
+term — so every reading of it fixes one axis and draws the other two, and which
+one the reader fixes is the design question.
+
+[[id:4E7B2C51-9A3D-4F82-B6C1-7D5E8A0F3B24][Read an interest rate surface]] answers it, and refuses the
+question's premise: no single reading is enough. Four ship behind one control — the
+ladder for the numbers, the skew for the slope, the surface for the shape, and the
+cube for the level axis — because each answers a different question of the same
+surface and a person does not stop having three of them by opening the fourth.
+
+Reading the record corrected the prototype twice. A cell is an =at_money= and a
+=skew=, one fit through its five quoted levels, so the fitted object is a line and
+not a curve: the page shows a slope and says so, where the first draft drew a smile
+the model cannot produce. And the level control is a reader's pointer into the
+level axis, not a fact about the surface, so it sits with the view switcher and
+rings the picked point in the skew reading.
+
+Its verdict is the sign-off record and it is taken, and the two things it left to
+the reader at sign-off are settled by the reader: the list of a party's published
+surfaces is a page of its own, whose entries open this screen, and the level control
+sits with the reading controls.
+
+** What the running application found
+
+The screens are unit-tested, and two faults only the running system showed.
+
+The grid read refused the surface: "No interest rate volatility surface blueprint
+... is visible to your party". It resolved its blueprint in the caller's party
+context, where the reference data's party policy answers with the publish row and
+none of the blueprint, which is the defect
+[[id:0A22E1A3-5EC7-4ECF-80ED-91BCD7041961][A person's read of a publish record
+sees no blueprint]] measures. The list had already been changed to read the
+blueprint in the installation's context; the grid read now does the same, and so
+does the provisioning step that asks whether a surface is already published.
+
+The session also acts for the tenant's default party and not the account's
+default party, so a person who owns a surface still has to choose that party with
+the account menu's *Change party* before the surface opens. The guard is right: a
+party reads its own surface. What is worth deciding is whether signing in should
+land on the account's default party, which the account record carries.
+
+The data, not the screen, is the other finding: every term of a seeded swaption
+cell carries the same at-money and the same skew, so the term axis is flat in all
+four readings. That is recorded as
+[[id:7C1D5B23-4E8A-4F19-9B62-3D5C8E1A0F47][The seeded swaption quotes carry no
+term structure]].
+
+** The read's own two grains
+
+The list is the party's; the grid is the blueprint's. A screen that draws a
+surface reads the list to choose one and the grid read to draw it, and the two
+answer at different grains: the list states what the fit came to, and the grid
+states the points the calibration wrote.
+
 * Result
+
+The service answers a party's published interest rate surfaces and the delivery
+layer forwards the answer. The list is a publish record's — the blueprint's name
+and currency, what the quotes are, the model, the series, the fit's largest cell
+error and its counts, the as-of, the account and the instant, and the state — with
+the blueprint's own facts read in the installation's context, because the
+reference data's party policy does not give a person the blueprint its own publish
+record names. The search is resolved the same way and then filters the page, so it
+never matches on a row the caller cannot read. A set that was raised and not
+published is not in the list: it is a request, and the acts screen is where it is
+read.
+
+Measured on the provisioned Smokehouse tenant, through the shell command the
+modelling generated: one row, USD-SWAPTION, USD, nvol, normal_skew, party SMOTRA,
+state published, largest cell error 4.0e-09, as-of 2026-12-01 23:46:23, published
+23:46:24.
+
+The three screens are built. The list is a page of its own at
+=/market-data/published-ir-surfaces=, beside the FX one, and a row opens
+=/market-data/published-ir-surfaces/<blueprint>/<as-of>=. The surface screen reads
+the cube four ways, and the level control sits beside the reading switcher because
+it is the reader's pointer into an axis and not a value the server states. The acts
+screen names the interest rate sets an act moved, beside the curve and FX sets.
+
+The drawing is a pure module with its own test, so the one thing a reader must be
+able to trust is asserted rather than eyeballed: a higher volatility is drawn
+higher up the page. The prototype's projection had that sign inverted, which is how
+the test came to exist.
+
+The screens were then opened in the running application, against the Smokehouse
+tenant, through a browser driven by script: sign in, change party, the list, the
+surface, each of the four readings, and the level control moving the figures. That
+run is what found the grid read's blueprint context, and it is the only check that
+could have.
+
+Two of the task's three acceptance items are open, and both are screens: the list
+page, the surface page with the grid, and the acts screen naming a set beside the
+curve and FX sets. Their design is settled by the prototype — four readings, the
+list on its own page, the level beside the view switcher — so what remains is the
+web work and its tests. What they need is in place — two routes and the grid read the
+kind already had — so the next round is the web and its tests, and not this
+service's work.

@@ -2046,6 +2046,7 @@ private:
      */
     surface_pass
     publish_party_ir_surfaces(const ores::marketdata::messaging::ir_surface_blueprints& catalogue,
+                              const ores::database::context& blueprint_ctx,
                               const ores::database::context& party_ctx,
                               const boost::uuids::uuid& party_id,
                               std::chrono::system_clock::time_point as_of,
@@ -2085,7 +2086,7 @@ private:
             published_before.blueprint_id = boost::uuids::to_string(held.blueprint_id);
             published_before.as_of = as_of;
             if (ores::marketdata::service::app::ir_vol_surface_published_reader::read_published(
-                    party_ctx, published_before)
+                    party_ctx, blueprint_ctx, published_before)
                     .success) {
                 outcomes.push_back({.how = surface_outcome::state::already_published,
                                     .name = held.name,
@@ -2283,8 +2284,8 @@ private:
             std::vector<surface_pass> passes;
             passes.push_back(
                 publish_party_fx_surfaces(wf, party_ctx, party->id, as_of, party_name));
-            passes.push_back(
-                publish_party_ir_surfaces(ir_catalogue, party_ctx, party->id, as_of, party_name));
+            passes.push_back(publish_party_ir_surfaces(
+                ir_catalogue, service_ctx, party_ctx, party->id, as_of, party_name));
             for (const auto& pass : passes) {
                 result.surfaces.insert(
                     result.surfaces.end(), pass.published.begin(), pass.published.end());

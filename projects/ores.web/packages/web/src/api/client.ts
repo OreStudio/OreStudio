@@ -5765,7 +5765,7 @@ const fixingSeriesSchema = z.object({
             first: z.string(),
             last: z.string(),
             count: z.number(),
-            rows: z.array(z.object({ date: z.string(), value: z.string() })),
+            rows: z.array(z.object({ date: z.string(), value: z.string(), source: z.string().default('') })),
         })
         .optional(),
     feeds: z

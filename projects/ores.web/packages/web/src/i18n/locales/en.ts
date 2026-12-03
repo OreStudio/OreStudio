@@ -6259,8 +6259,10 @@ export const en: SourceCatalogue = {
                 feed: 'Feed',
                 service: 'Service',
                 session: 'Session',
+                source: 'Source',
                 supplier: 'Supplier',
             },
+            stated: 'Stated by the party',
             observed: 'Observed',
         },
         curveBlueprints: {

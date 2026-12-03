@@ -6293,8 +6293,10 @@ const pt: SourceCatalogue = {
                 feed: 'Feed',
                 service: 'Serviço',
                 session: 'Sessão',
+                source: 'Source',
                 supplier: 'Fornecedor',
             },
+            stated: 'Declarada pela parte',
             observed: 'Observada',
         },
         curveBlueprints: {

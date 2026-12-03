@@ -31,12 +31,15 @@ import { api } from '../api/client.js';
 import { useTranslation } from '../i18n/Provider.js';
 import { AreaTrail } from '../shell/AreaTrail.js';
 import { PATHS } from '../shell/paths.js';
-import { Detail, Notice, PageHeader } from '../ui/Primitives.js';
+import { Detail, Notice, PageHeader, Tag } from '../ui/Primitives.js';
 import { LineChart, SERIES_COLOURS } from './LineChart.js';
 import { methodOf } from './derivationKind.js';
 
 /** The most values the table lists; the count states the rest. */
 const LATEST = 100;
+
+/** The source a fixing carries when a party stated it rather than the source. */
+const STATED_SOURCE = 'manual.operator';
 
 export function FixingSeriesPage(): ReactNode {
     const { t } = useTranslation();
@@ -169,6 +172,9 @@ export function FixingSeriesPage(): ReactNode {
                                             <th className="py-1 text-right font-normal">
                                                 {t('marketdata.fixingSeries.columns.value')}
                                             </th>
+                                            <th className="py-1 text-right font-normal">
+                                                {t('marketdata.fixingSeries.columns.source')}
+                                            </th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -185,6 +191,19 @@ export function FixingSeriesPage(): ReactNode {
                                                     </td>
                                                     <td className="py-1 text-right font-mono text-xs tabular-nums">
                                                         {row.value}
+                                                    </td>
+                                                    {/* A day a party stated reads as its own, so no
+                                                        reader mistakes it for one the source stated. */}
+                                                    <td className="py-1 text-right text-xs">
+                                                        {row.source === STATED_SOURCE ? (
+                                                            <Tag tone="warn" small>
+                                                                {t('marketdata.fixingSeries.stated')}
+                                                            </Tag>
+                                                        ) : (
+                                                            <span className="text-ink-faint">
+                                                                {row.source === '' ? '—' : row.source}
+                                                            </span>
+                                                        )}
                                                     </td>
                                                 </tr>
                                             ))}

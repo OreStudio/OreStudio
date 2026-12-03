@@ -6334,8 +6334,10 @@ const fr: SourceCatalogue = {
                 feed: 'Flux',
                 service: 'Service',
                 session: 'Session',
+                source: 'Source',
                 supplier: 'Fournisseur',
             },
+            stated: 'Déclarée par la partie',
             observed: 'Constatée',
         },
         curveBlueprints: {

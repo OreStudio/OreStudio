@@ -40,11 +40,14 @@ finishes the account as it does today.
 * Acceptance
 
 - A registration that needs authorization raises exactly one approval whose kind
-  names a sign-up, carrying the account, the provider and the verified address.
-- A decision — approve, or refuse with a commentary — applies the account decision
-  in the same act, so the inbox record and the account cannot disagree.
-- A deployment with =system.approvals.mode = auto_approved= raises no approval and
-  finishes the account at registration, as it does today.
+  names a sign-up, whose reason states the provider and the address, and whose
+  detail row names the waiting account.
+- A decision — approve, or refuse with a commentary — closes the request and
+  applies the account decision. The request closes first and the account is
+  written after, so a decision that cannot apply leaves a request that says what
+  was decided beside an account that still waits.
+- A deployment that approves its own registrations raises nothing and finishes the
+  account at registration, as it does today.
 - The journey states the administrator's steps and the screen the decision appears
   on, or the task says why this workflow reuses a screen that already exists.
 * Plan
@@ -55,11 +58,12 @@ record page, which writes, and a refusal the inbox completes itself because a
 refusal assigns nothing. So this task raises a request and closes it; it does not
 compose a write.
 
-The raise follows the precedent in trading, which is the closest one:
-=approval_lifecycle::prepare= reads the kind and its policy,
-=raise_under= writes the request, the component keeps its own detail row naming
-the subject, and =approval_announcer::tell_open_parts= notifies. What a sign-up
-needs, in the order it is built:
+The raise follows the precedent in IAM itself, which is the closest one IAM can
+take: =role_request_handler= asks the inbox over NATS with
+=raise_approval_request_request=, then writes its own detail row in IAM's
+transaction. Trading's raise cannot be copied, because trading links
+=ores.inbox.core= directly and IAM cannot: the inbox already links IAM, so the
+link back would be a cycle. What a sign-up needs, in the order it is built:
 
 1. A kind, =iam.account_signup=, seeded into the system tenant's catalogue with
    =iam::accounts:update= as the permission to decide it, so the queue already
@@ -67,28 +71,31 @@ needs, in the order it is built:
 2. A detail row linking a request to the waiting account, because the request
    itself names no subject. Trading keeps =trade_authorisation_request= for this;
    IAM needs the same, and it is a codegen entity.
-3. The raise in =signup_service::register_external_user=, beside the pending
-   account it writes, so the request names the account, the provider and the
-   verified address in its summary. It runs in the registration's own
-   transaction: a request without an account, or an account without one, is the
-   two halves disagreeing.
-4. The close in =decide_sign_up=, which is the write: approving closes the
-   request as approved, refusing closes it as refused with the commentary. A
-   request that outlives its account would be a question with no subject.
+3. The raise in =auth_handler::register_external_account=, after the
+   registration's transaction commits and before the account is read back: the
+   inbox writes the request, IAM writes the detail row, and a detail row that
+   cannot be written withdraws the request. The account commits first, so a
+   request never names an account that does not exist.
+4. The close in =decide_sign_up=, which asks the inbox over NATS: approving
+   closes the request as approved, refusing closes it as refused with the
+   commentary. IAM closes before it writes, so a request never outlives the
+   account it asks about and points at nothing.
 5. The web descriptor in =inbox/kinds.tsx=, so the queue, the story page and the
    notification draw the kind rather than its code.
 
-*Open question, and the first thing to settle before code.* The inbox tracks an
-approved request whose apply has not finished, and a kind may name an apply
-workflow. Either the request is closed by IAM when the record page writes, or the
-kind names an apply workflow that performs the decision. The second reuses
-machinery this task would otherwise duplicate, and the first keeps the account
-and its request in one transaction. Which it is decides where steps 3 and 4 live,
-so it is read before either is written.
+*The open question, answered.* The kind names no apply workflow. IAM closes the
+request in the decision, because the apply is the parties and the roles chosen on
+the person's page, and no workflow composes them. The cost of the NATS ask is
+that a decision is two commits and not one: the request closes, then IAM applies.
+A decision that closes and then fails to apply leaves a request that says what
+was decided beside an account that still waits, which the waiting queue shows, so
+a decider can answer again.
 
-*A second question.* A deployment with =auto_approved= raises nothing today
-because the registration finishes the account at the door. That path must keep
-working, and the raise must not fire when the account was written active.
+*A second question, answered.* A deployment that approves its own registrations
+raises nothing, because the account does not wait: whether it waits is
+=require_authorization and approvals are enforced=, read before the transaction
+opens, so an auto-approving tenant finishes the account at the door as it does
+today.
 
 * Measurements
 
@@ -105,6 +112,18 @@ task and name that file in the Command column.
 |      |       |         |        |
 
 * Notes
+
+The plan changed on 2026-12-03, while the raise was being written. It said the
+request and the waiting account share one transaction. They cannot. The inbox
+already links =ores.iam.core=, so IAM cannot link the inbox back without a cycle,
+and the raise crosses NATS the way a role grant does.
+[[id:CAEFB9E0-0FE5-4004-803E-C35771705C2A][Inbox core links IAM core where it
+should ask it over NATS]] records the edge and what it costs. The cost lands
+here: the account, the request and the detail row are three writes in two
+transactions, and the failures between them are compensated rather than rolled
+back. The acceptance above says so; the earlier promise that the record and the
+account cannot disagree is weaker than the machinery allows, and that is the
+inbox's problem to fix, not this task's.
 
 The screen is under sign-off.
 [[id:4DB0C4EA-7270-41AB-9F95-6F8D5BC51351][Sign off a waiting sign-up

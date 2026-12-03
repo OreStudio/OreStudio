@@ -21,11 +21,11 @@ A person reads a party's published volatility surfaces the way they read its pub
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | STARTED                                |
+| State         | DONE                                |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | Taken by solid_dirac on the user's word; the analysis closed and the reading is not built. |
+| Now           | Nothing. |
 | Waiting on    | Nothing.                               |
-| Next          | Read the surfaces a party published, and the surfaces an act moved. |
+| Next          | Nothing. |
 | Last touched  | 2026-11-18                               |
 
 * Acceptance
@@ -66,3 +66,24 @@ A person reads a party's published volatility surfaces the way they read its pub
 * Out of scope
 
 -
+
+* Result
+
+A party's published surfaces are read, and a tenant provisioned from the default
+starting point ends with surfaces it can read. On a fresh database the tenant held
+232 published FX volatility surfaces, and its parties named 46 routes to six feeds,
+each of which delivered.
+
+The arc closed two readings the pages did not state before. A route is keyed by the
+party and the feed, so a party takes every feed it needs and the one-value
+guarantee lives on the series, whose observations record their source. And a
+synthetic value is taken the way a vendor's is: the latent surface is internal, it
+publishes nothing and never becomes a series, so no party is routed to it and the
+registration that gave every party a route to each of the fourteen latent feeds is
+removed.
+
+What the arc did not deliver is the interest rate side of the same path: the
+derived interest rate source announces its 180 items and derives nothing, because
+the store holds no term fixing of USD. The ticks report names that feed and the
+sentence its source states, so the next unit starts there rather than at a ratio.
+

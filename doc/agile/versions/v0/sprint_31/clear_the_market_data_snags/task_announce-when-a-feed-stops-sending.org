@@ -8,7 +8,7 @@
 #+filetags: :clear_the_market_data_snags:sprint_31:v0:
 #+owner: marco
 #+branch: feature/announce-when-a-feed-stops-sending
-#+pr:
+#+pr: 5408
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-02
@@ -116,7 +116,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5408][#5408]] | [marketdata] Tell the platform when a feed stops delivering |
 
 * Review
 

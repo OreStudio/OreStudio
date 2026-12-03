@@ -8,7 +8,7 @@
 #+filetags: :read_a_partys_published_surfaces:sprint_31:v0:
 #+owner: marco
 #+branch: feature/give-the-default-starting-point-surfaces
-#+pr: 5372
+#+pr: 5411
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
@@ -26,11 +26,11 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:58E7AD14-ED53-478B-AA37-34FE6607E794][Read a party's published surfaces]] |
-| Now          | PR 5372 carries the steps, the producer fixes and a ticks report that states the path stage by stage. The report found that the subscribe step routed every party to fourteen internal values, and that step is gone. |
+| Now          | Nothing. |
 | Waiting on   | Nothing. The crossing that stops the derived source is another environment's work, and the backlog carries it. |
-| Next         | Re-run the gate on the branch, and read the ticks report it prints to see what is left. |
+| Next         | Nothing. |
 | Last touched | 2026-12-02                               |
 
 * Acceptance
@@ -144,6 +144,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5411][#5411]] | [agile] Close the story the surfaces arc completes |
 | [[https://github.com/OreStudio/OreStudio/pull/5372][#5372]] | [marketdata,sql] Route a party's synthetic feeds and give the starting point its surfaces |
 
 * Review
@@ -160,4 +161,12 @@ registers and routes the party's synthetic feeds. A walked tenant shows the
 steps running in order and ending with a warning that names their input -- the
 synthetic quotes that have not arrived -- rather than a step that was never
 there.
+
+A tenant provisioned from the default starting point now ends with surfaces it can
+read: after a fresh database and one run of the profile, the tenant holds 232
+published FX volatility surfaces, and the ticks report shows its parties naming 46
+routes to six feeds, each of them delivering. The fourteeen latent surface feeds
+the subscribe step used to register are gone, because an internal value never
+becomes a series and no party can be entitled to it; the quotes a party calibrates
+from arrive on the vendor sources its subscriptions name.
 

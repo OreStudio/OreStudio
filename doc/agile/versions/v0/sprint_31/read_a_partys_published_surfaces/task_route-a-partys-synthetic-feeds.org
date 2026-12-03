@@ -119,3 +119,15 @@ party is routed to them, so the ingest accepts a synthetic tick instead of
 dropping it as an unknown source. What the ticks carry into a published surface
 waits on the tenant's own synthetic rows.
 
+* Superseded
+
+This task was delivered as it stated, and it is superseded by the reading the
+market data pages give an internal value: a latent volatility surface publishes
+nothing, because the vendors quote it, and it never becomes a series, so no party
+can be entitled to it and no bill meters it. A catalogue feed registered for it and
+a route naming it therefore promise what the value cannot deliver.
+
+The registration is removed. The quotes a party calibrates from arrive on the
+vendor sources its subscriptions name, which is where the views that quote the
+surface publish, and the ticks report shows every feed a party names delivering.
+

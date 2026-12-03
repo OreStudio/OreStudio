@@ -30,11 +30,11 @@ observation.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:58E7AD14-ED53-478B-AA37-34FE6607E794][Story: Read a party's published surfaces]] |
-| Now          | The route is keyed by the party and the feed, and the subscription side is documented with its structure, state and sequence diagrams. |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Walk a tenant once the fleet is up: its party should now receive every synthetic source's quotes, and its surface blueprint should fit. |
+| Next         | Nothing. |
 | Last touched | 2026-12-01                               |
 
 * Acceptance
@@ -165,3 +165,11 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+A route is keyed by the party and the feed, so a party holds one route for each
+feed it takes and as many as it needs; the one-value guarantee lives on the
+series, whose observations record their source. The derived catalogue keeps a
+route for each of its two sources, and the ticks report shows every feed the
+tenant's parties name delivering: 46 routes over six feeds, none of them a value
+a party cannot receive.
+

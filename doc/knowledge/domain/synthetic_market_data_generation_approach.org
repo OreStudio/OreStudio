@@ -60,9 +60,11 @@ P-measure: it produces statistically plausible snapshots but does not enforce
 risk-neutral no-arbitrage constraints on option surfaces.  See [[id:84E7CEA8-9654-431C-A8D1-C8B97E35B6D5][GMM paper summary]] for
 the full paper treatment.
 
-The label is a claim about provenance, not about shape.  A mixture is a P-measure
-object because it was fitted to history, not because it is a mixture; where its
+#+begin_note
+*Read the label as provenance, not as shape.* A mixture is a P-measure object
+because it was fitted to history, not because it is a mixture; where its
 components are chosen rather than fitted, no measure label applies to them.
+#+end_note
 
 *Frozen-pool mixture interpolation — Q-measure.* Given a finite set of
 calibrated expiry-pillar smiles expressed as normal or lognormal mixture

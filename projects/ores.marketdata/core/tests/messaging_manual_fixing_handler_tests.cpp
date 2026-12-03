@@ -90,13 +90,13 @@ struct stating_handler_fixture {
             ores::marketdata::tests::test_secret,
             ores::marketdata::tests::test_issuer,
             ores::marketdata::tests::test_audience);
-        state_sub =
-            nats.queue_subscribe(state_subject, "ores.marketdata.service", [this](ores::nats::message msg) {
+        state_sub = nats.queue_subscribe(
+            state_subject, "ores.marketdata.service", [this](ores::nats::message msg) {
                 ores::marketdata::messaging::manual_fixing_handler h(nats, db.context(), verifier);
                 h.state(std::move(msg));
             });
-        clear_sub =
-            nats.queue_subscribe(clear_subject, "ores.marketdata.service", [this](ores::nats::message msg) {
+        clear_sub = nats.queue_subscribe(
+            clear_subject, "ores.marketdata.service", [this](ores::nats::message msg) {
                 ores::marketdata::messaging::manual_fixing_handler h(nats, db.context(), verifier);
                 h.clear(std::move(msg));
             });

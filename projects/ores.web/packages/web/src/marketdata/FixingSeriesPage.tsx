@@ -197,11 +197,15 @@ export function FixingSeriesPage(): ReactNode {
                                                     <td className="py-1 text-right text-xs">
                                                         {row.source === STATED_SOURCE ? (
                                                             <Tag tone="warn" small>
-                                                                {t('marketdata.fixingSeries.stated')}
+                                                                {t(
+                                                                    'marketdata.fixingSeries.stated',
+                                                                )}
                                                             </Tag>
                                                         ) : (
                                                             <span className="text-ink-faint">
-                                                                {row.source === '' ? '—' : row.source}
+                                                                {row.source === ''
+                                                                    ? '—'
+                                                                    : row.source}
                                                             </span>
                                                         )}
                                                     </td>

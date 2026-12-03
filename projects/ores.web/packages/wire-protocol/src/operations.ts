@@ -440,7 +440,7 @@ export type ListAccountsRequest = z.infer<typeof listAccountsRequestSchema>;
  * One account as the server writes it, snake_case as the protocol states it.
  *
  * Exported so a module outside this one can build a reply that carries an
- * account without restating the sixteen fields, or the nil-to-null rule.
+ * account without restating the seventeen fields, or the nil-to-null rule.
  */
 export const wireAccountSchema = z.object({
     version: z.int().nonnegative().default(0),
@@ -450,6 +450,7 @@ export const wireAccountSchema = z.object({
     full_name: text,
     email: text,
     account_type: z.string().default('user'),
+    account_status: text,
     job_title: text,
     reports_to_account_id: uuidSchema.nullable().default(null),
     default_party_id: uuidSchema.nullable().default(null),
@@ -477,6 +478,7 @@ export function mapAccount(row: z.infer<typeof wireAccountSchema>): Account {
         fullName: row.full_name,
         email: row.email,
         accountType: parseAccountType(row.account_type),
+        accountStatus: row.account_status,
         jobTitle: row.job_title,
         reportsToAccountId: orNil(row.reports_to_account_id),
         defaultPartyId: orNil(row.default_party_id),

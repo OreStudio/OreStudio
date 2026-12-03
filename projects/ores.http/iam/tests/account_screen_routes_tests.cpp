@@ -129,6 +129,7 @@ TEST_CASE("account_view_answers_the_account_the_screens_read", "[account_screen]
     for (const auto* key : {"\"username\":\"alice\"",
                             R"("fullName":"Alice \"Al\" Smith")",
                             "\"accountType\":\"user\"",
+                            "\"accountStatus\":\"active\"",
                             "\"reportsToAccountId\":null",
                             "\"defaultPartyId\":null",
                             "\"imageId\":\"2f1c9a40-1e7b-4c2b-9d7a-5b8e3f4a6c10\"",

@@ -21,8 +21,11 @@
 #include "ores.dq.api/domain/change_reason_constants.hpp"
 #include "ores.iam.core/repository/account_party_repository.hpp"
 #include "ores.iam.core/repository/auth_event_log.hpp"
+#include "ores.iam.core/repository/external_identity_repository.hpp"
+#include "ores.iam.core/repository/identity_provider_repository.hpp"
 #include "ores.iam.core/repository/session_repository.hpp"
 #include "ores.iam.core/repository/tenant_lookups.hpp"
+#include "ores.iam.core/service/authorization_service.hpp"
 #include "ores.security/crypto/password_hasher.hpp"
 #include "ores.security/validation/email_validator.hpp"
 #include "ores.security/validation/password_validator.hpp"
@@ -35,6 +38,7 @@
 #include <array>
 #include <format>
 #include <limits>
+#include <map>
 #include <openssl/evp.h>
 #include <optional>
 #include <set>
@@ -1384,6 +1388,158 @@ account_operations_service::get_reporting_tree(const messaging::get_reporting_tr
 
     response.result.outcome = ores::utility::domain::outcome::ok;
     return response;
+}
+
+
+std::vector<account_operations_service::waiting_account>
+account_operations_service::list_waiting_accounts(std::uint32_t offset,
+                                                  std::uint32_t limit,
+                                                  std::uint64_t& total) {
+    ORES_LOG_SEV(lg(), debug) << "Reading the accounts a registration left waiting";
+
+    std::vector<domain::account> pending;
+    for (const auto& account : account_repo_.read_latest(ctx_)) {
+        if (account.account_status == "pending")
+            pending.push_back(account);
+    }
+    total = pending.size();
+
+    const auto from = std::min<std::size_t>(offset, pending.size());
+    const auto to =
+        limit == 0 ? pending.size() : std::min<std::size_t>(from + limit, pending.size());
+
+    /*
+     * One person may hold a link per provider, and the one that named her is the
+     * earliest: the later ones are sign-ins through a second door.
+     */
+    repository::external_identity_repository links;
+    std::map<std::string, domain::external_identity> link_of;
+    for (const auto& link : links.read_latest(ctx_)) {
+        const auto key = boost::uuids::to_string(link.account_id);
+        const auto held = link_of.find(key);
+        if (held == link_of.end() || link.linked_at < held->second.linked_at)
+            link_of[key] = link;
+    }
+
+    repository::identity_provider_repository providers;
+    std::map<std::string, domain::identity_provider> provider_of;
+    for (const auto& provider : providers.read_latest(ctx_))
+        provider_of[boost::uuids::to_string(provider.id)] = provider;
+
+    std::vector<waiting_account> rows;
+    for (auto i = from; i < to; ++i) {
+        const auto& account = pending[i];
+        waiting_account row;
+        row.account_id = boost::uuids::to_string(account.id);
+        row.username = account.username;
+        row.email = account.email;
+
+        const auto link = link_of.find(row.account_id);
+        if (link == link_of.end()) {
+            ORES_LOG_SEV(lg(), warn) << "The waiting account " << row.account_id
+                                     << " names no provider; it is drawn without evidence";
+            rows.push_back(row);
+            continue;
+        }
+        row.issuer = link->second.issuer;
+        row.subject = link->second.subject;
+        row.email_verified = link->second.email_verified;
+        row.linked_at = link->second.linked_at;
+
+        const auto provider =
+            provider_of.find(boost::uuids::to_string(link->second.identity_provider_id));
+        if (provider != provider_of.end()) {
+            row.provider_code = provider->second.code;
+            row.provider_display_name = provider->second.display_name;
+        }
+        rows.push_back(row);
+    }
+    return rows;
+}
+
+account_operations_service::sign_up_decision
+account_operations_service::decide_sign_up(const boost::uuids::uuid& account_id,
+                                           const std::string& decision,
+                                           const std::vector<std::string>& party_ids,
+                                           const std::vector<std::string>& role_ids,
+                                           const std::string& change_reason_code,
+                                           const std::string& change_commentary) {
+    const auto id = boost::uuids::to_string(account_id);
+    ORES_LOG_SEV(lg(), debug) << "Deciding the account " << id << ": " << decision;
+
+    const auto rows = account_repo_.read_latest(ctx_, id);
+    if (rows.empty()) {
+        ORES_LOG_SEV(lg(), warn) << "Decided an account that does not exist: " << id;
+        return {.outcome = ores::utility::domain::outcome::missing,
+                .code = "no_account",
+                .message = "There is no such account."};
+    }
+    auto account = rows.front();
+    if (const auto refusal =
+            sign_up_decision_refusal(account.account_status, decision, party_ids.size())) {
+        ORES_LOG_SEV(lg(), warn) << "The decision on " << id << " is refused: " << refusal->first;
+        return {.outcome = refusal->first == "already_decided" ?
+                               ores::utility::domain::outcome::conflict :
+                               ores::utility::domain::outcome::invalid,
+                .code = refusal->first,
+                .message = refusal->second,
+                .account_status = account.account_status};
+    }
+
+    const auto actor = ctx_.actor();
+
+    if (decision == "refuse") {
+        /*
+         * A refusal leaves nothing of the account behind. The link goes with it: a
+         * link to a deleted account signs nobody in and is a row nobody can explain.
+         */
+        repository::external_identity_repository links;
+        for (const auto& link : links.read_latest(ctx_)) {
+            if (link.account_id == account_id)
+                links.remove(ctx_, boost::uuids::to_string(link.id));
+        }
+        account_repo_.remove(ctx_, id);
+        ORES_LOG_SEV(lg(), info) << "Refused the account " << id;
+        return {.outcome = ores::utility::domain::outcome::ok,
+                .code = "refused",
+                .message = "The waiting account and its link are deleted.",
+                .account_status = "deleted"};
+    }
+
+    boost::uuids::string_generator sg;
+    repository::account_party_repository parties(ctx_);
+    for (const auto& party_id : party_ids) {
+        domain::account_party membership;
+        membership.version = 0;
+        membership.tenant_id = ctx_.tenant_id().to_string();
+        membership.account_id = account_id;
+        membership.party_id = sg(party_id);
+        membership.modified_by = actor;
+        membership.performed_by = actor;
+        membership.change_reason_code = change_reason_code;
+        membership.change_commentary = change_commentary;
+        parties.write(membership);
+    }
+
+    service::authorization_service authorization(ctx_);
+    for (const auto& role_id : role_ids) {
+        authorization.assign_role(
+            account_id, sg(role_id), actor, change_commentary, change_reason_code);
+    }
+
+    account.account_status = "active";
+    account.change_reason_code = change_reason_code;
+    account.change_commentary = change_commentary;
+    account.modified_by = actor;
+    account.performed_by = actor;
+    account_repo_.write(ctx_, account);
+
+    ORES_LOG_SEV(lg(), info) << "Approved the account " << id << " with " << party_ids.size()
+                             << " party(s) and " << role_ids.size() << " role(s)";
+    return {.outcome = ores::utility::domain::outcome::ok,
+            .code = "approved",
+            .message = "The account is active.",
+            .account_status = "active"};
 }
 
 }

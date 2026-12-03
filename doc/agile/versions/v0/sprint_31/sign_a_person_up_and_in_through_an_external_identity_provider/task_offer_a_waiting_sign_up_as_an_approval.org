@@ -12,7 +12,7 @@
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-02
-#+updated: 2026-12-02
+#+updated: 2026-12-03
 #+environment: brave_hopper
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -32,10 +32,10 @@ finishes the account as it does today.
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
-| Now          | The design landed on PR #5401: the journey and the prototype settle the screen. The request and the route are not built. |
+| Now          | The raise, the close and the auto-approved conjunction are written and compile: the account commits, the request is asked for over NATS, the detail row follows, and a decision closes the request before it writes. |
 | Waiting on   | Nothing.                               |
-| Next         | Raise the request, notify, and route; do not grow a form in the review panel. |
-| Last touched | 2026-12-02                               |
+| Next         | Prove the suite against a rebuilt database, then close the task. |
+| Last touched | 2026-12-03                               |
 
 * Acceptance
 
@@ -109,7 +109,12 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| =ores.iam.api.lib= and =ores.iam.core.lib=, after the detail row was rekeyed | succeeded, 0:03:39 at =-j3= | =compass build= | 337977e29b |
+| =ores.iam.core.tests=, compiling the generated eventing test before the raise was written | succeeded, 0:00:30 (incremental) | =compass build ores.iam.core.tests= | 337977e29b |
+| =ores.iam.core.lib= and =ores.iam.core.tests=, after the raise and the close | succeeded, 0:00:32 (incremental) | =compass build ores.iam.core.tests= | 3c9e47c8eb |
+| Lint | green | =compass lint= | 3c9e47c8eb |
+| Web typecheck, all seven workspaces | green | =npm run typecheck= in =projects/ores.web= | 3c9e47c8eb |
+| Web inbox tests, including the one that every described kind is named | 60 passed | =npx vitest run src/inbox= in =projects/ores.web/packages/web= | 3c9e47c8eb |
 
 * Notes
 
@@ -134,6 +139,39 @@ are cases a tenant meets rather than alternatives. The verdict, taken on
 request, notifies whoever may answer it, and routes an approval to the person's
 page, where the parties and the roles are composed. A refusal it completes itself,
 because a refusal assigns nothing.
+
+*The screen.* The decision is taken where a waiting account is already
+finished — the waiting queue and the person's record page — because the parties
+and the roles are chosen there, and no workflow can choose them. The inbox owns
+and draws the ask, so the kind appears in its queue beside every other kind and
+the web descriptor names it rather than its code. The request carries no subject
+of its own: the detail row IAM keeps beside it is what the waiting queue reads
+by account, which is why the descriptor routes nowhere. A decision taken in the
+inbox's own queue closes the request and admits nobody, and the decision on the
+person's page then finds the request already holding that decision and writes
+the account, so either entry point ends in the same place.
+
+*What landed.* =service::signup_approval= asks the inbox over NATS: it raises
+the kind with a reason that names the provider and the address, writes the
+detail row, and withdraws the request when the row cannot be written. The raise
+runs in =register_external_account= after the registration commits, and a
+sign-in that retries a waiting account asks only when it has no request, so a
+failed raise repairs itself. The close runs in =decide_sign_up= before the
+write, and the rule the write applies is asked before the request closes, so a
+decision that cannot apply closes nothing. The minted token names the
+deployment's service account in the person's tenant and carries no permission:
+raising this kind needs none, and the least a token can carry is what it gets.
+
+*An ask that lapsed.* The kind expires after fourteen days. A decision on an
+account whose request has lapsed is not refused: nobody decided the ask, so the
+account decision stands on its own and the request keeps the history it reached.
+A request a person decided the other way is refused, because the two cannot both
+stand.
+
+*Not proven.* The suite has not run. =ores.iam.core.tests= compiles and links,
+including the generated eventing test that seeds an approval request and an
+account, but running it needs the database, and this checkout's schema does not
+match it (=compass db recreate -y -k=).
 
 * Test Scenarios
 

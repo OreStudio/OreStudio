@@ -107,7 +107,7 @@ export function DatasetPage(): ReactNode {
      * the publish is offered rather than discovered at the end of it.
      */
     const mayPublish =
-        useHeld()(PERMISSION.dqDatasetsWrite) && preview.data?.caller_may_publish !== false;
+        useHeld()(PERMISSION.dqDatasetsWrite) && preview.data?.caller_may_publish === true;
     const crumbs = [
         ...useAreaRoot('dq'),
         { label: t('dq.library.title'), to: PATHS.dataQualityCoverage },
@@ -161,18 +161,17 @@ export function DatasetPage(): ReactNode {
             />
             {bar}
             {/*
-             * The preview states the level the carrying bundle publishes at, so a
-             * caller the level does not admit reads why before they read what the
-             * publish would write, and not after they have asked for it.
+             * The preview states whether the dataset's rows are shared, so a caller
+             * the level does not admit reads why before they read what the publish
+             * would write, and not after they have asked for it. The sentence names
+             * the level rather than the caller's tenant, because the tenant comes
+             * from the session and this page does not read one.
              */}
             {preview.data?.caller_may_publish === false ? (
                 <Notice tone="warn">
-                    {t('dq.dataset.notPublishable', {
-                        // The level names the tenant, so the sentence comes from the
-                        // preview rather than from the session the page need not
-                        // read.
-                        tenant: t(`dq.publish.tenantOf.${preview.data.level}`),
-                    })}
+                    {preview.data.level === ''
+                        ? t('dq.dataset.notPublishableShared')
+                        : t(`dq.dataset.notPublishable.${preview.data.level}`)}
                 </Notice>
             ) : null}
             {tab === 'details' ? (

@@ -198,3 +198,49 @@ TEST_CASE("a tenant cannot publish a world dataset into itself", "[messaging][pu
     CHECK(decoded->message.find("publishes into the system tenant") != std::string::npos);
     CHECK(decoded->message.find(world.front().dataset_code) != std::string::npos);
 }
+
+TEST_CASE("a tenant cannot publish a dataset its own bundle carries at a shared level",
+          "[messaging][publish]") {
+    publish_bundle_level_fixture f;
+
+    // refdata.conventions is a member of a tenant bundle AND of the platform one,
+    // so the lowest bundle code answers "tenant" while the store states a
+    // platform level for the dataset. Deriving the permissive level would admit a
+    // tenant to publish platform data, which is the hole this gate exists to
+    // close.
+    const std::string datasets_subject("ores.test.dq.publish_datasets_level2.");
+    const std::string datasets_method("publish_datasets");
+    auto sub = f.nats.queue_subscribe(
+        datasets_subject + datasets_method, "ores.test", [&f](ores::nats::message m) {
+            ores::dq::messaging::publish_handler(
+                f.nats, f.db.context(), std::optional(f.keys.verifier()))
+                .publish_datasets(std::move(m));
+        });
+
+    const auto dataset_id = [&] {
+        const auto rows = ores::database::query_builder::execute_parameterized_multi_column_query(
+            f.db.context(),
+            "SELECT id::text FROM ores_dq_datasets_tbl WHERE code = 'refdata.conventions' "
+            "AND valid_to = ores_utility_infinity_timestamp_fn() "
+            "ORDER BY (tenant_id = ores_iam_current_tenant_id_fn()) DESC LIMIT 1",
+            {},
+            publish_level_lg(),
+            "Reading a dataset id");
+        REQUIRE_FALSE(rows.empty());
+        return *rows.front().front();
+    }();
+
+    ores::dq::messaging::publish_datasets_request req;
+    req.dataset_ids = {dataset_id};
+    req.published_by = "publish-bundle-level-test";
+    const auto token =
+        f.keys.token_without_party(f.db.tenant_id().to_string(), {"dq::datasets:write"});
+
+    const auto reply =
+        ores::testing::request(f.nats, datasets_subject + datasets_method, token, req);
+    const auto decoded =
+        ores::testing::decode_reply<ores::dq::messaging::publish_datasets_response>(reply);
+    REQUIRE(decoded);
+    CHECK_FALSE(decoded->success);
+    CHECK(decoded->message.find("only by it") != std::string::npos);
+}

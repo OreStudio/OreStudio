@@ -8905,8 +8905,13 @@ const pt: SourceCatalogue = {
         },
         dataset: {
             publishBundle: 'Publicar {bundle}',
-            notPublishable:
-                'O lote deste conjunto de dados publica no inquilino de sistema, e só o inquilino de sistema o pode publicar. Está a trabalhar em {tenant}, por isso não é uma execução que possa iniciar; as suas linhas continuam legíveis na biblioteca.',
+            notPublishable: {
+                platform:
+                    'Este conjunto de dados pertence a um lote de plataforma, que publica uma só vez no inquilino de sistema. Só o inquilino de sistema o pode publicar; um inquilino lê estas linhas onde estão.',
+                world: 'Este conjunto de dados pertence a um lote mundial, que publica uma só vez no inquilino de sistema. Só o inquilino de sistema o pode publicar; um inquilino lê estas linhas onde estão.',
+            },
+            notPublishableShared:
+                'Este conjunto de dados contém as linhas do inquilino de sistema, e nenhum lote o transporta. Só o inquilino de sistema o pode publicar; um inquilino lê estas linhas onde estão.',
             runReceipt: 'Recibo',
             runOpen: 'A execução',
             runNoReceipt:

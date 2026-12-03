@@ -606,9 +606,29 @@ describe('the dataset page', () => {
             preview({ caller_may_publish: false }),
         );
 
-        // The preview says the carrying bundle's level does not admit this tenant,
-        // so the refusal is stated where the publish would be offered.
-        expect(html).toContain('only the system tenant may publish it');
+        // The preview says the dataset's rows are shared, so the refusal is stated
+        // where the publish would be offered, and it names the level rather than a
+        // tenant the page never read.
+        expect(html).toContain('belongs to a world bundle');
+        expect(html).toContain('Only the system tenant may publish it');
+        expect(html).not.toContain('You are working in');
+        expect(html).not.toContain('/data-quality/publish/');
+    });
+
+    it('states a shared dataset that no bundle carries, without claiming a bundle', () => {
+        const html = render(
+            [],
+            '/data-quality/datasets/iso.currencies',
+            'iso.currencies',
+            [],
+            [],
+            null,
+            profile(),
+            preview({ caller_may_publish: false, level: '', bundle_code: '' }),
+        );
+
+        expect(html).toContain('and no bundle carries it');
+        expect(html).not.toContain('belongs to a world bundle');
         expect(html).not.toContain('/data-quality/publish/');
     });
 
@@ -625,6 +645,6 @@ describe('the dataset page', () => {
         );
 
         expect(html).toContain('/data-quality/publish/');
-        expect(html).not.toContain('Only the system tenant publishes this bundle');
+        expect(html).not.toContain('Only the system tenant may publish it');
     });
 });

@@ -212,17 +212,35 @@ public:
     messaging::dataset_preview_response dataset_preview(const std::string& dataset_code);
 
     /**
-     * @brief The level the dataset publishes at, read from the bundle that carries it.
+     * @brief What the level of one dataset is, and whether its rows are shared.
      *
-     * A dataset has no level of its own. The bundle that carries it decides the
-     * tenant its rows land in, so that bundle's level is the answer. A dataset no
-     * bundle carries answers nothing: it is published by a caller that names it,
-     * and the read policies are what bound which dataset that caller can see.
+     * A dataset has no level of its own, and it may sit in more than one bundle
+     * whose levels disagree: the seeded =refdata.conventions= is in a tenant
+     * bundle and in a platform one. The most restrictive level is the answer,
+     * because the permissive one would admit a tenant to publish platform data.
+     *
+     * A dataset no bundle carries is shared exactly when the system tenant holds
+     * it, which is what keeps that dataset from being published into a tenant.
+     */
+    struct dataset_publish_level {
+        /** Whether any dataset row names the code. */
+        bool has_dataset = false;
+        /** The most restrictive level a carrying bundle states, or empty. */
+        std::string level;
+        /** Whether the dataset row lives in the system tenant. */
+        bool in_system_tenant = false;
+        /** Whether only the system tenant may publish it. */
+        bool shared = false;
+    };
+
+    /**
+     * @brief Reads the level of one dataset, and whether its rows are shared.
      *
      * @param dataset_code The dataset whose level to read.
-     * @return The level, or nothing when no bundle carries the dataset.
+     * @return The level and the shared flag; =has_dataset= false when nothing
+     *         names the code.
      */
-    std::optional<std::string> dataset_level(const std::string& dataset_code);
+    dataset_publish_level dataset_level(const std::string& dataset_code);
 
     /**
      * @brief Reads what publishing a bundle would dispatch: the run, in order.

@@ -385,11 +385,12 @@ history offers; a row recorded before the log named an instance has no run to op
 and states that in the place of the link.
 
 Its publish is offered only where two things admit it: the write the service checks,
-and the level the bundle carrying the dataset publishes at. The page reads that
-level from =dq.v1.ops.dataset_preview=, which answers one dataset the facts the
-library answers for a bundle's members, so a tenant is told that a world dataset is
-published by the system tenant instead of being offered a run that would be refused
-once it started.
+and the level the dataset publishes at. The page reads =dq.v1.ops.dataset_preview=
+for the second, because a dataset asks it about itself and not about a bundle: the
+preview states whether its rows are shared, and a tenant that may not publish the
+system tenant's data is told so where the run would be offered, rather than offered
+a run that would be refused once it started. The level the page *displays* is still
+the roster's, since the roster already answered it.
 
 The published count, the last publication and the Publications tab state an absence
 rather than a zero or an empty table, and since the run log has a writer the

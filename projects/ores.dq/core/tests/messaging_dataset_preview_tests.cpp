@@ -152,3 +152,49 @@ TEST_CASE("the preview asks for the read and not the write", "[messaging][previe
     REQUIRE(reply.headers.contains(std::string(ores::nats::headers::x_error)));
     CHECK(reply.headers.at(std::string(ores::nats::headers::x_error)) == "forbidden");
 }
+
+TEST_CASE("a dataset carried at two levels answers the more restrictive one",
+          "[messaging][preview]") {
+    dataset_preview_fixture f;
+
+    // The seeded refdata.conventions is a member of a tenant bundle and of a
+    // platform one. The lowest bundle code is the tenant bundle, so a preview that
+    // took the first carrier would answer "tenant" and admit a tenant to publish
+    // platform data; the most restrictive level is the one the store states.
+    ores::dq::service::publish_service svc(f.db.context());
+    const auto level = svc.dataset_level("refdata.conventions");
+
+    REQUIRE(level.has_dataset);
+    // The platform level is the answer whether or not the row also lives in the
+    // system tenant, which is a second reason the dataset is not a tenant's to
+    // publish rather than a competing one.
+    CHECK(level.level == "platform");
+    CHECK(level.shared);
+
+    const auto resp = f.preview("refdata.conventions");
+    REQUIRE(resp.success);
+    CHECK(resp.level == "platform");
+    CHECK_FALSE(resp.caller_may_publish);
+}
+
+TEST_CASE("a dataset no bundle carries is shared when the system tenant holds it",
+          "[messaging][preview]") {
+    dataset_preview_fixture f;
+
+    // The world catalogue seeds datasets that no bundle lists. They have no level
+    // of their own, so the only thing that keeps them out of a tenant is the tenant
+    // that holds them; reading no level must not read as permission.
+    ores::dq::service::publish_service svc(f.db.context());
+    const auto level = svc.dataset_level("gleif.lei_bic");
+
+    REQUIRE(level.has_dataset);
+    CHECK(level.level.empty());
+    CHECK(level.in_system_tenant);
+    CHECK(level.shared);
+
+    const auto resp = f.preview("gleif.lei_bic");
+    REQUIRE(resp.success);
+    CHECK(resp.bundle_code.empty());
+    CHECK(resp.level.empty());
+    CHECK_FALSE(resp.caller_may_publish);
+}

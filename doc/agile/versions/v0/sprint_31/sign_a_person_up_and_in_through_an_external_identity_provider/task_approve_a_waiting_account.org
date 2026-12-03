@@ -112,6 +112,31 @@ via its "Verifies task" field.
 
 * Result
 
+Delivered on PR #5407. The state now reaches a screen: the gateway's account
+projection emits =account_status=, the wire contract declares it and the mapper
+copies it, and the route test asserts the key rather than the edit. Two
+operations are generated from the account message model, so the protocol, codec,
+HTTP route, shell command and recipes come from one source:
+=iam.v1.ops.waiting_accounts= answers a waiting account with the identity link
+and provider that named it, and =iam.v1.ops.decide_sign_up= approves (parties,
+roles and activation in the caller's transaction) or refuses (deleting the
+account and the links that named it), refusing an approval with no party because
+an active account without one is the state the sign-in answers with
+=no_party_assignment=.
+
+The rule that decides whether a decision may be taken is a pure function, tested
+without a database: the state is answered before the verb, and a verb that is
+neither approve nor refuse is refused. Two defects the branch exposed were fixed
+with it: a handler that could not decode a body answered with silence, leaving a
+caller to time out, and =auth_handler.hpp= used logging severities, the reply
+helper and two repositories without including what declares them.
+
+Evidence: the gate on the merged tree passed 24 of 24 checks, ctest 116 of 116
+suites, the sign-up rule 14 cases and 50 assertions, and the generated route
+tests 91 cases and 604 assertions. What is not delivered: no screen consumes
+either operation, and the generic accounts list still takes no state filter,
+because the waiting screen reads its own operation instead.
+
 * Promoted from capture
 
 Captured 2026-11-30 in the product backlog; promoted preserving the UUID.

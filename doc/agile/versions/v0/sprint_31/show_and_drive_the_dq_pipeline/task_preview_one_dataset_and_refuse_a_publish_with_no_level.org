@@ -141,8 +141,6 @@ via its "Verifies task" field.
 
 * Result
 
-* Result
-
 One dataset answers what publishing it would do, and the publish behind it is gated
 on the level its own tenant decides.
 
@@ -183,7 +181,7 @@ dangling-member fixture names =no_such_dataset_at_all=, so a preview of that cod
 answers the member's facts rather than refusing, and the two suites disagree only
 when they run in parallel. The preview's refusal case now uses a code of its own.
 
-* Review findings
+** What the review found
 
 A two-axis review of PR #5410 found six defects in this task's own work, all fixed
 here, and two defects outside it.

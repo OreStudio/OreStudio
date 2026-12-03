@@ -64,10 +64,7 @@ const provider_notation* notation_of(std::string_view provider) {
             {ice.provider(), &ice},
             {tradeweb.provider(), &tradeweb},
             {demo.provider(), &demo},
-            {derived.provider(), &derived},
-            // The platform's own arithmetic publishes under the catalogue's code for
-            // it, and it spells its values in one notation whatever the code says.
-            {platform_provider, &derived}};
+            {derived.provider(), &derived}};
         for (const auto& publisher : fixing_publishers) {
             if (publisher.notation == "wmr_cut") {
                 out.emplace_back(publisher.code, &wmr);

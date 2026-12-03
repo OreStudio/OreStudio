@@ -211,7 +211,7 @@ curve_bootstrap_engine::bootstrap(std::chrono::year_month_day value_date,
                         // factor this pillar has not produced yet.
                         const bool is_maturity = i + 1 == p.fixed_leg_dates.size();
                         if (!is_maturity && std::chrono::sys_days(d) >
-                                                 std::chrono::sys_days(curve_points.back().date))
+                                                std::chrono::sys_days(curve_points.back().date))
                             throw std::invalid_argument(
                                 "curve_bootstrap_engine: SWAP pillar '" + p.point_id +
                                 "' has a fixed-leg date that falls strictly between the last "
@@ -219,8 +219,8 @@ curve_bootstrap_engine::bootstrap(std::chrono::year_month_day value_date,
                                 "-- intermediate fixed-leg dates must align with the curve's own "
                                 "tenor grid; resolving an unaligned intermediate date requires "
                                 "iterative root-finding, not yet implemented");
-                        accruals.push_back(day_count_calculator::year_fraction(previous, d,
-                                                                               day_count_convention));
+                        accruals.push_back(
+                            day_count_calculator::year_fraction(previous, d, day_count_convention));
                         previous = d;
                     }
                 }
@@ -255,14 +255,13 @@ curve_bootstrap_engine::bootstrap(std::chrono::year_month_day value_date,
                         known_projection.push_back(get_df(p.fixed_leg_dates[i]));
 
                     const double annuity =
-                        curve_instrument_pricer::swap_fixed_leg_annuity(discount_factors,
-                                                                       accruals);
+                        curve_instrument_pricer::swap_fixed_leg_annuity(discount_factors, accruals);
                     auto gap = [&](double candidate) {
                         std::vector<double> projection;
                         projection.reserve(known_projection.size() + 2);
                         projection.push_back(df_start);
-                        projection.insert(projection.end(), known_projection.begin(),
-                                          known_projection.end());
+                        projection.insert(
+                            projection.end(), known_projection.begin(), known_projection.end());
                         projection.push_back(candidate);
                         return curve_instrument_pricer::swap_floating_leg_present_value(
                                    projection, discount_factors) -

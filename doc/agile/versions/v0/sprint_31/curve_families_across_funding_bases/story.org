@@ -95,6 +95,12 @@ in when history is genuinely needed.
 8. *One builder per currency.* The screen a desk works from is scoped to a
    currency, and shows that currency's families, the relations between them,
    and the members of the family it selects.
+9. *A projection discounts on its anchor.* A projection's instruments are priced
+   with the factors of the funding curve it names, not against the curve being
+   solved. A deposit and a forward rate agreement are unaffected, because both
+   imply a ratio of the projection curve's own factors. A swap is not: its
+   floating leg no longer telescopes, so its maturity factor is found by
+   bisection rather than a closed form.
 
 * Sequence
 

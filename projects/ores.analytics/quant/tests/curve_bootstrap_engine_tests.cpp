@@ -491,14 +491,13 @@ TEST_CASE("a projection curve bootstrapped off a funding curve recovers its own 
     }
     {
         const double yf = day_count_calculator::year_fraction(d_3m, d_6m, A365);
-        pillars.push_back({"6M",
-                           FRA,
-                           curve_instrument_pricer::fra_rate(df_of(flat_rate, d_3m),
-                                                             df_of(flat_rate, d_6m),
-                                                             yf),
-                           d_3m,
-                           d_6m,
-                           {}});
+        pillars.push_back(
+            {"6M",
+             FRA,
+             curve_instrument_pricer::fra_rate(df_of(flat_rate, d_3m), df_of(flat_rate, d_6m), yf),
+             d_3m,
+             d_6m,
+             {}});
     }
     {
         // The swap's par rate comes from the dual-curve identity: the floating
@@ -513,23 +512,17 @@ TEST_CASE("a projection curve bootstrapped off a funding curve recovers its own 
             accruals.push_back(day_count_calculator::year_fraction(previous, d, A365));
             previous = d;
         }
-        const std::vector<double> projection{1.0,
-                                             df_of(flat_rate, d_3m),
-                                             df_of(flat_rate, d_6m),
-                                             df_of(flat_rate, d_1y)};
+        const std::vector<double> projection{
+            1.0, df_of(flat_rate, d_3m), df_of(flat_rate, d_6m), df_of(flat_rate, d_1y)};
         const double par_rate =
-            curve_instrument_pricer::swap_floating_leg_present_value(projection,
-                                                                     discount_factors) /
+            curve_instrument_pricer::swap_floating_leg_present_value(projection, discount_factors) /
             curve_instrument_pricer::swap_fixed_leg_annuity(discount_factors, accruals);
         pillars.push_back(
             {"1Y", bootstrap_curve_role_code::SWAP, par_rate, value_date, d_1y, schedule});
     }
 
-    const auto result = curve_bootstrap_engine::bootstrap(value_date,
-                                                          pillars,
-                                                          A365,
-                                                          LOG_LINEAR_DISCOUNT,
-                                                          &funding);
+    const auto result =
+        curve_bootstrap_engine::bootstrap(value_date, pillars, A365, LOG_LINEAR_DISCOUNT, &funding);
 
     REQUIRE(result.size() == 3);
     for (const auto& point : result)

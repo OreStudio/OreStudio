@@ -109,9 +109,9 @@ public:
      *        P_proj at every payment date; size n + 1, every entry > 0.
      * @param discount_factors P_dis at every payment date; size n, each > 0.
      */
-    static double swap_floating_leg_present_value(
-        const std::vector<double>& projection_discount_factors,
-        const std::vector<double>& discount_factors);
+    static double
+    swap_floating_leg_present_value(const std::vector<double>& projection_discount_factors,
+                                    const std::vector<double>& discount_factors);
 
     /**
      * @brief Present value of a swap's fixed leg per unit of fixed rate.
@@ -122,9 +122,8 @@ public:
      * @param accrual_fractions Accrual fraction of each period; size n, each
      *        > 0.
      */
-    static double
-    swap_fixed_leg_annuity(const std::vector<double>& discount_factors,
-                           const std::vector<double>& accrual_fractions);
+    static double swap_fixed_leg_annuity(const std::vector<double>& discount_factors,
+                                         const std::vector<double>& accrual_fractions);
 };
 
 }

@@ -96,9 +96,9 @@ double curve_instrument_pricer::swap_floating_leg_present_value(
     return pv;
 }
 
-double curve_instrument_pricer::swap_fixed_leg_annuity(
-    const std::vector<double>& discount_factors,
-    const std::vector<double>& accrual_fractions) {
+double
+curve_instrument_pricer::swap_fixed_leg_annuity(const std::vector<double>& discount_factors,
+                                                const std::vector<double>& accrual_fractions) {
     if (discount_factors.empty())
         throw std::invalid_argument("curve_instrument_pricer: discount_factors must not be empty");
     if (discount_factors.size() != accrual_fractions.size())

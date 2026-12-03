@@ -212,6 +212,6 @@ TEST_CASE("the dual-curve legs refuse mismatched inputs", "[curve_instrument_pri
     const std::vector<double> discount{0.99, 0.97};
     CHECK_THROWS_AS(curve_instrument_pricer::swap_floating_leg_present_value(discount, projection),
                     std::invalid_argument);
-    CHECK_THROWS_AS(
-        curve_instrument_pricer::swap_fixed_leg_annuity(discount, {0.5}), std::invalid_argument);
+    CHECK_THROWS_AS(curve_instrument_pricer::swap_fixed_leg_annuity(discount, {0.5}),
+                    std::invalid_argument);
 }

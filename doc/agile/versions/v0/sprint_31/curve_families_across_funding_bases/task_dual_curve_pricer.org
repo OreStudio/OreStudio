@@ -119,3 +119,27 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+* Result
+
+A projection member is now built from its own market. The engine takes the funding
+curve's factors and prices the projection's instruments against them, instead of
+using them only to check that an anchor exists.
+
+What changed is narrower than it sounds, and that is the point. A deposit and a
+forward rate agreement imply a pure ratio of the projection curve's own factors, so
+neither is affected by which curve discounts. A swap is affected: its floating leg
+projects off the curve being solved while its cash flows discount on the anchor, so
+the leg no longer telescopes and the par condition has no closed form. The maturity
+factor is found by bisection, safe because the gap between the legs is monotone in
+it. With no anchor supplied the engine keeps its closed form, which is why every
+existing test passes unchanged.
+
+Verified: the quant suite passes 814 cases, including a projection bootstrapped off
+a differently-rated funding curve and recovered to 1e-9; the full local gate passes,
+including the 116 database-backed suites, with the marketdata service stopped for
+the run. The engine's header no longer calls dual-curve discounting out of scope,
+and the page that documented the gap states what the engine now does.
+
+Nothing was deferred for this to land, so there is no separate dual-curve capture to
+close.

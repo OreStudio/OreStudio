@@ -30,11 +30,11 @@ finishes the account as it does today.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
-| Now          | The raise, the close and the auto-approved conjunction are written and compile: the account commits, the request is asked for over NATS, the detail row follows, and a decision closes the request before it writes. |
+| Now          | Complete: the raise, the close and the conjunction are built, the suite passes on a database rebuilt from this tree, and the owner exercises the flow by hand. |
 | Waiting on   | Nothing.                               |
-| Next         | Raise the PR for review when asked, then close the task. |
+| Next         | Review, then merge. |
 | Last touched | 2026-12-03                               |
 
 * Acceptance
@@ -132,7 +132,11 @@ here: the account, the request and the detail row are three writes in two
 transactions, and the failures between them are compensated rather than rolled
 back. The acceptance above says so; the earlier promise that the record and the
 account cannot disagree is weaker than the machinery allows, and that is the
-inbox's problem to fix, not this task's.
+inbox's problem to fix, not this task's. The rule the write applies is asked
+before the request closes, so what remains is narrower than the acceptance
+words it: a decision that cannot apply — no such account, one already decided,
+an approval that names no party — closes nothing at all, and only a write that
+fails after the close leaves the two disagreeing.
 
 The screen is under sign-off.
 [[id:4DB0C4EA-7270-41AB-9F95-6F8D5BC51351][Sign off a waiting sign-up
@@ -144,16 +148,18 @@ request, notifies whoever may answer it, and routes an approval to the person's
 page, where the parties and the roles are composed. A refusal it completes itself,
 because a refusal assigns nothing.
 
-*The screen.* The decision is taken where a waiting account is already
-finished — the waiting queue and the person's record page — because the parties
-and the roles are chosen there, and no workflow can choose them. The inbox owns
-and draws the ask, so the kind appears in its queue beside every other kind and
-the web descriptor names it rather than its code. The request carries no subject
-of its own: the detail row IAM keeps beside it is what the waiting queue reads
-by account, which is why the descriptor routes nowhere. A decision taken in the
-inbox's own queue closes the request and admits nobody, and the decision on the
-person's page then finds the request already holding that decision and writes
-the account, so either entry point ends in the same place.
+*The screen.* No screen draws a waiting sign-up, and this task does not build
+one: the decision is the operation =iam.v1.ops.decide_sign_up=, and the screens
+a person sees are the business of
+[[id:9636A24B-639F-4088-8A6D-F84CA7A974B9][Show the identity doors, the links
+and the consent]]. What this task adds to a screen is the kind: the inbox draws
+it as soon as the web describes it, so a sign-up appears in the approvals queue
+beside every other kind, and a decision taken there closes the request that this
+operation then acts on. The request carries no subject of its own, which is why
+the descriptor routes nowhere: the detail row is what answers which request an
+account's decision closes. The roster the journey's first step needs, filtered to
+the waiting, is not built, so an administrator reaches the decision through the
+operation rather than through a screen.
 
 *What landed.* The seam the reporting component already cuts is the one this
 uses: =signup_request_channel= is an interface in IAM's core and
@@ -190,7 +196,10 @@ stand.
 passes on it, 22.56 s, including the generated eventing test that seeds an
 approval request and an account. The kind is in the catalogue with
 =iam::accounts:update= as the permission to decide it and no apply workflow, and
-the detail table is keyed by =request_id= with =account_id= beside it. What the
+the detail table is keyed by =request_id= with =account_id= beside it. The kind
+reaches a database created from this tree: the seed is
+=on conflict (tenant_id, code) do nothing=, so a database that already holds a
+catalogue keeps the one it has. What the
 suite does not do is exercise the raise and the close themselves: no automated
 test covers them, so they rest on the reading and on the manual sign-in the
 sibling task carries.
@@ -219,3 +228,37 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+A registration that waits now reaches the inbox as an =iam.account_signup=
+request. The account commits first, IAM asks the inbox for the request over the
+seam below, and writes the detail row that names the waiting account; a detail
+row that cannot be written withdraws the request. A decision closes the request
+as the person deciding and writes the account after it.
+
+The acceptance, as met:
+
+- One approval per waiting account. The kind names a sign-up, the reason names
+  the provider and the address, and the detail row names the account. Where more
+  than one request stands, the newest is kept and the older ones are withdrawn.
+- A decision closes the request and then applies the account. The rule the write
+  applies is asked before the request closes, so a decision that cannot apply
+  closes nothing at all; a write that fails after the close leaves the request
+  saying what was decided beside an account that still waits.
+- A deployment that approves its own registrations raises nothing. The account
+  waits only when the deployment requires an authorization and the installation
+  enforces approvals, and the inbox answers the second question.
+- The screen statement is in the Notes: no screen draws a waiting sign-up, and
+  this task adds the kind to the approvals queue rather than a screen.
+
+The seam. IAM cannot write the approval in its transaction, because the inbox
+already links IAM's core and the link back is a cycle. =signup_request_channel=
+is the interface and =nats_signup_request_channel= the NATS implementation, so
+the rules about when a request is raised, retired and answered live in
+=signup_approval= and the protocol does not.
+
+What it leaves. Three writes in two transactions, and a decision that closes
+before it writes. No automated test exercises the raise and the close: the suite
+proves the schema and that nothing else broke, and the owner exercises the path
+by hand. The service token is minted here although =internal_impersonation_service=
+holds the same shape, because that service names a party and this ask has none;
+the request plumbing itself is the shared =internal_request_client=.

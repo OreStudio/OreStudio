@@ -1,0 +1,140 @@
+:PROPERTIES:
+:ID: FCAEEE33-0C17-49AB-89CC-8AF587599F60
+:END:
+#+title: Task: Publish an interest rate curve by one path
+#+description: Analysis of the ways the platform publishes an IR curve, deciding which are necessary and which are accidental, and consolidating them onto one path that states a curve series address once.
+#+type: task
+#+level: s1
+#+filetags: :curve_families_across_funding_bases:sprint_31:v0:
+#+owner: marco
+#+branch: feature/consolidate-ir-curve-publishing
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-03
+#+updated: 2026-12-03
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+An interest rate curve is published by one path. The platform says once how a
+curve series is addressed and what a curve's family is, and every writer reaches
+that statement instead of spelling the address again.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-03                               |
+
+* Acceptance
+
+- Every writer that creates a curve series is listed with the path it takes, what
+  it is for, and whether it is necessary; each one that is not is named with what
+  replaces it.
+- The number of places that build a curve series address, and the number that
+  match one by pattern, both fall, with the before and after recorded.
+- One statement builds a curve series address, and every writer calls it, so a
+  field a curve's identity gains is stated in one place and not in each writer.
+- The curves the data quality publish lands state the family they belong to,
+  which is what the address task's strict shapes wait on.
+- The analysis says what each remaining path is for, so the next reader can tell
+  a path that earns its keep from one nobody removed.
+
+* Plan
+
+** What the finding was
+
+The address task found a second writer of curve series while trying to make the
+identity shapes strict. A curve series reaches the store two ways: the bootstrap
+blueprints, whose series the seeds write, and
+=ores_marketdata_publish_curve_series_fn=, which the data quality publish calls
+to create the =zero= series a published yield curve configuration names. The
+second draws on =yield_curve_config=, and that record holds a currency, a curve
+id, a day counter and a discount curve, but no basis, so its addresses state no
+family and a strict shape would refuse them.
+
+** Why it is a task of its own
+
+Teaching that one function a basis would answer the immediate question and leave
+the cause in place. The cause is that an address has no single statement: its
+grammar is written wherever something needs one. Measuring the tree at the commit
+this task was written at, an interest rate curve address is built in three SQL
+functions and six C++ sites, matched by pattern in seven SQL sites, and spelled
+out again in two hundred and ten places in the tests. A field added to a curve's
+identity therefore has to be found in eighteen production places and a test
+corpus, and nothing makes a reader find all of them.
+
+** What the analysis decides
+
+1. What an interest rate curve actually is here: the two records that describe
+   one, the blueprint and the curve configuration, and whether the platform needs
+   both or has two because the second was easier than changing the first.
+2. Which writers are necessary. A writer earns its keep if the record it draws on
+   holds something the others' do not, so each is listed with what it knows that
+   the others do not.
+3. Where the address is stated once, and what that statement takes as its input,
+   so a writer supplies a family and a curve id rather than a parameter list in a
+   fixed order.
+4. What happens to the tests that spell the address out, so a grammar change
+   does not mean editing two hundred places.
+
+** The order of work
+
+The analysis comes first and is written down before any code moves, because the
+answer decides whether the second path is removed, merged or taught. Removal
+before addition: a path that nothing replaces is deleted, not kept beside the
+one that supersedes it.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| SQL functions that build an interest rate curve address | 3 | =grep -rn "'oresmd://ir/" --include=*.sql projects/ores.sql/create/ \| wc -l= | 53b5d04ca9 |
+| SQL sites that match one by pattern | 7 | =grep -rn "oresmd://ir/.*%" --include=*.sql projects/ores.sql/ \| wc -l= | 53b5d04ca9 |
+| C++ sites that build one, outside tests | 6 | =grep -rn "\"oresmd://ir/" --include=*.cpp --include=*.hpp projects/ \| grep -v tests \| wc -l= | 53b5d04ca9 |
+| Places in the tests that spell one out | 210 | =grep -rn "\"oresmd://ir/" --include=*.cpp projects/ \| grep tests \| wc -l= | 53b5d04ca9 |
+| Curve series the data quality publish has landed | 35, stating no family | =select count(*) from ores_marketdata_market_series_tbl where oresmd_uri like '%instrument=zero%'= | 53b5d04ca9 |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

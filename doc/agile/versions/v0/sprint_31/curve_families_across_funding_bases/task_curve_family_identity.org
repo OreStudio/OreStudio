@@ -116,6 +116,11 @@ So this task stands at: the seeds state their family, the projection carries it,
 and the shapes stay permissive until the second writer can state one too. That
 is why the codec keeps the two fields optional rather than requiring them.
 
+The follow-up is [[id:FCAEEE33-0C17-49AB-89CC-8AF587599F60][Publish an interest rate curve by one path]],
+which decides whether the two ways of publishing a curve are both necessary and
+states the address once, so that a field a curve's identity gains is stated in
+one place rather than found in eighteen.
+
 * Measurements
 
 Every number this task claims about a tree, with the command that produced it

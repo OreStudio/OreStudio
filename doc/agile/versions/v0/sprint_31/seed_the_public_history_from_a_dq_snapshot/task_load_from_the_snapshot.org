@@ -26,9 +26,9 @@ The adapter asks for the cache's install before it asks the publisher, so the st
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | BACKLOG                              |
 | Parent story | [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] |
-| Now          | Not yet started.                       |
+| Now          | Not started. It needs an install entry point that does not exist; see Notes. |
 | Waiting on   | [[id:091D8AD3-5408-40C1-BE6D-08E3CD0DE33A][A DQ dataset installs only under accepted terms]], which the install calls. |
 | Next         | Read how the adapter computes its window today, then place the install before it. |
 | Last touched | 2026-12-01                               |

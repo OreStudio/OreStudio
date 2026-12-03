@@ -44,3 +44,9 @@ TEST_CASE("ores::marketdata::messaging::publish_suppliers_from_dq_request",
     ores::testing::check_wire_roundtrip<
         ores::marketdata::messaging::publish_suppliers_from_dq_request>();
 }
+
+TEST_CASE("ores::marketdata::messaging::publish_market_fixings_from_dq_request",
+          "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<
+        ores::marketdata::messaging::publish_market_fixings_from_dq_request>();
+}

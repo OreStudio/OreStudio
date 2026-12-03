@@ -561,7 +561,7 @@ CATALOGUE: tuple[Check, ...] = (
     Check(
         id="build-script-tests",
         title="The build-script suite passes",
-        argv=(CODEGEN_TESTS_PY, "-m", "pytest", "build/scripts/tests", "-q"),
+        argv=(CODEGEN_TESTS_PY, "-m", "pytest", "build/scripts/tests", "tools/tests", "-q"),
         classes=("tooling", "ci"),
     ),
     Check(

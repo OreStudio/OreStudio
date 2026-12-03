@@ -257,6 +257,7 @@ TEST_CASE("every marketdata operation message's default has its wire form", code
         ores::marketdata::messaging::withdraw_curve_request,
         ores::marketdata::messaging::withdraw_curve_response,
         ores::marketdata::messaging::publish_market_data_observations_from_dq_request,
+        ores::marketdata::messaging::publish_market_fixings_from_dq_request,
         ores::marketdata::messaging::publish_adapters_from_dq_request,
         ores::marketdata::messaging::publish_suppliers_from_dq_request>();
 }

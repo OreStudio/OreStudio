@@ -31,6 +31,7 @@
  * step twice for one release is the same as running it once.
  */
 
+-- compass:except(entity_writes/sql_writer) expires=2027-12-03 approver=marco reason=a DQ function that records the cache horizon on the dataset, written in SQL like its siblings
 create or replace function ores_dq_move_horizon_fn(
     p_dataset_code text,
     p_to_date date

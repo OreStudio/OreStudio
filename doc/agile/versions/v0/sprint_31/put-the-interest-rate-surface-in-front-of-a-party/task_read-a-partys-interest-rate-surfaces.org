@@ -28,11 +28,11 @@ an act moved.
 
 | Field        | Value |
 |--------------+-------|
-| State        | STARTED |
+| State        | DONE |
 | Parent story | [[id:E10DB085-9187-45CF-9F6E-2F0769CB2D25][Put the interest rate surface in front of a party]] |
-| Now          | All three screens are built against the settled prototype: the list on a page of its own, the surface screen with its four readings, and the acts screen naming an interest rate set beside the curve and FX sets. The web suite is green. |
+| Now          | Nothing. |
 | Waiting on   | Nothing. [[id:BC5069D0-90D0-4241-A3CC-EE6E038AA879][Publish a party's interest rate surfaces at provisioning]] is merged. |
-| Next         | Look at the three screens in a browser against the provisioned Smokehouse tenant, which is the one check a unit test cannot make, then close the task. |
+| Next         | Nothing. |
 | Last touched | 2026-12-02 |
 
 * Acceptance

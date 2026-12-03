@@ -32,6 +32,7 @@ import { ADAPTERS_KEY } from '../marketdata/synthetic/adapterStatus.js';
 import { MarketDataFeedsPage, RejectedIds } from './MarketDataFeedsPage.js';
 import {
     feedFigures,
+    isAFault,
     feedOf,
     feedRows,
     formatTickAge,
@@ -137,6 +138,14 @@ describe('one feed', () => {
             false,
         );
         expect(feedOf(adapter({ service: 'reference', last_tick_age_ms: -1 })).quiet).toBe(false);
+    });
+
+    it('carries the cause the service established, so the board states it', () => {
+        expect(feedOf(adapter({ cause: 'quiet_source' })).cause).toBe('quiet_source');
+        expect(isAFault('quiet_source')).toBe(true);
+        expect(isAFault('delivering')).toBe(false);
+        // A service that states no cause sends an empty code, which is not a fault.
+        expect(isAFault('')).toBe(false);
     });
 
     it('keeps the ids the adapter refused, with the reason for each', () => {

@@ -1127,6 +1127,11 @@ const adapterStatusSchema = z.object({
     last_tick_age_ms: z.number(),
     /** The cadence the feed's service states, such as `end_of_day`. */
     service: z.string().default(''),
+    /**
+     * Why the feed is or is not delivering, in the vocabulary the notices use:
+     * `terms_not_accepted`, `ids_refused`, `quiet_source` or `delivering`.
+     */
+    cause: z.string().default(''),
     accepted: z.array(vendorIdSchema).default([]),
     rejected: z.array(z.object({ id: vendorIdSchema, reason: z.string().default('') })).default([]),
     /** The session environment the source's feed runs in, such as simulated. */

@@ -334,7 +334,8 @@ One adapter as the service sees it.
  *
  * The state is announced, ready, serving, stale or rejected. The counts say how the
  * announced universe compared with the catalogue. The accepted and rejected ids are
- * those of the last demand reply.
+ * those of the last demand reply. The cause says why the feed is or is not delivering,
+ * in the vocabulary the notices use.
  */
 #+end_src
 
@@ -372,6 +373,17 @@ The provider the adapter announced.
 :END:
 
 The state of the adapter.
+
+*** cause
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+Why the feed is or is not delivering, in the vocabulary the notices use: the
+provider's terms are not accepted, the adapter refused ids the catalogue demanded,
+the source published nothing inside its window, or it is delivering. A board that
+reads it states the same sentence the notice stated, so the two cannot disagree
+about why a feed is quiet.
 
 *** last_heartbeat_at
 :PROPERTIES:

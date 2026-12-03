@@ -155,7 +155,8 @@ struct adapter_heartbeat {
  *
  * The state is announced, ready, serving, stale or rejected. The counts say how the
  * announced universe compared with the catalogue. The accepted and rejected ids are
- * those of the last demand reply.
+ * those of the last demand reply. The cause says why the feed is or is not delivering,
+ * in the vocabulary the notices use.
  */
 struct adapter_status {
     std::string adapter_id;
@@ -163,6 +164,7 @@ struct adapter_status {
     std::string module_version;
     std::string provider_code;
     std::string state;
+    std::string cause;
     std::chrono::system_clock::time_point last_heartbeat_at;
     std::uint64_t heartbeat_counter = 0;
     std::uint32_t served_count = 0;
@@ -354,6 +356,7 @@ struct list_adapter_status_response {
         ::ores::utility::codec::field{"module_version", &adapter_status::module_version},
         ::ores::utility::codec::field{"provider_code", &adapter_status::provider_code},
         ::ores::utility::codec::field{"state", &adapter_status::state},
+        ::ores::utility::codec::field{"cause", &adapter_status::cause},
         ::ores::utility::codec::field{"last_heartbeat_at", &adapter_status::last_heartbeat_at},
         ::ores::utility::codec::field{"heartbeat_counter", &adapter_status::heartbeat_counter},
         ::ores::utility::codec::field{"served_count", &adapter_status::served_count},

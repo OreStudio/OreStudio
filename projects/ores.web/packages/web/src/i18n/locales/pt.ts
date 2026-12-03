@@ -2177,6 +2177,13 @@ const pt: SourceCatalogue = {
             description:
                 'Cada fluxo que o serviço de dados de mercado executa: o estado do seu adaptador, os identificadores aceites e recusados, e há quanto tempo deu o último tick.',
             updated: 'Lido às {at}',
+            cause: {
+                terms_not_accepted:
+                    'A plataforma não pode ler este editor enquanto os seus termos não forem aceites.',
+                ids_refused: 'O adaptador recusou identificadores que o catálogo exige.',
+                quiet_source:
+                    'O editor não enviou nada dentro da janela que o seu serviço declara.',
+            },
             tag: {
                 lead: 'Um fluxo está silencioso quando serve, o serviço lhe pede identificadores e nada deu tick dentro da janela que o seu serviço declara: cinco dias para um fluxo de fim de dia, cinco segundos para um fluxo em direto. Um fluxo cujo serviço não declara cadência, como um import, não é julgado.',
                 noDemand: '{count} sem procura',

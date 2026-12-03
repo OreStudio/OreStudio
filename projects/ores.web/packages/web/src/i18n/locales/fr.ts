@@ -2186,6 +2186,12 @@ const fr: SourceCatalogue = {
             description:
                 "Chaque flux que le service de données de marché exécute : l'état de son adaptateur, les identifiants acceptés et refusés, et l'âge de son dernier tick.",
             updated: 'Lu à {at}',
+            cause: {
+                terms_not_accepted:
+                    'La plateforme ne peut pas lire cet éditeur tant que ses conditions ne sont pas acceptées.',
+                ids_refused: "L'adaptateur a refusé des identifiants que le catalogue exige.",
+                quiet_source: "L'éditeur n'a rien envoyé dans la fenêtre que son service déclare.",
+            },
             tag: {
                 lead: "Un flux est silencieux quand il sert, que le service lui demande des identifiants, et qu'aucun tick n'est arrivé dans la fenêtre que son service déclare : cinq jours pour un flux de fin de journée, cinq secondes pour un flux en direct. Un flux dont le service ne déclare aucune cadence, comme un import, n'est pas jugé.",
                 noDemand: '{count} sans demande',

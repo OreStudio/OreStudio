@@ -46,6 +46,7 @@ import {
     feedRows,
     formatTickAge,
     formatVendorId,
+    isAFault,
     stateTone,
     useAdapterStatuses,
     useTickTrends,
@@ -289,6 +290,11 @@ export function MarketDataFeedsPage(): ReactNode {
                                         <td className="py-2 font-mono text-ink-faint">—</td>
                                         <td className="py-2">
                                             <FeedStateTag state={row.state} />
+                                            {isAFault(row.cause) && (
+                                                <div className="mt-1 text-xs text-ink-muted">
+                                                    {t(`operations.feeds.tag.cause.${row.cause}`)}
+                                                </div>
+                                            )}
                                         </td>
                                         <td className="py-2 text-xs text-ink-muted">
                                             {row.heartbeatAt === '' ? (

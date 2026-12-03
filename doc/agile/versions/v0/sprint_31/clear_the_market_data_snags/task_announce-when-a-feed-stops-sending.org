@@ -8,7 +8,7 @@
 #+filetags: :clear_the_market_data_snags:sprint_31:v0:
 #+owner: marco
 #+branch: feature/announce-a-stopped-feed-to-the-tenant
-#+pr: 5409
+#+pr: 5415
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-02
@@ -116,6 +116,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5415][#5415]] | [marketdata] State on the feeds board why a feed is quiet |
 | [[https://github.com/OreStudio/OreStudio/pull/5409][#5409]] | [marketdata] Tell a tenant when its market data stops arriving |
 | [[https://github.com/OreStudio/OreStudio/pull/5408][#5408]] | [marketdata] Tell the platform when a feed stops delivering |
 

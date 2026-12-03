@@ -24,6 +24,7 @@ set(files
     "bundle_publish_plan_routes_tests.cpp"
     "dataset_bundle_member_routes_tests.cpp"
     "dataset_bundle_routes_tests.cpp"
+    "dataset_preview_routes_tests.cpp"
     "dataset_publication_routes_tests.cpp"
     "dataset_routes_tests.cpp"
     "main.cpp"

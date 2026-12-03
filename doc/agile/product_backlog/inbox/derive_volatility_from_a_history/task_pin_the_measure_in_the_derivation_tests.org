@@ -1,0 +1,90 @@
+:PROPERTIES:
+:ID: AE7E2E1C-0827-4772-8091-E5E1319E4EFF
+:END:
+#+title: Task: Pin the measure in the derivation's tests
+#+description: Once the derivation carries a change of measure, the only way to keep it honest is to assert the properties that make it auditable: a neutral premium changes nothing, a non-neutral one moves the level monotonically, and no emitted value names a market or implied volatility.
+#+type: task
+#+level: s1
+#+filetags: :marketdata:volatility:tests:risk_premium:derive_volatility_from_a_history:inbox:product_backlog:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-03
+#+updated: 2026-12-03
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Once the derivation carries a change of measure, the only way to keep it honest is to assert the
+properties that make it auditable. The tests are where the premium stops being a claim and becomes
+a fact: at its neutral value it changes nothing, away from neutral it changes exactly one thing,
+and no value it emits claims a market it never saw. Without those assertions a number in
+configuration may be moved by any refactor, and no test will notice.
+
+This task adds them to the derivation's own suite, in the order that makes each one able to fail
+alone: neutrality first, then monotonicity, then a check that reads the words the emitter writes.
+
+* Status
+
+| Field        | Value |
+|--------------+-------|
+| State        | BACKLOG |
+| Parent story | [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] |
+| Now          | Not yet started. |
+| Waiting on   | The code task that carries the premium: nothing is neutral, and nothing moves, until it exists. |
+| Next         | Land the neutral case, then the monotonic property, then the textual check. |
+| Last touched | 2026-12-03 |
+
+* Acceptance
+
+- A neutral premium reproduces the current FX and interest rate literal expectations cell for cell,
+  over the same history and the same window, so the change of measure is shown to add nothing at
+  its neutral value.
+- A non-neutral premium moves the level monotonically and leaves the projection factor unchanged
+  for a fixed input: one property for the level, one for the projection, asserted on the same
+  input so a shift in one cannot hide a shift in the other.
+- No emitted value, series stamp or generated note names a "market" or "implied" volatility. The
+  measure and the premium are stated instead, because a value that cannot name its measure must
+  not borrow a name it has not earned.
+- A test fails if a class introduces a scale factor of its own outside the shared step, so the
+  defect the shared step exists to remove cannot return as a class's local convenience.
+
+* Plan
+
+The order matters: each test is written so that it can fail while the ones after it are still
+absent, which is what makes a red result point at one property rather than at the suite.
+
+1. *The neutral case first.* Land the premium at its neutral value with the existing literals
+   untouched, so a regression can only come from the priors. This is the acceptance that proves
+   the step adds the measure and nothing else, and it is the one to keep green throughout.
+2. *The monotonic property.* One positive premium and one larger positive premium on the same
+   input: the level rises in the premium, and the projection factor does not move. Two premiums
+   rather than one, because a single step can rise for the wrong reason.
+3. *The textual check.* Read the emitted stamps and the method note for the words "market" and
+   "implied", and fail on either. The check is textual on purpose: the names are what a reader
+   trusts, and a value that calls itself implied has already claimed a price it did not observe.
+
+* Notes
+
+** Where this sits in the sequence
+
+This is the third phase of the document, code, test sequence. The document work comes first, so the
+method has one account; the code task
+[[id:32238DEC-8CB1-4BC0-A40F-59BBA4385245][Add the risk-neutral step to every derived
+volatility]] comes second and carries the premium; this task comes third and cannot start before
+it, because there is nothing to hold neutral and nothing to move until the engine has the step.
+
+** Why the neutral case is the one that matters
+
+Every other test says what a non-neutral premium does. Only neutrality says the premium is the
+whole of the step: if the level moves when the premium does not, some other change came in with it,
+and the audit trail the method promises is broken at the first value it stamps.
+
+* Result
+
+Not yet started.

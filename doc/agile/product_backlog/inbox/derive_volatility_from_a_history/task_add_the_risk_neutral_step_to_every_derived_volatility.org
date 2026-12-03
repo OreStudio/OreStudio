@@ -1,0 +1,118 @@
+:PROPERTIES:
+:ID: 32238DEC-8CB1-4BC0-A40F-59BBA4385245
+:END:
+#+title: Task: Add the risk-neutral step to every derived volatility
+#+description: The derivation measures a volatility and projects it, and stops there: no asset class carries the change of measure that turns a physical forecast into an implied level. This adds one step, one parameter per class, to the engine every class already shares.
+#+type: task
+#+level: s1
+#+filetags: :derive_volatility_from_a_history:inbox:product_backlog:volatility:risk_premium:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-03
+#+updated: 2026-12-03
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Every derived volatility this platform produces is a physical-measure forecast: the engine measures
+a level over a window, projects it to an expiry through a named model, and shapes a smile from the
+returns' own asymmetry. Nothing changes the measure, so every value is a *projected* volatility
+rather than an *implied* one, and the difference — the premium the market charges — is either
+missing or, where a class has smuggled it in as a scale factor, unstated.
+
+The method is stated once, for every class, in
+[[id:42C57F61-9B73-42F4-BB39-448803DE8F5D][Estimating implied volatility from realised
+volatility]]. This task puts its missing step in the engine the classes already share, so the
+premium becomes one auditable parameter per class rather than five local conventions.
+
+The vocabulary is settled with the method: this premium is the *volatility risk premium λ*, spelled
+out on first use in a document and λ alone afterwards, so it cannot be read as the option premium
+where a page discusses both.
+
+* Status
+
+| Field        | Value |
+|--------------+-------|
+| State        | BACKLOG |
+| Parent story | [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] |
+| Now          | Not yet started. |
+| Waiting on   | Nothing. The engine is shared and the swaption work names where it will be needed. |
+| Next         | Choose the change of measure, then add it to the engine behind a parameter that defaults to the physical forecast. |
+| Last touched | 2026-12-03 |
+
+* Acceptance
+
+- The engine carries one change of measure, applied after the forecast and before the projection, so
+  every class gets it from the same code and none implements its own.
+- The premium is one scalar per asset class, and per tenor bucket where the class's evidence supports
+  it, held as configuration and versioned like configuration.
+- Setting the premium to its neutral value reproduces today's values exactly, so the step can be
+  shown to add nothing but the change of measure.
+- Every derived value states the measure it is in, the premium applied and the model that supplied
+  the change, so a value can be read without consulting the configuration.
+- A class may not silently carry a scale factor of its own: where one exists it becomes this
+  parameter, or it is removed.
+- The choice of measure is stated in the engine's own documentation, with the reason it is preferred
+  to the continuous-time alternative, so the next class does not reopen it.
+- The step is a pure function with tests: the neutral value returns the input unchanged, a positive
+  premium raises the level monotonically, and the projection is unchanged for a fixed input.
+- The shared engine gains a field naming the measure its values are in, so a value states whether it
+  is a physical forecast or a risk-neutral level without the reader having to know which code path
+  wrote it.
+- Any class already scaling a level — by a multiplier, a factor or a convention — either states that
+  scale as the premium or loses it, because an unstated scale is indistinguishable from a measured
+  one.
+
+* Plan
+
+Follow [[id:42C57F61-9B73-42F4-BB39-448803DE8F5D][the method]]: Duan-style local risk-neutral
+valuation over the realised-GARCH core, because it costs one scalar, degrades gracefully to the
+physical forecast at its neutral value, and needs no option data — which is the constraint every
+class here is under.
+
+1. *Place the step.* After the realised-measure forecast and before the projection to expiry, in the
+   shared engine, never in a class's adapter. The classes measure and project; the measure change
+   belongs to neither.
+2. *State the parameter.* One scalar per class, defaulting to neutral, with the per-class priors the
+   method states and their evidence cited beside them. Nothing is calibrated here: these are
+   priors, and they are labelled as priors.
+3. *Stamp the values.* The measure, the premium and the model that supplied the change travel with
+   every value, exactly as the model and window already do.
+4. *Retire the local ones.* Any class already scaling a level — by a multiplier, a factor or a
+   convention — either states it as this parameter or loses it. A silent scale is the defect this
+   task exists to remove.
+5. *Prove neutrality first.* Land the step at its neutral value with the whole existing suite
+   unchanged, then add the per-class priors, so a regression can only come from the priors.
+
+The first decision is the engine's, not a class's: whether the premium belongs to the shared
+derivation kind or to the feed configuration above it. The method argues for the engine, because a
+class that forgets it produces a physical number wearing an implied name.
+
+* Notes
+
+** What this does not do
+
+It does not make a derived surface a market surface, and it does not make the premium identified:
+without quotes the surface remains identified only up to the premium, as the method states. The task
+makes the assumption explicit, auditable and shared — not true.
+
+** Why now
+
+The swaption work needs the step to exist before its quotes can be called realistic, and the FX
+surface already stands a realised measure in for an implied one. Two classes is the point at which a
+local convention becomes a shared one.
+
+** The structural cost, found in review
+
+Two completed tasks fixed the engine at four inputs and the derivation kind at seven fields, and
+neither has a slot for a measure or a premium. The field is therefore a reopening of that design and
+not an addition to it, and the decision belongs to the driver rather than to this task: where the
+measure lives follows from how far the reopen goes.
+
+* Result
+
+Not yet started.

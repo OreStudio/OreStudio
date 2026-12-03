@@ -1,0 +1,50 @@
+:PROPERTIES:
+:ID: 0A22E1A3-5EC7-4ECF-80ED-91BCD7041961
+:END:
+#+title: A person's read of a publish record sees no blueprint
+#+description: The reference data's party policy answers a person's session with the publish row and none of the blueprint it names, so the published-surface list read its blueprint's facts in the installation's context to draw a row.
+#+type: capture
+#+level: cross
+#+filetags: :marketdata:
+#+created: 2026-12-02
+#+updated: 2026-12-02
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+A person who reads a party's published interest rate surfaces cannot read the blueprint the
+publish record names. The first read of the list answered the record's own facts and **empty**
+columns where the blueprint's name, currency, volatility type and smile model were joined:
+one row, =SMOTRA=, state =published=, the calibration's largest cell error 4.0e-09, and no
+blueprint.
+
+The same join answers the whole row for the installation's own context, and the calibration
+reads the same blueprint by identifier in the party's context without trouble.
+
+* Why
+
+The reference data states who may read a blueprint, and the policy admits a row whose
+=party_id= is in the session's visible parties:
+=ores_iam_visible_party_ids_fn() is null or party_id = ANY(ores_iam_visible_party_ids_fn())=
+(=refdata_ir_vol_surface_blueprints_create.sql=). A person's session, signed in to the party
+the blueprint belongs to, is refused it anyway, so the visible set a person's token carries
+does not hold the party the publish record names, or the function reads a setting the
+person's connection never sets.
+
+The list works around it by reading the blueprint's display facts in the installation's
+context, which is honest for a display but not for an answer: the same refusal will meet the
+first screen that reads a blueprint in the party's own right, and the party's own blueprint is
+the one thing a person on that party should be able to read.
+
+* References
+
+- =projects/ores.sql/create/refdata/refdata_ir_vol_surface_blueprints_create.sql= — the two
+  policies.
+- =projects/ores.marketdata/service/src/app/ir_vol_surface_publication_kind.cpp= — the list,
+  and the installation read the workaround takes.
+- =projects/ores.refdata/core/include/ores.refdata.core/repository/ir_vol_surface_blueprint_repository.hpp=
+
+* See also
+
+- [[id:4C675F63-43D4-46BC-8D76-86E8742BC111][Task: Read a party's interest rate surfaces]]

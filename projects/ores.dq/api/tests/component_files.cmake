@@ -53,6 +53,7 @@ set(files
     "dataset_contents_protocol_codec_roundtrip_tests.cpp"
     "dataset_licence_codec_roundtrip_tests.cpp"
     "dataset_licence_protocol_codec_roundtrip_tests.cpp"
+    "dataset_preview_protocol_codec_roundtrip_tests.cpp"
     "dataset_profile_protocol_codec_roundtrip_tests.cpp"
     "dataset_protocol_codec_roundtrip_tests.cpp"
     "dataset_publications_protocol_codec_roundtrip_tests.cpp"

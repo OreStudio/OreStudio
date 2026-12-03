@@ -107,6 +107,7 @@ cell covers every finding of the rule in the file.
 
 | path | line | rule | expires | approver | reason |
 |------+------+------+---------+----------+--------|
+| projects/ores.marketdata/api/include/ores.marketdata.api/messaging/ir_vol_surface_operation_protocol.hpp | | wide_types/over_ceiling | 2027-12-02 | marco | the generated published-surface row: one field per fact of a publish record, beside the four display facts of the blueprint it names, as the FX row of the same shape is; splitting it would split one wire message into two reads |
 | projects/ores.trading/scripting/src/ore/grammar.hpp | | wide_types/over_ceiling | 2027-11-21 | marco | ORE's ScriptGrammar, copied by import_ore_scripting.py; its grammar rules are its fields, and reshaping it would break the diff against ORE |
 | projects/ores.trading/core/include/ores.trading.core/repository/scripted_instrument_entity.hpp | | wide_types/over_ceiling | 2027-11-22 | marco | the generated row struct of the table, at 20 columns; script_tenant_id, script_version and script_hash record the script the trade was booked on |
 | projects/ores.trading/core/include/ores.trading.core/repository/script_input_entity.hpp | | wide_types/over_ceiling | 2027-11-21 | marco | the generated row struct of a table whose 16 columns are each one column of the store; the 16th, script_version, names the script version the input belongs to |

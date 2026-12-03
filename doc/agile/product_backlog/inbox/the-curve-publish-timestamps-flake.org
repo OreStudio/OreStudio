@@ -1,0 +1,60 @@
+:PROPERTIES:
+:ID: 550E69A8-D34F-441E-894E-9EB969CE18E2
+:END:
+#+title: The curve publish timestamps flake under a parallel run
+#+description: The marketdata service suite compares the publication row's published_at with the curve set's, and under -j 4 the two samples disagree.
+#+type: capture
+#+level: cross
+#+filetags: :marketdata:testing:flake:
+#+created: 2026-12-03
+#+updated: 2026-12-03
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+=ores.marketdata.service.tests= fails intermittently on
+=messaging_publish_due_curves_tests.cpp=, at the check that the publication row and
+the curve set it moved state the same instant:
+
+#+begin_src cpp
+CHECK(act.front().published_at == live[0].published_at);
+#+end_src
+
+The failure prints the publication row's value and ={?}= for the set's, because a
+=std::optional= has no printer. It is not that the set states nothing: the sets are
+filtered on =set.published_at= being set before the comparison.
+
+* Why
+
+It fails in roughly half the full runs and never alone, and it fails whether or not
+the branch under test touches marketdata. Three gates in a row on an unrelated DQ
+branch were red for this check, and a merge was held on it.
+
+Run with the whole suite in parallel it fails; run alone it passes in about a
+minute:
+
+#+begin_src sh
+./compass.sh test run --preset linux-clang-release-ninja -- -R ores.marketdata.service.tests
+#+end_src
+
+The test assumes that one act writes the same instant to both rows, and reads two
+rows to check it. Either the publish path samples the clock twice — once for the act
+and once for each set — and the two samples can straddle a clock tick under load, or
+the read picks a row the assertion was not written for. The first is a defect in the
+publish path and the second is a defect in the test; the failure prints one value and
+so does not yet say which.
+
+The fixture says the run shares one tenant with every other case, so parallel
+binaries read each other's rows as well.
+
+* References
+
+- =projects/ores.marketdata/service/tests/messaging_publish_due_curves_tests.cpp=,
+  the case =one_firing_publishes_every_set_it_moves_under_one_act=.
+- The whole-suite run that reproduces it:
+  =./compass.sh check=, stage =ctest=, =116= suites, one failure.
+
+* See also
+
+- [[id:BC85C0DF-99BE-4079-A649-88A236AE0ACF][CI workflows and local checks]]

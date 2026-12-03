@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 8BFB662E-420F-432F-B60C-4C44671305D5
+:END:
+#+title: The answer-shape corpus is behind five routes
+#+description: Capturing the BFF's answers against a running environment changes five routes that no branch intended: the accounts read gains accountStatus, the hold-reasons read gains the fx forward, fx vol surface and ir vol surface withdrawal kinds, the adapters read gains the cause, and the adapters rejected array is recorded null. The corpus must be recaptured as one act, from an environment whose BFF matches the branch, and committed on its own, so a change of a route's shape is not smuggled in beside unrelated work.
+#+type: capture
+#+level: cross
+#+filetags: :checks:marketdata:web:tech_debt:
+#+created: 2026-12-03
+#+updated: 2026-12-03
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

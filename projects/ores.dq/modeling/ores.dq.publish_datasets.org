@@ -23,7 +23,13 @@ record. Both verbs build the same bundle-publish workflow request, so they also
 share one hand-written handler, =ores.dq.core/messaging/publish_handler.hpp=.
 
 The datasets are dispatched individually rather than as a bundle member list, so
-the request carries dataset identifiers and no bundle code. =mode= is a string
+the request carries dataset identifiers and no bundle code.
+
+A caller names either a set of ids or one code, never both. The ids are what a
+screen reads from the roster it already holds. The code is what a service holds:
+an adapter that must install the history before it fetches knows the dataset by
+the name the catalogue gives it and holds no roster, so it would otherwise need a
+read of every dataset to turn one code into an id. =mode= is a string
 for the same reason the bundle verb's is: the publication mode is a hand-written
 enum with no model, so a generated TypeScript twin cannot import it.
 
@@ -56,7 +62,18 @@ enum with no model, so a generated TypeScript twin cannot import it.
 
 #+begin_src cpp :name comment
 /**
- * @brief The datasets to publish.
+ * @brief The datasets to publish, by id. Empty when the caller names a code.
+ */
+#+end_src
+
+*** dataset_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The dataset to publish, by code. Empty when the caller names ids.
  */
 #+end_src
 

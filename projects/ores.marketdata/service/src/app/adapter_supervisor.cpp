@@ -126,8 +126,18 @@ std::shared_ptr<const adapter_supervisor::snapshot> adapter_supervisor::current(
 std::vector<messaging::adapter_status> adapter_supervisor::status() const {
     auto adapters = registry_.status();
     const auto snap = current();
-    for (auto& adapter : adapters)
+    std::map<std::string, feed_cause> causes;
+    {
+        std::lock_guard lock(health_.causes_mu);
+        causes = health_.causes;
+    }
+    for (auto& adapter : adapters) {
         adapter.routes_seen = routes_for(adapter.adapter_id);
+        // The board states the same cause the notices state, so a person who opens it after
+        // reading a notice reads the same sentence about the same feed.
+        if (const auto found = causes.find(adapter.adapter_id); found != causes.end())
+            adapter.cause = std::string(to_string(found->second));
+    }
     return adapters;
 }
 
@@ -321,6 +331,11 @@ void adapter_supervisor::check_feeds(std::chrono::system_clock::time_point now) 
         state.allowed = silence.allowed;
         state.refused = adapter.demanded_count > accepted ? adapter.demanded_count - accepted : 0;
         states.push_back(std::move(state));
+    }
+    {
+        std::lock_guard lock(health_.causes_mu);
+        for (const auto& state : states)
+            health_.causes.insert_or_assign(state.source_name, state.cause);
     }
     health_.notices.announce(states);
     // A tenant hears about its own feeds: the same states, read as the tenants that route to

@@ -2169,6 +2169,13 @@ export const en: SourceCatalogue = {
             description:
                 'Every feed the market data service runs: its adapter state, the ids it accepted and refused, and how long ago it last ticked.',
             updated: 'Read {at}',
+            cause: {
+                terms_not_accepted:
+                    'The platform may not read this publisher until its terms are accepted.',
+                ids_refused: 'The adapter refused ids the catalogue demands.',
+                quiet_source:
+                    'The publisher has sent nothing inside the window its service allows.',
+            },
             tag: {
                 lead: 'A feed is quiet when it serves, the service demands ids of it, and nothing ticked inside the window its service states: five days for an end-of-day feed, five seconds for a live one. A feed whose service states no cadence, such as an import, is not judged.',
                 noDemand: '{count} with no demand',
@@ -5870,6 +5877,42 @@ export const en: SourceCatalogue = {
             sets: 'Surface sets this act moved',
             noSets: 'This act moved no surface set.',
         },
+        irSurfaces: {
+            title: 'Published interest rate surfaces',
+            lead: 'The interest rate surfaces a party published: the blueprint each was fitted from, its currency, what its quotes are, the smile model, the as-of it was built at, and the account and instant that published it. One opens the three ladders it was fitted on.',
+            readOnly:
+                'An interest rate surface is a publish record: the publish path writes it and no screen does. Its record states the cube the calibration wrote, and the acts screen states the act it belongs to.',
+            one: 'Published interest rate surface',
+            oneLead: 'Published at {asOf} by {by}.',
+            fit: 'The fit',
+            fitSummary: '{expiries} expiries, {terms} terms and {levels} strike levels.',
+            term: 'Term',
+            strikeLevel: 'Strike level',
+            noGrid: 'This surface holds no cells. A calibration that fitted nothing publishes nothing.',
+            readings: {
+                label: 'How to read it',
+                ladder: 'Ladder',
+                skew: 'Skew',
+                surface: 'Surface',
+                cube: 'Cube',
+            },
+            level: 'Level',
+            ladderLead:
+                'One strike level, expiries as rows and terms as columns. Every cell is one point the fit states, in basis points of normal volatility.',
+            skewLead:
+                'One expiry across its terms, every level on one scale so a steeper line looks steeper.',
+            surfaceLead:
+                'One strike level as a plane: the height and the colour are the volatility.',
+            cubeLead: 'Every level at once, stacked along the level axis.',
+            turn: 'Drag, the arrow keys or a double-click turn it.',
+            slopeOf: 'Slope {value} bp per standard deviation',
+            sets: 'Interest rate sets this act moved',
+            noSets: 'This act moved no interest rate set.',
+            columns: {
+                currency: 'Currency',
+                quotes: 'Quotes',
+            },
+        },
         publications: {
             title: 'Publications',
             lead: 'Each act of publishing: the party, the account that ran it, the instant it published at and the market as-of every set it moved.',
@@ -8842,6 +8885,13 @@ export const en: SourceCatalogue = {
         },
         dataset: {
             publishBundle: 'Publish {bundle}',
+            notPublishable: {
+                platform:
+                    'This dataset belongs to a platform bundle, which publishes into the system tenant once. Only the system tenant may publish it; a tenant reads these rows where they lie.',
+                world: 'This dataset belongs to a world bundle, which publishes into the system tenant once. Only the system tenant may publish it; a tenant reads these rows where they lie.',
+            },
+            notPublishableShared:
+                'This dataset holds the rows of the system tenant, and no bundle carries it. Only the system tenant may publish it; a tenant reads these rows where they lie.',
             runReceipt: 'Receipt',
             runOpen: 'The run',
             runNoReceipt: 'This run recorded no instance, so its receipt cannot be opened.',

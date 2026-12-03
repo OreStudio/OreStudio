@@ -7,12 +7,12 @@
 #+level: s1
 #+filetags: :dq:server:publishing:sprint_31:v0:show_and_drive_the_dq_pipeline:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/preview-one-dataset-and-refuse-a-publish-with-no-level
+#+pr: 5410
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-25
-#+updated: 2026-11-25
+#+updated: 2026-12-02
 #+environment: swift_curie
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -20,30 +20,53 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-(Describe what user-visible-or-internal change this task produces.)
+One dataset can be asked what it would publish, and the answer is the same facts a
+bundle's members carry: whether a dataset row names its code, whether its artefact
+type names a subject, how many rows it has staged, and which of those keeps it from
+being ready. The publish that follows is gated on the level the dataset's own tenant
+decides, so a tenant cannot publish the system tenant's data into itself.
+
+The task was written on 2026-11-25, before the bundle work landed, and its first
+acceptance bullet — the per-member readiness of a bundle — is now served by the
+bundle roster and the bundle publish plan. What remains is the per-dataset read and
+the level on the dataset publish verb.
 
 * Status
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                                 |
 | Parent story | [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] |
-| Now          | Not yet started.                       |
+| Now          | The preview read, the level gate and the dataset page's refusal are built; the gate is the last step. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-25                               |
+| Next         | Nothing. The PR is the only step left. |
+| Last touched | 2026-12-02                               |
 
 * Acceptance
 
-- A read over the bus answers the readiness of a named bundle: per member, the
-  staged count and whether the member is publishable, with the reason it is not —
-  =no dataset=, =no artefact type=, =no target subject= or =no staged rows=.
-- A per-dataset preview answers one dataset the same way.
-- The dataset publish verb carries a level, so a tenant cannot publish a world
-  dataset into itself.
-- A bundle or dataset that names no level, or names nothing that exists, is
-  refused with a reason.
-- A test reads the preview of a seeded bundle and asserts the per-member reasons.
+- ~~A read over the bus answers the readiness of a named bundle.~~ *Served by
+  =dq.v1.ops.bundle_roster= and =dq.v1.ops.bundle_publish_plan=, from the
+  publish-a-bundle task. This bullet is struck because it is already met, and the
+  bullets below replace the "names no level is refused" wording that the first draft
+  paired with it, since the level is now derived rather than stated.*
+- A per-dataset preview, =dq.v1.ops.dataset_preview=, answers one dataset the same
+  way the roster answers a member: the staged count, whether it can publish, and the
+  reason it cannot — =no dataset=, =no artefact type=, =no target subject= or
+  =no staged rows=.
+- The dataset publish verb is gated on the level the dataset's own tenant decides,
+  so a tenant cannot publish a world or platform dataset into itself. The level is
+  derived from the data and is not offered by the caller, as the bundle verb already
+  derives it from the bundle's level.
+- A dataset's level is the most restrictive one any carrying bundle states, because
+  a dataset may sit in a tenant bundle and in a platform one and the permissive
+  answer would admit a tenant to publish platform data.
+- A dataset no bundle carries is shared exactly when the system tenant holds it, so
+  a dataset the level cannot be read for is refused rather than published blind. A
+  level that cannot be read is not a permissive level.
+- A dataset whose code names no row is refused with a reason rather than answered
+  with an empty preview.
+- A test reads the preview of a seeded dataset and asserts each reason, and the
+  publish refuses a caller the level does not admit.
 
 The insert, update and skip counts the prototype draws are not in this acceptance,
 because no target service answers them: the publish functions compute those counts as
@@ -69,6 +92,9 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
+| Members the =world= bundle carries | 40 | =select count(*) from ores_dq_dataset_bundle_members_tbl where bundle_code='world' and valid_to=ores_utility_infinity_timestamp_fn()= | 103c30ed21 |
+| Datasets carried at more than one level | 1 (=refdata.conventions=: tenant in =party_essentials=, platform in =system_core=) | =select ... group by dataset_code having count(distinct b.level) > 1= | 3030838624ce |
+| Datasets no bundle carries, held by the system tenant | 12 | =select count(*) from ores_dq_datasets_tbl d where not exists (bundle member)= | 3030838624ce |
 |      |       |         |        |
 
 * Notes
@@ -105,7 +131,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5410][#5410]] | [dq,web] Preview one dataset, and refuse the run its level forbids |
 
 * Review
 
@@ -114,3 +140,85 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+One dataset answers what publishing it would do, and the publish behind it is gated
+on the level its own tenant decides.
+
+- *The preview read.* =dq.v1.ops.dataset_preview= states the four facts that decide
+  whether a dataset can publish -- a dataset row naming the code, an artefact type
+  the store holds, a target subject, rows staged -- plus whether it can publish, the
+  bundle that carries it and the level that bundle publishes at. The facts come from
+  the member read the roster and the plan already use, so a preview and the run it
+  previews cannot disagree. A code that names neither a dataset row nor a bundle
+  member is refused by name; a member whose dataset row is missing is previewed with
+  =has_dataset= false, because that is the "no dataset" reason a membership states
+  rather than an unreadable code.
+- *The level gate.* The dataset publish verb derives the level from the bundle that
+  carries each dataset and refuses a platform or world dataset to any tenant but the
+  system tenant, in the words the bundle verb already uses. The level is never taken
+  from the caller: a caller who could state their own level would publish the system
+  tenant's rows into their own tenant by claiming =tenant=, which is the change this
+  task exists to prevent.
+- *The route.* =GET /api/v1/dq/dataset_preview= forwards the read under
+  =dq::datasets:read= and refuses a request that names no dataset. A preview is a
+  read, so it asks for the read: a person reads what a publish would do before they
+  are admitted to run it.
+- *The screen.* A dataset's page reads the preview and offers its publish only where
+  the write and the level both admit the caller. Where the level refuses, the page
+  states in the dataset's own words that the bundle publishes into the system tenant
+  and only it may publish — before the person asks for a run that would be refused.
+  The sentence names the tenant from the level the preview states, so the page reads
+  no session for it.
+
+Tests: three handler cases -- the facts and the level against the roster's own answer
+for the same member, the refusal of a code that names nothing, and the read the verb
+asks for rather than the write -- one route case, one case for the dataset verb's
+level refusal, and two page cases holding the publish link to the level.
+
+The preview's set of tests taught one thing worth recording: a test that plants a
+bundle member for a code must not share that code with another suite. The plan's
+dangling-member fixture names =no_such_dataset_at_all=, so a preview of that code
+answers the member's facts rather than refusing, and the two suites disagree only
+when they run in parallel. The preview's refusal case now uses a code of its own.
+
+** What the review found
+
+A two-axis review of PR #5410 found six defects in this task's own work, all fixed
+here, and two defects outside it.
+
+- *The level gate was bypassable, on seeded data.* =dataset_level= answered the level
+  of the alphabetically lowest carrying bundle, and =refdata.conventions= is a member
+  of both =party_essentials= (tenant) and =system_core= (platform). The tenant bundle
+  sorted first, so the gate derived =tenant= and admitted a tenant to publish platform
+  data — the exact thing the task exists to prevent. The level is now the most
+  restrictive any carrier states, and a case holds the seeded dataset to it.
+- *A dataset no bundle carries was published with no check at all.* The gate skipped
+  a dataset whose level could not be read, and 12 such datasets sit in the system
+  tenant. The gate now refuses an unreadable level, and the shared answer comes from
+  the tenant that holds the dataset.
+- *The screen named the wrong tenant.* The sentence said "You are working in
+  {tenant}" and was handed the *destination* tenant, so a tenant read "You are
+  working in The system tenant". The notices now name the level, and the case asserts
+  the phrase is gone.
+- *The screen stated a falsehood for a shared dataset no bundle carries*, claiming a
+  bundle that does not exist. It has a sentence of its own.
+- *The offer failed open*: =caller_may_publish !== false= was true while the preview
+  loaded or after it failed. It now needs a stated yes.
+- *A test asserted the absence of a string that appears nowhere*, so it could not
+  fail. Replaced with the sentence that is actually drawn.
+- *The preview disagreed with the plan on a code naming two rows*: the plan prefers
+  the row that can run and the preview took the first. Both prefer the publishable
+  row now.
+- *The preview read the whole roster to answer about one dataset.* It reads the
+  carrying bundle's members and one level query. The measurement that claimed "1
+  against the 40 a roster reads" was false and is replaced.
+
+Not fixed, and named rather than hidden: the router inventory describes every
+hand-written DQ route as "a generated DQ collection", because its rule classifies by
+area and not by how the route is written; the three DQ routes merged before this one
+carry the same sentence, and the file is generated, so the fix belongs to the rule.
+
+Carried, and not this task's work: the capture of the marketdata publish-timestamp
+flake ([[id:550E69A8-D34F-441E-894E-9EB969CE18E2][The curve publish timestamps flake
+under a parallel run]]) rode in on this branch because the flake held its gate. It
+belongs to the marketdata suite and is a record, not a change to this task.

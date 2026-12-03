@@ -12,7 +12,7 @@
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-01
-#+updated: 2026-12-01
+#+updated: 2026-12-03
 #+environment: merry_newton
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -31,7 +31,7 @@ The history tables come from the models that own the fixing rows, through the on
 | Now          | Nothing. |
 | Waiting on   | Nothing.                               |
 | Next         | Nothing. |
-| Last touched | 2026-12-02                               |
+| Last touched | 2026-12-03                               |
 
 * Acceptance
 
@@ -106,13 +106,13 @@ parent story took, and it makes the install depend on the party's catalogue
 already naming the series. Measured while doing this task: a series is created
 by the first tick that lands in it (=create_feed_series=), so on a party that
 has never fetched, no series exists and the install would be refused. The
-ordering that makes the cache installable belongs to [[id:980B665E-8E1F-4F7F-B7D3-D943594DFC41][Load the history from the snapshot and fetch only the gap]]: either that step creates the
+ordering that makes the cache installable belongs to [[id:980B665E-8E1F-4F7F-B7D3-D943594DFC41][Load the snapshot into the tenant before the first fetch]]: either that step creates the
 publisher's series first, or the publish learns to create one.
 
 The adapter does not read the store today. =source_feed::refresh= starts each
 window at =today - backfill_days= and narrows it only by the last day it sent
-in this process; it never asks the database for the last stored fixing. The
-same task therefore has to make the adapter read the horizon: until it does,
+in this process; it never asks the database for the last stored fixing.
+[[id:86D97BFD-1CE7-41B6-8C35-91F642CA32AA][Read the cache's horizon as the fetch window's start]] therefore has to make the adapter read the horizon: until it does,
 the cache shortens nothing, because the first fetch of every process still
 asks for the whole backfill window.
 

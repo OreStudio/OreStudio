@@ -96,6 +96,9 @@
 -- The credits a bundle's values require
 \ir ./dq_bundle_credits_create.sql
 
+-- Moving a cache's horizon to a release date
+\ir ./dq_move_horizon_create.sql
+
 -- Core artefact tables
 \ir ./dq_calendar_types_artefact_create.sql
 \ir ./dq_payment_frequencies_artefact_create.sql

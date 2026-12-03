@@ -2186,6 +2186,12 @@ const fr: SourceCatalogue = {
             description:
                 "Chaque flux que le service de données de marché exécute : l'état de son adaptateur, les identifiants acceptés et refusés, et l'âge de son dernier tick.",
             updated: 'Lu à {at}',
+            cause: {
+                terms_not_accepted:
+                    'La plateforme ne peut pas lire cet éditeur tant que ses conditions ne sont pas acceptées.',
+                ids_refused: "L'adaptateur a refusé des identifiants que le catalogue exige.",
+                quiet_source: "L'éditeur n'a rien envoyé dans la fenêtre que son service déclare.",
+            },
             tag: {
                 lead: "Un flux est silencieux quand il sert, que le service lui demande des identifiants, et qu'aucun tick n'est arrivé dans la fenêtre que son service déclare : cinq jours pour un flux de fin de journée, cinq secondes pour un flux en direct. Un flux dont le service ne déclare aucune cadence, comme un import, n'est pas jugé.",
                 noDemand: '{count} sans demande',
@@ -5944,6 +5950,42 @@ const fr: SourceCatalogue = {
             sets: 'Jeux de surfaces déplacés par cette passe',
             noSets: 'Cette passe n’a déplacé aucun jeu de surfaces.',
         },
+        irSurfaces: {
+            title: 'Surfaces de taux publiées',
+            lead: 'Les surfaces de taux qu’une partie a publiées : le modèle dont chacune a été calibrée, sa devise, la nature de ses cotations, le modèle de sourire, l’instant de marché auquel elle a été construite, et le compte et l’instant qui l’ont publiée. Une entrée ouvre les trois échelles sur lesquelles elle a été calibrée.',
+            readOnly:
+                'Une surface de taux est un enregistrement de publication : le chemin de publication l’écrit et aucun écran ne le fait. Son enregistrement indique le cube que la calibration a écrit, et l’écran des passes indique la passe à laquelle il appartient.',
+            one: 'Surface de taux publiée',
+            oneLead: 'Publiée le {asOf} par {by}.',
+            fit: 'La calibration',
+            fitSummary: '{expiries} échéances, {terms} termes et {levels} niveaux de grève.',
+            term: 'Terme',
+            strikeLevel: 'Niveau de grève',
+            noGrid: 'Cette surface ne porte aucune cellule. Une calibration qui n’a rien ajusté ne publie rien.',
+            readings: {
+                label: 'Comment la lire',
+                ladder: 'Échelle',
+                skew: 'Inclinaison',
+                surface: 'Surface',
+                cube: 'Cube',
+            },
+            level: 'Niveau',
+            ladderLead:
+                'Un niveau de grève, échéances en lignes et termes en colonnes. Chaque cellule est un point que la calibration indique, en points de base de volatilité normale.',
+            skewLead:
+                'Une échéance sur ses termes, tous les niveaux sur une même échelle pour qu’une pente plus forte paraisse plus forte.',
+            surfaceLead:
+                'Un niveau de grève en plan : la hauteur et la couleur sont la volatilité.',
+            cubeLead: 'Tous les niveaux à la fois, empilés le long de l’axe des niveaux.',
+            turn: 'Faites glisser, utilisez les flèches ou double-cliquez pour la tourner.',
+            slopeOf: 'Pente de {value} pb par écart-type',
+            sets: 'Jeux de taux que cette passe a déplacés',
+            noSets: 'Cette passe n’a déplacé aucun jeu de taux.',
+            columns: {
+                currency: 'Devise',
+                quotes: 'Cotations',
+            },
+        },
         publications: {
             title: 'Publications',
             lead: 'Chaque passe de publication : la contrepartie, le compte qui l’a lancée, l’instant de publication et la date de marché de chaque jeu qu’elle a déplacé.',
@@ -8966,6 +9008,13 @@ const fr: SourceCatalogue = {
         },
         dataset: {
             publishBundle: 'Publier {bundle}',
+            notPublishable: {
+                platform:
+                    'Ce jeu de données appartient à un lot de plateforme, qui publie une seule fois dans le locataire système. Seul le locataire système peut le publier ; un locataire lit ces lignes là où elles se trouvent.',
+                world: 'Ce jeu de données appartient à un lot mondial, qui publie une seule fois dans le locataire système. Seul le locataire système peut le publier ; un locataire lit ces lignes là où elles se trouvent.',
+            },
+            notPublishableShared:
+                'Ce jeu de données porte les lignes du locataire système, et aucun lot ne le porte. Seul le locataire système peut le publier ; un locataire lit ces lignes là où elles se trouvent.',
             runReceipt: 'Reçu',
             runOpen: 'L’exécution',
             runNoReceipt:

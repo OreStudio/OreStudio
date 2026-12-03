@@ -1,43 +1,46 @@
 :PROPERTIES:
 :ID: 980B665E-8E1F-4F7F-B7D3-D943594DFC41
 :END:
-#+title: Task: Load the history from the snapshot and fetch only the gap
-#+description: The adapter reads the stored history instead of the publishers, and asks each publisher only for the days after the horizon.
+#+title: Task: Load the snapshot into the tenant before the first fetch
+#+description: The adapter asks for the cache's install before it asks the publisher, so the store holds the history when the first fetch computes its window.
 #+type: task
 #+level: s1
 #+filetags: :seed_the_public_history_from_a_dq_snapshot:sprint_31:v0:
 #+owner: marco
-#+branch: feature/seed-the-public-history-from-a-dq-snapshot
+#+branch: feature/load-the-snapshot-before-the-first-fetch
 #+pr:
-#+blocked_on:
-#+blocked_since:
+#+blocked_on: 8C931D34-21A9-49A0-A6A1-54724D4F7F6F
+#+blocked_since: 2026-12-03
 #+created: 2026-12-01
-#+updated: 2026-12-01
-#+environment:
+#+updated: 2026-12-03
+#+environment: merry_newton
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] story. It captures the goal, current status, acceptance, and any notes or results.
 
 * Goal
 
-The adapter asks for the cache's install before it asks the publisher, so the store holds the horizon when the first fetch computes its window, and the fetch covers only the days after it.
+The adapter asks for the cache's install before it asks the publisher, so a
+machine with no history receives the snapshot rather than fetching it back.
+Which days the fetch then asks for is the task beside this one; this task ends
+when the store holds the history.
 
 * Status
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | BLOCKED                              |
 | Parent story | [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] |
-| Now          | Not yet started.                       |
-| Waiting on   | [[id:091D8AD3-5408-40C1-BE6D-08E3CD0DE33A][A DQ dataset installs only under accepted terms]], which the install calls. |
-| Next         | Read how the adapter computes its window today, then place the install before it. |
-| Last touched | 2026-12-01                               |
+| Now          | Waiting on the named install. |
+| Waiting on   | [[id:8C931D34-21A9-49A0-A6A1-54724D4F7F6F][Install one named dataset out of its bundle]]: the operation this task calls, and the licence refusal it inherits. |
+| Next         | Read how the adapter starts a session, then place the install before the first window. |
+| Last touched | 2026-12-03                               |
 
 * Acceptance
 
 - The adapter calls the cache's install for its tenant before it computes its first fetch window, and waits for the answer.
 - The install is a no-op when the store already holds the dataset, so a restart or a repeat changes nothing.
-- The first fetch after the install asks the publisher only for the days after the horizon, and a log line states the window and the horizon.
+- The publisher's series exists before the install runs, so the fixings publish resolves its URI; where it cannot, the install refuses and says which series is missing.
 - A refused install leaves a line that names the licence and the terms page, and the adapter does not fall back to fetching a full window in silence.
 
 * Plan
@@ -61,6 +64,44 @@ task and name that file in the Command column.
 |      |       |         |        |
 
 * Notes
+
+** This task was split on 2026-12-03
+
+It carried four things: the named install, the adapter calling it, the adapter
+reading the horizon, and the refusal in the log. Only the last is a logging
+change, and the middle two are separate features with separate proofs, so the
+work moved to three tasks:
+
+1. The named install. It already had a home:
+   [[id:8C931D34-21A9-49A0-A6A1-54724D4F7F6F][Install one named dataset out of its bundle]]
+   in [[id:CB9ABBD0-826B-4F80-A9F6-B7CE58086823][A DQ dataset installs on its own out of its bundle]],
+   where the request, the workflow entry and the command are already stated.
+   This task waits on it.
+2. The gap the fetch asks for:
+   [[id:86D97BFD-1CE7-41B6-8C35-91F642CA32AA][Read the cache's horizon as the fetch window's start]].
+   It needs no install, because a horizon it can read from a cache that is
+   already in the store is enough to start a window after it, so it can ship
+   first.
+3. This task, narrowed to the install and its refusal. It is blocked until 1
+   lands, because there is nothing to call.
+
+Nothing was delivered by this task before the split, so it starts at BACKLOG
+work in its own right.
+
+** Why the install comes first
+
+=ores.dq= publishes a dataset through a bundle, or through the per-dataset step
+the bundle workflow builds. There is no subject that says "install this dataset
+into this tenant", so an adapter has nothing to call. The review of the terms
+gate asked for exactly that ("The install is callable for one dataset and one
+target tenant"), and it was not delivered by the gate.
+
+** The gap the cache does not close on its own
+
+The fixings publish refuses a URI that names no series, because a market series
+is created by the first tick that lands in it. The publisher's series must exist
+before the cache is installed, so the install either creates it or refuses with
+a message that names it.
 
 * Test Scenarios
 

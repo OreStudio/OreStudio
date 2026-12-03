@@ -70,6 +70,14 @@ export function quietAfterMs(service: string): number | null {
 export const FEED_STATES = ['announced', 'ready', 'serving', 'stale', 'rejected'] as const;
 export type FeedState = (typeof FEED_STATES)[number];
 
+/**
+ * Whether a feed's cause is a fault worth stating, as opposed to a feed that is
+ * delivering: the codes are the service's, from feed_health.hpp.
+ */
+export function isAFault(cause: string): boolean {
+    return cause === 'terms_not_accepted' || cause === 'ids_refused' || cause === 'quiet_source';
+}
+
 /** The tone one state is painted with, for every state the registry emits. */
 export type FeedTone = 'up' | 'muted' | 'warn' | 'down';
 
@@ -118,6 +126,8 @@ export interface FeedRow {
     readonly state: string;
     /** The cadence the feed's service states, such as `end_of_day`. */
     readonly service: string;
+    /** Why the feed is or is not delivering, in the vocabulary the notices use. */
+    readonly cause: string;
     /** The last sign of life the service recorded, as the wire states it. */
     readonly heartbeatAt: string;
     readonly heartbeatCounter: number;
@@ -155,6 +165,7 @@ export function feedOf(adapter: AdapterStatus): FeedRow {
         provider: adapter.provider_code,
         kind: adapter.kind,
         service: adapter.service,
+        cause: adapter.cause,
         state: adapter.state,
         heartbeatAt: adapter.last_heartbeat_at,
         heartbeatCounter: adapter.heartbeat_counter,

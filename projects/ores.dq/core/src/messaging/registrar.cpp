@@ -87,6 +87,7 @@
 #include "ores.dq.core/messaging/origin_dimension_history_provider_registrar.hpp"
 #include "ores.dq.core/messaging/origin_dimension_registrar.hpp"
 #include "ores.dq.core/messaging/plan_handler.hpp"
+#include "ores.dq.core/messaging/preview_handler.hpp"
 #include "ores.dq.core/messaging/publication_log_handler.hpp"
 #include "ores.dq.core/messaging/publication_registrar.hpp"
 #include "ores.dq.core/messaging/publish_from_dq_handler.hpp"
@@ -319,6 +320,19 @@ registrar::register_handlers(ores::nats::service::client& nats,
     subs.push_back(nats.queue_subscribe(
         bundle_publish_plan_request::nats_subject, queue_group, [plan](ores::nats::message msg) {
             plan->bundle_publish_plan(std::move(msg));
+        }));
+
+    // =========================================================================
+    // The preview verb answers what publishing one dataset would do, which a
+    // dataset's own page reads before it offers the publish. It changes nothing,
+    // so it asks for the read and not for the write.
+    // =========================================================================
+
+    auto prevh = std::make_shared<preview_handler>(nats, ctx, verifier);
+
+    subs.push_back(nats.queue_subscribe(
+        dataset_preview_request::nats_subject, queue_group, [prevh](ores::nats::message msg) {
+            prevh->dataset_preview(std::move(msg));
         }));
 
     // =========================================================================

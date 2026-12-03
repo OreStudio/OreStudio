@@ -2055,14 +2055,10 @@ namespace ores #F2F2F2 {
                 -artefact_type_repo_ : repository::artefact_type_repository
                 -lg() : [[nodiscard]] static auto&
                 +publish_service(context ctx)
-                +publish(const vector<boost::uuids::uuid>& dataset_ids, domain::publication_mode mode, const string& published_by, bool resolve_dependencies) : vector<domain::publication_result>
                 +list_bundle_publishable_datasets(const string& bundle_code, bool resolve_dependencies) : vector<bundle_publishable_dataset>
                 +list_publishable_datasets(const vector<boost::uuids::uuid>& dataset_ids, bool resolve_dependencies) : vector<bundle_publishable_dataset>
                 +resolve_publication_order(const vector<boost::uuids::uuid>& dataset_ids) : vector<domain::dataset>
                 -build_artefact_type_cache(const vector<domain::dataset>& datasets) : map<string, domain::artefact_type>
-                -publish_dataset(const domain::dataset& dataset, domain::publication_mode mode, const string& published_by, const map<string, domain::artefact_type>& artefact_type_cache) : domain::publication_result
-                -record_publication(const domain::publication_result& result, domain::publication_mode mode, const string& published_by) : void
-                -call_populate_function(const domain::dataset& dataset, const domain::artefact_type& artefact_type, domain::publication_mode mode, const string& published_by) : domain::publication_result
             }
             class subject_area_service {
                 -ctx_ : context

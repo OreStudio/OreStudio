@@ -341,8 +341,6 @@ via its "Verifies task" field.
 
 * Result
 
-* Result
-
 The analysis this task was opened for is delivered, and the consolidation it
 recommends is not. The task stays STARTED.
 

@@ -280,6 +280,33 @@ task and name that file in the Command column.
 
 * Notes
 
+* The three cases, and the order they are taken in
+
+Agreed on 2026-12-03. A curve reaches ORE in one of three ways, and they are not
+alternatives: all three will be supported, in this order.
+
+1. *ORE is given discount factors.* First priority, because it is what lets a
+   report run end to end. ORE does not bootstrap, but it is not idle: it applies
+   the interpolation and extrapolation the curve declares and derives every zero
+   and forward rate from it. So the interpolation we declare must be the one the
+   curve was built with, or its legs will not reprice the curve we handed it. The
+   settings are ours to populate: a curve already states its interpolation method
+   and day count, so the XML takes them from the curve.
+2. *The ORE XML import and export pipeline.* Second: iron out once reports run end
+   to end. Emitting is a projection from our records; ingesting maps ORE's
+   structure into ours and refuses what it cannot hold rather than dropping it.
+3. *Full parity with ORE and QuantLib.* Last, and captured in the inbox as
+   =ir_curve_parity_with_ore_and_quantlib=: every interpolation method and pairing,
+   every segment and instrument type, the iterative bootstrap, the curve's own day
+   count as the time metric, and extrapolation as a setting.
+
+One correction to the obvious reading of case one: supplying factors does not cost
+us par risk. ORE's =parSensitivity= is a post-processing conversion driven by
+=ParConversion= sections in the sensitivity configuration, which name the
+instruments — and our pillars state exactly those instruments. What the DF path
+cannot do is let ORE independently re-derive the curve, which is a conformance
+question, not a reporting one.
+
 * Test Scenarios
 
 Manual QA scenarios (scaffolded via =compass add test_scenario=)

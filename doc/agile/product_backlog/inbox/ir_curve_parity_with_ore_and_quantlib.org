@@ -1,0 +1,111 @@
+:PROPERTIES:
+:ID: 050D3BC4-1521-4E12-9461-E52E74072ED8
+:END:
+#+title: Bring analytics.quant to parity with QuantLib and ORE, and p…
+#+description: Bring analytics.quant to parity with QuantLib and ORE, and port their tests.
+
+WHY THIS EXISTS. Our curve engine (projects/ores.analytics.quant/.../curve_bootstrap_engine.cpp)
+solves three instrument types, in closed form: DEPOSIT (1/(1+r*yf)), FRA (df_start/(1+r*yf)) and SWAP
+(closed-form inversion of the par-rate identity). It interpolates one way: linear in log(df) on an
+ACT/365-fixed time metric, and it throws past either end of the curve. It throws on CUBIC_SPLINE,
+which parses and stores but cannot be built. That is deliberately narrower than ORE, and it is fine
+while the platform supplies discount factors to ORE rather than asking ORE to bootstrap. It is not
+fine as a permanent state, because we have decided the consumer owns the inference: any instrument
+the grid needs and we cannot solve becomes a curve nobody can build.
+
+WHAT ORE AND QUANTLIB CAN DO THAT WE CANNOT.
+
+1. Interpolation methods (ORE manual, UserGuide/curve_configurations/yieldcurves.tex, Table
+   "Allowable interpolation methods"). Twenty-one values, each with a QuantLib counterpart to port:
+   Linear, LogLinear, NaturalCubic (monotonic Kruger, zero 2nd deriv at both ends), FinancialCubic
+   (monotonic Kruger, zero 2nd deriv left and zero 1st right), ConvexMonotone (Hagan-West),
+   Quadratic, LogQuadratic, LogNaturalCubic, LogFinancialCubic, LogCubicSpline (non-monotonic),
+   MonotnicLogCubicSpline (monotonic; note ORE's own spelling), Hermite, CubicSpline,
+   DefaultLogMixedLinearCubic, MonotonicLogMixedLinearCubic, KrugerLogMixedLinearCubic,
+   LogMixedLinearCubicNaturalSpline, BackwardFlat (piecewise constant, right-continuous),
+   ExponentialSplines, NelsonSiegel, Svensson. The last three are for FittedBond curves only.
+   QuantLib sources: PiecewiseLinearZero/Discount, PiecewiseLogLinearDiscount,
+   PiecewiseCubicZero/Discount, PiecewiseLogCubicDiscount, LogCubic/LogMixedLinearCubic,
+   MonotonicLogCubic/MonotonicLogMixedLinearCubic and the Kruger variants,
+   ConvexMonotoneInterpolation, Quadratic/LogQuadratic, Hermite, BackwardFlat,
+   ExponentialSplinesFitting, NelsonSiegelFitting, SvenssonFitting.
+
+2. Interpolation variables and their admissible pairings. ORE interpolates on one of Zero (continuously
+   compounded zero rate), Discount (the discount factor) or Forward (the instantaneous forward), and
+   the manual gives a table of which method is admissible with which variable (e.g. Discount excludes
+   the plain-cubic methods, Forward admits BackwardFlat). Our engine hard-codes Discount. We also do
+   not support the mixed methods' MixedInterpolationCutoff, which says how many segments take the
+   first method.
+
+3. Segment and instrument types (yieldcurves.tex, Segments node). Twelve segment elements, and the
+   instrument set inside them is wider than our three: Direct (Type Zero or Discount: explicit rates
+   or factors, no bootstrap, supports quote wildcards such as DISCOUNT/RATE/EUR/EUR3M/*),
+   Simple (Deposit, FRA, Future, OIS, Swap, BMA Basis Swap), AverageOIS, TenorBasis (with
+   ProjectionCurvePay/Receive/Long/Short), CrossCurrency (DiscountCurve, SpotRate,
+   ProjectionCurveDomestic/Foreign), ZeroSpread, DiscountRatio, FittedBond (with the spline and
+   Nelson-Siegel/Svensson fits), BondYieldShifted, WeightedAverage, YieldPlusDefault, IborFallback.
+   Our model has three pillar roles (DEPOSIT/FRA/SWAP) and one discount anchor per curve, so several
+   of these cannot even be expressed yet: a segment naming different projection curves, or a
+   cross-currency segment, needs a richer link than one discount_curve_config_id.
+
+4. The bootstrap algorithm itself. ORE's is iterative with a BootstrapConfig: Accuracy, MaxAttempts,
+   dontThrow, and for fitted curves a SmoothnessLambda (yieldcurves.tex, section
+   "BootstrapConfig"). Ours is closed-form and throws when a swap's fixed-leg date is not already on
+   the grid. Parity means implementing the iterative solver, or proving the closed form agrees with
+   it on every instrument we support.
+
+5. Extrapolation. ORE defaults Extrapolation to True and offers ExtrapolationMethod ContinuousForward
+   (constant instantaneous forward at the last pillar) and DiscreteForward (the last day's forward
+   held). Our engine throws outside the known range. Also ExcludeT0FromInterpolation, which keeps the
+   synthetic t0 point out of the interpolation while still returning DF(t0)=1, with per-variable rules
+   for the sub-first-pillar region.
+
+6. The time metric. Our interpolation uses ACT/365 fixed irrespective of the curve's day count (with a
+   comment saying the pillar day count is a separate matter). ORE uses the curve's
+   YieldCurveDayCounter to turn dates into times, so a curve declaring ACT/360 interpolates on that
+   metric. Parity means making the time metric the curve's, and then re-deriving every curve whose
+   day count is not ACT/365.
+
+ACCEPTANCE, when someone picks this up.
+- Every interpolation method and every (variable, method) pairing ORE admits is buildable, and each
+  reproduces QuantLib's own output for the same knots and dates within a stated tolerance, from a
+  test ported with the code.
+- Every segment and instrument type bootstraps to ORE's numbers on ORE's example inputs, or is
+  explicitly refused with the element named.
+- The curve's day count is the interpolation metric, and the existing curves are re-derived.
+- Extrapolation is a setting that behaves as ORE documents it, not a throw.
+
+RISKS AND DECISIONS THIS WILL FORCE.
+- Most of these segments need a richer family link than one optional anchor, so this capture touches
+  the curve identity and family model, not only the solver.
+- Porting QuantLib means porting its tests too; the tests are the specification of the numerics, and
+  they are the reason to port rather than re-derive.
+- Nothing here is needed to run a report: reports are served by supplying discount factors. This is
+  the completeness tier, and it is deliberately last.
+
+PRIORITY CONTEXT. Three tiers were agreed on 2026-12-03: (1) discount factors to ORE, so reports run
+end to end; (2) the ORE XML import and export pipeline, ironed out once reports work; (3) this
+capture, full parity with ORE and QuantLib.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-12-03
+#+updated: 2026-12-03
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

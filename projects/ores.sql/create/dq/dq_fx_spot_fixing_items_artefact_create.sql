@@ -30,6 +30,7 @@
 create table if not exists "ores_dq_fx_spot_fixing_items_artefact_tbl" (
     "dataset_id" uuid not null,
     "tenant_id" uuid not null,
+    "row_id" uuid not null default gen_random_uuid(),
     "base_currency_code" text not null,
     "quote_currency_code" text not null,
     "rank" integer not null,
@@ -37,6 +38,11 @@ create table if not exists "ores_dq_fx_spot_fixing_items_artefact_tbl" (
     "provider_code" text null,
     "policy" text not null,
     "window_days" integer not null
+    ,"change_reason_code" text
+    ,"change_commentary" text
+    ,"modified_by" text
+    ,"recorded_at" timestamp with time zone
+    ,primary key ("row_id")
 );
 
 create index if not exists dq_fx_spot_fixing_items_artefact_dataset_idx

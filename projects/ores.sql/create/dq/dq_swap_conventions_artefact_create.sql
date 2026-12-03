@@ -30,6 +30,7 @@
 create table if not exists "ores_dq_swap_conventions_artefact_tbl" (
     "dataset_id" uuid not null,
     "tenant_id" uuid not null,
+    "row_id" uuid not null default gen_random_uuid(),
     "id" text not null,
     "version" integer not null,
     "party_id" uuid not null,
@@ -41,6 +42,11 @@ create table if not exists "ores_dq_swap_conventions_artefact_tbl" (
     "float_frequency" text null,
     "sub_periods_coupon_type" text null,
     "oresmd_uri" text null
+    ,"change_reason_code" text
+    ,"change_commentary" text
+    ,"modified_by" text
+    ,"recorded_at" timestamp with time zone
+    ,primary key ("row_id")
 );
 
 create index if not exists dq_swap_conventions_artefact_dataset_idx

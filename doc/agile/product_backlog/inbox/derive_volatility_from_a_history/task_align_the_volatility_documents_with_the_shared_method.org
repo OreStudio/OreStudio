@@ -87,6 +87,12 @@ arc pages comes last, so the argument is settled before the words are changed.
 5. *The remaining arc pages.* Replace "authored multiplier", "stated premium" and every other local
    name with the same λ, and link the method from each page. This is the mechanical half.
 
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5423][#5423]] | [knowledge] Align the volatility documents with the shared method |
+
 * Notes
 
 ** Vocabulary, settled 2026-12-03

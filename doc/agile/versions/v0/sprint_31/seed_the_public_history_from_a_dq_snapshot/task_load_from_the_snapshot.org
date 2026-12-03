@@ -9,8 +9,8 @@
 #+owner: marco
 #+branch: feature/load-the-snapshot-before-the-first-fetch
 #+pr:
-#+blocked_on: 8C931D34-21A9-49A0-A6A1-54724D4F7F6F
-#+blocked_since: 2026-12-03
+#+blocked_on:
+#+blocked_since:
 #+created: 2026-12-01
 #+updated: 2026-12-03
 #+environment: merry_newton
@@ -29,10 +29,10 @@ when the store holds the history.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BLOCKED                              |
+| State        | BACKLOG                              |
 | Parent story | [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] |
-| Now          | Waiting on the named install. |
-| Waiting on   | [[id:8C931D34-21A9-49A0-A6A1-54724D4F7F6F][Install one named dataset out of its bundle]]: the operation this task calls, and the licence refusal it inherits. |
+| Now          | Ready to start: the install it waits for is delivered. |
+| Waiting on   | Nothing. |
 | Next         | Read how the adapter starts a session, then place the install before the first window. |
 | Last touched | 2026-12-03                               |
 
@@ -87,6 +87,18 @@ work moved to three tasks:
 
 Nothing was delivered by this task before the split, so it starts at BACKLOG
 work in its own right.
+
+** The install it calls exists now
+
+=dq.v1.ops.publish_datasets= takes a =dataset_code= as an alternative to
+=dataset_ids= and installs that one dataset, so the adapter names the history it
+needs and never reads the roster to turn a code into an id. The reply states the
+workflow instance it dispatched: the adapter waits on that instance and reads the
+run's own publication rows for what the run wrote.
+
+A cache dataset is refused only where its bundle writes into the system tenant,
+which the cache's bundle does not. It inherits no licence refusal, because that
+check still runs on no path at all.
 
 ** Why the install comes first
 

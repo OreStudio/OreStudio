@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :marketdata:volatility:documentation:risk_premium:derive_volatility_from_a_history:inbox:product_backlog:
 #+owner: marco
-#+branch:
+#+branch: feature/align-the-volatility-documents-with-the-shared-method
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -36,11 +36,11 @@ rest.
 
 | Field        | Value |
 |--------------+-------|
-| State        | BACKLOG |
+| State        | DONE |
 | Parent story | [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] |
-| Now          | Not yet started. |
+| Now          | Nothing. |
 | Waiting on   | Nothing. The shared method is written and every page it governs is in the tree. |
-| Next         | Fix the two contradictions, then work down the list. |
+| Next         | Nothing. |
 | Last touched | 2026-12-03 |
 
 * Acceptance
@@ -112,4 +112,41 @@ describing the same arithmetic it describes today, with the premium named and it
 
 * Result
 
-Not yet started.
+Eight documents now describe one arithmetic. The two that asserted something
+false were fixed first, because a reader can act on them:
+
+- [[id:BB2B7C4C-FD4E-4DCA-BF1D-00F929622B87][Synthetic market data generation: approach]]
+  no longer says a generated surface "needs no conversion" from P while its own
+  starting quotes are realised moments scaled by a premium. It now says what those
+  quotes say: the state processes need no conversion of their own, and the crossing
+  happens once, in the starting quotes, at λ.
+- The same page no longer tells a reader to treat a GMM-generated ATM vol as "the
+  market-observed" one. The generated level is carried to Q with λ and called an
+  assumed Q value, never an observation.
+
+The duplicated table went. The swaption note
+([[id:8F2A6C41-9D3B-4E57-A1C8-6B4D2E0F5A73][Deriving realistic swaption quotes
+from a rate history]]) dropped its four-quantity table, links the shared method in
+its place, and states the premium as λ rather than as an implied-to-realised
+variance ratio. Its RiskMetrics decay factor lost its own λ, so the note has one.
+
+The two FX pages and the two investigations each gained the statement they were
+missing:
+[[id:5B513D53-5DF7-4540-99C0-60D909678873][FX Volatility Surface]] says its implied
+kinds are Q prices and its historic kinds P measurements, and the premium between
+them is λ; [[id:0C37CE80-6795-4DEB-A318-975C53A21A0C][Volatility surface driving]]
+says its two historic spread methods cross measures;
+[[id:F1E7B79A-A96D-47C0-AFFD-330ABF7B9513][What each asset class needs from a
+derivation]] and [[id:259D09B0-F37F-4ADC-9C71-148634FB2773][What the surface path
+assumes about FX]] each say the premium is not a class's own affair, marked as
+written after the survey because both are point-in-time records.
+
+The mechanical half converted the last local names: the "authored multiplier" on
+[[id:3F9D6EAE-9FB8-4A0D-9BAF-1EA3EA93AB4F][Free public sources for synthetic price
+calibration]] and on
+[[id:5B513D53-5DF7-4540-99C0-60D909678873][the FX surface]]'s paper entry is now λ,
+with the method linked from every page. No document in the arc defines a premium
+locally.
+
+The local gate passed on the ten changed files: the changed pages built, and the
+corpus, audience and generated-file checks are green.

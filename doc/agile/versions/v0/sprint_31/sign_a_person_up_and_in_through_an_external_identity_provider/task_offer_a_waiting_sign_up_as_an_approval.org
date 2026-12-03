@@ -115,6 +115,8 @@ task and name that file in the Command column.
 | Lint | green | =compass lint= | 3c9e47c8eb |
 | Web typecheck, all seven workspaces | green | =npm run typecheck= in =projects/ores.web= | 3c9e47c8eb |
 | Web inbox tests, including the one that every described kind is named | 60 passed | =npx vitest run src/inbox= in =projects/ores.web/packages/web= | 3c9e47c8eb |
+| =ores.iam.core.lib= and =ores.iam.core.tests=, after the seam and the one-ask rule | succeeded, 0:00:52 | =compass build ores.iam.core.tests= | 8ee8880755 |
+| Lint, after the seam | green | =compass lint= | 8ee8880755 |
 
 * Notes
 
@@ -151,16 +153,30 @@ inbox's own queue closes the request and admits nobody, and the decision on the
 person's page then finds the request already holding that decision and writes
 the account, so either entry point ends in the same place.
 
-*What landed.* =service::signup_approval= asks the inbox over NATS: it raises
-the kind with a reason that names the provider and the address, writes the
-detail row, and withdraws the request when the row cannot be written. The raise
-runs in =register_external_account= after the registration commits, and a
-sign-in that retries a waiting account asks only when it has no request, so a
-failed raise repairs itself. The close runs in =decide_sign_up= before the
-write, and the rule the write applies is asked before the request closes, so a
-decision that cannot apply closes nothing. The minted token names the
-deployment's service account in the person's tenant and carries no permission:
-raising this kind needs none, and the least a token can carry is what it gets.
+*What landed.* The seam the reporting component already cuts is the one this
+uses: =signup_request_channel= is an interface in IAM's core and
+=nats_signup_request_channel= is the NATS implementation beside it, so the
+rules about when a request is raised, retired and answered are IAM's own and the
+protocol is not. It states an identity with every call, because the deployment
+asks as its own service account and a person answers as themselves, so one
+channel serves both. =service::signup_approval= is the use case on top of it: it
+raises the kind with a reason that names the provider and the address, writes
+the detail row, withdraws the request when the row cannot be written, and closes
+the request before it writes the account. The handler that serves the decision
+authorizes the caller and delegates, and the two-transaction act lives in one
+place. The minted token names the deployment's service account in the person's
+tenant and carries no permission: raising this kind needs none, and the least a
+token can carry is what it gets.
+
+*One account, one question.* The detail rows are a history, not a constraint,
+and the state that says whether a request is open belongs to the inbox, so IAM
+cannot make one open request per account a database rule. Two sign-ins racing
+can therefore both ask. The inbox is the arbiter and cannot be locked from here,
+so the rule is convergence rather than exclusion: when the rows say more than
+one request stands, the newest is kept and the older ones are withdrawn, in that
+order, and the fact is logged with the count. A sign-in that retries an account
+that already has one standing ask raises nothing, so a decider's queue does not
+churn while a person waits.
 
 *An ask that lapsed.* The kind expires after fourteen days. A decision on an
 account whose request has lapsed is not refused: nobody decided the ask, so the

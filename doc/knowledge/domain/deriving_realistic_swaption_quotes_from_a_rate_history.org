@@ -2,7 +2,7 @@
 :ID: 8F2A6C41-9D3B-4E57-A1C8-6B4D2E0F5A73
 :END:
 #+title: Deriving realistic swaption quotes from a rate history
-#+description: How a rate history becomes a plausible swaption cube: the level, the premium the market charges over it, the smile in normal volatility, and the constraints the cube must satisfy.
+#+description: How a rate history becomes a plausible swaption cube: the level, the volatility risk premium over it, the smile in normal volatility, and the constraints the cube must satisfy.
 #+type: knowledge
 #+level: cross
 #+filetags: :knowledge:domain:volatility:interest_rates:method:
@@ -21,10 +21,9 @@ obtained, only constructed. The construction has two honest parts and one dishon
 The honest parts are a *measurement* — the volatility a rate actually realised over a window —
 and a *projection* — what that measurement implies for an option on a swap of a given expiry and
 term, under a named model. The temptation is to call the result a market surface. It is not: an
-implied volatility is a price, and a price carries a premium the market charges over realised
+implied volatility is a price, and a price carries the volatility risk premium λ over realised
 dispersion. This note therefore keeps four quantities apart — realised, projected, premium, quoted
-— and makes the premium an authored input rather than a fitted one, so every value can name what
-made it.
+— and makes λ an authored input rather than a fitted one, so every value can name what made it.
 
 The four quantities, and the change of measure that separates the third from the fourth, are stated
 once for every asset class in [[id:42C57F61-9B73-42F4-BB39-448803DE8F5D][Estimating implied
@@ -42,8 +41,8 @@ The chain is already built, and this note is the design of one link in it:
    [[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Acquisition of daily fixings from public publishers]].
 2. *Derivation*, a per-term rate history to an at-the-money level and a smile shape —
    =ir_vol_derivation=, which measures and projects and does not know about quotes.
-3. *Projection*, this note: the level and the smile placed on the strike ladder, scaled by the
-   premium, and checked as a cube.
+3. *Projection*, this note: the level and the smile placed on the strike ladder, scaled by λ,
+   and checked as a cube.
 4. *Emission*, the values written as quotes on a series
    ([[id:9BDB56BE-3A8E-404C-86C9-52752C936AE9][emission]]).
 5. *Calibration and publication*, the existing path: five quotes per cell, a fit, a publish.
@@ -54,23 +53,18 @@ is how a surface acquires a flat term axis.
 
 * The four quantities
 
-| Quantity  | What it is | Where it comes from |
-|-----------+------------+---------------------|
-| Realised  | Dispersion of rate changes over a window, annualised in basis points | measured from the fixing series |
-| Projected | What that dispersion implies for one expiry and term | closed form of the model the curve runs |
-| Premium   | The ratio of implied to realised variance the market charges | authored data, by expiry and term bucket |
-| Quoted    | The number a calibration reads at one strike | projected × premium, placed on the smile |
-
-Only the first is data in the ordinary sense. The second is arithmetic. The third is a judgement
-stated as a number. The fourth is what a screen shows, and the only one a person may quote.
+Realised, projected, premium and quoted stay apart, and λ is what separates the third from the
+fourth. The four, and the change of measure that joins them, are stated once for every class in
+[[id:42C57F61-9B73-42F4-BB39-448803DE8F5D][Estimating implied volatility from realised
+volatility]]; this note applies them to rates and adds no fifth.
 
 * The level
 
 Close-to-close changes of each tenor's fixing, in basis points because a rate may be negative and
 its change is not a ratio. Two estimators, and the disagreement between them is the point:
 
-- *Exponentially weighted*, =RiskMetrics= (1996) sets λ = 0.94 for daily data, about an 11-day
-  half-life. Responsive, and the industry default for close-to-close risk.
+- *Exponentially weighted*, =RiskMetrics= (1996) sets its decay factor to 0.94 for daily data, about
+  an 11-day half-life. Responsive, and the industry default for close-to-close risk.
 - *A rolling window of 60 to 120 trading days*, which Hansen and Lunde (2005) show is hard to beat
   and cheap to defend; shorter windows when the number drives exposure, as Fleming, Kirby and
   Ostdiek (2001) argue from realised utility.
@@ -86,12 +80,12 @@ Realised dispersion is not what an option trades at. Carr and Wu (2009) measure 
 variance risk premium, Bollerslev, Tauchen and Zhou (2009) construct it model-free, and for rates
 Choi, Mueller and Vedolin (2017) show it has its own term structure. For the cube specifically,
 Trolle and Schwartz (2014) show the gap between risk-neutral and physical swaption volatility
-varies systematically by expiry and tenor — which is exactly why a single scalar ratio would be
+varies systematically by expiry and tenor — which is exactly why one λ for the whole cube would be
 wrong in a way that shows: it would preserve the flat term axis this work exists to remove.
 
-So the ratio is a table, by expiry bucket and term bucket, authored and versioned with the
-configuration, defaulting to a value stated in one place. It is the parameter a reader is most
-entitled to challenge, and the one that must be visible on every emitted value.
+The premium is therefore λ, held as a table by expiry bucket and term bucket, authored and
+versioned with the configuration, and defaulting to a value stated in one place. It is the parameter
+a reader is most entitled to challenge, and the one that must be visible on every emitted value.
 
 * The smile
 
@@ -137,19 +131,19 @@ volatility and the window it read. It is a *level*, not a cube.
 
 What the extension needs, in the feed's own vocabulary:
 
-- a *premium ratio* as data, keyed by expiry and term bucket, and stamped on every value;
+- λ as data, keyed by expiry and term bucket, and stamped on every value;
 - a *smile* per cell: ρ and ν from the same data, α from the derivation, evaluated on the strike
   ladder the blueprint declares;
 - the *ladder* itself: the levels the quotes are stated at are the blueprint's
   =output_strike_levels=, so the derivation and the surface cannot disagree about what a level is;
 - the *checks* above, as refusals rather than warnings: a cell that breaks butterfly or calendar is
   refused alone, as the derivation already refuses a pillar whose history is too short;
-- and the *stamp*: model, parameters, premium and window on every value, which the emitter already
+- and the *stamp*: model, parameters, λ and window on every value, which the emitter already
   carries.
 
 * What this cannot be
 
-- Not a market surface. Every premium is a judgement and every wing is a parameter, so the cube is
+- Not a market surface. Every λ is a judgement and every wing is a parameter, so the cube is
   as good as those priors and no better.
 - Not a substitute for a vendor. A calibrated surface from quotes is a price; this is a construction
   that happens to be coherent.
@@ -159,7 +153,7 @@ What the extension needs, in the feed's own vocabulary:
 
 * Open questions to settle before building
 
-- Whether the premium varies by expiry and term as a table, or stays one scalar until there is
+- Whether λ varies by expiry and term as a table, or stays one scalar until there is
   evidence to justify more. The table is more honest and more to defend.
 - Whether the derivation should read the short end from the NY Fed's reference rates and the long
   end from the Treasury par curve, or one source throughout. Two sources means a splice, and a

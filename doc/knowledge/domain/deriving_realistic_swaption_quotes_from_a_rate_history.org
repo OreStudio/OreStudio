@@ -26,6 +26,11 @@ dispersion. This note therefore keeps four quantities apart — realised, projec
 — and makes the premium an authored input rather than a fitted one, so every value can name what
 made it.
 
+The four quantities, and the change of measure that separates the third from the fourth, are stated
+once for every asset class in [[id:42C57F61-9B73-42F4-BB39-448803DE8F5D][Estimating implied
+volatility from realised volatility]]. This note applies them to one class and does not restate
+them.
+
 The object is a *realistic* cube: coherent across expiry, term and strike, arbitrage-free where we
 can check it, and better than a constant. It is never described as a market one.
 

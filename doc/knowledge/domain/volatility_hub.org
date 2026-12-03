@@ -107,6 +107,7 @@ them when the question is how to do something rather than what it is.
 - [[id:3F849D36-022B-49CC-AD71-791481F36581][GJR-GARCH and neural option pricing]] — combining the realised-volatility model with a learned pricer.
 - [[id:3C43D0CC-3E74-45CA-BC85-A2303D0ADEDC][Arbitrage-free SVI volatility surfaces]] — the SSVI family and the proof that its conditions exclude static arbitrage.
 - [[id:DCB34BC0-8125-43A1-B99F-074BC280975D][Accounting for biases in Black-Scholes]] — the smile implied by the skewness and kurtosis of returns.
+- [[id:42C57F61-9B73-42F4-BB39-448803DE8F5D][Estimating implied volatility from realised volatility]] — the change of measure that turns a measured volatility into a defensible implied one, the one parameter it costs, and what does not transfer between asset classes.
 - [[id:8F2A6C41-9D3B-4E57-A1C8-6B4D2E0F5A73][Deriving realistic swaption quotes from a rate history]] — building a plausible cube where no publisher gives one: the realised level, the premium an implied price carries over it, the smile in normal volatility, and the constraints the cube must satisfy.
 
 * What this cluster does not cover

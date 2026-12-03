@@ -101,6 +101,21 @@ Import maps the file's structure into ours where it can, and refuses the element
 it cannot hold rather than dropping them, because a dropped element passes as a
 round trip while losing data.
 
+Two structures, side by side, and the two names they share:
+
+#+caption: What the record and the document each hold. The record states a family, an anchor edge and the series a curve publishes into; the document states a label the file gives a curve and a discount link that is another label. The address and the ORE name are the only places both appear.
+#+attr_html: :width 100%
+[[proj:doc/knowledge/architecture/the_two_representations_of_an_interest_rate_curve.png]]
+
+Source: [[./the_two_representations_of_an_interest_rate_curve.puml][=the_two_representations_of_an_interest_rate_curve.puml=]].
+Regenerate with
+=plantuml -tpng doc/knowledge/architecture/the_two_representations_of_an_interest_rate_curve.puml=.
+
+The difference the figure makes plain is one of grain. The record holds a curve
+as a thing with members and a build order; the document holds it as an entry in a
+section, beneath a link that is a name rather than a reference. That is why the
+document cannot be the record, and why the record is not a rendering of a file.
+
 * The rule
 
 Each form has one purpose, and using a form outside its purpose is the defect this

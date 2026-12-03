@@ -181,6 +181,36 @@ account_operations_routes::handle_change_password(const http_request& req, nats_
     }
 }
 
+boost::asio::awaitable<http_response>
+account_operations_routes::handle_waiting_accounts(const http_request& req, nats_client& session) {
+    using request_type = messaging::waiting_accounts_request;
+    try {
+        const auto parsed = account_operations_read_body<request_type>(req.body);
+        if (!parsed) {
+            co_return http_response::api_error(
+                http_status::bad_request, "invalid-request", "Invalid request body");
+        }
+        co_return ores::http::forwarding::respond(req, session, *parsed);
+    } catch (const std::exception& e) {
+        co_return http_response::api_error(http_status::bad_request, "invalid-request", e.what());
+    }
+}
+
+boost::asio::awaitable<http_response>
+account_operations_routes::handle_decide_sign_up(const http_request& req, nats_client& session) {
+    using request_type = messaging::decide_sign_up_request;
+    try {
+        const auto parsed = account_operations_read_body<request_type>(req.body);
+        if (!parsed) {
+            co_return http_response::api_error(
+                http_status::bad_request, "invalid-request", "Invalid request body");
+        }
+        co_return ores::http::forwarding::respond(req, session, *parsed);
+    } catch (const std::exception& e) {
+        co_return http_response::api_error(http_status::bad_request, "invalid-request", e.what());
+    }
+}
+
 void account_operations_routes::register_routes(
     std::shared_ptr<ores::http::net::router> router,
     std::shared_ptr<ores::http::openapi::endpoint_registry> registry,
@@ -313,7 +343,39 @@ void account_operations_routes::register_routes(
     router->add_route(change_password_built);
     registry->register_route(change_password_built);
 
-    ORES_LOG_SEV(lg(), info) << "account_operations routes registered: " << 8 << " endpoint(s)";
+    auto waiting_accounts_route =
+        router->post("/api/v1/iam/ops/waiting_accounts")
+            .summary("Waiting accounts")
+            .description("Forwards to the iam.v1.ops.waiting_accounts operation.")
+            .tags({"iam"})
+            .operation_catalogue("iam", "account_operations", "waiting_accounts")
+            .auth_required()
+            .body<messaging::waiting_accounts_request>()
+            .response<messaging::waiting_accounts_response>()
+            .handler([&session](const http_request& req) {
+                return handle_waiting_accounts(req, session);
+            });
+    const auto waiting_accounts_built = waiting_accounts_route.build();
+    router->add_route(waiting_accounts_built);
+    registry->register_route(waiting_accounts_built);
+
+    auto decide_sign_up_route =
+        router->post("/api/v1/iam/ops/decide_sign_up")
+            .summary("Decide sign up")
+            .description("Forwards to the iam.v1.ops.decide_sign_up operation.")
+            .tags({"iam"})
+            .operation_catalogue("iam", "account_operations", "decide_sign_up")
+            .auth_required()
+            .body<messaging::decide_sign_up_request>()
+            .response<messaging::decide_sign_up_response>()
+            .handler([&session](const http_request& req) {
+                return handle_decide_sign_up(req, session);
+            });
+    const auto decide_sign_up_built = decide_sign_up_route.build();
+    router->add_route(decide_sign_up_built);
+    registry->register_route(decide_sign_up_built);
+
+    ORES_LOG_SEV(lg(), info) << "account_operations routes registered: " << 10 << " endpoint(s)";
 }
 
 }

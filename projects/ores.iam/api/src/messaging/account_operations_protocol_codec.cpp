@@ -1041,4 +1041,109 @@ wire_traits<ores::iam::messaging::attach_account_pictures_response>::read_msgpac
     return object::read_msgpack<ores::iam::messaging::attach_account_pictures_response>(data);
 }
 
+std::string wire_traits<ores::iam::messaging::waiting_account_row>::write_json(
+    const ores::iam::messaging::waiting_account_row& v) {
+    return object::write_json(v);
+}
+
+ores::iam::messaging::waiting_account_row
+wire_traits<ores::iam::messaging::waiting_account_row>::read_json(std::string_view text) {
+    return object::read_json<ores::iam::messaging::waiting_account_row>(text);
+}
+
+std::string wire_traits<ores::iam::messaging::waiting_account_row>::write_msgpack(
+    const ores::iam::messaging::waiting_account_row& v) {
+    return object::write_msgpack(v);
+}
+
+ores::iam::messaging::waiting_account_row
+wire_traits<ores::iam::messaging::waiting_account_row>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::iam::messaging::waiting_account_row>(data);
+}
+
+std::string wire_traits<ores::iam::messaging::waiting_accounts_request>::write_json(
+    const ores::iam::messaging::waiting_accounts_request& v) {
+    return object::write_json(v);
+}
+
+ores::iam::messaging::waiting_accounts_request
+wire_traits<ores::iam::messaging::waiting_accounts_request>::read_json(std::string_view text) {
+    return object::read_json<ores::iam::messaging::waiting_accounts_request>(text);
+}
+
+std::string wire_traits<ores::iam::messaging::waiting_accounts_request>::write_msgpack(
+    const ores::iam::messaging::waiting_accounts_request& v) {
+    return object::write_msgpack(v);
+}
+
+ores::iam::messaging::waiting_accounts_request
+wire_traits<ores::iam::messaging::waiting_accounts_request>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::iam::messaging::waiting_accounts_request>(data);
+}
+
+std::string wire_traits<ores::iam::messaging::waiting_accounts_response>::write_json(
+    const ores::iam::messaging::waiting_accounts_response& v) {
+    return object::write_json(v);
+}
+
+ores::iam::messaging::waiting_accounts_response
+wire_traits<ores::iam::messaging::waiting_accounts_response>::read_json(std::string_view text) {
+    return object::read_json<ores::iam::messaging::waiting_accounts_response>(text);
+}
+
+std::string wire_traits<ores::iam::messaging::waiting_accounts_response>::write_msgpack(
+    const ores::iam::messaging::waiting_accounts_response& v) {
+    return object::write_msgpack(v);
+}
+
+ores::iam::messaging::waiting_accounts_response
+wire_traits<ores::iam::messaging::waiting_accounts_response>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::iam::messaging::waiting_accounts_response>(data);
+}
+
+std::string wire_traits<ores::iam::messaging::decide_sign_up_request>::write_json(
+    const ores::iam::messaging::decide_sign_up_request& v) {
+    return object::write_json(v);
+}
+
+ores::iam::messaging::decide_sign_up_request
+wire_traits<ores::iam::messaging::decide_sign_up_request>::read_json(std::string_view text) {
+    return object::read_json<ores::iam::messaging::decide_sign_up_request>(text);
+}
+
+std::string wire_traits<ores::iam::messaging::decide_sign_up_request>::write_msgpack(
+    const ores::iam::messaging::decide_sign_up_request& v) {
+    return object::write_msgpack(v);
+}
+
+ores::iam::messaging::decide_sign_up_request
+wire_traits<ores::iam::messaging::decide_sign_up_request>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::iam::messaging::decide_sign_up_request>(data);
+}
+
+std::string wire_traits<ores::iam::messaging::decide_sign_up_response>::write_json(
+    const ores::iam::messaging::decide_sign_up_response& v) {
+    return object::write_json(v);
+}
+
+ores::iam::messaging::decide_sign_up_response
+wire_traits<ores::iam::messaging::decide_sign_up_response>::read_json(std::string_view text) {
+    return object::read_json<ores::iam::messaging::decide_sign_up_response>(text);
+}
+
+std::string wire_traits<ores::iam::messaging::decide_sign_up_response>::write_msgpack(
+    const ores::iam::messaging::decide_sign_up_response& v) {
+    return object::write_msgpack(v);
+}
+
+ores::iam::messaging::decide_sign_up_response
+wire_traits<ores::iam::messaging::decide_sign_up_response>::read_msgpack(
+    std::span<const std::byte> data) {
+    return object::read_msgpack<ores::iam::messaging::decide_sign_up_response>(data);
+}
+
 }

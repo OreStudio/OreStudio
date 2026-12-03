@@ -7,13 +7,13 @@
 #+level: s1
 #+filetags: :sign_a_person_up_and_in_through_an_external_identity_provider:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/approve_a_waiting_account
+#+pr: 5407
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-02
 #+updated: 2026-12-02
-#+environment:
+#+environment: brave_hopper
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -30,11 +30,11 @@ taken — are the three things this decision resolves.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
-| Now          | The shape is settled by the prototype signed off on PR #5401: the record page writes, in one act. The operation and its two reads are not built. |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Build the decision, the state filter on the accounts read, and the join that carries the evidence. |
+| Next         | Nothing. |
 | Last touched | 2026-12-02                               |
 
 * Acceptance
@@ -102,7 +102,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5407][#5407]] | [iam] Decide a waiting sign-up, and carry the state to the screen |
 
 * Review
 
@@ -111,6 +111,31 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Delivered on PR #5407. The state now reaches a screen: the gateway's account
+projection emits =account_status=, the wire contract declares it and the mapper
+copies it, and the route test asserts the key rather than the edit. Two
+operations are generated from the account message model, so the protocol, codec,
+HTTP route, shell command and recipes come from one source:
+=iam.v1.ops.waiting_accounts= answers a waiting account with the identity link
+and provider that named it, and =iam.v1.ops.decide_sign_up= approves (parties,
+roles and activation in the caller's transaction) or refuses (deleting the
+account and the links that named it), refusing an approval with no party because
+an active account without one is the state the sign-in answers with
+=no_party_assignment=.
+
+The rule that decides whether a decision may be taken is a pure function, tested
+without a database: the state is answered before the verb, and a verb that is
+neither approve nor refuse is refused. Two defects the branch exposed were fixed
+with it: a handler that could not decode a body answered with silence, leaving a
+caller to time out, and =auth_handler.hpp= used logging severities, the reply
+helper and two repositories without including what declares them.
+
+Evidence: the gate on the merged tree passed 24 of 24 checks, ctest 116 of 116
+suites, the sign-up rule 14 cases and 50 assertions, and the generated route
+tests 91 cases and 604 assertions. What is not delivered: no screen consumes
+either operation, and the generic accounts list still takes no state filter,
+because the waiting screen reads its own operation instead.
 
 * Promoted from capture
 

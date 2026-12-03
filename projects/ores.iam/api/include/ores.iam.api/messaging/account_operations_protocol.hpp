@@ -975,6 +975,93 @@ struct attach_account_pictures_response {
                            const attach_account_pictures_response&) = default;
 };
 
+struct waiting_account_row {
+    std::string account_id;
+    std::string username;
+    std::string email;
+    std::string provider_code;
+    std::string provider_display_name;
+    std::string issuer;
+    std::string subject;
+    bool email_verified = false;
+    std::chrono::system_clock::time_point linked_at;
+
+    friend bool operator==(const waiting_account_row&, const waiting_account_row&) = default;
+};
+
+/**
+ * @brief The accounts a registration left waiting, with the link that named each.
+ *
+ * The decision needs the person's evidence, and nothing joins an account to the
+ * link its provider made, so this read does both and the screen draws the answer
+ * without a second round trip.
+ */
+struct waiting_accounts_request {
+    using response_type = struct waiting_accounts_response;
+    static constexpr std::string_view nats_subject = "iam.v1.ops.waiting_accounts";
+    /**
+     * @brief Whether the caller must have established a session first.
+     *
+     * An operation that produces the session cannot present one, so a client
+     * reads this rather than assuming every call carries a token.
+     */
+    static constexpr bool requires_session = true;
+    std::uint32_t offset = 0;
+    std::uint32_t limit = 50;
+
+    friend bool operator==(const waiting_accounts_request&,
+                           const waiting_accounts_request&) = default;
+};
+
+struct waiting_accounts_response {
+    ores::utility::domain::result result;
+    std::vector<waiting_account_row> rows;
+    std::uint64_t total = 0;
+
+    friend bool operator==(const waiting_accounts_response&,
+                           const waiting_accounts_response&) = default;
+};
+
+/**
+ * @brief Finishes a waiting account, or refuses it, in one act.
+ *
+ * Approval attaches the parties the person works for, gives the roles, and makes
+ * the account active, in one unit of work. An account that became active with no
+ * party is the state the sign-in refuses with no_party_assignment, so a failure
+ * between the parts must leave none of them written. A refusal deletes the
+ * account and the link that named it, and keeps the reason on the record.
+ */
+struct decide_sign_up_request {
+    using response_type = struct decide_sign_up_response;
+    static constexpr std::string_view nats_subject = "iam.v1.ops.decide_sign_up";
+    /**
+     * @brief Whether the caller must have established a session first.
+     *
+     * An operation that produces the session cannot present one, so a client
+     * reads this rather than assuming every call carries a token.
+     */
+    static constexpr bool requires_session = true;
+    std::string account_id;
+    /**
+     * @brief @c approve or @c refuse: the caller's answer, not a state.
+     */
+    std::string decision;
+    std::vector<std::string> party_ids;
+    std::vector<std::string> role_ids;
+    std::string change_reason_code;
+    std::string change_commentary;
+
+    friend bool operator==(const decide_sign_up_request&, const decide_sign_up_request&) = default;
+};
+
+struct decide_sign_up_response {
+    ores::utility::domain::result result;
+    std::string account_status;
+
+    friend bool operator==(const decide_sign_up_response&,
+                           const decide_sign_up_response&) = default;
+};
+
 /**
  * @brief The members of publish_accounts_from_dq_request, named as the wire names them and in the
  * order the type declares them.
@@ -1748,6 +1835,96 @@ wire_fields(std::type_identity<get_my_account_contact_information_response>) {
     };
 }
 
+/**
+ * @brief The members of waiting_account_row, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<waiting_account_row>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"account_id", &waiting_account_row::account_id},
+        ::ores::utility::codec::field{"username", &waiting_account_row::username},
+        ::ores::utility::codec::field{"email", &waiting_account_row::email},
+        ::ores::utility::codec::field{"provider_code", &waiting_account_row::provider_code},
+        ::ores::utility::codec::field{"provider_display_name",
+                                      &waiting_account_row::provider_display_name},
+        ::ores::utility::codec::field{"issuer", &waiting_account_row::issuer},
+        ::ores::utility::codec::field{"subject", &waiting_account_row::subject},
+        ::ores::utility::codec::field{"email_verified", &waiting_account_row::email_verified},
+        ::ores::utility::codec::field{"linked_at", &waiting_account_row::linked_at},
+    };
+}
+
+/**
+ * @brief The members of waiting_accounts_request, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<waiting_accounts_request>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"offset", &waiting_accounts_request::offset},
+        ::ores::utility::codec::field{"limit", &waiting_accounts_request::limit},
+    };
+}
+
+/**
+ * @brief The members of waiting_accounts_response, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<waiting_accounts_response>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"result", &waiting_accounts_response::result},
+        ::ores::utility::codec::field{"rows", &waiting_accounts_response::rows},
+        ::ores::utility::codec::field{"total", &waiting_accounts_response::total},
+    };
+}
+
+/**
+ * @brief The members of decide_sign_up_request, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<decide_sign_up_request>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"account_id", &decide_sign_up_request::account_id},
+        ::ores::utility::codec::field{"decision", &decide_sign_up_request::decision},
+        ::ores::utility::codec::field{"party_ids", &decide_sign_up_request::party_ids},
+        ::ores::utility::codec::field{"role_ids", &decide_sign_up_request::role_ids},
+        ::ores::utility::codec::field{"change_reason_code",
+                                      &decide_sign_up_request::change_reason_code},
+        ::ores::utility::codec::field{"change_commentary",
+                                      &decide_sign_up_request::change_commentary},
+    };
+}
+
+/**
+ * @brief The members of decide_sign_up_response, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<decide_sign_up_response>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"result", &decide_sign_up_response::result},
+        ::ores::utility::codec::field{"account_status", &decide_sign_up_response::account_status},
+    };
+}
+
 }
 namespace ores::utility::codec {
 
@@ -2231,6 +2408,55 @@ struct ORES_IAM_API_EXPORT wire_traits<ores::iam::messaging::attach_account_pict
     static std::string
     write_msgpack(const ores::iam::messaging::attach_account_pictures_response& v);
     static ores::iam::messaging::attach_account_pictures_response
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_IAM_API_EXPORT wire_traits<ores::iam::messaging::waiting_account_row> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::iam::messaging::waiting_account_row& v);
+    static ores::iam::messaging::waiting_account_row read_json(std::string_view text);
+    static std::string write_msgpack(const ores::iam::messaging::waiting_account_row& v);
+    static ores::iam::messaging::waiting_account_row read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_IAM_API_EXPORT wire_traits<ores::iam::messaging::waiting_accounts_request> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::iam::messaging::waiting_accounts_request& v);
+    static ores::iam::messaging::waiting_accounts_request read_json(std::string_view text);
+    static std::string write_msgpack(const ores::iam::messaging::waiting_accounts_request& v);
+    static ores::iam::messaging::waiting_accounts_request
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_IAM_API_EXPORT wire_traits<ores::iam::messaging::waiting_accounts_response> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::iam::messaging::waiting_accounts_response& v);
+    static ores::iam::messaging::waiting_accounts_response read_json(std::string_view text);
+    static std::string write_msgpack(const ores::iam::messaging::waiting_accounts_response& v);
+    static ores::iam::messaging::waiting_accounts_response
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_IAM_API_EXPORT wire_traits<ores::iam::messaging::decide_sign_up_request> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::iam::messaging::decide_sign_up_request& v);
+    static ores::iam::messaging::decide_sign_up_request read_json(std::string_view text);
+    static std::string write_msgpack(const ores::iam::messaging::decide_sign_up_request& v);
+    static ores::iam::messaging::decide_sign_up_request
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_IAM_API_EXPORT wire_traits<ores::iam::messaging::decide_sign_up_response> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::iam::messaging::decide_sign_up_response& v);
+    static ores::iam::messaging::decide_sign_up_response read_json(std::string_view text);
+    static std::string write_msgpack(const ores::iam::messaging::decide_sign_up_response& v);
+    static ores::iam::messaging::decide_sign_up_response
     read_msgpack(std::span<const std::byte> data);
 };
 }

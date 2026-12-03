@@ -196,3 +196,49 @@ Authorization: Bearer {{token}}
 HTTP 200
 #+end_src
 
+** =POST /api/v1/iam/ops/waiting_accounts=
+:PROPERTIES:
+:ID: A44F13F8-581D-5372-880E-AB686FDA5101
+:END:
+
+Waiting accounts. It needs a session.
+
+It forwards to =iam.v1.ops.waiting_accounts=.
+
+The request is:
+
+#+begin_example
+POST /api/v1/iam/ops/waiting_accounts
+#+end_example
+
+#+name: account_operations-waiting-accounts
+#+begin_src hurl :tangle account_operations-waiting-accounts.hurl :exports none
+POST {{base_url}}/api/v1/iam/ops/waiting_accounts
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =POST /api/v1/iam/ops/decide_sign_up=
+:PROPERTIES:
+:ID: E500B4B9-1C96-5AF7-9277-18110CE3CDB9
+:END:
+
+Decide sign up. It needs a session.
+
+It forwards to =iam.v1.ops.decide_sign_up=.
+
+The request is:
+
+#+begin_example
+POST /api/v1/iam/ops/decide_sign_up
+#+end_example
+
+#+name: account_operations-decide-sign-up
+#+begin_src hurl :tangle account_operations-decide-sign-up.hurl :exports none
+POST {{base_url}}/api/v1/iam/ops/decide_sign_up
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+

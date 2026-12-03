@@ -180,3 +180,33 @@ What remains is one function: =text_form<std::string>= reached from
 =msgpack_codec<std::string>::write= while the filter is encoded. A string whose data pointer is null
 and whose size is not zero is written, which is what a moved-from or partly constructed string looks
 like. The next pass starts there and in the generated filter for a nullable column.
+
+* What it was, and what it was not
+
+It is not a code fault, and the earlier passes of this capture were wrong to look for one. The
+executables were older than the libraries they load:
+
+#+begin_example
+ores.shell                  built 00:13:57
+ores.refdata.service        built 00:13:51
+libores.refdata.api.so      built 16:27:50
+ir_curve_bootstrap_config_protocol.hpp   07:24:59
+#+end_example
+
+A change to that protocol landed at 07:24 and the executables were never relinked against it, while
+the shared library was rebuilt at 16:27. So the shell built a request with the sender's layout, and
+the library wrote it with the receiver's. The two disagree about where =filter= begins, so the bytes
+the shell placed in =order.field= are read by the library as an engaged =std::optional<std::string>=
+whose pointer is null. That is the read valgrind blamed, and it is why the sibling entity, whose
+protocol did not change, lists fine.
+
+The service crashes follow the same way: a process built at 00:13 reads rows through libraries built
+at 16:27 and reads a column at the wrong offset, which gives the garbage string pointer the synthetic
+service compared and the heap corruption the marketdata service hit when it freed the vector.
+
+The repair is a relink, not a change: a full build, then the services restarted. The lesson worth
+keeping is that =compass build <target>= relinks only that target's graph, so a tree that mixes a
+narrow build with a database recreated from a newer schema can run binaries that predate the schema.
+
+What this capture is *not* then: a defect in the curve configuration, in the codec, or in either
+service. The two-line test proposed above would pass, because there is nothing wrong with the filter.

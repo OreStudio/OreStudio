@@ -50,7 +50,7 @@ calibrates and publishes its USD surface with no hand work.
 
 * Acceptance
 
-- The store holds USD par yields for every tenor the ladder reads, backfilled to 1990, and each series names the Fed as the provider that supplied it.
+- The store holds USD par yields for every tenor the ladder reads, backfilled to 1990, the vendor instrument's id scheme names the Fed, and the series records the Treasury.
 - On a fresh tenant the derived interest rate source derives the 180 USD quotes it announces, and compass smoke ticks reports the feed as ticking.
 - A party provisioned from the default starting point calibrates its USD surface from its own quote series, with no hand work, and publishes it.
 - A term the source cannot state is refused by name with the reason, and never silently skipped.

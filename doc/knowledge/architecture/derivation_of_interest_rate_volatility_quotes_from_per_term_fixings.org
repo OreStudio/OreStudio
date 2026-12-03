@@ -63,8 +63,10 @@ to November 2026, about 250 a year. A ten-year expiry therefore needs more than
 ten calendar years of fixings, and the source reads four decades. A history that
 breaks for more than two weeks is read from after its last break: a difference
 across years of silence is not a day's move, and read as one it would inflate
-every window that spans it. The US Treasury's 30-year par yield is the case in point, with no
-fixing between 15 February 2002 and 9 February 2006 in the store. An expiry whose
+every window that spans it. The US Treasury's 30-year par yield was the case in point, with no
+fixing between 15 February 2002 and 9 February 2006 in the store. The Fed, which supplies the
+curve now, states values for those years, so the break no longer appears and the term is measured
+across the window. An expiry whose
 window the history cannot fill is refused by name, with the count it needed and
 the count it held.
 

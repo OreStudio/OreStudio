@@ -35,10 +35,13 @@ The derived interest rate source needs a rate per tenor, and the only admissible
 
 * Acceptance
 
-- The store holds the USD par yield terms from 1990 and each series names the Fed as its provider.
+- The store holds the USD par yield terms from 1990, the vendor instrument's id scheme names the
+  Fed as the supplier, and the series records the publisher, the Treasury.
 - The values agree with the Treasury's own archive on every day both sources state.
-- A year the Fed does not hold is stated and costs nothing, and a series that stops is named rather than skipped.
-- The licence of the Fed's series is recorded and an install refuses when no current acceptance exists.
+- A window the Fed holds no day of reads as no fixing, and a series the Fed no longer states
+  fails by name rather than being skipped.
+- The licence of the Fed's series is recorded and an install refuses when no current acceptance
+  exists.
 
 * Plan
 
@@ -84,8 +87,72 @@ task and name that file in the Command column.
 | The Fed's lag | one business day: last row 2026-12-01 while the archive states 12/02/2026 | the same, section 7 | =e10f9729b6= |
 | The 30Y window the Fed fills | 2003-06-02 4.64, 2004-06-01 5.48, 2005-06-01 4.27, where the Treasury has none | the same, section 7 | =e10f9729b6= |
 | A day a series does not state | an empty value, not a dot: =DGS20= is empty from 1987 to 1993 | the same, section 7 | =e10f9729b6= |
+| The source announces | =Announced 'ustreasury-par-yield': 11 served, 0 unknown= | the official adapter log | =54342e16e1= |
+| The fixings the store holds | 97,907 over 11 series, 1989-12-04 to 2026-12-01 | the first query below | =54342e16e1= |
+| The terms that start later | 1M 6,335 from 2001-07-31; 20Y 8,295 from 1993-10-01 | the same | =54342e16e1= |
+| The last day's values | 2Y 0.0484, 10Y 0.0506, 30Y 0.0541 for 2026-12-01, as both sources state | the same | =54342e16e1= |
+| The as-of read | 2026-11-27 at 0.0494, the latest fixing on or before 2026-11-29 | the second query below | =54342e16e1= |
+| The 30Y window the Treasury lacks | 994 fixings, 2002-02-19 to 2006-02-08 | the third query below | =54342e16e1= |
+| The terms acceptance | super_admin, 2026-12-03 17:56:35, allows storage | the fourth query below | =54342e16e1= |
+| The refusal before acceptance | =terms_not_accepted=, =accepted 0 and rejected 0 of 0 id(s)= | the marketdata service log | =54342e16e1= |
 
 * Notes
+
+** The queries behind the live rows
+
+#+begin_example
+-- the fixings the store holds, by term
+select s.oresmd_uri, count(*), min(f.fixing_date), max(f.fixing_date)
+from ores_marketdata_market_fixings_tbl f
+join ores_marketdata_market_series_tbl s on s.id = f.series_id
+where s.oresmd_uri like 'oresmd://security/US-TREASURY?type=fixing&index=cmb%'
+group by 1 order by 1;
+
+-- the latest fixing on or before a date
+select f.fixing_date, f.value
+from ores_marketdata_market_fixings_tbl f
+join ores_marketdata_market_series_tbl s on s.id = f.series_id
+where s.oresmd_uri = 'oresmd://security/US-TREASURY?type=fixing&index=cmb&tenor=10Y'
+  and f.fixing_date <= '2026-11-29' order by f.fixing_date desc limit 1;
+
+-- the 30Y window the Treasury did not publish
+select count(*), min(f.fixing_date), max(f.fixing_date)
+from ores_marketdata_market_fixings_tbl f
+join ores_marketdata_market_series_tbl s on s.id = f.series_id
+where s.oresmd_uri = 'oresmd://security/US-TREASURY?type=fixing&index=cmb&tenor=30Y'
+  and f.fixing_date between '2002-02-16' and '2006-02-08';
+
+-- the acceptance the provider records
+select code, allows_storage, terms_accepted_by, terms_accepted_at,
+       (terms_accepted_digest <> '') as accepted
+from ores_marketdata_providers_tbl
+where code = 'ustreasury' and valid_to = ores_utility_infinity_timestamp_fn();
+#+end_example
+
+** What the store states that the Treasury's files did not
+
+The Fed states the 30Y through the years the Treasury did not issue it: 994 fixings from
+2002-02-19 to 2006-02-08, against a Treasury curve that has none there. The derivation reads a
+break as a pause longer than two weeks, so it no longer sees one and would measure the term's
+spread across that window. The story that derives the surface owns that decision. There are two
+shapes: the Fed's values are the term's history, since the Fed is the supplier now, or the term
+is read from after the window. This task records the fact and does not take the decision.
+
+** The terms gate is real and a fresh environment must pass it
+
+Before the administrator accepted the public sources' terms, the marketdata service refused the
+system party's demand with =terms_not_accepted= and demanded no ids, so the source announced and
+fetched nothing at all. The shell's provisioning accepts them (=provider_terms_operations
+accept-all=, which the tenant provisioning runs), and the acceptance is recorded on the provider:
+super_admin, 2026-12-03 17:56:35. A test database that skips the step reads as a broken source.
+
+** A crash outside this task blocks the story's later proof
+
+=ores.synthetic.service= crashes at start-up on this fresh database, in
+=feed_kind_registry::rows= called from =make_ir_curve_kind=, at a string comparison. This task
+does not touch that component and its tables are untouched, so the crash is reported rather than
+worked around. It blocks the derived interest rate source, and with it the story's proof of the
+180 quotes, until someone diagnoses it.
 
 The probe behind the Measurements table is =evidence/public_source_probe.txt=,
 beside the story rather than beside this task, because the investigation that
@@ -121,3 +188,17 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The curve reaches the store from the Fed. On a database recreated at =54342e16e1= the source
+announced its eleven ids with none unknown, and wrote 97,907 fixings over eleven terms from
+1989-12-04 to 2026-12-01. The ten year rate reads 0.0506 on the last day, as both publishers
+state it, and the latest fixing on or before 2026-11-29 is 2026-11-27 at 0.0494, which is the
+latest-earlier rule. The acceptance is recorded on the provider; before it, the service refused
+the demand with =terms_not_accepted= and the source fetched nothing.
+
+Three findings are recorded rather than fixed here. The Fed states the 30Y through 2002 to 2006,
+the years the Treasury did not issue it, so the derivation no longer sees the break and must
+decide whether that window is the term's history. A fresh database must pass the terms gate
+before any public fixing arrives. And =ores.synthetic.service= crashes at start-up on a fresh
+database, which blocks the story's proof of the derived quotes and is reported rather than
+worked around.

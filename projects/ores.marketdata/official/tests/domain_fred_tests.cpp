@@ -62,9 +62,8 @@ constexpr year_month_day fred_day(int y, int m, int d) {
     return year_month_day{year{y}, month{static_cast<unsigned>(m)}, day{static_cast<unsigned>(d)}};
 }
 
-const published_fixing* find(const std::vector<published_fixing>& fixings,
-                             year_month_day date,
-                             std::string_view series) {
+const published_fixing*
+find(const std::vector<published_fixing>& fixings, year_month_day date, std::string_view series) {
     const auto it = std::ranges::find_if(
         fixings, [&](const auto& f) { return f.date == date && f.external_id == series; });
     return it == fixings.end() ? nullptr : &*it;
@@ -131,29 +130,29 @@ TEST_CASE("a_window_asks_the_curve_one_series_at_a_time", "[domain][fred]") {
     // three days and the rest state none.
     for (const auto& series : fred_cmt_series())
         transport.answers.push_back(
-            {200, "text/csv",
+            {200,
+             "text/csv",
              series == "DGS10" ? fred_dgs10_file : "observation_date," + series + "\n"});
     fred_cmt_fetcher fetcher(transport, "https://fred.stlouisfed.org/");
 
-    const auto fixings =
-        fetcher.fixings("CMT", fred_day(2026, 11, 30), fred_day(2026, 12, 3));
+    const auto fixings = fetcher.fixings("CMT", fred_day(2026, 11, 30), fred_day(2026, 12, 3));
 
     // Only 1 December and 30 November fall in the window, so two days of the ten year series.
     REQUIRE(fixings.has_value());
     CHECK(fixings->size() == 2);
     REQUIRE(transport.asked.size() == 11);
-    CHECK(transport.asked.front() ==
-          "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS1MO&cosd=2026-11-30&coed=2026-12-03");
-    CHECK(transport.asked.back() ==
-          "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS30&cosd=2026-11-30&coed=2026-12-03");
+    CHECK(transport.asked.front() == "https://fred.stlouisfed.org/graph/"
+                                     "fredgraph.csv?id=DGS1MO&cosd=2026-11-30&coed=2026-12-03");
+    CHECK(
+        transport.asked.back() ==
+        "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS30&cosd=2026-11-30&coed=2026-12-03");
 }
 
 TEST_CASE("a_window_that_ends_before_it_starts_reads_nothing", "[domain][fred]") {
     fred_transport transport;
     fred_cmt_fetcher fetcher(transport, "https://fred.stlouisfed.org");
 
-    const auto fixings =
-        fetcher.fixings("CMT", fred_day(2026, 12, 3), fred_day(2026, 11, 30));
+    const auto fixings = fetcher.fixings("CMT", fred_day(2026, 12, 3), fred_day(2026, 11, 30));
 
     REQUIRE(fixings.has_value());
     CHECK(fixings->empty());
@@ -165,8 +164,7 @@ TEST_CASE("a_series_the_fed_no_longer_states_fails_the_window", "[domain][fred]"
     transport.answers.push_back({404, "text/html", "not found"});
     fred_cmt_fetcher fetcher(transport, "https://fred.stlouisfed.org");
 
-    const auto fixings =
-        fetcher.fixings("CMT", fred_day(2026, 11, 30), fred_day(2026, 12, 3));
+    const auto fixings = fetcher.fixings("CMT", fred_day(2026, 11, 30), fred_day(2026, 12, 3));
 
     REQUIRE_FALSE(fixings.has_value());
     CHECK(fixings.error().find("DGS1MO") != std::string::npos);
@@ -177,8 +175,7 @@ TEST_CASE("a_series_the_fed_refuses_is_an_error", "[domain][fred]") {
     transport.answers.push_back({500, "text/html", "Server Error"});
     fred_cmt_fetcher fetcher(transport, "https://fred.stlouisfed.org");
 
-    const auto fixings =
-        fetcher.fixings("CMT", fred_day(2026, 11, 30), fred_day(2026, 12, 3));
+    const auto fixings = fetcher.fixings("CMT", fred_day(2026, 11, 30), fred_day(2026, 12, 3));
 
     REQUIRE_FALSE(fixings.has_value());
     CHECK(fixings.error().find("answered 500") != std::string::npos);

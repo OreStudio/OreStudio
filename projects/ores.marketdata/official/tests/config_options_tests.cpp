@@ -54,8 +54,7 @@ TEST_CASE("a_source_may_state_its_own_history_in_days", "[config][options]") {
     CHECK_FALSE(parse_source("ecb-frankfurter:ecb:frankfurter:ECB")->backfill_days.has_value());
 }
 
-TEST_CASE("the_fed_is_the_default_address_of_the_constant_maturity_rates",
-          "[config][options]") {
+TEST_CASE("the_fed_is_the_default_address_of_the_constant_maturity_rates", "[config][options]") {
     ores::marketdata::official::config::parser parser;
     std::ostringstream info;
     std::ostringstream error;

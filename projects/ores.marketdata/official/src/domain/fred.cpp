@@ -75,8 +75,8 @@ const std::vector<std::string>& fred_cmt_series() {
     return series;
 }
 
-std::expected<std::vector<published_fixing>, std::string>
-parse_fred_cmt(std::string_view text, std::string_view series) {
+std::expected<std::vector<published_fixing>, std::string> parse_fred_cmt(std::string_view text,
+                                                                         std::string_view series) {
     const auto lines = lines_of(text);
     if (lines.empty())
         return std::vector<published_fixing>{};
@@ -91,8 +91,7 @@ parse_fred_cmt(std::string_view text, std::string_view series) {
             fred_date_column));
     const auto value_at = column_of(header, series);
     if (!value_at)
-        return std::unexpected(
-            std::format("the answer names no '{}' column", std::string(series)));
+        return std::unexpected(std::format("the answer names no '{}' column", std::string(series)));
 
     std::vector<published_fixing> out;
     for (std::size_t i = 1; i < lines.size(); ++i) {
@@ -141,11 +140,8 @@ std::expected<std::vector<published_fixing>, std::string> fred_cmt_fetcher::fixi
     // again and loses nothing.
     std::vector<published_fixing> out;
     for (const auto& series : fred_cmt_series()) {
-        const auto url = std::format("{}/graph/fredgraph.csv?id={}&cosd={}&coed={}",
-                                     base_url_,
-                                     series,
-                                     iso(from),
-                                     iso(to));
+        const auto url = std::format(
+            "{}/graph/fredgraph.csv?id={}&cosd={}&coed={}", base_url_, series, iso(from), iso(to));
         auto body = read_body_or_absent(transport_, url);
         if (!body)
             return std::unexpected(body.error());

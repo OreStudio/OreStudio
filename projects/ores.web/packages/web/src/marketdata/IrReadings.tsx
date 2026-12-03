@@ -19,7 +19,7 @@
  *
  */
 
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from '../i18n/Provider.js';
 import {
     DEFAULT_VIEW,
@@ -192,15 +192,10 @@ export function SkewReading({
 }): ReactNode {
     const { t } = useTranslation();
     const [expiry, setExpiry] = useState(() => Math.max(0, Math.floor(cube.expiries.length / 2)));
-    const lines = useMemo(() => {
-        const all = cube.terms.flatMap((_, term) =>
-            cube.levels.map((__, index) => cube.at(expiry, term, index)),
-        );
-        const stated = all.filter((value): value is number => value !== undefined);
-        const min = stated.length === 0 ? 0 : Math.min(...stated);
-        const max = stated.length === 0 ? 0 : Math.max(...stated);
-        return { min, max };
-    }, [cube, expiry]);
+    // One scale for the whole cube, not one per expiry: a scale fitted to the
+    // chosen expiry stretches every expiry to the same height, which flattens a
+    // steeper short end into an identical-looking line.
+    const lines = { min: cube.min, max: cube.max };
     const width = 620;
     const height = 96;
     const pad = 28;

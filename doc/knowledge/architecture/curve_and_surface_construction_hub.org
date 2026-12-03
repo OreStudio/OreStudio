@@ -20,12 +20,22 @@ party's own tenant, and it reads the party's own series and published sets and n
 other party's. What it produces is a candidate: a stored, versioned object with
 its lineage and its checks, which nobody has yet made authoritative.
 
-This hub orders the blueprint and the build. It states the plan that orders the
-artefacts, then the kinds in the order the plan builds them, discount curve first
-and surface last. The stage that follows the candidate is
+This hub orders the blueprint and the build. It states the map of the curves the
+platform holds, so a reader knows which of them this stage builds, then the plan
+that orders the artefacts, then the kinds in the order the plan builds them,
+discount curve first and surface last. The stage that follows the candidate is
 [[id:B74CEF18-B533-45A1-B65E-F7DF836988D6][Publishing derived market data]].
 
 * Reading order
+
+** The classification
+
+[[id:a0ca38e7-12bb-4a4e-b7d6-86379cff6adb][Classification of the platform's
+yield curves]]
+comes first because a reader who has not seen it will read the kinds below as
+the platform's only curves. They are not: a latent curve and a run's board sit
+above the port and carry no address, and what a party builds is downstream of
+the quotes a producer delivers.
 
 ** The plan
 
@@ -77,6 +87,11 @@ The series a build reads, the blueprints the system tenant catalogues and the
 rights a party needs are
 [[id:B3DAE7D2-7859-45DD-9982-FF61BBB2C03F][The market data service]].
 
+When a curve leaves this path, it leaves in one of three forms, and only one of
+them is ours: [[id:6D1F3A92-58C4-4B17-9E60-2A7C8D5B4E13][The forms of a curve at
+the ORE boundary]] states them, what each is for, and why the machinery built to
+import somebody else's document must never be used to publish our own curves.
+
 The mathematics of a curve is
 [[id:FA45D3D1-C3D9-4FDB-B03B-8AB724D71092][Interest Rate Curves]], and the
 concept of a surface is
@@ -86,6 +101,7 @@ domain. This one owns the path from a blueprint to a stored candidate.
 * See also
 
 - [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — orders this hub, and the six beside it.
+- [[id:a0ca38e7-12bb-4a4e-b7d6-86379cff6adb][Classification of the platform's yield curves]] — where the curves this hub builds sit among the ones it does not.
 - [[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]] — completes: the order of the kinds as one stage of the chain.
 - [[id:C1C37A35-7DE8-4FD2-8A2F-E7E2CF08EED4][Manual correction of a derived market data set]] — contradicts on its face: a build writes automatically, and a hand value owns its coordinate against every automatic write.
 - [[id:573F9165-C20B-463C-B0B3-F324AFE4E81F][Curve Point Provenance]] — completes: the quotes a built point came from.

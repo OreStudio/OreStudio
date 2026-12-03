@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :knowledge:architecture:tooling:scripts:
 #+created: 2026-05-28
-#+updated: 2026-05-28
+#+updated: 2026-12-01
 
 The [[proj:scripts][=scripts/=]] directory at the repository root holds standalone automation
 scripts that support the build, test, and documentation workflows. These are
@@ -54,6 +54,7 @@ General-purpose helper scripts not tied to a specific workflow.
 | Script | Purpose | Notes |
 |--------+---------+-------|
 | =convert_to_unix.sh= | Converts text files in a given project root from DOS to Unix line endings using =dos2unix=. | Accepts an optional path argument; defaults to =.=. Excludes [[proj:vcpkg][=vcpkg/=]] and =output/=. |
+| =ores_config_store.sh= | Packages the host's config store (=~/.config/ores=), installs an archive, or deploys the store to another host over SSH. | Holds live credentials, so the archive is mode 0600 and =deploy= streams it rather than leaving a copy; a store that is not empty is replaced only with =--force=, and the old tree is kept beside it. See [[id:9831E5CC-9666-4EAB-B27C-7F9CB0804678][the provisioning recipe]]. |
 
 * See also
 

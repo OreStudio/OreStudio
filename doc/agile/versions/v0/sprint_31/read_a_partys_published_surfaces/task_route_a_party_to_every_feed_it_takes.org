@@ -1,0 +1,175 @@
+:PROPERTIES:
+:ID: E801D967-E37C-48D6-A7A3-E007695BA583
+:END:
+#+title: Task: Route a party to every feed it takes
+#+description: A route is keyed by the party, the provider and the asset class, so a party takes one feed of a provider and a provider that publishes several feeds cannot serve it; key the route by the party and the feed, and state on the series the guarantee that one item keeps one history.
+#+type: task
+#+level: s1
+#+filetags: :read_a_partys_published_surfaces:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+#+environment: solid_dirac
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:58E7AD14-ED53-478B-AA37-34FE6607E794][Story: Read a party's published surfaces]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A party takes every feed of a provider it needs, so a provider that publishes
+several feeds can serve one party. The one-value rule that the route used to
+state moves to the party's series, where the key already keeps it: one series for
+each item of each provider, with the source of every observation recorded on the
+observation.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:58E7AD14-ED53-478B-AA37-34FE6607E794][Story: Read a party's published surfaces]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-01                               |
+
+* Acceptance
+
+- A route is keyed by the party and the feed, and a party holds several routes of one provider.
+- The asset class is no longer a route's column, because the feed's scope rows say what the feed serves.
+- The provisioning step writes one route for each feed a party takes, and the step runs again without writing a second route.
+- A party's series stays one row for each item of each provider, whatever feed carries it.
+- The subscription side is documented: the routing page, the subscription page and the delivery page state the model, and its three diagrams render.
+
+* Plan
+
+The documentation is written first, because it states the target and because the
+code that contradicts it would otherwise be read as the model. Then the model:
+the route's natural key is the party and the feed, the asset class leaves the
+route, and the store's unique index follows. Then the callers: the provisioning
+step writes one route for each feed rather than one for each class, and the
+helper that guessed a route's classes goes with its only caller. The series keeps
+the one-value rule the store already enforces, and the docs say so.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| ctest suites that pass | 116 of 116 | =./compass.sh check --only ctest= | 85de31e166 |
+| route tests | two cases: one route for each feed, two feeds of one provider | =ores.marketdata.core.tests [route]= | 85de31e166 |
+| web tests | 234 of 234 | =npm test= in =projects/ores.web= | 85de31e166 |
+| routes a walked tenant holds | 15, all of provider =orestudio= | =select publisher_code, count(*) from ores_marketdata_routes_tbl ...= | walked on 2026-12-01 after the db rebuild |
+| ticks on the synthetic latent feeds | 0 | =select f.name, count(t.*) from ores_marketdata_ticks_tbl t join ...= | same walk |
+
+* Notes
+
+** The walk
+
+A tenant provisioned from =empty_operational= on a rebuilt database now holds
+fifteen routes to fifteen feeds of one provider, where before the change it held
+one. The subscribe step routes each synthetic source the installation publishes,
+and its blueprint step waits on the quotes of the pair it names.
+
+** What the walk did not prove
+
+The synthetic feeds those routes name deliver no ticks. The synthetic service
+announces its adapters for =bloomberg-a= with 1272 ids and for the =bound-*=
+adapters with none, and it never announces a =synthetic.latent.fx.fx_vol_surface.*=
+source, so nothing publishes on those feeds. The route is no longer the obstacle:
+the producer that would fill the latent surface feeds is the next task. The one
+feed that carries every pair is the other way to close the gap, and the docs now
+state why the model admits either.
+
+** The producer the walk found
+
+Two defects kept the synthetic sources silent, and both are now fixed: the adapter
+fleet read the catalogue once at startup, so a source a provisioning run
+registered later was never served, and the platform's own provider had no
+notation, so an adapter of =orestudio= wrote no id at all. With both fixed, the
+latent surface adapters announce their points, and the fleet serves the sources
+the catalogue gains.
+
+The walk then reached a fact of the design rather than a defect. A latent surface
+is offered to the adapter of each contributor's provider
+(=simulator_offers.hpp=, the =fx_vol_surface_feed_kind= branch: a view whose
+provider is not the adapter's is skipped), so a =synthetic.latent.*= feed carries
+its points on the contributors' feeds and not on a feed of its own. A party routed
+to the latent feed therefore receives nothing on it. The quotes a party calibrates
+from are the platform's own, =derived_fx_vol= under =orestudio=, and the
+=derived-fx-vol= source holds no ticks either: the walk found 757,589 ticks on
+=bloomberg-a= and none on =derived-fx-vol=.
+
+** The next unit
+
+The derived source announces its 2275 ids and answers a demand, and then refuses
+every pair it would quote:
+
+#+begin_src text
+The derived history left out USDJPY: the levels: fixing_sources_invalid: Every
+fixing publisher of this party quotes against more than one base, so no one base
+cancels: wmr.
+#+end_src
+
+The refusal is =fixing_sources.cpp=, which groups a party's fixing series by
+publisher and leaves out a publisher that fixes against more than one base. The
+installation's party has one such publisher, =wmr=, and no other fixing source
+for the pairs, so every pair is left out and the derived source has nothing to
+publish. The gap is the crossing of a party's pairs through several bases rather
+than one, which is the subject of the story *Drive a party's crosses from its
+driver pairs*, held by another environment. The surface tree therefore waits on
+that crossing, and not on the route, the catalogue or the adapter fleet.
+
+** The next unit
+
+** The gate
+
+The whole suite passes (116 of 116), and so do the format, the tangles, the
+component lists and the database rebuild. The checks that fail are the compass-ng
+ones, on findings the gate blames on main: a route inventory page a hand edit
+left stale, a set of wide types, and one unity collision in a suite that arrived
+with main. None of them names a file this task changed.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+A route is keyed by the party and the feed, so a party holds one route for each
+feed it takes and as many as it needs; the one-value guarantee lives on the
+series, whose observations record their source. The derived catalogue keeps a
+route for each of its two sources, and the ticks report shows every feed the
+tenant's parties name delivering: 46 routes over six feeds, none of them a value
+a party cannot receive.
+

@@ -163,7 +163,7 @@ std::string(faker::lorem::sentence())
 
 | expression                                                       |
 |------------------------------------------------------------------|
-| "name" ~ '^[a-z][a-z0-9_-]*$'                                    |
+| "name" ~ '^[a-z][a-z0-9_.-]*$'                                   |
 | "service" in ('real_time', 'delayed', 'end_of_day', 'reference', 'historical') |
 
 ** Indexes

@@ -34,18 +34,21 @@
 #include "ores.marketdata.api/messaging/feed_protocol.hpp"
 #include "ores.marketdata.api/messaging/fx_forward_operation_protocol.hpp"
 #include "ores.marketdata.api/messaging/fx_vol_surface_operation_protocol.hpp"
+#include "ores.marketdata.api/messaging/ir_vol_surface_operation_protocol.hpp"
 #include "ores.marketdata.api/messaging/market_series_protocol.hpp"
 #include "ores.marketdata.api/messaging/operations_protocol.hpp"
 #include "ores.marketdata.api/messaging/published_curves_operations_protocol.hpp"
 #include "ores.marketdata.api/messaging/route_protocol.hpp"
 #include "ores.marketdata.api/messaging/subscription_protocol.hpp"
 #include "ores.marketdata.core/messaging/party_curve_blueprints.hpp"
+#include "ores.marketdata.core/messaging/party_ir_vol_surface_blueprints.hpp"
 #include "ores.marketdata.core/messaging/party_surface_blueprints.hpp"
 #include "ores.marketdata.core/messaging/party_surface_hold_back.hpp"
 #include "ores.marketdata.core/repository/feed_repository.hpp"
 #include "ores.marketdata.core/repository/feed_scope_repository.hpp"
 #include "ores.marketdata.core/repository/market_data_mapping_repository.hpp"
 #include "ores.marketdata.core/repository/market_data_vendor_instrument_repository.hpp"
+#include "ores.marketdata.core/repository/market_observation_repository.hpp"
 #include "ores.marketdata.core/repository/market_series_repository.hpp"
 #include "ores.marketdata.core/repository/route_repository.hpp"
 #include "ores.marketdata.core/repository/subscription_repository.hpp"
@@ -56,11 +59,12 @@
 #include "ores.marketdata.service/app/fx_forward_publication_kind.hpp"
 #include "ores.marketdata.service/app/fx_vol_surface_calibration_service.hpp"
 #include "ores.marketdata.service/app/fx_vol_surface_publication_kind.hpp"
+#include "ores.marketdata.service/app/ir_vol_surface_calibration_service.hpp"
+#include "ores.marketdata.service/app/ir_vol_surface_publication_kind.hpp"
 #include "ores.marketdata.service/app/named_by.hpp"
 #include "ores.marketdata.service/app/publication_kind_codes.hpp"
 #include "ores.marketdata.service/app/publication_lifecycle.hpp"
 #include "ores.marketdata.service/app/published_curve_reader.hpp"
-#include "ores.marketdata.service/app/routed_asset_classes.hpp"
 #include "ores.marketdata.service/messaging/approval_gated_curve_publish_handler.hpp"
 #include "ores.nats/domain/delivery.hpp"
 #include "ores.nats/domain/headers.hpp"
@@ -75,6 +79,7 @@
 #include "ores.refdata.api/messaging/fx_vol_surface_pillar_source_protocol.hpp"
 #include "ores.refdata.api/messaging/ir_curve_bootstrap_config_protocol.hpp"
 #include "ores.refdata.api/messaging/ir_curve_bootstrap_pillar_protocol.hpp"
+#include "ores.refdata.api/messaging/ir_vol_surface_blueprint_protocol.hpp"
 #include "ores.refdata.api/messaging/party_protocol.hpp"
 #include "ores.refdata.core/repository/currency_pair_convention_repository.hpp"
 #include "ores.refdata.core/repository/fx_vol_surface_blueprint_repository.hpp"
@@ -82,6 +87,7 @@
 #include "ores.refdata.core/repository/fx_vol_surface_pillar_source_repository.hpp"
 #include "ores.refdata.core/repository/ir_curve_bootstrap_config_repository.hpp"
 #include "ores.refdata.core/repository/ir_curve_bootstrap_pillar_repository.hpp"
+#include "ores.refdata.core/repository/ir_vol_surface_blueprint_repository.hpp"
 #include "ores.refdata.core/repository/party_repository.hpp"
 #include "ores.service/messaging/handler_helpers.hpp"
 #include "ores.service/messaging/workflow_helpers.hpp"
@@ -376,11 +382,7 @@ private:
                 std::string named;
                 for (const auto& feed : party_feeds) {
                     const auto feed_id = source_of(feed.provider, feed.source);
-                    subscribe_party(party_ctx,
-                                    party.id,
-                                    feed.provider,
-                                    feed_id,
-                                    routed_asset_classes(feed.provider, feed_id));
+                    subscribe_party(party_ctx, party.id, feed.provider, feed_id);
                     named += (named.empty() ? "" : ", ") + feed.provider;
                 }
                 wf.record(party.full_name + ": subscribed to " + named);
@@ -402,47 +404,6 @@ private:
             provision_step_result{.kind = command.kind, .parties = subscribed}));
     }
 
-    /**
-     * @brief The asset classes a party is routed to on one feed.
-     *
-     * The reads are here; the decision is app::routed_asset_classes, which states
-     * the rule and carries its cases.
-     */
-    [[nodiscard]] std::vector<std::string> routed_asset_classes(const std::string& provider,
-                                                                const boost::uuids::uuid& feed_id) {
-        // The catalogue is the installation's, not the tenant's: a party's session
-        // cannot read the mappings, so they are read where they live, as the curve
-        // blueprints are.
-        const auto system = ores::database::service::tenant_context::with_system_tenant(ctx_);
-
-        std::map<std::string, std::string> provider_of;
-        for (const auto& instrument :
-             ores::marketdata::repository::market_data_vendor_instrument_repository{}.read_latest(
-                 system))
-            provider_of.emplace(boost::uuids::to_string(instrument.id), instrument.provider_code);
-
-        std::set<std::string> classes;
-        for (const auto& mapping :
-             ores::marketdata::repository::market_data_mapping_repository{}.read_latest(system)) {
-            const auto owner =
-                provider_of.find(boost::uuids::to_string(mapping.vendor_instrument_id));
-            if (owner == provider_of.end() || owner->second != provider)
-                continue;
-            const auto asset_class = app::asset_class_of(mapping.oresmd_uri);
-            if (!asset_class)
-                continue;
-            classes.insert(*asset_class);
-        }
-
-        std::set<std::string> served;
-        for (const auto& scope :
-             ores::marketdata::repository::feed_scope_repository{}.read_latest(system))
-            if (scope.feed_id == feed_id)
-                served.insert(scope.asset_class);
-
-        return app::routed_asset_classes(classes, served);
-    }
-
     /// Gives one party a subscription to a provider and a route to a source.
     ///
     /// Both rows are marketdata's own, so they are read and written where the
@@ -453,8 +414,7 @@ private:
     static void subscribe_party(const ores::database::context& party_ctx,
                                 const boost::uuids::uuid& party_id,
                                 const std::string& provider,
-                                const boost::uuids::uuid& source_id,
-                                const std::vector<std::string>& asset_classes) {
+                                const boost::uuids::uuid& source_id) {
         const auto party_text = boost::uuids::to_string(party_id);
         boost::uuids::random_generator uuid_gen;
         constexpr std::string_view commentary =
@@ -488,33 +448,27 @@ private:
                                          provider + "' was not saved: " + saved.result.message);
         }
 
-        // A route a publisher's catalogue supports for an asset class is written
-        // per class, so a party takes everything its vendor publishes and not only
-        // the FX its routes used to name.
+        // One route for each feed, because a route records that the party takes
+        // that feed and nothing about the classes the feed serves.
         const auto routes = ores::marketdata::repository::route_repository{}.read_latest(party_ctx);
-        for (const auto& asset_class : asset_classes) {
-            const bool has_route = std::ranges::any_of(routes, [&](const auto& r) {
-                return r.party_id == party_id && r.publisher_code == provider &&
-                       r.asset_class == asset_class;
-            });
-            if (has_route)
-                continue;
+        const bool has_route = std::ranges::any_of(routes, [&](const auto& r) {
+            return r.party_id == party_id && r.feed_id == source_id;
+        });
+        if (has_route)
+            return;
 
-            ores::marketdata::messaging::put_route_request put;
-            put.change.write.id = uuid_gen();
-            put.change.write.party_id = party_id;
-            put.change.write.publisher_code = provider;
-            put.change.write.asset_class = asset_class;
-            put.change.write.feed_id = source_id;
-            put.change.precondition = any;
-            put.intent.reason_code = "system.new_record";
-            put.intent.commentary = std::string(commentary);
-            const auto saved = ores::marketdata::service::route_service{party_ctx}.put_route(put);
-            if (saved.result.outcome != ores::utility::domain::outcome::ok)
-                throw std::runtime_error("The route of party " + party_text + " to '" + provider +
-                                         "' for '" + asset_class +
-                                         "' was not saved: " + saved.result.message);
-        }
+        ores::marketdata::messaging::put_route_request put;
+        put.change.write.id = uuid_gen();
+        put.change.write.party_id = party_id;
+        put.change.write.publisher_code = provider;
+        put.change.write.feed_id = source_id;
+        put.change.precondition = any;
+        put.intent.reason_code = "system.new_record";
+        put.intent.commentary = std::string(commentary);
+        const auto saved = ores::marketdata::service::route_service{party_ctx}.put_route(put);
+        if (saved.result.outcome != ores::utility::domain::outcome::ok)
+            throw std::runtime_error("The route of party " + party_text + " to '" + provider +
+                                     "' was not saved: " + saved.result.message);
     }
 
     /**
@@ -649,6 +603,7 @@ private:
                                          .currency_code = c.currency_code,
                                          .index_tenor = c.index_tenor,
                                          .curve_family_role = c.curve_family_role,
+                                         .funding_basis_code = c.funding_basis_code,
                                          .discount_curve_config_id = c.discount_curve_config_id,
                                          .interpolation_method = c.interpolation_method,
                                          .day_count_convention = c.day_count_convention,
@@ -1510,7 +1465,6 @@ private:
 
         const auto arguments =
             ores::iam::workflow::parse_surface_blueprint_arguments(command.arguments_json);
-        const auto& parties = arguments.parties;
 
         // The step acts in the tenant as its own service account, and then in
         // each party it names.
@@ -1518,6 +1472,7 @@ private:
             ores::database::service::tenant_context::with_tenant(ctx_, command.tenant_id);
         const auto service_ctx =
             tenant_ctx.with_tenant(tenant_ctx.tenant_id(), ctx_.service_account());
+        const auto parties = parties_of(service_ctx, arguments.parties);
 
         auto catalogue = read_surface_catalogue();
         if (catalogue.blueprints.empty()) {
@@ -1862,7 +1817,128 @@ private:
     }
 
     /**
-     * @brief Calibrates and publishes each party's volatility surfaces.
+     * @brief The interest rate surface blueprints the installation keeps, with the series they
+     * name.
+     *
+     * The catalogue is the system party's, on the same terms as the FX one: the blueprint a party
+     * copies is the one the installation states, and a party's copy is never copied again, which
+     * a catalogue holding every visible blueprint would plan.
+     */
+    ores::marketdata::messaging::ir_surface_blueprints read_ir_surface_catalogue() {
+        const auto system = ores::database::service::tenant_context::with_system_tenant(ctx_);
+        ores::marketdata::messaging::ir_surface_blueprints catalogue;
+        const auto system_party = ores::database::query_builder::execute_parameterized_string_query(
+            system,
+            "SELECT ores_iam_account_parties_system_party_id_fn($1::uuid)::text",
+            {system.tenant_id().to_string()},
+            lg(),
+            "Reading the installation's system party");
+        const auto system_party_id = boost::uuids::string_generator{}(system_party.at(0));
+        for (auto& blueprint :
+             ores::refdata::repository::ir_vol_surface_blueprint_repository{}.read_latest(system))
+            if (blueprint.party_id == system_party_id)
+                catalogue.blueprints.push_back(std::move(blueprint));
+        if (catalogue.blueprints.empty())
+            return catalogue;
+
+        std::vector<std::string> series_ids;
+        for (const auto& b : catalogue.blueprints) {
+            series_ids.push_back(boost::uuids::to_string(b.output_series_id));
+            series_ids.push_back(boost::uuids::to_string(b.source_series_id));
+        }
+        std::ranges::sort(series_ids);
+        series_ids.erase(std::unique(series_ids.begin(), series_ids.end()), series_ids.end());
+        catalogue.series = ores::marketdata::repository::market_series_repository{}.read_latest(
+            system, series_ids);
+        return catalogue;
+    }
+
+    /// The series and interest rate blueprints one party holds, read where the step stands.
+    static ores::marketdata::messaging::party_ir_surface_holdings
+    read_party_ir_surface_holdings(const ores::database::context& ctx,
+                                   const boost::uuids::uuid& party_id) {
+        ores::marketdata::messaging::party_ir_surface_holdings holdings;
+        holdings.party_id = party_id;
+        holdings.series = ores::marketdata::repository::market_series_repository{}.read_latest(ctx);
+        const auto blueprints =
+            ores::refdata::repository::ir_vol_surface_blueprint_repository{}.read_latest(ctx);
+        for (const auto& b : blueprints)
+            if (b.party_id == party_id)
+                holdings.blueprint_ids.insert(b.id);
+        return holdings;
+    }
+
+    /// Writes the rows an interest rate plan names: the party's surface series, then its
+    /// blueprint, which names it.
+    static void
+    write_party_ir_surface_plan(ores::nats::service::nats_client& client,
+                                const ores::marketdata::messaging::party_ir_surface_plan& plan,
+                                const std::string& party_name) {
+        constexpr std::string_view commentary =
+            "Created by provisioning: the party's own copy of the system's interest rate "
+            "volatility surface blueprint";
+        constexpr std::string_view reason = "system.new_record";
+        const ores::utility::domain::precondition any{
+            .kind = ores::utility::domain::precondition_kind::any};
+
+        std::vector<ores::marketdata::messaging::market_series_change> series;
+        for (const auto& s : plan.series_to_write)
+            series.push_back({.write = {.id = s.id,
+                                        .party_id = s.party_id,
+                                        .oresmd_uri = s.oresmd_uri,
+                                        .provider_code = s.provider_code,
+                                        .series_subclass = s.series_subclass,
+                                        .derivation_kind = s.derivation_kind,
+                                        .derivation_config_id = s.derivation_config_id,
+                                        .derivation_config_version = s.derivation_config_version},
+                              .precondition = any});
+        write_in_batches<ores::marketdata::messaging::put_many_market_series_request>(
+            client, series, reason, commentary, "surface series", party_name);
+
+        std::vector<ores::refdata::messaging::ir_vol_surface_blueprint_change> blueprints;
+        for (const auto& b : plan.blueprints_to_write)
+            blueprints.push_back({.write = {.id = b.id,
+                                            .output_series_id = b.output_series_id,
+                                            .name = b.name,
+                                            .currency_code = b.currency_code,
+                                            .volatility_type = b.volatility_type,
+                                            .shift = b.shift,
+                                            .smile_model = b.smile_model,
+                                            .expiry_interpolation = b.expiry_interpolation,
+                                            .source_series_id = b.source_series_id,
+                                            .output_expiries = b.output_expiries,
+                                            .output_terms = b.output_terms,
+                                            .output_strike_levels = b.output_strike_levels},
+                                  .precondition = any});
+        write_in_batches<ores::refdata::messaging::put_many_ir_vol_surface_blueprints_request>(
+            client, blueprints, reason, commentary, "interest rate blueprints", party_name);
+    }
+
+    /// What a run states as its reason for raising a party's FX surfaces.
+    static constexpr std::string_view fx_publish_reason =
+        "Provisioning calibrates the party's surface from its volatility quotes and its published "
+        "forward sets.";
+    /// What a run states as its reason for raising a party's interest rate surfaces.
+    static constexpr std::string_view ir_publish_reason =
+        "Provisioning calibrates the party's interest rate surface from the volatility quotes its "
+        "subscription delivered, through the blueprint the installation states.";
+
+    /// What one pass over a party's surfaces came to, in the step's own terms.
+    ///
+    /// Each line names its party, so the step merges the passes of every party into one record
+    /// without knowing which kind said what.
+    struct surface_pass {
+        /// How many surfaces the party states, which is what its pass is measured against.
+        std::size_t considered = 0;
+        std::vector<std::string> published;
+        std::vector<std::string> already_published;
+        std::vector<std::string> held_back;
+        std::vector<std::string> not_published;
+        std::vector<std::string> without_quotes;
+    };
+
+    /**
+     * @brief Calibrates and publishes a party's FX volatility surfaces.
      *
      * A surface is derived data, so it belongs to the party whose blueprint,
      * quotes and forward sets it reads. Each blueprint the party holds is
@@ -1879,21 +1955,319 @@ private:
      * and not published, fails the step, named with its party. A second run
      * publishes only the surfaces that are still missing.
      */
+    surface_pass publish_party_fx_surfaces(ores::service::messaging::workflow_step_context& wf,
+                                           const ores::database::context& party_ctx,
+                                           const boost::uuids::uuid& party_id,
+                                           std::chrono::system_clock::time_point as_of,
+                                           const std::string& party_name) {
+        surface_pass pass;
+        const auto recipes =
+            ores::marketdata::service::app::fx_vol_surface_calibration_service::read_party_recipes(
+                party_ctx);
+        pass.considered = recipes.size();
+        if (recipes.empty()) {
+            pass.not_published.push_back(party_name + ": the party holds no surface blueprint");
+            return pass;
+        }
+
+        const auto quotes =
+            ores::marketdata::service::app::fx_vol_surface_calibration_service::read_party_quotes(
+                party_ctx, as_of);
+
+        // One request for the party's set: a decider answers once for the
+        // surfaces the party can calibrate, and each member is published
+        // under it.
+        auto preview = preview_party_surfaces(wf, party_ctx, recipes, quotes, as_of, party_name);
+        std::vector<surface_outcome> outcomes;
+        if (!preview.members.empty()) {
+            std::vector<ores::marketdata::service::app::publication_request> requests;
+            requests.reserve(preview.members.size());
+            for (const auto& member : preview.members)
+                requests.push_back({.subject_key = boost::uuids::to_string(member.blueprint_id),
+                                    .as_of = member.as_of});
+            const auto raised = ores::marketdata::service::app::raise_publication(
+                party_ctx,
+                ores::marketdata::service::app::derived_kind::fx_vol_surface,
+                requests,
+                std::string(fx_publish_reason),
+                party_id,
+                ores::marketdata::service::app::set_raise::keep_acceptable);
+            for (const auto& refused : raised.refused)
+                pass.not_published.push_back(party_name + ": " + refused.first + ": " +
+                                             refused.second);
+            outcomes = publish_party_surface_set(party_ctx, preview, raised.request_id);
+        }
+        for (auto& decided : preview.decided)
+            outcomes.push_back(std::move(decided));
+
+        for (const auto& outcome : outcomes) {
+            const auto line = party_name + ": " + outcome.name;
+            switch (outcome.how) {
+                case surface_outcome::state::published:
+                    pass.published.push_back(line + ": " + outcome.detail);
+                    break;
+                case surface_outcome::state::already_published:
+                    pass.already_published.push_back(line);
+                    break;
+                case surface_outcome::state::held_back:
+                    pass.held_back.push_back(line + ": " + outcome.detail);
+                    break;
+                case surface_outcome::state::not_published:
+                    pass.not_published.push_back(line + ": " + outcome.detail);
+                    break;
+            }
+        }
+        if (outcomes.empty()) {
+            // The party holds blueprints and the step found nothing to say about any of
+            // them, which is the case of a party with no volatility quote: the plan is
+            // empty, so no surface is published, held back or refused. A run that stays
+            // silent here reads as one that published, and the party's read is empty with
+            // no statement of why.
+            pass.without_quotes.push_back(
+                party_name + ": 0 of " + std::to_string(recipes.size()) +
+                " surface(s) published: the party holds no volatility quote");
+        }
+        return pass;
+    }
+
+    /**
+     * @brief Calibrates and publishes a party's interest rate volatility surfaces.
+     *
+     * The party's blueprint is the system's, copied under the party by this step, so what it
+     * reads is the party's own series of the same item from the same provider and what it writes
+     * is the party's own surface series. That is the same rule the FX pass follows, and the same
+     * lifecycle publishes it.
+     *
+     * The step waits for no quote here, unlike the FX pass. The quotes are the derived source's,
+     * which states a day's rates once; a run that has them has them, and a run that lacks them
+     * waits on a source rather than on this step. The party that lacks them is named as one that
+     * holds no quote, which is the absence the run must not pass over, and the copy is written by
+     * the run that finds them.
+     */
+    surface_pass
+    publish_party_ir_surfaces(const ores::marketdata::messaging::ir_surface_blueprints& catalogue,
+                              const ores::database::context& blueprint_ctx,
+                              const ores::database::context& party_ctx,
+                              const boost::uuids::uuid& party_id,
+                              std::chrono::system_clock::time_point as_of,
+                              const std::string& party_name) {
+        surface_pass pass;
+        auto plan = ores::marketdata::messaging::plan_party_ir_vol_surfaces(
+            catalogue, read_party_ir_surface_holdings(party_ctx, party_id));
+        pass.considered = plan.ready.size() + plan.waiting.size();
+        // The kind is new and the pass states what it found before it states what it did: a run
+        // that holds no interest rate blueprint at all and a run whose blueprint it cannot copy
+        // both publish nothing, and this line is what tells them apart.
+        ORES_LOG_SEV(lg(), ores::logging::info)
+            << "publish_party_surfaces: " << party_name << ": " << plan.ready.size()
+            << " interest rate surface(s) it can calibrate, " << plan.waiting.size()
+            << " without their quotes";
+        for (const auto& waiting : plan.waiting)
+            pass.without_quotes.push_back(party_name + ": " + waiting);
+
+        if (!plan.series_to_write.empty() || !plan.blueprints_to_write.empty()) {
+            ores::nats::service::nats_client party_nats(
+                nats_,
+                ores::iam::client::make_tenant_session_provider(nats_,
+                                                                service_token_,
+                                                                party_ctx.tenant_id().to_string(),
+                                                                std::chrono::seconds{60},
+                                                                boost::uuids::to_string(party_id)));
+            write_party_ir_surface_plan(party_nats, plan, party_name);
+        }
+
+        std::vector<surface_outcome> outcomes;
+        std::vector<surface_member> members;
+        for (const auto& held : plan.ready) {
+            // The read answers the newest published surface at or before the as-of, so a
+            // surface an earlier run published is found by a later one and no second request
+            // is raised for a set that is already there.
+            ores::marketdata::messaging::get_published_ir_vol_surface_request published_before;
+            published_before.blueprint_id = boost::uuids::to_string(held.blueprint_id);
+            published_before.as_of = as_of;
+            if (ores::marketdata::service::app::ir_vol_surface_published_reader::read_published(
+                    party_ctx, blueprint_ctx, published_before)
+                    .success) {
+                outcomes.push_back({.how = surface_outcome::state::already_published,
+                                    .name = held.name,
+                                    .detail = {}});
+                continue;
+            }
+
+            // The series is read once to tell an absence from a refusal. A party that holds the
+            // series and no quote in it has not received its quotes yet, which is the absence a
+            // run states as a warning; a calibration asked anyway answers that the series holds
+            // no quote, and the step would count it among the surfaces it could not publish.
+            const auto quotes =
+                ores::marketdata::repository::market_observation_repository{}.read_as_of(
+                    party_ctx, held.quote_series_id, as_of);
+            if (quotes.empty()) {
+                pass.without_quotes.push_back(party_name + ": " + held.name +
+                                              ": its series holds no quote at the as-of");
+                continue;
+            }
+
+            ores::marketdata::messaging::calibrate_ir_vol_surface_request calibrate;
+            calibrate.blueprint_id = boost::uuids::to_string(held.blueprint_id);
+            calibrate.as_of = as_of;
+            const auto calibrated =
+                ores::marketdata::service::app::ir_vol_surface_calibration_service::calibrate(
+                    party_ctx, calibrate);
+            if (!calibrated.success) {
+                outcomes.push_back({.how = surface_outcome::state::not_published,
+                                    .name = held.name,
+                                    .detail = calibrated.message});
+                continue;
+            }
+            if (const auto reason =
+                    ores::marketdata::messaging::party_surface_hold_back(calibrated)) {
+                outcomes.push_back({.how = surface_outcome::state::held_back,
+                                    .name = held.name,
+                                    .detail = *reason});
+                continue;
+            }
+            members.push_back(
+                {.blueprint_id = held.blueprint_id, .name = held.name, .as_of = calibrated.as_of});
+        }
+
+        if (!members.empty()) {
+            std::map<std::string, std::string> name_of;
+            std::vector<ores::marketdata::service::app::publication_request> requests;
+            requests.reserve(members.size());
+            for (const auto& member : members) {
+                const auto key = boost::uuids::to_string(member.blueprint_id);
+                name_of.emplace(key, member.name);
+                requests.push_back({.subject_key = key, .as_of = member.as_of});
+            }
+            const auto raised = ores::marketdata::service::app::raise_publication(
+                party_ctx,
+                ores::marketdata::service::app::derived_kind::ir_vol_surface,
+                requests,
+                std::string(ir_publish_reason),
+                party_id,
+                ores::marketdata::service::app::set_raise::keep_acceptable);
+            std::set<std::string> refused_keys;
+            for (const auto& refused : raised.refused) {
+                refused_keys.insert(refused.first);
+                const auto named = name_of.find(refused.first);
+                pass.not_published.push_back(
+                    party_name + ": " + (named == name_of.end() ? refused.first : named->second) +
+                    ": " + refused.second);
+            }
+            for (const auto& member : members) {
+                // A member the raise refused has been named, and applying it would name it
+                // twice.
+                if (refused_keys.contains(boost::uuids::to_string(member.blueprint_id)))
+                    continue;
+                try {
+                    const auto attempted =
+                        ores::marketdata::service::app::resolve_publication_subject(
+                            party_ctx,
+                            ores::marketdata::service::app::derived_kind::ir_vol_surface,
+                            boost::uuids::to_string(member.blueprint_id),
+                            member.as_of);
+                    const auto applied = ores::marketdata::service::app::apply_publication(
+                        party_ctx,
+                        ores::marketdata::service::app::derived_kind::ir_vol_surface,
+                        raised.request_id,
+                        attempted);
+                    if (applied.status ==
+                        ores::marketdata::service::app::publication_status::published) {
+                        outcomes.push_back(
+                            {.how = surface_outcome::state::published,
+                             .name = member.name,
+                             .detail = "as of " + ores::platform::time::datetime::to_iso8601_utc(
+                                                      member.as_of)});
+                    } else {
+                        outcomes.push_back({.how = surface_outcome::state::not_published,
+                                            .name = member.name,
+                                            .detail = applied.message});
+                    }
+                } catch (const std::exception& e) {
+                    outcomes.push_back({.how = surface_outcome::state::not_published,
+                                        .name = member.name,
+                                        .detail = e.what()});
+                }
+            }
+        }
+
+        for (const auto& outcome : outcomes) {
+            const auto line = party_name + ": " + outcome.name;
+            switch (outcome.how) {
+                case surface_outcome::state::published:
+                    pass.published.push_back(line + ": " + outcome.detail);
+                    break;
+                case surface_outcome::state::already_published:
+                    pass.already_published.push_back(line);
+                    break;
+                case surface_outcome::state::held_back:
+                    pass.held_back.push_back(line + ": " + outcome.detail);
+                    break;
+                case surface_outcome::state::not_published:
+                    pass.not_published.push_back(line + ": " + outcome.detail);
+                    break;
+            }
+        }
+        return pass;
+    }
+
+    /**
+     * @brief The parties a step names, or every party of the tenant when it names
+     * none.
+     *
+     * A starting point that is not one tenant's demonstration cannot name a
+     * party: the party is minted from the tenant's own code, so the same profile
+     * serves any tenant only if it can say "the tenant's own". An empty list is
+     * that sentence, and a step that names parties still means exactly them.
+     *
+     * The names are the parties' full names, which is the name the step resolves
+     * a party by.
+     */
+    std::vector<std::string> parties_of(const ores::database::context& ctx,
+                                        std::vector<std::string> named) {
+        if (!named.empty())
+            return named;
+
+        constexpr std::uint32_t page_size = 1000;
+        std::vector<std::string> names;
+        for (std::uint32_t offset = 0;; offset += page_size) {
+            const auto page =
+                ores::refdata::repository::party_repository{}.read_latest(ctx, offset, page_size);
+            for (const auto& party : page)
+                names.push_back(party.full_name);
+            if (page.size() < page_size)
+                return names;
+        }
+    }
+
+    /**
+     * @brief Calibrates and publishes each party's volatility surfaces, of both kinds.
+     *
+     * A surface is derived data, so it belongs to the party whose blueprint, quotes and forward
+     * sets it reads. The party's FX surfaces and its interest rate surfaces are each one pass,
+     * and each pass raises one request for its kind's set.
+     *
+     * A surface with arbitrage, a fit that did not converge or a cell beyond the tolerance is
+     * held back and named: a decider would weigh it, and provisioning has none. A surface that
+     * cannot be calibrated, or is raised and not published, fails the step, named with its party.
+     * A party that holds a blueprint and no quote is a warning, because the run must not read as
+     * one that published it. A second run publishes only the surfaces that are still missing.
+     */
     void publish_party_surfaces(ores::service::messaging::workflow_step_context& wf,
                                 const ores::iam::workflow::provision_tenant_step_command& command) {
-        constexpr std::string_view publish_reason =
-            "Provisioning calibrates the party's surface from its volatility quotes and its "
-            "published forward sets.";
-
-        const auto parties =
-            ores::iam::workflow::parse_party_surfaces_arguments(command.arguments_json);
-
         // The step acts in the tenant as its own service account, and then in
         // each party it names.
         const auto tenant_ctx =
             ores::database::service::tenant_context::with_tenant(ctx_, command.tenant_id);
         const auto service_ctx =
             tenant_ctx.with_tenant(tenant_ctx.tenant_id(), ctx_.service_account());
+        const auto parties =
+            parties_of(service_ctx,
+                       ores::iam::workflow::parse_party_surfaces_arguments(command.arguments_json));
+
+        // The installation states its interest rate blueprint once, so the catalogue is read
+        // once for the run and every party copies from it.
+        const auto ir_catalogue = read_ir_surface_catalogue();
 
         provision_step_result result;
         result.kind = command.kind;
@@ -1903,86 +2277,44 @@ private:
             if (!party)
                 throw std::runtime_error("The tenant holds no party named '" + party_name + "'.");
 
-            const auto party_text = boost::uuids::to_string(party->id);
-            result.parties.push_back(party_text);
-
             const auto party_ctx = context_for_party(service_ctx, party->id);
             const auto as_of = std::chrono::system_clock::now();
-            const auto recipes = ores::marketdata::service::app::
-                fx_vol_surface_calibration_service::read_party_recipes(party_ctx);
-            if (recipes.empty()) {
-                result.surfaces_not_published.push_back(party_name +
-                                                        ": the party holds no surface blueprint");
-                continue;
+            result.parties.push_back(boost::uuids::to_string(party->id));
+
+            std::vector<surface_pass> passes;
+            passes.push_back(
+                publish_party_fx_surfaces(wf, party_ctx, party->id, as_of, party_name));
+            passes.push_back(publish_party_ir_surfaces(
+                ir_catalogue, service_ctx, party_ctx, party->id, as_of, party_name));
+            for (const auto& pass : passes) {
+                result.surfaces.insert(
+                    result.surfaces.end(), pass.published.begin(), pass.published.end());
+                result.surfaces_already_published.insert(result.surfaces_already_published.end(),
+                                                         pass.already_published.begin(),
+                                                         pass.already_published.end());
+                result.surfaces_held_back.insert(
+                    result.surfaces_held_back.end(), pass.held_back.begin(), pass.held_back.end());
+                result.surfaces_not_published.insert(result.surfaces_not_published.end(),
+                                                     pass.not_published.begin(),
+                                                     pass.not_published.end());
+                result.surfaces_without_quotes.insert(result.surfaces_without_quotes.end(),
+                                                      pass.without_quotes.begin(),
+                                                      pass.without_quotes.end());
             }
 
-            const auto quotes = ores::marketdata::service::app::fx_vol_surface_calibration_service::
-                read_party_quotes(party_ctx, as_of);
-
-            // One request for the party's set: a decider answers once for the
-            // surfaces the party can calibrate, and each member is published
-            // under it.
-            auto preview =
-                preview_party_surfaces(wf, party_ctx, recipes, quotes, as_of, party_name);
-            std::vector<surface_outcome> outcomes;
-            if (!preview.members.empty()) {
-                std::vector<ores::marketdata::service::app::publication_request> requests;
-                requests.reserve(preview.members.size());
-                for (const auto& member : preview.members)
-                    requests.push_back({.subject_key = boost::uuids::to_string(member.blueprint_id),
-                                        .as_of = member.as_of});
-                const auto raised = ores::marketdata::service::app::raise_publication(
-                    party_ctx,
-                    ores::marketdata::service::app::derived_kind::fx_vol_surface,
-                    requests,
-                    std::string(publish_reason),
-                    party->id,
-                    ores::marketdata::service::app::set_raise::keep_acceptable);
-                for (const auto& refused : raised.refused)
-                    result.surfaces_not_published.push_back(party_name + ": " + refused.first +
-                                                            ": " + refused.second);
-                outcomes = publish_party_surface_set(party_ctx, preview, raised.request_id);
-            }
-            for (auto& decided : preview.decided)
-                outcomes.push_back(std::move(decided));
-
-            std::size_t published = 0;
-            for (const auto& outcome : outcomes) {
-                const auto line = party_name + ": " + outcome.name;
-                switch (outcome.how) {
-                    case surface_outcome::state::published:
-                        ++published;
-                        result.surfaces.push_back(line + ": " + outcome.detail);
-                        break;
-                    case surface_outcome::state::already_published:
-                        result.surfaces_already_published.push_back(line);
-                        break;
-                    case surface_outcome::state::held_back:
-                        result.surfaces_held_back.push_back(line + ": " + outcome.detail);
-                        break;
-                    case surface_outcome::state::not_published:
-                        result.surfaces_not_published.push_back(line + ": " + outcome.detail);
-                        break;
-                }
-            }
+            const auto published = std::ranges::fold_left(
+                passes, std::size_t{0}, [](std::size_t sum, const surface_pass& pass) {
+                    return sum + pass.published.size();
+                });
+            const auto stated = std::ranges::fold_left(
+                passes, std::size_t{0}, [](std::size_t sum, const surface_pass& pass) {
+                    return sum + pass.considered;
+                });
             ORES_LOG_SEV(lg(), ores::logging::info)
                 << "publish_party_surfaces: " << party_name << ": published " << published << " of "
-                << recipes.size() << " surface(s)";
+                << stated << " surface(s)";
             wf.record(party_name + ": published " + std::to_string(published) + " of " +
-                      std::to_string(recipes.size()) + " surface(s)");
-            if (outcomes.empty()) {
-                // The party holds blueprints and the step found nothing to say about any of
-                // them, which is the case of a party with no volatility quote: the plan is
-                // empty, so no surface is published, held back or refused. A run that stays
-                // silent here reads as one that published, and the party's read is empty with
-                // no statement of why.
-                const auto line = party_name + ": 0 of " + std::to_string(recipes.size()) +
-                                  " surface(s) published: the party holds no volatility quote";
-                result.surfaces_without_quotes.push_back(line);
-                step_log.push_back({.level = ores::workflow::messaging::step_log_level::warn,
-                                    .message = line,
-                                    .context = {}});
-            }
+                      std::to_string(stated) + " surface(s)");
         }
 
         for (const auto& held : result.surfaces_held_back)
@@ -1992,6 +2324,12 @@ private:
         for (const auto& not_published : result.surfaces_not_published)
             step_log.push_back({.level = ores::workflow::messaging::step_log_level::warn,
                                 .message = not_published,
+                                .context = {}});
+        // A surface the party holds a blueprint for and no quote is stated with the warnings, so
+        // the run's record says what it left out and not only what it refused.
+        for (const auto& without_quotes : result.surfaces_without_quotes)
+            step_log.push_back({.level = ores::workflow::messaging::step_log_level::warn,
+                                .message = without_quotes,
                                 .context = {}});
         if (!result.surfaces_not_published.empty()) {
             std::string reason = std::to_string(result.surfaces_not_published.size()) +

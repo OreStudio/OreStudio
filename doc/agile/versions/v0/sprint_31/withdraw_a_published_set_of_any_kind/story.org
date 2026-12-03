@@ -40,7 +40,7 @@ Every kind that publishes can take a published set out of use. The withdrawal is
 
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
-| [[id:73EE02E5-22D3-4AF0-88BA-20A865FA669A][Seed the withdrawal kinds and the withdrawal notices]] | BACKLOG | | | A withdrawal approval kind and a withdrawal notice kind for the forward set and for the surface. |
+| [[id:73EE02E5-22D3-4AF0-88BA-20A865FA669A][Seed the withdrawal kinds and the withdrawal notices]] | DONE | | 2026-12-01 | A withdrawal approval kind and a withdrawal notice kind for the forward set and for the surface. |
 | [[id:516B3358-A5B1-4BBF-922D-C08413A38C4F][Carry the withdrawal for the forward set and the surface]] | STARTED | 2026-11-29 | | The columns, the operation and the apply of a withdrawal, for the two kinds that lack them. |
 | [[id:03F6149D-99F1-495C-BECD-13C40E1BD74B][Prove the as-of read after a withdrawal]] | BACKLOG | | | For each kind, prove that the read rule follows the withdrawal page, including the set that becomes live again. |
 

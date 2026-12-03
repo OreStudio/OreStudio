@@ -557,6 +557,14 @@ const pt: SourceCatalogue = {
     'notification.scheduler.sweep_skipped':
         'Uma passagem deixou {count} políticas por aplicar, por isso os armazéns que elas limitam continuam a crescer. O ecrã de manutenção dos dados indica quais.',
 
+    'notification.marketdata.feed_stopped':
+        'O fluxo {source} de {provider} deixou de entregar: {detail}.',
+    'notification.marketdata.feed_resumed':
+        'O fluxo {source} de {provider} está de novo a entregar.',
+    'notification.marketdata.tenant_feed_stopped':
+        'Os dados de mercado das {parties} contraparte(s) do seu tenant não chegaram desde {since}: o fluxo {source} de {provider} parou. Por favor, {ask}.',
+    'notification.marketdata.tenant_feed_resumed':
+        'O fluxo {source} de {provider} está de novo a chegar às contrapartes do seu tenant.',
     'notification.marketdata.curve_published':
         'A curva {curve} de {party} foi republicada em {published_at}.',
     'notification.marketdata.curve_published.bulk':
@@ -2169,8 +2177,15 @@ const pt: SourceCatalogue = {
             description:
                 'Cada fluxo que o serviço de dados de mercado executa: o estado do seu adaptador, os identificadores aceites e recusados, e há quanto tempo deu o último tick.',
             updated: 'Lido às {at}',
+            cause: {
+                terms_not_accepted:
+                    'A plataforma não pode ler este editor enquanto os seus termos não forem aceites.',
+                ids_refused: 'O adaptador recusou identificadores que o catálogo exige.',
+                quiet_source:
+                    'O editor não enviou nada dentro da janela que o seu serviço declara.',
+            },
             tag: {
-                lead: 'Um fluxo está silencioso quando serve, o serviço lhe pede identificadores e nada deu tick nos últimos cinco minutos.',
+                lead: 'Um fluxo está silencioso quando serve, o serviço lhe pede identificadores e nada deu tick dentro da janela que o seu serviço declara: cinco dias para um fluxo de fim de dia, cinco segundos para um fluxo em direto. Um fluxo cujo serviço não declara cadência, como um import, não é julgado.',
                 noDemand: '{count} sem procura',
                 stale: '{count} obsoletos',
                 quiet: '{count} silenciosos',
@@ -5098,6 +5113,7 @@ const pt: SourceCatalogue = {
             output_series_id: 'Série de saída',
             index_tenor: 'Tenor do índice',
             curve_family_role: 'Papel',
+            funding_basis_code: 'Base de financiamento',
             discount_curve_config_id: 'Curva de desconto',
             interpolation_method: 'Método de interpolação',
             day_count_convention: 'Base de contagem',
@@ -5895,6 +5911,41 @@ const pt: SourceCatalogue = {
             sets: 'Conjuntos de superfícies deslocados por esta passagem',
             noSets: 'Esta passagem não deslocou nenhum conjunto de superfícies.',
         },
+        irSurfaces: {
+            title: 'Superfícies de taxas publicadas',
+            lead: 'As superfícies de taxas que uma parte publicou: o modelo de que cada uma foi calibrada, a sua moeda, a natureza das suas cotações, o modelo de sorriso, o instante de mercado em que foi construída, e a conta e o instante que a publicaram. Uma entrada abre as três escadas sobre as quais foi calibrada.',
+            readOnly:
+                'Uma superfície de taxas é um registo de publicação: o caminho de publicação escreve-o e nenhum ecrã o faz. O seu registo indica o cubo que a calibração escreveu, e o ecrã das passagens indica a passagem a que pertence.',
+            one: 'Superfície de taxas publicada',
+            oneLead: 'Publicada em {asOf} por {by}.',
+            fit: 'A calibração',
+            fitSummary: '{expiries} vencimentos, {terms} prazos e {levels} níveis de exercício.',
+            term: 'Prazo',
+            strikeLevel: 'Nível de exercício',
+            noGrid: 'Esta superfície não tem células. Uma calibração que nada ajustou nada publica.',
+            readings: {
+                label: 'Como a ler',
+                ladder: 'Escada',
+                skew: 'Inclinação',
+                surface: 'Superfície',
+                cube: 'Cubo',
+            },
+            level: 'Nível',
+            ladderLead:
+                'Um nível de exercício, vencimentos em linhas e prazos em colunas. Cada célula é um ponto que a calibração indica, em pontos base de volatilidade normal.',
+            skewLead:
+                'Um vencimento ao longo dos seus prazos, todos os níveis na mesma escala para que um declive mais forte pareça mais forte.',
+            surfaceLead: 'Um nível de exercício como plano: a altura e a cor são a volatilidade.',
+            cubeLead: 'Todos os níveis de uma vez, empilhados ao longo do eixo dos níveis.',
+            turn: 'Arraste, use as setas ou faça duplo clique para a rodar.',
+            slopeOf: 'Declive de {value} pb por desvio-padrão',
+            sets: 'Conjuntos de taxas que esta passagem deslocou',
+            noSets: 'Esta passagem não deslocou nenhum conjunto de taxas.',
+            columns: {
+                currency: 'Moeda',
+                quotes: 'Cotações',
+            },
+        },
         publications: {
             title: 'Publicações',
             lead: 'Cada passagem de publicação: a contraparte, a conta que a executou, o instante da publicação e a data de mercado de cada conjunto que deslocou.',
@@ -6344,6 +6395,13 @@ const pt: SourceCatalogue = {
                 },
                 discountMeans:
                     'A curva de financiamento em que esta projecao se desconta durante a construcao.',
+                fundingBasisMeans: {
+                    OIS: 'O indice a vista da propria moeda: o dinheiro que esta curva desconta rende a taxa a vista domestica.',
+                    USD: 'Garantia a vista em USD, que situa a curva face a familia OIS USD pela base de cambio.',
+                    UNSECURED:
+                        'A taxa interbancaria nao garantida da moeda, o acordo que precedeu o garantido.',
+                    other: 'Uma base que este ecra nao lista, como o dinheiro restrito de uma jurisdicao.',
+                },
                 interpolationMeans: {
                     LOG_LINEAR_DISCOUNT:
                         'Interpola o logaritmo do fator de desconto entre os pilares.',
@@ -6391,7 +6449,7 @@ const pt: SourceCatalogue = {
                 deposit_from_spot: 'Cada pilar de deposito comeca no spot.',
                 split_tenor: 'O tenor de divisao fecha a escada como o metodo diz.',
                 projection_funding:
-                    'Uma projecao nomeia uma planta de financiamento da sua moeda, e nao a si propria.',
+                    'Uma projecao nomeia uma planta de financiamento da sua moeda e da sua base de financiamento, e nao a si propria.',
                 funding_not_projection:
                     'A planta que uma projecao nomeia nao e ela propria uma projecao.',
             },
@@ -8878,9 +8936,21 @@ const pt: SourceCatalogue = {
     dq: {
         area: {
             title: 'Qualidade dos dados',
-            lead: 'Se este tenant detém os dados de referência que as suas valorizações leem, e onde cada conjunto de dados é publicado.',
+            lead: 'Se este tenant detém os dados que as suas valorizações leem, e onde cada conjunto de dados é publicado.',
         },
         dataset: {
+            publishBundle: 'Publicar {bundle}',
+            notPublishable: {
+                platform:
+                    'Este conjunto de dados pertence a um lote de plataforma, que publica uma só vez no inquilino de sistema. Só o inquilino de sistema o pode publicar; um inquilino lê estas linhas onde estão.',
+                world: 'Este conjunto de dados pertence a um lote mundial, que publica uma só vez no inquilino de sistema. Só o inquilino de sistema o pode publicar; um inquilino lê estas linhas onde estão.',
+            },
+            notPublishableShared:
+                'Este conjunto de dados contém as linhas do inquilino de sistema, e nenhum lote o transporta. Só o inquilino de sistema o pode publicar; um inquilino lê estas linhas onde estão.',
+            runReceipt: 'Recibo',
+            runOpen: 'A execução',
+            runNoReceipt:
+                'Esta execução não registou nenhuma instância, por isso o seu recibo não pode ser aberto.',
             tabs: {
                 details: 'Detalhes',
                 provenance: 'Proveniência',
@@ -8931,14 +9001,13 @@ const pt: SourceCatalogue = {
                 published: 'Publicado',
                 warnings: 'Publicado com avisos',
                 failed: 'Falhou',
+                unknown: 'Resultado não reconhecido ({outcome})',
             },
             lastPublished: 'Última publicação',
             lastPublishedGap: 'Nada publicou este conjunto de dados ainda.',
             publicationsTitle: 'Publicações',
             publicationsLead:
                 'Uma linha por cada publicação deste conjunto de dados, com o que a execução escreveu e o que disse.',
-            publicationsGap:
-                'O registo de execuções não tem escritor: nada no caminho de publicação grava uma linha, e nenhuma coluna guarda um resultado ou uma mensagem, por isso uma execução falhada não tem onde dizer porquê. Este separador nada desenha enquanto o registo não puder dizer as duas coisas.',
             description: 'Descrição',
             businessContext: 'Contexto de negócio',
             commentary: 'Comentário',
@@ -8986,8 +9055,6 @@ const pt: SourceCatalogue = {
             noPlace: 'Nenhum domínio declarado',
         },
         coverage: {
-            title: 'Cobertura dos dados de referência',
-            lead: 'Os conjuntos que um tenant publica, os conjuntos de dados que cada um transporta, e a razão pela qual um conjunto de dados não pode ser publicado.',
             bundlesTitle: 'Conjuntos por nível',
             bundlesLead:
                 'O nível decide qual tenant detém as linhas. Os dados de plataforma e de mundo leem-se onde estão, no tenant de sistema.',
@@ -9002,6 +9069,7 @@ const pt: SourceCatalogue = {
             noMembers: 'Este conjunto não transporta nenhum conjunto de dados.',
             noLevel: 'Nenhum nível indicado',
             neverPublished: 'Nunca publicado aqui',
+            publish: 'Publicar',
             publishedHint: 'Linhas escritas pela execução mais recente, a {when}, por {by}',
             dataset: 'Conjunto de dados',
             datasets: 'Conjuntos de dados',
@@ -9036,6 +9104,170 @@ const pt: SourceCatalogue = {
                 dq: 'A qualidade dos dados corrige-o',
                 importer: 'O importador corrige-o',
             },
+        },
+        publish: {
+            title: 'Publicar {bundle}',
+            lead: 'Uma execução, lida antes de acontecer: os conjuntos de dados que despacha, as suas escolhas, se cada conjunto pode correr, a execução em si, e o que escreveu.',
+            back: 'Voltar à cobertura',
+            card: {
+                title: 'Publicar um conjunto',
+                lead: 'Escolha um conjunto e leia a execução antes de acontecer: os seus conjuntos de dados, o modo, a preparação, a execução em si, e o que escreveu.',
+            },
+            filterBundles: 'Filtrar conjuntos por código ou nome',
+            filterDatasets:
+                'Filtrar conjuntos de dados por código, nome, tipo de artefacto ou assunto',
+            noBundleMatch: 'Nenhum conjunto corresponde a este filtro.',
+            noDatasetMatch: 'Nenhum conjunto de dados corresponde a este filtro.',
+            openRun: 'Abrir a execução',
+            notPublishable:
+                'Este conjunto publica no inquilino de sistema, e só o inquilino de sistema o pode publicar. Está a trabalhar em {tenant}, por isso esta não é uma execução que possa iniciar; as suas linhas leem-se na biblioteca.',
+            start: {
+                notPublishable:
+                    'Só o inquilino de sistema publica este conjunto: um inquilino lê estas linhas onde estão.',
+                details: 'Abrir o conjunto na biblioteca',
+                level: {
+                    tenant: 'Os do inquilino',
+                    world: 'Dados de referência mundiais',
+                    platform: 'Dados de referência da plataforma',
+                },
+                members: '{count} conjuntos de dados',
+                choose: 'Iniciar uma execução',
+                gap: 'Esta página escolhe o que publicar e nada mais. A execução que um conjunto inicia lê-se no ecrã seguinte, antes de se escrever seja o que for.',
+            },
+            gap: 'Este ecrã lê o que o servidor consegue responder. As contagens de inserção, atualização e exclusão antes de uma execução não são servidas: nenhum serviço de destino responde a uma execução em branco, por isso o passo de preparação enuncia a preparação e diz isso.',
+            continue: 'Continuar',
+            publish: 'Publicar',
+            publishing: 'A publicar…',
+            readReceipt: 'Ler o recibo',
+            again: 'Começar de novo',
+            bundle: 'Conjunto',
+            level: 'Nível',
+            tenant: 'Escreve em',
+            members: 'Membros',
+            membersLead:
+                '{members} dos {count} conjuntos de dados pertencem ao conjunto; a execução despacha {run}.',
+            dataset: 'Conjunto de dados',
+            position: 'Ordem',
+            membership: 'Pertença',
+            member: 'No conjunto',
+            dependency: 'Necessário por um membro',
+            optional: 'opcional',
+            inRun: 'Nesta execução',
+            notChosen: 'Opcional, não escolhido',
+            notInRun: 'Não despachado',
+            staged: 'Preparado',
+            state: 'Estado',
+            subject: 'Assunto',
+            instance: 'Instância de fluxo de trabalho',
+            modeLabel: 'Modo',
+            steps: {
+                contents: 'O conteúdo',
+                options: 'As opções',
+                readiness: 'A preparação',
+                run: 'A execução',
+                receipt: 'O recibo',
+            },
+            contents: {
+                title: 'O que este conjunto transporta',
+                lead: 'Os conjuntos de dados na ordem em que a execução os despacha. A ordem é a do fecho das dependências; a ordem própria do conjunto só desempata.',
+                hint: 'Um conjunto de dados de que outro precisa é despachado primeiro, diga o que disser a lista do conjunto. Um conjunto de dados que o conjunto não lista é despachado quando um membro precisa dele.',
+            },
+            options: {
+                title: 'Como a execução se comporta',
+                lead: 'O modo decide o que acontece a uma linha que já está na tabela de destino. Os membros opcionais decidem quais deles esta execução acrescenta.',
+                mode: 'Modo',
+                optional: 'Membros opcionais',
+                noOptional: 'Este conjunto não transporta membros opcionais: todos correm.',
+                hint: '{run} conjuntos de dados fazem parte da execução como está. Um membro opcional só corre quando o escolhe, por isso um catálogo grande não chega com todos os pequenos.',
+                staged: 'linhas preparadas',
+                skipMeans: 'Se for ignorado, nada é publicado para {subject}.',
+                noSubject: 'o seu alvo',
+                levelNote: {
+                    platform:
+                        'Um conjunto de plataforma escreve uma vez no inquilino de sistema, e um inquilino lê essas linhas onde estão. Só o inquilino de sistema o pode publicar.',
+                    world: 'Um conjunto mundial escreve uma vez no inquilino de sistema, e um inquilino lê essas linhas onde estão. Só o inquilino de sistema o pode publicar.',
+                    tenant: 'Um conjunto de inquilino escreve no inquilino que pediu: {tenant}. O nível decide-o, por isso o destino é enunciado e não oferecido.',
+                },
+            },
+            mode: {
+                upsert: 'Inserir ou atualizar',
+                'upsert.lead': 'Inserir o que falta e atualizar o que difere.',
+                insert_only: 'Inserir apenas',
+                'insert_only.lead': 'Inserir o que falta e deixar as linhas já presentes.',
+                replace_all: 'Substituir tudo',
+                'replace_all.lead':
+                    'Esvaziar a tabela de destino e escrever de novo as linhas preparadas.',
+            },
+            readiness: {
+                title: 'O que cada conjunto de dados faria',
+                lead: 'Cada conjunto de dados, o que tem preparado, e a razão por que não pode correr. Um conjunto que não pode correr é listado em vez de omitido.',
+                state: 'Preparação',
+                count: '{run} dos {count} conjuntos de dados correriam.',
+                gap: 'As contagens de inserção, atualização e exclusão antes de uma execução não são servidas: nenhum serviço de destino responde a uma execução em branco, e as funções de publicação calculam essas contagens ao escrever. Uma contagem de atualizações nula não diz, por isso, nada sobre o acordo de um catálogo.',
+            },
+            run: {
+                none: 'Este ecrã não iniciou nenhuma execução. A execução que procura é nomeada pela sua instância, e o endereço transporta-a.',
+                title: 'A execução',
+                lead: 'Cada passo é um conjunto de dados, e cada passo é a sua própria chamada. Uma falha detém a execução e deixa publicados os passos anteriores.',
+                startedBy: 'Iniciada por',
+                state: 'Estado',
+                waiting: 'A execução ainda não enunciou nenhum passo.',
+                halted: 'A execução parou em {dataset}. Os conjuntos de dados anteriores continuam publicados: não há passo de compensação, porque as funções de publicação são upserts idempotentes e uma nova execução é segura.',
+                completed: 'A execução terminou. O que escreveu está no passo seguinte.',
+            },
+            tenantOf: {
+                platform: 'O inquilino de sistema',
+                world: 'O inquilino de sistema',
+                tenant: '{tenant}',
+            },
+        },
+        library: {
+            title: 'Biblioteca de dados',
+            lead: 'Os conjuntos de dados que este inquilino detém, o conjunto que transporta cada um, e a razão por que um conjunto de dados não pode ser publicado.',
+        },
+        publications: {
+            title: 'Publicações',
+            lead: 'Cada execução do registo, da mais recente para a mais antiga: quando correu, quem a lançou, quantos conjuntos de dados despachou, e o que escreveu.',
+            when: 'Quando',
+            by: 'Lançada por',
+            mode: 'Modo',
+            datasets: 'Conjuntos de dados',
+            result: 'Resultado',
+            run: 'Execução',
+            open: 'A execução',
+            failed: '{count} com falha',
+            clean: 'Completa',
+            showing: '{shown} de {total} execuções',
+            none: 'Este inquilino ainda não publicou nada. Uma publicação escreve aqui uma linha por conjunto de dados despachado, qualquer que seja o resultado.',
+            gap: 'Uma execução é o conjunto das linhas do registo que transportam a mesma instância: o registo não tem tabela de execuções, por isso uma linha anterior à instância não pertence a nenhuma execução e lê-se na página do seu conjunto de dados.',
+        },
+        run: {
+            title: 'Execução de publicação',
+            lead: 'Um ato de publicar: os conjuntos de dados despachados, e o que cada um escreveu.',
+            back: 'Voltar às publicações',
+            missing: 'Não é nomeada nenhuma execução aqui.',
+            loading: 'A ler a execução…',
+            instance: 'Instância de fluxo de trabalho',
+            when: 'Terminada',
+            by: 'Lançada por',
+            mode: 'Modo',
+            datasets: 'O que escreveu',
+            counts: '{count} conjuntos de dados: {inserted} inseridas, {updated} atualizadas, {skipped} excluídas, {deleted} apagadas',
+            result: 'Resultado',
+            halted: 'Pelo menos um passo desta execução falhou. Os conjuntos de dados anteriores continuam publicados: não há passo de compensação, porque as funções de publicação são upserts idempotentes e uma nova execução é segura.',
+        },
+        receipt: {
+            title: 'O que a execução escreveu',
+            lead: 'As linhas de registo desta execução, uma por conjunto de dados despachado: as quatro contagens, o resultado, e o que o passo disse.',
+            none: 'Esta execução não escreveu nenhuma linha de registo. Nada é registado para uma execução cujos passos nunca chegaram a um serviço de destino, e a ausência é enunciada em vez de desenhada como uma tabela vazia.',
+            dataset: 'Conjunto de dados',
+            inserted: 'Inseridas',
+            updated: 'Atualizadas',
+            skipped: 'Excluídas',
+            deleted: 'Apagadas',
+            outcome: 'Resultado',
+            when: 'Quando',
+            who: 'Executada por {by}, a {when}.',
         },
     },
     reporting: {
@@ -9587,6 +9819,8 @@ const pt: SourceCatalogue = {
         vaultSecretsWrite: 'adicionar um segredo e alterar o seu valor',
         vaultSecretsResolve: 'pedir ao cofre o valor de um segredo',
         vaultSecretsDelete: 'eliminar um segredo',
+        dqDatasetsRead: 'Ver os lotes de qualidade de dados e os seus conjuntos de dados',
+        dqDatasetsWrite: 'Publicar os conjuntos de dados de um lote',
     },
 
     unavailable: {

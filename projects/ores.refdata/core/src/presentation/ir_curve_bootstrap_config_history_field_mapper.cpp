@@ -46,6 +46,7 @@ render_ir_curve_bootstrap_config_fields(const domain::ir_curve_bootstrap_config&
     fields.push_back({.name = "Currency Code", .value = v.currency_code});
     fields.push_back({.name = "Index Tenor", .value = v.index_tenor});
     fields.push_back({.name = "Curve Family Role", .value = v.curve_family_role});
+    fields.push_back({.name = "Funding Basis Code", .value = v.funding_basis_code});
     fields.push_back({.name = "Discount Curve Config ID",
                       .value = v.discount_curve_config_id ?
                                    boost::uuids::to_string(*v.discount_curve_config_id) :

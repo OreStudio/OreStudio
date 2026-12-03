@@ -103,9 +103,12 @@ constexpr std::string_view redirect_uri = "http://localhost:1/callback";
  * needed — the provider is a process the run started, and
  * =build/scripts/test_oidc_provider.py= is the one this deployment uses.
  *
- * A run that states no provider skips, because a working tree with none running
- * is the normal state of a checkout; a run that states one and cannot reach it
- * fails, because that is the failure this case exists to catch.
+ * The env file declares the issuer so that an environment which starts the
+ * provider can point the case at it, and a checkout where the provider is not
+ * started is the ordinary state, so a run that finds nothing listening skips. A
+ * provider that answers and answers wrongly still fails: that is the failure this
+ * case exists to catch, and skipping there would let a broken relying party or a
+ * broken transport go green.
  */
 TEST_CASE("the_relying_partys_half_runs_against_a_provider", "[oidc][live]") {
     auto lg(make_logger(test_suite));
@@ -130,7 +133,10 @@ TEST_CASE("the_relying_partys_half_runs_against_a_provider", "[oidc][live]") {
      * catch. Only a run that states no provider at all skips.
      */
     const auto discovery = transport.get(issuer + "/.well-known/openid-configuration");
-    REQUIRE(discovery.has_value());
+    if (!discovery.has_value())
+        SKIP("Nothing listens at " + issuer +
+             ": start the provider with compass services start ores.test.provider, or unset "
+             "ORES_TEST_OIDC_ISSUER");
     REQUIRE(discovery->status == 200);
     const auto metadata = ores::http::oidc::parse_discovery(discovery->body);
     REQUIRE(metadata.has_value());

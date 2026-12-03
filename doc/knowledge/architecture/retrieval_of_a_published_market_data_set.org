@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :architecture:marketdata:publish:read:
 #+created: 2026-11-24
-#+updated: 2026-11-24
+#+updated: 2026-12-01
 
 * Summary
 
@@ -132,16 +132,19 @@ read and stale in another.
 
 | Read | IR curve | FX forward set | FX volatility surface |
 |------+----------+----------------+-----------------------|
-| The list | =list_published_curves= | none | none |
+| The list | =list_published_curves= | none | =list_published_fx_vol_surfaces= |
 | The record | =get_published_curve_sets= | =get_published_fx_forward= | =get_published_fx_vol_surface= |
-| The history | the list with the ended sets | none | a repository method with no operation |
+| The history | the list with the ended sets | none | the list with the ended sets |
 | The comparison | read by the screen from two sets | none | none |
-| The values | points against a tenor | the ladder | a grid, without its axes in draw order or its conventions |
+| The values | points against a tenor | the ladder | a grid in draw order, with the state of the set |
 
-The surface's record read states its model, its strike convention and its delta
-type, and it does not state its axes in draw order, the convention at each tenor,
-the approval that authorised it or the check its calibration recorded. Those are
-the facts [[id:9487E120-6D43-4EFB-8E28-E9CEBA7EB43A][Read a published surface]] names as the reader's need.
+The surface's record read states the state the set is in, the account and the
+instant that ended it where there is one, its model, its strike convention and
+its delta type, and its grid: the expiries and the strikes in the order the
+blueprint names them, and one point for each pair. It does not yet state the
+convention at each tenor, the approval that authorised it or the check its
+calibration recorded. Those are the facts
+[[id:9487E120-6D43-4EFB-8E28-E9CEBA7EB43A][Read a published surface]] names as the reader's need.
 
 * See also
 

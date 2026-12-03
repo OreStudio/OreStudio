@@ -207,3 +207,5 @@ discloses nothing that can open an answer.
 
 - [[id:EA249899-6611-407F-A43A-B37019EBD1A7][Service architecture patterns]] — the structure note that orders this pattern language, and where to read this page in it.
 - [[id:F9F1A2BA-94C2-4DAA-8689-F0871AA56801][Secret Custody in the Vault]] — the component whose first credential this pattern provides.
+- [[id:04473B83-6A54-42BF-8577-48A3BB8A345B][Secrets and the Vault]] — the cluster that orders the
+  custody, the delivery and the moments this pattern is one of.

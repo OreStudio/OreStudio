@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :marketdata:curves:bootstrap:publish:oresmd:
 #+created: 2026-10-28
-#+updated: 2026-11-09
+#+updated: 2026-12-01
 
 * Summary
 
@@ -37,13 +37,49 @@ discount series with a curve identity, not an observation of the quote it came
 from. And the inference must be recorded, so a point can be traced to the quotes
 it inverted and to the version of the recipe that inverted them.
 
+* How a curve reaches a party
+
+A party can hold a curve without building one, and three routes reach it. They
+differ in what the party can check, so the platform names all three and states
+the one it takes.
+
+- /Acquired./ A vendor sells curated curves. The party reads a series of points it
+  did not compute, and its record of the curve is a subscription.
+- /Derived by a producer./ A producer computes the curve from primary data and
+  quotes its points as a derived source of its own. The party reads a series, and
+  the provenance names the producer and the method.
+- /Built by the consumer./ The party holds the recipe and the quotes and
+  bootstraps the curve itself. It holds the whole inference: the blueprint, its
+  version, the checks and the candidate.
+
+The platform takes the third, because the record is the point. A party that
+acquires a curve reads numbers whose recipe it cannot inspect and cannot vary. A
+party that builds reads a recipe it holds, and each point's lineage names the
+quote it inverted and the version that inverted it. That is also what makes a
+check possible: a curve can be rebuilt at another as-of, held against its own
+quotes and compared with the other members of its family.
+
+The departure has a cost, and the platform states it. A party must hold the
+quotes the curve is built from, so it must be entitled to them, and the build is
+work it owns. The other two routes stay open at the port: a producer that quotes
+a curve's points is a producer like any other, and a curve acquired that way is
+an external value by the chain's rule.
+
 * The recipe: the blueprint and its pillars
 
 A blueprint is a named recipe. It states the party, the currency, the index tenor
 of the index the curve stands for, the family role (FUNDING or PROJECTION), the
-interpolation method, the day-count convention, the tenor convention, the split
-tenor, and the output series the curve will be written to. The record is
+funding basis an anchor discounts for, the interpolation method, the day-count
+convention, the tenor convention, the split tenor, and the output series the
+curve will be written to. The record is
 [[id:73A5FAA1-377C-45A6-999E-4AD4DE406F78][IR Curve Bootstrap Config]].
+
+The basis is stated on an anchor and nowhere else, because it is the anchor that
+discounts. A projection states the family it belongs to by naming the anchor it
+discounts off, and it takes the anchor's basis rather than restating it, so the
+two cannot disagree. The basis itself is
+[[id:f9945224-7199-47ca-9897-a67c0c4105c4][The Funding Basis of a Curve
+Family]].
 
 Its pillars are the instruments the inference uses. A pillar states a start
 tenor, an end tenor and an instrument role: DEPOSIT, FRA or SWAP. The order of
@@ -59,6 +95,20 @@ discounts itself; a projection curve discounts off a funding curve, and the
 blueprint names that curve. The split tenor states where the interpolation
 method changes between the short end and the long end. Both are part of what the
 blueprint decides, and both are checked before any quote is read.
+
+* The family a member belongs to
+
+A blueprint builds one member of one family. The family is the set of members
+that share an anchor: the anchor itself, and a projection for each index tenor the
+family's market quotes. Two members of a family therefore share a currency, an
+anchor and a funding basis, and differ in the index they project.
+
+A batch builds the family rather than the member. It reads every due blueprint of
+the party at one as-of, solves the anchors first, then the projections off the
+anchors it has just solved, and writes every candidate together. The order is the
+plan's ([[id:12FEEA51-92A0-45C1-A9DA-67C7DB670C2C][Market Data Build Order]]),
+and the unit is the party and the as-of, so the number of curves changes the work
+and not the number of round trips.
 
 * The inputs: named series, the as-of and the dates
 
@@ -115,6 +165,16 @@ the blueprint's convention, so the factor a pillar implies depends on the
 convention as much as on the rate. The engine is at
 =projects/ores.analytics/quant=.
 
+The three relationships above price a curve's own instruments against the curve
+being solved, which is the case where a curve discounts itself. A projection
+member is priced against its anchor instead: its instruments' cash flows are
+discounted with the anchor's factors, which are known before its solve begins.
+The engine does not accept those factors yet. It reads the named funding curve
+only to check that one exists, and it prices every instrument against the curve it
+is solving, so a projection member cannot yet be built from its own market.
+[[id:A4463CFE-64ED-449D-A19D-EA4598CBE7B3][Discount a projection off its funding
+curve]] closes that gap.
+
 * The checks
 
 Six checks run before the quotes are read, because each is a property of the
@@ -147,6 +207,12 @@ of each point in the datum identity. The output series is a discount series, so
 the identity says the points are inferred rather than observed; the blueprint is
 the only writer of that series.
 
+The address states the family the curve belongs to: the currency, the role, the
+funding basis its anchor discounts for, and, for a projection, the index and the
+tenor it projects. A curve named only by a free label cannot be found as a family
+member by a reader who does not already hold the blueprint, and the family is what
+a reader usually wants: the anchor and its members, at one instant.
+
 Every point carries a lineage record naming the source series the pillar read and
 the version of the blueprint that produced it, so the inference is recorded, not
 merely performed. The result is the candidate: it exists, it is traceable, and it
@@ -175,7 +241,7 @@ describes; the screens read it; a candidate never reaches either. The journeys a
 
 * The changes that reach the target
 
-Four changes remain, and each is a change to a named part of the system.
+Six changes remain, and each is a change to a named part of the system.
 
 The first is the named series. The pillar names the market series it reads, the
 reader reads that series rather than composing its identity, and the synthetic
@@ -194,6 +260,14 @@ vocabulary, so no recipe names a method the engine refuses.
 The fourth is the creation of the output series. A blueprint's output series is
 created as part of the blueprint's lifecycle, so a person does not have to find
 one that already exists. This change is shared with the identity document.
+
+The fifth is the address and the basis. The output series states the role, the
+basis and, for a projection, the index and the tenor, and an anchor's blueprint
+states the basis it discounts for.
+
+The sixth is the discounting. The engine prices a projection member's instruments
+off its anchor's factors, and the batch supplies them from the level it has just
+solved.
 
 The schedule-resolved pillar is not a change to this construction: the engine
 accepts the dates it is given, and the FOMC-dated short end is a configuration of
@@ -234,6 +308,8 @@ object the rest of the system consumes.
 - [[id:A85B6C4E-0F93-4410-BF2E-7167722849ED][Decide a publish]]
 - [[id:53F31919-86FA-4E35-8594-9E72197C4A3B][Publish the approved set]]
 - [[id:B05A31CC-FA22-4534-848E-601A30822992][Withdraw or replace a published curve]]
+- [[id:a0ca38e7-12bb-4a4e-b7d6-86379cff6adb][Classification of the platform's yield curves]] — completes: which of the platform's curves this construction builds, and which it does not.
+- [[id:f9945224-7199-47ca-9897-a67c0c4105c4][The Funding Basis of a Curve Family]] — completes: the basis an anchor states, and the family a projection belongs to.
 - [[id:C54174E4-D926-4A30-B15B-6549265CE76F][Construction of a party's curves and surfaces]]
 - [[id:7474935C-95D1-3034-B833-83DCD9FB3A09][Knowledge]]
 
@@ -247,3 +323,4 @@ object the rest of the system consumes.
 
 - [[id:B74CEF18-B533-45A1-B65E-F7DF836988D6][Publishing derived market data]] — completes: the lifecycle that makes the candidate authoritative.
 - [[id:AB7A0BE5-7EB8-5B44-B98D-05E0CD58E51D][Derivation of FX forwards from published curves]] — completes: a consumer of the published set.
+- [[id:6D1F3A92-58C4-4B17-9E60-2A7C8D5B4E13][The forms of a curve at the ORE boundary]] — the structure note that orders this cluster, and where to read this page in it.

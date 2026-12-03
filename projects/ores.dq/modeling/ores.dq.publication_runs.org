@@ -1,0 +1,288 @@
+:PROPERTIES:
+:ID: B2F53471-452D-46AF-8532-E94733EE3932
+:ores.cpp.wire-codec.enabled: true
+:END:
+#+title: ores.dq.publication_runs
+#+description: Codegen operation model for the dq publication runs verb, rendered to C++ and TypeScript from one source.
+#+type: ores.codegen.operation
+#+component: dq
+#+subcomponent: api
+#+entity_singular: publication_runs
+#+namespace: ores::dq::messaging
+#+brief: Reports the runs this tenant's publication log holds, or one of them by instance, with what each run wrote.
+#+filetags: :model:operation:dq:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+
+The publication runs verb: one request that asks for a page of runs, and one
+reply that carries them newest first.
+
+It is an operation rather than an entity verb because a run is not a row. The log
+holds one row per dataset per publish, and a run is the rows that share an
+instance: the log has no run table, and its rows are what say which datasets one
+act published. A screen that listed the rows would answer "when was this dataset
+published?" over and over; a person asking whether last night's publish worked is
+asking about the run.
+
+The two reads divide the work by what each can answer. This one states a run: when
+it finished, who ran it, the mode, how many datasets it dispatched, the four counts
+summed over them, and how many of them failed. =dataset_publications= states the
+rows inside a run: one dataset at a time, with its target table and what it said.
+Neither re-derives the other.
+
+A row recorded before the log carried an instance names no run, so it is not
+listed here. What it holds is reachable from its dataset's own page, which is where
+a row that names no run can be read without pretending to belong to one.
+
+* Includes
+
+#+begin_src cpp :name includes
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+#+end_src
+
+* Messages
+
+** publication_runs_request
+:PROPERTIES:
+:subject:  dq.v1.ops.publication_runs
+:response: publication_runs_response
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Asks for a page of the runs this tenant's log holds.
+ */
+#+end_src
+
+*** limit
+:PROPERTIES:
+:cpp_type: int
+:default:  50
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The most runs to answer.
+ */
+#+end_src
+
+*** offset
+:PROPERTIES:
+:cpp_type: int
+:default:  0
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief How many runs to skip before the ones answered.
+ */
+#+end_src
+
+*** instance_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The one run to answer, or empty for a page of them.
+ *
+ * A run's own page names its instance and nothing else about it, so the read that
+ * states a run takes the instance. Without it a page would read a page of runs and
+ * search through it, which answers a different question and answers it wrongly for
+ * a run older than the page.
+ */
+#+end_src
+
+** publication_run
+:PROPERTIES:
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief One act of publishing: the rows that share an instance, as one run.
+ */
+#+end_src
+
+*** instance_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The workflow instance the run ran under, which names its rows.
+ */
+#+end_src
+
+*** published_at
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief When the last dataset of the run finished, as the store states it.
+ */
+#+end_src
+
+*** published_by
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The person who asked for the run.
+ */
+#+end_src
+
+*** mode
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief How the run wrote its rows: upsert, insert_only or replace_all.
+ */
+#+end_src
+
+*** dataset_count
+:PROPERTIES:
+:cpp_type: std::int64_t
+:default:  0
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief How many datasets the run dispatched.
+ */
+#+end_src
+
+*** records_inserted
+:PROPERTIES:
+:cpp_type: std::int64_t
+:default:  0
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief How many rows the run inserted, over every dataset it dispatched.
+ */
+#+end_src
+
+*** records_updated
+:PROPERTIES:
+:cpp_type: std::int64_t
+:default:  0
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief How many rows the run updated.
+ */
+#+end_src
+
+*** records_skipped
+:PROPERTIES:
+:cpp_type: std::int64_t
+:default:  0
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief How many rows the run chose not to write.
+ */
+#+end_src
+
+*** records_deleted
+:PROPERTIES:
+:cpp_type: std::int64_t
+:default:  0
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief How many rows the run deleted.
+ */
+#+end_src
+
+*** failed_count
+:PROPERTIES:
+:cpp_type: std::int64_t
+:default:  0
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief How many of the run's datasets failed.
+ *
+ * A run whose steps failed is still a run: the steps before the failure stay
+ * published, so the run is listed with the count rather than left out.
+ */
+#+end_src
+
+** publication_runs_response
+:PROPERTIES:
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Reports the runs, or why they could not be read.
+ */
+#+end_src
+
+*** success
+:PROPERTIES:
+:cpp_type: bool
+:default:  false
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Whether the runs were read.
+ */
+#+end_src
+
+*** error_message
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Why they could not be read, when they could not.
+ */
+#+end_src
+
+*** total
+:PROPERTIES:
+:cpp_type: std::int64_t
+:default:  0
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief How many runs the tenant's log holds, so a page can say how many there are.
+ */
+#+end_src
+
+*** runs
+:PROPERTIES:
+:cpp_type: std::vector<publication_run>
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The runs, newest first.
+ */
+#+end_src
+
+* See also
+
+- [[id:AAF28605-81BE-4B7F-9B6E-7B9B1D99D7C3][ores.dq]] — component group overview.

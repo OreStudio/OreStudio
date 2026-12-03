@@ -1,0 +1,87 @@
+:PROPERTIES:
+:ID: 2C9B21A6-217C-474B-B334-7188E6FA6641
+:END:
+#+title: Story: Seed the public history from a DQ snapshot with a moving horizon
+#+description: Every environment and every machine fetches the same years of daily public history from the publishers again. A static DQ snapshot carries that history with a horizon that moves forward on each release, and the adapters ask only for the days after it.
+#+type: story
+#+category: enabler
+#+level: s2
+#+filetags: :sprint_31:v0:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+#+environment: merry_newton
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+Every environment reaches the same years of daily public history without asking the publishers for it again. One DQ snapshot carries that history. Its horizon moves forward on each release. The adapters ask a publisher only for the days after the horizon, so a new environment costs a short fetch instead of a full backfill.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | STARTED                              |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | The inventory, the staging shape, the artefact flags, the transform, the moving horizon and the licences are done. The install and the adapter's window remain. |
+| Waiting on    | The load waits on [[id:8C931D34-21A9-49A0-A6A1-54724D4F7F6F][the named install]], which lives in the sibling story. |
+| Next          | Read the cache's horizon in the fetch window, then load the snapshot before the first fetch. |
+| Last touched  | 2026-12-03                               |
+
+* Acceptance
+
+- The inventory names every source, item and window we download today, and says for each whether its terms allow us to store and pass on the values.
+- The dataset states that the values are cached to spare API calls, and names the licences it carries.
+- Every environment loads the history from the DQ snapshot, and fetches only the days after the snapshot's horizon.
+- The snapshot's tables come from codegen flags on the models that own the rows, not from hand-written SQL.
+- One committed Python script turns a downloaded file into SQL inserts, the same input yields the same rows on every machine, and the transform follows the DQ methodology the dataset states.
+- One recorded step moves the horizon forward on each release.
+- The load runs twice without storing a row twice.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:62180FA1-4BE5-4E3E-AD41-CBE8CC6B41CD][Scaffold story: Seed the public history from a DQ snapshot with a moving horizon]] | DONE | 2026-12-01 | 2026-12-01 | Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR. |
+| [[id:74C5EB1D-D2A0-4A12-B056-30A5D9FFA7F2][Inventory and classify the data we download]] | DONE | 2026-12-01 | 2026-12-01 | A census of every series we download today, with its publisher, item, window and terms, and a classification that decides what the snapshot may carry. |
+| [[id:3AE2E6B7-4023-4A75-B8EB-9273A026B645][Decide where the public history lives in DQ]] | DONE | 2026-12-02 | 2026-12-02 | Choose the staging shape for the fixings history and name the owner model for each table, so the tables come from codegen flags rather than hand-written SQL. |
+| [[id:7BCED0BB-9BF9-4EBB-974C-163F75C25040][Turn on the DQ artefact flags for the history]] | DONE | 2026-12-02 | 2026-12-02 | Add the entity-model and codegen changes that stage the history tables, following the one documented way from an entity model to a published row. |
+| [[id:2DF7F6C2-B141-4E3D-A06E-38839BCEAE2C][Transform a download into SQL inserts]] | DONE | 2026-12-02 | 2026-12-02 | A committed script reads a downloaded publisher file and writes the SQL inserts for its staging table, so the same input yields the same rows on every machine. |
+| [[id:7920683F-42B4-4351-8FDC-8B022ACE2DD1][Move the snapshot horizon forward on each release]] | DONE | 2026-12-03 | 2026-12-03 | One recorded step moves the horizon to the release date, so the history grows by a known window and the gap the adapters fetch stays short. |
+| [[id:980B665E-8E1F-4F7F-B7D3-D943594DFC41][Load the snapshot into the tenant before the first fetch]] | BLOCKED | | | The adapter asks for the cache's install before it asks the publisher, so the store holds the history when the first fetch computes its window. |
+| [[id:A391856F-FA3C-4785-92AA-D97BCA17C24E][State the cache's purpose and licences on the dataset]] | DONE | 2026-12-02 | 2026-12-02 | The dataset's methodology and business context say the values are cached to spare API calls and are not published, and the dataset names each publisher as a licence it carries. |
+| [[id:86D97BFD-1CE7-41B6-8C35-91F642CA32AA][Read the cache's horizon as the fetch window's start]] | BACKLOG | | | The adapter starts every fetch window at today minus its backfill days, so it asks a publisher for years the cache already holds. Start the window the day after the cached snapshot's horizon, and keep the backfill window only where no horizon is known. |
+
+* Decisions
+
+- This story supersedes [[id:1226D830-9285-4C45-9F5C-72F72AFC7352][Seed the public fixings history from a DQ snapshot]], abandoned on 2026-11-17. Its one task moved to [[id:0E718054-03B7-43A5-9289-61E505235BBD][Run a report on the generated trades with the market data they need]], where it generates synthetic fixings from curves. That task does not store a public history, so the snapshot work stopped there. This story takes it up again with the scope the inventory gives it.
+- The database is already a cache of the history, per environment. Each session carries a backfill window, 400 days for fifteen of the sixteen publishers and 3650 for the US Treasury, and the store skips what it holds, so one environment fetches its window once. The waste is between environments and machines: every one of them fetches the same 400 days for itself.
+- The stored values are the same values the publisher sent. A transform may reorder, type and name them, and may not smooth, fill or rescale them.
+- The values are a cache, not a publication. They are kept to spare API calls while the system is built. They are not offered outside the project and they are not committed to the repository, which holds the recipe and the manifest instead. That purpose is what the licence reading rests on.
+- The cache carries every publisher the account holds. ORE Studio is open source and its use of the values is non-commercial, so a clause that asks for permission to reuse them commercially does not bind that use. A publisher that asks for something else is not covered, and its rows leave.
+- A dataset may only be installed where the terms of every licence it names have been accepted. Provisioning already records that acceptance per provider; nothing reads it yet, so [[id:091D8AD3-5408-40C1-BE6D-08E3CD0DE33A][A DQ dataset installs only under accepted terms]] must land before this cache does.
+- The cache installs on demand, and not at provisioning. Nothing at provisioning installs a central bank's history: the fetch asks DQ for the install and then asks the publisher. The adapter's window already runs from the last stored fixing, so the gap follows from what the store holds when the first fetch happens. Ordering is the whole feature.
+- One dataset a publisher, not one dataset for all of them. A tenant that reads the euro overnight rate does not install ten years of US Treasury yields, and a licence that blocks one publisher blocks only that publisher's install. The install is an explicit call with a target tenant and a dataset, because a bundle publishes into the tenant its level fixes and this cache belongs to whichever tenant demands it.
+- The datasets gather into one bundle, =historical_frankfurter_cached=, which groups the history read through Frankfurter. No existing bundle carries it and no provisioning script names it, so [[id:CB9ABBD0-826B-4F80-A9F6-B7CE58086823][A DQ dataset installs on its own out of its bundle]] supplies the named install and the check that keeps provisioning away from it.
+- The bundle's description carries a warning that a reader cannot miss: the values are cached copies, held so that the publishers' APIs are not called again and again for the same days, and they may be installed only where the terms have been accepted. The warning speaks to a person; the licence check is what makes it true.
+- It is a regular DQ install. The cache enters the store through the same publication as every other dataset: a dataset, its artefact rows, the owning service's publish function and the provenance DQ keeps. Only the moment differs. Nothing about the cache is a side channel, so lineage, the as-of date and the record of what installed what all read as they do everywhere else.
+- The install is idempotent and it is awaited. A second install of a dataset the store already holds adds nothing, so a restart, a race between two services or a repeat after a rebuild costs nothing.
+- The history lives where the adapter's output lands: =ores_marketdata_market_fixings_tbl=, staged from the model that owns it, with the dataset naming each series by =oresmd_uri= and the publish resolving that name for the tenant and party it writes. Observations were rejected because the adapter reads its next window from the stored fixings, so a cache held as observations would never be seen.
+- The install upserts and never replaces. A =replace_all= would close the rows the ingest is writing at that moment, so the cache only adds the dates the store lacks.
+- The cache freezes a correction. A value the publisher changed before the horizon stays as the cache holds it, because the adapter never asks for that date again. Moving the horizon picks up the days between the old one and the new one, and nothing older.
+- Correction, measured on 2026-12-02 while turning on the artefact flags: the adapter does not read the store today. =source_feed::refresh= starts every window at =today - backfill_days= and narrows it only by the last day it sent during the current process, so a restart asks for the whole window again. The decision above that "the adapter's window already runs from the last stored fixing" is not true yet: [[id:86D97BFD-1CE7-41B6-8C35-91F642CA32AA][Read the cache's horizon as the fetch window's start]] has to make the adapter read the horizon. The same holds for the reason observations were rejected: fixings remain the right home because that is where the adapter's values land and where the readers look, but the cache is not seen by the adapter's window until that task lands.
+- Correction, measured on 2026-12-02: a market series is created by the first tick that lands in it, and the fixings publish refuses a URI that names no series. The install therefore depends on the party's catalogue naming the series before the cache is installed; the ordering that guarantees it is part of [[id:980B665E-8E1F-4F7F-B7D3-D943594DFC41][Load the snapshot into the tenant before the first fetch]].
+- The load was one task until 2026-12-03, and it was three deliveries wearing one badge: the named install, the adapter's window, and the adapter's call to the install. Only the third depends on the other two. The install is [[id:8C931D34-21A9-49A0-A6A1-54724D4F7F6F][its own task]] in [[id:CB9ABBD0-826B-4F80-A9F6-B7CE58086823][A DQ dataset installs on its own out of its bundle]], where the request and the command are already stated, so this story names it rather than repeating it; the window is [[id:86D97BFD-1CE7-41B6-8C35-91F642CA32AA][a task of this story]]; and the load keeps the call and its refusal, blocked on the install. The window ships first because a cache already in the store carries a horizon a fetch can start after, with no install to wait for.
+
+* Documents
+
+| Document | What it records |
+|----------+-----------------|
+| [[id:20F38422-F181-4C4C-8568-CC32F6A20E19][Inventory of the public history every environment downloads]] | Every publisher, session, item and window the adapters download today, its terms, and what a cache may carry. |
+
+* Out of scope
+
+- Reading the history in a calibration. This story only makes it available.
+- A live feed. The publishers publish once a day.
+- The terms themselves. The provider columns hold them already.

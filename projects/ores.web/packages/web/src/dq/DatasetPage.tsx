@@ -20,7 +20,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import type {
     BundleRosterBundle,
     BundleRosterMember,
@@ -29,6 +29,7 @@ import {
     imageSrc,
     readBundleRoster,
     readDatasetProfile,
+    readDatasetPreview,
     readDatasetPublications,
     readDatasetRows,
     readDatasetTables,
@@ -38,12 +39,15 @@ import {
 } from '../api/dq.js';
 import type { DatasetProfileResponse } from '@ores/wire-protocol/generated/dq/protocol/dataset_profile_protocol';
 import type { DatasetTable } from '@ores/wire-protocol/generated/dq/protocol/dataset_contents_protocol';
-import { outcomeLabel } from './outcome.js';
+import { messagesOf } from './messages.js';
+import { outcomeLabel, outcomeTone } from './outcome.js';
 import { OWNER_KEY, REASON_KEY } from './readiness.js';
+import { useHeld } from '../access/holds.js';
+import { PERMISSION } from '../access/permissions.js';
 import { useTranslation } from '../i18n/Provider.js';
 import { useAreaRoot } from '../shell/AreaTrail.js';
-import { PATHS, datasetPath } from '../shell/paths.js';
-import { Notice, Tag } from '../ui/Primitives.js';
+import { PATHS, bundlePublishPath, datasetPath, publicationRunPath } from '../shell/paths.js';
+import { LinkButton, Notice, Tag } from '../ui/Primitives.js';
 import type { DatasetPublication } from '@ores/wire-protocol/generated/dq/protocol/dataset_publications_protocol';
 import { DEFAULT_PAGE_SIZE, LOAD_ALL_LIMIT, Pager, pageBounds } from '../ui/Pager.js';
 import { useTabs } from '../ui/Tabs.js';
@@ -79,6 +83,11 @@ export function DatasetPage(): ReactNode {
         queryFn: () => readBundleRoster('', code),
         enabled: code !== '',
     });
+    const preview = useQuery({
+        queryKey: ['dq-preview', code],
+        queryFn: () => readDatasetPreview(code),
+        enabled: code !== '',
+    });
     const runs = useQuery({
         queryKey: ['dq-publications', code],
         queryFn: () => readDatasetPublications(code),
@@ -91,9 +100,17 @@ export function DatasetPage(): ReactNode {
     });
 
     const found = memberOf(roster.data, code);
+    /*
+     * Whether this caller may start the run, decided by the two things that stop
+     * it: the write the service checks, and the level the carrying bundle
+     * publishes at. The preview states the level, so the refusal is read before
+     * the publish is offered rather than discovered at the end of it.
+     */
+    const mayPublish =
+        useHeld()(PERMISSION.dqDatasetsWrite) && preview.data?.caller_may_publish === true;
     const crumbs = [
         ...useAreaRoot('dq'),
-        { label: t('dq.coverage.title'), to: PATHS.dataQualityCoverage },
+        { label: t('dq.library.title'), to: PATHS.dataQualityCoverage },
         { label: code },
     ];
 
@@ -123,6 +140,19 @@ export function DatasetPage(): ReactNode {
                 title={one.record.name === '' ? code : one.record.name}
                 recordKey={code}
                 version={null}
+                /*
+                 * A dataset is published through the bundle that carries it, so
+                 * this is where a person starts that publish. A dataset no bundle
+                 * carries has no run to start from here: it is published by a
+                 * caller that names it, which is not a screen.
+                 */
+                own={
+                    found === undefined || !mayPublish ? undefined : (
+                        <LinkButton size="sm" to={bundlePublishPath(found.bundle.code)}>
+                            {t('dq.dataset.publishBundle', { bundle: found.bundle.code })}
+                        </LinkButton>
+                    )
+                }
                 detail={
                     found === undefined
                         ? labelOfDataset(one, t('dq.dataset.noPlace'))
@@ -130,6 +160,20 @@ export function DatasetPage(): ReactNode {
                 }
             />
             {bar}
+            {/*
+             * The preview states whether the dataset's rows are shared, so a caller
+             * the level does not admit reads why before they read what the publish
+             * would write, and not after they have asked for it. The sentence names
+             * the level rather than the caller's tenant, because the tenant comes
+             * from the session and this page does not read one.
+             */}
+            {preview.data?.caller_may_publish === false ? (
+                <Notice tone="warn">
+                    {preview.data.level === ''
+                        ? t('dq.dataset.notPublishableShared')
+                        : t(`dq.dataset.notPublishable.${preview.data.level}`)}
+                </Notice>
+            ) : null}
             {tab === 'details' ? (
                 <Details
                     profile={one}
@@ -704,6 +748,7 @@ function Publications({
     readonly message: string | undefined;
 }): ReactNode {
     const { t } = useTranslation();
+    const navigate = useNavigate();
     if (failed) {
         return (
             <section className="rounded-md border border-line bg-surface-raised">
@@ -752,61 +797,98 @@ function Publications({
                             {t('dq.dataset.runDeleted')}
                         </th>
                         <th className="px-4 py-2 font-medium">{t('dq.dataset.runOutcome')}</th>
+                        <th className="px-4 py-2 font-medium">{t('dq.dataset.runReceipt')}</th>
                     </tr>
                 </thead>
                 <tbody>
-                    {runs.map((run, i) => (
-                        <tr
-                            key={`${run.published_at}-${i}`}
-                            className="border-b border-line-subtle last:border-b-0"
-                        >
-                            <td className="px-4 py-2">
-                                <RelativeTime at={run.published_at} />
-                            </td>
-                            <td className="px-4 py-2 font-mono text-xs">{run.published_by}</td>
-                            <td className="px-4 py-2 font-mono text-xs">{run.mode}</td>
-                            <td className="px-4 py-2 text-right font-mono text-xs">
-                                {run.records_inserted.toLocaleString()}
-                            </td>
-                            <td className="px-4 py-2 text-right font-mono text-xs">
-                                {run.records_updated.toLocaleString()}
-                            </td>
-                            <td className="px-4 py-2 text-right font-mono text-xs">
-                                {run.records_skipped.toLocaleString()}
-                            </td>
-                            <td className="px-4 py-2 text-right font-mono text-xs">
-                                {run.records_deleted.toLocaleString()}
-                            </td>
-                            <td className="px-4 py-2">
-                                <Tag
-                                    {...(run.outcome === 'failed' ? { tone: 'down' as const } : {})}
-                                >
-                                    {outcomeLabel(t, run.outcome)}
-                                </Tag>
-                                {messagesOf(run).map((one) => (
-                                    <span key={one} className="mt-1 block text-xs text-ink-faint">
-                                        {one}
-                                    </span>
-                                ))}
-                            </td>
-                        </tr>
-                    ))}
+                    {runs.map((run, i) => {
+                        /*
+                         * The receipt of a run is the fifth step of the publish
+                         * rail, addressed by the bundle that carries the dataset
+                         * and the instance the run recorded. A run recorded before
+                         * the log named its instance has no receipt to open, and
+                         * a row that offered one would lead nowhere.
+                         */
+                        const receipt =
+                            run.instance_id === ''
+                                ? undefined
+                                : publicationRunPath(run.instance_id);
+                        return (
+                            <tr
+                                key={`${run.published_at}-${i}`}
+                                className={
+                                    receipt === undefined
+                                        ? 'border-b border-line-subtle last:border-b-0'
+                                        : 'cursor-pointer border-b border-line-subtle last:border-b-0 hover:bg-surface-hover'
+                                }
+                                onClick={
+                                    receipt === undefined ? undefined : () => navigate(receipt)
+                                }
+                                onKeyDown={
+                                    receipt === undefined
+                                        ? undefined
+                                        : (event) => {
+                                              if (event.key === 'Enter' || event.key === ' ') {
+                                                  navigate(receipt);
+                                              }
+                                          }
+                                }
+                                tabIndex={receipt === undefined ? undefined : 0}
+                            >
+                                <td className="px-4 py-2">
+                                    <RelativeTime at={run.published_at} />
+                                </td>
+                                <td className="px-4 py-2 font-mono text-xs">{run.published_by}</td>
+                                <td className="px-4 py-2 font-mono text-xs">{run.mode}</td>
+                                <td className="px-4 py-2 text-right font-mono text-xs">
+                                    {run.records_inserted.toLocaleString()}
+                                </td>
+                                <td className="px-4 py-2 text-right font-mono text-xs">
+                                    {run.records_updated.toLocaleString()}
+                                </td>
+                                <td className="px-4 py-2 text-right font-mono text-xs">
+                                    {run.records_skipped.toLocaleString()}
+                                </td>
+                                <td className="px-4 py-2 text-right font-mono text-xs">
+                                    {run.records_deleted.toLocaleString()}
+                                </td>
+                                <td className="px-4 py-2">
+                                    <Tag tone={outcomeTone(run.outcome)}>
+                                        {outcomeLabel(t, run.outcome)}
+                                    </Tag>
+                                    {messagesOf(run).map((one) => (
+                                        <span
+                                            key={one}
+                                            className="mt-1 block text-xs text-ink-faint"
+                                        >
+                                            {one}
+                                        </span>
+                                    ))}
+                                </td>
+                                <td className="px-4 py-2 text-xs">
+                                    {receipt === undefined ? (
+                                        <span
+                                            className="text-ink-faint"
+                                            title={t('dq.dataset.runNoReceipt')}
+                                        >
+                                            —
+                                        </span>
+                                    ) : (
+                                        <Link
+                                            className="text-accent hover:text-accent-bright"
+                                            to={receipt}
+                                        >
+                                            {t('dq.dataset.runOpen')}
+                                        </Link>
+                                    )}
+                                </td>
+                            </tr>
+                        );
+                    })}
                 </tbody>
             </table>
         </section>
     );
-}
-
-/** What a run said, one sentence per message. */
-function messagesOf(run: DatasetPublication): readonly string[] {
-    try {
-        const parsed = JSON.parse(run.messages) as { severity?: string; text?: string }[];
-        return parsed
-            .filter((one) => typeof one.text === 'string')
-            .map((one) => `${one.severity ?? ''}: ${one.text}`.trim());
-    } catch {
-        return [];
-    }
 }
 
 /**

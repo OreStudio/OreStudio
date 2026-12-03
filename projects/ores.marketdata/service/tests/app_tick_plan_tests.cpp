@@ -58,7 +58,10 @@ consumer app_tick_plan_make_owner(const std::string& tenant, const std::string& 
 /// The source the consumers of these tests consume: the bloomberg feed they all name.
 ores::marketdata::service::app::source_feed app_tick_plan_source(std::vector<consumer> consumers) {
     const boost::uuids::string_generator uuid;
-    return {"bloomberg", uuid("55555555-5555-5555-5555-555555555555"), std::move(consumers)};
+    return {.provider_code = "bloomberg",
+            .service = "real_time",
+            .feed_id = uuid("55555555-5555-5555-5555-555555555555"),
+            .consumers = std::move(consumers)};
 }
 
 }

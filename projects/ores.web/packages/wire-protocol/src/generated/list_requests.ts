@@ -651,6 +651,16 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         filter: ['version', 'from_version', 'to_version'],
         rows: ['versions'],
     },
+    'dq.v1.dataset_licences.list': {
+        asOf: false,
+        filter: ['licence_code', 'licence_code_one_of'],
+        rows: ['dataset_licences'],
+    },
+    'dq.v1.dataset_licences.list_by_licence_code': {
+        asOf: false,
+        filter: ['licence_code', 'licence_code_one_of'],
+        rows: ['dataset_licences'],
+    },
     'dq.v1.datasets.list': {
         asOf: true,
         filter: ['id_one_of'],
@@ -695,6 +705,16 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         asOf: false,
         filter: ['relationship_start_node_node_id_one_of'],
         rows: ['relationships'],
+    },
+    'dq.v1.licences.list': {
+        asOf: true,
+        filter: ['code_one_of'],
+        rows: ['licences'],
+    },
+    'dq.v1.licences_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
     },
     'dq.v1.methodologies.list': {
         asOf: true,
@@ -1820,6 +1840,11 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         filter: [],
         rows: ['surfaces'],
     },
+    'marketdata.v1.ops.list_published_ir_vol_surfaces': {
+        asOf: false,
+        filter: [],
+        rows: ['surfaces'],
+    },
     'marketdata.v1.ops.list_series_identities': {
         asOf: false,
         filter: [],
@@ -1872,14 +1897,12 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         asOf: true,
         filter: [
             'party_id',
-            'publisher_code',
-            'asset_class',
             'feed_id',
+            'publisher_code',
             'id_one_of',
             'party_id_one_of',
-            'publisher_code_one_of',
-            'asset_class_one_of',
             'feed_id_one_of',
+            'publisher_code_one_of',
         ],
         rows: ['routes'],
     },
@@ -3918,10 +3941,12 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         filter: [
             'currency_code',
             'curve_family_role',
+            'funding_basis_code',
             'discount_curve_config_id',
             'id_one_of',
             'currency_code_one_of',
             'curve_family_role_one_of',
+            'funding_basis_code_one_of',
             'discount_curve_config_id_one_of',
             'search',
         ],

@@ -82,6 +82,8 @@ namespace feed = ores::synthetic::feed;
 namespace {
 constexpr std::string_view service_name = "ores.synthetic.service";
 constexpr std::string_view service_version = ORES_VERSION;
+/// The session the catalogue files the platform's own derived sources under.
+constexpr std::string_view derived_session_code = "derived-local";
 } // namespace
 
 // Named, and outside the anonymous namespace, because application::run() is a
@@ -146,6 +148,22 @@ make_adapters(const std::vector<ores::marketdata::domain::feed>& sources,
     return out;
 }
 
+/// The derived sources of the simulator: one adapter for every feed of the derived session, of
+/// the derivation its items name.
+struct derived_fleet final {
+    std::vector<std::unique_ptr<ores::synthetic::service::derived_fx_vol_adapter>> fx;
+    std::vector<std::unique_ptr<ores::synthetic::service::derived_ir_vol_adapter>> ir;
+    /// The derived feeds this run has read, so a catalogue read again serves only what is new.
+    std::set<boost::uuids::uuid> attempted;
+};
+
+/// What the simulator knows of the nodes an operator stopped, and of those their stops starve.
+struct node_stops final {
+    mutable std::mutex mu;
+    std::set<std::string> stopped;
+    std::set<std::string> halted;
+};
+
 // The adapters of the simulator, started once marketdata answers. The services of an installation
 // start in no fixed order, so the simulator asks again until the catalogue is readable. An
 // operator stops and starts one through the source control; a source stopped before the service
@@ -175,22 +193,15 @@ public:
         , build_(build)
         , faults_(std::move(faults))
         , journal_(std::move(journal))
-        , worker_([this](ores::platform::concurrency::stop_token stop) { run(stop); }) {
-        // The derived interest rate source reads the rate histories the store already holds, so
-        // it needs no catalogue row and no feed of its own, and it starts with the service
-        // rather than with the catalogue the simulator waits for. Its loop tries again until
-        // marketdata answers.
-        derived_ir_ = std::make_unique<ores::synthetic::service::derived_ir_vol_adapter>(
-            svc_nats_, db_ctx_, "derived-ir-vol", "orestudio");
-        derived_ir_->start();
-    }
+        , worker_([this](ores::platform::concurrency::stop_token stop) { run(stop); }) {}
 
     ~adapter_fleet() override {
-        derived_ir_->stop();
+        for (auto& one : derived_.ir)
+            one->stop();
         worker_.request_stop();
         if (worker_.joinable())
             worker_.join();
-        for (auto& one : derived_)
+        for (auto& one : derived_.fx)
             one->stop();
         for (auto& one : adapters_) {
             generators_.detach(*one.runner);
@@ -295,8 +306,8 @@ public:
         auto whole = build_graph();
         std::set<std::string> stopped;
         {
-            const std::lock_guard lock(nodes_mu_);
-            stopped = stopped_nodes_;
+            const std::lock_guard lock(nodes_.mu);
+            stopped = nodes_.stopped;
         }
         {
             const std::lock_guard lock(mu_);
@@ -337,11 +348,11 @@ private:
         if (!found)
             return false;
         {
-            const std::lock_guard lock(nodes_mu_);
+            const std::lock_guard lock(nodes_.mu);
             if (stopped)
-                stopped_nodes_.insert(name);
+                nodes_.stopped.insert(name);
             else
-                stopped_nodes_.erase(name);
+                nodes_.stopped.erase(name);
         }
         halt_what_the_stops_starve();
         ORES_LOG_SEV(lg(), info) << "Feed node " << name << " (" << found->kind << ")"
@@ -358,8 +369,8 @@ private:
         auto whole = build_graph();
         std::set<std::string> stopped;
         {
-            const std::lock_guard lock(nodes_mu_);
-            stopped = stopped_nodes_;
+            const std::lock_guard lock(nodes_.mu);
+            stopped = nodes_.stopped;
         }
         {
             const std::lock_guard lock(mu_);
@@ -373,8 +384,8 @@ private:
             if (n.state != node_state::running)
                 halted.insert(n.name);
         {
-            const std::lock_guard lock(nodes_mu_);
-            halted_ = halted;
+            const std::lock_guard lock(nodes_.mu);
+            nodes_.halted = halted;
         }
         // A feed reads the set on every tick, so a node a stop starves states nothing from
         // that moment rather than publishing the last value its input left on the board.
@@ -388,13 +399,13 @@ private:
     // Stopped is what an operator stopped; halted is that and every node it starves, which the
     // offers withhold.
     [[nodiscard]] bool node_stopped(const std::string& name) const {
-        const std::lock_guard lock(nodes_mu_);
-        return stopped_nodes_.contains(name);
+        const std::lock_guard lock(nodes_.mu);
+        return nodes_.stopped.contains(name);
     }
 
     [[nodiscard]] bool node_halted(const std::string& name) const {
-        const std::lock_guard lock(nodes_mu_);
-        return halted_.contains(name);
+        const std::lock_guard lock(nodes_.mu);
+        return nodes_.halted.contains(name);
     }
 
     simulated_adapter* find(const std::string& source_name) {
@@ -433,8 +444,8 @@ private:
         // The simulated fixing publisher reads each pair's cut and the days the market holds.
         fixing_inputs_ = read_fixing_offer_inputs(db_ctx_, svc_nats_);
         {
-            const std::lock_guard lock(nodes_mu_);
-            stopped_nodes_ = stopped_rows(false);
+            const std::lock_guard lock(nodes_.mu);
+            nodes_.stopped = stopped_rows(false);
         }
         // Seeded before the adapters are built, so no halted node is offered even once; the
         // sources' own stops join once the adapters are in.
@@ -484,20 +495,135 @@ private:
         halt_what_the_stops_starve();
         // A derived source serves what the store already holds, so it runs beside the
         // simulator on the same catalogue: one for each feed of its session.
-        for (const auto& source : sources) {
-            if (source.session_code != "derived-local")
-                continue;
-            auto one = std::make_unique<ores::synthetic::service::derived_fx_vol_adapter>(
-                nats_, svc_nats_, db_ctx_, source.name, source.publisher_code, source.id);
-            one->start();
-            derived_.push_back(std::move(one));
-        }
+        for (const auto& source : sources)
+            if (source.session_code == derived_session_code)
+                start_derived(source);
         if (adapters_.empty())
             ORES_LOG_SEV(lg(), warn)
                 << "The catalogue holds no simulated source, so the simulator serves no adapter.";
         else
             ORES_LOG_SEV(lg(), info)
                 << adapters_.size() << " simulated source(s) served as adapters";
+    }
+
+    /**
+     * @brief Runs the derivation that writes the notation @p source's own items are named in.
+     *
+     * A derived feed carries items, its scopes state which, and an item's id scheme is the
+     * notation its source writes. So the scheme says which derivation serves the feed: a feed
+     * whose items no derivation of this service writes is named and left alone, because an
+     * adapter that does not write its notation would carry nothing.
+     */
+    void start_derived(const ores::marketdata::domain::feed& source) {
+        // A feed is attempted once per run, so a derivation whose items cannot be read is named
+        // once rather than on every re-read of the catalogue.
+        if (!derived_.attempted.insert(source.id).second)
+            return;
+
+        ores::marketdata::client::market_data_client catalogue(svc_nats_);
+        const auto scopes = catalogue.list_feed_scopes(source.id);
+        if (!scopes) {
+            // The items a feed carries are what says which derivation serves it, so a feed whose
+            // items cannot be read is served by nothing: the alternative is an adapter that
+            // announces one notation under a feed that carries another.
+            ORES_LOG_SEV(lg(), error) << "The derived source '" << source.name
+                                      << "' has no items to read: " << scopes.error()
+                                      << ", so no derived source serves it. Reading them needs the "
+                                      << "grant marketdata::feed_scopes:read for this service.";
+            return;
+        }
+        const auto instruments = catalogue.list_vendor_instruments(source.publisher_code);
+        if (!instruments) {
+            ORES_LOG_SEV(lg(), warn)
+                << "Cannot read the notation of '" << source.name << "': " << instruments.error();
+            return;
+        }
+        std::map<boost::uuids::uuid, std::string> notation_of;
+        for (const auto& instrument : *instruments)
+            notation_of.emplace(instrument.id, instrument.id_scheme);
+        std::set<std::string> notations;
+        for (const auto& scope : *scopes) {
+            const auto found = notation_of.find(scope.vendor_instrument_id);
+            if (found != notation_of.end())
+                notations.insert(found->second);
+        }
+
+        if (notations.size() != 1) {
+            ORES_LOG_SEV(lg(), warn)
+                << "The derived source '" << source.name << "' serves " << notations.size()
+                << " notation(s) of the " << scopes->size() << " item(s) it carries: a "
+                << "derivation serves one, so no adapter serves it";
+            return;
+        }
+        const auto& notation = *notations.begin();
+        if (notation == ores::synthetic::feed::derived_fx_id_scheme) {
+            auto one = std::make_unique<ores::synthetic::service::derived_fx_vol_adapter>(
+                nats_, svc_nats_, db_ctx_, source.name, source.publisher_code, source.id);
+            one->start();
+            derived_.fx.push_back(std::move(one));
+        } else if (notation == ores::synthetic::feed::derived_ir_id_scheme) {
+            auto one = std::make_unique<ores::synthetic::service::derived_ir_vol_adapter>(
+                nats_, svc_nats_, db_ctx_, source.name, source.publisher_code, source.id);
+            one->start();
+            derived_.ir.push_back(std::move(one));
+        } else {
+            ORES_LOG_SEV(lg(), warn) << "The derived source '" << source.name << "' carries items "
+                                     << "of the notation '" << notation
+                                     << "', which no derivation of this service writes";
+        }
+    }
+
+    // Serves a source the catalogue has gained since the adapters were built. The catalogue is
+    // the record of what the installation publishes, and it grows while the service runs: a
+    // provisioning run registers the synthetic sources of the feeds it publishes. An adapter is
+    // never dropped here, because a source that leaves the catalogue stops being demanded and its
+    // ticks carry no target.
+    void follow(const std::vector<ores::marketdata::domain::feed>& sources) {
+        // A derived source is a feed of its own, so the catalogue that grew may have gained one;
+        // start_derived reads each feed once and answers nothing for one it already served.
+        for (const auto& source : sources)
+            if (source.session_code == derived_session_code)
+                start_derived(source);
+
+        std::vector<std::string> added;
+        {
+            const std::lock_guard lock(mu_);
+            const auto stopped = stopped_rows(true);
+            auto built = make_adapters(
+                sources,
+                db_ctx_,
+                nats_,
+                generators_,
+                registry_,
+                build_,
+                faults_,
+                [this](const std::string& name) { return node_halted(name); },
+                &fixing_inputs_);
+            for (auto& one : built) {
+                if (find(one.name) != nullptr)
+                    continue;
+                one.stopped = stopped.contains(one.name);
+                try {
+                    if (!one.stopped)
+                        one.adapter->start();
+                } catch (const std::exception& e) {
+                    ORES_LOG_SEV(lg(), warn)
+                        << "A simulated source that appeared did not start: " << e.what();
+                    continue;
+                }
+                ORES_LOG_SEV(lg(), info) << "Simulated source " << one.name
+                                         << " appeared in the catalogue and is served";
+                added.push_back(one.name);
+                adapters_.push_back(std::move(one));
+            }
+        }
+        for (auto& one : adapters_) {
+            if (std::ranges::find(added, one.name) == added.end())
+                continue;
+            generators_.attach(*one.runner);
+        }
+        if (!added.empty())
+            halt_what_the_stops_starve();
     }
 
     void run(ores::platform::concurrency::stop_token stop) {
@@ -510,7 +636,7 @@ private:
                 const auto sources = client.list_feeds();
                 if (sources) {
                     start_all(*sources);
-                    return;
+                    break;
                 }
                 failure = sources.error();
                 if (failure.find("denied") != std::string::npos)
@@ -525,16 +651,33 @@ private:
                 stop, std::chrono::duration_cast<std::chrono::milliseconds>(wait));
             wait = std::min(wait * 2, std::chrono::seconds(30));
         }
+
+        // The catalogue changes while the service runs, so it is read again: a source that
+        // appears later is served then.
+        constexpr auto reread = std::chrono::seconds{10};
+        while (!stop.stop_requested()) {
+            ores::platform::concurrency::wait_for(
+                stop, std::chrono::duration_cast<std::chrono::milliseconds>(reread));
+            if (stop.stop_requested())
+                return;
+            try {
+                ores::marketdata::client::market_data_client client(svc_nats_);
+                if (const auto sources = client.list_feeds())
+                    follow(*sources);
+            } catch (const std::exception& e) {
+                ORES_LOG_SEV(lg(), warn)
+                    << "The catalogue could not be read again, so no source was added: "
+                    << e.what();
+            }
+        }
     }
 
     ores::nats::service::client& nats_;
     ores::nats::service::nats_client& svc_nats_;
     ores::database::context db_ctx_;
     generator_fleet& generators_;
-    std::vector<std::unique_ptr<ores::synthetic::service::derived_fx_vol_adapter>> derived_;
-    /// The derived interest rate source, which serves no feed of the catalogue and states its
-    /// quotes in its own series.
-    std::unique_ptr<ores::synthetic::service::derived_ir_vol_adapter> derived_ir_;
+    /// The derived sources of one notation each, and the feeds they were read from.
+    derived_fleet derived_;
     const feed_kind_registry& registry_;
     const ores::synthetic::feed::feed_build_context& build_;
     std::shared_ptr<ores::synthetic::feed::fault_state> faults_;
@@ -544,9 +687,8 @@ private:
     // Guards the adapters against an operator's stop or start while the worker builds them.
     mutable std::mutex mu_;
     std::vector<simulated_adapter> adapters_;
-    mutable std::mutex nodes_mu_;
-    std::set<std::string> stopped_nodes_;
-    std::set<std::string> halted_;
+    /// What an operator left stopped, and what those stops starve.
+    node_stops nodes_;
     ores::platform::concurrency::jthread worker_;
 };
 

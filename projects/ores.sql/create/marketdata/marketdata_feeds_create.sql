@@ -64,7 +64,7 @@ create table if not exists "ores_marketdata_feeds_tbl" (
     ),
     check ("valid_from" < "valid_to"),
     check ("id" <> ores_utility_nil_uuid_fn()),
-    check ("name" ~ '^[a-z][a-z0-9_-]*$'),
+    check ("name" ~ '^[a-z][a-z0-9_.-]*$'),
     check ("service" in ('real_time', 'delayed', 'end_of_day', 'reference', 'historical'))
 );
 

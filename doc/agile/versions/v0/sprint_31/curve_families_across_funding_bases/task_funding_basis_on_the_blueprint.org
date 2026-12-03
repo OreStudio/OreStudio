@@ -1,0 +1,173 @@
+:PROPERTIES:
+:ID: 3D93851C-5C8E-48B2-830D-71CEAD9E58BA
+:END:
+#+title: Task: Put the funding basis on the curve blueprint
+#+description: The blueprint states the basis its funding curve discounts for, and a projection keeps naming the funding member it discounts off.
+#+type: task
+#+level: s1
+#+filetags: :curve_families_across_funding_bases:sprint_31:v0:
+#+owner: marco
+#+branch: feature/funding-basis-on-the-blueprint
+#+pr: 5403
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-01
+#+updated: 2026-12-02
+#+environment: jolly_knuth
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A funding blueprint says which basis it discounts for, and a projection names the funding member it discounts off, so a family's members are found from the blueprint.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-02                               |
+
+* Acceptance
+
+- A funding blueprint is refused when its basis is empty, and a projection is refused when its funding member is of another currency or another basis.
+- A family read returns the anchor and every member, by currency and basis.
+
+* Plan
+
+The blueprint gained =funding_basis_code=, and the store refuses a blueprint that
+states none, a projection whose anchor is of another currency or basis, and an
+edit that would move a referenced anchor to another family.
+
+1. State the field on the model, beside =curve_family_role=: one column, the four
+   bases as its check, and the two guards in the insert trigger. The basis is
+   written by every writer, so it is stated where the record is modelled rather
+   than derived by a service.
+
+2. Put the field on the reads the screens make: filterable and sortable, so a
+   family is read as one currency and one basis. The family key is the pair, and
+   a filter on the currency alone answers with several families mixed.
+
+3. Migrate the writers. The three seeds state =OIS= -- the demo's SOFR family and
+   the nineteen overnight families are domestic, and the eighteen IBOR
+   projections discount off an anchor of their own currency and basis. The
+   fixture and the claim test state it too, since every write to the table now
+   carries it.
+
+4. Teach the two readers that would otherwise mix families: the FX ladder, which
+   asks for a currency's OIS family rather than any funding curve, and the
+   blueprint screen, which states the basis and holds a projection's anchor to
+   its own currency and basis before the store has to.
+
+The builder screen's anchor picker still lists every funding curve of the
+currency. Narrowing it by basis is the builder UI task's work, and until then the
+screen refuses a wrong-family anchor through its own check.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| pgTAP, the family guard and the family read | 9 of 9 pass | =pg_prove projects/ores.sql/test/refdata_curve_families_test.sql= | 0da2b298e3 + working tree |
+| pgTAP, the two suites this change seeds | 14 of 14 pass | =pg_prove projects/ores.sql/test/{refdata_overnight_curve_configs,marketdata_blueprint_claim_output,marketdata_derivation_kinds_resolve}_test.sql= | 0da2b298e3 + working tree |
+| Seeded blueprints that state their basis | 38, all =OIS=: 20 =FUNDING=, 18 =PROJECTION= | =select curve_family_role, funding_basis_code, count(*) ... group by 1,2= | 0da2b298e3 + working tree |
+| `ores.refdata.api.tests` | 26134 assertions, 7163 cases, pass | `publish/bin/ores.refdata.api.tests` | 0da2b298e3 + working tree |
+| `ores.refdata.core.tests` | 6277 assertions, 567 cases, pass | `publish/bin/ores.refdata.core.tests` | 0da2b298e3 + working tree |
+| `ores.marketdata.core.tests` | 45404 assertions, 502 cases, pass | `publish/bin/ores.marketdata.core.tests` | 0da2b298e3 + working tree |
+| `ores.marketdata.service.tests` | 3406 assertions, 390 cases, pass | `publish/bin/ores.marketdata.service.tests` | 0da2b298e3 + working tree |
+| `ores.http.refdata.tests` | 3206 assertions, 530 cases, pass | `publish/bin/ores.http.refdata.tests` | 0da2b298e3 + working tree |
+| `ores.shell.refdata.tests` | 10692 assertions, 3785 cases, pass | `publish/bin/ores.shell.refdata.tests` | 0da2b298e3 + working tree |
+| The blueprint screen's recipe check | 22 of 22 pass | =npx vitest run src/marketdata/curveBlueprintCheck.test.ts= | 0da2b298e3 + working tree |
+| The blueprint screen | 16 of 16 pass | =npx vitest run src/marketdata/curveBlueprints.test.tsx= | 0da2b298e3 + working tree |
+| The record resources the BFF serves | 46 of 46 pass | =npx vitest run src/records.test.ts= | 0da2b298e3 + working tree |
+| The local gate | 2 of 2 checks pass | =./compass.sh check --base origin/main= | 0da2b298e3 + working tree |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5403][#5403]] | [refdata] State a curve blueprint's funding basis |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+The blueprint states its family. =funding_basis_code= sits beside
+=curve_family_role= as the second half of the family key, the shape refuses a
+basis outside the four-base vocabulary, and the insert trigger holds a
+projection to an anchor of its own currency and basis. An edit that would move a
+referenced anchor to another family is refused for the same reason its role
+change already was, because its members would be left in a family whose anchor
+they do not read.
+
+The family read is a filter, not a new operation: the store already answers
+=read_latest= over a filter record, so =currency_code= with =funding_basis_code=
+returns one family's anchor and members, and the rows of another basis of the
+same currency are not in the answer. The pgTAP file asserts that pair of reads
+over two families of one currency.
+
+Two readers had taken "a currency's funding curve" to be one curve and now name
+the basis. The FX forward ladder asks for the currency's =OIS= family, since a
+ladder's forwards settle in the currency and its cash earns that currency's own
+overnight rate. The blueprint screen holds a projection's anchor to its own
+currency and basis before the store has to, and states the basis itself.
+
+The basis is deliberately not defaulted in the store. A default would put a new
+curve into a family nobody chose, and the wrong family is a wrong discount rate
+rather than a refused write. The screen makes the field required instead, so an
+empty basis is refused there and a wrong one is refused by the store.
+
+The anchor picker on the blueprint screen still lists every funding curve of the
+currency rather than only its own basis, so a person can name a wrong-family
+anchor and learn so from the check. Narrowing the picker is the builder UI
+task's work, recorded there.
+
+* The gate
+
+All twenty-two local checks pass on this branch. Two of them depend on the
+environment rather than on the tree, and both were red at some point in this
+session for that reason alone, so the run that counts is the one where the
+environment was whole:
+
+- =answer-shapes= once reported two pairs, =GET /api/image-map= at
+  =calendars.WeekendsOnly= and at =countries.ZZ=, answering the placeholder where
+  the corpus recorded an image. Those two codes hold no image row until the
+  tenant is provisioned, and the answer follows the data. It passes on the
+  provisioned fleet, and the branch changes no image, asset, country or calendar
+  file.
+- =ctest= failed one case, =the_relying_partys_half_runs_against_a_provider=,
+  because this environment states =ORES_TEST_OIDC_ISSUER= and the test provider
+  unit was not running. With =ores.test.provider= up it passes: 179 cases, 1276
+  assertions, one skip for the fleet sign-in.
+
+Neither is about this change, and neither is excused: they are recorded because a
+green gate on a broken environment is the one reading a reader cannot check.

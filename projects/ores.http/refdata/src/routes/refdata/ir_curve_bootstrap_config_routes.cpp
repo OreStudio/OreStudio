@@ -163,10 +163,12 @@ ir_curve_bootstrap_config_routes::handle_list(const http_request& req, nats_clie
                                                             {
                                                                 "f.currency_code",
                                                                 "f.curve_family_role",
+                                                                "f.funding_basis_code",
                                                                 "f.discount_curve_config_id",
                                                                 "f.id_one_of",
                                                                 "f.currency_code_one_of",
                                                                 "f.curve_family_role_one_of",
+                                                                "f.funding_basis_code_one_of",
                                                                 "f.discount_curve_config_id_one_of",
                                                             });
         ir_curve_bootstrap_config_apply_page(msg, req);
@@ -185,6 +187,12 @@ ir_curve_bootstrap_config_routes::handle_list(const http_request& req, nats_clie
                 msg.filter = messaging::ir_curve_bootstrap_configs_filter{};
             msg.filter->curve_family_role =
                 ir_curve_bootstrap_config_read_param<std::string>(raw, "f.curve_family_role");
+        }
+        if (const auto raw = req.get_query_param("f.funding_basis_code"); !raw.empty()) {
+            if (!msg.filter)
+                msg.filter = messaging::ir_curve_bootstrap_configs_filter{};
+            msg.filter->funding_basis_code =
+                ir_curve_bootstrap_config_read_param<std::string>(raw, "f.funding_basis_code");
         }
         if (const auto raw = req.get_query_param("f.discount_curve_config_id"); !raw.empty()) {
             if (!msg.filter)
@@ -210,6 +218,13 @@ ir_curve_bootstrap_config_routes::handle_list(const http_request& req, nats_clie
                 msg.filter = messaging::ir_curve_bootstrap_configs_filter{};
             msg.filter->curve_family_role_one_of =
                 ir_curve_bootstrap_config_read_list<std::string>(raw, "f.curve_family_role_one_of");
+        }
+        if (const auto raw = req.get_query_param("f.funding_basis_code_one_of"); !raw.empty()) {
+            if (!msg.filter)
+                msg.filter = messaging::ir_curve_bootstrap_configs_filter{};
+            msg.filter->funding_basis_code_one_of =
+                ir_curve_bootstrap_config_read_list<std::string>(raw,
+                                                                 "f.funding_basis_code_one_of");
         }
         if (const auto raw = req.get_query_param("f.discount_curve_config_id_one_of");
             !raw.empty()) {
@@ -409,6 +424,11 @@ void ir_curve_bootstrap_config_routes::register_routes(
                          "",
                          false,
                          "Rows whose curve_family_role is this value")
+            .query_param("f.funding_basis_code",
+                         "string",
+                         "",
+                         false,
+                         "Rows whose funding_basis_code is this value")
             .query_param("f.discount_curve_config_id",
                          "string",
                          "",
@@ -429,6 +449,11 @@ void ir_curve_bootstrap_config_routes::register_routes(
                          "",
                          false,
                          "Rows whose curve_family_role is one of these comma-separated values")
+            .query_param("f.funding_basis_code_one_of",
+                         "string",
+                         "",
+                         false,
+                         "Rows whose funding_basis_code is one of these comma-separated values")
             .query_param(
                 "f.discount_curve_config_id_one_of",
                 "string",

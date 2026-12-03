@@ -35,9 +35,8 @@ export interface Route {
     tenant_id: string;
     id: string;
     party_id: string;
-    publisher_code: string;
-    asset_class: string;
     feed_id: string;
+    publisher_code: string;
     modified_by: string;
     performed_by: string;
     change_reason_code: string;

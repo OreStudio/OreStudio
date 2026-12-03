@@ -59,7 +59,6 @@ marketdata_domain::route route_of(const char* publisher) {
     row.version = 2;
     row.party_id = boost::uuids::string_generator()(subscription_party_id);
     row.publisher_code = publisher;
-    row.asset_class = "fx";
     row.feed_id = boost::uuids::string_generator()(subscription_feed_id);
     return row;
 }
@@ -123,7 +122,6 @@ TEST_CASE("routes_state_the_feed_that_serves_a_publisher", "[subscription]") {
     CHECK(subscription_holds(answer, R"("routes":[{)"));
     CHECK(subscription_holds(answer, R"("publisher_code":"bloomberg")"));
     CHECK(subscription_holds(answer, R"("feed_id":"00000000-0000-0000-0000-0000000000f1")"));
-    CHECK(subscription_holds(answer, R"("asset_class":"fx")"));
     CHECK(subscription_routes::routes_json({}) == R"({"routes":[]})");
 }
 

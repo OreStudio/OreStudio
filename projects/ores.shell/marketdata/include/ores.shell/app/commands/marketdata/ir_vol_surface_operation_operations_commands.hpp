@@ -91,6 +91,14 @@ public:
     static void process_get_published_ir_vol_surface(std::ostream& out,
                                                      ores::nats::service::nats_client& session,
                                                      const std::vector<std::string>& args);
+
+    /**
+     * @brief list-published-ir-vol-surfaces [--party_id <v>] [--search <v>] [--include_ended <v>]
+     * [--publication_id <v>] [--offset <v>] [--limit <v>]
+     */
+    static void process_list_published_ir_vol_surfaces(std::ostream& out,
+                                                       ores::nats::service::nats_client& session,
+                                                       const std::vector<std::string>& args);
 };
 
 }

@@ -21,11 +21,18 @@
 import { z } from 'zod';
 import type {
     BundleRosterBundle,
-    BundleRosterMember,
     BundleRosterResponse,
 } from '@ores/wire-protocol/generated/dq/protocol/bundle_roster_protocol';
 import type { DatasetPublication } from '@ores/wire-protocol/generated/dq/protocol/dataset_publications_protocol';
+import type {
+    BundlePublishPlanEntry,
+    BundlePublishPlanResponse,
+} from '@ores/wire-protocol/generated/dq/protocol/bundle_publish_plan_protocol';
+import type { PublishBundleResponse } from '@ores/wire-protocol/generated/dq/protocol/publish_bundle_protocol';
+import type { PublicationRunsResponse } from '@ores/wire-protocol/generated/dq/protocol/publication_runs_protocol';
+import { workflowProgressSchema, type WorkflowProgress } from '@ores/wire-protocol/browser';
 import type { DatasetProfileResponse } from '@ores/wire-protocol/generated/dq/protocol/dataset_profile_protocol';
+import type { DatasetPreviewResponse } from '@ores/wire-protocol/generated/dq/protocol/dataset_preview_protocol';
 import type { DatasetTable } from '@ores/wire-protocol/generated/dq/protocol/dataset_contents_protocol';
 import { baseFor } from './servers.js';
 import { request } from './transport.js';
@@ -45,6 +52,8 @@ import { request } from './transport.js';
  */
 
 const CPP = baseFor('dq');
+
+const JSON_HEADERS = { 'Content-Type': 'application/json' } as const;
 
 /**
  * The bundle roster, or the roster with one bundle's members.
@@ -124,8 +133,22 @@ export async function readDatasetPublications(
 export type NotReadyReason =
     'no dataset' | 'no artefact type' | 'no target subject' | 'no staged rows';
 
-/** The reason one member is not ready, or null when it is. */
-export function reasonOf(member: BundleRosterMember): NotReadyReason | null {
+/**
+ * The facts a reason rests on.
+ *
+ * Both the roster's members and the plan's entries state these four, so the one
+ * definition of ready answers whichever read a screen holds, and neither screen
+ * states a reason the server did not state the facts for.
+ */
+export interface ReadinessFacts {
+    readonly has_dataset: boolean;
+    readonly has_artefact_type: boolean;
+    readonly target_subject: string;
+    readonly staged_count: number;
+}
+
+/** The reason one dataset is not ready, or null when it is. */
+export function reasonOf(member: ReadinessFacts): NotReadyReason | null {
     if (!member.has_dataset) {
         return 'no dataset';
     }
@@ -139,6 +162,170 @@ export function reasonOf(member: BundleRosterMember): NotReadyReason | null {
         return 'no staged rows';
     }
     return null;
+}
+
+/**
+ * What publishing one bundle would dispatch, in the order it would dispatch it.
+ *
+ * The plan is the run itself and not the bundle's member list: the delta between
+ * the two is the dependency closure, which only the server resolves. A dataset the
+ * run leaves out is in this answer with `in_run` false, because a run smaller than
+ * the person expected has to say what was not in it.
+ */
+export async function readBundlePublishPlan(
+    bundleCode: string,
+    optedIn: readonly string[] = [],
+): Promise<BundlePublishPlanResponse> {
+    const params = new URLSearchParams({ bundle_code: bundleCode });
+    if (optedIn.length > 0) {
+        params.set('opted_in', optedIn.join(','));
+    }
+    const answer = z
+        .object({
+            success: z.boolean(),
+            error_message: z.string(),
+            level: z.string(),
+            entries: z.array(z.looseObject({})),
+        })
+        .parse(
+            await request(`${CPP}/api/v1/dq/bundle_publish_plan?${params.toString()}`, {
+                method: 'GET',
+            }),
+        ) as unknown as BundlePublishPlanResponse;
+    if (!answer.success) {
+        throw new Error(answer.error_message);
+    }
+    return answer;
+}
+
+/** The modes a publish states, in the order the options step offers them. */
+export type PublishMode = 'upsert' | 'insert_only' | 'replace_all';
+
+/** What a person chose before asking for the run. */
+export interface PublishBundleInput {
+    readonly bundleCode: string;
+    readonly mode: PublishMode;
+    readonly publishedBy: string;
+    /** The optional members to pull in; the rest of the bundle always runs. */
+    readonly optedIn: readonly string[];
+}
+
+/**
+ * Publishes a bundle, and answers what the service answered.
+ *
+ * A refusal is an answer and not an exception: the service states why in its own
+ * words -- the level that does not admit the caller, the bundle that names no
+ * dataset -- and the screen draws that sentence beside the button that asked. Only
+ * a transport failure throws.
+ */
+export async function publishBundle(input: PublishBundleInput): Promise<PublishBundleResponse> {
+    const params =
+        input.optedIn.length === 0 ? '' : JSON.stringify({ opted_in_datasets: input.optedIn });
+    return z
+        .object({
+            success: z.boolean(),
+            error_message: z.string(),
+            instance_id: z.string(),
+            datasets_dispatched: z.number(),
+        })
+        .parse(
+            await request(`${CPP}/api/v1/dq/publish_bundle`, {
+                method: 'POST',
+                headers: JSON_HEADERS,
+                body: JSON.stringify({
+                    bundle_code: input.bundleCode,
+                    mode: input.mode,
+                    published_by: input.publishedBy,
+                    params_json: params,
+                }),
+            }),
+        ) as PublishBundleResponse;
+}
+
+/**
+ * The rows one run wrote, one per dataset it dispatched.
+ *
+ * The log records a row per dataset whatever the outcome, so this is the receipt:
+ * the four counts, what the step said, and who ran it. A run whose steps wrote no
+ * row answers nothing at all, which is how a screen tells a run with nothing to
+ * report from a run that left no record.
+ */
+export async function readRunPublications(
+    instanceId: string,
+): Promise<readonly DatasetPublication[]> {
+    const page = await request(
+        `${CPP}/api/v1/dq/dataset_publications?instance_id=${encodeURIComponent(instanceId)}`,
+        { method: 'GET' },
+    );
+    const answer = z
+        .object({
+            success: z.boolean(),
+            error_message: z.string(),
+            publications: z.array(z.looseObject({})),
+        })
+        .parse(page) as unknown as {
+        success: boolean;
+        error_message: string;
+        publications: readonly DatasetPublication[];
+    };
+    if (!answer.success) {
+        throw new Error(answer.error_message);
+    }
+    return answer.publications;
+}
+
+/**
+ * The runs this tenant's log holds, newest first.
+ *
+ * A run is not a row: the log records one row per dataset per publish, and the
+ * server groups them by the instance each row names. This is the read a person
+ * starts from, because they remember when a publish ran and not which dataset to
+ * ask about. The total is the whole history's, so a page can say how much of it
+ * the screen is showing.
+ */
+export async function readPublicationRuns(
+    limit = 50,
+    offset = 0,
+    instanceId = '',
+): Promise<PublicationRunsResponse> {
+    const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+    if (instanceId !== '') {
+        params.set('instance_id', instanceId);
+    }
+    const answer = z
+        .object({
+            success: z.boolean(),
+            error_message: z.string(),
+            total: z.number(),
+            runs: z.array(z.looseObject({})),
+        })
+        .parse(
+            await request(`${CPP}/api/v1/dq/publication_runs?${params.toString()}`, {
+                method: 'GET',
+            }),
+        ) as unknown as PublicationRunsResponse;
+    if (!answer.success) {
+        throw new Error(answer.error_message);
+    }
+    return answer;
+}
+
+/**
+ * The steps of one run, as the workflow engine holds them.
+ *
+ * A publish answers the instance it started and nothing else, so this is how a
+ * screen follows the run: each step is one dataset, and its status is the one the
+ * step's own service answered.
+ */
+export async function readRunProgress(instanceId: string): Promise<WorkflowProgress> {
+    return workflowProgressSchema.parse(
+        await request(`${CPP}/api/workflow/${encodeURIComponent(instanceId)}`, { method: 'GET' }),
+    );
+}
+
+/** The entries of a plan that this run dispatches, in dispatch order. */
+export function inTheRun(plan: BundlePublishPlanResponse): readonly BundlePublishPlanEntry[] {
+    return plan.entries.filter((entry) => entry.in_run);
 }
 
 /**
@@ -318,6 +505,44 @@ const datasetProfileSchema = z.object({
         implementation_details: z.string(),
     }),
 });
+
+/**
+ * What publishing one dataset would do, and whether this caller may start it.
+ *
+ * The roster answers the same facts for a bundle's members; this answers them for
+ * one dataset, so a dataset's own page states its readiness without reading a
+ * whole bundle. The level is the carrying bundle's, because a dataset has none of
+ * its own.
+ */
+export async function readDatasetPreview(datasetCode: string): Promise<DatasetPreviewResponse> {
+    const answer = z
+        .object({
+            success: z.boolean(),
+            error_message: z.string(),
+            dataset_code: z.string(),
+            dataset_name: z.string(),
+            artefact_type: z.string(),
+            artefact_table: z.string(),
+            target_subject: z.string(),
+            has_dataset: z.boolean(),
+            has_artefact_type: z.boolean(),
+            staged_count: z.number(),
+            is_publishable: z.boolean(),
+            bundle_code: z.string(),
+            level: z.string(),
+            caller_may_publish: z.boolean(),
+        })
+        .parse(
+            await request(
+                `${CPP}/api/v1/dq/dataset_preview?dataset_code=${encodeURIComponent(datasetCode)}`,
+                { method: 'GET' },
+            ),
+        ) as unknown as DatasetPreviewResponse;
+    if (!answer.success) {
+        throw new Error(answer.error_message);
+    }
+    return answer;
+}
 
 export async function readDatasetProfile(datasetCode: string): Promise<DatasetProfileResponse> {
     const answer = datasetProfileSchema.parse(

@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Read an interest rate surface prototype — Market data journeys</title>
+<style>
+:root{color-scheme:dark;--bg:#121214;--panel:#1a1a1e;--panel-2:#26262b;--line:#30363d;--line-soft:#21262d;--ink:#e3e3e6;--ink-dim:#a1a1aa;--ink-faint:#71717a;--accent:#58a6ff;--accent-dim:#21262d;--ok:#3fb950;--warn:#d29922;--bad:#f85149;--radius:.5rem;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{background:var(--bg);color:var(--ink)}
+body{margin:0;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;padding:2.5rem 1.5rem 8rem}
+h1,h2,h3{margin:0;font-weight:600}h1{font-size:1.15rem}h2{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-dim)}
+p{margin:0}ul{margin:0;padding:0;list-style:none}a{color:var(--accent);text-decoration:none}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}.muted{color:var(--ink-dim)}.faint{color:var(--ink-faint)}
+.wrap{max-width:1080px;margin:0 auto;display:grid;gap:14px}
+.top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.lead{color:var(--ink-dim);font-size:.86rem}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px;display:grid;gap:10px}
+.panel>h2{border-bottom:1px solid var(--line-soft);padding-bottom:6px}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line-soft);padding-bottom:6px;flex-wrap:wrap}
+.panel-head h2{border:none;padding:0}
+h3.sub{font-size:.82rem;font-weight:600;color:var(--ink);margin:2px 0 0}
+.seg{display:flex;gap:2px;background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:2px}
+.seg button{background:none;border:none;color:var(--ink-dim);padding:5px 11px;border-radius:6px;font-size:.8rem}
+.seg button:hover{color:var(--ink)}
+.seg button.on{background:var(--accent-dim);color:var(--ink)}
+.controls{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.field{display:grid;gap:4px;min-width:150px}.field label{font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint)}
+.field .value,.field select,.field input{background:var(--panel-2);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+.kv{display:flex;gap:16px;flex-wrap:wrap;font-size:.8rem;color:var(--ink-dim)}
+.kv b{color:var(--ink);font-weight:600}
+.kv .sep{color:var(--line)}
+table{width:100%;border-collapse:collapse;font-size:.86rem}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line-soft);vertical-align:top}
+th{font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint);font-weight:600}
+td.num,th.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.btn{background:var(--panel-2);border:1px solid var(--line);border-radius:6px;padding:7px 12px}
+.btn.on{border-color:var(--accent);color:var(--ink)}
+.tag{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-size:.72rem;color:var(--ink-dim)}
+.tag.ok{color:var(--ok);border-color:#1f4d29}.tag.bad{color:var(--bad);border-color:#5a2320}.tag.warn{color:var(--warn);border-color:#4a3a17}
+.notice{border:1px dashed var(--line);border-radius:var(--radius);padding:10px 12px;color:var(--ink-dim);background:#161619}
+.chart{background:var(--panel-2);border:1px solid var(--line);border-radius:6px;padding:6px}
+.chart svg{display:block;width:100%;height:auto}
+.chart.host{cursor:grab;user-select:none;touch-action:none}
+.chart.host:active{cursor:grabbing}
+.chart.host:focus-visible{outline:1px solid var(--accent);outline-offset:2px}
+.legend{display:flex;gap:20px;flex-wrap:wrap;font-size:.8rem;color:var(--ink-dim)}
+.axis-strip{display:flex;gap:22px;flex-wrap:wrap;font-size:.8rem;color:var(--ink-dim);border-top:1px solid var(--line-soft);padding-top:8px}
+.axis-strip b{color:var(--ink);font-weight:600}
+.strips{display:grid;gap:10px}
+.proto-note{position:fixed;top:0;left:0;right:0;z-index:60;padding:6px 14px;background:repeating-linear-gradient(45deg,#2a2113,#2a2113 10px,#241d11 10px,#241d11 20px);border-bottom:1px solid #4a3a17;color:var(--warn);font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.proto-bar{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:60;display:flex;gap:2px;align-items:center;padding:5px 7px;background:#0b0e13;border:1px solid var(--line);border-radius:999px;box-shadow:0 8px 30px rgba(0,0,0,.6);font-size:12px;max-width:95vw;flex-wrap:wrap;justify-content:center}
+.proto-bar button{background:none;border:none;color:var(--ink-dim);padding:6px 10px;border-radius:999px}
+.proto-bar button:hover{background:var(--panel-2);color:var(--ink)}.proto-bar button.on{background:var(--accent-dim);color:var(--ink)}
+.proto-bar .label{padding:0 8px}.proto-bar .sep{color:var(--line)}
+</style>
+</head>
+<body>
+
+<!--
+  PROTOTYPE. Throwaway. Mock data, no backend, no build step, no session.
+
+  The person's "Read a published interest rate surface" screen: one published
+  swaption volatility surface, its three axes in the order the server states,
+  and the grid the numbers are drawn from.
+
+  The design question is the third axis. The FX surface is expiry x strike and
+  one smile across the strikes; this one is expiry x term x strike level, so
+  every reading of it fixes one axis and draws the other two. Each reading is
+  a view, and the four ship together.
+
+  Four readings with ?view=ladder|smiles|surface|cube. All four ship: the
+  ladder for the numbers, the skew for the slope, the surface for the shape,
+  the cube for the level axis. Which one answers a question depends on the
+  question, so the switch is part of the screen.
+  ?state=published|stale|none switches the mock answer.
+-->
+<div class="proto-note" id="note"></div>
+<div class="wrap" id="app"></div>
+<div class="proto-bar" id="bar"></div>
+<script>
+const params = new URLSearchParams(location.search);
+/* Four readings of one surface, and all four ship: which one answers a question
+   depends on the question, so the switch belongs to the screen and not to the
+   choice of a design. */
+const VIEWS = [['ladder', 'Ladder'], ['skew', 'Skew'], ['surface', 'Surface'], ['cube', 'Cube']];
+const VIEW = VIEWS.some(([id]) => id === params.get('view')) ? params.get('view') : 'ladder';
+const STATE = params.get('state') || 'published';
+
+const PARTY = 'SMOTRA';
+const BLUEPRINT = 'USD-SWAPTION';
+const CCY = 'USD';
+const VOL_TYPE = 'nvol';
+const SHIFT = '0';
+const MODEL = 'normal_skew';
+const INTERPOLATION = 'linear_total_variance';
+const SOURCE_SERIES = 'oresmd://ir/USD?type=series&instrument=swaption&quote=rate_nvol';
+const OUTPUT_SERIES = SOURCE_SERIES + '&quote_tag=SURFACE-USD';
+const CALIBRATED = '2026-12-01T23:46:23Z';
+const PUBLISHED = '2026-12-01T23:46:24Z';
+const PUBLISHED_BY = 'ores_bright_faraday_marketdata_service';
+const MAX_CELL_ERROR = '4.0e-09';
+const CELLS_BEYOND = 0, VIOLATIONS = 0, MISSING = 0;
+
+const EXPIRIES = ['1M','3M','6M','1Y','2Y','3Y','5Y','7Y','10Y'];
+const TERMS = ['2Y','5Y','10Y','30Y'];
+const LEVELS = ['-2','-1','ATM','+1','+2'];
+
+/* The grid the calibration wrote. A cell of the published record is an
+   =at_money= and a =skew=, one fit through its five quoted levels, so a cell
+   is a line and not a curve: =normal_skew= states the level at the money and a
+   slope linear in the standardised distance. The slope steepens as the term
+   shortens, which is the term structure the strips exist to show. Mock. */
+function yearsOf(expiry){
+  const count = Number(expiry.slice(0, -1));
+  return expiry.endsWith('Y') ? count : count / 12;
+}
+function skewOf(term){
+  return 0.00030 - 0.00003 * TERMS.indexOf(term);
+}
+function vol(expiry, term, level){
+  const atMoney = 0.0080 + 0.0004 * Math.log1p(yearsOf(expiry)) + 0.00008 * TERMS.indexOf(term);
+  const distance = level === 'ATM' ? 0 : Number(level);
+  return atMoney + skewOf(term) * distance;
+}
+const CELLS = EXPIRIES.map((e) =>
+  TERMS.map((t) => LEVELS.map((l) => vol(e, t, l))));
+const FLAT = CELLS.flat(2);
+const VMIN = Math.min(...FLAT), VMAX = Math.max(...FLAT);
+
+let level = params.get('level') || 'ATM';
+let expiry = params.get('expiry') || '5Y';
+
+/* ---- the projection, from the sibling surface prototype ------------------
+   The FX prototype turns its mesh to show the shape. This page turns it twice:
+   once for a single strike level, and once for the five levels stacked, which
+   is the picture of the axis the FX surface does not have. So the projection
+   depends on the view and on nothing else. */
+const WIDTH = 1000, HEIGHT = 560, HEIGHT_Z = 0.62;
+const DEFAULT_VIEW = {yaw: 36, pitch: 26};
+function angle(name, fallback){
+  const raw = params.get(name);
+  if (raw === null) return fallback;
+  const value = Number(raw);
+  return Number.isFinite(value) ? value : fallback;
+}
+const view = {yaw: angle('yaw', DEFAULT_VIEW.yaw), pitch: angle('pitch', DEFAULT_VIEW.pitch)};
+
+/* A point of the unit box, whose height is the volatility. Depth comes back
+   with it so the quads can be painted far to near. The height term is added,
+   not subtracted: a volatility is read upwards, and the sibling prototype
+   draws it downwards, which puts every wing under its money. */
+function project(x, y, z, v = view){
+  const yaw = v.yaw * Math.PI / 180, pitch = v.pitch * Math.PI / 180;
+  const x1 = x * Math.cos(yaw) - y * Math.sin(yaw);
+  const y1 = x * Math.sin(yaw) + y * Math.cos(yaw);
+  const depth = y1 * Math.cos(pitch) + z * Math.sin(pitch);
+  const persp = 1 / (1 + 0.30 * depth);
+  return {sx: x1 * persp, sy: (y1 * Math.sin(pitch) + z * Math.cos(pitch)) * persp, depth};
+}
+
+/* The box is fitted to the viewport on every angle, then shrunk and shifted,
+   so one surface fills the frame and a stack of five still fits inside it. */
+function fitter({shrink = 1, shift = [0, 0]} = {}){
+  const pts = [];
+  for (const xi of [0, 1]) for (const yi of [0, 1]) for (const zi of [0, 1])
+    pts.push(project(xi, yi, zi * HEIGHT_Z));
+  const xs = pts.map((p) => p.sx), ys = pts.map((p) => p.sy);
+  const minX = Math.min(...xs), maxX = Math.max(...xs);
+  const minY = Math.min(...ys), maxY = Math.max(...ys);
+  const margin = 46;
+  const scale = shrink * Math.min((WIDTH - 2 * margin) / (maxX - minX || 1),
+                                  (HEIGHT - 2 * margin) / (maxY - minY || 1));
+  const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+  return (x, y, z) => {
+    const p = project(x, y, z);
+    return [WIDTH / 2 + shift[0] + (p.sx - cx) * scale,
+            HEIGHT / 2 + shift[1] - (p.sy - cy) * scale];
+  };
+}
+
+const norm = (v) => (v - VMIN) / (VMAX - VMIN);
+const lift = (v) => norm(v) * HEIGHT_Z;
+function colour(w){
+  const lo = [0x30, 0x3f, 0x8a], mid = [0x58, 0xa6, 0xff], hi = [0xc0, 0x84, 0xfc];
+  const [a, b, k] = w < 0.5 ? [lo, mid, w / 0.5] : [mid, hi, (w - 0.5) / 0.5];
+  return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(',')})`;
+}
+
+const levelIndex = () => LEVELS.indexOf(level);
+const money = (v) => (v * 10000).toFixed(1);      /* basis points, one decimal */
+const stamp = (iso) => iso.replace('T', ' ').replace('Z', 'Z');
+
+function facts(){
+  const stale = STATE === 'stale';
+  return `
+  <div class="row">
+    <div class="field"><label>Blueprint</label><div class="value mono">${BLUEPRINT}</div></div>
+    <div class="field"><label>Party</label><div class="value mono">${PARTY}</div></div>
+    <div class="field"><label>Currency</label><div class="value mono">${CCY}</div></div>
+    <div class="field"><label>What the quotes are</label><div class="value mono">${VOL_TYPE} · shift ${SHIFT}</div></div>
+    <div class="field"><label>Model</label><div class="value mono">${MODEL}</div></div>
+    <div class="field"><label>Expiries joined by</label><div class="value mono">${INTERPOLATION}</div></div>
+  </div>
+  <div class="kv">
+    <span>calibrated <b>${stamp(CALIBRATED)}</b></span><span class="sep">·</span>
+    <span>published <b>${stamp(PUBLISHED)}</b></span><span class="sep">·</span>
+    <span>by <b>${PUBLISHED_BY}</b></span><span class="sep">·</span>
+    <span>largest cell error <b>${MAX_CELL_ERROR}</b></span><span class="sep">·</span>
+    <span>cells beyond tolerance <b>${CELLS_BEYOND}</b></span><span class="sep">·</span>
+    <span>conditions broken <b>${VIOLATIONS}</b></span><span class="sep">·</span>
+    <span>cells missing <b>${MISSING}</b></span>
+    <span>${stale
+      ? '<span class="tag warn">published before the market moved</span>'
+      : '<span class="tag ok">in use</span>'}</span>
+  </div>`;
+}
+
+function axes(){
+  return `<div class="axis-strip">
+    <span><b>expiry</b> ${EXPIRIES.join(' · ')}</span>
+    <span><b>term</b> ${TERMS.join(' · ')}</span>
+    <span><b>strike level</b> ${LEVELS.join(' · ')} <span class="faint">(a distance from the money, in standard deviations)</span></span>
+  </div>`;
+}
+
+/* The level is the reader's pointer into the level axis, so it sits with the
+   reading controls and not in the facts row: the surface holds all five levels
+   and no server states one of them as the value of the object. Every view uses
+   the pointer, which is why it stays live in all four. */
+function levelPicker(){
+  return `<span class="faint">level</span><div class="seg" role="group" aria-label="strike level">${LEVELS.map((l) =>
+    `<button data-level="${l}" aria-pressed="${l === level}" class="${l === level ? 'on' : ''}">${l === 'ATM' ? 'ATM' : (Number(l) > 0 ? '+' : '') + l}</button>`).join('')}</div>`;
+}
+
+function viewSwitcher(){
+  return `<div class="seg" role="tablist" aria-label="how to read the surface">${VIEWS.map(([id, name]) =>
+    `<button role="tab" data-view="${id}" aria-selected="${id === VIEW}" class="${id === VIEW ? 'on' : ''}">${name}</button>`).join('')}</div>`;
+}
+
+/* a: a level fixed, expiries as rows and terms as columns */function grid(){
+  const k = levelIndex();
+  return `<h3 class="sub">The ladder grid — one strike level, both axes on the page</h3>
+    <table>
+      <thead><tr><th>expiry \\ term</th>${TERMS.map((t) => `<th class="num">${t}</th>`).join('')}</tr></thead>
+      <tbody>
+      ${EXPIRIES.map((e, i) => `<tr><td class="mono">${e}</td>${TERMS.map((_, j) =>
+        `<td class="num">${money(CELLS[i][j][k])}</td>`).join('')}</tr>`).join('')}
+      </tbody>
+    </table>
+    <p class="faint">Basis points of normal volatility. Every cell is one point the fit states; the level is the axis the reader fixes, because five levels will not fit beside nine expiries and four terms.</p>`;
+}
+
+/* b: one expiry fixed, one line per term. Every strip shares one scale, so a
+   steeper slope looks steeper instead of every line filling its own frame. */
+function strips(){
+  const i = Math.max(0, EXPIRIES.indexOf(expiry));
+  const w = 640, h = 104, pad = 30;
+  const xs = LEVELS.map((_, k) => pad + k * (w - 2 * pad) / (LEVELS.length - 1));
+  const at = (j, k) => CELLS[i][j][LEVELS.indexOf(k)];
+  const all = TERMS.flatMap((_, j) => LEVELS.map((l) => at(j, l)));
+  const lo = Math.min(...all), hi = Math.max(...all);
+  const y = (v) => h - pad - (hi === lo ? 0.5 : (v - lo) / (hi - lo)) * (h - 2 * pad);
+  const picked = LEVELS.indexOf(level);
+  return `<h3 class="sub">One expiry across its terms — the slope the level hides</h3>
+    <div class="row">
+      <span class="faint">expiry</span>
+      ${EXPIRIES.map((e) => `<button class="btn ${e === expiry ? 'on' : ''}" data-expiry="${e}">${e}</button>`).join('')}
+    </div>
+    <div class="strips">
+    ${TERMS.map((t, j) => {
+      const ys = LEVELS.map((l) => at(j, l));
+      const path = xs.map((x, k) => `${k ? 'L' : 'M'}${x.toFixed(1)},${y(ys[k]).toFixed(1)}`).join(' ');
+      return `<div class="chart"><svg viewBox="0 0 ${w} ${h}" role="img">
+        <text x="${pad}" y="14" fill="#a1a1aa" font-size="10">${expiry} x ${t}</text>
+        <text x="${w - pad}" y="14" fill="#71717a" font-size="10" text-anchor="end">slope ${(skewOf(t) * 10000).toFixed(1)} bp/σ · ${money(ys[0])}–${money(ys[ys.length - 1])} bp</text>
+        <line x1="${xs[picked].toFixed(1)}" y1="20" x2="${xs[picked].toFixed(1)}" y2="${h - 16}" stroke="#333c52" stroke-dasharray="3 4"/>
+        <path d="${path}" fill="none" stroke="#c084fc" stroke-width="2"/>
+        ${xs.map((x, k) => `<circle cx="${x}" cy="${y(ys[k]).toFixed(1)}" r="${k === picked ? 5 : 3}" fill="${k === picked ? '#e6edf3' : '#58a6ff'}"/>
+          <text x="${x}" y="${h - 8}" fill="${k === picked ? '#a1a1aa' : '#71717a'}" font-size="9" text-anchor="middle">${LEVELS[k]}</text>`).join('')}
+      </svg></div>`;
+    }).join('')}
+    </div>
+    <p class="faint">The same expiry at each term, on one shared scale so a steeper line looks steeper. The model is a
+    line and not a curve: the high level is richer than the money and the low level cheaper. The term is what sets the
+    slope — ${(skewOf('2Y') * 10000).toFixed(1)} bp per standard deviation at the 2Y term against
+    ${(skewOf('30Y') * 10000).toFixed(1)} at the 30Y. The level you picked is the marked point on every line.</p>`;
+}
+
+/* ---- drawing one surface, and the five that make a cube ------------------ */
+const ROWS = EXPIRIES.length, COLS = TERMS.length;
+const poly = (pts) => pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+
+/* The cells of one strike level: filled quads painted far to near, and the
+   wires over them, so a filled surface hides only what is behind it. */
+function meshOf(k, screen){
+  const at = (i, j) => [i / (ROWS - 1), j / (COLS - 1), lift(CELLS[i][j][k])];
+  const quads = [];
+  for (let i = 0; i + 1 < ROWS; i++) for (let j = 0; j + 1 < COLS; j++){
+    const corners = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)];
+    const depth = corners.reduce((sum, [x, y, z]) => sum + project(x, y, z).depth, 0) / 4;
+    const mean = (CELLS[i][j][k] + CELLS[i + 1][j][k] + CELLS[i + 1][j + 1][k] + CELLS[i][j + 1][k]) / 4;
+    quads.push({points: corners.map(([x, y, z]) => screen(x, y, z)), mean, depth});
+  }
+  quads.sort((a, b) => b.depth - a.depth);
+  const wires = [];
+  for (let i = 0; i < ROWS; i++) wires.push(TERMS.map((_, j) => screen(...at(i, j))));
+  for (let j = 0; j < COLS; j++) wires.push(EXPIRIES.map((_, i) => screen(...at(i, j))));
+  return {quads, wires};
+}
+
+/* The box the surface sits in: twelve edges, the three that meet at the far
+   corner dashed, because those are the ones the box itself hides. */
+function frameOf(screen){
+  const corner = (xi, yi, zi) => screen(xi, yi, zi * HEIGHT_Z);
+  const edges = [[[0,0,0],[1,0,0]],[[0,0,0],[0,1,0]],[[0,0,0],[0,0,1]],[[1,0,0],[1,1,0]],
+                 [[0,1,0],[1,1,0]],[[1,0,0],[1,0,1]],[[0,1,0],[0,1,1]],[[1,1,0],[1,1,1]],
+                 [[0,0,1],[1,0,1]],[[0,0,1],[0,1,1]],[[1,0,1],[1,1,1]],[[0,1,1],[1,1,1]]];
+  const corners = [];
+  for (const xi of [0, 1]) for (const yi of [0, 1]) for (const zi of [0, 1])
+    corners.push({key: [xi, yi, zi].join(''), depth: project(xi, yi, zi * HEIGHT_Z).depth});
+  const far = corners.reduce((a, b) => (b.depth > a.depth ? b : a)).key;
+  return edges.map(([a, b]) => {
+    const p = corner(...a), q = corner(...b);
+    const hidden = a.join('') === far || b.join('') === far;
+    return `<line x1="${p[0].toFixed(1)}" y1="${p[1].toFixed(1)}" x2="${q[0].toFixed(1)}" y2="${q[1].toFixed(1)}"${hidden ? ' stroke-dasharray="3 4"' : ''}/>`;
+  }).join('');
+}
+
+/* Ticks for the expiries and the terms on the two bottom edges nearest the
+   viewer, so a turned box keeps its labels clear of the surface. The first
+   tick of each ladder sits on the corner they share, so those two are nudged
+   along their own edge and never land on top of one another. */
+function ticksOf(screen){
+  const corner = (xi, yi, zi) => screen(xi, yi, zi * HEIGHT_Z);
+  const bottom = [[0,0],[1,0],[0,1],[1,1]].map(([xi, yi]) => ({xi, yi, p: corner(xi, yi, 0)}));
+  const near = bottom.reduce((a, b) => (b.p[1] > a.p[1] ? b : a));
+  const centre = corner(0.5, 0.5, 0);
+  const outFrom = (p) => {
+    const dx = p[0] - centre[0], dy = p[1] - centre[1];
+    const len = Math.hypot(dx, dy) || 1;
+    return [dx / len, dy / len];
+  };
+  const expiryAt = (i) => corner(near.xi === 0 ? i / (ROWS - 1) : 1 - i / (ROWS - 1), near.yi, 0);
+  const termAt = (j) => corner(near.xi, near.yi === 0 ? j / (COLS - 1) : 1 - j / (COLS - 1), 0);
+  const along = (a, b) => {
+    const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1;
+    return [dx / len, dy / len];
+  };
+  const label = (p, text, slide) => {
+    const [ox, oy] = outFrom(p);
+    const x = p[0] + ox * 17 + (slide ? slide[0] * 17 : 0);
+    const y = p[1] + oy * 17 + (slide ? slide[1] * 17 : 0);
+    return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" fill="#71717a" font-size="10">${text}</text>`;
+  };
+  const eSlide = along(expiryAt(0), expiryAt(1));
+  const tSlide = along(termAt(0), termAt(1));
+  return EXPIRIES.map((e, i) => label(expiryAt(i), e, i === 0 ? eSlide : null)).join('')
+       + TERMS.map((t, j) => label(termAt(j), t, j === 0 ? tSlide : null)).join('');
+}
+
+const svgOpen = `<svg viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-label="swaption volatility surface, rotated ${view.yaw.toFixed(0)} by ${view.pitch.toFixed(0)} degrees">`;
+
+/* c: one strike level, expiries against terms, as a filled surface */
+function surfaceSvg(){
+  const k = levelIndex();
+  const screen = fitter();
+  const {quads, wires} = meshOf(k, screen);
+  return `${svgOpen}
+    <g stroke="#333c52" stroke-width="1" fill="none">${frameOf(screen)}</g>
+    <g>${quads.map((q) => `<polygon points="${poly(q.points)}" fill="${colour(norm(q.mean))}" fill-opacity="0.92" stroke="#0b1020" stroke-width="1"/>`).join('')}</g>
+    <g fill="none" stroke="#e6edf3" stroke-opacity="0.30" stroke-width="1">${wires.map((pts) => `<polyline points="${poly(pts)}"/>`).join('')}</g>
+    <g font-family="ui-monospace, Menlo, monospace">${ticksOf(screen)}</g>
+    <g font-size="11">
+      <text x="24" y="34" fill="#a1a1aa">strike level ${level}</text>
+      <text x="24" y="60" fill="#71717a">vol</text>
+      <text x="24" y="78" fill="#e3e3e6">${money(VMAX)} bp</text>
+      <text x="24" y="96" fill="#71717a">${money(VMIN)} bp</text>
+    </g>
+  </svg>`;
+}
+
+/* d: the level axis, drawn as the five surfaces it stacks. This is the axis
+   the FX surface does not have, so it is the one picture the FX prototype
+   cannot draw. */
+function cubeSvg(){
+  const spacing = 46, half = (LEVELS.length - 1) / 2;
+  const screen = fitter({shrink: 0.58});
+  const stacked = (k) => (x, y, z) => {
+    const p = screen(x, y, z);
+    return [p[0], p[1] + (half - k) * spacing];
+  };
+  let out = '';
+  /* +2 at the back, -2 at the front, so the near wing is painted last */
+  for (let k = LEVELS.length - 1; k >= 0; k--){
+    const dy = (half - k) * spacing;
+    const {quads, wires} = meshOf(k, stacked(k));
+    const on = k === levelIndex();
+    out += `<g fill="${on ? '#c084fc' : '#58a6ff'}" fill-opacity="${on ? 0.26 : 0.08}">${quads.map((q) => `<polygon points="${poly(q.points)}"/>`).join('')}</g>`;
+    out += `<g fill="none" stroke="${on ? '#e6edf3' : '#58a6ff'}" stroke-opacity="${on ? 0.55 : 0.24}" stroke-width="1">${wires.map((pts) => `<polyline points="${poly(pts)}"/>`).join('')}</g>`;
+    const edge = screen(0, 1, 0);
+    out += `<text x="${(edge[0] - 10).toFixed(1)}" y="${(edge[1] + dy + 4).toFixed(1)}" text-anchor="end" fill="${on ? '#e6edf3' : '#71717a'}" font-size="11">${LEVELS[k]}</text>`;
+  }
+  /* the level axis itself, and the two market axes read off the front sheet */
+  const foot = screen(0, 1, 0);
+  out += `<line x1="${foot[0].toFixed(1)}" y1="${(foot[1] + half * spacing).toFixed(1)}" x2="${foot[0].toFixed(1)}" y2="${(foot[1] - half * spacing).toFixed(1)}" stroke="#333c52" stroke-width="1"/>`;
+  return `${svgOpen}
+    ${out}
+    <g font-family="ui-monospace, Menlo, monospace">${ticksOf(stacked(0))}</g>
+    <g font-size="11">
+      <text x="24" y="34" fill="#a1a1aa">every strike level, one surface each</text>
+      <text x="24" y="52" fill="#71717a">level ↑ · expiry → · term ⤢</text>
+      <text x="24" y="70" fill="#71717a">${LEVELS.length} × ${ROWS} × ${COLS} = ${LEVELS.length * ROWS * COLS} points</text>
+    </g>
+  </svg>`;
+}
+
+function surfacePanel(){
+  return `<h3 class="sub">The surface — one strike level, expiries against terms</h3>
+    <div class="chart host" id="surface-host" role="application" tabindex="0"
+         aria-label="swaption volatility surface, drag or arrow keys to turn it">${surfaceSvg()}</div>
+    <div class="axis-strip">
+      <b>turn it</b> drag, arrow keys, double-click to reset
+      <span class="faint" id="angles">yaw ${view.yaw.toFixed(0)}° · pitch ${view.pitch.toFixed(0)}°</span>
+    </div>
+    <p class="faint">A level at a time: the height and the colour are the volatility. The sheet climbs with the
+    expiry and is almost flat along the term. The level switch moves the whole sheet along the slope, which is
+    the axis this picture cannot show and the cube is for.</p>`;
+}
+
+function cubePanel(){
+  return `<h3 class="sub">The cube — every strike level at once, and the axis that makes it four</h3>
+    <div class="chart host" id="surface-host" role="application" tabindex="0"
+         aria-label="five swaption volatility surfaces stacked, drag or arrow keys to turn it">${cubeSvg()}</div>
+    <div class="axis-strip">
+      <b>turn it</b> drag, arrow keys, double-click to reset
+      <span class="faint" id="angles">yaw ${view.yaw.toFixed(0)}° · pitch ${view.pitch.toFixed(0)}°</span>
+    </div>
+    <p class="faint">One sheet per strike level, evenly stepped because the model is a line through the distance
+    and not a curve. The FX surface is expiry against strike, so it has one sheet and the word surface is exact; a
+    swaption quotes an expiry against a swap term as well, so its sheet is a slice of a cube and no picture holds
+    all four numbers at once. The level you picked is the lit sheet.</p>`;
+}
+
+function body(){
+  if (STATE === 'none') {
+    return `<div class="panel"><h2>Nothing published</h2>
+      <div class="notice">No surface of <span class="mono">${BLUEPRINT}</span> is published at this as-of.
+      The blueprint exists and its parties hold no quote to calibrate from, so there is no grid to draw
+      and no error to state. The list says the same: a set that was raised and nobody published is a
+      request, not a surface.</div></div>`;
+  }
+  if (VIEW === 'skew') return strips();
+  if (VIEW === 'surface') return surfacePanel();
+  if (VIEW === 'cube') return cubePanel();
+  return grid();
+}
+
+function render(){
+  document.getElementById('note').textContent =
+    `Prototype — mock data. Read an interest rate surface · view ${VIEW} · state ${STATE}`;
+  document.getElementById('app').innerHTML = `
+    <div class="top">
+      <h1>Read an interest rate surface</h1>
+      <span class="lead">a published swaption volatility surface, and the grid the calibration wrote</span>
+    </div>
+    <div class="panel"><h2>The surface</h2>${facts()}${axes()}</div>
+    <div class="panel">
+      <div class="panel-head">
+        <h2>The reading</h2>
+        ${STATE === 'none' ? '' : `<div class="controls">${levelPicker()}${viewSwitcher()}</div>`}
+      </div>
+      ${body()}
+    </div>
+    <div class="panel"><h2>Where these numbers come from</h2>
+      <div class="kv">
+        <span>source series <b class="mono">${SOURCE_SERIES}</b></span>
+        <span class="sep">·</span>
+        <span>written to <b class="mono">${OUTPUT_SERIES}</b></span>
+      </div>
+      <p class="faint">The blueprint names the series it reads and the series the calibration
+      writes. A surface is the party's own: another party's copy reads its own series of the same
+      item, from the same provider.</p>
+    </div>
+  `;
+  document.getElementById('bar').innerHTML = `
+    <span class="label muted">State</span>
+    <button data-state="published" class="${STATE === 'published' ? 'on' : ''}">published</button>
+    <button data-state="stale" class="${STATE === 'stale' ? 'on' : ''}">stale</button>
+    <button data-state="none" class="${STATE === 'none' ? 'on' : ''}">nothing published</button>`;
+
+  document.querySelectorAll('[data-view]').forEach((b) =>
+    b.onclick = () => go({view: b.dataset.view}));
+  document.querySelectorAll('[data-state]').forEach((b) =>
+    b.onclick = () => go({state: b.dataset.state}));
+  document.querySelectorAll('[data-level]').forEach((b) =>
+    b.onclick = () => go({level: b.dataset.level}));
+  document.querySelectorAll('[data-expiry]').forEach((b) =>
+    b.onclick = () => go({expiry: b.dataset.expiry}));
+  wireRotation();
+}
+
+/* ---- turning the picture: drag, arrow keys, double-click to reset ---------
+   The angles live outside the renderer, so a drag redraws the mesh in place,
+   and each is a URL parameter, so a view someone found can be sent on. */
+function drawHost(){
+  const host = document.getElementById('surface-host');
+  if (!host) return;
+  host.innerHTML = VIEW === 'cube' ? cubeSvg() : surfaceSvg();
+  const angles = document.getElementById('angles');
+  if (angles) angles.textContent =
+    `yaw ${view.yaw.toFixed(0)}° · pitch ${view.pitch.toFixed(0)}°`;
+  const url = new URLSearchParams(location.search);
+  url.set('yaw', view.yaw.toFixed(0));
+  url.set('pitch', view.pitch.toFixed(0));
+  history.replaceState(null, '', '?' + url.toString());
+}
+
+function wireRotation(){
+  const host = document.getElementById('surface-host');
+  if (!host) return;
+  let drag = null;
+  host.addEventListener('pointerdown', (e) => {
+    drag = {x: e.clientX, y: e.clientY};
+    if (host.setPointerCapture) host.setPointerCapture(e.pointerId);
+  });
+  host.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    view.yaw = ((view.yaw + (e.clientX - drag.x) * 0.4) % 360 + 360) % 360;
+    view.pitch = Math.max(-10, Math.min(80, view.pitch + (e.clientY - drag.y) * 0.3));
+    drag = {x: e.clientX, y: e.clientY};
+    drawHost();
+  });
+  const end = () => { drag = null; };
+  host.addEventListener('pointerup', end);
+  host.addEventListener('pointercancel', end);
+  host.addEventListener('dblclick', () => { Object.assign(view, DEFAULT_VIEW); drawHost(); });
+  host.addEventListener('keydown', (e) => {
+    const step = e.shiftKey ? 12 : 3;
+    if (e.key === 'ArrowLeft') view.yaw = (view.yaw - step + 360) % 360;
+    else if (e.key === 'ArrowRight') view.yaw = (view.yaw + step) % 360;
+    else if (e.key === 'ArrowUp') view.pitch = Math.min(80, view.pitch + step);
+    else if (e.key === 'ArrowDown') view.pitch = Math.max(-10, view.pitch - step);
+    else return;
+    e.preventDefault();
+    drawHost();
+  });
+}
+
+function go(change){
+  const next = new URLSearchParams(location.search);
+  Object.entries(change).forEach(([k, v]) => next.set(k, v));
+  location.search = next.toString();
+}
+
+render();
+</script>
+</body>
+</html>

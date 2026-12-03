@@ -18,6 +18,10 @@
  *
  */
 #include "ores.marketdata.service/app/set_withdrawal.hpp"
+#include "ores.database/domain/context.hpp"
+#include "ores.database/query_builder/execute.hpp"
+#include "ores.inbox.api/domain/approval_request.hpp"
+#include "ores.inbox.core/service/approval_lifecycle.hpp"
 #include "ores.logging/logger.hpp"
 #include "ores.marketdata.core/repository/fx_forward_publish_repository.hpp"
 #include "ores.marketdata.core/repository/fx_vol_surface_publish_repository.hpp"
@@ -25,6 +29,8 @@
 #include "ores.platform/time/datetime.hpp"
 #include "ores.service/messaging/handler_helpers.hpp"
 #include "ores.utility/domain/protocol.hpp"
+#include <boost/uuid/string_generator.hpp>
+#include <boost/uuid/uuid_io.hpp>
 #include <chrono>
 #include <stdexcept>
 #include <string>
@@ -48,7 +54,9 @@ namespace {
  * @brief Why the set cannot leave use, or nothing when it can.
  *
  * The two kinds carry the same three members and answer the same three
- * questions, so the rule is written once and each kind's record answers it.
+ * questions, so the rule is written once and each kind's record answers it. A
+ * superseded set may be withdrawn, because the as-ofs it covered still read it
+ * until it leaves use.
  */
 template <typename Record>
 [[nodiscard]] std::string
@@ -60,11 +68,6 @@ refusal_to_withdraw(const Record& record, const std::string& reason, std::string
     if (record.change_reason_code == reason) {
         return "That " + std::string(what) + " was withdrawn at " + instant_of(record.recorded_at) +
                " by " + record.modified_by + ".";
-    }
-    if (record.superseded_at) {
-        return "That " + std::string(what) + " was superseded at " +
-               instant_of(*record.superseded_at) +
-               " by a later publish, so it is not the set in use.";
     }
     return {};
 }
@@ -101,6 +104,96 @@ void stamp_withdrawal(Record& record,
     record.change_commentary = commentary;
 }
 
+/// The table a kind's published sets live in, and the words a person reads for it.
+struct kind_tables {
+    std::string_view publishes;
+    std::string_view what;
+};
+
+[[nodiscard]] kind_tables tables_of(set_kind kind) {
+    return kind == set_kind::forward ?
+               kind_tables{.publishes = "ores_marketdata_fx_forward_publishes_tbl",
+                           .what = "forward set"} :
+               kind_tables{.publishes = "ores_marketdata_fx_vol_surface_publishes_tbl",
+                           .what = "surface"};
+}
+
+/**
+ * @brief Whether an approved withdrawal request already ended a set.
+ *
+ * The single-use rule the publish gate keeps is kept here too: a decision
+ * authorises one act, so a request that ended one set ends no other. The request
+ * is written in the end version's commentary rather than in a column of its own,
+ * so the read is over those rows and not over a count.
+ */
+bool request_already_ended_a_set(const ores::database::context& ctx,
+                                 set_kind kind,
+                                 const std::string& request_id) {
+    const auto tables = tables_of(kind);
+    const auto rows = ores::database::query_builder::execute_parameterized_multi_column_query(
+        ctx,
+        "select count(*)::text from " + std::string(tables.publishes) +
+            " where tenant_id = $1::uuid"
+            "   and valid_to = ores_utility_infinity_timestamp_fn()"
+            "   and position($2 in change_commentary) > 0",
+        {ctx.tenant_id().to_string(), "(request " + request_id + ")"},
+        set_withdrawal_lg(),
+        "Reading the sets a withdrawal request ended");
+    return !rows.empty() && rows.front()[0] && *rows.front()[0] != "0";
+}
+
+/**
+ * @brief Whether the named request permits the act, and why not when it does not.
+ *
+ * The request is read through the inbox's own lifecycle, so the rule that a
+ * withdrawal waits for a decision is the inbox's and not a copy of it here.
+ */
+std::string refusal_of_request(const ores::database::context& ctx,
+                               set_kind kind,
+                               const std::string& request_id) {
+    if (request_id.empty()) {
+        return "A withdrawal names the request that permits it, and this one names none.";
+    }
+
+    std::string canonical;
+    try {
+        canonical = boost::uuids::to_string(boost::uuids::string_generator{}(request_id));
+    } catch (const std::exception&) {
+        // An id that is not a uuid is not a request: the person named something
+        // the record cannot hold, which is a refusal and not a failure.
+        return "No approval request has the id " + request_id + ".";
+    }
+
+    std::optional<ores::inbox::domain::approval_request> request;
+    try {
+        ores::inbox::service::approval_lifecycle lifecycle(ctx);
+        request = lifecycle.request(canonical);
+    } catch (const std::exception&) {
+        return "No approval request has the id " + request_id + ".";
+    }
+    if (!request)
+        return "No approval request has the id " + request_id + ".";
+
+    const auto kind_code = withdrawal_kind_of(kind);
+    if (request->kind_code != kind_code) {
+        return "The request is a " + request->kind_code +
+               " request, and a withdrawal is permitted by a " + std::string(kind_code) +
+               " request.";
+    }
+
+    if (request->state_code != "approved") {
+        return "The request is " + request->state_code +
+               ", and a withdrawal waits until it is approved.";
+    }
+
+    if (request_already_ended_a_set(ctx, kind, canonical)) {
+        return "The request already ended a published set, and one decision authorises one "
+               "withdrawal. Raise a request for the next one.";
+    }
+
+    return {};
+}
+
 }
 
 std::optional<set_kind> set_kind_of(std::string_view name) {
@@ -111,9 +204,9 @@ std::optional<set_kind> set_kind_of(std::string_view name) {
     return std::nullopt;
 }
 
-std::string_view publish_kind_of(set_kind kind) {
-    return kind == set_kind::forward ? fx_forward_publish_kind_code :
-                                       fx_vol_surface_publish_kind_code;
+std::string_view withdrawal_kind_of(set_kind kind) {
+    return kind == set_kind::forward ? fx_forward_withdrawal_kind_code :
+                                       fx_vol_surface_withdrawal_kind_code;
 }
 
 set_withdrawal_result withdraw_set(const ores::database::context& ctx,
@@ -135,9 +228,18 @@ set_withdrawal_result withdraw_set(const ores::database::context& ctx,
         return result;
     }
 
+    const auto request_refusal = refusal_of_request(ctx, kind, approval_request_id);
+    if (!request_refusal.empty()) {
+        result.message = request_refusal;
+        return result;
+    }
+
+    const auto tables = tables_of(kind);
     const auto actor = ores::service::messaging::delegated_actor(ctx);
     const auto reason = std::string(withdrawal_reason_of(kind));
-    const auto commentary = commentary_of(reason_code, comment, approval_request_id);
+    const auto requested =
+        boost::uuids::to_string(boost::uuids::string_generator{}(approval_request_id));
+    const auto commentary = commentary_of(reason_code, comment, requested);
     const auto now = std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now());
 
     if (kind == set_kind::surface) {
@@ -148,7 +250,7 @@ set_withdrawal_result withdraw_set(const ores::database::context& ctx,
             return result;
         }
         auto record = stored.front();
-        const auto refusal = refusal_to_withdraw(record, reason, "surface");
+        const auto refusal = refusal_to_withdraw(record, reason, tables.what);
         if (!refusal.empty()) {
             result.message = refusal;
             return result;
@@ -167,7 +269,7 @@ set_withdrawal_result withdraw_set(const ores::database::context& ctx,
             return result;
         }
         auto record = stored.front();
-        const auto refusal = refusal_to_withdraw(record, reason, "forward set");
+        const auto refusal = refusal_to_withdraw(record, reason, tables.what);
         if (!refusal.empty()) {
             result.message = refusal;
             return result;

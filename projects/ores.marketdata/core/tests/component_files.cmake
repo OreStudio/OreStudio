@@ -50,6 +50,7 @@ set(files
     "messaging_feed_system_owned_tests.cpp"
     "messaging_fixing_read_handler_tests.cpp"
     "messaging_party_curve_blueprints_tests.cpp"
+    "messaging_party_ir_vol_surface_blueprints_tests.cpp"
     "messaging_party_surface_blueprints_tests.cpp"
     "messaging_party_surface_hold_back_tests.cpp"
     "messaging_provider_system_owned_tests.cpp"

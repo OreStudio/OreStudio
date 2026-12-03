@@ -389,10 +389,13 @@ TEST_CASE("the_source_keeps_a_currency_surface_once_and_a_second_run_writes_noth
                      std::vector<derived_ir_history>{{.term = "2Y", .levels = held[0]},
                                                      {.term = "5Y", .levels = held[1]}});
              },
-         .model = [](const std::string&) { return hull_white_at_005(); }},
+         .model =
+             [](const std::string&) {
+                 return hull_white_at_005();
+             }},
         {},
         store.as_store());
-    feed.set_universe({"USD", "GBP"}, {"3M"});
+    feed.set_universe({"USD/3M/2Y/ATM", "USD/3M/5Y/ATM", "GBP/3M/2Y/ATM"});
 
     // Two terms, one expiry and five strikes each: ten observations, and GBP is refused by name
     // because the store holds no history for it.
@@ -427,10 +430,13 @@ TEST_CASE("a_day_a_failed_write_left_part_done_is_finished_by_the_next_run",
                          {.term = "2Y", .levels = ir_wandering_rate(400, 7)},
                          {.term = "5Y", .levels = ir_wandering_rate(400, 8)}});
              },
-         .model = [](const std::string&) { return hull_white_at_005(); }},
+         .model =
+             [](const std::string&) {
+                 return hull_white_at_005();
+             }},
         {},
         store.as_store());
-    feed.set_universe({"USD"}, {"3M"});
+    feed.set_universe({"USD/3M/2Y/ATM", "USD/3M/5Y/ATM"});
 
     // The run says which currency it could not keep, and keeps nothing it did not write.
     CHECK(feed.persist() == 0);
@@ -461,8 +467,11 @@ TEST_CASE("a_source_with_no_store_or_no_universe_keeps_nothing_and_says_why",
                  return std::expected<std::vector<derived_ir_history>, std::string>(
                      std::vector<derived_ir_history>{});
              },
-         .model = [](const std::string&) { return hull_white_at_005(); }});
-    feed.set_universe({"USD"}, {"3M"});
+         .model =
+             [](const std::string&) {
+                 return hull_white_at_005();
+             }});
+    feed.set_universe({"USD/3M/2Y/ATM", "USD/3M/5Y/ATM"});
     CHECK(feed.persist() == 0);
     REQUIRE(feed.failures().size() == 1);
     CHECK(feed.failures().front() ==
@@ -539,7 +548,7 @@ TEST_CASE("a_currency_whose_curve_states_no_model_is_refused_by_name", "[derived
              }},
         {},
         store.as_store());
-    feed.set_universe({"USD"}, {"3M"});
+    feed.set_universe({"USD/3M/2Y/ATM", "USD/3M/5Y/ATM"});
     CHECK(feed.persist() == 0);
     CHECK(store.written.empty());
     REQUIRE_FALSE(feed.failures().empty());
@@ -663,4 +672,188 @@ TEST_CASE("a_currency_with_a_government_curve_reads_it_alone_and_waits_for_it",
     CHECK(waits.waiting.front() == std::pair<std::string, std::string>{"USD", "US-TREASURY"});
     REQUIRE(waits.sources.size() == 1);
     CHECK(waits.sources.front().ccy == "EUR");
+}
+
+TEST_CASE("the_source_announces_the_catalogue_ids_it_writes_and_answers_demand_for_them",
+          "[derived_ir_vol][derived_ir_vol_feed]") {
+    derived_ir_vol_feed feed(
+        "derived_ir_vol",
+        "orestudio",
+        {.terms =
+             [](const std::string&) {
+                 return std::expected<std::vector<derived_ir_history>, std::string>(
+                     std::vector<derived_ir_history>{});
+             },
+         .model =
+             [](const std::string&) {
+                 return hull_white_at_005();
+             }});
+    // An id outside the source's notation is not one it serves, so it never enters the universe.
+    feed.set_universe({"USD/1Y/5Y/ATM", "GBP/10Y/30Y/-2", "EURUSD/1Y/25RR"});
+
+    const auto announced = feed.announcement();
+    CHECK(announced.adapter_id == "derived_ir_vol");
+    CHECK(announced.provider_code == "orestudio");
+    REQUIRE(announced.universe.size() == 2);
+    CHECK(announced.universe.front().id_scheme == "derived_ir_vol");
+    CHECK(announced.universe.front().field == "rate_nvol");
+    CHECK(announced.universe.front().external_id == "GBP/10Y/30Y/-2");
+    CHECK(announced.universe.back().external_id == "USD/1Y/5Y/ATM");
+
+    const auto answered = feed.answer(
+        {.ids =
+             {{.id_scheme = "derived_ir_vol", .external_id = "USD/1Y/5Y/ATM", .field = "rate_nvol"},
+              {.id_scheme = "derived_ir_vol", .external_id = "USD/1Y/5Y/50", .field = "rate_nvol"}},
+         .image = {}});
+    REQUIRE(answered.accepted.size() == 1);
+    CHECK(answered.accepted.front().external_id == "USD/1Y/5Y/ATM");
+    REQUIRE(answered.rejected.size() == 1);
+    CHECK(answered.rejected.front().id.external_id == "USD/1Y/5Y/50");
+    CHECK(answered.rejected.front().reason == "unknown");
+}
+
+TEST_CASE("a_refresh_sends_each_demanded_cell_once_a_day",
+          "[derived_ir_vol][derived_ir_vol_feed]") {
+    derived_ir_vol_feed feed(
+        "derived_ir_vol",
+        "orestudio",
+        {.terms =
+             [&](const std::string&) {
+                 return std::expected<std::vector<derived_ir_history>, std::string>(
+                     std::vector<derived_ir_history>{
+                         {.term = "2Y", .levels = ir_wandering_rate(400, 7)},
+                         {.term = "5Y", .levels = ir_wandering_rate(400, 8)}});
+             },
+         .model =
+             [](const std::string&) {
+                 return hull_white_at_005();
+             }});
+    feed.set_universe({"USD/3M/2Y/ATM", "USD/3M/2Y/+1", "USD/3M/5Y/ATM"});
+
+    // A currency's surface is derived once, however many of its cells a party demands, and each
+    // demanded cell goes out with the day the histories reach.
+    const auto two_cells = feed.demand(
+        {.ids =
+             {{.id_scheme = "derived_ir_vol", .external_id = "USD/3M/2Y/ATM", .field = "rate_nvol"},
+              {.id_scheme = "derived_ir_vol", .external_id = "USD/3M/2Y/+1", .field = "rate_nvol"}},
+         .image = {}});
+    CHECK(two_cells.accepted.size() == 2);
+
+    std::vector<ores::marketdata::messaging::adapter_tick> sent;
+    const auto publish = [&](const ores::marketdata::messaging::adapter_tick& tick) {
+        sent.push_back(tick);
+    };
+    const auto today =
+        std::chrono::year_month_day{sys_days{std::chrono::year{2027} / std::chrono::December / 31}};
+    CHECK(feed.refresh(today, publish) == 2);
+    REQUIRE(sent.size() == 2);
+    // The run states the cells in its own order, so the set is what is stated, not a sequence.
+    std::set<std::string> ids;
+    for (const auto& tick : sent)
+        ids.insert(tick.external_id);
+    CHECK(ids == std::set<std::string>{"USD/3M/2Y/+1", "USD/3M/2Y/ATM"});
+    CHECK(sent.front().id_scheme == "derived_ir_vol");
+    CHECK(sent.front().field == "rate_nvol");
+    for (const auto& tick : sent)
+        CHECK(std::stod(tick.value) > 0.0);
+
+    // The day is sent, so a second pass over the same histories sends nothing.
+    CHECK(feed.refresh(today, publish) == 0);
+    CHECK(sent.size() == 2);
+
+    // A cell a party needs for the first time is named in the demand's image, and is sent again
+    // with the day it already went out, as a vendor sends a new subscriber its last value.
+    feed.demand(
+        {.ids =
+             {{.id_scheme = "derived_ir_vol", .external_id = "USD/3M/2Y/ATM", .field = "rate_nvol"},
+              {.id_scheme = "derived_ir_vol", .external_id = "USD/3M/2Y/+1", .field = "rate_nvol"}},
+         .image = {{.id_scheme = "derived_ir_vol",
+                    .external_id = "USD/3M/2Y/ATM",
+                    .field = "rate_nvol"}}});
+    CHECK(feed.refresh(today, publish) == 1);
+    CHECK(sent.back().external_id == "USD/3M/2Y/ATM");
+}
+
+TEST_CASE("a_currency_the_store_holds_no_history_for_is_refused_by_name",
+          "[derived_ir_vol][derived_ir_vol_feed]") {
+    derived_ir_vol_feed feed(
+        "derived_ir_vol",
+        "orestudio",
+        {.terms =
+             [](const std::string& ccy) {
+                 if (ccy != "USD")
+                     return std::expected<std::vector<derived_ir_history>, std::string>(
+                         std::unexpected("no history"));
+                 return std::expected<std::vector<derived_ir_history>, std::string>(
+                     std::vector<derived_ir_history>{
+                         {.term = "2Y", .levels = ir_wandering_rate(400, 7)}});
+             },
+         .model =
+             [](const std::string&) {
+                 return hull_white_at_005();
+             }});
+    feed.set_universe({"USD/3M/2Y/ATM", "GBP/3M/2Y/ATM"});
+
+    // Only GBP is demanded, and the store holds no history for it, so the pass states that and
+    // sends nothing rather than stating a quote nobody could measure.
+    feed.demand({.ids = {{.id_scheme = "derived_ir_vol",
+                          .external_id = "GBP/3M/2Y/ATM",
+                          .field = "rate_nvol"}},
+                 .image = {}});
+    std::vector<ores::marketdata::messaging::adapter_tick> sent;
+    const auto today =
+        std::chrono::year_month_day{sys_days{std::chrono::year{2027} / std::chrono::December / 31}};
+    CHECK(feed.refresh(today, [&](const auto& tick) { sent.push_back(tick); }) == 0);
+    CHECK(sent.empty());
+    REQUIRE(feed.failures().size() == 1);
+    CHECK(feed.failures().front() == "GBP: no history");
+
+    // The currency the store does hold a history for is served, so one refusal costs only itself.
+    feed.demand({.ids = {{.id_scheme = "derived_ir_vol",
+                          .external_id = "USD/3M/2Y/ATM",
+                          .field = "rate_nvol"}},
+                 .image = {}});
+    CHECK(feed.refresh(today, [&](const auto& tick) { sent.push_back(tick); }) == 1);
+    CHECK(feed.failures().empty());
+}
+
+TEST_CASE("a_cell_goes_out_once_for_each_day_the_histories_reach",
+          "[derived_ir_vol][derived_ir_vol_feed]") {
+    // The history grows by a day between the two reads, and the level it reaches is the same walk
+    // one step longer, so the second read states the day after the first.
+    std::vector<ores::analytics::quant::math::dated_level> two_year = ir_wandering_rate(400, 7);
+    derived_ir_vol_feed feed(
+        "derived_ir_vol",
+        "orestudio",
+        {.terms =
+             [&](const std::string&) {
+                 return std::expected<std::vector<derived_ir_history>, std::string>(
+                     std::vector<derived_ir_history>{{.term = "2Y", .levels = two_year}});
+             },
+         .model =
+             [](const std::string&) {
+                 return hull_white_at_005();
+             }});
+    feed.set_universe({"USD/3M/2Y/ATM"});
+    feed.demand({.ids = {{.id_scheme = "derived_ir_vol",
+                          .external_id = "USD/3M/2Y/ATM",
+                          .field = "rate_nvol"}},
+                 .image = {}});
+
+    std::vector<ores::marketdata::messaging::adapter_tick> sent;
+    const auto publish = [&](const ores::marketdata::messaging::adapter_tick& tick) {
+        sent.push_back(tick);
+    };
+    const auto today =
+        std::chrono::year_month_day{sys_days{std::chrono::year{2027} / std::chrono::December / 31}};
+    CHECK(feed.refresh(today, publish) == 1);
+    const auto first_day = sent.back().vendor_time;
+
+    // The same day again is nothing: the cell has gone out for it.
+    CHECK(feed.refresh(today, publish) == 0);
+
+    // A newer day is a new quote, and a party that joined on the first day receives it.
+    two_year = ir_wandering_rate(401, 7);
+    CHECK(feed.refresh(today, publish) == 1);
+    CHECK(sent.back().vendor_time > first_day);
 }

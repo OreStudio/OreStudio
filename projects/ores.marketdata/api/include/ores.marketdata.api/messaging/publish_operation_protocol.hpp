@@ -101,6 +101,28 @@ struct publish_suppliers_from_dq_request {
 };
 
 /**
+ * @brief The workflow step that publishes the DQ-cleared market fixings.
+ *
+ * A trigger rather than a request: the DQ publisher sends it and reads no
+ * reply. The SQL function the handler calls is
+ * ores_marketdata_publish_market_fixings_from_dq_fn.
+ */
+struct publish_market_fixings_from_dq_request {
+    static constexpr std::string_view nats_subject =
+        "marketdata.v1.ops.publish_market_fixings_from_dq";
+    /**
+     * @brief Whether the caller must have established a session first.
+     *
+     * An operation that produces the session cannot present one, so a client
+     * reads this rather than assuming every call carries a token.
+     */
+    static constexpr bool requires_session = true;
+
+    friend bool operator==(const publish_market_fixings_from_dq_request&,
+                           const publish_market_fixings_from_dq_request&) = default;
+};
+
+/**
  * @brief The members of publish_market_data_observations_from_dq_request, named as the wire names
  * them and in the order the type declares them.
  *
@@ -134,6 +156,19 @@ wire_fields(std::type_identity<publish_market_data_observations_from_dq_request>
  * holds another message or a domain type encodes it as its own object.
  */
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<publish_suppliers_from_dq_request>) {
+    return ::ores::utility::codec::field_list{};
+}
+
+/**
+ * @brief The members of publish_market_fixings_from_dq_request, named as the wire names them and in
+ * the order the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto
+wire_fields(std::type_identity<publish_market_fixings_from_dq_request>) {
     return ::ores::utility::codec::field_list{};
 }
 
@@ -180,6 +215,20 @@ struct ORES_MARKETDATA_API_EXPORT
     static std::string
     write_msgpack(const ores::marketdata::messaging::publish_suppliers_from_dq_request& v);
     static ores::marketdata::messaging::publish_suppliers_from_dq_request
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_MARKETDATA_API_EXPORT
+    wire_traits<ores::marketdata::messaging::publish_market_fixings_from_dq_request> {
+    static constexpr bool is_generated = true;
+
+    static std::string
+    write_json(const ores::marketdata::messaging::publish_market_fixings_from_dq_request& v);
+    static ores::marketdata::messaging::publish_market_fixings_from_dq_request
+    read_json(std::string_view text);
+    static std::string
+    write_msgpack(const ores::marketdata::messaging::publish_market_fixings_from_dq_request& v);
+    static ores::marketdata::messaging::publish_market_fixings_from_dq_request
     read_msgpack(std::span<const std::byte> data);
 };
 }

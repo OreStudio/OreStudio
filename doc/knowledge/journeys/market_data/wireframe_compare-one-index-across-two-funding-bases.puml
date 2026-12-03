@@ -1,0 +1,44 @@
+' -*- mode: plantuml; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+'
+' Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+'
+' This program is free software; you can redistribute it and/or modify it under
+' the terms of the GNU General Public License as published by the Free Software
+' Foundation; either version 3 of the License, or (at your option) any later
+' version.
+'
+' This program is distributed in the hope that it will be useful, but WITHOUT
+' ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+' FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+'
+' You should have received a copy of the GNU General Public License along with
+' this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
+' Street, Fifth Floor, Boston, MA 02110-1301, USA.
+'
+@startuml
+
+salt
+{
+  <b>COMPARE: GBP</b>   index "LIBOR" tenor "3M"   as of 2026-12-01 16:00   basis A [ UNSECURED ]   basis B [ OIS ]
+  --
+  {#
+     | A: unsecured, LIBOR 3M | B: OIS, LIBOR 3M
+    <b>Tenor</b> | <b>date, factor</b> | <b>date, factor</b>
+    <b>1M</b> | 2027-01-04 0.9960 | 2027-01-04 0.9959
+    <b>3M</b> | 2027-03-02 0.9872 | 2027-03-02 0.9883
+    <b>6M</b> | 2027-06-02 0.9750 | 2027-06-02 0.9761
+    <b>1Y</b> | 2027-12-02 0.9521 | 2027-12-02 0.9530
+  }
+  --
+  {#
+    What differs | Value
+    The quotes it reads | the same twelve series
+    What discounts it | A discounts itself; B discounts on GBP-SONIA
+    The zero rate at each tenor | a few basis points apart, and the sign changes along the curve
+  }
+  --
+  A is the arrangement before 2008: one curve for discounting and projection.
+  B is the split. Both are members of families of this currency, and neither is derived from the other.
+}
+
+@enduml

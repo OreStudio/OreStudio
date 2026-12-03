@@ -1,0 +1,66 @@
+:PROPERTIES:
+:ID: 9F8C6114-3982-45E6-B5EC-444157BB78B4
+:END:
+#+title: The derived source refuses every pair its only publisher quotes across bases
+#+description: A fixing publisher that quotes against more than one base is left out of the cross matrix, so a party whose only fixing publisher is such a source has no pair it can derive and the derived volatility history stays empty.
+#+type: capture
+#+level: cross
+#+filetags: :marketdata:derived:fixing:crossing:
+#+created: 2026-12-02
+#+updated: 2026-12-02
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+The derived volatility source derives each pair from the fixings the party
+holds. The cross matrix in =fixing_sources.cpp= decides which fixing publisher
+serves a party. It groups the party's fixing series by provider and records the
+currency each series prices in, as its *base*. A publisher that prices in a
+second currency is left out whole, with the reason that no one base cancels.
+
+The rule assumes a party holds several fixing publishers, so leaving one out
+leaves the others. An installation whose only fixing publisher for the party's
+pairs is =wmr= keeps none of them, and the derived source refuses every pair
+with =fixing_sources_invalid: Every fixing publisher of this party quotes
+against more than one base, so no one base cancels: wmr.=
+
+The refusal is stricter than the arithmetic needs. Two quotes give a cross when
+they share a currency, not only when they share a base: =wmr= quoting =EURUSD=
+and =USDJPY= does price =EURJPY= through the dollar. What the matrix calls "no
+one base cancels" is a party that would be crossed through a base it does not
+hold, which is a different case from a party whose publisher quotes several
+bases and can be crossed through the shared currency.
+
+* Why
+
+The walk that found this ran a tenant from the default starting point. The
+tenant held its routes, its synthetic feeds were served, and the derived source
+announced the 2275 vendor instruments of its provider. It published no point,
+because every pair it derives was refused for this one reason. The tenant ends
+with a surface blueprint, a subscription and a route, and with no quote to
+calibrate from.
+
+The crossing of a party's pairs through their driver pairs is the subject of
+[[id:305E3F4D-6A79-40F3-9F57-5D149A142B73][Drive a party's crosses from its driver pairs]], which its own sprint holds.
+This capture is the derived source's own account of the same gap: a refusal
+that is correct for a party with several publishers and wrong for a party with
+one.
+
+* References
+
+- =projects/ores.marketdata/service/src/app/fixing_sources.cpp= — the grouping
+  by publisher, the base each publisher is recorded with, and the two refusals.
+- =projects/ores.marketdata/service/tests/app_crm_ingest_bridge_tests.cpp= — the
+  only suite that reads the matrix, and no case in it states a party with one
+  publisher that quotes across bases. The refusal has no test at all, so
+  =grep -rn "no one base cancels" projects/= answers the source alone.
+- =ores_marketdata_ticks_tbl= — the derived source's history, empty for such a
+  party.
+- =projects/ores.sql/populate/marketdata/marketdata_derived_catalogue_populate.sql=
+  — the derived source the party is routed to, and its feed.
+
+* See also
+
+- [[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a feed to a party]]
+- [[id:B74CEF18-B533-45A1-B65E-F7DF836988D6][Publishing derived market data]]

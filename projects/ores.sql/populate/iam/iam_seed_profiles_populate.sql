@@ -209,6 +209,22 @@ cross join (values
     ('empty_operational', 'build_calendars', 15, '{}'::jsonb),
     ('empty_operational', 'import_lei_hierarchy', 20, '{"bundles": ["lei_hierarchy"]}'::jsonb),
     ('empty_operational', 'provision_party', 30, '{"bundles": ["party_essentials", "party_reporting"]}'::jsonb),
+    -- The party is the tenant's own, so the market data steps name no party: an
+    -- empty list means every party the tenant holds, which is the one the step
+    -- above minted from the tenant's code. The approval pair is around them
+    -- because a publish waits for a decider, and the run is its own decider.
+    ('empty_operational', 'start_auto_approval', 8, '{}'::jsonb),
+    ('empty_operational', 'subscribe_market_data', 45, '{"provider": "orestudio", "source": "derived-fx-vol"}'::jsonb),
+    -- The pair is one the synthetic feeds publish for a fresh tenant: the latent
+    -- surface feeds quote NZDUSD, AUDUSD and USDZAR, and a step naming a pair no
+    -- feed carries waits out its patience and gives up.
+    ('empty_operational', 'give_party_surface_blueprints', 48, '{"parties": [
+        "System Party"
+    ], "pairs": ["NZDUSD"]}'::jsonb),
+    ('empty_operational', 'publish_party_surfaces', 52, '{"parties": [
+        "System Party"
+    ]}'::jsonb),
+    ('empty_operational', 'end_auto_approval', 70, '{}'::jsonb),
     ('gleif_entity', 'system_provision', 5, '{}'::jsonb),
     ('gleif_entity', 'publish_system_curves', 6, '{}'::jsonb),
     ('gleif_entity', 'publish_bundle', 10, '{"bundles": ["tenant_defaults", "lei_counterparties"], "opted_in_datasets": ["gleif.lei_counterparties.{counterparty_size}"]}'::jsonb),
@@ -248,7 +264,8 @@ cross join (values
         {"party": "Smokehouse Trading Ltd", "provider": "bloomberg", "source": "bloomberg-a"},
         {"party": "Smokehouse Trading Ltd", "provider": "ice", "source": "ice-a"},
         {"party": "Smokehouse Trading Ltd", "provider": "lseg", "source": "lseg-a"},
-        {"party": "Smokehouse Trading Ltd", "provider": "orestudio", "source": "derived-fx-vol"}
+        {"party": "Smokehouse Trading Ltd", "provider": "orestudio", "source": "derived-fx-vol"},
+        {"party": "Smokehouse Trading Ltd", "provider": "orestudio", "source": "derived-ir-vol"}
     ]}'::jsonb),
     -- The two curves and the one pair this tenant quotes, stated rather than
     -- inherited. Copying the whole catalogue costs every curve the installation
@@ -339,6 +356,10 @@ cross join (values
         {"party": "ACME Corporation UK plc", "provider": "orestudio", "source": "derived-fx-vol"},
         {"party": "ACME Corporation US Inc", "provider": "orestudio", "source": "derived-fx-vol"},
         {"party": "ACME Corporation HK Ltd", "provider": "orestudio", "source": "derived-fx-vol"},
+        {"party": "Acme Corporation Plc", "provider": "orestudio", "source": "derived-ir-vol"},
+        {"party": "ACME Corporation UK plc", "provider": "orestudio", "source": "derived-ir-vol"},
+        {"party": "ACME Corporation US Inc", "provider": "orestudio", "source": "derived-ir-vol"},
+        {"party": "ACME Corporation HK Ltd", "provider": "orestudio", "source": "derived-ir-vol"},
         {"party": "Acme Corporation Plc", "provider": "ice", "source": "ice-a"},
         {"party": "Acme Corporation Plc", "provider": "tradeweb", "source": "tradeweb-a"},
         {"party": "ACME Corporation UK plc", "provider": "ice", "source": "ice-a"},

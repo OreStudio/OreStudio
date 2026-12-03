@@ -43,7 +43,7 @@ One provider is onboarded: it has its sources, a feed with a scope, its vendor i
 
 ** Phase 3: entitlement and proof
 
-- [ ] *Subscribe a party and route it.* A subscription to the provider, the right the items need, and one active route per provider: [[id:D46E4DEF-7431-419B-BA88-476AA7B98D24][Manage market data subscriptions]], [[id:B746D4F2-F1B5-4563-A6E4-D36BDF8E6BBE][Display, non-display and derived market data rights]] and [[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a party to one source for each provider]].
+- [ ] *Subscribe a party and route it.* A subscription to the provider, the right the items need, and one active route for each feed the party takes: [[id:D46E4DEF-7431-419B-BA88-476AA7B98D24][Manage market data subscriptions]], [[id:B746D4F2-F1B5-4563-A6E4-D36BDF8E6BBE][Display, non-display and derived market data rights]] and [[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a feed to a party]].
 - [ ] *Prove the catalogue.* The provider reads, each source reads with its kind, every new vendor instrument maps to an item, and the demand set of the adapter grows when the route is added: [[id:083D4B54-549B-4D56-AE89-430A8A4277FF][Demand-driven production in market data adapters]]. Record the query and its result in the task.
 
 * Pitfalls

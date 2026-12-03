@@ -1,0 +1,47 @@
+:PROPERTIES:
+:ID: 54A81098-9F52-4A56-BEED-693CDD0E4C53
+:END:
+#+title: The licence refusal runs on no install
+#+description: The check that a dataset's licences are accepted lives in a publish path nothing called, so every install writes rows under terms nobody accepted.
+#+type: capture
+#+level: cross
+#+filetags: :code:dq:publishing:licences:
+#+created: 2026-12-03
+#+updated: 2026-12-03
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+Both publish verbs dispatch the bundle-publish workflow, and the workflow's
+per-dataset step calls the component's populate function. Neither asks
+=ores_dq_refuse_unaccepted_licences_fn= whether the dataset's licences are
+accepted, so an install writes rows under terms nobody accepted.
+
+* Why
+
+The terms gate, [[id:091D8AD3-5408-40C1-BE6D-08E3CD0DE33A][A DQ dataset installs
+only under accepted terms]], put that refusal in
+=publish_service::publish_dataset=, the in-process publish path. Nothing called
+that path on main, and it could not have worked when called: three arguments to
+a four-argument function, and a NATS subject handed to SQL as a function name.
+The branch that retired it left the refusal with no caller at all: the SQL
+function is written and its pgTAP suite passes, and no door reaches it.
+
+So the gate's guarantee is a unit of SQL with a test and no door. A tenant
+holding =dq::datasets:write= can install a dataset whose publisher's terms were
+never accepted, and the provider rows that record acceptance are not consulted.
+
+The fix belongs on the per-dataset step, which every install shares: the bundle
+verb, a named dataset and provisioning would then be refused by the same code.
+
+* References
+
+- =projects/ores.sql/create/dq/dq_licence_refusal_create.sql= and its suite,
+  =projects/ores.sql/test/dq_licence_refusal_test.sql=.
+- =projects/ores.dq/core/src/messaging/publish_from_dq_handler.cpp=, the step
+  every component runs and none of which asks.
+
+* See also
+
+- [[id:B14DE752-043F-4EA0-A72E-ECDEB034C5F4][A dataset publish names no level, so a tenant can publish a world dataset into itself]]

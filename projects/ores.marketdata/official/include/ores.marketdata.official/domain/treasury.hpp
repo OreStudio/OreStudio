@@ -53,14 +53,25 @@ namespace ores::marketdata::official::domain {
     parse_treasury_par_yields(std::string_view text);
 
 /**
- * @brief Reads the US Treasury's daily par yield curve, one CSV file a calendar year.
+ * @brief Reads the US Treasury's daily par yield curve, in the format configuration names.
  *
  * The only key is =PAR_YIELD=, whose universe is every term of treasury_terms. The files need
  * no key, and a year is one request, so a window is read one year at a time.
+ *
+ * The publisher states the same curve in more than one shape, and it changes the shape without
+ * asking its readers, so the shape is a setting rather than a compile-time choice: the format
+ * @c csv reads the yearly export. A format this build has no reader for is stated once when the
+ * fetcher is built and refused by name at every window, so a setting that names a shape we do not
+ * read says so instead of reading nothing.
  */
 class ORES_MARKETDATA_OFFICIAL_EXPORT treasury_fetcher final : public fetcher {
 public:
-    treasury_fetcher(http::client::net::transport& transport, std::string base_url);
+    /// The formats this build reads. A format outside it is refused.
+    [[nodiscard]] static const std::vector<std::string>& formats();
+
+    treasury_fetcher(http::client::net::transport& transport,
+                     std::string base_url,
+                     std::string format = "csv");
 
     [[nodiscard]] std::string_view adapter_code() const override {
         return "treasury_par_yield";
@@ -85,8 +96,12 @@ public:
             std::chrono::year_month_day to) override;
 
 private:
+    /// Whether the format this fetcher was built with is one it reads.
+    [[nodiscard]] bool reads_its_format() const;
+
     http::client::net::transport& transport_;
     std::string base_url_;
+    std::string format_;
 };
 
 }

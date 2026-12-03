@@ -48,6 +48,12 @@
  * the model's two-tier FUNDING/PROJECTION rule -- a funding curve discounts
  * off nothing, so nothing stands in for a discount curve.
  *
+ * The family it anchors is USD under the OIS basis: SOFR is the dollar's own
+ * overnight index, so the cash this curve discounts is invested at SOFR itself.
+ * The currency and the basis together are the family key, and a currency holds
+ * one family per basis its market quotes, so the basis is stated here and never
+ * derived from the curve's name.
+ *
  * The config carries its display name, USD-SOFR-FOMC, which is what the
  * blueprint screens draw in the list, in the record header and as the first
  * fact on Details. The name is stored and never parsed out of the output
@@ -82,7 +88,7 @@
 
 insert into ores_refdata_ir_curve_bootstrap_configs_tbl (
     id, tenant_id, version, output_series_id, party_id, name, currency_code, index_tenor,
-    curve_family_role, discount_curve_config_id, interpolation_method,
+    curve_family_role, funding_basis_code, discount_curve_config_id, interpolation_method,
     day_count_convention, tenor_convention_code, split_tenor_code,
     modified_by, performed_by, change_reason_code, change_commentary
 )
@@ -93,7 +99,7 @@ values (
     'f2d3e4a5-6c7d-4e8f-8a9b-1c2d3e4f5061',
     ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
     'USD-SOFR-FOMC', 'USD', '1D',
-    'FUNDING', null, 'LOG_LINEAR_DISCOUNT',
+    'FUNDING', 'OIS', null, 'LOG_LINEAR_DISCOUNT',
     'A360', 'RATES_SPOT_FORWARD', '30Y',
     current_user, current_user, 'system.initial_load',
     'Initial population of IR curve bootstrap configs'
@@ -107,6 +113,7 @@ do update set
     currency_code = excluded.currency_code,
     index_tenor = excluded.index_tenor,
     curve_family_role = excluded.curve_family_role,
+    funding_basis_code = excluded.funding_basis_code,
     discount_curve_config_id = excluded.discount_curve_config_id,
     interpolation_method = excluded.interpolation_method,
     day_count_convention = excluded.day_count_convention,

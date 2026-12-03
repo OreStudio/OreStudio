@@ -1,0 +1,87 @@
+:PROPERTIES:
+:ID: C2FB8933-65A7-4466-92C4-D2B5C0B08854
+:END:
+#+title: The Treasury par yield fetch states no fixing
+#+description: The US Treasury answers 404 for every year of its par yield CSV, so no constant maturity fixing reaches the store, and the adapter asked it every five seconds for hours because nothing about the read was logged.
+#+type: capture
+#+level: cross
+#+filetags: :marketdata:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+No constant maturity fixing reaches the store: =ores_marketdata_market_fixings_tbl= holds
+no row of =oresmd://security/US-TREASURY?type=fixing&index=cmb=& after hours of
+running, so every reader of the par yield curve reads nothing. The derived interest
+rate source waits for the US Treasury by design, because a currency with a
+government curve reads that curve and no other, so it states no USD surface at
+all, and the provisioning step that publishes a party's interest rate surface has
+no quote to calibrate.
+
+Two faults stood in the way, and both are now fixed on the tree of PR #5386's
+branch:
+
+1. **The read was silent.** A publisher read logged nothing, so a source that
+   could not read its publisher left no trace but its absence. Every read now
+   states the source, the key and the window before it starts, the address and
+   the status for each request, and the outcome with the time it took. A read
+   that takes five seconds or more is stated at info whatever the log level.
+2. **A failing read was retried every five seconds, for ever.** The service
+   repeats its demand for every route it sees, and each demand restarted the
+   read, so a publisher that was refusing the caller was asked 38 times a
+   minute. A failed read now doubles the wait from five seconds to fifteen
+   minutes, and a new demand no longer restarts a read that is failing.
+
+A third defect came out of the fix: a window that reaches before the publisher's
+archive used to fail whole, because the Treasury answers 404 for a year it holds
+no file for. A 404 year now states nothing and costs nothing, and only a window
+whose every year is missing fails, which is what a refused caller looks like.
+
+**What is still open, and it is the publisher's.** The Treasury now
+answers 404 for the CSV of every year while its HTML pages answer 200: the
+whole =daily-treasury-rates.csv/{year}/all= path, with the query the Treasury
+documents, for 1989 through 2026, with and without a cache-busting parameter.
+At 15:52 on 1 December the 2026 file answered 200; the first 404s appear at
+about 15:56, while the adapter was asking every five seconds, and the answer is
+a CloudFront error page whose =age= grows, so the edge has cached it.
+
+It is not this caller: an independent network reads the same 404, and so does the
+address the publisher's own page builds. Its download button is scripted, and the
+script it loads (=/js/dfu-textview.min...js=) builds the same
+=daily-treasury-rates.csv/{year}/all?type=...&page=&_format=csv= this fetcher
+builds, so the publisher's own export fails the same way. The page's data
+control also names a new base, =data-dfu-textview-api-base=/api/rates=, and
+=/api/rates= and its neighbours answer 404 as well, so the archive looks mid
+migration from a CSV export to an API. Nothing else about the site changed: its
+pages answer 200. To settle it, open
+
+#+begin_example
+https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2026/all?type=daily_treasury_yield_curve&field_tdr_date_value=2026&page&_format=csv
+#+end_example
+
+in a browser and read what the download button does, or read the network panel
+of that page. A working CSV means we were refused and the politeness above is
+the fix; a 404 there, as here, means the archive moved and this fetcher needs the
+new address, which a person with the page's network panel will have in a minute.
+
+* Why
+
+Data quality cannot be judged on a curve that no fixing reaches, and the surface
+that the interest rate story exists to publish rests on this curve. The silence
+is the part that made the fault expensive: the adapter looked healthy, its log
+looked empty, and the cause was three lines of detail that nothing wrote.
+
+* References
+
+- =projects/ores.marketdata/official/src/domain/treasury.cpp=, the year loop and its 404 handling.
+- =projects/ores.marketdata/official/src/domain/published_text.cpp=, the read every fetcher goes through.
+- =projects/ores.marketdata/official/src/domain/source_feed.cpp=, the read of a publisher and its outcome.
+- =projects/ores.marketdata/official/src/app/official_adapter.cpp=, =backoff_after= and the demand guard.
+- =doc/agile/versions/v0/sprint_31/put-the-interest-rate-surface-in-front-of-a-party/task_publish-a-partys-interest-rate-surfaces-at-provisioning.org=
+
+* See also
+
+- [[id:6A8797C9-4780-4926-B2A1-430D31B4C748][Read the US Treasury par yield curve as constant maturity fixings]] — the task that built the fetch this capture reports.

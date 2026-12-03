@@ -21,26 +21,34 @@
 # To modify, update the template and regenerate.
 set(files
     "routes/dq/artefact_type_routes.cpp"
+    "routes/dq/bundle_publish_plan_routes.cpp"
     "routes/dq/bundle_roster_routes.cpp"
     "routes/dq/dataset_bundle_member_routes.cpp"
     "routes/dq/dataset_bundle_routes.cpp"
     "routes/dq/dataset_contents_routes.cpp"
+    "routes/dq/dataset_preview_routes.cpp"
     "routes/dq/dataset_profile_routes.cpp"
     "routes/dq/dataset_publication_routes.cpp"
     "routes/dq/dataset_routes.cpp"
     "routes/dq/dq_routes.cpp"
+    "routes/dq/publication_run_routes.cpp"
+    "routes/dq/publish_bundle_routes.cpp"
 )
 
 # The headers are listed for the install and IDE targets.
 set(HEADERS
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http/ores.http.dq.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http/routes/dq/artefact_type_routes.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http/routes/dq/bundle_publish_plan_routes.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http/routes/dq/bundle_roster_routes.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http/routes/dq/dataset_bundle_member_routes.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http/routes/dq/dataset_bundle_routes.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http/routes/dq/dataset_contents_routes.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http/routes/dq/dataset_preview_routes.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http/routes/dq/dataset_profile_routes.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http/routes/dq/dataset_publication_routes.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http/routes/dq/dataset_routes.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http/routes/dq/dq_routes.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http/routes/dq/publication_run_routes.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http/routes/dq/publish_bundle_routes.hpp"
 )

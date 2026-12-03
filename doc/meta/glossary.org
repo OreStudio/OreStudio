@@ -34,6 +34,7 @@ retirement notice.
 | A recorded idea, not yet work                                 | capture          | backlog item, inbox item             |
 | The approach to a kind of work                                | method           | playbook, flow                       |
 | The typed facts that name a market data series                | series identity  | identity                             |
+| The values a producer writes as quotes on a series            | emission         | output, quote creation               |
 | The sticky posture for a session                              | mode             | stance skill, style                  |
 | A rule that is cited, not run                                 | principle        | rule, guideline                      |
 | A durable fact about the domain                               | knowledge        | research note, doc, ADR              |
@@ -220,6 +221,26 @@ names a series by this structure and never by a key. The series id is a separate
 UUID, and a database recreate changes the id while the identity stays the same,
 so the two are not interchangeable. It is also not the identity of the caller,
 the session or the tenant.
+
+* Emission
+:PROPERTIES:
+:ID: 9BDB56BE-3A8E-404C-86C9-52752C936AE9
+:END:
+
+The values a producer writes as quotes on a series, and the act of writing them.
+Emission happens on the production side of the adapter port: an acquiring adapter
+emits the values its source states, a derived source emits the quotes its method
+computes, and the simulator emits its synthetic quotes, each on the feed of the
+publisher behind it ([[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain
+of derived market data]]). Where a series holds fixings, its values are emitted
+as fixings and not as quotes.
+
+Emission is not publication. Publication is a party's act of making its due
+candidates its published sets, and it happens on the consumption side
+([[id:B74CEF18-B533-45A1-B65E-F7DF836988D6][Publishing derived market data]]). A
+producer emits the values it will send; a party publishes the set it will read.
+One value is emitted once by its producer, and may be published by every party
+entitled to it.
 
 * System
 :PROPERTIES:

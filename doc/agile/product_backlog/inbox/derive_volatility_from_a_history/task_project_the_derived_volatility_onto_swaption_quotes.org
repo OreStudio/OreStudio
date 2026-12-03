@@ -1,0 +1,104 @@
+:PROPERTIES:
+:ID: 26D8976E-ADE0-4BCB-BD69-96AA12DD3029
+:END:
+#+title: Task: Project the derived volatility onto swaption quotes
+#+description: The derivation stops at a level and a smile; nothing turns them into the quotes a surface calibrates from. This extends the derived feed to run its pass and then state realistic swaption quotes at every expiry, term and strike, so a surface has a term structure to show.
+#+type: task
+#+level: s1
+#+filetags: :derive_volatility_from_a_history:inbox:product_backlog:volatility:interest_rates:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-03
+#+updated: 2026-12-03
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A swaption surface calibrates from a quote at every strike. The derivation measures a level and
+shapes a smile; nothing places either on a strike ladder, so the quotes a surface reads are
+literals, one per expiry copied across the terms, and the surface arrives with a flat term axis
+and a cube of parallel sheets.
+
+This task adds the missing link: after its pass, the derived feed states a quote at every expiry,
+term and strike, scaled by an authored premium and shaped by a named smile, checked as a cube. The
+values are *realistic* — coherent, arbitrage-free where we can check, continuous in the history,
+and naming what made them — and are never described as market quotes.
+
+The method is designed in [[id:8F2A6C41-9D3B-4E57-A1C8-6B4D2E0F5A73][Deriving realistic
+swaption quotes from a rate history]], and this task implements it.
+
+* Status
+
+| Field        | Value |
+|--------------+-------|
+| State        | BACKLOG |
+| Parent story | [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] |
+| Now          | Not yet started. |
+| Waiting on   | A rate history deep enough for the longest expiry, acquired through the official adapter. |
+| Next         | Settle the method's three open questions, then implement the premium table and the smile placement. |
+| Last touched | 2026-12-03 |
+
+* Acceptance
+
+- The feed runs its existing pass and then places the result on the strike ladder the blueprint
+  declares, so a cell carries a quote at every level it names and not one level repeated.
+- The level is measured as the method states — close-to-close changes in basis points, an
+  exponentially weighted estimate guarded by a rolling window — and the window is reported on every
+  value.
+- The premium is data, keyed by expiry and term, authored and versioned with the configuration, and
+  stamped on every value it scales.
+- The smile is normal SABR with β = 0, its α pinned by the derivation and its ρ and ν authored per
+  bucket, evaluated with the λ-correction so no cell's wings admit a negative density.
+- A cell that breaks butterfly, or a pair of expiries that breaks calendar, is refused alone with
+  the reason, as the derivation already refuses a pillar whose history is too short.
+- Every emitted quoting value states the model, the parameters, the premium and the window that
+  made it, and the series carries the internal standing the emitter already gives a derived value.
+- The surface calibrated from the feed's quotes reads back with a term axis that is not flat: two
+  different terms of one expiry differ in level and in skew.
+- The method's arithmetic is a pure function with tests, and the tests assert the constraints hold
+  on a constructed cube rather than on the values of one run.
+
+* Plan
+
+The link is thin by design, because both sides exist. The derivation already measures, projects and
+shapes; the emitter already stamps and writes; the calibration already fits five quotes per cell.
+
+1. *The premium table.* A configuration artefact keyed by expiry bucket and term bucket, defaulting
+   to one stated value, read by the feed and stamped on each quote. It is the only authored number
+   in the chain and the one a reader may challenge, so it is versioned like configuration and
+   changed like configuration.
+2. *The smile placement.* Normal SABR at β = 0 over the blueprint's own =output_strike_levels=, with
+   α from the derivation and ρ, ν per bucket. The ladder is the blueprint's, so the derivation and
+   the surface cannot disagree about what a level is.
+3. *The checks.* Butterfly per cell, calendar per term and strike, both as refusals. The optional
+   factor check stays a diagnostic until there is a cube worth diagnosing.
+4. *The proof.* Calibrate and publish from the feed's quotes, then read the surface back and assert
+   that two terms of one expiry differ. That is the acceptance the screens depend on.
+
+The first step is the method's own open questions: whether the premium is a table or a scalar,
+whether the short end reads from the reference rates and the long end from the par curve or one
+source throughout, and whether the cube's third, co-terminal relation is enforced now or measured.
+Each is a decision for the driver, not a choice this task should quietly make.
+
+* Notes
+
+** Why the seed is not the answer
+
+A literal is not realistic, and neither is a random draw: both are discontinuous in the history and
+neither can state what made it. The existing seed is worse than flat, because its flatness is
+invisible until a reader opens the term axis and finds one number repeated four times.
+
+** What the values are, and are not
+
+Realised dispersion is measurable; an implied volatility is a price, and the gap between them is a
+premium the market charges, evidenced by Carr and Wu (2009) and, for the cube, by Trolle and
+Schwartz (2014). Making that premium an authored input rather than a fitted one is what keeps the
+values honest: the construction never claims to have recovered a price it never saw.
+
+* Result
+
+Not yet started.

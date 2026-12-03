@@ -38,7 +38,8 @@ select plan(7);
 select set_config('app.current_tenant_id', ores_utility_system_tenant_id_fn()::text, true);
 
 create temporary table t_configs on commit drop as
-select c.id, c.name, c.currency_code, c.day_count_convention, c.output_series_id
+select c.id, c.name, c.currency_code, c.day_count_convention, c.output_series_id,
+       c.curve_family_role, c.funding_basis_code
 from ores_refdata_ir_curve_bootstrap_configs_tbl c
 where c.tenant_id = ores_utility_system_tenant_id_fn()
   and c.change_reason_code = 'system.initial_load'
@@ -122,6 +123,8 @@ select is(
            where s.id = t.output_series_id
              and s.oresmd_uri = 'oresmd://ir/' || t.currency_code
                  || '?type=series&instrument=discount&quote=rate&curve_id=' || t.name
+                 || '&role=' || t.curve_family_role
+                 || '&basis=' || t.funding_basis_code
              and s.valid_to = ores_utility_infinity_timestamp_fn())),
     0,
     'every config writes its own discount series, named by the config'

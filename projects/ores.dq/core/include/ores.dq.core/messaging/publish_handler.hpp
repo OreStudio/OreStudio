@@ -43,6 +43,7 @@
 #include <boost/uuid/uuid_generators.hpp>
 #include <boost/uuid/uuid_io.hpp>
 #include <algorithm>
+#include <format>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -103,14 +104,99 @@ public:
         }
 
         try {
-            boost::uuids::string_generator str_gen;
-            std::vector<boost::uuids::uuid> uuids;
-            uuids.reserve(req->dataset_ids.size());
-            for (const auto& id : req->dataset_ids)
-                uuids.push_back(str_gen(id));
+            const bool by_code = !req->dataset_code.empty();
+            if (by_code && !req->dataset_ids.empty()) {
+                publish_datasets_response resp;
+                resp.success = false;
+                resp.message =
+                    "Name the dataset by its code or by its id, not both: " + req->dataset_code;
+                reply(nats_, msg, resp);
+                return;
+            }
+            if (!by_code && req->dataset_ids.empty()) {
+                publish_datasets_response resp;
+                resp.success = false;
+                resp.message = "No dataset named: state a dataset_code or dataset_ids.";
+                reply(nats_, msg, resp);
+                return;
+            }
 
             service::publish_service svc(ctx);
+
+            // A caller that holds no roster names the dataset by code: an adapter
+            // knows the name the catalogue gives the history it installs and would
+            // otherwise read every dataset to turn one code into an id.
+            std::vector<std::string> dataset_ids = req->dataset_ids;
+            if (by_code) {
+                const auto dataset = svc.dataset_by_code(req->dataset_code);
+                if (!dataset) {
+                    const auto nearest = service::publish_service::suggest_dataset_code(
+                        req->dataset_code, svc.dataset_codes());
+                    publish_datasets_response resp;
+                    resp.success = false;
+                    resp.message = nearest ? "No such dataset: " + req->dataset_code +
+                                                 ". The nearest code is " + *nearest + "." :
+                                             "No such dataset: " + req->dataset_code +
+                                                 ", and the catalogue is empty.";
+                    reply(nats_, msg, resp);
+                    return;
+                }
+                dataset_ids.push_back(boost::uuids::to_string(dataset->id));
+            }
+
+            boost::uuids::string_generator str_gen;
+            std::vector<boost::uuids::uuid> uuids;
+            uuids.reserve(dataset_ids.size());
+            for (const auto& id : dataset_ids)
+                uuids.push_back(str_gen(id));
+
             const auto entries = svc.list_publishable_datasets(uuids, req->resolve_dependencies);
+
+            // The level decides the tenant a publish writes into. A platform or
+            // world dataset belongs to the system tenant and is published by it
+            // alone, because a tenant that published one would hold a second copy
+            // of rows the model forbids from existing twice. The level is read
+            // from the bundle that carries each dataset and never from the
+            // caller: a caller who could state their own level would publish the
+            // system tenant's rows into their own tenant by claiming 'tenant'.
+            static const auto system_tenant = boost::uuids::string_generator{}(
+                ores::database::service::tenant_context::system_tenant_id);
+            const auto caller = ctx.tenant_id().to_uuid();
+            for (const auto& entry : entries) {
+                const auto level = svc.dataset_level(entry.dataset_code);
+
+                // A dataset the level cannot be read for is not published: an
+                // unreadable level is not a permissive one, and the verb states
+                // what it could not read rather than starting a run blind.
+                if (!level.has_dataset) {
+                    publish_datasets_response resp;
+                    resp.success = false;
+                    resp.message = "No such dataset: " + entry.dataset_code;
+                    reply(nats_, msg, resp);
+                    return;
+                }
+                if (!level.shared || caller == system_tenant)
+                    continue;
+                ORES_LOG_SEV(publish_handler_lg(), warn)
+                    << "Refused dataset publish: dataset=" << entry.dataset_code
+                    << " level=" << level.level << " system_tenant=" << level.in_system_tenant
+                    << " caller=" << caller;
+                publish_datasets_response resp;
+                resp.success = false;
+                resp.message =
+                    level.level.empty() ?
+                        std::format("Dataset {} holds the system tenant's rows, and only the "
+                                    "system tenant may publish it. A tenant reads these rows "
+                                    "where they lie.",
+                                    entry.dataset_code) :
+                        std::format("Dataset {} publishes into the system tenant, and a {} "
+                                    "dataset is published only by it. A tenant reads these rows "
+                                    "where they lie.",
+                                    entry.dataset_code,
+                                    level.level);
+                reply(nats_, msg, resp);
+                return;
+            }
 
             if (entries.empty()) {
                 publish_datasets_response resp;
@@ -224,13 +310,20 @@ public:
             // not a whitelist over the whole bundle, so a caller opting in to one
             // large GLEIF dataset still gets every non-optional member (badges,
             // fpml.* codes, countries, calendars, ...) alongside it.
+            // The caller's parameters, with the party the session knows and the
+            // request does not: a step whose target publishes for a party would
+            // otherwise be refused for want of a value this handler already has.
+            const auto params = build_params_json(
+                req->params_json,
+                ctx.party_id() ? std::optional(boost::uuids::to_string(*ctx.party_id())) :
+                                 std::nullopt);
+
+            // The filter reads the parameters the steps will carry, so what is
+            // opted in to and what is published cannot be two different lists.
             std::vector<std::string> allowed;
-            if (!req->params_json.empty()) {
-                auto parsed = ores::utility::codec::json::read_expected<publish_bundle_params>(
-                    req->params_json);
-                if (parsed)
-                    allowed = parsed->opted_in_datasets;
-            }
+            if (auto parsed =
+                    ores::utility::codec::json::read_expected<publish_bundle_params>(params))
+                allowed = parsed->opted_in_datasets;
             entries.erase(std::remove_if(entries.begin(),
                                          entries.end(),
                                          [&](const auto& e) {
@@ -251,7 +344,6 @@ public:
                 return;
             }
 
-            const std::string params = req->params_json.empty() ? "{}" : req->params_json;
             const auto instance_id = start_publish_workflow(entries,
                                                             req->bundle_code,
                                                             req->published_by,

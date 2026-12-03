@@ -28,6 +28,7 @@
 #include "ores.logging/logger.hpp"
 #include "ores.marketdata.service/app/adapter_registry.hpp"
 #include "ores.marketdata.service/app/demand_calculator.hpp"
+#include "ores.marketdata.service/app/feed_notices.hpp"
 #include "ores.marketdata.service/export.hpp"
 #include "ores.nats/domain/message.hpp"
 #include "ores.nats/service/client.hpp"
@@ -110,6 +111,39 @@ public:
         listener_ = std::move(listener);
     }
 
+    /**
+     * @brief What the ingest knows of each source: how recently it sent, how much, and how long
+     * the platform has expected it to produce.
+     *
+     * The supervisor knows the demand and the catalogue; only the ingest knows what arrived.
+     * The health check reads its answer through this, so a feed that is demanded and silent is
+     * told rather than merely left quiet -- and the start it is judged from is the ingest's, so
+     * the two never disagree about a feed that was routed after either of them started.
+     */
+    struct source_health final {
+        /// How long ago the source last sent, or a negative number when it never has.
+        std::int64_t last_tick_age_ms = -1;
+        /// How many ticks it sent in the last minute.
+        std::uint64_t ticks_last_minute = 0;
+        /// How long the platform has expected the source to produce.
+        std::int64_t watching_for_ms = 0;
+    };
+
+    void set_health_source(std::function<std::map<std::string, source_health>()> source) {
+        health_.source = std::move(source);
+    }
+
+    /**
+     * @brief Which sources each tenant reads, as the ingest sees it.
+     *
+     * The tenant notice is about the feeds a tenant's own parties route to, so the check
+     * needs the tenant's reading of the catalogue and not only the platform's.
+     */
+    void set_tenant_source(
+        std::function<std::map<std::string, std::map<std::string, std::uint32_t>>()> source) {
+        health_.tenants = std::move(source);
+    }
+
     /// The state of every adapter, in the order of their ids.
     [[nodiscard]] std::vector<messaging::adapter_status> status() const;
 
@@ -133,6 +167,9 @@ public:
 
 private:
     struct snapshot;
+
+    /// Announces the feeds whose cause has changed since the last check.
+    void check_feeds(std::chrono::system_clock::time_point now);
 
     /// Owes @p adapter_id a demand set from @p from on.
     void owe_demand(const std::string& adapter_id,
@@ -160,10 +197,38 @@ private:
     /// Which party each adapter served which id at its last accepted demand.
     std::map<std::string, std::set<served_id>> served_;
     std::function<void(const demand_catalogue&, std::chrono::system_clock::time_point)> listener_;
+
+    /**
+     * @brief The feed-health check: what the ingest knows, what has been announced, and
+     * when the watch started.
+     */
+    struct feed_health_watch final {
+        /// What the ingest knows of each source, keyed by adapter id.
+        std::function<std::map<std::string, source_health>()> source;
+        /// Which sources each tenant reads, keyed by tenant and then by source.
+        std::function<std::map<std::string, std::map<std::string, std::uint32_t>>()> tenants;
+        /// The notices of a feed that stopped delivering, and of one that delivers again.
+        feed_notices notices;
+        /// When the watch started, from which a feed that never sent is judged.
+        std::chrono::system_clock::time_point since = std::chrono::system_clock::now();
+        /// The cause each adapter's feed last had, which the status states and the board reads.
+        /// It is read by the status call and written by the check, so a mutex keeps the two
+        /// apart; the map is small and the write is once a check.
+        mutable std::mutex causes_mu;
+        std::map<std::string, feed_cause> causes;
+
+        explicit feed_health_watch(const ores::database::context& ctx)
+            : notices(ctx) {}
+    };
+    feed_health_watch health_;
     std::atomic<bool> stop_{false};
     std::atomic<bool> refresh_requested_{false};
-    std::optional<ores::nats::service::subscription> announce_sub_;
-    std::optional<ores::nats::service::subscription> heartbeat_sub_;
+    /// The two subjects the supervisor listens on.
+    struct subscriptions final {
+        std::optional<ores::nats::service::subscription> announce;
+        std::optional<ores::nats::service::subscription> heartbeat;
+    };
+    subscriptions subs_;
     std::thread monitor_;
 };
 

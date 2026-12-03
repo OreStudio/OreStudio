@@ -99,9 +99,9 @@ feed collections at once. Only Bloomberg quotes the IR ladders and USD spots of
 all 20 funding currencies: the demo provider quotes a short ladder in 20
 currencies, four of them outside the funding set, and LSEG quotes no IR at all.
 Each party bootstraps its own funding curves, so London and New York take
-Bloomberg as a second provider and keep their own. [[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][A party routes to exactly
-one source for each provider]] is the rule that makes the choice a route and not
-a filter.
+Bloomberg as a second provider and keep their own. [[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][A route is a feed to a
+party]], so the choice of where a provider's data comes from is a route and not a
+filter.
 
 The system party takes =bloomberg= through =bloomberg-a= as well, because a
 system collection runs once in the system tenant and a tenant sees it without

@@ -788,22 +788,18 @@ function FeedView({ feed }: { readonly feed: ConnectivityFeed }): ReactNode {
                                 <th className="py-1 font-normal">
                                     {t('marketdata.connectivity.columns.publisher')}
                                 </th>
-                                <th className="py-1 font-normal">
-                                    {t('marketdata.connectivity.columns.class')}
-                                </th>
                             </tr>
                         </thead>
                         <tbody>
                             {feed.routes.map((route) => (
                                 <tr
-                                    key={`${route.party_id}-${route.asset_class}`}
+                                    key={`${route.party_id}-${route.feed_id}`}
                                     className="border-t border-line-subtle"
                                 >
                                     <td className="py-1 font-mono text-xs">{route.party_id}</td>
                                     <td className="py-1 font-mono text-xs">
                                         {route.publisher_code}
                                     </td>
-                                    <td className="py-1 font-mono text-xs">{route.asset_class}</td>
                                 </tr>
                             ))}
                         </tbody>

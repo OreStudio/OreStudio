@@ -1,0 +1,134 @@
+:PROPERTIES:
+:ID: 42C57F61-9B73-42F4-BB39-448803DE8F5D
+:END:
+#+title: Estimating implied volatility from realised volatility
+#+description: How a measured volatility becomes a defensible implied one where no quotes exist: the change of measure, the one parameter it costs, what transfers across asset classes and what cannot.
+#+type: knowledge
+#+level: cross
+#+filetags: :knowledge:domain:volatility:method:risk_premium:
+#+created: 2026-12-03
+#+updated: 2026-12-03
+
+A method note for the [[id:576D0E28-E783-44D4-9C0F-C7ADD307539E][Volatility]] cluster. It is
+asset-class agnostic on purpose: every place in this platform that stands a measured volatility in
+for a traded one faces the same problem, and they should face it with one statement rather than five.
+
+* Summary
+
+A realised volatility is a statistic; an implied volatility is a price. The statistic lives in the
+physical, real-world measure — the *P*-measure — and the price lives in the risk-neutral one, the
+*Q*-measure; [[id:A3F7C2E1-84B9-4D56-9E2A-1F6D05B38C47][Probability measures: P (real-world) and
+Q (risk-neutral)]] states what changes between them and why a price needs the second. The distance between them is
+not an error to be corrected but a premium the market charges, and it can be crossed honestly in one
+of two ways: by *estimating* it where quotes exist, or by *assuming* it where they do not. Both are
+respectable. What is not respectable is crossing it silently, because then the result cannot say
+which of the two it did.
+
+Where this platform derives volatilities it has no quotes — that is why it derives them — so the
+premium is assumed. The literature supplies the machinery for the assumption: a change of measure
+that costs one scalar per asset class, applied to a forecast the data does support. This page states
+that machinery, what transfers across classes and what must not.
+
+* The four quantities
+
+Keep these apart or the arithmetic lies:
+
+| Quantity  | What it is | Where it comes from |
+|-----------+------------+---------------------|
+| Realised  | Dispersion of the underlying's changes over a window | measured |
+| Projected | What that implies for one instrument's tenor and maturity | model |
+| Premium   | The change of measure, from physical to risk-neutral | assumed, or estimated where quotes exist |
+| Quoted    | The number a pricing surface shows | projected, under the changed measure |
+
+Only the first is data in the ordinary sense. The second is arithmetic. The third is a judgement
+written as a number. The fourth is the only one a person may quote, and the only one whose name
+implies a price.
+
+* The pipeline
+
+The literature's answer to "how do I get an implied level from a measured one" is a pipeline, and
+every step of it is asset-class free:
+
+1. *Forecast in the physical measure.* A realised-measure model over a window: HAR (Corsi, 2009) as
+   a cascade of daily, weekly and monthly components, or realised GARCH (Hansen, Huang and Shek,
+   2012), which joins the return equation to the realised measure so the latent variance is
+   observable rather than filtered.
+2. *Separate what was measured.* Integrated variance is not all diffusive: Barndorff-Nielsen and
+   Shephard (2002) split the continuous part from jumps with bipower variation, and only the
+   continuous part belongs in a diffusive projection. Andersen, Bollerslev, Diebold and Labys (2003)
+   establish the object the forecast must target: integrated variance over the horizon.
+3. *Change the measure.* This is the step the platform has no equivalent of. In discrete time the
+   standard device is Duan's (1995) local risk-neutral valuation: under the risk-neutral measure the
+   conditional mean of the return acquires a term λ√h, so *one scalar* turns physical parameters into
+   risk-neutral ones and the model prices options without any option data. Heston and Nandi (2000)
+   give the closed-form affine version; Barone-Adesi, Engle and Mancini (2008) risk-neutralise the
+   empirical innovation law instead of assuming a Gaussian one; Christoffersen, Dorion, Jacobs and
+   Wang (2010) make the shift component-wise, which is what yields a *term structure* rather than a
+   single level.
+4. *Aggregate to a quoted quantity.* The model-free variance of Jiang and Tian (2005) turns a
+   risk-neutral variance forecast over a horizon into an at-the-money level; Britten-Jones and
+   Neuberger (2000) define the inverse map that the word "implied" refers to when quotes do exist.
+5. *Shape the smile.* A level is not a surface: the change of measure shifts moments, and the smile
+   comes from the model's own skew and curvature — or, where a parametric smile is preferred, from a
+   normal SABR placed on the level, as the swaption note describes.
+
+Steps 1, 2, 4 and 5 exist in this platform in one form or another. Step 3 is missing everywhere.
+
+* Why the continuous-time alternative is not the shared choice
+
+Calibrating Heston (1993) or a Bates-style model to a *time series* is possible but weakly
+identified: (κ, θ, ξ, ρ) are hard to pin from the underlying alone, and Eraker (2004) shows the
+premium is best read as the gap between physical and risk-neutral mean reversion of variance, which
+needs one of the two measures to be observed. The joint-estimation literature — Chernov and Ghysels
+(2000), Pan (2002), Aït-Sahalia and Kimmel (2007), Bollerslev, Gibson and Zhou (2011) — is the right
+answer when option data exists, and it is not available here.
+
+Duan's device is preferred for this platform because it costs one number, degrades gracefully (λ = 0
+returns the physical forecast), and is auditable: the premium is a line in configuration rather than
+a hidden consequence of a fit.
+
+* What transfers, and what does not
+
+The pipeline transfers. The premium does not:
+
+| Class | Evidence | What it means for λ |
+|-------+----------+---------------------|
+| Equity index | Carr and Wu (2009); Bakshi and Kapadia (2003) | Large and negative; the best-documented case |
+| FX | Londono and Zhou (2017); Della Corte, Ramadorai and Sarno (2016); Jurek (2014) | A different object, tied to carry and crash risk, not a rescaled equity premium |
+| Rates | Choi, Mueller and Vedolin (2017); Byun and Chang (2015) | Negative and smaller than equity, with its own term structure |
+| Commodities | Prokopczuk, Symeonidis and Wese Simen (2017) | Large, with a commodity-specific term structure |
+
+No study I could find estimates one premium parameterisation across classes and validates it out of
+sample. Busch, Christensen and Nielsen (2011) come closest and test *forecast content* in FX, equity
+and bonds, not the transfer of a premium; Szakmary, Ors, Kim and Davidson (2003) show across
+thirty-five futures markets that the implied-to-realised relation is nearly unbiased in some and
+biased in others. The safe reading: the sign is common, the magnitude and its term structure are
+not, so λ is per class and, where the evidence allows, per tenor bucket.
+
+* Inverting the relation instead
+
+There is a second family: regress realised on implied and use the fitted relation backwards —
+Christensen and Prabhala (1998), with overlapping-observation GMM. It works where both series exist
+and is the wrong tool where only one does. Its warning is still worth carrying: the coefficient is
+horizon- and regime-dependent and shifts in level, so an inversion is a rolling, per-class correction
+and never a constant. Poon and Granger (2003) review the forecasting comparison in full.
+
+* The identification limit, stated
+
+With no quotes, a premium is not identified by any data this platform holds. The surface produced is
+therefore identified only *up to* λ: for any λ there is a coherent surface, and nothing internal to
+the construction chooses between them. That is not a defect to hide — it is the honest description
+of what the number is, and it is why λ must appear on every derived value and in the configuration a
+desk can change.
+
+Two consequences follow, and they should be enforced rather than remembered:
+
+- a derived surface never calls itself a market surface, and its values state the measure they are in;
+- a derived surface is never calibrated *back* to itself to recover λ, because that is circular: it
+  would report the assumption as a finding.
+
+* See also
+
+- [[id:576D0E28-E783-44D4-9C0F-C7ADD307539E][Volatility]] — the cluster this note belongs to.
+- [[id:8F2A6C41-9D3B-4E57-A1C8-6B4D2E0F5A73][Deriving realistic swaption quotes from a rate history]] — the first class to apply this, and the reason the note exists.
+- [[id:32238DEC-8CB1-4BC0-A40F-59BBA4385245][Add the risk-neutral step to every derived volatility]] — the task that puts the missing step in the shared engine.

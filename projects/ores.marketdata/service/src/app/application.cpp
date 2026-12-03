@@ -181,6 +181,19 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
     auto ingest =
         std::make_shared<feed_ingest_loop>(nats, make_context(cfg.database), crm_bridge, ticks);
     auto supervisor = std::make_shared<adapter_supervisor>(nats, make_context(cfg.database));
+    // The supervisor knows the demand and the catalogue, and only the ingest knows what
+    // arrived: a feed's silence is judged on both.
+    supervisor->set_health_source([ingest] {
+        std::map<std::string, adapter_supervisor::source_health> out;
+        for (const auto& [adapter, health] : ingest->health())
+            out.emplace(
+                adapter,
+                adapter_supervisor::source_health{.last_tick_age_ms = health.last_tick_age_ms,
+                                                  .ticks_last_minute = health.ticks_last_minute,
+                                                  .watching_for_ms = health.watching_for_ms});
+        return out;
+    });
+    supervisor->set_tenant_source([ingest] { return ingest->tenant_consumers(); });
     auto meter = std::make_shared<delivery_meter>();
     auto usage = std::make_shared<usage_recorder>(make_context(cfg.database), meter);
     ingest->set_delivery_meter(meter);
@@ -459,6 +472,13 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
                 [&n, c, v](ores::nats::message msg) mutable {
                     mm::ir_vol_surface_operations_handler h(n, c, v);
                     h.read_published(std::move(msg));
+                }));
+            subs.push_back(n.queue_subscribe(
+                std::string(mm::list_published_ir_vol_surfaces_request::nats_subject),
+                queue,
+                [&n, c, v](ores::nats::message msg) mutable {
+                    mm::ir_vol_surface_operations_handler h(n, c, v);
+                    h.list_published(std::move(msg));
                 }));
             subs.push_back(
                 n.queue_subscribe(std::string(mm::fit_fx_vol_quotes_request::nats_subject),

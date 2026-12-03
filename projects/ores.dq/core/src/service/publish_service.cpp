@@ -17,15 +17,18 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
-// compass:except-file(entity_writes/cpp_writer) expires=2027-05-18 approver=marco reason=predates the check
 #include "ores.dq.core/service/publish_service.hpp"
 #include "ores.database/query_builder/execute.hpp"
 #include "ores.database/repository/mapper_helpers.hpp"
 #include <boost/lexical_cast.hpp>
 #include <boost/uuid/uuid_io.hpp>
 #include <algorithm>
+#include <cctype>
+#include <cstddef>
 #include <format>
+#include <limits>
 #include <map>
+#include <ranges>
 #include <set>
 #include <stdexcept>
 #include <utility>
@@ -97,77 +100,6 @@ publish_service::publish_service(const context& ctx)
     : ctx_(ctx)
     , dependency_repo_(ctx_) {
     ORES_LOG_SEV(lg(), debug) << "publish_service initialized";
-}
-
-std::vector<domain::publication_result>
-publish_service::publish(const std::vector<boost::uuids::uuid>& dataset_ids,
-                         domain::publication_mode mode,
-                         const std::string& published_by,
-                         bool resolve_dependencies) {
-
-    ORES_LOG_SEV(lg(), info) << "Publishing " << dataset_ids.size()
-                             << " datasets with mode: " << mode
-                             << ", resolve_dependencies: " << resolve_dependencies
-                             << ", published_by: " << published_by;
-
-    if (dataset_ids.empty()) {
-        ORES_LOG_SEV(lg(), warn) << "No datasets specified for publication";
-        return {};
-    }
-
-    // Resolve publication order (handles dependencies if requested)
-    std::vector<domain::dataset> ordered_datasets;
-    if (resolve_dependencies) {
-        ordered_datasets = resolve_publication_order(dataset_ids);
-    } else {
-        // Just fetch the datasets in the order given
-        for (const auto& id : dataset_ids) {
-            auto datasets = dataset_repo_.read_latest(ctx_, boost::uuids::to_string(id));
-            if (!datasets.empty()) {
-                ordered_datasets.push_back(datasets.front());
-            } else {
-                ORES_LOG_SEV(lg(), warn) << "Dataset not found: " << id;
-            }
-        }
-    }
-
-    ORES_LOG_SEV(lg(), info) << "Publication order resolved: " << ordered_datasets.size()
-                             << " datasets";
-
-    // Build artefact type cache to avoid redundant DB queries
-    auto artefact_type_cache = build_artefact_type_cache(ordered_datasets);
-    ORES_LOG_SEV(lg(), debug) << "Built artefact type cache with " << artefact_type_cache.size()
-                              << " entries";
-
-    // Publish each dataset in order
-    std::vector<domain::publication_result> results;
-    results.reserve(ordered_datasets.size());
-
-    for (const auto& dataset : ordered_datasets) {
-        ORES_LOG_SEV(lg(), info) << "Publishing dataset: " << dataset.code << " (" << dataset.name
-                                 << ")";
-
-        auto result = publish_dataset(dataset, mode, published_by, artefact_type_cache);
-        results.push_back(result);
-
-        if (result.success) {
-            ORES_LOG_SEV(lg(), info) << "Successfully published " << dataset.code
-                                     << " - inserted: " << result.records_inserted
-                                     << ", updated: " << result.records_updated
-                                     << ", skipped: " << result.records_skipped
-                                     << ", deleted: " << result.records_deleted;
-
-            // Record in audit table
-            record_publication(result, mode, published_by);
-        } else {
-            ORES_LOG_SEV(lg(), error)
-                << "Failed to publish " << dataset.code << ": " << result.error_message;
-        }
-    }
-
-    ORES_LOG_SEV(lg(), info) << "Publication complete: " << results.size() << " datasets processed";
-
-    return results;
 }
 
 std::vector<domain::dataset>
@@ -254,153 +186,6 @@ publish_service::build_artefact_type_cache(const std::vector<domain::dataset>& d
     return cache;
 }
 
-domain::publication_result publish_service::publish_dataset(
-    const domain::dataset& dataset,
-    domain::publication_mode mode,
-    const std::string& published_by,
-    const std::map<std::string, domain::artefact_type>& artefact_type_cache) {
-
-    ORES_LOG_SEV(lg(), debug) << "Publishing dataset: " << dataset.code
-                              << " with artefact_type: " << dataset.artefact_type;
-
-    domain::publication_result result;
-    result.dataset_id = dataset.id;
-    result.dataset_code = dataset.code;
-    result.dataset_name = dataset.name;
-
-    if (dataset.artefact_type.empty()) {
-        result.success = false;
-        result.error_message = "Dataset has no artefact_type specified";
-        ORES_LOG_SEV(lg(), warn) << result.error_message << " for dataset: " << dataset.code;
-        return result;
-    }
-
-    // Look up the artefact_type from cache
-    auto it = artefact_type_cache.find(dataset.artefact_type);
-    if (it == artefact_type_cache.end()) {
-        result.success = false;
-        result.error_message = "Unknown artefact_type: " + dataset.artefact_type;
-        ORES_LOG_SEV(lg(), warn) << result.error_message << " for dataset: " << dataset.code;
-        return result;
-    }
-
-    const auto& artefact_type = it->second;
-
-    if (!artefact_type.target_table.has_value() || artefact_type.target_table->empty()) {
-        result.success = false;
-        result.error_message = "Artefact type has no target_table: " + dataset.artefact_type;
-        ORES_LOG_SEV(lg(), warn) << result.error_message << " for dataset: " << dataset.code;
-        return result;
-    }
-
-    if (!artefact_type.target_subject.has_value() || artefact_type.target_subject->empty()) {
-        result.success = false;
-        result.error_message = "Artefact type has no target_subject: " + dataset.artefact_type;
-        ORES_LOG_SEV(lg(), warn) << result.error_message << " for dataset: " << dataset.code;
-        return result;
-    }
-
-    result.target_table = *artefact_type.target_table;
-    return call_populate_function(dataset, artefact_type, mode, published_by);
-}
-
-void publish_service::record_publication(const domain::publication_result& result,
-                                         domain::publication_mode mode,
-                                         const std::string& published_by) {
-
-    ORES_LOG_SEV(lg(), debug) << "Recording publication for dataset: " << result.dataset_code;
-
-    // Build the INSERT query
-    const auto sql = std::format(
-        "INSERT INTO ores_dq_dataset_publications_tbl ("
-        "tenant_id, dataset_id, dataset_code, mode, target_table, "
-        "records_inserted, records_updated, records_skipped, records_deleted, published_by"
-        ") VALUES ('{}', '{}', '{}', '{}', '{}', {}, {}, {}, {}, '{}')",
-        ctx_.tenant_id().to_string(),
-        boost::uuids::to_string(result.dataset_id),
-        result.dataset_code,
-        to_string(mode),
-        result.target_table,
-        result.records_inserted,
-        result.records_updated,
-        result.records_skipped,
-        result.records_deleted,
-        published_by);
-
-    try {
-        ores::database::query_builder::execute_raw_command(
-            ctx_, sql, lg(), "Recording publication");
-        ORES_LOG_SEV(lg(), debug) << "Publication recorded successfully";
-    } catch (const std::exception& e) {
-        ORES_LOG_SEV(lg(), error) << "Failed to record publication: " << e.what();
-    }
-}
-
-domain::publication_result
-publish_service::call_populate_function(const domain::dataset& dataset,
-                                        const domain::artefact_type& artefact_type,
-                                        domain::publication_mode mode,
-                                        const std::string& /*published_by*/) {
-
-    domain::publication_result result;
-    result.dataset_id = dataset.id;
-    result.dataset_code = dataset.code;
-    result.dataset_name = dataset.name;
-    result.target_table = *artefact_type.target_table;
-
-    const std::string mode_str = to_string(mode);
-    const std::string function_name = *artefact_type.target_subject;
-    const std::string dataset_id_str = boost::uuids::to_string(dataset.id);
-
-    ORES_LOG_SEV(lg(), debug) << "Calling populate function: " << function_name
-                              << ", mode: " << mode_str;
-
-    const auto sql = std::format("SELECT * FROM {}('{}'::uuid, '{}'::uuid, '{}'::text)",
-                                 function_name,
-                                 dataset_id_str,
-                                 ctx_.tenant_id().to_string(),
-                                 mode_str);
-
-    try {
-        auto rows = ores::database::query_builder::execute_raw_multi_column_query(
-            ctx_, sql, lg(), std::format("Calling {}", function_name));
-
-        // Aggregate results from the function
-        // The function returns (action, record_count) rows
-        for (const auto& row : rows) {
-            if (row.size() >= 2 && row[0].has_value() && row[1].has_value()) {
-                const std::string action = *row[0];
-                const auto count = static_cast<std::uint64_t>(std::stoll(*row[1]));
-
-                if (action == "inserted") {
-                    result.records_inserted += count;
-                } else if (action == "updated") {
-                    result.records_updated += count;
-                } else if (action == "skipped") {
-                    result.records_skipped += count;
-                } else if (action == "deleted") {
-                    result.records_deleted += count;
-                }
-            }
-        }
-
-        result.success = true;
-
-        ORES_LOG_SEV(lg(), debug) << "Populate function completed: " << "inserted="
-                                  << result.records_inserted
-                                  << ", updated=" << result.records_updated
-                                  << ", skipped=" << result.records_skipped
-                                  << ", deleted=" << result.records_deleted;
-
-    } catch (const std::exception& e) {
-        result.success = false;
-        result.error_message = e.what();
-        ORES_LOG_SEV(lg(), error) << "Populate function failed: " << e.what();
-    }
-
-    return result;
-}
-
 std::vector<bundle_publishable_dataset>
 publish_service::list_publishable_datasets(const std::vector<boost::uuids::uuid>& dataset_ids,
                                            bool resolve_dependencies) {
@@ -476,8 +261,8 @@ bool flag_of(const std::vector<std::optional<std::string>>& row, std::size_t at)
 } // namespace
 
 std::vector<messaging::bundle_roster_bundle> publish_service::list_bundle_roster() {
-    const auto sql = "SELECT bundle_code, bundle_name, description, level, dataset_count "
-                     "FROM ores_dq_bundles_list_fn()";
+    const auto sql = "SELECT bundle_code, bundle_name, description, level, dataset_count, "
+                     "caller_may_publish FROM ores_dq_bundles_list_fn()";
     const auto rows = ores::database::query_builder::execute_parameterized_multi_column_query(
         ctx_, sql, {}, lg(), "Reading the bundle roster");
 
@@ -490,6 +275,7 @@ std::vector<messaging::bundle_roster_bundle> publish_service::list_bundle_roster
         bundle.description = text_of(row, 2);
         bundle.level = text_of(row, 3);
         bundle.dataset_count = number_of(row, 4);
+        bundle.caller_may_publish = flag_of(row, 5);
         bundles.push_back(std::move(bundle));
     }
 
@@ -543,38 +329,319 @@ publish_service::list_bundle_members(const std::string& bundle_code) {
     return members;
 }
 
-std::vector<messaging::dataset_publication>
-publish_service::list_dataset_publications(const std::string& dataset_code) {
+publish_service::dataset_publish_level
+publish_service::dataset_level(const std::string& dataset_code) {
+    // A dataset may sit in more than one bundle, and the bundles may disagree
+    // about the level: the seeded refdata.conventions is in a tenant bundle and
+    // in a platform one. Taking the lowest bundle code would answer the tenant
+    // level and admit a tenant to publish platform data, so the most restrictive
+    // level wins: platform over world over tenant.
+    //
+    // A dataset a bundle does not carry has no level of its own, and its rows are
+    // shared exactly when it lives in the system tenant. Stating that here rather
+    // than skipping the dataset is what keeps a tenant from publishing the system
+    // tenant's rows into itself through a dataset no bundle lists.
     const auto sql =
-        "SELECT to_char(published_at at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS.MS\"Z\"'), "
-        "published_by, mode, target_table, records_inserted, "
-        "records_updated, records_skipped, records_deleted, outcome, messages::text "
-        "FROM ores_dq_dataset_publications_tbl "
-        "WHERE dataset_code = $1 ORDER BY published_at DESC";
+        "SELECT coalesce(string_agg(distinct b.level, ','), ''), "
+        "coalesce(bool_or(d.tenant_id = ores_utility_system_tenant_id_fn()), false) "
+        "FROM ores_dq_datasets_tbl d "
+        "LEFT JOIN ores_dq_dataset_bundle_members_tbl m "
+        "  ON m.dataset_code = d.code AND m.valid_to = ores_utility_infinity_timestamp_fn() "
+        "LEFT JOIN ores_dq_dataset_bundles_tbl b "
+        "  ON b.code = m.bundle_code AND b.valid_to = ores_utility_infinity_timestamp_fn() "
+        "WHERE d.code = $1 AND d.valid_to = ores_utility_infinity_timestamp_fn() "
+        "GROUP BY d.code";
     const auto rows = ores::database::query_builder::execute_parameterized_multi_column_query(
         ctx_,
         sql,
         {dataset_code},
         lg(),
-        std::format("Reading the publications of dataset {}", dataset_code));
+        std::format("Reading the level of dataset {}", dataset_code));
+
+    dataset_publish_level answer;
+    if (rows.empty())
+        return answer;
+
+    answer.has_dataset = true;
+    answer.in_system_tenant = flag_of(rows.front(), 1);
+
+    const auto levels = text_of(rows.front(), 0);
+    const auto has = [&](const std::string& one) {
+        return ("," + levels + ",").find("," + one + ",") != std::string::npos;
+    };
+    if (has("platform")) {
+        answer.level = "platform";
+    } else if (has("world")) {
+        answer.level = "world";
+    } else if (has("tenant")) {
+        answer.level = "tenant";
+    }
+
+    // A dataset the system tenant holds is shared whether or not a bundle states
+    // so, and a bundle's platform or world level says the same thing. Everything
+    // else belongs to the tenant that asked.
+    answer.shared =
+        answer.in_system_tenant || answer.level == "platform" || answer.level == "world";
+    return answer;
+}
+
+std::optional<domain::dataset> publish_service::dataset_by_code(const std::string& dataset_code) {
+    const auto rows = dataset_repo_.read_latest_by_code(ctx_, dataset_code);
+    if (rows.empty())
+        return std::nullopt;
+    return rows.front();
+}
+
+std::vector<std::string> publish_service::dataset_codes() {
+    const auto rows = dataset_repo_.read_latest(ctx_);
+    std::vector<std::string> codes;
+    codes.reserve(rows.size());
+    for (const auto& dataset : rows)
+        codes.push_back(dataset.code);
+    return codes;
+}
+
+namespace {
+
+/**
+ * @brief How many single-character edits separate two codes.
+ */
+std::size_t edit_distance(const std::string& a, const std::string& b) {
+    std::vector<std::size_t> previous(b.size() + 1);
+    std::vector<std::size_t> current(b.size() + 1);
+    for (std::size_t j = 0; j <= b.size(); ++j)
+        previous[j] = j;
+
+    for (std::size_t i = 1; i <= a.size(); ++i) {
+        current[0] = i;
+        for (std::size_t j = 1; j <= b.size(); ++j) {
+            const std::size_t substituted = previous[j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1);
+            current[j] = std::min({previous[j] + 1, current[j - 1] + 1, substituted});
+        }
+        std::swap(previous, current);
+    }
+
+    return previous[b.size()];
+}
+
+std::string without_case(const std::string& s) {
+    std::string lowered(s);
+    std::transform(lowered.begin(), lowered.end(), lowered.begin(), [](unsigned char c) {
+        return static_cast<char>(std::tolower(c));
+    });
+    return lowered;
+}
+
+}
+
+std::optional<std::string>
+publish_service::suggest_dataset_code(const std::string& requested,
+                                      const std::vector<std::string>& catalogue) {
+    if (catalogue.empty())
+        return std::nullopt;
+
+    const auto wanted = without_case(requested);
+    std::optional<std::string> nearest;
+    std::size_t nearest_distance = std::numeric_limits<std::size_t>::max();
+    for (const auto& code : catalogue) {
+        const auto distance = edit_distance(wanted, without_case(code));
+        if (distance > nearest_distance)
+            continue;
+        if (distance == nearest_distance && nearest && *nearest < code)
+            continue;
+        nearest_distance = distance;
+        nearest = code;
+    }
+
+    return nearest;
+}
+
+messaging::dataset_preview_response
+publish_service::dataset_preview(const std::string& dataset_code) {
+    messaging::dataset_preview_response resp;
+    resp.dataset_code = dataset_code;
+
+    const auto level = dataset_level(dataset_code);
+    if (!level.has_dataset) {
+        resp.error_message = std::format("No such dataset: {}", dataset_code);
+        return resp;
+    }
+    resp.level = level.level;
+    resp.caller_may_publish = !level.shared;
+
+    // A dataset is published through the bundle that carries it, and that bundle
+    // states the member facts. A dataset no bundle carries has none of them, so
+    // its own row answers what it can.
+    const auto carrying = bundle_of_dataset(dataset_code);
+    if (!carrying) {
+        const auto facts = read_dataset_facts(dataset_code);
+        resp.dataset_name = facts.name;
+        resp.artefact_type = facts.artefact_type;
+        resp.has_dataset = facts.has_dataset;
+        resp.has_artefact_type = facts.has_artefact_type;
+        resp.staged_count = facts.staged_count;
+        resp.is_publishable = facts.has_dataset && facts.has_artefact_type;
+        resp.success = true;
+        return resp;
+    }
+
+    // One bundle's members, which is the read the roster and the plan use, so a
+    // preview states what the run would state. The bundle's code is the one the
+    // publish resolves, and the dataset is taken from it rather than from the
+    // first code that matches: one code may name two rows, and the plan states
+    // the one that can run.
+    resp.bundle_code = *carrying;
+    const auto members = list_bundle_members(*carrying);
+    const messaging::bundle_roster_member* chosen = nullptr;
+    for (const auto& member : members) {
+        if (member.dataset_code != dataset_code)
+            continue;
+        if (chosen == nullptr || (!chosen->is_publishable && member.is_publishable))
+            chosen = &member;
+    }
+    if (chosen == nullptr) {
+        const auto facts = read_dataset_facts(dataset_code);
+        resp.dataset_name = facts.name;
+        resp.artefact_type = facts.artefact_type;
+        resp.has_dataset = facts.has_dataset;
+        resp.has_artefact_type = facts.has_artefact_type;
+        resp.staged_count = facts.staged_count;
+        resp.success = true;
+        return resp;
+    }
+
+    resp.dataset_name = chosen->dataset_name;
+    resp.artefact_type = chosen->artefact_type;
+    resp.artefact_table = chosen->artefact_table;
+    resp.target_subject = chosen->target_subject;
+    resp.has_dataset = chosen->has_dataset;
+    resp.has_artefact_type = chosen->has_artefact_type;
+    resp.staged_count = chosen->staged_count;
+    resp.is_publishable = chosen->is_publishable;
+    resp.success = true;
+    return resp;
+}
+
+std::vector<messaging::dataset_publication>
+publish_service::list_dataset_publications(const std::string& dataset_code,
+                                           const std::string& instance_id) {
+    // A run is the narrower question, so it wins when a caller names both. The
+    // log answers by dataset for a dataset's own page and by instance for the
+    // receipt of a run, and both are reads of the same rows.
+    const auto by_run = instance_id != "";
+    const auto sql = by_run ? "SELECT dataset_code, instance_id::text, "
+                              "to_char(published_at at time zone 'UTC', "
+                              "'YYYY-MM-DD HH24:MI:SS.MS\"Z\"'), "
+                              "published_by, mode, target_table, records_inserted, "
+                              "records_updated, records_skipped, records_deleted, outcome, "
+                              "messages::text "
+                              "FROM ores_dq_dataset_publications_tbl "
+                              "WHERE instance_id = $1::uuid "
+                              "ORDER BY dataset_code" :
+                              "SELECT dataset_code, coalesce(instance_id::text, ''), "
+                              "to_char(published_at at time zone 'UTC', "
+                              "'YYYY-MM-DD HH24:MI:SS.MS\"Z\"'), "
+                              "published_by, mode, target_table, records_inserted, "
+                              "records_updated, records_skipped, records_deleted, outcome, "
+                              "messages::text "
+                              "FROM ores_dq_dataset_publications_tbl "
+                              "WHERE dataset_code = $1 "
+                              "ORDER BY published_at DESC, id DESC";
+    const auto rows = ores::database::query_builder::execute_parameterized_multi_column_query(
+        ctx_,
+        sql,
+        {by_run ? instance_id : dataset_code},
+        lg(),
+        std::format("Reading the publications of {} {}",
+                    by_run ? "run" : "dataset",
+                    by_run ? instance_id : dataset_code));
 
     std::vector<messaging::dataset_publication> runs;
     runs.reserve(rows.size());
     for (const auto& row : rows) {
         messaging::dataset_publication run;
-        run.published_at = text_of(row, 0);
-        run.published_by = text_of(row, 1);
-        run.mode = text_of(row, 2);
-        run.target_table = text_of(row, 3);
-        run.records_inserted = number_of(row, 4);
-        run.records_updated = number_of(row, 5);
-        run.records_skipped = number_of(row, 6);
-        run.records_deleted = number_of(row, 7);
-        run.outcome = text_of(row, 8);
-        run.messages = text_of(row, 9);
+        run.dataset_code = text_of(row, 0);
+        run.instance_id = text_of(row, 1);
+        run.published_at = text_of(row, 2);
+        run.published_by = text_of(row, 3);
+        run.mode = text_of(row, 4);
+        run.target_table = text_of(row, 5);
+        run.records_inserted = number_of(row, 6);
+        run.records_updated = number_of(row, 7);
+        run.records_skipped = number_of(row, 8);
+        run.records_deleted = number_of(row, 9);
+        run.outcome = text_of(row, 10);
+        run.messages = text_of(row, 11);
         runs.push_back(std::move(run));
     }
     return runs;
+}
+
+messaging::publication_runs_response
+publish_service::list_publication_runs(int limit, int offset, const std::string& instance_id) {
+    messaging::publication_runs_response resp;
+
+    // A run is the rows that share an instance, so it is read by grouping them.
+    // The newest row of a run is the last dataset it dispatched, which is the
+    // instant a person means by "when that publish happened". A caller that names
+    // an instance asks for that run and no other, which is what the run's own page
+    // does: a page that read the newest fifty and searched them would answer
+    // nothing at all for an older run.
+    const auto one_run = !instance_id.empty();
+    const auto sql = std::format(
+        "SELECT instance_id::text, "
+        "to_char(max(published_at) at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS.MS\"Z\"'), "
+        "max(published_by), max(mode), count(*), "
+        "coalesce(sum(records_inserted), 0), coalesce(sum(records_updated), 0), "
+        "coalesce(sum(records_skipped), 0), coalesce(sum(records_deleted), 0), "
+        "count(*) filter (where outcome = 'failed') "
+        "FROM ores_dq_dataset_publications_tbl "
+        "WHERE tenant_id = ores_iam_current_tenant_id_fn() AND instance_id IS NOT NULL {}"
+        "GROUP BY instance_id "
+        "ORDER BY max(published_at) DESC, instance_id "
+        "LIMIT $1 OFFSET $2",
+        one_run ? "AND instance_id = $3::uuid " : "");
+    const auto rows = ores::database::query_builder::execute_parameterized_multi_column_query(
+        ctx_,
+        sql,
+        one_run ?
+            std::vector<std::optional<std::string>>{
+                std::to_string(limit), std::to_string(offset), instance_id} :
+            std::vector<std::optional<std::string>>{std::to_string(limit), std::to_string(offset)},
+        lg(),
+        std::format("Reading publication runs from {} ({})", offset, limit));
+
+    resp.runs.reserve(rows.size());
+    for (const auto& row : rows) {
+        messaging::publication_run run;
+        run.instance_id = text_of(row, 0);
+        run.published_at = text_of(row, 1);
+        run.published_by = text_of(row, 2);
+        run.mode = text_of(row, 3);
+        run.dataset_count = number_of(row, 4);
+        run.records_inserted = number_of(row, 5);
+        run.records_updated = number_of(row, 6);
+        run.records_skipped = number_of(row, 7);
+        run.records_deleted = number_of(row, 8);
+        run.failed_count = number_of(row, 9);
+        resp.runs.push_back(std::move(run));
+    }
+
+    // The count is of runs and not of rows, because that is what a page counts:
+    // a list of 40 runs is not 40 rows of the log.
+    const auto total = ores::database::query_builder::execute_parameterized_multi_column_query(
+        ctx_,
+        std::format("SELECT count(distinct instance_id) FROM ores_dq_dataset_publications_tbl "
+                    "WHERE tenant_id = ores_iam_current_tenant_id_fn() "
+                    "AND instance_id IS NOT NULL {}",
+                    one_run ? "AND instance_id = $1::uuid" : ""),
+        one_run ? std::vector<std::optional<std::string>>{instance_id} :
+                  std::vector<std::optional<std::string>>{},
+        lg(),
+        "Counting the publication runs");
+    resp.total = total.empty() ? 0 : number_of(total.front(), 0);
+    resp.success = true;
+    return resp;
 }
 
 messaging::dataset_contents_response publish_service::read_dataset_contents(
@@ -752,6 +819,56 @@ std::optional<std::string> publish_service::bundle_level(const std::string& bund
     return *rows.front().front();
 }
 
+std::vector<publish_service::bundle_member_ref>
+publish_service::bundle_member_refs(const std::string& bundle_code) {
+    // ores_dq_bundle_datasets_list_fn already does the dataset_code -> dataset_id
+    // lookup and skips a code with no matching dataset record, so this is the
+    // direct members that resolve to a row, in the bundle's own order.
+    const auto sql = "SELECT dataset_id, optional FROM ores_dq_bundle_datasets_list_fn($1) "
+                     "WHERE dataset_id IS NOT NULL ORDER BY display_order";
+    const auto rows = ores::database::query_builder::execute_parameterized_multi_column_query(
+        ctx_,
+        sql,
+        {bundle_code},
+        lg(),
+        std::format("Listing the member IDs of bundle {}", bundle_code));
+
+    std::vector<bundle_member_ref> refs;
+    refs.reserve(rows.size());
+    for (const auto& row : rows) {
+        if (row.size() < 2 || !row[0].has_value())
+            continue;
+        try {
+            refs.push_back({boost::lexical_cast<boost::uuids::uuid>(*row[0]),
+                            database::repository::text_to_bool(row[1])});
+        } catch (const std::exception& e) {
+            ORES_LOG_SEV(lg(), warn)
+                << "Invalid dataset_id in bundle " << bundle_code << ": " << e.what();
+        }
+    }
+    return refs;
+}
+
+std::vector<std::string>
+publish_service::unresolved_bundle_members(const std::string& bundle_code) {
+    const auto sql = "SELECT dataset_code FROM ores_dq_bundle_datasets_list_fn($1) "
+                     "WHERE NOT has_dataset ORDER BY display_order";
+    const auto rows = ores::database::query_builder::execute_parameterized_multi_column_query(
+        ctx_,
+        sql,
+        {bundle_code},
+        lg(),
+        std::format("Listing unresolved bundle members for {}", bundle_code));
+
+    std::vector<std::string> codes;
+    codes.reserve(rows.size());
+    for (const auto& row : rows) {
+        if (!row.empty() && row.front().has_value())
+            codes.push_back(*row.front());
+    }
+    return codes;
+}
+
 std::vector<bundle_publishable_dataset>
 publish_service::list_bundle_publishable_datasets(const std::string& bundle_code,
                                                   bool resolve_dependencies) {
@@ -759,48 +876,27 @@ publish_service::list_bundle_publishable_datasets(const std::string& bundle_code
     ORES_LOG_SEV(lg(), debug) << "Listing publishable datasets for bundle: " << bundle_code
                               << ", resolve_dependencies=" << resolve_dependencies;
 
-    // Direct member IDs + their optional flag -- ores_dq_bundle_datasets_list_fn already does
-    // the dataset_code -> dataset_id lookup (skipping codes with no matching dataset record); the
-    // dependency closure and target_subject/is_publishable filtering both happen in
-    // list_publishable_datasets() below, the same core the ID-based publish path uses (it has no
-    // notion of "optional" -- that's bundle-membership metadata, not a dataset property -- so the
-    // flag is merged back in afterwards by dataset_id).
-    const auto sql = "SELECT dataset_id, optional FROM ores_dq_bundle_datasets_list_fn($1) "
-                     "WHERE dataset_id IS NOT NULL ORDER BY display_order";
+    // The dependency closure and target_subject/is_publishable filtering both
+    // happen in list_publishable_datasets() below, the same core the ID-based
+    // publish path uses. It has no notion of "optional" -- that is
+    // bundle-membership metadata, not a dataset property -- so the flag is merged
+    // back in afterwards by dataset ID.
+    const auto refs = bundle_member_refs(bundle_code);
 
     // A member whose code names no dataset row is refused rather than skipped:
     // a silently smaller publish reports success, and the caller has no way to
     // learn that part of the bundle never ran.
-    const auto missing_sql = "SELECT dataset_code FROM ores_dq_bundle_datasets_list_fn($1) "
-                             "WHERE NOT has_dataset ORDER BY display_order";
-    auto missing_rows = ores::database::query_builder::execute_parameterized_multi_column_query(
-        ctx_,
-        missing_sql,
-        {bundle_code},
-        lg(),
-        std::format("Listing unresolved bundle members for {}", bundle_code));
-    if (!missing_rows.empty() && missing_rows.front().front().has_value())
-        throw std::runtime_error(std::format("Bundle {} names a dataset that does not exist: {}",
-                                             bundle_code,
-                                             *missing_rows.front().front()));
-
-    auto rows = ores::database::query_builder::execute_parameterized_multi_column_query(
-        ctx_, sql, {bundle_code}, lg(), std::format("Listing bundle members for {}", bundle_code));
+    const auto unresolved = unresolved_bundle_members(bundle_code);
+    if (!unresolved.empty())
+        throw std::runtime_error(std::format(
+            "Bundle {} names a dataset that does not exist: {}", bundle_code, unresolved.front()));
 
     std::vector<boost::uuids::uuid> member_ids;
     std::map<boost::uuids::uuid, bool> optional_by_id;
-    member_ids.reserve(rows.size());
-    for (const auto& row : rows) {
-        if (row.size() >= 2 && row[0].has_value()) {
-            try {
-                auto id = boost::lexical_cast<boost::uuids::uuid>(*row[0]);
-                member_ids.push_back(id);
-                optional_by_id[id] = database::repository::text_to_bool(row[1]);
-            } catch (const std::exception& e) {
-                ORES_LOG_SEV(lg(), warn)
-                    << "Invalid dataset_id in bundle " << bundle_code << ": " << e.what();
-            }
-        }
+    member_ids.reserve(refs.size());
+    for (const auto& ref : refs) {
+        member_ids.push_back(ref.id);
+        optional_by_id[ref.id] = ref.optional;
     }
 
     auto result = list_publishable_datasets(member_ids, resolve_dependencies);
@@ -818,6 +914,186 @@ publish_service::list_bundle_publishable_datasets(const std::string& bundle_code
                               << bundle_code << " (" << member_ids.size() << " direct member(s))";
 
     return result;
+}
+
+publish_service::dataset_facts
+publish_service::read_dataset_facts(const std::string& dataset_code) {
+    dataset_facts facts;
+    const auto sql = "SELECT d.name, d.artefact_type, coalesce(at.code, '') "
+                     "FROM ores_dq_datasets_tbl d "
+                     "LEFT JOIN ores_dq_artefact_types_tbl at ON at.code = d.artefact_type "
+                     "WHERE d.code = $1 AND d.valid_to = ores_utility_infinity_timestamp_fn() "
+                     "ORDER BY (d.tenant_id = ores_iam_current_tenant_id_fn()) DESC LIMIT 1";
+    const auto rows = ores::database::query_builder::execute_parameterized_multi_column_query(
+        ctx_,
+        sql,
+        {dataset_code},
+        lg(),
+        std::format("Reading the facts of dataset {}", dataset_code));
+    if (rows.empty()) {
+        return facts;
+    }
+    facts.has_dataset = true;
+    facts.name = text_of(rows.front(), 0);
+    facts.artefact_type = text_of(rows.front(), 1);
+    facts.has_artefact_type = !text_of(rows.front(), 2).empty();
+
+    // The store states what a dataset has staged in one place, and it sums a
+    // family of tables the same way the roster does, so the plan asks it rather
+    // than counting a table of its own.
+    const auto staged = ores::database::query_builder::execute_parameterized_multi_column_query(
+        ctx_,
+        "SELECT coalesce(sum(staged_count), 0) FROM ores_dq_dataset_tables_fn($1)",
+        {dataset_code},
+        lg(),
+        std::format("Counting the staged rows of dataset {}", dataset_code));
+    if (!staged.empty())
+        facts.staged_count = number_of(staged.front(), 0);
+    return facts;
+}
+
+messaging::bundle_publish_plan_response
+publish_service::bundle_publish_plan(const std::string& bundle_code,
+                                     const std::vector<std::string>& opted_in_datasets) {
+    messaging::bundle_publish_plan_response resp;
+
+    const auto level = bundle_level(bundle_code);
+    if (!level) {
+        resp.error_message = std::format("No such bundle: {}", bundle_code);
+        return resp;
+    }
+    resp.level = *level;
+
+    // A bundle that names a dataset no dataset row answers is refused by the
+    // publish, and the plan states the same refusal in the same words: a plan
+    // that drew the rest of the run would promise a workflow the publish never
+    // starts.
+    const auto unresolved = unresolved_bundle_members(bundle_code);
+    if (!unresolved.empty()) {
+        resp.error_message = std::format(
+            "Bundle {} names a dataset that does not exist: {}", bundle_code, unresolved.front());
+        return resp;
+    }
+
+    const auto members = list_bundle_members(bundle_code);
+    // One code may name more than one dataset row -- the same dataset staged in
+    // two tenants -- and the rows disagree about the artefact type. The plan
+    // states the member that can run, because that is the one the closure
+    // dispatches; the other is a copy the publish never sees.
+    std::map<std::string, const messaging::bundle_roster_member*> member_by_code;
+    for (const auto& member : members) {
+        const auto found = member_by_code.find(member.dataset_code);
+        if (found == member_by_code.end() ||
+            (!found->second->is_publishable && member.is_publishable))
+            member_by_code[member.dataset_code] = &member;
+    }
+
+    // Every member resolved above, so the closure the publish resolves is the
+    // one the plan draws.
+    const auto refs = bundle_member_refs(bundle_code);
+    std::vector<boost::uuids::uuid> member_ids;
+    member_ids.reserve(refs.size());
+    for (const auto& ref : refs)
+        member_ids.push_back(ref.id);
+    const auto closure = list_publishable_datasets(member_ids, true);
+
+    /*
+     * The facts a plan entry states, which the roster and the dataset read word
+     * differently: one names the dataset field by field, the other aggregates.
+     * Copying them in one place keeps the two sources from drifting apart.
+     */
+    const auto state_facts = [](messaging::bundle_publish_plan_entry& planned,
+                                const std::string& name,
+                                const std::string& artefact_type,
+                                bool has_dataset,
+                                bool has_artefact_type,
+                                int staged_count) {
+        planned.dataset_name = name;
+        planned.artefact_type = artefact_type;
+        planned.has_dataset = has_dataset;
+        planned.has_artefact_type = has_artefact_type;
+        planned.staged_count = staged_count;
+    };
+
+    std::vector<messaging::bundle_publish_plan_entry> planned_entries;
+    std::set<std::string> seen;
+    int run_position = 0;
+    planned_entries.reserve(closure.size() + members.size());
+    for (const auto& entry : closure) {
+        messaging::bundle_publish_plan_entry planned;
+        planned.dataset_code = entry.dataset_code;
+        planned.target_subject = entry.target_subject;
+
+        const auto member = member_by_code.find(entry.dataset_code);
+        if (member != member_by_code.end()) {
+            const auto& facts = *member->second;
+            state_facts(planned,
+                        facts.dataset_name,
+                        facts.artefact_type,
+                        facts.has_dataset,
+                        facts.has_artefact_type,
+                        facts.staged_count);
+            planned.is_member = true;
+            planned.optional = facts.optional;
+        } else {
+            // A dataset the bundle does not list, pulled in because a member needs
+            // it. It is never optional: a prerequisite is not something a caller
+            // opts in or out of.
+            const auto facts = read_dataset_facts(entry.dataset_code);
+            state_facts(planned,
+                        facts.name,
+                        facts.artefact_type,
+                        facts.has_dataset,
+                        facts.has_artefact_type,
+                        facts.staged_count);
+        }
+
+        const auto included =
+            !planned.optional ||
+            std::find(opted_in_datasets.begin(), opted_in_datasets.end(), planned.dataset_code) !=
+                opted_in_datasets.end();
+        planned.in_run = included;
+        // The position counts the run's own steps and not the closure's rows: a
+        // member nobody opted in to is not a step, so it takes no number and
+        // leaves none behind it.
+        if (included)
+            planned.position = ++run_position;
+        seen.insert(planned.dataset_code);
+        planned_entries.push_back(std::move(planned));
+    }
+
+    // A member the closure left out is still a member, and a run that dropped it
+    // silently reports a smaller publish as the whole of it. The roster's order
+    // lists them, because the run's order has no place for a dataset it does not
+    // dispatch.
+    for (const auto& member : members) {
+        if (seen.count(member.dataset_code) != 0)
+            continue;
+        messaging::bundle_publish_plan_entry planned;
+        planned.dataset_code = member.dataset_code;
+        planned.target_subject = member.target_subject;
+        state_facts(planned,
+                    member.dataset_name,
+                    member.artefact_type,
+                    member.has_dataset,
+                    member.has_artefact_type,
+                    member.staged_count);
+        planned.is_member = true;
+        planned.optional = member.optional;
+        planned.in_run = false;
+        planned.position = 0;
+        planned_entries.push_back(std::move(planned));
+    }
+
+    const auto in_run = std::count_if(
+        planned_entries.begin(), planned_entries.end(), [](const auto& one) { return one.in_run; });
+    resp.entries = std::move(planned_entries);
+    resp.success = true;
+
+    ORES_LOG_SEV(lg(), debug) << "Planned bundle " << bundle_code << ": " << in_run
+                              << " dataset(s) in the run, " << resp.entries.size() - in_run
+                              << " left out";
+    return resp;
 }
 
 }

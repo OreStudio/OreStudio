@@ -727,6 +727,30 @@ required_parties(const detail::json_document& arguments) {
 }
 
 /**
+ * @brief The parties a step names, or none when it names none.
+ *
+ * A starting point that serves any tenant cannot name a party: the party is
+ * minted from the tenant's own code, so the same profile serves every tenant
+ * only if it can say "the tenant's own". An absent list and an empty one are
+ * both that sentence, and a step that names parties still means exactly them.
+ *
+ * A list that names an empty party is still refused: that is a row with a hole
+ * in it, not a row that asked for everything.
+ */
+[[nodiscard]] inline std::vector<std::string>
+optional_parties(const detail::json_document& arguments) {
+    const auto found = detail::member(arguments.root(), "parties");
+    if (!found.exists())
+        return {};
+
+    auto parties = detail::read_string_list(found, "parties");
+    for (const auto& party : parties)
+        if (party.empty())
+            throw std::runtime_error("The step names an empty party in its 'parties' argument.");
+    return parties;
+}
+
+/**
  * @brief Reads a schedule_reports step's arguments.
  *
  * A party is named by the legal name the LEI import created it with, as the
@@ -807,6 +831,10 @@ parse_party_forwards_arguments(const std::string& arguments_json) {
  * every blueprint the party holds. A step that states pairs copies those and no others, so a
  * narrow market does not wait on quotes for the pairs it never trades.
  *
+ * A step that names no party copies the blueprints into every party the tenant holds, which is
+ * what a starting point that serves any tenant states; a step that names parties means exactly
+ * them.
+ *
  * A pair is stated =GBPUSD=, the two ISO codes and no separator, which is how the blueprint
  * names itself.
  */
@@ -819,7 +847,7 @@ struct surface_blueprints_step_arguments {
 parse_surface_blueprint_arguments(const std::string& arguments_json) {
     const auto arguments = detail::read_step_arguments(arguments_json);
     surface_blueprints_step_arguments result;
-    result.parties = required_parties(arguments);
+    result.parties = optional_parties(arguments);
     result.pairs = read_optional_names(arguments.root(), "pairs");
     return result;
 }
@@ -830,10 +858,14 @@ parse_surface_blueprint_arguments(const std::string& arguments_json) {
  *
  * The step states no surface. Each party publishes every blueprint it holds, so a blueprint the
  * party gains reaches the step without the profile changing.
+ *
+ * A step that names no party publishes the surfaces of every party the tenant holds, which is
+ * what a starting point that serves any tenant states; a step that names parties means exactly
+ * them.
  */
 [[nodiscard]] inline std::vector<std::string>
 parse_party_surfaces_arguments(const std::string& arguments_json) {
-    return parse_report_schedule_arguments(arguments_json).parties;
+    return optional_parties(detail::read_step_arguments(arguments_json));
 }
 }
 

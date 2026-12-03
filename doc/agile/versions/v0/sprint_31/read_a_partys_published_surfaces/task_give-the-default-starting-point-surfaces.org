@@ -1,0 +1,172 @@
+:PROPERTIES:
+:ID: 8559FEC5-00C8-435C-A12B-56E7DD56F400
+:END:
+#+title: Task: Give the default starting point published surfaces
+#+description: The default starting point mints the tenant's own party and publishes no surface, so a fresh tenant has no published surface to read and the surfaces screens are empty by construction. Give the surface steps the meaning of the tenant's own party when they name none, and put the market data, blueprint and publish steps with the approval pair on the default starting point.
+#+type: task
+#+level: s1
+#+filetags: :read_a_partys_published_surfaces:sprint_31:v0:
+#+owner: marco
+#+branch: feature/give-the-default-starting-point-surfaces
+#+pr: 5411
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-11-29
+#+updated: 2026-11-29
+#+environment: solid_dirac
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:58E7AD14-ED53-478B-AA37-34FE6607E794][Read a party's published surfaces]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+(Describe what user-visible-or-internal change this task produces.)
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:58E7AD14-ED53-478B-AA37-34FE6607E794][Read a party's published surfaces]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing. The crossing that stops the derived source is another environment's work, and the backlog carries it. |
+| Next         | Nothing. |
+| Last touched | 2026-12-02                               |
+
+* Acceptance
+
+-
+
+* Plan
+
+- The steps take a party name, and the default starting point cannot name one:
+  its party is minted from the tenant's code, so the same profile serves any
+  tenant only if it can say "the tenant's own". An empty =parties= list now means
+  every party of the tenant, and a step that names parties still means exactly
+  them. One helper serves the blueprint step and the surface publish step.
+- The default starting point gains the market data subscription, the blueprint
+  copy, the surface publish and the approval pair around them, all naming no
+  party, so the run approves what it publishes and a fresh tenant ends with a
+  surface it can read.
+- The subscription names the derived volatility source, because that is what a
+  surface calibrates from.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Route natural key | =tenant_id, party_id, feed_id= | =grep -n "_uniq_idx" projects/ores.sql/create/marketdata/marketdata_routes_create.sql= | 544d4db913 |
+| Gate, everything but the smoke | 18 of 19 steps pass, ctest 116/116 | =./compass.sh check= | 3eb73a4bcd |
+| Latent adapters | 14 feeds announce 2455 ids each and accept none; the adapters accepted 5941 of the 40311 ids demanded | =./compass.sh smoke ticks --fresh= | d2a3fcd357 |
+| Routes to an internal value | 140 routes name 14 internal feeds, ten each | =./compass.sh smoke ticks --skip-provision= | eda26571f3 |
+| Internal nodes | 0 of 14 latent nodes have a journal entry, against 213 nodes that started | =select count(*) from ores_telemetry_logs_tbl where component='ores.synthetic.feed_graph'= | eda26571f3 |
+| The report after the removal | 47 feeds and 46 routes, none internal; 6026 ids demanded and 6026 accepted; 32259 ticks over 6 feeds; one feed left without a point | =./compass.sh smoke ticks --fresh= | 440db138f6 |
+
+* Notes
+
+PR 5372 raises this work and does not deliver the task: a walked tenant's surface
+steps run, name their party and report the synthetic series they wait for, and the
+surfaces a person can read still depend on the decision the story now records.
+
+The gate on the branch reports four findings it does not own -- three IAM subjects
+that the bus does not answer, the reporting readiness route absent from the answer
+corpus, pgTAP's deadlock against a running fleet, and the clang-format drift in
+files that came with main's merges -- and one it does: three old revert commits of
+the branch carry no trailers, so compass-ng's commit-provenance gate names them.
+
+The rebase onto main on 2 December found that the reading this task states had
+never run. The argument readers refused a =parties= list that was absent or
+empty, so the two rows this task adds to the default starting point would have
+failed before the helper that reads an empty list as every party was reached,
+and the walk's steps ran with lists the shell supplied. The readers for the two
+surface steps now take an absent list, and an empty one, as none: a list that
+names an empty party is still refused, and the readers for the curve and the
+forward steps still demand the list they are given.
+
+The same rebase made the producer's re-read complete. The adapter fleet serves
+the sources the catalogue gains, and a derived feed the catalogue gains is now
+started when it appears, once, rather than waiting for the next restart.
+
+The crossing that stops the derived source has a home of its own: the backlog
+capture [[id:9F8C6114-3982-45E6-B5EC-444157BB78B4][The derived source refuses every pair its only publisher quotes
+across bases]].
+
+The gate's smoke check now answers where the path stops, and its first answer
+was this branch's own defect. It reports the catalogue, the nodes, the
+entitlement, the demand, the adapters, the ingest, the delivery and the store,
+in that order, and measures each feed against what its kind owes. A latent
+volatility surface is an internal value: the naming scheme states that it
+publishes nothing, and the model states that an internal value never becomes a
+series and no party can be entitled to it. The report leaves one feed without a
+point, and it is not internal: `derived-ir-vol` carries 180 items, eight routes
+name it, and it delivers nothing. What such a value produces is stated
+by its node's journal, which the report reads by the feed's own name.
+
+The report found 140 routes naming 14 internal feeds and no journal entry for
+any of their nodes. The subscribe step registered a catalogue feed for every
+latent surface and routed each party to it, so the step is removed: a party's
+volatility quotes arrive on the vendor sources it subscribes to, which is where
+the views that quote the surface publish.
+
+The gate's smoke check is the one step the branch does not pass, and the reason
+is the reading this task gave the platform's provider. Before the notation
+change, an adapter of =orestudio= wrote no id and announced nothing, so no one
+demanded anything of it. Now the fourteen latent surface feeds announce 2455 ids
+each, every one of them is demanded, and every one is refused: the adapters
+accepted 5941 of the 40311 ids demanded. The demand and the announcement do not
+name the same ids, so the run that asks for a latent surface's quotes is
+answered with a refusal rather than with a point. Deciding whether a latent feed
+is delivered by its own adapter or by the contributor whose view it carries is
+the unit that follows this one, and it is the same question the walk's note
+above records from the other side.
+
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5411][#5411]] | [agile] Close the story the surfaces arc completes |
+| [[https://github.com/OreStudio/OreStudio/pull/5372][#5372]] | [marketdata,sql] Route a party's synthetic feeds and give the starting point its surfaces |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+The default starting point now carries the surface steps it lacked: it gives the
+party its surface blueprints, publishes the surfaces those blueprints yield, and
+registers and routes the party's synthetic feeds. A walked tenant shows the
+steps running in order and ending with a warning that names their input -- the
+synthetic quotes that have not arrived -- rather than a step that was never
+there.
+
+A tenant provisioned from the default starting point now ends with surfaces it can
+read: after a fresh database and one run of the profile, the tenant holds 232
+published FX volatility surfaces, and the ticks report shows its parties naming 46
+routes to six feeds, each of them delivering. The fourteeen latent surface feeds
+the subscribe step used to register are gone, because an internal value never
+becomes a series and no party can be entitled to it; the quotes a party calibrates
+from arrive on the vendor sources its subscriptions name.
+

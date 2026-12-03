@@ -26,7 +26,7 @@
  * gives both a fixed uuid so the seed that uses them can refer to them:
  *
  *  - The bootstrapped curve the republish service writes into:
- *    oresmd://ir/USD?type=series&instrument=discount&quote=rate&curve_id=USD-SOFR-FOMC.
+ *    oresmd://ir/USD?type=series&instrument=discount&quote=rate&curve_id=USD-SOFR-FOMC&role=FUNDING&basis=OIS.
  *    The series starts OBSERVED and is claimed -- stamped IR_CURVE_BOOTSTRAP with
  *    the config's id and version -- by the republish service on its first run,
  *    which is why the seed writes the sentinel (nil config id, version 0) rather
@@ -71,7 +71,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/USD?type=series&instrument=discount&quote=rate&curve_id=USD-SOFR-FOMC',
+        'yield', 'oresmd://ir/USD?type=series&instrument=discount&quote=rate&curve_id=USD-SOFR-FOMC&role=FUNDING&basis=OIS',
         'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'Bootstrapped USD SOFR curve: republish output, stamped IR_CURVE_BOOTSTRAP on first republish'
@@ -121,7 +121,7 @@ select 'marketdata_market_series (demo IR curve)' as entity, count(*) as count
 from ores_marketdata_market_series_tbl
 where tenant_id = ores_utility_system_tenant_id_fn()
   and oresmd_uri in (
-      'oresmd://ir/USD?type=series&instrument=discount&quote=rate&curve_id=USD-SOFR-FOMC',
+      'oresmd://ir/USD?type=series&instrument=discount&quote=rate&curve_id=USD-SOFR-FOMC&role=FUNDING&basis=OIS',
       'oresmd://ir/USD?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=1D')
   and valid_to = ores_utility_infinity_timestamp_fn();
 
@@ -154,21 +154,21 @@ where valid_to = ores_utility_infinity_timestamp_fn()
 do nothing;
 
 insert into ores_marketdata_routes_tbl (
-    id, tenant_id, version, party_id, publisher_code, asset_class, feed_id,
+    id, tenant_id, version, party_id, publisher_code, feed_id,
     modified_by, performed_by, change_reason_code, change_commentary
 )
-values (
+values
+(
     '5f0e2b7a-9c41-5d63-8a2f-3b6c9d1e4f03',
     ores_utility_system_tenant_id_fn(),
     0,
     ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
     'bloomberg',
-    'ir',
     '0a42775e-3da7-4c61-a732-6b62cb9f948f',
     current_user, current_user, 'system.initial_load',
     'The system party reads the simulated Bloomberg quotes through bloomberg-a'
 )
-on conflict (tenant_id, id)
+    on conflict (tenant_id, id)
 where valid_to = ores_utility_infinity_timestamp_fn()
 do nothing;
 

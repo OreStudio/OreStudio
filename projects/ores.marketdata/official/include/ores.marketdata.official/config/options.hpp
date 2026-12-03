@@ -108,6 +108,12 @@ struct options final {
      */
     std::string treasury_url;
     /**
+     * @brief The format the US Treasury's par yield curve is read in, csv reading the
+     * yearly export. A publisher changes the shape of what it serves without asking
+     * its readers, so the shape is chosen here rather than compiled in.
+     */
+    std::string treasury_format{"csv"};
+    /**
      * @brief The sources the adapter hosts.
      */
     std::vector<domain::hosted_source> sources;
@@ -140,6 +146,7 @@ struct options final {
         ::ores::utility::codec::field{"cnb_url", &options::cnb_url},
         ::ores::utility::codec::field{"mas_url", &options::mas_url},
         ::ores::utility::codec::field{"treasury_url", &options::treasury_url},
+        ::ores::utility::codec::field{"treasury_format", &options::treasury_format},
         ::ores::utility::codec::field{"sources", &options::sources},
         ::ores::utility::codec::field{"backfill_days", &options::backfill_days},
         ::ores::utility::codec::field{"poll_minutes", &options::poll_minutes},

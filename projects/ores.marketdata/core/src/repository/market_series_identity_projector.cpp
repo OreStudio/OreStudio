@@ -123,6 +123,12 @@ void assign(domain::market_series_identity& row, field f, const std::string& tex
         case field::curve_id:
             row.curve_id = text;
             break;
+        case field::role:
+            row.role = text;
+            break;
+        case field::basis:
+            row.basis = text;
+            break;
         case field::surface_id:
             row.surface_id = text;
             break;

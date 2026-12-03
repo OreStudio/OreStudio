@@ -40,6 +40,7 @@ export interface IrCurveBootstrapConfig {
     currency_code: string;
     index_tenor: string;
     curve_family_role: string;
+    funding_basis_code: string;
     discount_curve_config_id: string | null;
     interpolation_method: string;
     day_count_convention: string;

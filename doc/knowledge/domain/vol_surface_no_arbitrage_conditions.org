@@ -300,6 +300,26 @@ surface may violate both calendar-spread and butterfly conditions because:
 Post-processing is required: either re-fit with explicit constraints, or
 apply a repair step (e.g. monotone projection of total variance).
 
+** The route the generator takes, and why the measure question does not arise
+
+The two routes above come from the literature.  The synthetic generator takes
+neither.  It emits an SSVI surface whose parameters evolve, holding the skew and the
+curvature inside the bounds that Corollary 4.1 of Gatheral and Jacquier requires.
+Calendar-spread and butterfly freedom then fall out of the parameter bounds rather
+than being repaired after the fact, over the range in which that corollary holds:
+the condition is stated on the ATM total variance as well, so the freedom is
+guaranteed where that variance stays below two.
+
+Neither side of a measure change is present.  No distribution is fitted to
+history, and no market-observed quote is fitted, because the parameters are
+generated.  The post-processing the GMM route needs is therefore not applicable
+here, and the generated surface is free of static arbitrage without being a
+calibration to any traded price.  Arbitrage-freedom is the condition a pricer
+would otherwise reject a surface for; it is not a claim about the measure.  The
+generator and its use are in
+[[id:BB2B7C4C-FD4E-4DCA-BF1D-00F929622B87][Synthetic market data generation:
+approach]].
+
 ** GJR-GARCH NN surfaces (Q-measure, mixture density)
 
 A GJR-GARCH neural-network model generates a Gaussian mixture density

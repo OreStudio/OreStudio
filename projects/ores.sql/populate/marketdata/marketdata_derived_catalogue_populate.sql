@@ -18,11 +18,14 @@
  *
  */
 /**
- * The Derived Source of the FX Volatility Quotes
+ * The Derived Source of the Volatility Quotes
  *
- * The derived source is our own computation over data the platform already holds:
- * the FX volatility quotes of a pair, inferred from the pair's daily reference
- * fixings, once a day, after the day's fixings.
+ * The derived source is our own computation over data the platform already holds,
+ * stated once a day after the values it reads are stored. It states two feeds,
+ * because a feed carries one asset class: the FX volatility quotes of a pair,
+ * inferred from the pair's daily reference fixings, and the interest rate
+ * volatility quotes of a currency, inferred from the term rates the store holds a
+ * history of.
  *
  * The quotes are published under the provider orestudio, the publisher of the
  * platform's own arithmetic, so a vendor of the same items ranked above it
@@ -37,9 +40,10 @@
  * platform computes the quotes and where it connects for them. The provider
  * states who owns them, and it is never named for a derivation.
  *
- * The rows: the session and its source, and the system party's subscription and
- * route. The quotes it serves are in marketdata_derived_inventory_populate.sql,
- * which reads the blueprints.
+ * The rows: the session and the two feeds of its source, and the system party's
+ * subscription and its route to each feed's asset class. The quotes the feeds
+ * serve are in marketdata_derived_inventory_populate.sql, which reads the
+ * blueprints.
  *
  * This script is idempotent.
  */
@@ -73,6 +77,20 @@ on conflict (tenant_id, id)
 where valid_to = ores_utility_infinity_timestamp_fn()
 do nothing;
 
+insert into ores_marketdata_feeds_tbl (
+    id, tenant_id, version, name, publisher_code, session_code, service, provider_key,
+    is_default, description, modified_by, performed_by, change_reason_code, change_commentary
+)
+values
+    ('7c4f9a12-3d6e-4b58-9e21-0a8f4d6c1b73', ores_utility_system_tenant_id_fn(), 0,
+     'derived-ir-vol', 'orestudio', 'derived-local', 'end_of_day', '', false,
+     'The interest rate volatility quotes the derived source infers once a day, from the term''s '
+     'own rate history.',
+     current_user, current_user, 'system.initial_load', 'Initial population of the derived source')
+on conflict (tenant_id, id)
+where valid_to = ores_utility_infinity_timestamp_fn()
+do nothing;
+
 \echo '--- Derived Source: Subscription and Route of the System Party ---'
 
 do $$
@@ -93,12 +111,21 @@ begin
         'The system party takes the derived FX volatility quotes'
     ) on conflict do nothing;
     insert into ores_marketdata_routes_tbl (
-        id, tenant_id, version, party_id, publisher_code, asset_class, feed_id,
+        id, tenant_id, version, party_id, publisher_code, feed_id,
         modified_by, performed_by, change_reason_code, change_commentary
     ) values (
         '0ab9581e-a2c2-5be1-969e-7964b1352a55', ores_utility_system_tenant_id_fn(), 0, v_party,
-        'orestudio', 'fx', 'afd34349-1c6c-56b2-a686-97b623ee051a',
+        'orestudio', 'afd34349-1c6c-56b2-a686-97b623ee051a',
         current_user, current_user, 'system.initial_load',
         'The system party reads the derived FX volatility quotes through the derived source'
+    ) on conflict do nothing;
+    insert into ores_marketdata_routes_tbl (
+        id, tenant_id, version, party_id, publisher_code, feed_id,
+        modified_by, performed_by, change_reason_code, change_commentary
+    ) values (
+        'b8e2d174-5a3c-4f60-91d7-2c4e8a0b6f35', ores_utility_system_tenant_id_fn(), 0, v_party,
+        'orestudio', '7c4f9a12-3d6e-4b58-9e21-0a8f4d6c1b73',
+        current_user, current_user, 'system.initial_load',
+        'The system party reads the derived interest rate volatility quotes through the derived source'
     ) on conflict do nothing;
 end $$;

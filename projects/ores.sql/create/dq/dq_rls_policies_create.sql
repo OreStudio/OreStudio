@@ -478,4 +478,51 @@ for all
 using (tenant_id = ores_iam_current_tenant_id_fn())
 with check (tenant_id = ores_iam_current_tenant_id_fn());
 
+-- -----------------------------------------------------------------------------
+-- Licences
+-- The licences the platform's published values come under are installation
+-- data: the system tenant owns the rows and every tenant reads them, so a
+-- tenant's own rows stay its own and the catalogue stays readable.
+-- -----------------------------------------------------------------------------
+alter table ores_dq_licences_tbl enable row level security;
+
+drop policy if exists licences_read_policy
+    on ores_dq_licences_tbl;
+
+create policy licences_read_policy on ores_dq_licences_tbl
+for select using (
+    tenant_id = ores_iam_current_tenant_id_fn()
+    or tenant_id = ores_utility_system_tenant_id_fn()
+);
+
+drop policy if exists licences_modification_policy
+    on ores_dq_licences_tbl;
+
+create policy licences_modification_policy on ores_dq_licences_tbl
+for all
+using (tenant_id = ores_iam_current_tenant_id_fn())
+with check (tenant_id = ores_iam_current_tenant_id_fn());
+
+-- -----------------------------------------------------------------------------
+-- Dataset Licences
+-- -----------------------------------------------------------------------------
+alter table ores_dq_dataset_licences_tbl enable row level security;
+
+drop policy if exists dataset_licences_read_policy
+    on ores_dq_dataset_licences_tbl;
+
+create policy dataset_licences_read_policy on ores_dq_dataset_licences_tbl
+for select using (
+    tenant_id = ores_iam_current_tenant_id_fn()
+    or tenant_id = ores_utility_system_tenant_id_fn()
+);
+
+drop policy if exists dataset_licences_modification_policy
+    on ores_dq_dataset_licences_tbl;
+
+create policy dataset_licences_modification_policy on ores_dq_dataset_licences_tbl
+for all
+using (tenant_id = ores_iam_current_tenant_id_fn())
+with check (tenant_id = ores_iam_current_tenant_id_fn());
+
 \ir ./dq_fsm_rls_policies_create.sql

@@ -27,9 +27,13 @@
  */
 export interface PublishDatasetsRequest {
     /**
-     * @brief The datasets to publish.
+     * @brief The datasets to publish, by id. Empty when the caller names a code.
      */
     dataset_ids: string[];
+    /**
+     * @brief The dataset to publish, by code. Empty when the caller names ids.
+     */
+    dataset_code: string;
     /**
      * @brief How records are written to the target tables.
      */

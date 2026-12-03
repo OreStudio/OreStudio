@@ -27,12 +27,42 @@
  * names them in one place and the screens translate them in one place, so a third
  * outcome added to the store is added here and nowhere else.
  */
-export function outcomeLabel(t: (key: string) => string, outcome: string): string {
+export function outcomeLabel(
+    t: (key: string, values?: Record<string, string>) => string,
+    outcome: string,
+): string {
     if (outcome === 'failed') {
         return t('dq.dataset.outcome.failed');
     }
     if (outcome === 'published_with_warnings') {
         return t('dq.dataset.outcome.warnings');
     }
-    return t('dq.dataset.outcome.published');
+    if (outcome === 'published') {
+        return t('dq.dataset.outcome.published');
+    }
+    // A code the store adds and this screen does not know is named as unknown:
+    // calling it published would be a claim about a run nobody has read.
+    return t('dq.dataset.outcome.unknown', { outcome });
+}
+
+/**
+ * The colour a run's outcome wears.
+ *
+ * An outcome is one of three states and a screen reads it at a glance, so it is an
+ * emblem and not a word: a published run is green, a run that warned is amber, and
+ * a failed run is red. The tones are the same three the badges use, so an outcome
+ * and a state read alike wherever they meet.
+ */
+export type OutcomeTone = 'up' | 'warn' | 'down';
+
+export function outcomeTone(outcome: string): OutcomeTone {
+    if (outcome === 'failed') {
+        return 'down';
+    }
+    if (outcome === 'published') {
+        return 'up';
+    }
+    // Amber is the catalogue's tone for a word with no definition, and an
+    // outcome nobody has read is exactly that.
+    return 'warn';
 }

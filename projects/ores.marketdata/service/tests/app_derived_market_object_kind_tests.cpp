@@ -49,22 +49,25 @@ TEST_CASE("an unknown publish kind names no declaration", derived_kind_tags) {
     CHECK(refusal->find("marketdata.no_such_kind") != std::string::npos);
 }
 
-TEST_CASE("only the curve can take a published set out of use", derived_kind_tags) {
+TEST_CASE("a kind that names a withdrawal kind can take a published set out of use",
+          derived_kind_tags) {
     CHECK(can_withdraw(declaration_of(derived_kind::curve)));
-    CHECK_FALSE(can_withdraw(declaration_of(derived_kind::fx_forward)));
-    CHECK_FALSE(can_withdraw(declaration_of(derived_kind::fx_vol_surface)));
+    CHECK(can_withdraw(declaration_of(derived_kind::fx_forward)));
+    CHECK(can_withdraw(declaration_of(derived_kind::fx_vol_surface)));
+    // The interest rate surface's publish is still being built, so it names no
+    // withdrawal kind and its sets stay in use.
     CHECK_FALSE(can_withdraw(declaration_of(derived_kind::ir_vol_surface)));
 }
 
 TEST_CASE("a withdrawal is refused at the raise for a kind that has none", derived_kind_tags) {
     CHECK_FALSE(withdrawal_refusal_of_publish_kind("marketdata.curve_publish").has_value());
+    CHECK_FALSE(withdrawal_refusal_of_publish_kind("marketdata.fx_forward_publish").has_value());
+    CHECK_FALSE(
+        withdrawal_refusal_of_publish_kind("marketdata.fx_vol_surface_publish").has_value());
 
-    for (const auto code : {"marketdata.fx_forward_publish",
-                            "marketdata.fx_vol_surface_publish",
-                            "marketdata.ir_vol_surface_publish"}) {
-        const auto refusal = withdrawal_refusal_of_publish_kind(code);
-        REQUIRE(refusal.has_value());
-        CHECK(refusal->find(code) != std::string::npos);
-        CHECK(refusal->find("no withdrawal kind") != std::string::npos);
-    }
+    const auto code = std::string("marketdata.ir_vol_surface_publish");
+    const auto refusal = withdrawal_refusal_of_publish_kind(code);
+    REQUIRE(refusal.has_value());
+    CHECK(refusal->find(code) != std::string::npos);
+    CHECK(refusal->find("no withdrawal kind") != std::string::npos);
 }

@@ -14,8 +14,8 @@
 
 Two rows tie an Acme party to market data, and they answer two different
 questions. The subscription says which providers the party may take and with
-which rights; it never names a source. The route says which source serves each
-of those providers for this party, and there is exactly one. The demonstration
+which rights; it never names a source. The route says which feed serves this
+party, and the demonstration writes one route for each feed the party takes. The demonstration
 writes both for every party of the tenant in one provisioning step, so a party
 that lands in the tenant later is subscribed the same way. Rights are display,
 non-display and derived and all three are true, which is what lets a curve be
@@ -29,16 +29,17 @@ bootstrapped from other series and used in a report as well as drawn on a screen
 | The row | Its key | Answers |
 |---------+---------+---------|
 | =subscription= | party, provider | may this party take this provider, and for which rights |
-| =route= | party, provider | which of the provider's sources serves this party |
+| =route= | party, feed | which of the provider's feeds this party takes |
 
 The separation is the design, not a normalisation accident. A subscription names
 a provider and never a source, because the licence is with the provider and
 because the same instrument must map the same way whichever source serves it;
 [[id:31BCA3F8-31AD-49C2-9B6B-F2312EE7DECB][A party takes a provider's feeds
-through a subscription]] states it. A route names one source per provider for the
-party, because two sources for one provider would deliver the same series twice;
-[[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][A party routes to exactly one source
-for each provider]] states it. The rights are
+through a subscription]] states it. A route names the feed the party takes, and a
+party may take several feeds of one provider: an item both feeds carry keeps one
+series, because the source is on the observation and not on the series;
+[[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][A route is a feed to a party]] states
+it. The rights are
 [[id:B746D4F2-F1B5-4563-A6E4-D36BDF8E6BBE][display, non-display and
 derived]], modelled on the subscription.
 
@@ -145,7 +146,7 @@ differ, is
 - [[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]] — the standard chain these rows enter each party into; the delivery stage of it.
 - [[id:DB09267A-E589-4688-9773-9A7BF982247F][The Acme demonstration's market data and its approvals]] — the structure note that orders this cluster.
 - [[id:31BCA3F8-31AD-49C2-9B6B-F2312EE7DECB][Market data subscriptions]] — completes: the row this page writes four of.
-- [[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a party to one source for each provider]] — completes: the second row, and the one-source rule.
+- [[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a feed to a party]] — completes: the second row, and the rule that one feed serves a party.
 - [[id:B746D4F2-F1B5-4563-A6E4-D36BDF8E6BBE][Display, non-display and derived market data rights]] — completes: the three rights all true in the demonstration.
 - [[id:6014CFE1-D978-4ABA-BBA9-D87040FE44BA][The acme_demo seed profile]] — answers: which step writes these rows, and in what order.
 - [[id:1B8A3DB7-006A-4E14-AC11-57FA3741222D][Rate cards and the allocation of market data cost]] — exemplifies: the bill the demonstration's usage would cost.

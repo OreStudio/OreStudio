@@ -1,0 +1,192 @@
+:PROPERTIES:
+:ID: 77EB14F3-04A6-4308-8194-CA27214BE1F1
+:END:
+#+title: Task: Reconcile the multicurve docs with the target state
+#+description: The domain, architecture and journey pages state one model: a family per currency and funding basis, four bases, a curve built by its consumer, IBOR kept as the teaching case, and the batch build and publish that follow.
+#+type: task
+#+level: s1
+#+filetags: :curve_families_across_funding_bases:sprint_31:v0:
+#+owner: marco
+#+branch: feature/curve-families-across-funding-bases
+#+pr: 5389
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+#+environment: jolly_knuth
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The documentation states the target model of multi-curve in one vocabulary, so
+every later task is written against it: a family keyed by currency and funding
+basis, the four bases, the graph of families, a curve built by the party that
+holds it, IBOR kept as the teaching case, and the batch build and publish that
+follow from the model.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] |
+| Now          | Nothing. |
+| Waiting on   | The merge of PR #5389.                 |
+| Next         | Nothing. |
+| Last touched | 2026-12-01                               |
+
+* Acceptance
+
+- The four funding bases are stated with the instruments each one is built from, and a family is defined as the set of curves that share one discounting anchor.
+- A curve's route to a party is stated as acquired, derived by a producer or built by the consumer, and the platform's choice of the third is argued.
+- The construction page states the blueprint's basis and role, and the address that follows from them.
+- The build-order page and the run page state one ordering rule between them: the plan orders the artefacts and the builder decides what is live, and a family's funding member is built before its projections in the same run.
+- The IBOR case is stated in the domain: one curve for discounting and projection, and beside it the same index split across two families.
+- A new page classifies every yield curve the platform holds, by the side that holds it and by whether it carries an address, and states what reads each.
+- Three journeys and their wireframes state the currency screen, the family builder and the basis comparison, each with a prototype.
+- The domain hub, the construction hub and the publish hub each link the pages this task adds.
+
+* Plan
+
+The model is one deposit of prose that six pages were writing separately, so the
+work is ordered from the page that owns the concept outward.
+
+The domain.
+
+1. =funding_and_projection_curves= states the family as the set of curves that
+   share one discounting anchor, and gives the anchor's basis a name.
+2. A new page, =the_funding_basis_of_a_curve_family=, states the four bases, the
+   instruments each is built from, and why the basis is neither the role nor the
+   tenor.
+3. =multi_curve_construction= gains the graph of families, the IBOR case, and
+   the running build stated against the plan.
+4. =interest_rate_benchmark_types= states what a projection under a benchmark
+   type can be, since an RFR has no native term structure.
+5. =multi_curve_grid_ui= becomes the currency screen: the families, their
+   relations, then the grid.
+6. =onshore_offshore_curve_namespacing= states the jurisdiction as an onshore
+   family rather than a pseudo-currency.
+7. =interest_rate_curve_bundles= links the new page and the journeys.
+
+The architecture.
+
+8. =bootstrapping_a_curve_from_quotes_to_a_published_set= gains the basis, the
+   three routes to a curve, and the member's place in a family.
+9. =market_data_build_order= states that a curve's node declares its series, and
+   that the plan orders while the builder decides what is live.
+10. =publication_run_of_a_partys_derived_market_data_sets= states the ordering
+    inside one kind, which a family needs.
+11. =candidate_computation_and_storage_before_publication= admits a candidate
+    computed from the run's own candidates, and retires the curve kind's
+    exception.
+12. =production_chain_of_derived_market_data= and
+    =publishing_derived_market_data= state a family as many members of one kind,
+    built and published as one act.
+
+The classification.
+
+13. A new page, =classification_of_the_platforms_yield_curves=, states the
+    curves the platform holds across the port: the latent curve, the run's
+    board, the quote series, the family member and the derived curve. It carries
+    a figure of the two sides and a plot of two members of one currency.
+
+The journeys and their prototypes.
+
+14. =journey_bootstrap-or-refresh-a-curve= becomes the single-member case.
+15. Three new journeys: assemble a family, build a currency's families, and
+    compare one index across two bases. Each carries a wireframe, and the
+    currency screen carries a prototype.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5389][#5389]] | [doc] State the multi-curve target model across the domain and the chain |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+The documentation states the multi-curve target model, and the owner signed it
+off on 2026-12-01.
+
+What the pages now say, in the order a reader meets it.
+
+- [[id:f9945224-7199-47ca-9897-a67c0c4105c4][The Funding Basis of a Curve Family]] is new. It states the four bases, the
+  instruments each is built from, why a family is keyed by currency and basis,
+  and the edges between the families of one currency.
+- [[id:a0ca38e7-12bb-4a4e-b7d6-86379cff6adb][Classification of the platform's yield curves]] is new. It places the five
+  curve objects a platform holds on either side of the port, says which carry an
+  address, and what reads each. It carries a figure of the two sides and a plot
+  of two members of one currency.
+- [[id:D1A196C0-DD73-4B0E-B7C3-9768FCA2CCE7][Onshore/Offshore Curve Namespacing]] now separates the two multiplicities a
+  restricted jurisdiction creates: a funding basis for foreign cash held
+  onshore, and a pseudo currency for the offshore market. It states the three
+  curves and what each reads, and the currencies each group covers.
+- [[id:6EA42D11-94F4-4D3A-9A51-024EC56EFC44][Funding and Projection Curves]],
+  [[id:7CB0024B-84FB-4AE0-ADF2-763079E888D5][Multi-Curve Construction]] and
+  [[id:5170B17B-188B-45CA-A1B6-1F27A97E1CF8][Interest Rate Benchmark Types]] carry
+  the basis, the graph of families and the IBOR case.
+- [[id:A26CFA71-21C0-4E98-ABC4-25F0EAD517E3][Multicurve Management]] is the three
+  bands a currency screen shows, and
+  [[id:446F28DF-155A-47EC-8D66-FDB90A8FBFA7][Bootstrapping a curve]] states the
+  three routes to a curve, the basis on the blueprint, the family a member
+  belongs to, and the discounting the engine does not yet do.
+- [[id:12FEEA51-92A0-45C1-A9DA-67C7DB670C2C][Market Data Build Order]],
+  [[id:25EFBB1D-95C3-4BB3-8F63-E88FEE5648E7][Publication run of a party's derived market data sets]],
+  [[id:FC423F07-E47D-4BD5-91C3-8E77AA9BDE97][Production chain of derived market data]] and
+  [[id:24950B8E-7FC4-4F0A-8AA4-9603B344F970][Candidate computation and storage before publication]]
+  state one ordering rule between them: the plan orders the artefacts, the
+  builder decides what is live, and a family's funding member is built before the
+  projections that read it in the same pass.
+
+Three journeys and a prototype carry the screen. The journeys are
+[[id:9cae5752-ae4c-4ed5-9fd3-7935299d0b83][Assemble a currency's curve families]],
+[[id:39df5a0d-5cbc-46ba-93dd-c0e1452b5109][Build and publish a currency's families]]
+and [[id:dcc641b6-54fe-4f9f-857f-ce8fa9fc6237][Compare one index across two funding bases]],
+each with a wireframe, and the family screen carries a static prototype at
+=doc/prototypes/market_data/multicurve-builder/index.html=.
+
+The gate reports no finding new since main. Both figures regenerate from their
+sources, the site builds all 12,053 pages, and the served figures match the
+committed ones by hash.
+
+Two limits are recorded rather than left to a reader. The =knowledge_titles=
+codec is documented to report a title that is not a file name in snake case, but
+its check document, =compass/checks/knowledge_titles.org=, does not exist, so the
+title rule is stated and not enforced. And the file name of this task states the
+story's slug rather than its own title, because compass derives the first task's
+slug from the story and that slug names the branch and the journal.

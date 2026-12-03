@@ -566,6 +566,13 @@ export const en: SourceCatalogue = {
      * publisher, the as-of and the set this one replaced are read there, so the
      * message says none of them again.
      */
+    'notification.marketdata.feed_stopped':
+        'The {provider} feed {source} has stopped delivering: {detail}.',
+    'notification.marketdata.feed_resumed': 'The {provider} feed {source} is delivering again.',
+    'notification.marketdata.tenant_feed_stopped':
+        'The market data that {parties} party(ies) of your tenant route to has not arrived for {since}: the {provider} feed {source} has stopped. Please {ask}.',
+    'notification.marketdata.tenant_feed_resumed':
+        'The {provider} feed {source} is delivering again to the parties of your tenant.',
     'notification.marketdata.curve_published':
         'The {curve} curve of {party} was republished at {published_at}.',
     'notification.marketdata.curve_published.bulk':
@@ -2162,8 +2169,15 @@ export const en: SourceCatalogue = {
             description:
                 'Every feed the market data service runs: its adapter state, the ids it accepted and refused, and how long ago it last ticked.',
             updated: 'Read {at}',
+            cause: {
+                terms_not_accepted:
+                    'The platform may not read this publisher until its terms are accepted.',
+                ids_refused: 'The adapter refused ids the catalogue demands.',
+                quiet_source:
+                    'The publisher has sent nothing inside the window its service allows.',
+            },
             tag: {
-                lead: 'A feed is quiet when it serves, the service demands ids of it, and nothing ticked in the last five minutes.',
+                lead: 'A feed is quiet when it serves, the service demands ids of it, and nothing ticked inside the window its service states: five days for an end-of-day feed, five seconds for a live one. A feed whose service states no cadence, such as an import, is not judged.',
                 noDemand: '{count} with no demand',
                 stale: '{count} stale',
                 quiet: '{count} quiet',
@@ -5074,6 +5088,7 @@ export const en: SourceCatalogue = {
             output_series_id: 'Output series',
             index_tenor: 'Index tenor',
             curve_family_role: 'Role',
+            funding_basis_code: 'Funding basis',
             discount_curve_config_id: 'Discount curve',
             interpolation_method: 'Interpolation method',
             day_count_convention: 'Day count',
@@ -5862,6 +5877,42 @@ export const en: SourceCatalogue = {
             sets: 'Surface sets this act moved',
             noSets: 'This act moved no surface set.',
         },
+        irSurfaces: {
+            title: 'Published interest rate surfaces',
+            lead: 'The interest rate surfaces a party published: the blueprint each was fitted from, its currency, what its quotes are, the smile model, the as-of it was built at, and the account and instant that published it. One opens the three ladders it was fitted on.',
+            readOnly:
+                'An interest rate surface is a publish record: the publish path writes it and no screen does. Its record states the cube the calibration wrote, and the acts screen states the act it belongs to.',
+            one: 'Published interest rate surface',
+            oneLead: 'Published at {asOf} by {by}.',
+            fit: 'The fit',
+            fitSummary: '{expiries} expiries, {terms} terms and {levels} strike levels.',
+            term: 'Term',
+            strikeLevel: 'Strike level',
+            noGrid: 'This surface holds no cells. A calibration that fitted nothing publishes nothing.',
+            readings: {
+                label: 'How to read it',
+                ladder: 'Ladder',
+                skew: 'Skew',
+                surface: 'Surface',
+                cube: 'Cube',
+            },
+            level: 'Level',
+            ladderLead:
+                'One strike level, expiries as rows and terms as columns. Every cell is one point the fit states, in basis points of normal volatility.',
+            skewLead:
+                'One expiry across its terms, every level on one scale so a steeper line looks steeper.',
+            surfaceLead:
+                'One strike level as a plane: the height and the colour are the volatility.',
+            cubeLead: 'Every level at once, stacked along the level axis.',
+            turn: 'Drag, the arrow keys or a double-click turn it.',
+            slopeOf: 'Slope {value} bp per standard deviation',
+            sets: 'Interest rate sets this act moved',
+            noSets: 'This act moved no interest rate set.',
+            columns: {
+                currency: 'Currency',
+                quotes: 'Quotes',
+            },
+        },
         publications: {
             title: 'Publications',
             lead: 'Each act of publishing: the party, the account that ran it, the instant it published at and the market as-of every set it moved.',
@@ -6310,6 +6361,13 @@ export const en: SourceCatalogue = {
                     other: 'A role this screen does not know.',
                 },
                 discountMeans: 'The funding curve this projection discounts off during the build.',
+                fundingBasisMeans: {
+                    OIS: "The currency's own overnight index: the cash this curve discounts earns the domestic overnight rate.",
+                    USD: 'USD overnight collateral, which places the curve against the USD OIS family by the cross-currency basis.',
+                    UNSECURED:
+                        "The currency's unsecured interbank rate, the arrangement that preceded the collateralised one.",
+                    other: 'A basis this screen does not list, such as the restricted cash of one jurisdiction.',
+                },
                 interpolationMeans: {
                     LOG_LINEAR_DISCOUNT:
                         'Interpolates the log of the discount factor between pillars.',
@@ -6357,7 +6415,7 @@ export const en: SourceCatalogue = {
                 deposit_from_spot: 'Every deposit pillar starts at spot.',
                 split_tenor: 'The split tenor closes the ladder the way the method says it does.',
                 projection_funding:
-                    'A projection names a funding blueprint of its currency, and not itself.',
+                    'A projection names a funding blueprint of its currency and its funding basis, and not itself.',
                 funding_not_projection:
                     'The blueprint a projection names is not itself a projection.',
             },
@@ -8823,9 +8881,20 @@ export const en: SourceCatalogue = {
     dq: {
         area: {
             title: 'Data quality',
-            lead: 'Whether this tenant holds the reference data its valuations read, and where each dataset is published.',
+            lead: 'Whether this tenant holds the data its valuations read, and where each dataset is published.',
         },
         dataset: {
+            publishBundle: 'Publish {bundle}',
+            notPublishable: {
+                platform:
+                    'This dataset belongs to a platform bundle, which publishes into the system tenant once. Only the system tenant may publish it; a tenant reads these rows where they lie.',
+                world: 'This dataset belongs to a world bundle, which publishes into the system tenant once. Only the system tenant may publish it; a tenant reads these rows where they lie.',
+            },
+            notPublishableShared:
+                'This dataset holds the rows of the system tenant, and no bundle carries it. Only the system tenant may publish it; a tenant reads these rows where they lie.',
+            runReceipt: 'Receipt',
+            runOpen: 'The run',
+            runNoReceipt: 'This run recorded no instance, so its receipt cannot be opened.',
             title: 'Dataset',
             tabs: {
                 details: 'Details',
@@ -8875,14 +8944,13 @@ export const en: SourceCatalogue = {
                 published: 'Published',
                 warnings: 'Published with warnings',
                 failed: 'Failed',
+                unknown: 'Unrecognised outcome ({outcome})',
             },
             lastPublished: 'Last published',
             lastPublishedGap: 'Nothing has published this dataset yet.',
             publicationsTitle: 'Publications',
             publicationsLead:
                 'One row for each publish of this dataset, with what the run wrote and what it said.',
-            publicationsGap:
-                'The run log has no writer, so nothing on the publish path records a row, and no column holds an outcome or a message, so a failed run has nowhere to say why. This tab draws nothing until the log can say both.',
             description: 'Description',
             businessContext: 'Business context',
             commentary: 'Commentary',
@@ -8930,8 +8998,6 @@ export const en: SourceCatalogue = {
             noPlace: 'No domain stated',
         },
         coverage: {
-            title: 'Reference data coverage',
-            lead: 'The bundles a tenant publishes, the datasets each bundle carries, and the reason a dataset cannot publish.',
             bundlesTitle: 'Bundles by level',
             bundlesLead:
                 'The level decides which tenant holds the rows. Platform and world data is read where it lies, in the system tenant.',
@@ -8945,6 +9011,7 @@ export const en: SourceCatalogue = {
             noMembers: 'This bundle carries no dataset.',
             noLevel: 'No level stated',
             neverPublished: 'Never published here',
+            publish: 'Publish',
             publishedHint: 'Rows the newest run wrote, at {when}, by {by}',
             dataset: 'Dataset',
             datasets: 'Datasets',
@@ -8979,6 +9046,168 @@ export const en: SourceCatalogue = {
                 dq: 'Data quality fixes it',
                 importer: 'The importer fixes it',
             },
+        },
+        publish: {
+            title: 'Publish {bundle}',
+            lead: 'One run, read before it happens: the datasets it dispatches, the choices you make, whether each dataset can run, the run itself, and what it wrote.',
+            back: 'Back to coverage',
+            card: {
+                title: 'Publish a bundle',
+                lead: 'Choose a bundle and read the run before it happens: its datasets, the mode, the readiness, the run itself, and what it wrote.',
+            },
+            filterBundles: 'Filter bundles by code or name',
+            filterDatasets: 'Filter datasets by code, name, artefact type or subject',
+            noBundleMatch: 'No bundle matches this filter.',
+            noDatasetMatch: 'No dataset matches this filter.',
+            openRun: 'Open the run',
+            notPublishable:
+                'This bundle publishes into the system tenant, and only the system tenant may publish it. You are working in {tenant}, so this is not a run you can start; its rows are readable in the library.',
+            start: {
+                notPublishable:
+                    'Only the system tenant publishes this bundle: a tenant reads these rows where they lie.',
+                details: 'Open the bundle in the library',
+                level: {
+                    tenant: 'The tenant’s own',
+                    world: 'World reference data',
+                    platform: 'Platform reference data',
+                },
+                members: '{count} datasets',
+                choose: 'Start a run',
+                gap: 'This page chooses what to publish and nothing else. The run a bundle starts is read on the next screen, before anything is written.',
+            },
+            gap: 'This screen reads what the server can answer. The insert, update and skip counts before a run are not served: no target service answers a dry run, so the readiness step states readiness and says so.',
+            continue: 'Continue',
+            publish: 'Publish',
+            publishing: 'Publishing…',
+            readReceipt: 'Read the receipt',
+            again: 'Start again',
+            bundle: 'Bundle',
+            level: 'Level',
+            tenant: 'Writes into',
+            members: 'Members',
+            membersLead:
+                '{members} of {count} datasets are the bundle’s own; the run dispatches {run}.',
+            dataset: 'Dataset',
+            position: 'Order',
+            membership: 'Membership',
+            member: 'In the bundle',
+            dependency: 'Needed by a member',
+            optional: 'optional',
+            inRun: 'In this run',
+            notChosen: 'Optional, not chosen',
+            notInRun: 'Not dispatched',
+            staged: 'Staged',
+            state: 'State',
+            subject: 'Subject',
+            instance: 'Workflow instance',
+            modeLabel: 'Mode',
+            steps: {
+                contents: 'The contents',
+                options: 'The options',
+                readiness: 'Readiness',
+                run: 'The run',
+                receipt: 'The receipt',
+            },
+            contents: {
+                title: 'What this bundle carries',
+                lead: 'The datasets in the order the run dispatches them. The order is the dependency closure’s, and the bundle’s own order only breaks ties in it.',
+                hint: 'A dataset another dataset needs is dispatched first, whatever the bundle’s list says. A dataset the bundle does not list is dispatched when a member needs it.',
+            },
+            options: {
+                title: 'How the run behaves',
+                lead: 'The mode decides what happens to a row that is already in the target table. The optional members decide which of them this run adds.',
+                mode: 'Mode',
+                optional: 'Optional members',
+                noOptional: 'This bundle carries no optional member: every one of them runs.',
+                hint: '{run} datasets are in the run as it stands. An optional member runs only when you choose it, so a large catalogue does not arrive with every small one.',
+                staged: 'rows staged',
+                skipMeans: 'If skipped, nothing is published to {subject}.',
+                noSubject: 'its target',
+                levelNote: {
+                    platform:
+                        'A platform bundle writes into the system tenant once, and a tenant reads those rows where they lie. Only the system tenant may publish it.',
+                    world: 'A world bundle writes into the system tenant once, and a tenant reads those rows where they lie. Only the system tenant may publish it.',
+                    tenant: 'A tenant bundle writes into the tenant that asked: {tenant}. The level decides it, so the target is stated and not offered.',
+                },
+            },
+            mode: {
+                upsert: 'Upsert',
+                'upsert.lead': 'Insert what is missing and update what differs.',
+                insert_only: 'Insert only',
+                'insert_only.lead': 'Insert what is missing and leave the rows already there.',
+                replace_all: 'Replace all',
+                'replace_all.lead': 'Clear the target table and write the staged rows again.',
+            },
+            readiness: {
+                title: 'What each dataset would do',
+                lead: 'Each dataset, what it has staged, and the reason it cannot run. A dataset that cannot run is listed rather than left out.',
+                state: 'Readiness',
+                count: '{run} of {count} datasets would run.',
+                gap: 'The insert, update and skip counts before a run are not served: no target service answers a dry run, and the publish functions compute those counts as they write. A zero updated count therefore says nothing about whether a catalogue agrees.',
+            },
+            run: {
+                none: 'This screen started no run. The run you are looking for is named by its instance, and the address carries it.',
+                title: 'The run',
+                lead: 'Each step is one dataset, and each step is its own call. A failure halts the run and leaves the steps before it published.',
+                startedBy: 'Started by',
+                state: 'State',
+                waiting: 'The run has not stated a step yet.',
+                halted: 'The run halted at {dataset}. The datasets before it stay published: there is no compensation step, because the publish functions are idempotent upserts and a re-run is safe.',
+                completed: 'The run completed. What it wrote is on the next step.',
+            },
+            tenantOf: {
+                platform: 'The system tenant',
+                world: 'The system tenant',
+                tenant: '{tenant}',
+            },
+        },
+        library: {
+            title: 'Data library',
+            lead: 'The datasets this tenant holds, the bundle that carries each one, and the reason a dataset cannot publish.',
+        },
+        publications: {
+            title: 'Publications',
+            lead: 'Every run the log holds, newest first: when it ran, who ran it, how many datasets it dispatched, and what it wrote.',
+            when: 'When',
+            by: 'Run by',
+            mode: 'Mode',
+            datasets: 'Datasets',
+            result: 'Result',
+            run: 'Run',
+            open: 'The run',
+            failed: '{count} failed',
+            clean: 'Complete',
+            showing: 'Showing {shown} of {total} runs',
+            none: 'This tenant has published nothing yet. A publish writes a row here for every dataset it dispatches, whatever the outcome.',
+            gap: 'A run is the log’s rows grouped by the instance they carry: the log has no run table, so a row recorded before it named an instance belongs to no run and is read from its dataset’s own page instead.',
+        },
+        run: {
+            title: 'Publication run',
+            lead: 'One act of publishing: the datasets it dispatched, and what each of them wrote.',
+            back: 'Back to publications',
+            missing: 'No run is named here.',
+            loading: 'Reading the run…',
+            instance: 'Workflow instance',
+            when: 'Finished',
+            by: 'Run by',
+            mode: 'Mode',
+            datasets: 'What it wrote',
+            counts: '{count} datasets: {inserted} inserted, {updated} updated, {skipped} skipped, {deleted} deleted',
+            result: 'Result',
+            halted: 'At least one step of this run failed. The datasets before it stay published: there is no compensation step, because the publish functions are idempotent upserts and a re-run is safe.',
+        },
+        receipt: {
+            title: 'What the run wrote',
+            lead: 'The log rows of this run, one per dataset it dispatched: the four counts, the outcome, and what the step said.',
+            none: 'This run wrote no log row. Nothing is recorded for a run whose steps never reached a target service, and the absence is stated rather than drawn as an empty table.',
+            dataset: 'Dataset',
+            inserted: 'Inserted',
+            updated: 'Updated',
+            skipped: 'Skipped',
+            deleted: 'Deleted',
+            outcome: 'Outcome',
+            when: 'When',
+            who: 'Run by {by}, at {when}.',
         },
     },
     reporting: {
@@ -9530,6 +9759,8 @@ export const en: SourceCatalogue = {
         vaultSecretsWrite: 'add a secret and change its value',
         vaultSecretsResolve: 'ask the vault for a secret’s value',
         vaultSecretsDelete: 'remove a secret',
+        dqDatasetsRead: 'See the data quality bundles and their datasets',
+        dqDatasetsWrite: 'Publish the datasets of a bundle',
     },
 
     unavailable: {

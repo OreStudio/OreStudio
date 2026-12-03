@@ -1,0 +1,132 @@
+:PROPERTIES:
+:ID: 5C01CAF5-1506-430D-B4B7-EF14B573841C
+:END:
+#+title: Task: Regenerate the route inventory the format run staled
+#+description: Task for: Keep main green
+#+type: task
+#+level: s1
+#+filetags: :keep_main_green:sprint_30:v0:
+#+owner: marco
+#+branch: fix/regenerate-the-route-inventory
+#+pr: 5399
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-02
+#+updated: 2026-12-02
+#+environment: eager_maxwell
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:4FCC628C-551E-4F7C-B1D7-69546174A9CD][Keep main green]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Clear the one error that keeps =Compass check= red on main: the generated route
+inventory still records the line a route sat at before the nightly format run
+moved it.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:4FCC628C-551E-4F7C-B1D7-69546174A9CD][Keep main green]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-02                               |
+
+* Acceptance
+
+- =compass generate= writes nothing on main, so the tree agrees with its generators.
+- =Compass check= reports no error diagnostic on the merge commit.
+
+* Plan
+
+The check failed with one error and thirty-three warnings. The warnings are
+accepted and do not fail it: the run at 10:36 reported the same thirty-three and
+passed. The error is the drift:
+
+#+begin_example
+route_inventory/drift at doc/knowledge/architecture/http_route_inventory.org:1280
+#+end_example
+
+The inventory records each route with the =file:line= it was found at, so any
+edit that shifts a line above a route stales it. The nightly format run is such
+an edit, and it does not regenerate:
+
+#+begin_example
+f0a860d369 [format] Nightly clang-format run   2026-12-01 18:24:29
+#+end_example
+
+That commit moved =/api/reporting/runs/{id}/errors= from line 642 to 645. Its PR,
+#5390, merged at 10:48 on 2 December, and the check has been red on every push
+since.
+
+The fix is the regenerated file and nothing else. =compass generate= reports it
+as stale at HEAD and writes it, which is the same instruction the check gives.
+
+The recurrence is a separate task: the format workflow must regenerate after it
+formats.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Line the inventory recorded for =/api/reporting/runs/{id}/errors= | 642 | =git grep -n 'runs/{id}/errors' f0a860d369^ -- projects/ores.http/reporting/src/routes/reporting/run_routes.cpp= | f0a860d369^ |
+| Line the format run moved it to | 645 | =git grep -n 'runs/{id}/errors' f0a860d369 -- projects/ores.http/reporting/src/routes/reporting/run_routes.cpp= | f0a860d369 |
+| Files =compass generate= rewrote at main | 1 | =compass generate= | 239ce3521a |
+| Files =compass generate= rewrote on the second pass | 0 | =compass generate= | 239ce3521a with this change applied |
+
+* Notes
+
+Main went red at 10:48 on 2 December when #5390 merged, and stayed red through
+#5397 and #5394. Two merges after the break carried the drift forward without
+anyone seeing it, because the check only reports the whole tree and a stale
+generated file fails on a line number that looks unrelated to the change in hand.
+
+The generated file must be committed on its own, apart from other work:
+=compass generate= says so, and it keeps the one-line repair easy to find.
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5399][#5399]] | [docs] Record the route inventory after the format run |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+The route inventory records the line the errors route now sits at. One line, in
+one generated file, and =compass generate= writes nothing on top of it.
+
+Verified: =compass generate= rewrote one file on main and none on the second pass,
+so the tree agrees with its generators. The local gate passed 5/5 for a docs
+change. Compass check itself runs on push, so the merged commit is the first
+place the drift is gone from the gate rather than from the generator.
+
+The recurrence this task leaves behind is a task of its own: the format workflow
+formats without regenerating, so the next format run that touches a route file
+stales the inventory again.

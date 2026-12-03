@@ -44,7 +44,7 @@
 
 insert into ores_refdata_ir_curve_bootstrap_configs_tbl (
     id, tenant_id, version, output_series_id, party_id, name, currency_code, index_tenor,
-    curve_family_role, discount_curve_config_id, interpolation_method,
+    curve_family_role, funding_basis_code, discount_curve_config_id, interpolation_method,
     day_count_convention, tenor_convention_code, split_tenor_code,
     modified_by, performed_by, change_reason_code, change_commentary
 )
@@ -56,6 +56,7 @@ values (
     ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
     'USD-LIBOR-1M', 'USD', '1M',
     'PROJECTION',
+    'OIS',
     (select id from ores_refdata_ir_curve_bootstrap_configs_tbl
       where name = 'USD-SOFR-FOMC' and valid_to = ores_utility_infinity_timestamp_fn()
       order by version desc limit 1),
@@ -72,6 +73,7 @@ do update set
     currency_code = excluded.currency_code,
     index_tenor = excluded.index_tenor,
     curve_family_role = excluded.curve_family_role,
+    funding_basis_code = excluded.funding_basis_code,
     discount_curve_config_id = excluded.discount_curve_config_id,
     interpolation_method = excluded.interpolation_method,
     day_count_convention = excluded.day_count_convention,
@@ -84,7 +86,7 @@ do update set
 
 insert into ores_refdata_ir_curve_bootstrap_configs_tbl (
     id, tenant_id, version, output_series_id, party_id, name, currency_code, index_tenor,
-    curve_family_role, discount_curve_config_id, interpolation_method,
+    curve_family_role, funding_basis_code, discount_curve_config_id, interpolation_method,
     day_count_convention, tenor_convention_code, split_tenor_code,
     modified_by, performed_by, change_reason_code, change_commentary
 )
@@ -96,6 +98,7 @@ values (
     ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
     'USD-LIBOR-6M', 'USD', '6M',
     'PROJECTION',
+    'OIS',
     (select id from ores_refdata_ir_curve_bootstrap_configs_tbl
       where name = 'USD-SOFR-FOMC' and valid_to = ores_utility_infinity_timestamp_fn()
       order by version desc limit 1),
@@ -112,6 +115,7 @@ do update set
     currency_code = excluded.currency_code,
     index_tenor = excluded.index_tenor,
     curve_family_role = excluded.curve_family_role,
+    funding_basis_code = excluded.funding_basis_code,
     discount_curve_config_id = excluded.discount_curve_config_id,
     interpolation_method = excluded.interpolation_method,
     day_count_convention = excluded.day_count_convention,
@@ -124,7 +128,7 @@ do update set
 
 insert into ores_refdata_ir_curve_bootstrap_configs_tbl (
     id, tenant_id, version, output_series_id, party_id, name, currency_code, index_tenor,
-    curve_family_role, discount_curve_config_id, interpolation_method,
+    curve_family_role, funding_basis_code, discount_curve_config_id, interpolation_method,
     day_count_convention, tenor_convention_code, split_tenor_code,
     modified_by, performed_by, change_reason_code, change_commentary
 )
@@ -136,6 +140,7 @@ values (
     ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
     'GBP-LIBOR-1M', 'GBP', '1M',
     'PROJECTION',
+    'OIS',
     (select id from ores_refdata_ir_curve_bootstrap_configs_tbl
       where name = 'GBP-SONIA' and valid_to = ores_utility_infinity_timestamp_fn()
       order by version desc limit 1),
@@ -152,6 +157,7 @@ do update set
     currency_code = excluded.currency_code,
     index_tenor = excluded.index_tenor,
     curve_family_role = excluded.curve_family_role,
+    funding_basis_code = excluded.funding_basis_code,
     discount_curve_config_id = excluded.discount_curve_config_id,
     interpolation_method = excluded.interpolation_method,
     day_count_convention = excluded.day_count_convention,
@@ -164,7 +170,7 @@ do update set
 
 insert into ores_refdata_ir_curve_bootstrap_configs_tbl (
     id, tenant_id, version, output_series_id, party_id, name, currency_code, index_tenor,
-    curve_family_role, discount_curve_config_id, interpolation_method,
+    curve_family_role, funding_basis_code, discount_curve_config_id, interpolation_method,
     day_count_convention, tenor_convention_code, split_tenor_code,
     modified_by, performed_by, change_reason_code, change_commentary
 )
@@ -176,6 +182,7 @@ values (
     ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
     'GBP-LIBOR-3M', 'GBP', '3M',
     'PROJECTION',
+    'OIS',
     (select id from ores_refdata_ir_curve_bootstrap_configs_tbl
       where name = 'GBP-SONIA' and valid_to = ores_utility_infinity_timestamp_fn()
       order by version desc limit 1),
@@ -192,6 +199,7 @@ do update set
     currency_code = excluded.currency_code,
     index_tenor = excluded.index_tenor,
     curve_family_role = excluded.curve_family_role,
+    funding_basis_code = excluded.funding_basis_code,
     discount_curve_config_id = excluded.discount_curve_config_id,
     interpolation_method = excluded.interpolation_method,
     day_count_convention = excluded.day_count_convention,
@@ -204,7 +212,7 @@ do update set
 
 insert into ores_refdata_ir_curve_bootstrap_configs_tbl (
     id, tenant_id, version, output_series_id, party_id, name, currency_code, index_tenor,
-    curve_family_role, discount_curve_config_id, interpolation_method,
+    curve_family_role, funding_basis_code, discount_curve_config_id, interpolation_method,
     day_count_convention, tenor_convention_code, split_tenor_code,
     modified_by, performed_by, change_reason_code, change_commentary
 )
@@ -216,6 +224,7 @@ values (
     ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
     'GBP-LIBOR-6M', 'GBP', '6M',
     'PROJECTION',
+    'OIS',
     (select id from ores_refdata_ir_curve_bootstrap_configs_tbl
       where name = 'GBP-SONIA' and valid_to = ores_utility_infinity_timestamp_fn()
       order by version desc limit 1),
@@ -232,6 +241,7 @@ do update set
     currency_code = excluded.currency_code,
     index_tenor = excluded.index_tenor,
     curve_family_role = excluded.curve_family_role,
+    funding_basis_code = excluded.funding_basis_code,
     discount_curve_config_id = excluded.discount_curve_config_id,
     interpolation_method = excluded.interpolation_method,
     day_count_convention = excluded.day_count_convention,
@@ -244,7 +254,7 @@ do update set
 
 insert into ores_refdata_ir_curve_bootstrap_configs_tbl (
     id, tenant_id, version, output_series_id, party_id, name, currency_code, index_tenor,
-    curve_family_role, discount_curve_config_id, interpolation_method,
+    curve_family_role, funding_basis_code, discount_curve_config_id, interpolation_method,
     day_count_convention, tenor_convention_code, split_tenor_code,
     modified_by, performed_by, change_reason_code, change_commentary
 )
@@ -256,6 +266,7 @@ values (
     ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
     'GBP-LIBOR-12M', 'GBP', '12M',
     'PROJECTION',
+    'OIS',
     (select id from ores_refdata_ir_curve_bootstrap_configs_tbl
       where name = 'GBP-SONIA' and valid_to = ores_utility_infinity_timestamp_fn()
       order by version desc limit 1),
@@ -272,6 +283,7 @@ do update set
     currency_code = excluded.currency_code,
     index_tenor = excluded.index_tenor,
     curve_family_role = excluded.curve_family_role,
+    funding_basis_code = excluded.funding_basis_code,
     discount_curve_config_id = excluded.discount_curve_config_id,
     interpolation_method = excluded.interpolation_method,
     day_count_convention = excluded.day_count_convention,
@@ -284,7 +296,7 @@ do update set
 
 insert into ores_refdata_ir_curve_bootstrap_configs_tbl (
     id, tenant_id, version, output_series_id, party_id, name, currency_code, index_tenor,
-    curve_family_role, discount_curve_config_id, interpolation_method,
+    curve_family_role, funding_basis_code, discount_curve_config_id, interpolation_method,
     day_count_convention, tenor_convention_code, split_tenor_code,
     modified_by, performed_by, change_reason_code, change_commentary
 )
@@ -296,6 +308,7 @@ values (
     ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
     'GBP-LIBOR-1W', 'GBP', '1W',
     'PROJECTION',
+    'OIS',
     (select id from ores_refdata_ir_curve_bootstrap_configs_tbl
       where name = 'GBP-SONIA' and valid_to = ores_utility_infinity_timestamp_fn()
       order by version desc limit 1),
@@ -312,6 +325,7 @@ do update set
     currency_code = excluded.currency_code,
     index_tenor = excluded.index_tenor,
     curve_family_role = excluded.curve_family_role,
+    funding_basis_code = excluded.funding_basis_code,
     discount_curve_config_id = excluded.discount_curve_config_id,
     interpolation_method = excluded.interpolation_method,
     day_count_convention = excluded.day_count_convention,
@@ -324,7 +338,7 @@ do update set
 
 insert into ores_refdata_ir_curve_bootstrap_configs_tbl (
     id, tenant_id, version, output_series_id, party_id, name, currency_code, index_tenor,
-    curve_family_role, discount_curve_config_id, interpolation_method,
+    curve_family_role, funding_basis_code, discount_curve_config_id, interpolation_method,
     day_count_convention, tenor_convention_code, split_tenor_code,
     modified_by, performed_by, change_reason_code, change_commentary
 )
@@ -336,6 +350,7 @@ values (
     ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
     'JPY-LIBOR-1M', 'JPY', '1M',
     'PROJECTION',
+    'OIS',
     (select id from ores_refdata_ir_curve_bootstrap_configs_tbl
       where name = 'JPY-TONA' and valid_to = ores_utility_infinity_timestamp_fn()
       order by version desc limit 1),
@@ -352,6 +367,7 @@ do update set
     currency_code = excluded.currency_code,
     index_tenor = excluded.index_tenor,
     curve_family_role = excluded.curve_family_role,
+    funding_basis_code = excluded.funding_basis_code,
     discount_curve_config_id = excluded.discount_curve_config_id,
     interpolation_method = excluded.interpolation_method,
     day_count_convention = excluded.day_count_convention,
@@ -364,7 +380,7 @@ do update set
 
 insert into ores_refdata_ir_curve_bootstrap_configs_tbl (
     id, tenant_id, version, output_series_id, party_id, name, currency_code, index_tenor,
-    curve_family_role, discount_curve_config_id, interpolation_method,
+    curve_family_role, funding_basis_code, discount_curve_config_id, interpolation_method,
     day_count_convention, tenor_convention_code, split_tenor_code,
     modified_by, performed_by, change_reason_code, change_commentary
 )
@@ -376,6 +392,7 @@ values (
     ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
     'JPY-LIBOR-3M', 'JPY', '3M',
     'PROJECTION',
+    'OIS',
     (select id from ores_refdata_ir_curve_bootstrap_configs_tbl
       where name = 'JPY-TONA' and valid_to = ores_utility_infinity_timestamp_fn()
       order by version desc limit 1),
@@ -392,6 +409,7 @@ do update set
     currency_code = excluded.currency_code,
     index_tenor = excluded.index_tenor,
     curve_family_role = excluded.curve_family_role,
+    funding_basis_code = excluded.funding_basis_code,
     discount_curve_config_id = excluded.discount_curve_config_id,
     interpolation_method = excluded.interpolation_method,
     day_count_convention = excluded.day_count_convention,
@@ -404,7 +422,7 @@ do update set
 
 insert into ores_refdata_ir_curve_bootstrap_configs_tbl (
     id, tenant_id, version, output_series_id, party_id, name, currency_code, index_tenor,
-    curve_family_role, discount_curve_config_id, interpolation_method,
+    curve_family_role, funding_basis_code, discount_curve_config_id, interpolation_method,
     day_count_convention, tenor_convention_code, split_tenor_code,
     modified_by, performed_by, change_reason_code, change_commentary
 )
@@ -416,6 +434,7 @@ values (
     ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
     'CHF-LIBOR-3M', 'CHF', '3M',
     'PROJECTION',
+    'OIS',
     (select id from ores_refdata_ir_curve_bootstrap_configs_tbl
       where name = 'CHF-SARON' and valid_to = ores_utility_infinity_timestamp_fn()
       order by version desc limit 1),
@@ -432,6 +451,7 @@ do update set
     currency_code = excluded.currency_code,
     index_tenor = excluded.index_tenor,
     curve_family_role = excluded.curve_family_role,
+    funding_basis_code = excluded.funding_basis_code,
     discount_curve_config_id = excluded.discount_curve_config_id,
     interpolation_method = excluded.interpolation_method,
     day_count_convention = excluded.day_count_convention,
@@ -444,7 +464,7 @@ do update set
 
 insert into ores_refdata_ir_curve_bootstrap_configs_tbl (
     id, tenant_id, version, output_series_id, party_id, name, currency_code, index_tenor,
-    curve_family_role, discount_curve_config_id, interpolation_method,
+    curve_family_role, funding_basis_code, discount_curve_config_id, interpolation_method,
     day_count_convention, tenor_convention_code, split_tenor_code,
     modified_by, performed_by, change_reason_code, change_commentary
 )
@@ -456,6 +476,7 @@ values (
     ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
     'CHF-LIBOR-6M', 'CHF', '6M',
     'PROJECTION',
+    'OIS',
     (select id from ores_refdata_ir_curve_bootstrap_configs_tbl
       where name = 'CHF-SARON' and valid_to = ores_utility_infinity_timestamp_fn()
       order by version desc limit 1),
@@ -472,6 +493,7 @@ do update set
     currency_code = excluded.currency_code,
     index_tenor = excluded.index_tenor,
     curve_family_role = excluded.curve_family_role,
+    funding_basis_code = excluded.funding_basis_code,
     discount_curve_config_id = excluded.discount_curve_config_id,
     interpolation_method = excluded.interpolation_method,
     day_count_convention = excluded.day_count_convention,
@@ -484,7 +506,7 @@ do update set
 
 insert into ores_refdata_ir_curve_bootstrap_configs_tbl (
     id, tenant_id, version, output_series_id, party_id, name, currency_code, index_tenor,
-    curve_family_role, discount_curve_config_id, interpolation_method,
+    curve_family_role, funding_basis_code, discount_curve_config_id, interpolation_method,
     day_count_convention, tenor_convention_code, split_tenor_code,
     modified_by, performed_by, change_reason_code, change_commentary
 )
@@ -496,6 +518,7 @@ values (
     ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
     'EUR-EURIBOR-1M', 'EUR', '1M',
     'PROJECTION',
+    'OIS',
     (select id from ores_refdata_ir_curve_bootstrap_configs_tbl
       where name = 'EUR-ESTR' and valid_to = ores_utility_infinity_timestamp_fn()
       order by version desc limit 1),
@@ -512,6 +535,7 @@ do update set
     currency_code = excluded.currency_code,
     index_tenor = excluded.index_tenor,
     curve_family_role = excluded.curve_family_role,
+    funding_basis_code = excluded.funding_basis_code,
     discount_curve_config_id = excluded.discount_curve_config_id,
     interpolation_method = excluded.interpolation_method,
     day_count_convention = excluded.day_count_convention,
@@ -524,7 +548,7 @@ do update set
 
 insert into ores_refdata_ir_curve_bootstrap_configs_tbl (
     id, tenant_id, version, output_series_id, party_id, name, currency_code, index_tenor,
-    curve_family_role, discount_curve_config_id, interpolation_method,
+    curve_family_role, funding_basis_code, discount_curve_config_id, interpolation_method,
     day_count_convention, tenor_convention_code, split_tenor_code,
     modified_by, performed_by, change_reason_code, change_commentary
 )
@@ -536,6 +560,7 @@ values (
     ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
     'EUR-EURIBOR-6M', 'EUR', '6M',
     'PROJECTION',
+    'OIS',
     (select id from ores_refdata_ir_curve_bootstrap_configs_tbl
       where name = 'EUR-ESTR' and valid_to = ores_utility_infinity_timestamp_fn()
       order by version desc limit 1),
@@ -552,6 +577,7 @@ do update set
     currency_code = excluded.currency_code,
     index_tenor = excluded.index_tenor,
     curve_family_role = excluded.curve_family_role,
+    funding_basis_code = excluded.funding_basis_code,
     discount_curve_config_id = excluded.discount_curve_config_id,
     interpolation_method = excluded.interpolation_method,
     day_count_convention = excluded.day_count_convention,
@@ -564,7 +590,7 @@ do update set
 
 insert into ores_refdata_ir_curve_bootstrap_configs_tbl (
     id, tenant_id, version, output_series_id, party_id, name, currency_code, index_tenor,
-    curve_family_role, discount_curve_config_id, interpolation_method,
+    curve_family_role, funding_basis_code, discount_curve_config_id, interpolation_method,
     day_count_convention, tenor_convention_code, split_tenor_code,
     modified_by, performed_by, change_reason_code, change_commentary
 )
@@ -576,6 +602,7 @@ values (
     ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
     'EUR-EURIBOR-12M', 'EUR', '12M',
     'PROJECTION',
+    'OIS',
     (select id from ores_refdata_ir_curve_bootstrap_configs_tbl
       where name = 'EUR-ESTR' and valid_to = ores_utility_infinity_timestamp_fn()
       order by version desc limit 1),
@@ -592,6 +619,7 @@ do update set
     currency_code = excluded.currency_code,
     index_tenor = excluded.index_tenor,
     curve_family_role = excluded.curve_family_role,
+    funding_basis_code = excluded.funding_basis_code,
     discount_curve_config_id = excluded.discount_curve_config_id,
     interpolation_method = excluded.interpolation_method,
     day_count_convention = excluded.day_count_convention,
@@ -604,7 +632,7 @@ do update set
 
 insert into ores_refdata_ir_curve_bootstrap_configs_tbl (
     id, tenant_id, version, output_series_id, party_id, name, currency_code, index_tenor,
-    curve_family_role, discount_curve_config_id, interpolation_method,
+    curve_family_role, funding_basis_code, discount_curve_config_id, interpolation_method,
     day_count_convention, tenor_convention_code, split_tenor_code,
     modified_by, performed_by, change_reason_code, change_commentary
 )
@@ -616,6 +644,7 @@ values (
     ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
     'EUR-EURIBOR-1W', 'EUR', '1W',
     'PROJECTION',
+    'OIS',
     (select id from ores_refdata_ir_curve_bootstrap_configs_tbl
       where name = 'EUR-ESTR' and valid_to = ores_utility_infinity_timestamp_fn()
       order by version desc limit 1),
@@ -632,6 +661,7 @@ do update set
     currency_code = excluded.currency_code,
     index_tenor = excluded.index_tenor,
     curve_family_role = excluded.curve_family_role,
+    funding_basis_code = excluded.funding_basis_code,
     discount_curve_config_id = excluded.discount_curve_config_id,
     interpolation_method = excluded.interpolation_method,
     day_count_convention = excluded.day_count_convention,
@@ -644,7 +674,7 @@ do update set
 
 insert into ores_refdata_ir_curve_bootstrap_configs_tbl (
     id, tenant_id, version, output_series_id, party_id, name, currency_code, index_tenor,
-    curve_family_role, discount_curve_config_id, interpolation_method,
+    curve_family_role, funding_basis_code, discount_curve_config_id, interpolation_method,
     day_count_convention, tenor_convention_code, split_tenor_code,
     modified_by, performed_by, change_reason_code, change_commentary
 )
@@ -656,6 +686,7 @@ values (
     ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
     'HKD-HIBOR-2W', 'HKD', '2W',
     'PROJECTION',
+    'OIS',
     (select id from ores_refdata_ir_curve_bootstrap_configs_tbl
       where name = 'HKD-HONIA' and valid_to = ores_utility_infinity_timestamp_fn()
       order by version desc limit 1),
@@ -672,6 +703,7 @@ do update set
     currency_code = excluded.currency_code,
     index_tenor = excluded.index_tenor,
     curve_family_role = excluded.curve_family_role,
+    funding_basis_code = excluded.funding_basis_code,
     discount_curve_config_id = excluded.discount_curve_config_id,
     interpolation_method = excluded.interpolation_method,
     day_count_convention = excluded.day_count_convention,
@@ -684,7 +716,7 @@ do update set
 
 insert into ores_refdata_ir_curve_bootstrap_configs_tbl (
     id, tenant_id, version, output_series_id, party_id, name, currency_code, index_tenor,
-    curve_family_role, discount_curve_config_id, interpolation_method,
+    curve_family_role, funding_basis_code, discount_curve_config_id, interpolation_method,
     day_count_convention, tenor_convention_code, split_tenor_code,
     modified_by, performed_by, change_reason_code, change_commentary
 )
@@ -696,6 +728,7 @@ values (
     ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
     'HKD-HIBOR-1M', 'HKD', '1M',
     'PROJECTION',
+    'OIS',
     (select id from ores_refdata_ir_curve_bootstrap_configs_tbl
       where name = 'HKD-HONIA' and valid_to = ores_utility_infinity_timestamp_fn()
       order by version desc limit 1),
@@ -712,6 +745,7 @@ do update set
     currency_code = excluded.currency_code,
     index_tenor = excluded.index_tenor,
     curve_family_role = excluded.curve_family_role,
+    funding_basis_code = excluded.funding_basis_code,
     discount_curve_config_id = excluded.discount_curve_config_id,
     interpolation_method = excluded.interpolation_method,
     day_count_convention = excluded.day_count_convention,
@@ -724,7 +758,7 @@ do update set
 
 insert into ores_refdata_ir_curve_bootstrap_configs_tbl (
     id, tenant_id, version, output_series_id, party_id, name, currency_code, index_tenor,
-    curve_family_role, discount_curve_config_id, interpolation_method,
+    curve_family_role, funding_basis_code, discount_curve_config_id, interpolation_method,
     day_count_convention, tenor_convention_code, split_tenor_code,
     modified_by, performed_by, change_reason_code, change_commentary
 )
@@ -736,6 +770,7 @@ values (
     ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
     'HKD-HIBOR-3M', 'HKD', '3M',
     'PROJECTION',
+    'OIS',
     (select id from ores_refdata_ir_curve_bootstrap_configs_tbl
       where name = 'HKD-HONIA' and valid_to = ores_utility_infinity_timestamp_fn()
       order by version desc limit 1),
@@ -752,6 +787,7 @@ do update set
     currency_code = excluded.currency_code,
     index_tenor = excluded.index_tenor,
     curve_family_role = excluded.curve_family_role,
+    funding_basis_code = excluded.funding_basis_code,
     discount_curve_config_id = excluded.discount_curve_config_id,
     interpolation_method = excluded.interpolation_method,
     day_count_convention = excluded.day_count_convention,

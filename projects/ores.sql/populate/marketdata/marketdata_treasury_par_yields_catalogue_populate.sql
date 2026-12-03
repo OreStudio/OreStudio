@@ -196,12 +196,14 @@ begin
         'The system party takes the US Treasury par yields for the curve calibration'
     ) on conflict do nothing;
     insert into ores_marketdata_routes_tbl (
-        id, tenant_id, version, party_id, publisher_code, asset_class, feed_id,
+        id, tenant_id, version, party_id, publisher_code, feed_id,
         modified_by, performed_by, change_reason_code, change_commentary
-    ) values (
-        'd2f2b340-be66-5a7a-81d5-1dce7e19c23b', ores_utility_system_tenant_id_fn(), 0, v_party, 'ustreasury', 'bond',
+    ) values
+(
+        'd2f2b340-be66-5a7a-81d5-1dce7e19c23b', ores_utility_system_tenant_id_fn(), 0, v_party, 'ustreasury',
         'bd5ab74a-e8fc-5823-bfd9-921a10398d86',
         current_user, current_user, 'system.initial_load',
         'The system party reads the par yields from the US Treasury'
-    ) on conflict do nothing;
+    )
+    on conflict do nothing;
 end $$;

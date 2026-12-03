@@ -73,6 +73,7 @@ export const MENU: readonly MenuItem[] = [
             'marketdata::providers:read',
             'marketdata::publications:read',
             'marketdata::fx_vol_surface_publishes:read',
+            'marketdata::ir_vol_surface_publishes:read',
             'marketdata::series_identity_shapes:read',
             'reporting::report_trade_market_readinesses:read',
         ],
@@ -100,13 +101,13 @@ export const MENU: readonly MenuItem[] = [
         ],
     },
     {
-        // The area holds one screen today, so it asks for exactly what that
-        // screen reads. The roster is one read, and it answers the bundles, the
-        // members and the staged counts, so the four collections the screen used
-        // to read are not the price of arriving.
+        // The area asks for every read its cards ask for, so arriving at the page
+        // offers the cards the person may open. The roster answers the bundles,
+        // the members and the staged counts; the history is the run log; and a
+        // publish is the one write the area holds.
         nameKey: 'shell.menu.dataquality',
         to: PATHS.dataQuality,
-        permission: 'dq::datasets:read',
+        permission: ['dq::datasets:read', 'dq::publications:read', 'dq::datasets:write'],
     },
     { nameKey: 'shell.menu.development', to: '/development' },
     { nameKey: 'shell.menu.api', to: '/swagger', external: true },

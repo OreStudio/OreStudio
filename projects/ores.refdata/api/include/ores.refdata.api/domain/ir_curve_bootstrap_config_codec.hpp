@@ -56,6 +56,7 @@ namespace ores::refdata::domain {
         utility::codec::field{"currency_code", &ir_curve_bootstrap_config::currency_code},
         utility::codec::field{"index_tenor", &ir_curve_bootstrap_config::index_tenor},
         utility::codec::field{"curve_family_role", &ir_curve_bootstrap_config::curve_family_role},
+        utility::codec::field{"funding_basis_code", &ir_curve_bootstrap_config::funding_basis_code},
         utility::codec::field{"discount_curve_config_id",
                               &ir_curve_bootstrap_config::discount_curve_config_id},
         utility::codec::field{"interpolation_method",

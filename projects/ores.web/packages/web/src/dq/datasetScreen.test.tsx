@@ -22,6 +22,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { describe, expect, it } from 'vitest';
+import type { AccountAccess } from '@ores/wire-protocol/browser';
 import type { BundleRosterBundle } from '@ores/wire-protocol/generated/dq/protocol/bundle_roster_protocol';
 import type { DatasetProfileResponse } from '@ores/wire-protocol/generated/dq/protocol/dataset_profile_protocol';
 import { TranslationProvider } from '../i18n/Provider.js';
@@ -171,6 +172,49 @@ const CATALOGUE = {
 
 const TABLE = 'dq_currencies_artefact_tbl';
 
+function access(codes: string[]): AccountAccess {
+    return {
+        roles: [
+            {
+                roleId: '33333333-3333-3333-3333-333333333333' as AccountAccess['roles'][number]['roleId'],
+                name: 'Operations',
+                description: '',
+                permissionCodes: codes,
+                givenBy: 'priya',
+                givenAt: '2026-10-04',
+                reasonCode: 'access.new_joiner',
+                commentary: '',
+            },
+        ],
+    };
+}
+
+/**
+ * What the preview verb answers, as the store answers it for a seeded dataset.
+ *
+ * The page reads it for two things the roster does not state: the level the
+ * carrying bundle publishes at, and whether that level admits this caller.
+ */
+function preview(extra: Record<string, unknown> = {}) {
+    return {
+        success: true,
+        error_message: '',
+        dataset_code: 'iso.currencies',
+        dataset_name: 'ISO 4217 Currency Codes',
+        artefact_type: 'currencies',
+        artefact_table: 'dq_currencies_artefact_tbl',
+        target_subject: 'refdata.v1.ops.publish_currencies_from_dq',
+        has_dataset: true,
+        has_artefact_type: true,
+        staged_count: 160,
+        is_publishable: true,
+        bundle_code: 'world',
+        level: 'world',
+        caller_may_publish: false,
+        ...extra,
+    };
+}
+
 function render(
     roster: readonly BundleRosterBundle[],
     path: string,
@@ -179,9 +223,12 @@ function render(
     tables: readonly unknown[] = [],
     page: unknown = null,
     facts: DatasetProfileResponse = profile(),
+    previewFacts: Record<string, unknown> = preview(),
 ): string {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(['my-access'], access(['dq::datasets:write']));
     client.setQueryData(['dq-profile', code], facts);
+    client.setQueryData(['dq-preview', code], previewFacts);
     client.setQueryData(['labels'], CATALOGUE);
     client.setQueryData(['dq-roster', 'dataset', code], roster);
     client.setQueryData(['dq-publications', code], runs);
@@ -212,7 +259,7 @@ describe('the dataset page', () => {
         expect(html).toContain('iso.currencies');
         expect(html).toContain('Home');
         expect(html).toContain('Data quality');
-        expect(html).toContain('Reference data coverage');
+        expect(html).toContain('Data library');
         expect(html).toContain('world');
     });
 
@@ -362,7 +409,54 @@ describe('the dataset page', () => {
 
         expect(html).toContain('tenant_admin');
         expect(html).toContain('Published with warnings');
+        // A run that warned wears the amber emblem, not a plain word.
+        expect(html).toContain('text-warn');
         expect(html).toContain('2 row(s) were skipped');
+    });
+
+    it('leads from a run to the run itself, and says so when it names none', () => {
+        const instance = '0f5d3d2c-1f6a-4a4b-9b0e-7a2f5f0f9c11';
+        const html = render(
+            WORLD,
+            '/data-quality/datasets/iso.currencies?tab=publications',
+            'iso.currencies',
+            [
+                {
+                    dataset_code: 'iso.currencies',
+                    instance_id: instance,
+                    published_at: '2026-12-01 10:00:07.825Z',
+                    published_by: 'tenant_admin',
+                    mode: 'upsert',
+                    target_table: 'dq_currencies_artefact_tbl',
+                    records_inserted: 160,
+                    records_updated: 0,
+                    records_skipped: 0,
+                    records_deleted: 0,
+                    outcome: 'published',
+                    messages: '[]',
+                },
+                {
+                    dataset_code: 'iso.currencies',
+                    instance_id: '',
+                    published_at: '2026-11-27 15:49:00.000Z',
+                    published_by: 'tenant_admin',
+                    mode: 'upsert',
+                    target_table: 'dq_currencies_artefact_tbl',
+                    records_inserted: 1,
+                    records_updated: 0,
+                    records_skipped: 0,
+                    records_deleted: 0,
+                    outcome: 'published',
+                    messages: '[]',
+                },
+            ],
+        );
+
+        // The row that names its run opens it; the row from before the log named
+        // an instance states why it cannot.
+        expect(html).toContain(`/data-quality/publications/${instance}`);
+        expect(html).toContain('This run recorded no instance');
+        expect(html).toContain('Receipt');
     });
 
     it('lists the tables the dataset stages into, with their columns and counts', () => {
@@ -498,5 +592,59 @@ describe('the dataset page', () => {
         expect(html).toContain('ISO 4217 Currency Codes');
         expect(html).toContain('Reference Data');
         expect(html).toContain('No bundle carries this dataset, so nothing states what a publish');
+    });
+
+    it('states the level that refuses the publish, and offers no run', () => {
+        const html = render(
+            WORLD,
+            '/data-quality/datasets/iso.currencies',
+            'iso.currencies',
+            [],
+            [],
+            null,
+            profile(),
+            preview({ caller_may_publish: false }),
+        );
+
+        // The preview says the dataset's rows are shared, so the refusal is stated
+        // where the publish would be offered, and it names the level rather than a
+        // tenant the page never read.
+        expect(html).toContain('belongs to a world bundle');
+        expect(html).toContain('Only the system tenant may publish it');
+        expect(html).not.toContain('You are working in');
+        expect(html).not.toContain('/data-quality/publish/');
+    });
+
+    it('states a shared dataset that no bundle carries, without claiming a bundle', () => {
+        const html = render(
+            [],
+            '/data-quality/datasets/iso.currencies',
+            'iso.currencies',
+            [],
+            [],
+            null,
+            profile(),
+            preview({ caller_may_publish: false, level: '', bundle_code: '' }),
+        );
+
+        expect(html).toContain('and no bundle carries it');
+        expect(html).not.toContain('belongs to a world bundle');
+        expect(html).not.toContain('/data-quality/publish/');
+    });
+
+    it('offers the run to a caller the level admits', () => {
+        const html = render(
+            WORLD,
+            '/data-quality/datasets/iso.currencies',
+            'iso.currencies',
+            [],
+            [],
+            null,
+            profile(),
+            preview({ caller_may_publish: true }),
+        );
+
+        expect(html).toContain('/data-quality/publish/');
+        expect(html).not.toContain('Only the system tenant may publish it');
     });
 });

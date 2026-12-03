@@ -64,6 +64,12 @@ built from the service part of its name; =ores.web.service= runs on Node from
 |----------+----------|
 | =native= | yes      |
 | =node=   | no       |
+| =script= | no       |
+
+A runtime with no compiled binary names an =entry_point= instead, and neither this
+check nor the generator tests that the path exists: the unit runs from the
+checkout root, so a wrong path is a unit that fails to start and says so, not a
+registry the check refuses.
 
 * Obligations
 
@@ -108,7 +114,7 @@ certificate to every name it reads, so it must read them from the registry.
 | IAM account role     | contains | =projects/ores.sql/populate/iam/iam_service_account_roles_populate.sql= | =:'{psql_var}_user', '{iam_role}'= |               | the service's account holds its role                     |
 | IAM role             | contains | =projects/ores.sql/populate/iam/iam_roles_populate.sql=                | ='{iam_role}', '{name[1]}::*'=      |               | the role holds its component's own wildcard permission   |
 | Component permission | contains | =projects/ores.sql/populate/iam/iam_permissions_populate.sql=          | ='{name[1]}::*'=                    | iam_role      | the wildcard the role holds is seeded                    |
-| Expected service     | contains | =projects/ores.sql/populate/telemetry/telemetry_expected_services_populate.sql= | =values ('{name}',=        |               | the telemetry expects every service of the fleet         |
+| Expected service     | contains | =projects/ores.sql/populate/telemetry/telemetry_expected_services_populate.sql= | =values ('{name}',=        | enabled       | the telemetry expects every service of the fleet; a disabled row is not in the fleet whatever its runtime, and a compiled service disabled in error shows in the fleet's health report rather than here |
 | Service variables    | has_line | =projects/ores.sql/service_vars.sh=                                    | ={name[1]}=                         | psql_var      | compass provisions the database user from this list      |
 
 * Single source files

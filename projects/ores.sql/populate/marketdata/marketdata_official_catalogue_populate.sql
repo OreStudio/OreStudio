@@ -83,9 +83,9 @@ values
      'imf-frankfurter', 'imf', 'frankfurter-eu', 'end_of_day', 'IMF', true,
      'The rates of International Monetary Fund read through Frankfurter by the official rates adapter.',
      current_user, current_user, 'system.initial_load', 'Initial population of the official rates feeds'),
-    ('c0e15d2f-abeb-57a7-ab42-0f60bcc89d82', ores_utility_system_tenant_id_fn(), 0,
-     'boc-frankfurter', 'boc', 'frankfurter-eu', 'end_of_day', 'BOC', true,
-     'The rates of Bank of Canada read through Frankfurter by the official rates adapter.',
+    ('207857e2-7cf6-56db-a0e0-9aa774f82b23', ores_utility_system_tenant_id_fn(), 0,
+     'boc-fx', 'boc', 'boc-valet-fx', 'end_of_day', 'FXAUDCAD,FXBRLCAD,FXCHFCAD,FXCNYCAD,FXEURCAD,FXGBPCAD,FXHKDCAD,FXIDRCAD,FXINRCAD,FXJPYCAD,FXKRWCAD,FXMXNCAD,FXMYRCAD,FXNOKCAD,FXNZDCAD,FXPENCAD,FXPLNCAD,FXRUBCAD,FXSARCAD,FXSEKCAD,FXSGDCAD,FXTHBCAD,FXTRYCAD,FXTWDCAD,FXUSDCAD,FXVNDCAD,FXZARCAD', true,
+     'The exchange rates of the Bank of Canada read from its own Valet API by the official rates adapter.',
      current_user, current_user, 'system.initial_load', 'Initial population of the official rates feeds'),
     ('46fe8046-7d3a-59fa-80b8-1bf9ef7901fd', ores_utility_system_tenant_id_fn(), 0,
      'tcmb-frankfurter', 'tcmb', 'frankfurter-eu', 'end_of_day', 'TCMB', true,
@@ -194,33 +194,6 @@ insert into t_official_inventory (provider_code, external_id, oresmd_uri) values
     ('imf', 'UYU', 'oresmd://fx/USD?type=fixing&index=fx&source=IMF&ccy=UYU'),
     ('imf', 'XDR', 'oresmd://fx/USD?type=fixing&index=fx&source=IMF&ccy=XDR'),
     ('imf', 'ZAR', 'oresmd://fx/USD?type=fixing&index=fx&source=IMF&ccy=ZAR'),
-    ('boc', 'AUD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=AUD'),
-    ('boc', 'BRL', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=BRL'),
-    ('boc', 'CHF', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=CHF'),
-    ('boc', 'CNY', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=CNY'),
-    ('boc', 'EUR', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=EUR'),
-    ('boc', 'GBP', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=GBP'),
-    ('boc', 'HKD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=HKD'),
-    ('boc', 'IDR', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=IDR'),
-    ('boc', 'INR', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=INR'),
-    ('boc', 'JPY', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=JPY'),
-    ('boc', 'KRW', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=KRW'),
-    ('boc', 'MXN', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=MXN'),
-    ('boc', 'MYR', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=MYR'),
-    ('boc', 'NOK', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=NOK'),
-    ('boc', 'NZD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=NZD'),
-    ('boc', 'PEN', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=PEN'),
-    ('boc', 'PLN', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=PLN'),
-    ('boc', 'RUB', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=RUB'),
-    ('boc', 'SAR', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=SAR'),
-    ('boc', 'SEK', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=SEK'),
-    ('boc', 'SGD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=SGD'),
-    ('boc', 'THB', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=THB'),
-    ('boc', 'TRY', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=TRY'),
-    ('boc', 'TWD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=TWD'),
-    ('boc', 'USD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=USD'),
-    ('boc', 'VND', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=VND'),
-    ('boc', 'ZAR', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=ZAR'),
     ('tcmb', 'AED', 'oresmd://fx/TRY?type=fixing&index=fx&source=TCMB&ccy=AED'),
     ('tcmb', 'AUD', 'oresmd://fx/TRY?type=fixing&index=fx&source=TCMB&ccy=AUD'),
     ('tcmb', 'AZN', 'oresmd://fx/TRY?type=fixing&index=fx&source=TCMB&ccy=AZN'),
@@ -305,7 +278,7 @@ join ores_marketdata_market_data_mappings_tbl m
  and m.tenant_id = ores_utility_system_tenant_id_fn()
  and m.valid_to = ores_utility_infinity_timestamp_fn()
 where f.tenant_id = ores_utility_system_tenant_id_fn()
-  and f.name in ('ecb-frankfurter', 'boc-frankfurter', 'imf-frankfurter', 'tcmb-frankfurter')
+  and f.name in ('ecb-frankfurter', 'imf-frankfurter', 'tcmb-frankfurter')
   and f.valid_to = ores_utility_infinity_timestamp_fn()
   and not exists (
       select 1 from ores_marketdata_feed_scopes_tbl s
@@ -314,6 +287,135 @@ where f.tenant_id = ores_utility_system_tenant_id_fn()
         and s.item = m.oresmd_uri
         and s.valid_to = ores_utility_infinity_timestamp_fn()
   );
+
+\echo '--- Official Rates of the Bank of Canada, From Its Own API ---'
+
+/**
+ * The Bank of Canada's exchange rates, read in the direction the Bank states.
+ *
+ * The Bank states a rate as the Canadian dollar price of one unit of a currency, such as
+ * 0.000077 for the rupiah, and names its series for that direction: FXIDRCAD is the rupiah in
+ * Canadian dollars and not the Canadian dollar in rupiahs. The catalogue's item is the other
+ * way round, fx/CAD with the currency against it, because that is the direction the market
+ * quotes the pair. The ingest turns the one into the other: it inverts the rate and rounds it to
+ * the places the reference data states for the pair, or to the default it states where no row
+ * names the pair, and by the rounding type the currency states. See
+ * doc/knowledge/architecture/acquisition_of_daily_fixings_from_public_publishers.org.
+ *
+ * Reading the Bank directly keeps the digits the Bank publishes. Frankfurter states the same
+ * provider rebased to the Canadian dollar at five significant figures, so the rupiah's rate
+ * arrives as 12987 and the four places the Bank states after the point are gone before the
+ * platform sees them.
+ *
+ * A feed names one source, so the source names all 27 series in its key: the exchange rate
+ * adapter reads a key as a list of the Bank's series and asks for them in one request.
+ */
+
+create temporary table t_boc_fx_inventory (
+    external_id text primary key,
+    oresmd_uri text not null
+) on commit drop;
+
+insert into t_boc_fx_inventory (external_id, oresmd_uri) values
+    ('AUD/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=AUD'),
+    ('BRL/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=BRL'),
+    ('CHF/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=CHF'),
+    ('CNY/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=CNY'),
+    ('EUR/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=EUR'),
+    ('GBP/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=GBP'),
+    ('HKD/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=HKD'),
+    ('IDR/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=IDR'),
+    ('INR/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=INR'),
+    ('JPY/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=JPY'),
+    ('KRW/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=KRW'),
+    ('MXN/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=MXN'),
+    ('MYR/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=MYR'),
+    ('NOK/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=NOK'),
+    ('NZD/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=NZD'),
+    ('PEN/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=PEN'),
+    ('PLN/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=PLN'),
+    ('RUB/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=RUB'),
+    ('SAR/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=SAR'),
+    ('SEK/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=SEK'),
+    ('SGD/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=SGD'),
+    ('THB/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=THB'),
+    ('TRY/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=TRY'),
+    ('TWD/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=TWD'),
+    ('USD/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=USD'),
+    ('VND/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=VND'),
+    ('ZAR/CAD', 'oresmd://fx/CAD?type=fixing&index=fx&source=BOC&ccy=ZAR');
+
+insert into ores_marketdata_market_data_vendor_instruments_tbl (
+    id, tenant_id, version, provider_code, id_scheme, external_id, field, minted, deviation_note,
+    modified_by, performed_by, change_reason_code, change_commentary
+)
+select md5('boc|pair|' || t.external_id || '|v')::uuid,
+       ores_utility_system_tenant_id_fn(), 0, 'boc', 'pair', t.external_id, 'v',
+       false, '', current_user, current_user, 'system.initial_load',
+       'The pair the Bank of Canada states in its exchange rate series'
+from t_boc_fx_inventory t
+where not exists (
+    select 1 from ores_marketdata_market_data_vendor_instruments_tbl v
+    where v.tenant_id = ores_utility_system_tenant_id_fn()
+      and v.provider_code = 'boc'
+      and v.id_scheme = 'pair'
+      and v.external_id = t.external_id
+      and v.field = 'v'
+      and v.valid_to = ores_utility_infinity_timestamp_fn()
+);
+
+insert into ores_marketdata_market_data_mappings_tbl (
+    id, tenant_id, version, vendor_instrument_id, oresmd_uri, effective_from,
+    modified_by, performed_by, change_reason_code, change_commentary
+)
+select gen_random_uuid(), ores_utility_system_tenant_id_fn(), 0, v.id, t.oresmd_uri,
+       timestamptz '2026-01-01 00:00:00+00', current_user, current_user, 'system.initial_load',
+       'Initial population of the Bank of Canada exchange rate mappings'
+from t_boc_fx_inventory t
+join ores_marketdata_market_data_vendor_instruments_tbl v
+  on v.tenant_id = ores_utility_system_tenant_id_fn()
+ and v.provider_code = 'boc'
+ and v.id_scheme = 'pair'
+ and v.external_id = t.external_id
+ and v.field = 'v'
+ and v.valid_to = ores_utility_infinity_timestamp_fn()
+where not exists (
+    select 1 from ores_marketdata_market_data_mappings_tbl m
+    where m.tenant_id = ores_utility_system_tenant_id_fn()
+      and m.vendor_instrument_id = v.id
+      and m.valid_to = ores_utility_infinity_timestamp_fn()
+);
+
+insert into ores_marketdata_feed_scopes_tbl (
+    id, tenant_id, version, feed_id, asset_class, item, vendor_instrument_id,
+    modified_by, performed_by, change_reason_code, change_commentary
+)
+select gen_random_uuid(), ores_utility_system_tenant_id_fn(), 0, f.id, 'fx',
+       m.oresmd_uri, v.id,
+       current_user, current_user, 'system.initial_load',
+       'Initial population of the Bank of Canada exchange rate scopes'
+from ores_marketdata_feeds_tbl f
+join ores_marketdata_market_data_vendor_instruments_tbl v
+  on v.tenant_id = ores_utility_system_tenant_id_fn()
+ and v.provider_code = f.publisher_code
+ and v.id_scheme = 'pair'
+ and v.valid_to = ores_utility_infinity_timestamp_fn()
+join ores_marketdata_market_data_mappings_tbl m
+  on m.vendor_instrument_id = v.id
+ and m.tenant_id = ores_utility_system_tenant_id_fn()
+ and m.valid_to = ores_utility_infinity_timestamp_fn()
+where f.tenant_id = ores_utility_system_tenant_id_fn()
+  and f.name = 'boc-fx'
+  and f.valid_to = ores_utility_infinity_timestamp_fn()
+  and not exists (
+      select 1 from ores_marketdata_feed_scopes_tbl s
+      where s.tenant_id = ores_utility_system_tenant_id_fn()
+        and s.feed_id = f.id
+        and s.item = m.oresmd_uri
+        and s.valid_to = ores_utility_infinity_timestamp_fn()
+  );
+
+drop table t_boc_fx_inventory;
 
 \echo '--- Official Rates Subscriptions and Routes of the System Party ---'
 
@@ -335,13 +437,15 @@ begin
         'The system party takes the official rates of ECB for the calibration'
     ) on conflict do nothing;
     insert into ores_marketdata_routes_tbl (
-        id, tenant_id, version, party_id, publisher_code, asset_class, feed_id,
+        id, tenant_id, version, party_id, publisher_code, feed_id,
         modified_by, performed_by, change_reason_code, change_commentary
-    ) values (
-        'f5269153-1cd6-5a5d-bf07-f986533e85f9', ores_utility_system_tenant_id_fn(), 0, v_party, 'ecb', 'fx', '1cf1232c-7ce2-54f3-b55f-c57793caf5af',
+    ) values
+(
+        'f5269153-1cd6-5a5d-bf07-f986533e85f9', ores_utility_system_tenant_id_fn(), 0, v_party, 'ecb', '1cf1232c-7ce2-54f3-b55f-c57793caf5af',
         current_user, current_user, 'system.initial_load',
         'The system party reads the official rates of ECB through Frankfurter'
-    ) on conflict do nothing;
+    )
+    on conflict do nothing;
 
     insert into ores_marketdata_subscriptions_tbl (
         id, tenant_id, version, party_id, provider_code, display, non_display, derived,
@@ -352,13 +456,15 @@ begin
         'The system party takes the official rates of IMF for the calibration'
     ) on conflict do nothing;
     insert into ores_marketdata_routes_tbl (
-        id, tenant_id, version, party_id, publisher_code, asset_class, feed_id,
+        id, tenant_id, version, party_id, publisher_code, feed_id,
         modified_by, performed_by, change_reason_code, change_commentary
-    ) values (
-        '20873ae1-2a31-52d8-91b0-f2d29d544cb7', ores_utility_system_tenant_id_fn(), 0, v_party, 'imf', 'fx', 'da7d3d48-48af-5359-938e-9a6f0d7168e2',
+    ) values
+(
+        '20873ae1-2a31-52d8-91b0-f2d29d544cb7', ores_utility_system_tenant_id_fn(), 0, v_party, 'imf', 'da7d3d48-48af-5359-938e-9a6f0d7168e2',
         current_user, current_user, 'system.initial_load',
         'The system party reads the official rates of IMF through Frankfurter'
-    ) on conflict do nothing;
+    )
+    on conflict do nothing;
 
     insert into ores_marketdata_subscriptions_tbl (
         id, tenant_id, version, party_id, provider_code, display, non_display, derived,
@@ -369,12 +475,12 @@ begin
         'The system party takes the official rates of BOC for the calibration'
     ) on conflict do nothing;
     insert into ores_marketdata_routes_tbl (
-        id, tenant_id, version, party_id, publisher_code, asset_class, feed_id,
+        id, tenant_id, version, party_id, publisher_code, feed_id,
         modified_by, performed_by, change_reason_code, change_commentary
     ) values (
-        '180372bf-05a9-5e6c-8aba-81e2d04507ff', ores_utility_system_tenant_id_fn(), 0, v_party, 'boc', 'fx', 'c0e15d2f-abeb-57a7-ab42-0f60bcc89d82',
+        '180372bf-05a9-5e6c-8aba-81e2d04507ff', ores_utility_system_tenant_id_fn(), 0, v_party, 'boc', '207857e2-7cf6-56db-a0e0-9aa774f82b23',
         current_user, current_user, 'system.initial_load',
-        'The system party reads the official rates of BOC through Frankfurter'
+        'The system party reads the official rates of BOC from its own Valet API'
     ) on conflict do nothing;
 
     insert into ores_marketdata_subscriptions_tbl (
@@ -386,12 +492,14 @@ begin
         'The system party takes the official rates of TCMB for the calibration'
     ) on conflict do nothing;
     insert into ores_marketdata_routes_tbl (
-        id, tenant_id, version, party_id, publisher_code, asset_class, feed_id,
+        id, tenant_id, version, party_id, publisher_code, feed_id,
         modified_by, performed_by, change_reason_code, change_commentary
-    ) values (
-        '59aa9dce-52b3-57d6-823e-c6aad4fc62aa', ores_utility_system_tenant_id_fn(), 0, v_party, 'tcmb', 'fx', '46fe8046-7d3a-59fa-80b8-1bf9ef7901fd',
+    ) values
+(
+        '59aa9dce-52b3-57d6-823e-c6aad4fc62aa', ores_utility_system_tenant_id_fn(), 0, v_party, 'tcmb', '46fe8046-7d3a-59fa-80b8-1bf9ef7901fd',
         current_user, current_user, 'system.initial_load',
         'The system party reads the official rates of TCMB through Frankfurter'
-    ) on conflict do nothing;
+    )
+    on conflict do nothing;
 
 end $$;

@@ -42,6 +42,14 @@ export const INTERPOLATION_METHODS = [
 /** The two roles a blueprint plays in its family. */
 export const CURVE_FAMILY_ROLES = ['FUNDING', 'PROJECTION'] as const;
 
+/**
+ * The three bases a curve family's discounting anchor earns that the form offers
+ * by name. The fourth is the restricted cash of one jurisdiction, which the form
+ * cannot enumerate: it is one basis per jurisdiction that restricts its cash, so
+ * a person types the code.
+ */
+export const NAMED_FUNDING_BASES = ['OIS', 'USD', 'UNSECURED'] as const;
+
 /** The three instrument roles one pillar bootstraps as. */
 export const PILLAR_ROLES = ['DEPOSIT', 'FRA', 'SWAP'] as const;
 
@@ -213,13 +221,20 @@ export function checkRecipe(recipe: BlueprintRecipe): readonly BlueprintCheck[] 
         },
         {
             id: 'projection_funding',
+            /*
+             * A projection belongs to the family of the anchor it names, so the
+             * anchor has to be of the same currency and of the same funding
+             * basis: a curve of another basis of the same currency is a member
+             * of another family, and its discounts are not this trade's.
+             */
             passed:
                 !projection ||
                 (named !== '' &&
                     named !== self &&
                     namedIsFunding &&
                     discount !== undefined &&
-                    show(discount['currency_code']) === show(config['currency_code'])),
+                    show(discount['currency_code']) === show(config['currency_code']) &&
+                    show(discount['funding_basis_code']) === show(config['funding_basis_code'])),
             remedy: 'funding',
         },
         {

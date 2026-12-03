@@ -56,13 +56,9 @@ struct route_entity {
     int version = 0;
     boost::uuids::uuid party_id;
 
+    boost::uuids::uuid feed_id;
 
     std::string publisher_code;
-
-
-    std::string asset_class;
-
-    boost::uuids::uuid feed_id;
     std::string modified_by;
     std::string performed_by;
     std::string change_reason_code;
@@ -80,9 +76,8 @@ struct route_entity {
                query_builder::bind("tenant_id", &e::tenant_id) |
                query_builder::bind("version", &e::version) |
                query_builder::bind("party_id", &e::party_id) |
-               query_builder::bind("publisher_code", &e::publisher_code) |
-               query_builder::bind("asset_class", &e::asset_class) |
                query_builder::bind("feed_id", &e::feed_id) |
+               query_builder::bind("publisher_code", &e::publisher_code) |
                query_builder::bind("modified_by", &e::modified_by) |
                query_builder::bind("performed_by", &e::performed_by) |
                query_builder::bind("change_reason_code", &e::change_reason_code) |

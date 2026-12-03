@@ -629,6 +629,62 @@ export interface AttachAccountPicturesResponse {
     account_ids: string[];
 }
 
+export interface WaitingAccountRow {
+    account_id: string;
+    username: string;
+    email: string;
+    provider_code: string;
+    provider_display_name: string;
+    issuer: string;
+    subject: string;
+    email_verified: boolean;
+    linked_at: string;
+}
+
+/**
+ * @brief The accounts a registration left waiting, with the link that named each.
+ *
+ * The decision needs the person's evidence, and nothing joins an account to the
+ * link its provider made, so this read does both and the screen draws the answer
+ * without a second round trip.
+ */
+export interface WaitingAccountsRequest {
+    offset: number;
+    limit: number;
+}
+
+export interface WaitingAccountsResponse {
+    result: Result;
+    rows: WaitingAccountRow[];
+    total: number;
+}
+
+/**
+ * @brief Finishes a waiting account, or refuses it, in one act.
+ *
+ * Approval attaches the parties the person works for, gives the roles, and makes
+ * the account active, in one unit of work. An account that became active with no
+ * party is the state the sign-in refuses with no_party_assignment, so a failure
+ * between the parts must leave none of them written. A refusal deletes the
+ * account and the link that named it, and keeps the reason on the record.
+ */
+export interface DecideSignUpRequest {
+    account_id: string;
+    /**
+     * @brief @c approve or @c refuse: the caller's answer, not a state.
+     */
+    decision: string;
+    party_ids: string[];
+    role_ids: string[];
+    change_reason_code: string;
+    change_commentary: string;
+}
+
+export interface DecideSignUpResponse {
+    result: Result;
+    account_status: string;
+}
+
 export const subjects = {
     publish_accounts_from_dq_request: 'iam.v1.ops.publish_accounts_from_dq',
     save_account_request: 'iam.v1.accounts.put',
@@ -653,6 +709,8 @@ export const subjects = {
     set_reporting_line_request: 'iam.v1.ops.set_reporting_line',
     get_reporting_tree_request: 'iam.v1.ops.get_reporting_tree',
     attach_account_pictures_request: 'iam.v1.ops.attach_account_pictures',
+    waiting_accounts_request: 'iam.v1.ops.waiting_accounts',
+    decide_sign_up_request: 'iam.v1.ops.decide_sign_up',
 } as const;
 /**
  * Whether a message needs an established session first. An operation that
@@ -682,4 +740,6 @@ export const requiresSession = {
     set_reporting_line_request: true,
     get_reporting_tree_request: true,
     attach_account_pictures_request: true,
+    waiting_accounts_request: true,
+    decide_sign_up_request: true,
 } as const;

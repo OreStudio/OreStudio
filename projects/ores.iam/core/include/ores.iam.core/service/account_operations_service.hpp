@@ -88,6 +88,27 @@ struct ORES_IAM_CORE_EXPORT login_error : std::runtime_error {
     ores::utility::serialization::error_code code;
 };
 
+/**
+ * @brief Why a sign-up decision cannot be taken, or nothing when it can.
+ *
+ * The three answers the decision refuses with, apart from the repositories that
+ * apply it, so the rule is exercised without a database and the service asks in
+ * one place.
+ */
+inline std::optional<std::pair<std::string, std::string>> sign_up_decision_refusal(
+    const std::string& account_status, const std::string& decision, std::size_t party_count) {
+    if (account_status != "pending")
+        return std::pair<std::string, std::string>{"already_decided",
+                                                   "This account is not waiting for a decision."};
+    if (decision != "approve" && decision != "refuse")
+        return std::pair<std::string, std::string>{"invalid_request",
+                                                   "A decision is approve or refuse."};
+    if (decision == "approve" && party_count == 0)
+        return std::pair<std::string, std::string>{
+            "no_party_assignment", "An account cannot become active with no party."};
+    return std::nullopt;
+}
+
 class ORES_IAM_CORE_EXPORT account_operations_service {
 private:
     inline static std::string_view logger_name = "ores.iam.service.account_operations_service";
@@ -203,6 +224,70 @@ public:
      * @param account_id The ID of the account to delete
      */
     void delete_account(const boost::uuids::uuid& account_id);
+
+    /**
+     * @brief One account a registration left waiting, with the link that named it.
+     *
+     * The evidence is the identity link and its provider, and nothing joins either to
+     * the account, so this read carries all three.
+     */
+    struct waiting_account {
+        std::string account_id;
+        std::string username;
+        std::string email;
+        std::string provider_code;
+        std::string provider_display_name;
+        std::string issuer;
+        std::string subject;
+        bool email_verified = false;
+        std::chrono::system_clock::time_point linked_at;
+    };
+
+    /**
+     * @brief What a decision did, and why it could not act when it could not.
+     */
+    struct sign_up_decision {
+        ores::utility::domain::outcome outcome = ores::utility::domain::outcome::ok;
+        std::string code;
+        std::string message;
+        std::string account_status;
+    };
+
+    /**
+     * @brief Lists the accounts a registration left waiting, with their evidence.
+     *
+     * The waiting set is a tenant's accounts in state pending. The store serves no
+     * read by state, so the tenant's latest accounts are read and filtered here: the
+     * waiting set is small next to the population, and the alternative is a query the
+     * generated repository does not offer.
+     *
+     * @param offset The first row to return
+     * @param limit How many rows to return, zero for the rest
+     * @param total Set to the number of waiting accounts the tenant has
+     */
+    std::vector<waiting_account>
+    list_waiting_accounts(std::uint32_t offset, std::uint32_t limit, std::uint64_t& total);
+
+    /**
+     * @brief Finishes a waiting account, or refuses it, in one act.
+     *
+     * Approval attaches the parties, gives the roles and activates the account. A
+     * refusal deletes the account and the links that named it. Both run in the
+     * caller's transaction, so a failure between the parts writes none of them.
+     *
+     * @param account_id The account the registration left waiting
+     * @param decision @c approve or @c refuse
+     * @param party_ids The parties the person works for; approval needs at least one
+     * @param role_ids The roles the decision gives
+     * @param change_reason_code Why the decision was taken
+     * @param change_commentary The decider's own words
+     */
+    sign_up_decision decide_sign_up(const boost::uuids::uuid& account_id,
+                                    const std::string& decision,
+                                    const std::vector<std::string>& party_ids,
+                                    const std::vector<std::string>& role_ids,
+                                    const std::string& change_reason_code,
+                                    const std::string& change_commentary);
 
     /**
      * @brief Authenticates a user and updates login tracking information.

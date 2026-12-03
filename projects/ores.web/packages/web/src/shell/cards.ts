@@ -69,13 +69,31 @@ export const CARDS = {
         permission: 'vault::secrets:read',
     },
     coverage: {
-        titleKey: 'dq.coverage.title',
-        bodyKey: 'dq.coverage.lead',
+        titleKey: 'dq.library.title',
+        bodyKey: 'dq.library.lead',
         to: PATHS.dataQualityCoverage,
         icon: 'record',
-        screenTitleKey: 'dq.coverage.title',
+        screenTitleKey: 'dq.library.title',
         // The roster asks for this one read, so the card asks for it too.
         permission: 'dq::datasets:read',
+    },
+    dqPublications: {
+        titleKey: 'dq.publications.title',
+        bodyKey: 'dq.publications.lead',
+        to: PATHS.dataQualityPublications,
+        icon: 'document',
+        screenTitleKey: 'dq.publications.title',
+        // The history is the run log, which the publications read answers.
+        permission: 'dq::publications:read',
+    },
+    publish: {
+        titleKey: 'dq.publish.card.title',
+        bodyKey: 'dq.publish.card.lead',
+        to: PATHS.dataQualityPublish,
+        icon: 'add',
+        // A publish is a run of steps rather than a form, so the card says so.
+        kind: 'workflow',
+        permission: 'dq::datasets:write',
     },
     blotter: {
         titleKey: 'trading.blotter.title',
@@ -320,6 +338,14 @@ export const CARDS = {
         icon: 'chart',
         permission: 'marketdata::fx_vol_surface_publishes:read',
         screenTitleKey: 'marketdata.surfaces.title',
+    },
+    publishedIrSurfaces: {
+        titleKey: 'marketdata.irSurfaces.title',
+        bodyKey: 'marketdata.irSurfaces.lead',
+        to: PATHS.publishedIrSurfaces,
+        icon: 'chart',
+        permission: 'marketdata::ir_vol_surface_publishes:read',
+        screenTitleKey: 'marketdata.irSurfaces.title',
     },
     fxForwards: {
         titleKey: 'marketdata.fxForwards.title',
@@ -589,6 +615,7 @@ export const AREA_CARDS = {
         'publishedCurves',
         'publications',
         'publishedSurfaces',
+        'publishedIrSurfaces',
         'fxForwards',
         'curveEvolution',
     ],
@@ -614,7 +641,7 @@ export const AREA_CARDS = {
         'conventions',
         'engineSettings',
     ],
-    dq: ['coverage'],
+    dq: ['coverage', 'dqPublications', 'publish'],
     tenants: ['tenants'],
     trading: ['blotter', 'authorisationQueue'],
 } as const satisfies Record<string, readonly CardId[]>;

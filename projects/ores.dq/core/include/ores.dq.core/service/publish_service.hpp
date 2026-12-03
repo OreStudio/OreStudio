@@ -25,11 +25,13 @@
 #include "ores.dq.api/domain/dataset.hpp"
 #include "ores.dq.api/domain/dataset_dependency.hpp"
 #include "ores.dq.api/domain/publication_mode.hpp"
-#include "ores.dq.api/domain/publication_result.hpp"
+#include "ores.dq.api/messaging/bundle_publish_plan_protocol.hpp"
 #include "ores.dq.api/messaging/bundle_roster_protocol.hpp"
 #include "ores.dq.api/messaging/dataset_contents_protocol.hpp"
+#include "ores.dq.api/messaging/dataset_preview_protocol.hpp"
 #include "ores.dq.api/messaging/dataset_profile_protocol.hpp"
 #include "ores.dq.api/messaging/dataset_publications_protocol.hpp"
+#include "ores.dq.api/messaging/publication_runs_protocol.hpp"
 #include "ores.dq.core/export.hpp"
 #include "ores.dq.core/repository/artefact_type_repository.hpp"
 #include "ores.dq.core/repository/dataset_dependency_repository.hpp"
@@ -102,26 +104,6 @@ public:
     explicit publish_service(const context& ctx);
 
     /**
-     * @brief Publishes one or more datasets to production tables.
-     *
-     * This is the main entry point for dataset publication. It:
-     * 1. Validates that all dataset IDs exist
-     * 2. Resolves dependencies and determines publication order
-     * 3. Publishes each dataset in dependency order
-     *
-     * @param dataset_ids The IDs of the datasets to publish.
-     * @param mode How to handle conflicts with existing data.
-     * @param published_by Username of the person initiating publication.
-     * @param resolve_dependencies If true, automatically include dependencies.
-     * @return Results for each dataset published.
-     */
-    std::vector<domain::publication_result>
-    publish(const std::vector<boost::uuids::uuid>& dataset_ids,
-            domain::publication_mode mode,
-            const std::string& published_by,
-            bool resolve_dependencies = true);
-
-    /**
      * @brief Lists publishable datasets in a bundle for workflow dispatch.
      *
      * A thin adapter, not a second resolution path: resolves the bundle's direct member
@@ -190,16 +172,150 @@ public:
     list_bundle_members(const std::string& bundle_code);
 
     /**
-     * @brief Reads the runs that published one dataset, newest first.
+     * @brief Reads what publishing one dataset would do.
+     *
+     * The four facts that decide whether a dataset can publish -- a dataset row
+     * naming the code, an artefact type the store holds, a target subject, rows
+     * staged -- are the roster's facts for that dataset, read through the same
+     * member read the roster and the plan use, so a preview cannot disagree with
+     * the run it previews. The level is the carrying bundle's, because a dataset
+     * has no level of its own: the bundle that carries it decides the tenant.
+     *
+     * A code that names no dataset row is refused by name rather than answered
+     * with an empty preview, because an empty preview reads as a dataset with
+     * nothing staged.
+     *
+     * @param dataset_code The dataset to preview.
+     * @return The preview, or =success= false with the reason it cannot be read.
+     */
+    messaging::dataset_preview_response dataset_preview(const std::string& dataset_code);
+
+    /**
+     * @brief What the level of one dataset is, and whether its rows are shared.
+     *
+     * A dataset has no level of its own, and it may sit in more than one bundle
+     * whose levels disagree: the seeded =refdata.conventions= is in a tenant
+     * bundle and in a platform one. The most restrictive level is the answer,
+     * because the permissive one would admit a tenant to publish platform data.
+     *
+     * A dataset no bundle carries is shared exactly when the system tenant holds
+     * it, which is what keeps that dataset from being published into a tenant.
+     */
+    struct dataset_publish_level {
+        /** Whether any dataset row names the code. */
+        bool has_dataset = false;
+        /** The most restrictive level a carrying bundle states, or empty. */
+        std::string level;
+        /** Whether the dataset row lives in the system tenant. */
+        bool in_system_tenant = false;
+        /** Whether only the system tenant may publish it. */
+        bool shared = false;
+    };
+
+    /**
+     * @brief Reads the level of one dataset, and whether its rows are shared.
+     *
+     * @param dataset_code The dataset whose level to read.
+     * @return The level and the shared flag; =has_dataset= false when nothing
+     *         names the code.
+     */
+    dataset_publish_level dataset_level(const std::string& dataset_code);
+
+    /**
+     * @brief The dataset a code names, or nothing when no dataset holds it.
+     *
+     * A uuid names a dataset for a machine and a code names it for a person or a
+     * service that holds no roster. The publish verb addresses datasets by id
+     * because its first caller read the roster; a caller that installs one
+     * dataset knows its code.
+     *
+     * @param dataset_code The code to resolve (e.g., 'iso.countries').
+     * @return The dataset, or nothing when the store holds no dataset by that code.
+     */
+    std::optional<domain::dataset> dataset_by_code(const std::string& dataset_code);
+
+    /**
+     * @brief Every dataset code the store holds.
+     *
+     * A refusal that only says nothing matched leaves a caller who wrote a code by
+     * hand guessing, so it reads the catalogue and names the nearest code.
+     */
+    std::vector<std::string> dataset_codes();
+
+    /**
+     * @brief The code a caller probably meant, when the one it wrote names no dataset.
+     *
+     * A code written by hand goes wrong in one of a few ways: a dropped plural, a
+     * transposed pair of letters, a separator where the catalogue has a dot. The
+     * catalogue already holds the answer, so a refusal names the entry closest to
+     * what the caller wrote rather than only saying that nothing matched. The
+     * distance is the number of single-character edits that separate the two
+     * codes, compared without case; the nearest wins, and an equal distance is
+     * settled by the order the codes sort in, so the same catalogue answers the
+     * same code every time. A code that matches exactly is its own answer.
+     *
+     * @param requested The code the caller wrote.
+     * @param catalogue Every code the store holds.
+     * @return The nearest code, or nothing when the catalogue is empty.
+     */
+    static std::optional<std::string>
+    suggest_dataset_code(const std::string& requested, const std::vector<std::string>& catalogue);
+
+    /**
+     * @brief Reads what publishing a bundle would dispatch: the run, in order.
+     *
+     * The bundle's own members answer the readiness facts, and the dependency
+     * closure answers the order, because the two are different questions: a
+     * bundle lists its members in a display order that breaks ties in the
+     * closure and decides nothing else, and the closure adds datasets the bundle
+     * does not list.
+     *
+     * A member that cannot run, or that nobody opted in to, is listed with
+     * =in_run= false rather than dropped: a run smaller than the person expected
+     * has to say which dataset was left out. A dataset that cannot run is not
+     * raised on, unlike on the publish path, because the plan exists to be read
+     * before the refusal.
+     *
+     * @param bundle_code The bundle whose run to plan.
+     * @param opted_in_datasets The optional members the caller would opt in to.
+     * @return The plan, or =success= false with the reason the bundle cannot run.
+     */
+    messaging::bundle_publish_plan_response
+    bundle_publish_plan(const std::string& bundle_code,
+                        const std::vector<std::string>& opted_in_datasets);
+
+    /**
+     * @brief Reads the runs that published one dataset, or the rows one run wrote.
      *
      * The log is append-only, so a page is the whole history of a dataset that
-     * anyone reads. A run that failed is in it, with what it said.
+     * anyone reads. A run that failed is in it, with what it said. A run names
+     * its instance on every row it writes, so the same read answers a receipt:
+     * every dataset the run dispatched, and what each of them wrote.
      *
-     * @param dataset_code The dataset whose runs to read.
-     * @return The runs, newest first.
+     * @param dataset_code The dataset whose runs to read, or empty.
+     * @param instance_id The run whose rows to read, or empty.
+     * @return The matching rows, newest first.
      */
     std::vector<messaging::dataset_publication>
-    list_dataset_publications(const std::string& dataset_code);
+    list_dataset_publications(const std::string& dataset_code, const std::string& instance_id = "");
+
+    /**
+     * @brief Reads the runs this tenant's log holds, newest first.
+     *
+     * A run is not a row: the log records one row per dataset per publish, and a
+     * run is the rows that share an instance. This groups them, so a person can
+     * ask what a publish did without first knowing which dataset to ask about.
+     *
+     * A row that names no instance is not a run and is left out. What it holds is
+     * reachable from its dataset's own page.
+     *
+     * @param limit The most runs to answer.
+     * @param offset How many runs to skip before the ones answered.
+     * @param instance_id The one run to answer, or empty for a page of them.
+     * @return The runs, and how many the log holds in total.
+     */
+    messaging::publication_runs_response
+    list_publication_runs(int limit, int offset, const std::string& instance_id = "");
 
     /**
      * @brief Reads what a dataset has staged: the tables its artefact type
@@ -289,6 +405,53 @@ public:
 
 
 private:
+    /** One dataset a bundle lists, and whether a caller has to opt in to it. */
+    struct bundle_member_ref {
+        boost::uuids::uuid id;
+        bool optional = false;
+    };
+
+    /**
+     * @brief Reads the bundle's direct members as IDs, in its display order.
+     *
+     * A member whose code names no dataset row is left out here rather than
+     * raised on: the publish refuses it, and a plan that raised could not say
+     * which member stopped the run.
+     *
+     * @param bundle_code The bundle to read.
+     * @return The resolvable members, in the bundle's own order.
+     */
+    std::vector<bundle_member_ref> bundle_member_refs(const std::string& bundle_code);
+
+    /**
+     * @brief Reads the members of a bundle whose code names no dataset row.
+     *
+     * @param bundle_code The bundle to read.
+     * @return The codes, in the bundle's own order.
+     */
+    std::vector<std::string> unresolved_bundle_members(const std::string& bundle_code);
+
+    /** What a dataset states about itself, and how many rows it has staged. */
+    struct dataset_facts {
+        std::string name;
+        std::string artefact_type;
+        bool has_dataset = false;
+        bool has_artefact_type = false;
+        std::int64_t staged_count = 0;
+    };
+
+    /**
+     * @brief Reads one dataset's own facts, for a dataset no member row states.
+     *
+     * The closure pulls in datasets the bundle does not list, and the plan states
+     * as much about them as it does about a member: what they are called, the
+     * table they stage into and how many rows they hold.
+     *
+     * @param dataset_code The dataset to read.
+     * @return Its facts; =has_dataset= false when no row names the code.
+     */
+    dataset_facts read_dataset_facts(const std::string& dataset_code);
+
     /**
      * @brief Builds a cache of artefact types for the given datasets.
      *
@@ -297,48 +460,6 @@ private:
      */
     std::map<std::string, domain::artefact_type>
     build_artefact_type_cache(const std::vector<domain::dataset>& datasets);
-
-    /**
-     * @brief Publishes a single dataset.
-     *
-     * Determines the artefact type and calls the appropriate
-     * dq_populate_* function.
-     *
-     * @param dataset The dataset to publish.
-     * @param mode The publication mode.
-     * @param artefact_type_cache Cache of artefact types to avoid DB queries.
-     * @return Publication result with counts.
-     */
-    domain::publication_result
-    publish_dataset(const domain::dataset& dataset,
-                    domain::publication_mode mode,
-                    const std::string& published_by,
-                    const std::map<std::string, domain::artefact_type>& artefact_type_cache);
-
-    /**
-     * @brief Records a publication in the per-dataset run log.
-     *
-     * The workflow path does not call this: it logs no run of its own, and the
-     * provenance on each published row is the record. Only the retired
-     * in-process publish path still reaches it.
-     *
-     * @param result The publication result to record.
-     * @param mode The publication mode used.
-     * @param published_by The username of the publisher.
-     */
-    void record_publication(const domain::publication_result& result,
-                            domain::publication_mode mode,
-                            const std::string& published_by);
-
-    /**
-     * @brief Calls the artefact type's NATS target subject via SQL (single dataset).
-     *
-     * Used by the `publish` path (individual dataset publication).
-     */
-    domain::publication_result call_populate_function(const domain::dataset& dataset,
-                                                      const domain::artefact_type& artefact_type,
-                                                      domain::publication_mode mode,
-                                                      const std::string& published_by);
 
     context ctx_;
     repository::dataset_repository dataset_repo_;

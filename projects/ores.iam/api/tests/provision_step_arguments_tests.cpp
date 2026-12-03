@@ -889,3 +889,19 @@ TEST_CASE("a surface blueprint step names the pairs it copies, and none when it 
         R"({"parties": ["Smokehouse Trading Ltd"]})");
     CHECK(every.pairs.empty());
 }
+
+TEST_CASE("a surface step that names no party means the tenant's own", "[provision_step]") {
+    const auto absent =
+        ores::iam::workflow::parse_surface_blueprint_arguments(R"({"pairs": ["GBPUSD"]})");
+    CHECK(absent.parties.empty());
+    CHECK(absent.pairs == std::vector<std::string>{"GBPUSD"});
+
+    const auto empty = ores::iam::workflow::parse_surface_blueprint_arguments(R"({"parties": []})");
+    CHECK(empty.parties.empty());
+
+    CHECK(ores::iam::workflow::parse_party_surfaces_arguments("{}").empty());
+    CHECK(ores::iam::workflow::parse_party_surfaces_arguments(R"({"parties": []})").empty());
+
+    CHECK_THROWS_WITH(ores::iam::workflow::parse_party_surfaces_arguments(R"({"parties": [""]})"),
+                      "The step names an empty party in its 'parties' argument.");
+}

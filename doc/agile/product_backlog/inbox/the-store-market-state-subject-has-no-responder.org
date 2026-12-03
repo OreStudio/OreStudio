@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: E843385F-FB33-43A2-B678-BA06C30719CD
+:END:
+#+title: The store_market_state subject has no responder
+#+description: subject-coverage reports marketdata.v1.ops.store_market_state as declared by store_market_state_request in ores.marketdata.operations.org with nothing answering it: the bus neither answered nor named a missing responder. Either a registrar in ores.marketdata.service must serve it, or the model must stop declaring it a request.
+#+type: capture
+#+level: cross
+#+filetags: :marketdata:protocol:checks:
+#+created: 2026-12-03
+#+updated: 2026-12-03
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

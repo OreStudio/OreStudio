@@ -155,15 +155,32 @@ public:
     /// one interval and never loses it.
     void refresh();
 
-    /// What the ingest received from one adapter: the ticks of the current minute and the
-    /// age of the last one.
+    /**
+     * @brief What the ingest knows of one adapter: the ticks of the current minute, the age of
+     * the last one, and how long the platform has expected it to produce.
+     *
+     * The last is the start the ingest judges a source's silence from, so a reader that asks the
+     * same question of the same feed gets the same answer.
+     */
     struct adapter_health {
         std::uint64_t ticks_last_minute = 0;
         std::int64_t last_tick_age_ms = -1;
+        /// How long the platform has expected the source to produce, from its first route.
+        std::int64_t watching_for_ms = 0;
     };
 
     /// The tick health of every adapter the loop has received a tick from, by adapter id.
     [[nodiscard]] std::map<std::string, adapter_health> health() const;
+
+    /**
+     * @brief Which sources each tenant reads: the tenant's id in text, the source, and the
+     * number of the tenant's parties that route to it.
+     *
+     * The notice a tenant receives is about the feeds its own parties read, so this is the
+     * question a tenant-level read of a feed's health asks.
+     */
+    [[nodiscard]] std::map<std::string, std::map<std::string, std::uint32_t>>
+    tenant_consumers() const;
 
     /**
      * @brief What the loop has done with the ticks it took, since start().
@@ -325,7 +342,8 @@ private:
     };
 
     void status_loop();
-    void log_status() const;
+    /// Writes a status line per source, and reports a source that has gone quiet once.
+    void log_status();
 
     ores::nats::service::client& nats_;
     ores::database::context ctx_;
@@ -342,10 +360,24 @@ private:
         std::make_shared<adapter_tick_translator>(
             std::vector<domain::feed>{},
             std::vector<domain::market_data_vendor_instrument>{},
-            std::vector<domain::market_data_mapping>{});
-    /// Adapter and reason pairs already reported as dropped, so each is reported once per
-    /// refresh().
-    std::set<std::string> adapter_drop_warned_;
+            std::vector<domain::market_data_mapping>{},
+            rate_conventions{});
+    /**
+     * @brief What the status line has already said, so a fault is reported when it starts
+     * and a recovery when it ends, and neither once per status line.
+     */
+    struct watch final {
+        /// When the loop started to listen, from which a source that never sent is judged.
+        std::chrono::system_clock::time_point since = std::chrono::system_clock::now();
+        /// When each source was first seen in the catalogue, so a feed routed after the loop
+        /// started is judged from its own first sighting and not from the loop's.
+        std::unordered_map<std::string, std::chrono::system_clock::time_point> first_seen;
+        /// Adapter and reason pairs already reported as dropped, per refresh().
+        std::set<std::string> drops_reported;
+        /// The sources already reported as silent.
+        std::set<std::string> silent_reported;
+    };
+    watch watch_;
     using sources_map = std::map<std::string, source_feed>;
 
     /// The routes by source, and the delivery built from them for each source and

@@ -105,7 +105,6 @@ const scopeSchema = z.looseObject({
 const routeSchema = z.looseObject({
     party_id: z.string(),
     publisher_code: z.string(),
-    asset_class: z.string(),
     feed_id: z.string(),
 });
 
@@ -257,7 +256,7 @@ export function registerConnectivityRoutes(
                         .map((route) => ({
                             party_id: route.party_id,
                             publisher_code: route.publisher_code,
-                            asset_class: route.asset_class,
+                            feed_id: route.feed_id,
                         })),
                 }))
                 .sort((left, right) => left.name.localeCompare(right.name)),

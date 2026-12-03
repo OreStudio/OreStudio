@@ -2,7 +2,7 @@
 :ID: 9C4E2B71-5A3D-4F86-B0E2-7D1A8C6F3E45
 :END:
 #+title: Check: wide types
-#+description: No C++ class, struct or union holds more than fifteen data members, save the types its Ceilings table records, whose ceilings only come down.
+#+description: No C++ class, struct or union holds more than fifteen data members, save the types its Ceilings table records, whose ceilings come down, and rise only where a codec forces the field.
 #+type: check
 #+level: cross
 #+filetags: :compass:check:cpp:design:
@@ -17,8 +17,17 @@ is what compass runs; the rest says why.
 
 No class, struct or union of ORE Studio's C++ declares more than fifteen
 non-static data members. A type over fifteen is listed in =* Ceilings= with
-the count it has; it may shrink, and its row comes down with it, but it may
-not grow, and no new type joins the list.
+the count it has; it may shrink, and its row comes down with it, and no new
+type joins the list. A row rises only when the type gains a field the codec
+requires it to carry, which is a change to the record every writer states and
+not a grouping left undone.
+
+Four rows sit above fifteen because a codec forces a field rather than because a
+group is left unextracted. =market_series_identity= and its entity rose to
+sixty-two, by =role= and =basis=: the codec's identity schema gained them, and the
+projection holds one column per identity field. =ir_curve_bootstrap_config= and
+its entity rose to twenty and twenty-one, by the funding basis, the second half
+of the family key the record is read by. All four rose on 2026-12-02.
 
 * Why
 
@@ -58,8 +67,8 @@ when its type sheds fields; remove it when the type is at or under fifteen.
 | projects/ores.trading/api/include/ores.trading.api/messaging/swap_leg_protocol.hpp | swap_leg_write | 66 |
 | projects/ores.trading/api/include/ores.trading.api/domain/swap_leg.hpp | swap_leg | 65 |
 | projects/ores.trading/core/include/ores.trading.core/repository/commodity_instrument_entity.hpp | commodity_instrument_entity | 65 |
-| projects/ores.marketdata/api/include/ores.marketdata.api/domain/market_series_identity.hpp | market_series_identity | 60 |
-| projects/ores.marketdata/core/include/ores.marketdata.core/repository/market_series_identity_entity.hpp | market_series_identity_entity | 60 |
+| projects/ores.marketdata/api/include/ores.marketdata.api/domain/market_series_identity.hpp | market_series_identity | 62 |
+| projects/ores.marketdata/core/include/ores.marketdata.core/repository/market_series_identity_entity.hpp | market_series_identity_entity | 62 |
 | projects/ores.trading/api/include/ores.trading.api/messaging/commodity_instrument_protocol.hpp | commodity_instrument_write | 56 |
 | projects/ores.trading/api/include/ores.trading.api/domain/commodity_instrument.hpp | commodity_instrument | 55 |
 | projects/ores.marketdata/service/include/ores.marketdata.service/app/feed_ingest_loop.hpp | feed_ingest_loop | 41 |
@@ -316,7 +325,7 @@ when its type sheds fields; remove it when the type is at or under fifteen.
 | projects/ores.refdata/core/include/ores.refdata.core/repository/counterparty_identifier_change_entity.hpp | counterparty_identifier_change_entity | 20 |
 | projects/ores.refdata/core/include/ores.refdata.core/repository/cross_currency_basis_spread_leg_entity.hpp | cross_currency_basis_spread_leg_entity | 20 |
 | projects/ores.refdata/core/include/ores.refdata.core/repository/curve_quote_entity.hpp | curve_quote_entity | 20 |
-| projects/ores.refdata/core/include/ores.refdata.core/repository/ir_curve_bootstrap_config_entity.hpp | ir_curve_bootstrap_config_entity | 20 |
+| projects/ores.refdata/core/include/ores.refdata.core/repository/ir_curve_bootstrap_config_entity.hpp | ir_curve_bootstrap_config_entity | 21 |
 | projects/ores.refdata/core/include/ores.refdata.core/repository/party_entity.hpp | party_entity | 20 |
 | projects/ores.refdata/core/include/ores.refdata.core/repository/tenor_basis_swap_pay_receive_entity.hpp | tenor_basis_swap_pay_receive_entity | 20 |
 | projects/ores.refdata/core/include/ores.refdata.core/repository/yield_volatility_config_entity.hpp | yield_volatility_config_entity | 20 |
@@ -369,7 +378,7 @@ when its type sheds fields; remove it when the type is at or under fifteen.
 | projects/ores.refdata/api/include/ores.refdata.api/domain/counterparty_identifier_change.hpp | counterparty_identifier_change | 19 |
 | projects/ores.refdata/api/include/ores.refdata.api/domain/cross_currency_basis_spread_leg.hpp | cross_currency_basis_spread_leg | 19 |
 | projects/ores.refdata/api/include/ores.refdata.api/domain/curve_quote.hpp | curve_quote | 19 |
-| projects/ores.refdata/api/include/ores.refdata.api/domain/ir_curve_bootstrap_config.hpp | ir_curve_bootstrap_config | 19 |
+| projects/ores.refdata/api/include/ores.refdata.api/domain/ir_curve_bootstrap_config.hpp | ir_curve_bootstrap_config | 20 |
 | projects/ores.refdata/api/include/ores.refdata.api/domain/party.hpp | party | 19 |
 | projects/ores.refdata/api/include/ores.refdata.api/domain/yield_volatility_config.hpp | yield_volatility_config | 19 |
 | projects/ores.refdata/api/include/ores.refdata.api/domain/zero_convention.hpp | zero_convention | 19 |

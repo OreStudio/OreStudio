@@ -114,6 +114,10 @@ import { RefdataPage } from './refdata/RefdataPage.js';
 import { DqArea } from './dq/DqArea.js';
 import { CoveragePage } from './dq/CoveragePage.js';
 import { DatasetPage } from './dq/DatasetPage.js';
+import { PublicationRunPage } from './dq/PublicationRunPage.js';
+import { DqPublicationsPage } from './dq/DqPublicationsPage.js';
+import { PublishBundlePage } from './dq/PublishBundlePage.js';
+import { PublishStartPage } from './dq/PublishStartPage.js';
 import { SecretsPage } from './vault/SecretsPage.js';
 import { SecretPage } from './vault/SecretPage.js';
 import { ConsumersPage } from './vault/ConsumersPage.js';
@@ -142,6 +146,8 @@ import { PublishedCurvePage } from './marketdata/PublishedCurvePage.js';
 import { PublicationPage } from './marketdata/PublicationPage.js';
 import { PublicationsPage } from './marketdata/PublicationsPage.js';
 import { PublishedCurvesPage } from './marketdata/PublishedCurvesPage.js';
+import { PublishedIrSurfacePage } from './marketdata/PublishedIrSurfacePage.js';
+import { PublishedIrSurfacesPage } from './marketdata/PublishedIrSurfacesPage.js';
 import { PublishedSurfacePage } from './marketdata/PublishedSurfacePage.js';
 import { PublishedSurfacesPage } from './marketdata/PublishedSurfacesPage.js';
 import { CurveBlueprintsPage, CurveBlueprintPage } from './marketdata/curveBlueprints.js';
@@ -984,6 +990,30 @@ export function AppRoutes({
                 )}
             />
             <Route
+                path={PATHS.publishedIrSurfaces}
+                element={signedIn(
+                    gate.version,
+                    session,
+                    shell,
+                    () => (
+                        <PublishedIrSurfacesPage />
+                    ),
+                    'workspace',
+                )}
+            />
+            <Route
+                path={`${PATHS.publishedIrSurfaces}/:blueprintId/:asOf`}
+                element={signedIn(
+                    gate.version,
+                    session,
+                    shell,
+                    () => (
+                        <PublishedIrSurfacePage />
+                    ),
+                    'workspace',
+                )}
+            />
+            <Route
                 path={PATHS.publications}
                 element={signedIn(
                     gate.version,
@@ -1599,6 +1629,54 @@ export function AppRoutes({
                     shell,
                     () => (
                         <CoveragePage />
+                    ),
+                    'workspace',
+                )}
+            />
+            <Route
+                path={PATHS.dataQualityPublish}
+                element={signedIn(
+                    gate.version,
+                    session,
+                    shell,
+                    () => (
+                        <PublishStartPage />
+                    ),
+                    'workspace',
+                )}
+            />
+            <Route
+                path={PATHS.dataQualityPublications}
+                element={signedIn(
+                    gate.version,
+                    session,
+                    shell,
+                    () => (
+                        <DqPublicationsPage />
+                    ),
+                    'workspace',
+                )}
+            />
+            <Route
+                path={`${PATHS.dataQualityPublications}/:instance`}
+                element={signedIn(
+                    gate.version,
+                    session,
+                    shell,
+                    () => (
+                        <PublicationRunPage />
+                    ),
+                    'workspace',
+                )}
+            />
+            <Route
+                path={`${PATHS.dataQualityPublish}/:code`}
+                element={signedIn(
+                    gate.version,
+                    session,
+                    shell,
+                    () => (
+                        <PublishBundlePage />
                     ),
                     'workspace',
                 )}

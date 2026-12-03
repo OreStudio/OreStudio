@@ -38,6 +38,7 @@
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
+#include <csignal>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
@@ -597,9 +598,31 @@ std::size_t buffered_subscription::size() const {
 
 nats_connect_error::~nats_connect_error() = default;
 
+namespace {
+
+/**
+ * @brief The process ignores a broken pipe, once, before any socket writes.
+ *
+ * nats.c writes a TLS close alert as it tears a connection down, and the peer has
+ * usually gone by then: the write raises SIGPIPE, whose default action ends the
+ * process. The write is meant to report a closed socket, which the library
+ * handles as a write error, so the signal is ignored and the error is left to the
+ * code that can act on it. The handler is process-wide, hence the guard.
+ */
+void ignore_a_broken_pipe() {
+    static const bool ignored = [] {
+        std::signal(SIGPIPE, SIG_IGN);
+        return true;
+    }();
+    (void)ignored;
+}
+
+}
+
 client::client(config::nats_options opts)
     : impl_(std::make_unique<impl>()) {
     impl_->opts = std::move(opts);
+    ignore_a_broken_pipe();
     set_default_wire_codec(wire_codec(impl_->opts.format));
 }
 

@@ -1,0 +1,104 @@
+:PROPERTIES:
+:ID: A38CC9D1-9C9D-40B2-9CE9-395F474C7B39
+:END:
+#+title: Task: Tag market data with its measure
+#+description: Nothing in the data says whether a series is a physical observation or a risk-neutral price, so a derived P-measure volatility and a traded Q-measure quote are indistinguishable once stored. This gives a series, and the observations it holds, the measure they are in, so mixing them is a modelling impossibility rather than a documentation promise.
+#+type: task
+#+level: s1
+#+filetags: :marketdata:modelling:volatility:risk_premium:derive_volatility_from_a_history:inbox:product_backlog:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-03
+#+updated: 2026-12-03
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Nothing in the data today says whether a series is a physical observation or a risk-neutral price,
+so a derived P-measure volatility and a traded Q-measure quote are indistinguishable once they are
+stored. The only statement of the difference is prose in
+[[id:42C57F61-9B73-42F4-BB39-448803DE8F5D][the shared method]], and prose does not stop a query
+from joining the two.
+
+This task gives a series, and the observations it holds, the measure they are in, so mixing them is
+a modelled impossibility rather than a documentation promise. It is the addendum that makes the
+document work enforceable: the method says which measure a value is in, and the model refuses to
+store a value that will not say.
+
+* Status
+
+| Field        | Value |
+|--------------+-------|
+| State        | BACKLOG |
+| Parent story | [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] |
+| Now          | Not yet started. |
+| Waiting on   | Nothing. The modelling org is hand-authored and the derivation already stamps its values. |
+| Next         | Decide the grain, write the decision down, then add the field and regenerate. |
+| Last touched | 2026-12-03 |
+
+* Acceptance
+
+- The model names the measure on the series and on the observation, from a closed set whose members
+  are named — physical and risk-neutral at least — with no free text. A typo would otherwise be a
+  third measure the store cannot tell from the two it knows.
+- A series cannot hold observations of two measures, so the mix is refused at the write rather than
+  found at the read.
+- A derived series states the measure its values are in and the premium that carried them there, so
+  a derived value and a traded quote differ in the data and not only in the prose.
+- An exported market data set states the measure of every series it carries, because a report that
+  mixes them is wrong in a way no reader can see.
+- A conversion between measures is never implicit: where a value crosses, the premium that crossed
+  it is recorded with the value.
+
+* Plan
+
+The grain is the decision, and it is written down before any field is added, because a measure on
+the observation and a measure on the series answer different questions and the wrong one is
+expensive to unpick.
+
+1. *Decide the grain first.* Series only, or the observation too. Write the decision down before the
+   model change, with the case it refuses and the case it leaves to a convention. Everything after
+   this step follows from it.
+2. *Add the field to the modelling org and regenerate.* The entity is modelled, so the field goes in
+   the org and the C++, the mapper, the repository, the service, the SQL and the UI come out of the
+   generator. Hand-editing a generated file would be undone by the next regeneration.
+3. *Add the closed set as data with its own population.* Named members, not an enumeration in code:
+   a measure is reference data, it is populated like reference data, and a new measure is a row and
+   not a release.
+4. *Carry the measure through the derivation and the publish path.* An emitted value inherits the
+   measure of the series it was derived from, and the premium that was applied travels with it, so
+   the stamp a reader sees is the same statement the store holds.
+5. *Then the export.* The exported set states the measure of every series it carries, and states it
+   per series rather than once for the file, because one file may hold both.
+
+* Notes
+
+** Why this is the enforceable half
+
+Without this task the shared method is a convention: a page says a value is P-measure and nothing
+checks it. With it, a mismatch is a modelling error the store refuses, which is the difference
+between documentation and a constraint. A report that mixes a measured level with a quoted one is
+wrong in a way a reader cannot see, and this is the only place the platform can stop it.
+
+** The mapping is not one-to-one
+
+The mapping from the private taxonomy to ORE's own notion of measure is not one-to-one, so it is
+stated where the export happens rather than inferred at each read. ORE's vocabulary grew for its own
+objects and does not line up term for term with ours, and a quiet conversion at the boundary would
+be the same silent crossing the method forbids. Where the mapping loses a distinction, the export
+says so.
+
+** What this does not do
+
+It does not price or value anything, and it does not decide which measure a new feed's series is in:
+that is the feed's statement to make, and the model only refuses to store the silence.
+
+* Result
+
+Not yet started.

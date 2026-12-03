@@ -18,6 +18,7 @@
  *
  */
 #include "ores.marketdata.service/app/feed_health.hpp"
+#include "ores.marketdata.service/app/feed_notices.hpp"
 #include <catch2/catch_test_macros.hpp>
 
 using namespace ores::marketdata::service::app;
@@ -78,4 +79,47 @@ TEST_CASE("the_silence_of_a_source_is_how_long_it_has_been_quiet", "[app][feed_h
     const auto silence = silence_of("end_of_day", at(1000h), watched_from, at(1002h));
 
     CHECK(silence.quiet_for == 2h);
+}
+
+TEST_CASE("a_feed_that_never_stopped_is_not_a_fault", "[app][feed_health]") {
+    CHECK(is_a_fault(feed_cause::delivering) == false);
+    CHECK(is_a_fault(feed_cause::quiet_source));
+    CHECK(is_a_fault(feed_cause::terms_not_accepted));
+    CHECK(is_a_fault(feed_cause::ids_refused));
+}
+
+TEST_CASE("a_fault_is_told_when_it_starts_and_when_it_ends", "[app][feed_health]") {
+    CHECK(notice_for(feed_cause::quiet_source, std::nullopt) == feed_notice_kind::stopped);
+    CHECK(notice_for(feed_cause::delivering, std::nullopt) == feed_notice_kind::none);
+
+    CHECK(notice_for(feed_cause::quiet_source, feed_cause::delivering) ==
+          feed_notice_kind::stopped);
+    CHECK(notice_for(feed_cause::quiet_source, feed_cause::quiet_source) == feed_notice_kind::none);
+    CHECK(notice_for(feed_cause::delivering, feed_cause::quiet_source) ==
+          feed_notice_kind::resumed);
+    CHECK(notice_for(feed_cause::delivering, feed_cause::delivering) == feed_notice_kind::none);
+
+    // One fault giving way to another is still one fault: no recovery is announced for it.
+    CHECK(notice_for(feed_cause::ids_refused, feed_cause::terms_not_accepted) ==
+          feed_notice_kind::none);
+}
+
+TEST_CASE("the_cause_names_the_terms_before_the_silence_they_cause", "[app][feed_health]") {
+    const auto silent = silence_of("end_of_day", std::nullopt, watched_from, at(30 * 24h));
+    REQUIRE(silent.silent);
+
+    // A provider whose terms are not accepted is never read, so its silence says nothing.
+    CHECK(cause_of(true, 0, 0, silent) == feed_cause::terms_not_accepted);
+    // A refused id is the catalogue disagreeing with the adapter, not a quiet source.
+    CHECK(cause_of(false, 3, 1, silent) == feed_cause::ids_refused);
+    CHECK(cause_of(false, 3, 3, silent) == feed_cause::quiet_source);
+    CHECK(cause_of(false, 3, 3, silence_of("end_of_day", at(1h), watched_from, at(2h))) ==
+          feed_cause::delivering);
+}
+
+TEST_CASE("the_cause_is_spelled_the_same_wherever_it_is_read", "[app][feed_health]") {
+    CHECK(to_string(feed_cause::terms_not_accepted) == "terms_not_accepted");
+    CHECK(to_string(feed_cause::ids_refused) == "ids_refused");
+    CHECK(to_string(feed_cause::quiet_source) == "quiet_source");
+    CHECK(to_string(feed_cause::delivering) == "delivering");
 }

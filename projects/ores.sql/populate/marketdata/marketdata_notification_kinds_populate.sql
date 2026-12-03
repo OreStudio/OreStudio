@@ -79,6 +79,16 @@ insert into ores_inbox_notification_kinds_tbl (
      'Forward set withdrawn', 'A published FX forward set was taken out of use, with the reason against the act',
      'notification.marketdata.fx_forward_withdrawn', true, 55,
      current_user, current_user, 'system.initial_load',
+     'Initial population of the market data notification kinds'),
+    (ores_utility_system_tenant_id_fn(), 'marketdata.feed_stopped', 0,
+     'Feed stopped delivering', 'A feed of a public publisher stopped sending the values its parties read, with the cause the platform can establish',
+     'notification.marketdata.feed_stopped', true, 56,
+     current_user, current_user, 'system.initial_load',
+     'Initial population of the market data notification kinds'),
+    (ores_utility_system_tenant_id_fn(), 'marketdata.feed_resumed', 0,
+     'Feed delivering again', 'A feed that had stopped delivering sends its values again',
+     'notification.marketdata.feed_resumed', true, 57,
+     current_user, current_user, 'system.initial_load',
      'Initial population of the market data notification kinds')
 on conflict (tenant_id, code)
 where valid_to = ores_utility_infinity_timestamp_fn()

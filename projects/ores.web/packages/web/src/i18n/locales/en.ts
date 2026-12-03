@@ -566,6 +566,9 @@ export const en: SourceCatalogue = {
      * publisher, the as-of and the set this one replaced are read there, so the
      * message says none of them again.
      */
+    'notification.marketdata.feed_stopped':
+        'The {provider} feed {source} has stopped delivering: {detail}.',
+    'notification.marketdata.feed_resumed': 'The {provider} feed {source} is delivering again.',
     'notification.marketdata.curve_published':
         'The {curve} curve of {party} was republished at {published_at}.',
     'notification.marketdata.curve_published.bulk':

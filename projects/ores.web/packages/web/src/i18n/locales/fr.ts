@@ -558,6 +558,9 @@ const fr: SourceCatalogue = {
     'notification.scheduler.sweep_skipped':
         'Un passage a laissé {count} politiques non appliquées, donc les magasins qu’elles bornent grandissent encore. L’écran d’entretien des données indique lesquelles.',
 
+    'notification.marketdata.feed_stopped':
+        'Le flux {source} de {provider} ne livre plus : {detail}.',
+    'notification.marketdata.feed_resumed': 'Le flux {source} de {provider} livre de nouveau.',
     'notification.marketdata.curve_published':
         'La courbe {curve} de {party} a été republiée le {published_at}.',
     'notification.marketdata.curve_published.bulk':

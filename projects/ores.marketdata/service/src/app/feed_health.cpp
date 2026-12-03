@@ -22,6 +22,33 @@
 
 namespace ores::marketdata::service::app {
 
+std::string_view to_string(feed_cause cause) {
+    switch (cause) {
+        case feed_cause::delivering:
+            return "delivering";
+        case feed_cause::terms_not_accepted:
+            return "terms_not_accepted";
+        case feed_cause::ids_refused:
+            return "ids_refused";
+        case feed_cause::quiet_source:
+            return "quiet_source";
+    }
+    return "quiet_source";
+}
+
+feed_cause cause_of(bool terms_not_accepted,
+                    std::uint32_t demanded,
+                    std::uint32_t accepted,
+                    const feed_silence& silence) {
+    if (terms_not_accepted)
+        return feed_cause::terms_not_accepted;
+    if (demanded > accepted)
+        return feed_cause::ids_refused;
+    if (silence.judged && silence.silent)
+        return feed_cause::quiet_source;
+    return feed_cause::delivering;
+}
+
 feed_silence silence_of(std::string_view service,
                         std::optional<std::chrono::system_clock::time_point> newest,
                         std::chrono::system_clock::time_point watching_since,

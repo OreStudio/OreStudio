@@ -1,0 +1,40 @@
+@startuml
+skinparam shadowing false
+skinparam swimlaneBorderColor #555555
+skinparam activityBackgroundColor #FFFFFF
+skinparam activityBorderColor #333333
+
+|P-measure|
+start
+:Historical daily data
+(yield curves and vol surfaces);
+:GMM fitted to the historical distribution;
+:Sample the GMM;
+:Synthetic vol surface shape
+(a P-measure object);
+note right
+  A shape sampled from history.
+  Not guaranteed arbitrage-free,
+  so a pricer may reject it.
+end note
+
+|Bridge|
+:P-to-Q bridge:
+GJR-GARCH Mixture Density Network;
+note right
+  Adds the risk premium to the
+  historically fitted dynamics, and
+  yields the risk-neutral terminal density.
+end note
+:Repairs the surface to be arbitrage-free;
+
+|Q-measure|
+:Arbitrage-free implied vol surface
+(a Q-measure object);
+note right
+  No-arbitrage by construction,
+  so it is usable as a pricer input.
+end note
+:QuantLib or ORE option pricer;
+stop
+@enduml

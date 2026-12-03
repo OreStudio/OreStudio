@@ -347,17 +347,15 @@ structure of synthetic vol surfaces; the GJR-GARCH MDN provides the
 no-arbitrage Q-measure calibration that makes those surfaces usable as
 QuantLib inputs.
 
-A simplified view of the two-stage pipeline:
+The pipeline, with the measure boundary drawn as the lane it is:
 
-#+begin_example
-Historical data  -->  GMM (P)   -->  synthetic vol surface shape (P-measure)
-                                              |
-                                  GJR-GARCH MDN bridge (P -> Q)
-                                              |
-                                   arbitrage-free implied vol surface (Q-measure)
-                                              |
-                               QuantLib / ORE option pricer (Q)
-#+end_example
+#+caption: The P-to-Q bridge in the synthetic data pipeline. The bridge is where a shape sampled from history becomes a surface a pricer will accept.
+#+attr_html: :width 100%
+[[proj:doc/knowledge/domain/probability_measures_p_and_q.png]]
+
+Source: [[./probability_measures_p_and_q.puml][=probability_measures_p_and_q.puml=]].
+Regenerate with
+=plantuml -tpng doc/knowledge/domain/probability_measures_p_and_q.puml=.
 
 Until the P-to-Q bridge is in place, GMM-generated surfaces should only be
 used for P-measure purposes: scenario generation, stress testing, and

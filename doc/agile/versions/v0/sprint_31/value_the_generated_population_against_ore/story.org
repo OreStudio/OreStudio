@@ -125,13 +125,13 @@ The old list does not survive the change. Each gap now reads differently.
 
 | Task | State | Description |
 |------+-------+-------------|
-| Measure what the generated population answers today | BACKLOG | On one provisioned demo of the current tree, count the population's addresses per class, answered and not. Compare against the predecessor's 124 of 133. Name every class where the answer changed, and by how much. This is the first task, because the analysis above is read from code and must become a measurement. |
 | Provision the index fixing publisher | BACKLOG | Seed the =index_fixing= configs the demo needs, start them, and prove that the FX fixing series of the priced pairs appear under their administrator. This closes the FX half by configuration, not by code. |
 | Narrow the demand to the party's trades | BACKLOG | Supply =demand_policy::requirements= at the one call site, joined to the party's trade set, and prove a party demands its own items and nothing else. |
 | Entitle the party to the administrator that sets its fixing | BACKLOG | Give the demo parties the subscriptions their fixings require, from the closure over their trades, with no hand-written list. |
 | Decide the five classes | BACKLOG | For each of equity, commodity, credit, inflation and security, decide a source or a generator removal, and record the decision with its reason. |
 | Prove the run end to end | BACKLOG | The predecessor's proof, re-run on the tree this story leaves: every generated type priced, each against ORE's own net present value, from a fresh database. |
 | [[id:D7B59D82-D2DB-430B-999B-C86C0D22BD97][Scaffold story: Value the generated population against ORE]] | DONE | | 2026-12-03 | Open the successor of the closed valuation arc as one story, re-read what its original intent now means on the current codebase, and name the tasks that close each remaining gap. |
+| [[id:6A461F51-BE0E-48AD-9CFF-F115BF7D18B4][Measure what the generated population answers today]] | STARTED | 2026-12-03 | | On one provisioned demo of the current tree, count the market addresses the generated population names, answered and not, per asset class. Compare against the predecessor's 124 of 133 and name every class where the answer changed. |
 
 The five are ordered by dependency. The measurement comes first. The publisher
 and the demand are independent of each other. The entitlement follows both. The

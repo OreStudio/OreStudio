@@ -168,6 +168,19 @@ struct market_series_identity final {
     std::string curve_id;
 
     /**
+     * @brief The role field of the identity, as the URI spells it: funding for a curve that
+     * discounts, projection for one that projects. Empty when the type's schema row does not
+     * declare it.
+     */
+    std::string role;
+
+    /**
+     * @brief The basis field of the identity, as the URI spells it: the funding basis the curve's
+     * family discounts for. Empty when the type's schema row does not declare it.
+     */
+    std::string basis;
+
+    /**
      * @brief The day_counter field of the identity, as the URI spells it, or empty when the type's
      * schema row does not declare it.
      */

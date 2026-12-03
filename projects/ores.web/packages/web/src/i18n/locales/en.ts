@@ -2169,6 +2169,13 @@ export const en: SourceCatalogue = {
             description:
                 'Every feed the market data service runs: its adapter state, the ids it accepted and refused, and how long ago it last ticked.',
             updated: 'Read {at}',
+            cause: {
+                terms_not_accepted:
+                    'The platform may not read this publisher until its terms are accepted.',
+                ids_refused: 'The adapter refused ids the catalogue demands.',
+                quiet_source:
+                    'The publisher has sent nothing inside the window its service allows.',
+            },
             tag: {
                 lead: 'A feed is quiet when it serves, the service demands ids of it, and nothing ticked inside the window its service states: five days for an end-of-day feed, five seconds for a live one. A feed whose service states no cadence, such as an import, is not judged.',
                 noDemand: '{count} with no demand',

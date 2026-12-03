@@ -211,6 +211,11 @@ private:
         feed_notices notices;
         /// When the watch started, from which a feed that never sent is judged.
         std::chrono::system_clock::time_point since = std::chrono::system_clock::now();
+        /// The cause each adapter's feed last had, which the status states and the board reads.
+        /// It is read by the status call and written by the check, so a mutex keeps the two
+        /// apart; the map is small and the write is once a check.
+        mutable std::mutex causes_mu;
+        std::map<std::string, feed_cause> causes;
 
         explicit feed_health_watch(const ores::database::context& ctx)
             : notices(ctx) {}

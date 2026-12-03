@@ -67,6 +67,8 @@ struct market_series_identity_entity {
     std::optional<std::string> contract;
     std::optional<std::string> contract_name;
     std::optional<std::string> curve_id;
+    std::optional<std::string> role;
+    std::optional<std::string> basis;
     std::optional<std::string> day_counter;
     std::optional<std::string> delivery;
     std::optional<std::string> delivery_end;
@@ -134,6 +136,7 @@ struct market_series_identity_entity {
                query_builder::bind("contract", &e::contract) |
                query_builder::bind("contract_name", &e::contract_name) |
                query_builder::bind("curve_id", &e::curve_id) |
+               query_builder::bind("role", &e::role) | query_builder::bind("basis", &e::basis) |
                query_builder::bind("day_counter", &e::day_counter) |
                query_builder::bind("delivery", &e::delivery) |
                query_builder::bind("delivery_end", &e::delivery_end) |

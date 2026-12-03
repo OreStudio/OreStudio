@@ -59,6 +59,8 @@ market_series_identity_mapper::map(const market_series_identity_entity& v) {
     r.contract = v.contract.value_or("");
     r.contract_name = v.contract_name.value_or("");
     r.curve_id = v.curve_id.value_or("");
+    r.role = v.role.value_or("");
+    r.basis = v.basis.value_or("");
     r.day_counter = v.day_counter.value_or("");
     r.delivery = v.delivery.value_or("");
     r.delivery_end = v.delivery_end.value_or("");
@@ -129,6 +131,8 @@ market_series_identity_mapper::map(const domain::market_series_identity& v) {
     r.contract = v.contract.empty() ? std::nullopt : std::optional(v.contract);
     r.contract_name = v.contract_name.empty() ? std::nullopt : std::optional(v.contract_name);
     r.curve_id = v.curve_id.empty() ? std::nullopt : std::optional(v.curve_id);
+    r.role = v.role.empty() ? std::nullopt : std::optional(v.role);
+    r.basis = v.basis.empty() ? std::nullopt : std::optional(v.basis);
     r.day_counter = v.day_counter.empty() ? std::nullopt : std::optional(v.day_counter);
     r.delivery = v.delivery.empty() ? std::nullopt : std::optional(v.delivery);
     r.delivery_end = v.delivery_end.empty() ? std::nullopt : std::optional(v.delivery_end);

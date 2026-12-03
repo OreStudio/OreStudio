@@ -84,7 +84,9 @@ constexpr std::array<std::string_view, field_count> field_names{"ccy",
                                                                 "rating_name",
                                                                 "from_rating",
                                                                 "to_rating",
-                                                                "surface_id"};
+                                                                "surface_id",
+                                                                "role",
+                                                                "basis"};
 
 // The vocabularies ORE's parser checks, from OREData's marketdatumparser.cpp
 // and parsers.cpp, and QuantExt's intradaypower.cpp.

@@ -247,9 +247,16 @@ http_response external_sign_in_routes::back_to_the_screen(const http_request& re
                                                           std::string_view sentence) {
     ORES_LOG_SEV(lg(), ores::logging::info) << "The provider's return to " << host_of(req)
                                             << " was refused as " << code << ": " << sentence;
+    /*
+     * The sign-in screen is the one that can say what the code means, so the
+     * refusal goes there and keeps the code in the address: a reload has no
+     * other way to know what happened. The root would answer a person who is
+     * not signed in by sending them to that same screen, and the code would not
+     * survive the move.
+     */
     http_response response;
     response.status = http_status::found;
-    response.set_header("Location", "/?auth=" + std::string(code));
+    response.set_header("Location", "/login?auth=" + std::string(code));
     return response;
 }
 

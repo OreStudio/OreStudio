@@ -69,11 +69,18 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| pgTAP suite for the move | 10 of 10 assertions pass | =./projects/ores.sql/test/run_tests.sh projects/ores.sql/test/dq_move_horizon_test.sql= | a37263bd58 |
-| The whole SQL suite, with the move in it | passes | =./compass.sh check --only pgtap= | a37263bd58 |
-| The version the move writes, against a seeded horizon of 2026-12-02 moved one day | 1 becomes 2, and both versions stay readable | the suite above | a37263bd58 |
+| pgTAP suite for the move | 10 of 10 assertions pass | =./projects/ores.sql/test/run_tests.sh projects/ores.sql/test/dq_move_horizon_test.sql= | 1fe205d884 |
+| The whole SQL suite, with the move in it | passes | =./compass.sh check --only pgtap= | 1fe205d884 |
+| The version the move writes, against a seeded horizon of 2026-12-02 moved one day | 1 becomes 2, and both versions stay readable | the suite above | 1fe205d884 |
 
 * Notes
+
+The suite wants a freshly recreated database. A second full run over the same
+database fails =refdata_overnight_curve_configs_test.sql=, whose seventh
+assertion counts configs that hold no discount series; the suites that create
+tenants leave rows behind, so the count only holds on a clean store. That test
+is not touched by this delivery, and it passes on a recreated database with this
+function in place.
 
 * Test Scenarios
 
@@ -107,7 +114,7 @@ via its "Verifies task" field.
 | 9 | The live-row predicate repeats | dq_move_horizon_create.sql | accept | One read now; the repeat is gone with the update. |
 | 10 | Redundant cast on the band start | dq_move_horizon_create.sql | accept | Removed. |
 | 11 | The entity_writes exception states precedent, not cause | dq_move_horizon_create.sql | accept | Reason names the write; expiry aligned with the siblings' 2027-05-18. The rule still fires on the insert, so the exception is not stale. |
-| 12 | The measurement names a commit no branch holds | task, measurements | accept | Re-pinned to a37263bd58, and the count corrected to the ten assertions. |
+| 12 | The measurement names a commit no branch holds | task, measurements | accept | Re-pinned to 1fe205d884, and the count corrected to the ten assertions. |
 | 13 | The horizon is pinned to the system tenant, and the story says it belongs to the tenant that demands it | dq_move_horizon_create.sql | decline | The horizon describes the snapshot, one per dataset, and the catalogue row is shared; a date per tenant would let two tenants disagree about what the snapshot holds. The install is per tenant; the snapshot is not. |
 | 14 | The function's name promises more than it documents | dq_move_horizon_create.sql | accept | The comment now says it moves a dataset's as-of date and that the cache is its caller. |
 | 15 | An unmoved call answers nulls and a flag, so every caller re-tests | dq_move_horizon_create.sql | decline | The flag and the nulls answer two questions in one row. Coalescing a band into the unmoved answer would report a band no fetch should ask for. |

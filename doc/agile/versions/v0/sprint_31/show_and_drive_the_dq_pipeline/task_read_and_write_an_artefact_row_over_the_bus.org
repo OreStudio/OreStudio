@@ -92,6 +92,12 @@ the story's, not the plan's.
 | Artefact tables with a primary or unique key | 0                         | =pg_constraint= over the same set                                                                     | 678b5c8824 |
 | Artefact types (families) the store declares | 79                        | =select count(*) from ores_dq_artefact_types_tbl where valid_to=ores_utility_infinity_timestamp_fn()= | 678b5c8824 |
 | Rows the contents read answers per page      | 15 by default, up to 1000 | =ores_dq_dataset_rows_fn(p_dataset_code, p_table_name, p_limit, p_offset)=                            | 678b5c8824 |
+| Staged rows across the artefact tables       | 701,528                   | =pg_class= over =ores\_dq\_%artefact\_tbl=, one =count(*)= per table                                   | 1df9792ab8 |
+| Artefact tables carrying no =version=        | 22 of 192                 | =information_schema.columns= over the same set                                                        | 1df9792ab8 |
+| Artefact tables carrying an =image_id=       | 6 of 192                  | =information_schema.columns= over the same set                                                        | 1df9792ab8 |
+| Unique keys the artefact tables declared     | 2 of 192                  | =pg_index= where =indisunique= and the column list does not name =row_id=                              | 1df9792ab8 |
+| Columns the two unique keys name             | =(dataset_id, tenant_id, <domain columns>)= | the same query, with the index columns aggregated                                            | 1df9792ab8 |
+| Duplicate groups on =lei_bic= =lei= and =bic= | 1,280 and 64             | =group by dataset_id, <key column> having count(*) > 1=                                                | 1df9792ab8 |
 
 * Notes
 

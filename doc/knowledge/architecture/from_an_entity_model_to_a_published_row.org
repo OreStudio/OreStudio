@@ -34,7 +34,7 @@ with the task that retires each.
 
 | Word | Meaning |
 |------+---------|
-| /Artefact table/ | The staging table of one entity in the =dq= schema, keyed by =dataset_id=, written by seed scripts in the system tenant |
+| /Artefact table/ | The staging table of one entity in the =dq= schema, keyed by =row_id= and scoped by =dataset_id=, written by seed scripts in the system tenant |
 | /Owning model/ | The model of the entity the artefact stages, in the component that owns the published rows, such as =ores.refdata.book= |
 | /Dataset/ | One named, versioned set of artefact rows, registered in =ores_dq_datasets_tbl= with its artefact type |
 | /Artefact type/ | The row in =ores_dq_artefact_types_tbl= that names the artefact table, the target table and the publish subject |
@@ -97,6 +97,31 @@ shape, and the two cannot drift.
 10. *Write the publish function* in
     =projects/ores.sql/create/<component>/<component>_publish_from_dq_create.sql=.
 11. *Test the publish* in pgTAP.
+
+** The identity a staged row carries
+
+Every staging table carries a =row_id=, a surrogate uuid that the archetype emits
+as the table's primary key, beside four columns holding the provenance of its last
+correction: =change_reason_code=, =change_commentary=, =modified_by= and
+=recorded_at=. A seeded row carries no correction, so all four are null until
+somebody writes the row; a write stamps them, and bumps the version where the
+family keeps one.
+
+The id is a surrogate because the store cannot name a staged row any other way.
+Of the 192 staging tables, none declared a primary or unique constraint before
+this; of the 187 models that own one, 185 declare no unique artefact index, and
+the two that do --- =assets.tags= and =marketdata.market_fixings= --- key on
+=(tenant_id, dataset_id, <domain columns>)=. The natural key is not merely
+undeclared but absent: the columns a family keys on do not identify a row of the
+staging table. =lei_bic= holds 1,280 duplicated groups on =lei= and 64 on =bic=,
+=report_configurations= 212 on =report_name=, and =lei_relationships= 15,332 on
+its start node, where a relationship needs three columns together before it names
+one row. The decision, and what the surrogate cost, is recorded in
+[[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]].
+
+The publish path ignores both the id and the provenance. A publication selects the
+rows a dataset staged and writes them onward, so the identity belongs to the reader
+who addresses a row and to the corrector who writes it, and not to the publisher.
 
 ** The publish function
 

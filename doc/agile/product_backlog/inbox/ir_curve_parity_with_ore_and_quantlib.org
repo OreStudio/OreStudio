@@ -1,94 +1,11 @@
 :PROPERTIES:
 :ID: 050D3BC4-1521-4E12-9461-E52E74072ED8
 :END:
-#+title: Bring analytics.quant to parity with QuantLib and ORE, and p…
-#+description: Bring analytics.quant to parity with QuantLib and ORE, and port their tests.
-
-WHY THIS EXISTS. Our curve engine (projects/ores.analytics.quant/.../curve_bootstrap_engine.cpp)
-solves three instrument types, in closed form: DEPOSIT (1/(1+r*yf)), FRA (df_start/(1+r*yf)) and SWAP
-(closed-form inversion of the par-rate identity). It interpolates one way: linear in log(df) on an
-ACT/365-fixed time metric, and it throws past either end of the curve. It throws on CUBIC_SPLINE,
-which parses and stores but cannot be built. That is deliberately narrower than ORE, and it is fine
-while the platform supplies discount factors to ORE rather than asking ORE to bootstrap. It is not
-fine as a permanent state, because we have decided the consumer owns the inference: any instrument
-the grid needs and we cannot solve becomes a curve nobody can build.
-
-WHAT ORE AND QUANTLIB CAN DO THAT WE CANNOT.
-
-1. Interpolation methods (ORE manual, UserGuide/curve_configurations/yieldcurves.tex, Table
-   "Allowable interpolation methods"). Twenty-one values, each with a QuantLib counterpart to port:
-   Linear, LogLinear, NaturalCubic (monotonic Kruger, zero 2nd deriv at both ends), FinancialCubic
-   (monotonic Kruger, zero 2nd deriv left and zero 1st right), ConvexMonotone (Hagan-West),
-   Quadratic, LogQuadratic, LogNaturalCubic, LogFinancialCubic, LogCubicSpline (non-monotonic),
-   MonotnicLogCubicSpline (monotonic; note ORE's own spelling), Hermite, CubicSpline,
-   DefaultLogMixedLinearCubic, MonotonicLogMixedLinearCubic, KrugerLogMixedLinearCubic,
-   LogMixedLinearCubicNaturalSpline, BackwardFlat (piecewise constant, right-continuous),
-   ExponentialSplines, NelsonSiegel, Svensson. The last three are for FittedBond curves only.
-   QuantLib sources: PiecewiseLinearZero/Discount, PiecewiseLogLinearDiscount,
-   PiecewiseCubicZero/Discount, PiecewiseLogCubicDiscount, LogCubic/LogMixedLinearCubic,
-   MonotonicLogCubic/MonotonicLogMixedLinearCubic and the Kruger variants,
-   ConvexMonotoneInterpolation, Quadratic/LogQuadratic, Hermite, BackwardFlat,
-   ExponentialSplinesFitting, NelsonSiegelFitting, SvenssonFitting.
-
-2. Interpolation variables and their admissible pairings. ORE interpolates on one of Zero (continuously
-   compounded zero rate), Discount (the discount factor) or Forward (the instantaneous forward), and
-   the manual gives a table of which method is admissible with which variable (e.g. Discount excludes
-   the plain-cubic methods, Forward admits BackwardFlat). Our engine hard-codes Discount. We also do
-   not support the mixed methods' MixedInterpolationCutoff, which says how many segments take the
-   first method.
-
-3. Segment and instrument types (yieldcurves.tex, Segments node). Twelve segment elements, and the
-   instrument set inside them is wider than our three: Direct (Type Zero or Discount: explicit rates
-   or factors, no bootstrap, supports quote wildcards such as DISCOUNT/RATE/EUR/EUR3M/*),
-   Simple (Deposit, FRA, Future, OIS, Swap, BMA Basis Swap), AverageOIS, TenorBasis (with
-   ProjectionCurvePay/Receive/Long/Short), CrossCurrency (DiscountCurve, SpotRate,
-   ProjectionCurveDomestic/Foreign), ZeroSpread, DiscountRatio, FittedBond (with the spline and
-   Nelson-Siegel/Svensson fits), BondYieldShifted, WeightedAverage, YieldPlusDefault, IborFallback.
-   Our model has three pillar roles (DEPOSIT/FRA/SWAP) and one discount anchor per curve, so several
-   of these cannot even be expressed yet: a segment naming different projection curves, or a
-   cross-currency segment, needs a richer link than one discount_curve_config_id.
-
-4. The bootstrap algorithm itself. ORE's is iterative with a BootstrapConfig: Accuracy, MaxAttempts,
-   dontThrow, and for fitted curves a SmoothnessLambda (yieldcurves.tex, section
-   "BootstrapConfig"). Ours is closed-form and throws when a swap's fixed-leg date is not already on
-   the grid. Parity means implementing the iterative solver, or proving the closed form agrees with
-   it on every instrument we support.
-
-5. Extrapolation. ORE defaults Extrapolation to True and offers ExtrapolationMethod ContinuousForward
-   (constant instantaneous forward at the last pillar) and DiscreteForward (the last day's forward
-   held). Our engine throws outside the known range. Also ExcludeT0FromInterpolation, which keeps the
-   synthetic t0 point out of the interpolation while still returning DF(t0)=1, with per-variable rules
-   for the sub-first-pillar region.
-
-6. The time metric. Our interpolation uses ACT/365 fixed irrespective of the curve's day count (with a
-   comment saying the pillar day count is a separate matter). ORE uses the curve's
-   YieldCurveDayCounter to turn dates into times, so a curve declaring ACT/360 interpolates on that
-   metric. Parity means making the time metric the curve's, and then re-deriving every curve whose
-   day count is not ACT/365.
-
-ACCEPTANCE, when someone picks this up.
-- Every interpolation method and every (variable, method) pairing ORE admits is buildable, and each
-  reproduces QuantLib's own output for the same knots and dates within a stated tolerance, from a
-  test ported with the code.
-- Every segment and instrument type bootstraps to ORE's numbers on ORE's example inputs, or is
-  explicitly refused with the element named.
-- The curve's day count is the interpolation metric, and the existing curves are re-derived.
-- Extrapolation is a setting that behaves as ORE documents it, not a throw.
-
-RISKS AND DECISIONS THIS WILL FORCE.
-- Most of these segments need a richer family link than one optional anchor, so this capture touches
-  the curve identity and family model, not only the solver.
-- Porting QuantLib means porting its tests too; the tests are the specification of the numerics, and
-  they are the reason to port rather than re-derive.
-- Nothing here is needed to run a report: reports are served by supplying discount factors. This is
-  the completeness tier, and it is deliberately last.
-
-PRIORITY CONTEXT. Three tiers were agreed on 2026-12-03: (1) discount factors to ORE, so reports run
-end to end; (2) the ORE XML import and export pipeline, ironed out once reports work; (3) this
-capture, full parity with ORE and QuantLib.
+#+title: Parity with ORE and QuantLib for curve construction
+#+description: Our curve engine solves three instrument types in closed form and interpolates one way; ORE and QuantLib support twenty-one interpolation methods and twelve segment types, with an iterative bootstrap and the curve's own day count as the time metric. The ambition is to support all of them, porting their numerics and their tests rather than re-deriving them. None of it is needed to run a report, so it is the last of three tiers.
 #+type: capture
 #+level: cross
-#+filetags: :capture:
+#+filetags: :marketdata:curves:parity:tech_debt:capture:
 #+created: 2026-12-03
 #+updated: 2026-12-03
 
@@ -96,16 +13,124 @@ This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbo
 
 * What
 
-(One paragraph: the idea.)
+Bring the platform's curve engine to parity with ORE and QuantLib: support every
+interpolation method and every pairing of interpolation variable and method that
+ORE admits, support every segment and instrument type it offers, and adopt its
+iterative bootstrap and its treatment of the time metric and extrapolation. Port
+the numerics from QuantLib together with their tests, because the tests are the
+specification of the behaviour and are the reason to port rather than re-derive.
 
 * Why
 
-(Motivation, problem being solved, related context.)
+The engine solves three instrument types, in closed form: a deposit, a forward
+rate agreement, and a swap inverted through the par-rate identity. It
+interpolates one way, linear in the logarithm of the discount factor, on an
+ACT/365-fixed metric that ignores the curve's own day count. It throws past either
+end of the curve rather than extrapolating, and it throws on a cubic spline that
+parses and stores but cannot be built.
+
+That narrowness is deliberate and it is sufficient while the platform hands ORE
+its own discount factors instead of asking ORE to build. It is not sufficient as a
+permanent state, because the platform has decided the consumer owns the inference:
+any instrument the grid needs and the engine cannot solve is a curve nobody can
+build. Parity is the difference between a solver that suits our own curves and one
+that can build a curve someone else described.
+
+** The interpolation methods to support
+
+Twenty-one values, each with a QuantLib counterpart to port: Linear, LogLinear,
+NaturalCubic (monotonic Kruger, zero second derivative at both ends),
+FinancialCubic (monotonic Kruger, zero second derivative left and zero first
+right), ConvexMonotone (Hagan-West), Quadratic, LogQuadratic, LogNaturalCubic,
+LogFinancialCubic, LogCubicSpline (non-monotonic), MonotnicLogCubicSpline
+(monotonic; note ORE's own spelling), Hermite, CubicSpline,
+DefaultLogMixedLinearCubic, MonotonicLogMixedLinearCubic,
+KrugerLogMixedLinearCubic, LogMixedLinearCubicNaturalSpline, BackwardFlat
+(piecewise constant, right-continuous), ExponentialSplines, NelsonSiegel and
+Svensson. The last three apply to fitted bond curves only.
+
+** The interpolation variables and their admissible pairings
+
+ORE interpolates on the continuously compounded zero rate, on the discount factor,
+or on the instantaneous forward rate, and it publishes which method is admissible
+with which variable: the discount factor excludes the plain cubic methods, and the
+forward admits backward-flat. The platform hard-codes the discount factor. The
+mixed methods also take a cutoff, which states how many segments follow the first
+method.
+
+** The segment and instrument types
+
+Twelve segment elements, and the instrument set inside them is wider than ours: a
+direct segment stating zero rates or discount factors explicitly (which needs no
+bootstrap and accepts quote wildcards), a simple segment holding deposits, forward
+rate agreements, futures, overnight index swaps, swaps and BMA basis swaps, plus
+average-OIS, tenor-basis (with four projection curves), cross-currency (discount
+curve, spot rate and two projection curves), zero-spread, discount-ratio, fitted
+bond, bond-yield-shifted, weighted-average, yield-plus-default and Ibor-fallback.
+The platform has three pillar roles and one discount anchor per curve, so several
+of these cannot yet be expressed: a segment naming different projection curves, or
+a cross-currency segment, needs a richer link than one anchor.
+
+** The bootstrap algorithm
+
+ORE's bootstrap is iterative, with a configurable accuracy, a maximum number of
+attempts, a switch that decides whether a failure throws, and a smoothness
+constraint for fitted curves. Ours is closed form and refuses a swap whose
+fixed-leg dates are not already on the grid. Parity means implementing the
+iterative solver, or proving the closed form agrees with it on every instrument we
+support.
+
+** Extrapolation and the time metric
+
+ORE extrapolates by default and offers two methods: hold the last instantaneous
+forward, or hold the last day's discrete forward. It also lets the synthetic
+time-zero point be excluded from the interpolation while still returning a factor
+of one at the reference date, with per-variable rules for the region before the
+first pillar. Our engine throws instead of extrapolating. The time metric is the
+second half: ours is ACT/365 fixed irrespective of the curve's day count, where ORE
+uses the curve's own counter to turn dates into times.
+
+** Acceptance
+
+Every interpolation method and every admissible pairing is buildable, and each
+reproduces QuantLib's own output for the same knots and dates within a stated
+tolerance, from a test ported with the code. Every segment and instrument type
+bootstraps to ORE's numbers on ORE's inputs, or is refused with the element named.
+The curve's day count is the interpolation metric, and existing curves are
+re-derived under it. Extrapolation is a setting that behaves as documented rather
+than an exception.
+
+** Risks and the decisions this forces
+
+Most of these segments need a richer family link than one optional anchor, so the
+work reaches the curve identity and family model, not only the solver. Porting
+QuantLib means porting its tests as well. And the day-count change re-derives every
+curve whose counter is not ACT/365, which is a data migration and not only a code
+change.
+
+** Priority
+
+Third of three tiers agreed on 2026-12-03: first, discount factors to ORE so
+reports run end to end; second, the ORE XML import and export pipeline, ironed out
+once reports work; third, this capture, full parity with ORE and QuantLib. Nothing
+here is needed to run a report.
 
 * References
 
--
+- ORE manual, =UserGuide/curve_configurations/yieldcurves.tex= — the interpolation
+  methods, the variables and their admissible pairings, the segment and instrument
+  types, and the bootstrap configuration.
+- ORE manual, =UserGuide/parameterisation/todaysmarket.tex= — how discounting and
+  index blocks assign curves.
+- QuantLib — =PiecewiseLogLinearDiscount=, =PiecewiseCubicZero=,
+  =PiecewiseLogCubicDiscount=, the monotonic and Kruger cubic families,
+  =ConvexMonotoneInterpolation=, =BackwardFlat=, =ExponentialSplinesFitting=,
+  =NelsonSiegelFitting= and =SvenssonFitting=, each with its own tests.
 
 * See also
 
--
+- [[id:446F28DF-155A-47EC-8D66-FDB90A8FBFA7][Bootstrapping a curve: from quotes to a published set]] — the inference this
+  engine performs.
+- [[id:6D1F3A92-58C4-4B17-9E60-2A7C8D5B4E13][The forms of a curve at the ORE boundary]] — why the platform supplies
+  discount factors rather than asking ORE to build, and where a bootstrap would
+  still be asked for.

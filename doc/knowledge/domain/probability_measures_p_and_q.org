@@ -34,8 +34,9 @@ fed directly into a QuantLib option pricer as-is.
 Prices, quotes and the curves bootstrapped from them are in neither measure.
 They are observations of today, and both P and Q models must reproduce them
 exactly.  Curve *families* — the collateral arrangements keyed by funding
-basis — are an axis of discounting, not of measure; every one of them is a
-Q-side object.  See [[Curves and quotes are in neither measure]].
+basis — are an axis of discounting, not of measure.  A member of a family is a
+curve like any other, so it is in neither measure, and a Q model reads it when it
+prices.  See [[#curves-in-neither-measure][Curves and quotes are in neither measure]].
 
 * The problem with "real" probabilities for pricing
 
@@ -244,6 +245,9 @@ rule of thumb: if the config section says "calibrate to swaptions" or
 returns" or "historical covariance", it is P.
 
 * Curves and quotes are in neither measure
+:PROPERTIES:
+:CUSTOM_ID: curves-in-neither-measure
+:END:
 
 This is the one that catches most people, so it is worth stating as plainly as
 the page can.  A quote is not a P-measure quantity.  A bootstrapped curve is not
@@ -287,8 +291,9 @@ jurisdiction's restricted cash.  All four are risk-neutral, all four are
 today's market, and all four hold simultaneously for different trades.
 
 So a curve *family*, in this platform's sense, is an axis of **discounting**, not
-an axis of measure.  Its key is the funding basis, and every member of every
-family is a Q-side object.
+an axis of measure.  Its key is the funding basis, and every member is a curve
+like any other: in neither measure itself, and read under Q by whatever prices with
+it.
 
 ** Where the change of measure actually happens
 

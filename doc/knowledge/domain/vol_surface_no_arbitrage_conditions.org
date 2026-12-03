@@ -303,10 +303,12 @@ apply a repair step (e.g. monotone projection of total variance).
 ** The route the generator takes, and why the measure question does not arise
 
 The two routes above come from the literature.  The synthetic generator takes
-neither.  It emits an SSVI surface whose parameters evolve, choosing them so that
-the ATM total variance stays below two and Corollary 4.1 of Gatheral and Jacquier
-therefore holds at every step.  Calendar-spread and butterfly freedom then fall
-out of the parameter bounds rather than being repaired after the fact.
+neither.  It emits an SSVI surface whose parameters evolve, holding the skew and the
+curvature inside the bounds that Corollary 4.1 of Gatheral and Jacquier requires.
+Calendar-spread and butterfly freedom then fall out of the parameter bounds rather
+than being repaired after the fact, over the range in which that corollary holds:
+the condition is stated on the ATM total variance as well, so the freedom is
+guaranteed where that variance stays below two.
 
 Neither side of a measure change is present.  No distribution is fitted to
 history, and no market-observed quote is fitted, because the parameters are

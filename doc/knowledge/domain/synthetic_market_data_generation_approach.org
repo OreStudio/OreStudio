@@ -62,8 +62,9 @@ the full paper treatment.
 
 #+begin_note
 *Read the label as provenance, not as shape.* A mixture is a P-measure object
-because it was fitted to history, not because it is a mixture; where its
-components are chosen rather than fitted, no measure label applies to them.
+because it was fitted to history, not because it is a mixture.
+[[#measure-bridge][The measure bridge]] states the rule that follows from it for
+every object on this page.
 #+end_note
 
 *Frozen-pool mixture interpolation — Q-measure.* Given a finite set of
@@ -100,8 +101,8 @@ arbitrage by construction, and the surface moves through shocks of its own that
 are correlated with, but not driven by, the shocks of spot.  The method is set
 out in [[#option-vol-surfaces][option vol surfaces]].
 
-The generator neither estimates a distribution from history nor calibrates to a
-market, so no measure conversion enters.  The parameters are generated, and
+The surface neither estimates a distribution from history nor calibrates to a
+market, so no measure conversion enters it.  Its parameters are generated, and
 arbitrage-freedom is what the parameter bounds guarantee rather than what a
 calibration earns.  [[#measure-bridge][The measure bridge]] sets out why the
 question does not arise for a generator that reads no market-observed quote.

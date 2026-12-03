@@ -136,6 +136,10 @@ The shape of the problem, before the findings:
 #+attr_html: :width 100%
 [[proj:doc/agile/versions/v0/sprint_31/curve_families_across_funding_bases/the_two_representations_of_an_interest_rate_curve.png]]
 
+A durable rewrite of the same structure, in the corpus' vocabulary of forms, is
+on [[id:6D1F3A92-58C4-4B17-9E60-2A7C8D5B4E13][The forms of a curve at the ORE
+boundary]]; this copy is the snapshot that investigation took.
+
 Source: [[./the_two_representations_of_an_interest_rate_curve.puml][=the_two_representations_of_an_interest_rate_curve.puml=]].
 Regenerate with
 =plantuml -tpng doc/agile/versions/v0/sprint_31/curve_families_across_funding_bases/the_two_representations_of_an_interest_rate_curve.puml=.

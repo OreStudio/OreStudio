@@ -28,13 +28,6 @@ A party holds several curve families per currency, one per funding basis, and ev
 | Next          | Finish the address's shapes and the seeded addresses. |
 | Last touched  | 2026-12-02                               |
 
-* The investigation this story commissioned
-
-[[id:590ED2B4-01D5-42E6-AA7A-72766E4F7408][Investigation: Two representations of an interest rate curve]]
-records why an interest rate curve is held as a recipe and as a document, and what
-it would take to stop keeping the two in step by hand. It is a snapshot of the
-tree at =f41f502245=, not a description of the system.
-
 * Acceptance
 
 - The documentation states the four funding bases, the family key, the family graph and the IBOR teaching case, and links the domain pages to the production chain and the publish mechanism.
@@ -45,6 +38,17 @@ tree at =f41f502245=, not a description of the system.
 - The bootstrap engine discounts a projection curve's own instruments off a supplied funding curve.
 - The seed gives every covered currency an idiomatic family for each basis its market quotes.
 - The multicurve builder shows one currency's families and their relations, and an operator can add and remove members and build them.
+
+* Documents
+
+Everything this story produces or reasons from. The story is the hub:
+the durable documents do not link back here, so this table is the way
+in when history is genuinely needed.
+
+#+ATTR_HTML: :class hug-leading
+| Document | Kind | Purpose |
+|----------+------+---------|
+| [[id:590ED2B4-01D5-42E6-AA7A-72766E4F7408][Investigation: Two representations of an interest rate curve]] | investigation, transitional | Why a curve is held as a record and as a document, where the two meet, and what it would take to stop keeping them in step by hand |
 
 * Tasks
 

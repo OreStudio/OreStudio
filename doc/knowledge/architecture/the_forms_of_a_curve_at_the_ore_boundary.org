@@ -1,5 +1,5 @@
 :PROPERTIES:
-:ID: 6d1f3a92-58c4-4b17-9e60-2a7c8d5b4e13
+:ID: 6D1F3A92-58C4-4B17-9E60-2A7C8D5B4E13
 :END:
 #+title: The forms of a curve at the ORE boundary
 #+description: A curve meets ORE in three forms -- the platform's own record, discount factors handed to a run, and an ORE document that is imported -- and each has exactly one purpose, because they are not interchangeable and the heaviest is not the general one.
@@ -11,7 +11,10 @@
 #+updated: 2026-12-03
 #+startup: inlineimages
 
-* Summary
+* Detail
+
+** The three forms
+
 
 An interest rate curve is one idea with three forms, and only one of them is the
 platform's own. The curve is built here and held in the platform's own records.
@@ -37,7 +40,7 @@ Source: [[./the_forms_of_a_curve_at_the_ore_boundary.puml][=the_forms_of_a_curve
 Regenerate with
 =plantuml -tpng doc/knowledge/architecture/the_forms_of_a_curve_at_the_ore_boundary.puml=.
 
-* The platform's record
+** The platform's record
 
 This is the only form that is authoritative. A curve here is a recipe: the
 currency and curve identity, the pillar series it reads, the convention that turns
@@ -51,7 +54,7 @@ The other two forms are derived from it. A form that disagrees with this one is
 wrong by definition, which is why neither of the others may become a place where a
 curve is *edited*.
 
-* Numbers for a run
+** Numbers for a run
 
 A pricing run needs a market, and the cheapest honest way to give it one is to
 hand over the numbers we already computed. The curve is read back from its
@@ -76,7 +79,7 @@ This is the form the grid uses. It is a projection of our record, and it is
 deliberately thin: it carries no document structure, because a run needs the
 numbers and the settings, not a copy of a file.
 
-* An ORE document
+** An ORE document
 
 The third form exists because a file written elsewhere has to be read without
 loss. ORE's configuration states more than we do: twelve segment elements, about
@@ -116,7 +119,7 @@ as a thing with members and a build order; the document holds it as an entry in 
 section, beneath a link that is a name rather than a reference. That is why the
 document cannot be the record, and why the record is not a rendering of a file.
 
-* The rule
+** The rule
 
 Each form has one purpose, and using a form outside its purpose is the defect this
 page names.
@@ -131,7 +134,7 @@ The one place the forms legitimately meet is the address: a curve's series is
 named the same way whichever form reads it, and a single statement builds that
 name so the two cannot drift apart.
 
-* What the platform aims to support
+** What the platform aims to support
 
 A run may also be asked to *bootstrap* a curve itself, from a recipe in ORE's own
 terms rather than from our numbers. That is a conformance and coverage question
@@ -144,10 +147,15 @@ tests rather than re-deriving them. At present the platform supports a subset of
 each, which is sufficient for its own curves and not sufficient for arbitrary
 documents.
 
-* See also
+** Where this sits
 
-- [[id:C54174E4-D926-4A30-B15B-6549265CE76F][Construction of a party's curves and surfaces]] — the build stage this page follows.
-- [[id:446F28DF-155A-47EC-8D66-FDB90A8FBFA7][Bootstrapping a curve: from quotes to a published set]] — the first form, end to end.
-- [[id:FA45D3D1-C3D9-4FDB-B03B-8AB724D71092][Interest Rate Curves]] — the domain this refinement belongs to.
-- [[id:C3E053CA-0D4B-480B-9119-E11530160EC1][oresmd: ORE Studio Market Data URI]] — the one name all three forms share.
-- [[id:7CB0024B-84FB-4AE0-ADF2-763079E888D5][Multi-Curve Construction]] — the family the first form models and a document cannot express.
+The build path this page follows is
+[[id:C54174E4-D926-4A30-B15B-6549265CE76F][Construction of a party's curves and
+surfaces]]. The record's own form is
+[[id:446F28DF-155A-47EC-8D66-FDB90A8FBFA7][Bootstrapping a curve: from quotes to
+a published set]], and the family it models is
+[[id:7CB0024B-84FB-4AE0-ADF2-763079E888D5][Multi-Curve Construction]]. The one
+name all three forms share is
+[[id:C3E053CA-0D4B-480B-9119-E11530160EC1][oresmd: ORE Studio Market Data URI]],
+which also states why a curve's role is not part of it. The domain these refine is
+[[id:FA45D3D1-C3D9-4FDB-B03B-8AB724D71092][Interest Rate Curves]].

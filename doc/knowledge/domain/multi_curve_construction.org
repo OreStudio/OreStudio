@@ -226,3 +226,4 @@ documentation).
 - [[id:f9945224-7199-47ca-9897-a67c0c4105c4][The Funding Basis of a Curve Family]] — the families of one currency, and the edges between their anchors.
 - [[id:E808F432-2FDA-47E8-B003-1E8B908870FE][Interest Rate Curves]] — single-curve bootstrapping mechanics (day-count, pillars, interpolation) that each curve in the family uses individually.
 - [[id:6FD5CD8D-16C3-401E-B0E4-97D9E298B03F][Fed Funds Average Swap Convexity]] — the additional long-end complication once FFAS pillars are used on a Fed Funds curve.
+- [[id:6D1F3A92-58C4-4B17-9E60-2A7C8D5B4E13][The forms of a curve at the ORE boundary]] — the structure note that orders this cluster, and where to read this page in it.

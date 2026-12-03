@@ -9,7 +9,7 @@
 #+owner: marco
 #+branch: feature/consolidate-ir-curve-publishing
 #+pr: 5421
-#+blocked_on:
+#+blocked_on: none
 #+blocked_since:
 #+created: 2026-12-03
 #+updated: 2026-12-03
@@ -107,7 +107,34 @@ before addition: a path that nothing replaces is deleted, not kept beside the
 one that supersedes it.
 
 
-* The conflict this analysis found
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Curve ids the two models share | 0 of 38 blueprints and 22 document curves | =select count(*) from bp join yc on yc.curve_id=bp.name= | f41f502245 |
+| Document curves that name themselves as their discount curve | 35 of 35 | =select case when y.discount_curve = d.curve_id then 'names itself' ...= | f41f502245 |
+| Tables whose name holds "curve" | 97, of which 24 are DQ document tables | =select count(*) from pg_tables where tablename like '%curve%'= | f41f502245 |
+| SQL functions that build an interest rate curve address | 3 | =grep -rn "'oresmd://ir/" --include=*.sql projects/ores.sql/create/ \| wc -l= | 53b5d04ca9 |
+| SQL sites that match one by pattern | 7 | =grep -rn "oresmd://ir/.*%" --include=*.sql projects/ores.sql/ \| wc -l= | 53b5d04ca9 |
+| C++ sites that build one, outside tests | 6 | =grep -rn "\"oresmd://ir/" --include=*.cpp --include=*.hpp projects/ \| grep -v tests \| wc -l= | 53b5d04ca9 |
+| Places in the tests that spell one out | 210 | =grep -rn "\"oresmd://ir/" --include=*.cpp projects/ \| grep tests \| wc -l= | 53b5d04ca9 |
+| Curve series the data quality publish has landed | 35, stating no family | =select count(*) from ores_marketdata_market_series_tbl where oresmd_uri like '%instrument=zero%'= | 53b5d04ca9 |
+
+* Notes
+
+The analysis this task produced is the investigation beside this story,
+which the first entry names. Decisions and observations follow in the order
+they were made.
+
+** The conflict this analysis found
 
 The corpus already decided against part of what was just merged, and the
 analysis found it rather than a reviewer.
@@ -142,14 +169,15 @@ The second is a consumer-side read. It can be served without writing the consume
 into the name: a projection of the curve set is a query over the consumer's own
 records, which is what the corpus says a consumer should do with a role.
 
-** What this changes about the recommendation
+*** What this changes about the recommendation
 
 The path forward below therefore gives the family a consumer-side home rather than
 an address-side one, and the address keeps naming what is observed. That is a
 reversal of PR #5414, argued rather than assumed, and it is the reason this
 analysis was worth doing before any more code moved.
 
-* The break this analysis found, which is not a preference
+
+** The break this analysis found, which is not a preference
 
 The reversal above is not only a matter of taste. Putting =role= and =basis= into a
 curve's series address breaks the export of a published curve to ORE, and the
@@ -167,7 +195,8 @@ Nothing strips them, and no test covers the export of a discount curve series, s
 the fault is latent rather than observed. It sits at exactly the seam this task
 exists to state, which is the argument for stating the seam once.
 
-* The investigation
+
+** The investigation
 
 The analysis that answers this task's question is written as its own record, kept
 beside the story it was commissioned by:
@@ -176,9 +205,10 @@ It is a point-in-time record of the tree at =f41f502245=, so what it concludes t
 code must keep doing belongs on the durable pages it cites, and the sections below
 are the conclusions in brief.
 
-* The analysis
 
-** Two models of one thing
+** The analysis
+
+*** Two models of one thing
 
 The platform describes an interest rate curve twice, and the two descriptions
 never meet. One is a recipe: =ir_curve_bootstrap_config= with its pillars says
@@ -201,7 +231,7 @@ So the same concept -- an interest rate curve -- has two records, two writers of
 its series address, two notions of its identity, and a family that lands on one of
 them and not the other.
 
-** What each is for
+*** What each is for
 
 Neither model is an accident, and that is why both are still here.
 
@@ -217,7 +247,7 @@ The recipe cannot replace the document, because a document is not a recipe. The
 document cannot replace the recipe, because a section position is not a way to
 build a curve.
 
-** Where they should share
+*** Where they should share
 
 They should share the one thing they both need and neither owns: the statement
 that turns a curve's family and identity into a series address. Today that
@@ -225,7 +255,7 @@ statement does not exist. An address is written by whoever needs one, which is
 how a field a curve's identity gains has to be found in three SQL functions, six
 C++ sites and seven pattern matches, and why nobody finds them all.
 
-** What the second writer needs, and can derive
+*** What the second writer needs, and can derive
 
 The blocker was that the document path cannot state a basis, because
 =yield_curve_config= holds none. It does not need to hold one: it already states
@@ -238,7 +268,7 @@ basis, which is the rule the domain page states.
 So the basis is derived from the document and not added to it, which keeps the
 document faithful to ORE and gives the address what it needs.
 
-** What the consolidation is
+*** What the consolidation is
 
 1. One statement builds a curve series address. It takes the curve's identity --
    the currency, the curve id, the role and the basis -- and not a parameter list
@@ -250,37 +280,15 @@ document faithful to ORE and gives the address what it needs.
 4. The tests stop spelling an address out, so a grammar change is not two hundred
    edits.
 
-** What this decides for the address task
+*** What this decides for the address task
 
 The address task's strict shapes wait on exactly this: once the second writer
 states a family, one shape can require it of both. That is why this task comes
 first, and why the address task stays open rather than being closed with its
 shapes permissive.
 
-* Measurements
 
-Every number this task claims about a tree, with the command that produced it
-and the commit it was measured at. A number without both is not a measurement,
-because a clean-up record describes a tree and trunk moves under a branch: a
-consumer count, a gate's component count and a suite's size all change with no
-code changing, and the reader of a bare number cannot tell which tree it came
-from. Where the raw output matters, put it in an =evidence/= file beside the
-task and name that file in the Command column.
-
-| What | Value | Command | Commit |
-|------+-------+---------+--------|
-| Curve ids the two models share | 0 of 38 blueprints and 22 document curves | =select count(*) from bp join yc on yc.curve_id=bp.name= | f41f502245 |
-| Document curves that name themselves as their discount curve | 35 of 35 | =select case when y.discount_curve = d.curve_id then 'names itself' ...= | f41f502245 |
-| Tables whose name holds "curve" | 97, of which 24 are DQ document tables | =select count(*) from pg_tables where tablename like '%curve%'= | f41f502245 |
-| SQL functions that build an interest rate curve address | 3 | =grep -rn "'oresmd://ir/" --include=*.sql projects/ores.sql/create/ \| wc -l= | 53b5d04ca9 |
-| SQL sites that match one by pattern | 7 | =grep -rn "oresmd://ir/.*%" --include=*.sql projects/ores.sql/ \| wc -l= | 53b5d04ca9 |
-| C++ sites that build one, outside tests | 6 | =grep -rn "\"oresmd://ir/" --include=*.cpp --include=*.hpp projects/ \| grep -v tests \| wc -l= | 53b5d04ca9 |
-| Places in the tests that spell one out | 210 | =grep -rn "\"oresmd://ir/" --include=*.cpp projects/ \| grep tests \| wc -l= | 53b5d04ca9 |
-| Curve series the data quality publish has landed | 35, stating no family | =select count(*) from ores_marketdata_market_series_tbl where oresmd_uri like '%instrument=zero%'= | 53b5d04ca9 |
-
-* Notes
-
-* The three cases, and the order they are taken in
+** The three cases, and the order they are taken in
 
 Agreed on 2026-12-03. A curve reaches ORE in one of three ways, and they are not
 alternatives: all three will be supported, in this order.
@@ -306,6 +314,7 @@ us par risk. ORE's =parSensitivity= is a post-processing conversion driven by
 instruments — and our pillars state exactly those instruments. What the DF path
 cannot do is let ORE independently re-derive the curve, which is a conformance
 question, not a reporting one.
+
 
 * Test Scenarios
 

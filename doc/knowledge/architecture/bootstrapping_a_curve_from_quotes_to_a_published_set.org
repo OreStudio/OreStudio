@@ -323,3 +323,4 @@ object the rest of the system consumes.
 
 - [[id:B74CEF18-B533-45A1-B65E-F7DF836988D6][Publishing derived market data]] — completes: the lifecycle that makes the candidate authoritative.
 - [[id:AB7A0BE5-7EB8-5B44-B98D-05E0CD58E51D][Derivation of FX forwards from published curves]] — completes: a consumer of the published set.
+- [[id:6D1F3A92-58C4-4B17-9E60-2A7C8D5B4E13][The forms of a curve at the ORE boundary]] — the structure note that orders this cluster, and where to read this page in it.

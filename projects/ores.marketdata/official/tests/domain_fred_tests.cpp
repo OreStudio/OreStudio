@@ -62,8 +62,9 @@ constexpr year_month_day fred_day(int y, int m, int d) {
     return year_month_day{year{y}, month{static_cast<unsigned>(m)}, day{static_cast<unsigned>(d)}};
 }
 
-const published_fixing*
-find_fred(const std::vector<published_fixing>& fixings, year_month_day date, std::string_view series) {
+const published_fixing* find_fred(const std::vector<published_fixing>& fixings,
+                                  year_month_day date,
+                                  std::string_view series) {
     const auto it = std::ranges::find_if(
         fixings, [&](const auto& f) { return f.date == date && f.external_id == series; });
     return it == fixings.end() ? nullptr : &*it;

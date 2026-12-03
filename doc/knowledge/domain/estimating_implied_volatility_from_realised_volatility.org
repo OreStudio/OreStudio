@@ -15,7 +15,10 @@ for a traded one faces the same problem, and they should face it with one statem
 
 * Summary
 
-A realised volatility is a statistic; an implied volatility is a price. The distance between them is
+A realised volatility is a statistic; an implied volatility is a price. The statistic lives in the
+physical, real-world measure — the *P*-measure — and the price lives in the risk-neutral one, the
+*Q*-measure; [[id:A3F7C2E1-84B9-4D56-9E2A-1F6D05B38C47][Probability measures: P (real-world) and
+Q (risk-neutral)]] states what changes between them and why a price needs the second. The distance between them is
 not an error to be corrected but a premium the market charges, and it can be crossed honestly in one
 of two ways: by *estimating* it where quotes exist, or by *assuming* it where they do not. Both are
 respectable. What is not respectable is crossing it silently, because then the result cannot say

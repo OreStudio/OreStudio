@@ -84,6 +84,12 @@
  * withdrawal journey states, so each names its publish's code. Every other kind
  * names none, which keeps the rule it had: the raise is the owning component's
  * to gate.
+ *
+ * A sign-up names no raise permission either: the registration raises it as it
+ * writes the waiting account, so the door that admitted the person is the gate.
+ * It names no apply workflow, because the apply is a person's act on the person's
+ * page — the parties and the roles are chosen there, and a workflow could not
+ * choose them. The decision permission is the one that act already requires.
  */
 
 \echo '--- Approval Kinds ---'
@@ -99,6 +105,12 @@ insert into ores_inbox_approval_kinds_tbl (
      'A person asks to be given a role', 'iam::roles:assign',
      null,
      false, false, 14, null, null, 1, 'none', 10,
+     current_user, current_user, 'system.initial_load', 'Initial population of approval kinds'),
+    (ores_utility_system_tenant_id_fn(), 'iam.account_signup', 0, 'Sign-up request',
+     'A person signed in through a provider and waits for an account decision',
+     'iam::accounts:update',
+     null,
+     false, false, 14, null, null, 1, 'none', 20,
      current_user, current_user, 'system.initial_load', 'Initial population of approval kinds'),
     (ores_utility_system_tenant_id_fn(), 'iam.write_by_agent', 0, 'Agent write',
      'An LLM agent asks to make a write for its person, who approves it first',

@@ -34,11 +34,11 @@ order:
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | BACKLOG                              |
+| State         | STARTED                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | The original intent is re-read against the current tree. No code changed yet. |
+| Now           | The original intent is re-read against the current tree, and the six gaps are stated in today's terms. No code changed yet. |
 | Waiting on    | Nothing. The environment is down and must be rebuilt before any number is measured. |
-| Next          | Create the tasks, beginning with the measurement that proves what answers today. |
+| Next          | Measure what the generated population answers today, on a rebuilt environment. |
 | Last touched  | 2026-12-03                               |
 
 * The analysis: what the original intent now means
@@ -131,6 +131,7 @@ The old list does not survive the change. Each gap now reads differently.
 | Entitle the party to the administrator that sets its fixing | BACKLOG | Give the demo parties the subscriptions their fixings require, from the closure over their trades, with no hand-written list. |
 | Decide the five classes | BACKLOG | For each of equity, commodity, credit, inflation and security, decide a source or a generator removal, and record the decision with its reason. |
 | Prove the run end to end | BACKLOG | The predecessor's proof, re-run on the tree this story leaves: every generated type priced, each against ORE's own net present value, from a fresh database. |
+| [[id:D7B59D82-D2DB-430B-999B-C86C0D22BD97][Scaffold story: Value the generated population against ORE]] | DONE | | 2026-12-03 | Open the successor of the closed valuation arc as one story, re-read what its original intent now means on the current codebase, and name the tasks that close each remaining gap. |
 
 The five are ordered by dependency. The measurement comes first. The publisher
 and the demand are independent of each other. The entitlement follows both. The

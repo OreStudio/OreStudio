@@ -2,7 +2,7 @@
 :ID: 8F2A6C41-9D3B-4E57-A1C8-6B4D2E0F5A73
 :END:
 #+title: Deriving realistic swaption quotes from a rate history
-#+description: How a rate history becomes a plausible swaption cube: the level, the volatility risk premium over it, the smile in normal volatility, and the constraints the cube must satisfy.
+#+description: How a rate history becomes a plausible swaption cube: the level, the volatility risk premium λ that scales it, the smile in normal volatility, and the constraints the cube must satisfy.
 #+type: knowledge
 #+level: cross
 #+filetags: :knowledge:domain:volatility:interest_rates:method:
@@ -22,11 +22,12 @@ The honest parts are a *measurement* — the volatility a rate actually realised
 and a *projection* — what that measurement implies for an option on a swap of a given expiry and
 term, under a named model. The temptation is to call the result a market surface. It is not: an
 implied volatility is a price, and a price carries the volatility risk premium λ over realised
-dispersion. This note therefore keeps four quantities apart — realised, projected, premium, quoted
-— and makes λ an authored input rather than a fitted one, so every value can name what made it.
+dispersion. This note therefore keeps four quantities apart — realised, projected, the volatility
+risk premium, quoted — and makes λ an authored input rather than a fitted one, so every value can
+name what made it.
 
-The four quantities, and the change of measure that separates the third from the fourth, are stated
-once for every asset class in [[id:42C57F61-9B73-42F4-BB39-448803DE8F5D][Estimating implied
+The four quantities, and the change of measure that joins them, are stated once for every asset
+class in [[id:42C57F61-9B73-42F4-BB39-448803DE8F5D][Estimating implied
 volatility from realised volatility]]. This note applies them to one class and does not restate
 them.
 
@@ -53,10 +54,12 @@ is how a surface acquires a flat term axis.
 
 * The four quantities
 
-Realised, projected, premium and quoted stay apart, and λ is what separates the third from the
-fourth. The four, and the change of measure that joins them, are stated once for every class in
-[[id:42C57F61-9B73-42F4-BB39-448803DE8F5D][Estimating implied volatility from realised
-volatility]]; this note applies them to rates and adds no fifth.
+Applied to rates: the realised quantity is the dispersion of a term's par-rate changes over the
+window, annualised in basis points because a rate may be negative; the projected one is the closed
+form of the curve's model at one expiry and term; the third is the volatility risk premium λ; and
+the quoted one is the number a calibration reads at one strike.
+[[id:42C57F61-9B73-42F4-BB39-448803DE8F5D][The method]] states the four once for every class;
+this note applies them and adds no fifth.
 
 * The level
 
@@ -74,7 +77,7 @@ level that moves faster than the window allows is refused rather than published.
 windows share observations, so any standard error reported beside them needs the Newey and West
 (1987) correction; the derivation reports none, which keeps that obligation out of scope.
 
-* The premium
+* The volatility risk premium
 
 Realised dispersion is not what an option trades at. Carr and Wu (2009) measure the gap as a
 variance risk premium, Bollerslev, Tauchen and Zhou (2009) construct it model-free, and for rates
@@ -83,8 +86,8 @@ Trolle and Schwartz (2014) show the gap between risk-neutral and physical swapti
 varies systematically by expiry and tenor — which is exactly why one λ for the whole cube would be
 wrong in a way that shows: it would preserve the flat term axis this work exists to remove.
 
-The premium is therefore λ, held as a table by expiry bucket and term bucket, authored and
-versioned with the configuration, and defaulting to a value stated in one place. It is the parameter
+λ is held as a table by expiry bucket and term bucket, authored and versioned with the
+configuration, and defaulting to a value stated in one place. It is the parameter
 a reader is most entitled to challenge, and the one that must be visible on every emitted value.
 
 * The smile

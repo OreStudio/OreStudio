@@ -101,11 +101,12 @@ arbitrage by construction, and the surface moves through shocks of its own that
 are correlated with, but not driven by, the shocks of spot.  The method is set
 out in [[#option-vol-surfaces][option vol surfaces]].
 
-The surface neither estimates a distribution from history nor calibrates to a
-market, so no measure conversion enters it.  Its parameters are generated, and
-arbitrage-freedom is what the parameter bounds guarantee rather than what a
-calibration earns.  [[#measure-bridge][The measure bridge]] sets out why the
-question does not arise for a generator that reads no market-observed quote.
+The surface's dynamics neither estimate a distribution from history nor
+calibrate to a market, so no measure conversion enters them.  Its parameters are
+generated, and arbitrage-freedom is what the parameter bounds guarantee rather
+than what a calibration earns.  The one place a measure is crossed is the
+starting state, where the processes are fitted to quotes derived from history;
+[[#measure-bridge][The measure bridge]] sets out both.
 
 * Generation method per asset class
 :PROPERTIES:
@@ -612,16 +613,16 @@ parameters never leave the region where Corollary 4.1 of Gatheral and Jacquier
 holds, and every strike is solved against the forward of the same generated
 scenario.  The method is in [[#option-vol-surfaces][option vol surfaces]].
 
-What does cross measures is the starting state, and it crosses once.  The
-processes start from a surface fitted to quotes the derived source produces from
-a pair's fixings, so a starting level is a realised measure carried to a
-risk-neutral one by the volatility risk premium λ
+The crossing is in the starting state, and it happens once.  The processes start
+from a surface fitted to quotes the derived source produces from a pair's
+fixings, so a starting level is a realised measure carried to a risk-neutral one
+by the volatility risk premium λ
 ([[id:42C57F61-9B73-42F4-BB39-448803DE8F5D][Estimating implied volatility from
 realised volatility]]).  The crossing is in those quotes and not in the dynamics:
 a surface that starts from them and moves under authored processes adds no second
 conversion, and its level is an assumed Q value rather than a measured one.
 
-** Why the measure question does not arise for this generator
+** Why the measure question does not arise for the generator's dynamics
 
 A P-to-Q bridge answers one question: how a distribution estimated from history
 becomes one consistent with prices traded today.  The surface's dynamics ask
@@ -707,7 +708,7 @@ and cap/floor surfaces is:
    frozen pool and write the ATM vol directly to =SWAPTION/RATE_NVOL= keys
    without smile or cross-expiry arbitrage enforcement.
 
-Treating a generated ATM vol as market-observed is a simulation device, not an
+Carrying a generated ATM vol to Q with λ is a simulation device, not an
 observation: it gives the SABR fit a consistent input and lets the pillar smiles
 be built from one model.  It does not make the result a calibration to any
 traded price, for the reason the SSVI surfaces are not one either — no

@@ -90,7 +90,7 @@ decline with maturity.
    (2001) give the region of skewness and kurtosis in which it stays positive.
 3. *The moments are risk-neutral.* The paper reads moments from option prices.
    Moments estimated from historical returns are physical-measure moments and
-   carry no volatility risk premium.
+   carry no volatility risk premium λ.
 
 * Applicability to synthetic market data generation
 

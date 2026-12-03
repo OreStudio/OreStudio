@@ -40,22 +40,18 @@ auto& fred_lg() {
     return instance;
 }
 
-struct fred_series final {
-    std::string_view id;
-};
-
-constexpr std::array<fred_series, 11> fred_cmt_ids{{
-    {"DGS1MO"},
-    {"DGS3MO"},
-    {"DGS6MO"},
-    {"DGS1"},
-    {"DGS2"},
-    {"DGS3"},
-    {"DGS5"},
-    {"DGS7"},
-    {"DGS10"},
-    {"DGS20"},
-    {"DGS30"},
+constexpr std::array<std::string_view, 11> fred_cmt_ids{{
+    "DGS1MO",
+    "DGS3MO",
+    "DGS6MO",
+    "DGS1",
+    "DGS2",
+    "DGS3",
+    "DGS5",
+    "DGS7",
+    "DGS10",
+    "DGS20",
+    "DGS30",
 }};
 
 /// A cell that states no value, which the Fed writes as an empty cell or as a dot.
@@ -65,14 +61,8 @@ bool fred_holds_no_value(std::string_view cell) {
 
 }
 
-const std::vector<std::string>& fred_cmt_series() {
-    static const std::vector<std::string> series = [] {
-        std::vector<std::string> out;
-        for (const auto& s : fred_cmt_ids)
-            out.emplace_back(s.id);
-        return out;
-    }();
-    return series;
+std::span<const std::string_view> fred_cmt_series() {
+    return fred_cmt_ids;
 }
 
 std::expected<std::vector<published_fixing>, std::string> parse_fred_cmt(std::string_view text,
@@ -123,10 +113,12 @@ fred_cmt_fetcher::fred_cmt_fetcher(http::client::net::transport& transport, std:
 std::expected<std::vector<std::string>, std::string>
 fred_cmt_fetcher::universe(std::string_view key) {
     if (key != fred_cmt_key)
-        return std::unexpected("'" + std::string(key) +
-                               "' is not a series of the Fed's constant maturity rates: the only "
-                               "one is CMT");
-    return fred_cmt_series();
+        return std::unexpected(std::format(
+            "'{}' is not a series of the Fed's constant maturity rates: the only one is {}",
+            key,
+            fred_cmt_key));
+    const auto series = fred_cmt_series();
+    return std::vector<std::string>(series.begin(), series.end());
 }
 
 std::expected<std::vector<published_fixing>, std::string> fred_cmt_fetcher::fixings(
@@ -139,7 +131,7 @@ std::expected<std::vector<published_fixing>, std::string> fred_cmt_fetcher::fixi
     // source sends each id only past the last day it sent, so the next poll reads the window
     // again and loses nothing.
     std::vector<published_fixing> out;
-    for (const auto& series : fred_cmt_series()) {
+    for (const auto series : fred_cmt_series()) {
         const auto url = std::format(
             "{}/graph/fredgraph.csv?id={}&cosd={}&coed={}", base_url_, series, iso(from), iso(to));
         auto body = read_body_or_absent(transport_, url);

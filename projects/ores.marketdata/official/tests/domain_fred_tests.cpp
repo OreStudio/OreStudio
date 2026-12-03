@@ -80,7 +80,9 @@ TEST_CASE("a_series_reads_each_day_as_a_decimal_fixing", "[domain][fred]") {
     const auto* ten = find_fred(*fixings, fred_day(2026, 12, 1), "DGS10");
     REQUIRE(ten != nullptr);
     CHECK(ten->value == "0.0506");
-    CHECK(find_fred(*fixings, fred_day(2026, 11, 30), "DGS10")->value == "0.0493");
+    const auto* previous = find_fred(*fixings, fred_day(2026, 11, 30), "DGS10");
+    REQUIRE(previous != nullptr);
+    CHECK(previous->value == "0.0493");
 }
 
 TEST_CASE("a_series_with_no_day_in_the_window_reads_as_no_fixing", "[domain][fred]") {
@@ -129,11 +131,12 @@ TEST_CASE("a_window_asks_the_curve_one_series_at_a_time", "[domain][fred]") {
     fred_transport transport;
     // One answer a series, in the order the fetcher asks for them: the ten year series states
     // three days and the rest state none.
-    for (const auto& series : fred_cmt_series())
-        transport.answers.push_back(
-            {200,
-             "text/csv",
-             series == "DGS10" ? fred_dgs10_file : "observation_date," + series + "\n"});
+    for (const auto series : fred_cmt_series())
+        transport.answers.push_back({200,
+                                     "text/csv",
+                                     series == "DGS10" ?
+                                         fred_dgs10_file :
+                                         "observation_date," + std::string(series) + "\n"});
     fred_cmt_fetcher fetcher(transport, "https://fred.stlouisfed.org/");
 
     const auto fixings = fetcher.fixings("CMT", fred_day(2026, 11, 30), fred_day(2026, 12, 3));
@@ -168,7 +171,7 @@ TEST_CASE("a_series_the_fed_no_longer_states_fails_the_window", "[domain][fred]"
     const auto fixings = fetcher.fixings("CMT", fred_day(2026, 11, 30), fred_day(2026, 12, 3));
 
     REQUIRE_FALSE(fixings.has_value());
-    CHECK(fixings.error().find("DGS1MO") != std::string::npos);
+    CHECK(fixings.error().contains("DGS1MO"));
 }
 
 TEST_CASE("a_series_the_fed_refuses_is_an_error", "[domain][fred]") {
@@ -179,7 +182,7 @@ TEST_CASE("a_series_the_fed_refuses_is_an_error", "[domain][fred]") {
     const auto fixings = fetcher.fixings("CMT", fred_day(2026, 11, 30), fred_day(2026, 12, 3));
 
     REQUIRE_FALSE(fixings.has_value());
-    CHECK(fixings.error().find("answered 500") != std::string::npos);
+    CHECK(fixings.error().contains("answered 500"));
 }
 
 TEST_CASE("a_key_that_is_not_the_curve_is_refused", "[domain][fred]") {
@@ -190,7 +193,7 @@ TEST_CASE("a_key_that_is_not_the_curve_is_refused", "[domain][fred]") {
         fetcher.fixings("PAR_YIELD", fred_day(2026, 11, 30), fred_day(2026, 12, 3));
 
     REQUIRE_FALSE(fixings.has_value());
-    CHECK(fixings.error().find("CMT") != std::string::npos);
+    CHECK(fixings.error().contains("CMT"));
     CHECK(transport.asked.empty());
 }
 

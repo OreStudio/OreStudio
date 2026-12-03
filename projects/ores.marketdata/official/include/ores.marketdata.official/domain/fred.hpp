@@ -25,6 +25,7 @@
 #include "ores.marketdata.official/export.hpp"
 #include <chrono>
 #include <expected>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -38,7 +39,7 @@ namespace ores::marketdata::official::domain {
  * of them, from one month to thirty years. It states no two month and no four month rate, so
  * a window of this source holds no fixing for those terms.
  */
-[[nodiscard]] ORES_MARKETDATA_OFFICIAL_EXPORT const std::vector<std::string>& fred_cmt_series();
+[[nodiscard]] ORES_MARKETDATA_OFFICIAL_EXPORT std::span<const std::string_view> fred_cmt_series();
 
 /**
  * @brief The observations in one series of the Fed's daily Treasury constant maturity rates.

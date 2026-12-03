@@ -13,7 +13,7 @@
 #+blocked_since:
 #+created: 2026-12-01
 #+updated: 2026-12-01
-#+environment:
+#+environment: merry_newton
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,7 +26,7 @@ The adapter asks for the cache's install before it asks the publisher, so the st
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] |
 | Now          | Not yet started.                       |
 | Waiting on   | [[id:091D8AD3-5408-40C1-BE6D-08E3CD0DE33A][A DQ dataset installs only under accepted terms]], which the install calls. |
@@ -61,6 +61,40 @@ task and name that file in the Command column.
 |      |       |         |        |
 
 * Notes
+
+** The named install this task calls does not exist
+
+Acceptance 1 asks the adapter to call the cache's install for its tenant and
+wait for the answer. No such call exists. =ores.dq= publishes a dataset through
+a bundle, or through the per-dataset step the bundle workflow builds; there is
+no subject that says "install this dataset into this tenant". The review of the
+terms gate asked for exactly that ("The install is callable for one dataset and
+one target tenant"), and it was not delivered.
+
+So this task cannot start with the adapter. It starts with the entry point:
+
+1. A DQ operation that takes a dataset and a target tenant and runs one
+   publication for it, reusing =publish_service::publish_dataset= so the licence
+   refusal covers it without a second path.
+2. The adapter calling it for its tenant before it computes a window, and
+   waiting for the answer.
+3. The adapter reading the horizon instead of =today - backfill_days=, which
+   =source_feed::refresh= uses today and narrows only by what it sent during
+   the current process.
+4. A refused install leaving the licence and its terms page in the log, with no
+   silent fall back to a full window.
+
+Only the fourth is a logging change. The rest is a cross-service feature that
+needs a full build and a service run to prove, so it does not belong in a
+sitting beside the documentation tasks.
+
+** The two gaps this task inherits
+
+The artefact work found that the adapter never reads the store, so the cache
+shortens nothing until item 3 lands. The licence work found that the fixings
+publish refuses a series it cannot name, so the publisher's series must exist
+before the cache is installed; the install has to create it or refuse with a
+message that says so.
 
 * Test Scenarios
 

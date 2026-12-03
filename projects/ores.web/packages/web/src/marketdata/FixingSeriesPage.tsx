@@ -89,7 +89,10 @@ function StateDay({ uri }: { readonly uri: string }): ReactNode {
         },
     });
     if (!mayWrite) return null;
-    const ready = day !== '' && value.trim() !== '' && commentary.trim() !== '';
+    // The reason list loads after the form draws, so the statement waits for it: a
+    // day stated with no reason code is one the record cannot say why for.
+    const ready =
+        day !== '' && value.trim() !== '' && commentary.trim() !== '' && reason.code !== '';
     return (
         <section className="card space-y-4 p-6">
             <header className="space-y-1">

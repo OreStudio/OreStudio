@@ -27,9 +27,9 @@
  * the platform reads.
  *
  * The curve is read from the Federal Reserve's economic data service, which states the same
- * constant maturity rates as daily series from 1962. The Treasury's own per-year CSV export,
- * which this catalogue read until 2026-12-03, answers 404 for every year, and the archive that
- * replaced it holds 2024 onward. The Fed is therefore the supplier the session names; the
+ * constant maturity rates as daily series from 1962. The Treasury's own per-year CSV export
+ * answers 404 for every year, and the archive that replaced it holds 2024 onward. The Fed is
+ * therefore the supplier the session names; the
  * publisher, the items and the mappings stay the Treasury's, because the values are its curve.
  * Measured 2026-12-03: both sources state 2Y 4.84, 5Y 4.89, 10Y 5.06, 20Y 5.46 and 30Y 5.41 for
  * 2026-12-01.
@@ -54,8 +54,8 @@ insert into ores_marketdata_providers_tbl (
 values
     (ores_utility_system_tenant_id_fn(), 'ustreasury', 0, 'US Department of the Treasury', 'reference',
      'The daily par yield curve of US Treasury securities, from 1 month to 30 years, published each US business day. The platform reads its constant maturity rates from the Federal Reserve''s series, which need no key.',
-     40, 'https://home.treasury.gov/policy-issues/financing-the-government/interest-rate-statistics',
-     'Source: US Department of the Treasury', true, '',
+     40, 'https://fred.stlouisfed.org/docs/api/terms_of_use.html',
+     'Source: US Department of the Treasury. Read from the Federal Reserve Economic Data service.', true, '',
      current_user, current_user, 'system.initial_load', 'Initial population of the US Treasury provider')
 on conflict (tenant_id, code)
 where valid_to = ores_utility_infinity_timestamp_fn()
@@ -67,6 +67,25 @@ where tenant_id = ores_utility_system_tenant_id_fn()
   and valid_to = ores_utility_infinity_timestamp_fn()
   and code = 'ustreasury'
   and precedence = 1000;
+
+/**
+ * Records the Fed's terms where the Treasury's own page was recorded.
+ *
+ * The values come from the Fed's series, and the Fed states its own terms of use, so the provider
+ * records those and states the Treasury's credit beside them. The acceptance is cleared because
+ * the digest covers the terms text: an installation that has not accepted the new terms refuses
+ * the system party's demand until it does, which is the rule the terms gate exists to enforce.
+ */
+update ores_marketdata_providers_tbl
+set terms_url = 'https://fred.stlouisfed.org/docs/api/terms_of_use.html',
+    terms_credit = 'Source: US Department of the Treasury. Read from the Federal Reserve Economic Data service.',
+    terms_accepted_digest = '',
+    terms_accepted_by = '',
+    terms_accepted_at = null
+where tenant_id = ores_utility_system_tenant_id_fn()
+  and valid_to = ores_utility_infinity_timestamp_fn()
+  and code = 'ustreasury'
+  and terms_url <> 'https://fred.stlouisfed.org/docs/api/terms_of_use.html';
 
 \echo '--- US Treasury Vendor Instruments and Mappings ---'
 create temporary table t_treasury_inventory (
@@ -186,6 +205,45 @@ where not exists (
       and x.item = m.oresmd_uri
       and x.valid_to = ores_utility_infinity_timestamp_fn()
 );
+
+\echo '--- Retire the scheme the Treasury''s own ids named ---'
+/**
+ * Retires the vendor instruments of the =treasury_par_yield= scheme.
+ *
+ * A database that read the curve from the Treasury's files still holds the instruments of that
+ * scheme, and the mappings and scopes that point at them. The Fed states its own ids, so those
+ * rows name a scheme no adapter serves, and the source reports every one of them unknown. They
+ * are closed rather than deleted, so a second run finds nothing to close and the bitemporal
+ * history keeps the reason.
+ */
+update ores_marketdata_feed_scopes_tbl s
+set valid_to = clock_timestamp()
+where s.tenant_id = ores_utility_system_tenant_id_fn()
+  and s.valid_to = ores_utility_infinity_timestamp_fn()
+  and exists (
+      select 1 from ores_marketdata_market_data_vendor_instruments_tbl v
+      where v.id = s.vendor_instrument_id
+        and v.tenant_id = ores_utility_system_tenant_id_fn()
+        and v.provider_code = 'ustreasury'
+        and v.id_scheme = 'treasury_par_yield');
+
+update ores_marketdata_market_data_mappings_tbl m
+set valid_to = clock_timestamp()
+where m.tenant_id = ores_utility_system_tenant_id_fn()
+  and m.valid_to = ores_utility_infinity_timestamp_fn()
+  and exists (
+      select 1 from ores_marketdata_market_data_vendor_instruments_tbl v
+      where v.id = m.vendor_instrument_id
+        and v.tenant_id = ores_utility_system_tenant_id_fn()
+        and v.provider_code = 'ustreasury'
+        and v.id_scheme = 'treasury_par_yield');
+
+update ores_marketdata_market_data_vendor_instruments_tbl v
+set valid_to = clock_timestamp()
+where v.tenant_id = ores_utility_system_tenant_id_fn()
+  and v.provider_code = 'ustreasury'
+  and v.id_scheme = 'treasury_par_yield'
+  and v.valid_to = ores_utility_infinity_timestamp_fn();
 
 \echo '--- US Treasury Subscription and Route of the System Party ---'
 do $$

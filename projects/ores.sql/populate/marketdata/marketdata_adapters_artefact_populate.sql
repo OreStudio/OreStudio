@@ -177,7 +177,7 @@ begin
          'Federal Reserve constant maturity rates', '0.0.31',
          'Reads the daily Treasury constant maturity rates the Federal Reserve states and sends each rate as a constant maturity bond fixing.',
          'ores.marketdata.official', 'ir', 'end_of_day,reference',
-         '{"url":{"type":"url","required":false,"default":"https://fred.stlouisfed.org"},"backfill_days":{"type":"int","required":false,"default":400},"poll_minutes":{"type":"int","required":false,"default":60}}',
+         '{"url":{"type":"url","required":false,"default":"https://fred.stlouisfed.org"},"backfill_days":{"type":"int","required":false,"default":13515},"poll_minutes":{"type":"int","required":false,"default":60}}',
          25),
         (v_dataset_id, ores_utility_system_tenant_id_fn(), 'synthetic', 0,
          'Synthetic simulator', '0.0.29',

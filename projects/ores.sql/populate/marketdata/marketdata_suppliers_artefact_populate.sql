@@ -135,7 +135,7 @@ begin
          '', 'public', 23),
         (v_dataset_id, ores_utility_system_tenant_id_fn(), 'ustreasury', 0,
          'US Department of the Treasury', 'authority',
-         'The publisher of the daily par yield curve of US Treasury securities, from 1 month to 30 years, through its yearly CSV files.',
+         'The publisher of the daily par yield curve of US Treasury securities, from 1 month to 30 years. The Fed states the same rates as daily series, which is where the platform reads them.',
          '', 'public', 24),
         (v_dataset_id, ores_utility_system_tenant_id_fn(), 'fred', 0,
          'Federal Reserve Economic Data', 'aggregator',

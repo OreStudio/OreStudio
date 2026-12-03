@@ -119,7 +119,8 @@ export interface AdapterHeartbeat {
  *
  * The state is announced, ready, serving, stale or rejected. The counts say how the
  * announced universe compared with the catalogue. The accepted and rejected ids are
- * those of the last demand reply.
+ * those of the last demand reply. The cause says why the feed is or is not delivering,
+ * in the vocabulary the notices use.
  */
 export interface AdapterStatus {
     adapter_id: string;
@@ -127,6 +128,7 @@ export interface AdapterStatus {
     module_version: string;
     provider_code: string;
     state: string;
+    cause: string;
     last_heartbeat_at: string;
     heartbeat_counter: number;
     served_count: number;

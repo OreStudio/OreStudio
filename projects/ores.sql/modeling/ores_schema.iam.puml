@@ -32,7 +32,7 @@ skinparam ranksep 20
 
 note as GroupNote
 Group: iam
-Tables: 32
+Tables: 33
 Index and the other groups: ores_schema.puml
 Table naming: <component>_<entity>_tbl
 end note
@@ -207,6 +207,36 @@ package "iam" #E8F4FD {
     several roles and a role can be held by several accounts. A role taken
     away closes the row and deletes nothing, so the history of an account's
     roles includes the ones it no longer holds.
+    end note
+
+    entity ores_iam_account_signup_requests_tbl <<temporal>> #C6F0D8 {
+        * tenant_id : uuid <<PK, FK>>
+        * id : uuid <<PK>>
+        --
+        * version : integer
+        * account_id : uuid <<FK>>
+        * modified_by : text
+        * performed_by : text
+        * acting_agent : text
+        * change_reason_code : text <<FK>>
+        * change_commentary : text
+        * valid_from : timestamptz
+        * valid_to : timestamptz
+    }
+
+    note right of ores_iam_account_signup_requests_tbl
+    AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+    Template: sql_schema_domain_entity_create.mustache
+    To modify, update the template and regenerate.
+    Account Signup Request Table
+    The detail row of an iam.account_signup approval request: the waiting account
+    the request asks about. An approval request names its kind and no subject, so the
+    component that raises one keeps the subject beside it, as trading keeps the trade
+    and marketdata keeps the curve.
+    The row is written in the registration's transaction, beside the pending account,
+    so a request without an account and an account without a request cannot both be
+    committed. It is what the decision reads to find the request that its own write
+    answers.
     end note
 
     entity ores_iam_account_statuses_tbl <<temporal>> #C6F0D8 {

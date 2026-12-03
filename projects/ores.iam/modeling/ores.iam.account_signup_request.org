@@ -1,0 +1,157 @@
+:PROPERTIES:
+:ID: 6D927727-407F-4628-A241-4B2B6DE864B8
+:END:
+#+title: ores.iam.account_signup_request
+#+description: Codegen entity model for the iam account_signup_requests table: the approval request a registration raises for a waiting account.
+#+type: ores.codegen.entity
+#+component: iam
+#+filetags: :model:entity:iam:
+#+entity_singular: account_signup_request
+#+entity_plural: account_signup_requests
+#+entity_title: Account Signup Request
+#+brief: The approval request a registration raised for a waiting account.
+#+created: 2026-12-03
+#+updated: 2026-12-03
+
+The detail row of an =iam.account_signup= approval request: the waiting account
+the request asks about. An approval request names its kind and no subject, so the
+component that raises one keeps the subject beside it, as trading keeps the trade
+and marketdata keeps the curve.
+
+The row is written in the registration's transaction, beside the pending account,
+so a request without an account and an account without a request cannot both be
+committed. It is what the decision reads to find the request that its own write
+answers.
+
+* Flags
+:PROPERTIES:
+:schema:    public
+:product:   ores
+:component: iam
+:has_tenant_id:    true
+:END:
+
+* Natural keys
+
+** request_id
+:PROPERTIES:
+:type:        uuid
+:cpp_type:    boost::uuids::uuid
+:natural_key: true
+:END:
+
+The approval request. One account raises one request at a time, so the request is
+the row's key and a second request for the same account is a second registration.
+
+* Columns
+
+** id
+:PROPERTIES:
+:type:            uuid
+:cpp_type:        boost::uuids::uuid
+:primary_key:     true
+:skip_uuid_check: true
+:END:
+
+Unique identifier for the row.
+
+** account_id
+:PROPERTIES:
+:type:     uuid
+:cpp_type: boost::uuids::uuid
+:END:
+
+The waiting account the request asks about.
+
+* SQL
+
+** Flags
+:PROPERTIES:
+:tablename: ores_iam_account_signup_requests_tbl
+:rls_tenant_isolation: true
+:END:
+
+** Indexes
+
+| name    | columns               | unique | current_only | where_extra |
+|---------+-----------------------+--------+--------------+-------------|
+| account | tenant_id, account_id | false  | true         |             |
+
+The decision reads the request of its account, so the lookup goes by account.
+
+* C++
+
+** Flags
+:PROPERTIES:
+:subcomponent: api
+:ores.cpp.wire-codec.enabled: true
+:END:
+
+** Repository
+:PROPERTIES:
+:entity_singular_short: signup
+:entity_plural_short: signups
+:entity_singular_words: sign-up request
+:entity_plural_words: sign-up requests
+:END:
+
+** Domain includes
+
+#+begin_src cpp :name includes
+#+end_src
+
+** Entity includes
+
+#+begin_src cpp :name includes
+#+end_src
+
+** Conventions
+:PROPERTIES:
+:iterator_var:
+:END:
+
+** Table display
+
+| Column     | Header      |
+|------------+-------------|
+| request_id | Request     |
+| account_id | Account     |
+
+** Paste blocks
+
+*** read_latest_by_account_id
+:PROPERTIES:
+:ID: 3F6B1C42-9D38-4A57-B1E4-0C8D5A2E7F91
+:END:
+
+Reads the newest request an account raised, current or not, so the decision can
+find the request its own write answers even after the row is closed.
+
+#+begin_src cpp :name declaration
+std::vector<domain::account_signup_request>
+read_latest_by_account_id(const context& ctx, const std::string& account_id);
+#+end_src
+
+#+begin_src cpp :name implementation
+std::vector<domain::account_signup_request>
+account_signup_request_repository::read_latest_by_account_id(const context& ctx,
+                                                             const std::string& account_id) {
+    const auto tid = ctx.tenant_id().to_string();
+    const auto query = query_builder::read<std::vector<account_signup_request_entity>> |
+                       query_builder::where("tenant_id"_c == tid) |
+                       query_builder::where("account_id"_c == account_id) |
+                       query_builder::order_by("valid_from"_c.desc());
+    return query_builder::execute_read_query<account_signup_request_entity,
+                                             domain::account_signup_request>(
+        ctx,
+        query,
+        [](const auto& entities) { return account_signup_request_mapper::map(entities); },
+        lg(),
+        "Reading the sign-up request of an account.");
+}
+#+end_src
+
+* See also
+
+- [[id:A7ED8E25-8379-400C-BCFC-948A61740E00][The fleet has no provider the gate proves a sign-in through]] — the sibling
+  question the registration raises.

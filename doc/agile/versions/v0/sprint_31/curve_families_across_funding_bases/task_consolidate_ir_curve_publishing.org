@@ -13,7 +13,7 @@
 #+blocked_since:
 #+created: 2026-12-03
 #+updated: 2026-12-03
-#+environment:
+#+environment: jolly_knuth
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -28,11 +28,11 @@ that statement instead of spelling the address again.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] |
-| Now          | Not yet started.                       |
+| Now          | The analysis is written: two models of one curve, disjoint, and neither an accident. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | One statement that builds a curve series address, and every writer calling it. |
 | Last touched | 2026-12-03                               |
 
 * Acceptance
@@ -106,6 +106,88 @@ answer decides whether the second path is removed, merged or taught. Removal
 before addition: a path that nothing replaces is deleted, not kept beside the
 one that supersedes it.
 
+
+* The analysis
+
+** Two models of one thing
+
+The platform describes an interest rate curve twice, and the two descriptions
+never meet. One is a recipe: =ir_curve_bootstrap_config= with its pillars says
+which quotes to read and how to solve them, and its publish names the config by
+id. The other is a document: =curve_configuration= holds sections,
+=sections= hold =curve_definitions=, and a =yield_curve_config= states the
+currency, the day counter and the curve an entry discounts on, beside the
+twenty-four =curve_segment_*= tables that mirror ORE's own element structure.
+
+They are disjoint in fact, not merely in principle. Thirty-eight blueprints are
+seeded and twenty-two document curves are published, and not one curve id is in
+both:
+
+#+begin_example
+  blueprints  yield configs  in both
+          38             22        0
+#+end_example
+
+So the same concept -- an interest rate curve -- has two records, two writers of
+its series address, two notions of its identity, and a family that lands on one of
+them and not the other.
+
+** What each is for
+
+Neither model is an accident, and that is why both are still here.
+
+- The *recipe* answers how a curve is built: which series each pillar reads, at
+  which tenors, under which convention. Only it can bootstrap a curve, and the
+  publish it produces names it by =bootstrap_config_id=.
+- The *document* answers what a file says. It mirrors ORE's XML closely enough to
+  round-trip one, which is why =curve_definition= is positioned within a section
+  rather than standing alone as a curve's identity, and why every element of the
+  format has a table.
+
+The recipe cannot replace the document, because a document is not a recipe. The
+document cannot replace the recipe, because a section position is not a way to
+build a curve.
+
+** Where they should share
+
+They should share the one thing they both need and neither owns: the statement
+that turns a curve's family and identity into a series address. Today that
+statement does not exist. An address is written by whoever needs one, which is
+how a field a curve's identity gains has to be found in three SQL functions, six
+C++ sites and seven pattern matches, and why nobody finds them all.
+
+** What the second writer needs, and can derive
+
+The blocker was that the document path cannot state a basis, because
+=yield_curve_config= holds none. It does not need to hold one: it already states
+the anchor relation in =discount_curve=, and the basis follows from it. Every
+document curve seeded names itself as its discount curve -- thirty-five of
+thirty-five -- so each is self-discounting and belongs to the domestic basis. A
+curve that named another would discount off that curve's family and inherit its
+basis, which is the rule the domain page states.
+
+So the basis is derived from the document and not added to it, which keeps the
+document faithful to ORE and gives the address what it needs.
+
+** What the consolidation is
+
+1. One statement builds a curve series address. It takes the curve's identity --
+   the currency, the curve id, the role and the basis -- and not a parameter list
+   whose order a caller has to remember.
+2. Every writer calls it: the bootstrap seeds, the publish a curve configuration
+   produces, and the surface path, which has the same problem for a surface.
+3. The document path derives a curve's family from its =discount_curve= rather
+   than storing one.
+4. The tests stop spelling an address out, so a grammar change is not two hundred
+   edits.
+
+** What this decides for the address task
+
+The address task's strict shapes wait on exactly this: once the second writer
+states a family, one shape can require it of both. That is why this task comes
+first, and why the address task stays open rather than being closed with its
+shapes permissive.
+
 * Measurements
 
 Every number this task claims about a tree, with the command that produced it
@@ -118,6 +200,9 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
+| Curve ids the two models share | 0 of 38 blueprints and 22 document curves | =select count(*) from bp join yc on yc.curve_id=bp.name= | f41f502245 |
+| Document curves that name themselves as their discount curve | 35 of 35 | =select case when y.discount_curve = d.curve_id then 'names itself' ...= | f41f502245 |
+| Tables whose name holds "curve" | 97, of which 24 are DQ document tables | =select count(*) from pg_tables where tablename like '%curve%'= | f41f502245 |
 | SQL functions that build an interest rate curve address | 3 | =grep -rn "'oresmd://ir/" --include=*.sql projects/ores.sql/create/ \| wc -l= | 53b5d04ca9 |
 | SQL sites that match one by pattern | 7 | =grep -rn "oresmd://ir/.*%" --include=*.sql projects/ores.sql/ \| wc -l= | 53b5d04ca9 |
 | C++ sites that build one, outside tests | 6 | =grep -rn "\"oresmd://ir/" --include=*.cpp --include=*.hpp projects/ \| grep -v tests \| wc -l= | 53b5d04ca9 |

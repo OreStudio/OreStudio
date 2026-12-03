@@ -52,7 +52,7 @@ A party holds several curve families per currency, one per funding basis, and ev
 | [[id:948957FE-4B3C-4A5E-909A-C99A05DC2438][Publish a curve from a stored candidate]] | BACKLOG | | | A curve's numbers are computed, versioned and checked before anyone is asked to approve them, so the curve kind stops computing at the apply. |
 | [[id:DC86C9A6-0913-4AD1-A063-7EABAB48FF5E][Seed an idiomatic family for every covered currency]] | BACKLOG | | | Each covered currency holds the families its market quotes, built from the instruments that market quotes them on, including the legacy IBOR families the platform teaches with. |
 | [[id:75B93092-45D8-47CF-8D61-E364CC22DF70][Manage a currency's families from one builder]] | BACKLOG | | | One screen per currency shows the families, the relations between them and each family's members, and an operator adds, removes and builds them. |
-| [[id:FCAEEE33-0C17-49AB-89CC-8AF587599F60][Publish an interest rate curve by one path]] | BACKLOG | | | Analysis of the ways the platform publishes an IR curve, deciding which are necessary and which are accidental, and consolidating them onto one path that states a curve series address once. |
+| [[id:FCAEEE33-0C17-49AB-89CC-8AF587599F60][Publish an interest rate curve by one path]] | STARTED | 2026-12-03 | | Analysis of the ways the platform publishes an IR curve, deciding which are necessary and which are accidental, and consolidating them onto one path that states a curve series address once. |
 
 * Decisions
 

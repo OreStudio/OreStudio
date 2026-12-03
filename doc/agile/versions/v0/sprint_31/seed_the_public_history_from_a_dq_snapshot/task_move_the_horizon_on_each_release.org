@@ -67,7 +67,7 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| pgTAP suite for the move | 6 of 6 assertions pass | =./projects/ores.sql/test/run_tests.sh projects/ores.sql/test/dq_move_horizon_test.sql= | working tree |
+| pgTAP suite for the move | 6 of 6 assertions pass | =./projects/ores.sql/test/run_tests.sh projects/ores.sql/test/dq_move_horizon_test.sql= | ccea82bcb2 |
 
 * Notes
 

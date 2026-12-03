@@ -235,6 +235,23 @@ def test_the_report_says_when_nothing_is_wrong():
     assert "every feed of the tenant is doing what its kind states" in text
 
 
+def test_a_derived_source_states_why_it_kept_nothing():
+    text = ("The derived interest rate source 'derived-ir-vol': kept nothing in 0.0s, over "
+            "0 day(s) already held, leaving out 1 (the first: USD: the store holds no term "
+            "fixing of USD); read 0 series, 0 point(s)\n")
+
+    assert compass_smoke.source_reasons(text) == {
+        "derived-ir-vol": "USD: the store holds no term fixing of USD"}
+
+
+def test_a_silent_feed_carries_the_reason_its_source_states():
+    row = feed(name="derived-ir-vol", provider="orestudio", session="derived-local",
+               items=180, routes=8, ticks=0,
+               note="USD: the store holds no term fixing of USD")
+
+    assert row.verdict == "produced nothing: USD: the store holds no term fixing of USD"
+
+
 def service_text_from(tmp_path, monkeypatch, files):
     """What the check reads when the journal is empty and @p files are on disk."""
     log_dir = tmp_path / "build" / "output" / "p" / "publish" / "log"

@@ -56,6 +56,13 @@ DEMAND_LINE = re.compile(
 
 # The ingest's heartbeat, one line per pass: the queue, the drops by kind, and
 # what reached the store. It is the only place the loop states its counters.
+# What a derived source states when it keeps nothing: the input it wanted, and
+# why the store could not give it. It is the reason a feed is silent, said by
+# the thing that would have filled it.
+DERIVED_SILENT_LINE = re.compile(
+    r"The derived (?:interest rate )?source '(?P<source>[^']+)': kept nothing"
+    r".*?\(the first: (?P<reason>[^)]+)\)")
+
 INGEST_LINE = re.compile(
     r"INGEST STATUS: queue=(?P<queue>\d+) dropped=(?P<dropped>\d+) "
     r"stale=(?P<stale>\d+) late_unpublished=(?P<late_unpublished>\d+) "
@@ -111,6 +118,7 @@ class feed:
     journal_message: str = ""
     instruments: int = 0
     instruments_is_provider: bool = False
+    note: str = ""
 
     @property
     def source(self) -> str:
@@ -179,6 +187,8 @@ class feed:
             return "internal: no node ever started it, so it produces nothing"
         if self.ticks:
             return "ticking"
+        if self.note:
+            return f"produced nothing: {self.note}"
         if self.instruments_is_provider and not self.instruments:
             return "its provider states no vendor instrument, so nothing can be demanded"
         if self.expectation == "must tick":
@@ -336,6 +346,14 @@ def latest_demand(lines: list[demand]) -> list[demand]:
     return [latest[key] for key in sorted(latest)]
 
 
+def source_reasons(text: str) -> dict[str, str]:
+    """The reason each derived source states for keeping nothing, by its name."""
+    found: dict[str, str] = {}
+    for match in DERIVED_SILENT_LINE.finditer(text):
+        found[match.group("source")] = match.group("reason").strip()
+    return found
+
+
 def parse_ingest(text: str) -> ingest:
     """The last heartbeat in @p text, or an all-zero one when it holds none.
 
@@ -403,9 +421,10 @@ def evaluate(rep: report) -> list[str]:
 
     never = rep.must_tick()
     for row in never[:6]:
+        said = f" Its source states: {row.note}." if row.note else ""
         reasons.append(
             f"the {row.kind} feed '{row.name}' carries {row.items} item(s), is named by "
-            f"{row.routes} route(s), and holds no point")
+            f"{row.routes} route(s), and holds no point.{said}")
     if len(never) > 6:
         reasons.append(f"and {len(never) - 6} more feed(s) that must tick hold no point")
 
@@ -780,6 +799,11 @@ def ticks(args, root: Path, env_file: Path | None = None) -> int:
     rows, lines, counters, waited = _wait_evidence(
         root, tenant, env, start_epoch, args.timeout)
 
+    reasons_by_source = source_reasons(_service_text(root, env, start_epoch))
+    for row in rows:
+        if not row.ticks:
+            row.note = reasons_by_source.get(row.name, "")
+
     rep = report(
         tenant=tenant,
         status=_tenant_status(root, tenant),
@@ -801,6 +825,10 @@ def ticks(args, root: Path, env_file: Path | None = None) -> int:
     # check started unless the caller means to keep them.
     if args.start_services and not args.leave_running:
         _run(["./compass.sh", "services", "stop", "--keep-infra"], root)
+
+    for row in rep.feeds:
+        row.note = source_reasons(
+            _service_text(root, env, start_epoch)).get(row.name, "") if not row.ticks else ""
 
     reasons = evaluate(rep)
     if reasons:

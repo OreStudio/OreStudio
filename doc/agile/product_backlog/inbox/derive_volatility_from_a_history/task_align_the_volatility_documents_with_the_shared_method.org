@@ -39,8 +39,8 @@ rest.
 | State        | DONE |
 | Parent story | [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] |
 | Now          | Nothing. |
-| Waiting on   | [[https://github.com/OreStudio/OreStudio/pull/5421][PR #5421]], which rewrites the synthetic document's measure sections - the one file this task shares with that branch. |
-| Next         | Raise the PR after #5421 merges, re-applying this task's synthetic-document edits on top of its text. |
+| Waiting on   | Nothing. [[https://github.com/OreStudio/OreStudio/pull/5421][PR #5421]] merged on 2026-12-03, and the branch carries its text. |
+| Next         | Raise this task's PR. |
 | Last touched | 2026-12-03 |
 
 * Acceptance
@@ -169,3 +169,18 @@ and are where λ enters.
 The PR is therefore raised after #5421 merges, and this task's synthetic-document
 edits are re-applied on top of the merged text rather than merged against the old
 one. The other nine files in this task touch nothing that branch touches.
+
+** What the merge did
+
+#5421 merged on 2026-12-03 21:57 as =8f7fa678da=, and main took it in cleanly but for
+one file: the synthetic document's measure sections. The resolution keeps that
+branch's account - the provenance reading of the labels, SSVI as a shape to emit,
+and the two-way quotes to come - and puts this task's λ where the two accounts
+meet: the crossing is in the starting quotes the surface is fitted to, not in its
+dynamics. Two phrases were narrowed because the merged page would otherwise
+contradict its own starting-state section: "the surface is not estimated from
+history" now applies to the dynamics, and "calibrated to nothing" became "fitted
+to derived quotes rather than to any traded price".
+
+This task's own name changes had merged without a conflict, so Route 2's λ and
+the swaption step's λ are in place beside their new argument.

@@ -27,34 +27,35 @@ text should say. The full entries follow; this table is the index and the
 retirement notice.
 
 #+ATTR_HTML: :class hug-leading
-| Concept                                                       | We use           | Retired synonyms                     |
-|---------------------------------------------------------------+------------------+--------------------------------------|
-| A unit of work an agent executes                              | task             | ticket, issue, unit, slice           |
-| A body of related tasks                                       | story            | epic, spec, map                      |
-| A recorded idea, not yet work                                 | capture          | backlog item, inbox item             |
-| The approach to a kind of work                                | method           | playbook, flow                       |
-| The typed facts that name a market data series                | series identity  | identity                             |
-| The values a producer writes as quotes on a series            | emission         | output, quote creation               |
-| The sticky posture for a session                              | mode             | stance skill, style                  |
-| A rule that is cited, not run                                 | principle        | rule, guideline                      |
-| A durable fact about the domain                               | knowledge        | research note, doc, ADR              |
-| Intended behaviour, checkable                                 | spec             | —                                    |
-| The role a session or delegate acts as                        | System           | persona, agent type, role, function  |
-| Any LLM process doing work                                    | agent            | —                                    |
-| The agent a human talks to                                    | session          | —                                    |
-| An agent spawned by another                                   | delegate         | subagent                             |
-| The typed thing acted upon                                    | target           | object, candidate, entity            |
-| The operation applied to it                                   | action           | command, verb, skill                 |
-| The topic a journey is grouped under                          | journey group    | menu section, module, area, category |
-| Where a journey happens                                       | screen           | page, surface, view                  |
-| A position within a screen                                    | step             | stage, phase                         |
-| An FX pair whose vol surface is quoted and managed on its own | driver pair      | —                                    |
-| An FX pair whose vol surface is implied from driver pairs     | driven pair      | —                                    |
-| How long a store keeps what it holds                          | retention period | bound, lifespan, age limit           |
-| The declared rule that sets a store's retention               | retention policy | bound, rule, config, setting         |
-| The rule that expires an object-store key                     | lifecycle rule   | —                                    |
-| Several identical copies reduced to one addressable copy      | deduplication    | dedupe, single instance              |
-| The practice of applying retention to every store             | housekeeping     | cleanup, purge, GC, pruning          |
+| Concept                                                       | We use                    | Retired synonyms                     |
+|---------------------------------------------------------------+---------------------------+--------------------------------------|
+| A unit of work an agent executes                              | task                      | ticket, issue, unit, slice           |
+| A body of related tasks                                       | story                     | epic, spec, map                      |
+| A recorded idea, not yet work                                 | capture                   | backlog item, inbox item             |
+| The approach to a kind of work                                | method                    | playbook, flow                       |
+| The typed facts that name a market data series                | series identity           | identity                             |
+| The values a producer writes as quotes on a series            | emission                  | output, quote creation               |
+| The sticky posture for a session                              | mode                      | stance skill, style                  |
+| A rule that is cited, not run                                 | principle                 | rule, guideline                      |
+| A durable fact about the domain                               | knowledge                 | research note, doc, ADR              |
+| Intended behaviour, checkable                                 | spec                      | —                                    |
+| The role a session or delegate acts as                        | System                    | persona, agent type, role, function  |
+| Any LLM process doing work                                    | agent                     | —                                    |
+| The agent a human talks to                                    | session                   | —                                    |
+| An agent spawned by another                                   | delegate                  | subagent                             |
+| The typed thing acted upon                                    | target                    | object, candidate, entity            |
+| The operation applied to it                                   | action                    | command, verb, skill                 |
+| The topic a journey is grouped under                          | journey group             | menu section, module, area, category |
+| Where a journey happens                                       | screen                    | page, surface, view                  |
+| A position within a screen                                    | step                      | stage, phase                         |
+| An FX pair whose vol surface is quoted and managed on its own | driver pair               | —                                    |
+| An FX pair whose vol surface is implied from driver pairs     | driven pair               | —                                    |
+| How long a store keeps what it holds                          | retention period          | bound, lifespan, age limit           |
+| The declared rule that sets a store's retention               | retention policy          | bound, rule, config, setting         |
+| The rule that expires an object-store key                     | lifecycle rule            | —                                    |
+| Several identical copies reduced to one addressable copy      | deduplication             | dedupe, single instance              |
+| The practice of applying retention to every store             | housekeeping              | cleanup, purge, GC, pruning          |
+| The measure change from a physical measurement to a price     | volatility risk premium λ | premium, multiplier, ratio           |
 
 Two terms admit a misreading, and both are worth stating negatively.
 
@@ -241,6 +242,24 @@ candidates its published sets, and it happens on the consumption side
 producer emits the values it will send; a party publishes the set it will read.
 One value is emitted once by its producer, and may be published by every party
 entitled to it.
+
+* Volatility risk premium
+:PROPERTIES:
+:ID: 74E8C9F1-ED8F-4970-9392-1A09811451FC
+:END:
+
+The measure change from a physical measurement to a price, written λ. A realised
+volatility is measured in the physical (P) measure and an implied one is a price
+in the risk-neutral (Q) measure; λ is the one scalar per asset class - per tenor
+bucket where the class's evidence supports it - that carries the first into the
+second ([[id:42C57F61-9B73-42F4-BB39-448803DE8F5D][Estimating implied volatility
+from realised volatility]]). It is estimated where quotes exist and assumed where
+they do not, and with no quotes it is identified only up to the value assumed.
+
+The word takes care because "premium" alone names the option premium. First use
+in a document is *volatility risk premium λ*; λ alone afterwards. A class may not
+carry a scale factor of its own: that scale is this parameter, or it is not
+allowed.
 
 * System
 :PROPERTIES:

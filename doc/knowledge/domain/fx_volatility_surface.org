@@ -275,6 +275,12 @@ conflated:
 | Historic Vol                    | Realised volatility computed from historical spot moves                 |
 | Decreasing-Maturity Forward Vol | Historic vol computed over a window that ends at a fixed future date    |
 
+Leaving the normalised convention aside, these kinds are not the same object: the implied ones —
+implied and forward-forward — are risk-neutral (Q) prices, and the historic ones are physical (P)
+measurements. The measure change between them is the volatility risk premium λ, stated once for
+every class in [[id:42C57F61-9B73-42F4-BB39-448803DE8F5D][Estimating implied volatility from realised
+volatility]]. A page that stands one kind in for the other states which it did.
+
 * Driver and Driven Pairs
 
 In a multi-currency system, some currency pairs do not have independent vol

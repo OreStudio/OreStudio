@@ -23,6 +23,13 @@ The question is how much of the path already serves any asset class, and where a
 baked in. The answer decides the story's tasks: a part that is generic is a part the story must not
 touch, and every part that is not is work a reviewer will see.
 
+One part of the path is neither generic nor FX's, and
+[[id:42C57F61-9B73-42F4-BB39-448803DE8F5D][Estimating implied volatility from realised
+volatility]] states it after this survey was written: the change of measure that turns a measured
+level into a priced one. A measured level is P-measure and a surface's level is Q-measure, and the
+crossing costs the volatility risk premium λ. A class that scales its own level is carrying a premium
+the survey would have to name.
+
 Each part is judged by one of four verdicts. The cost of each differs by an order of magnitude, so
 the verdict is the finding:
 

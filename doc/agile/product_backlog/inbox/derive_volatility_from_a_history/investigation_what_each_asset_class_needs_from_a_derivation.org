@@ -19,6 +19,12 @@ The platform derives a volatility from a history, because no feed offers a volat
 engine is one measurement with three per-class parameters: the transform, the coordinates a quote is
 named by, and the smile model.
 
+A fourth thing is not a per-class parameter, and
+[[id:42C57F61-9B73-42F4-BB39-448803DE8F5D][Estimating implied volatility from realised
+volatility]] states it after this survey was written: the change of measure from the measure a level
+is measured in to the measure a price lives in, the volatility risk premium λ. No class owns it, so a
+class that quietly scales its own level hides a premium rather than stating one.
+
 That leaves a question the engine cannot answer: for which asset classes does the platform hold a
 history at all? A derivation with no series is not a small feature with a fake input. It is a
 fabrication, and the platform must refuse it by naming the series it lacks. This survey answers the

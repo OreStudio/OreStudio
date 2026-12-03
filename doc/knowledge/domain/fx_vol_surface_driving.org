@@ -65,6 +65,13 @@ parameterisation and conventions.
   (realised-vol difference over windows); *fixed historic basis* (ignore the
   driver, use own history + fixed basis).
 
+The two historic methods read a realised, P-measure difference over the pair's
+own history, where the other two apply an offset to the driver's implied level. A
+realised difference is not a spread on an implied quote, so using one crosses
+measures. The crossing is the volatility risk premium λ, stated once for every
+class in [[id:42C57F61-9B73-42F4-BB39-448803DE8F5D][Estimating implied volatility
+from realised volatility]]; a derived pair that uses one states that it did.
+
 ** Multiple drivers, marks, tenors, rebasing
 
 - A derived surface may have *multiple drivers*. *Marks* (Skew/Call/Put/Cuts)

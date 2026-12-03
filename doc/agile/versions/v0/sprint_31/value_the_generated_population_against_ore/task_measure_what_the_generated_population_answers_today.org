@@ -28,9 +28,9 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:317C4D55-6213-4216-ADE9-AC6932EDBF45][Value the generated population against ORE]] |
-| Now          | Not yet started.                       |
+| Now          | Measured on a fresh provision. 24 addresses required, 3 answered, 21 unanswered, over 770 trades. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. The story's next task provisions the index fixing publisher. |
 | Last touched | 2026-12-03                               |
 
 * Acceptance
@@ -83,3 +83,31 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+* Result
+
+Measured 2026-12-03 on a freshly recreated database, build 0.0.31, after the
+acme_demo provision.
+
+| class | required | answered | unanswered |
+|-------+----------+----------+------------|
+| ir | 21 | 3 | 18 |
+| security | 3 | 0 | 3 |
+
+The population is 770 trades of 16 types. The predecessor measured 1,358
+trades, 133 addresses and 124 unanswered.
+
+The comparison is not like for like, and the reason is the important result.
+The planner now refuses a type whose market data no routed generator serves, so
+ACCOUK books 0 commodity and 0 credit trades where it used to book 55 and 58.
+The 84 addresses of those classes are not answered; they are no longer drawn.
+That is the servable-index rule working, and it shrinks the gap by shrinking
+the population.
+
+What remains is 21 addresses: 18 interest rate IBOR fixings and 3 bond fixings.
+The fixing publisher did run, and wrote 24 fixing series, but all 24 are
+`index=swap` GBP fixings while the trades ask for `index=ibor`. No FX fixing
+series exists at all, so the FX configs are still not provisioned.
+
+Evidence: =evidence/coverage_2026_12_03.sql= and its reading in
+=evidence/coverage_2026_12_03.txt=.

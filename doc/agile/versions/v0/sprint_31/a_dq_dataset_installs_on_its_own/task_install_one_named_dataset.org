@@ -12,7 +12,7 @@
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-01
-#+updated: 2026-12-01
+#+updated: 2026-12-03
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -28,10 +28,10 @@ A caller installs one dataset by code and gets that dataset alone, while a whole
 |--------------+----------------------------------------|
 | State        | BACKLOG                              |
 | Parent story | [[id:CB9ABBD0-826B-4F80-A9F6-B7CE58086823][A DQ dataset installs on its own out of its bundle]] |
-| Now          | Not yet started.                       |
+| Now          | Not yet started. Provisioning stays away from it, and the cache load waits on it. |
 | Waiting on   | Nothing.                               |
 | Next         | Read how a bundle publish builds its per-dataset steps, then expose one of them. |
-| Last touched | 2026-12-01                               |
+| Last touched | 2026-12-03                               |
 
 * Acceptance
 
@@ -62,6 +62,16 @@ task and name that file in the Command column.
 |      |       |         |        |
 
 * Notes
+
+** What waits on it
+
+[[id:980B665E-8E1F-4F7F-B7D3-D943594DFC41][Load the snapshot into the tenant before the first fetch]]
+calls this operation before a fetch computes its window. It is blocked until
+this task lands, because there is nothing for an adapter to call until then.
+Its acceptance states the licence line the refusal writes and the series the
+fixings publish has to resolve, so this operation must inherit both: it runs
+one publication through the DQ publish service, which already refuses an
+install whose licences are not accepted.
 
 * Test Scenarios
 

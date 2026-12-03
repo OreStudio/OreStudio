@@ -40,7 +40,7 @@ A bundle stays the place a dataset belongs, so the catalogue, the reports and th
 
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
-| [[id:8C931D34-21A9-49A0-A6A1-54724D4F7F6F][Install one named dataset out of its bundle]] | BACKLOG | | | A caller names a dataset by code and gets that dataset alone: the request, the workflow entry and the command, so a service can install what it needs without the rest of the bundle. |
+| [[id:8C931D34-21A9-49A0-A6A1-54724D4F7F6F][Install one named dataset out of its bundle]] | DONE | | 2026-12-03 | A caller names a dataset by code and gets that dataset alone: the request, the workflow entry and the command, so a service can install what it needs without the rest of the bundle. |
 | [[id:BCC90F3C-8BCC-453F-9105-866B69CE6421][Keep the cache bundles out of provisioning]] | BACKLOG | | | No existing bundle carries a cache dataset and no provisioning script names a cache bundle. State the bundles the cache uses, and add a check that fails when a bootstrap or a seed profile grows a reference to one. |
 
 * Decisions

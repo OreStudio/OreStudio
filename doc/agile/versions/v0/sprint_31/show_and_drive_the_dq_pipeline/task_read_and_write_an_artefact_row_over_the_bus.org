@@ -35,11 +35,11 @@ decides what a staged row's identity is, and then reads and writes by it.
 
 | Field        | Value                                                                                   |
 |--------------+-----------------------------------------------------------------------------------------|
-| State        | STARTED                                                                                 |
+| State        | DONE                                                                                    |
 | Parent story | [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] |
-| Now          | Decided on 2026-12-03: a surrogate row id, recorded in the story's Decisions.           |
+| Now          | Built and gated on 2026-12-03. A staged row is read and corrected by its =row_id=.      |
 | Waiting on   | Nothing.                                                                                |
-| Next         | Put the id in the schema template, then read and write one row by it.                   |
+| Next         | The screen that drives it: [[id:23FB17A7-814C-4985-8381-910F124C3502][Correct one artefact and republish its dataset]]. |
 | Last touched | 2026-12-03                                                                              |
 
 * Acceptance
@@ -138,3 +138,70 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+A staged row is named by a surrogate =row_id=, and read and corrected over the bus.
+
+** What was decided, and before any code
+
+The identity, in the story's Decisions with its cost, and in the commit that
+precedes any code. Of the three candidates the task named, the natural key is not
+available in this store: 185 of the 187 models with a staging table declare no
+unique artefact index, and on the staged rows =lei_bic= holds 1,280 duplicated
+groups on =lei=, =report_configurations= 212 on =report_name=, and
+=lei_relationships= 15,332 on its start node. A surrogate uuid is the only identity
+those rows can carry, so the archetype emits one beside the provenance a correction
+stamps.
+
+One consequence is worth stating, because the acceptance asks for it: the read
+cannot refuse an identity that names more than one row, since the primary key makes
+that impossible. Its refusal is "no such row", which is the half that can still
+happen.
+
+** What was built
+
+- The two artefact archetypes emit =row_id= (primary key, defaulting to
+  =gen_random_uuid()=) and =change_reason_code=, =change_commentary=,
+  =modified_by= and =recorded_at=. 192 create scripts regenerated, and the staging
+  ER diagram redrawn with its svg.
+- =dq.v1.ops.dataset_row= answers one row as a record: its values, its version and
+  its provenance, which a page read drops.
+- =dq.v1.ops.dataset_row_update= corrects it, refuses a body that names what the
+  store owns, and refuses a shared row to a tenant.
+- The page read orders by =row_id= and hands out each row's identity: =ctid= is a
+  physical address, so a correction moved a row between pages.
+- =ores_dq_dataset_stage_fn= and =ores_dq_dataset_table_fn=, so the dataset and
+  family resolution is written once rather than three times.
+
+** What the tests prove
+
+- 22 pgTAP assertions in =dq_dataset_row_test.sql=: the page hands out an identity
+  that names the table's row, the record read answers it whole, every refusal, the
+  correction, its read back, and the version and provenance the write stamps.
+- 7 handler cases in =messaging_dataset_row_tests.cpp=: the record read, the
+  refusals by name, the shared row, and the two permissions.
+- 116 of 116 ctest cases, and the 130-file pgTAP suite on a rebuilt database.
+
+** The gate
+
+22 of the 24 checks pass, including build, database, ctest, web and the six
+codegen and style checks. The two that fail are not this change, and each is
+demonstrated rather than asserted:
+
+- =pgtap= passes on a database the gate rebuilt (run twice that way: db then
+  pgtap, both green) and fails only when a =ticks-smoke= run has gone before it,
+  because the smoke's provisioning accepts a publisher's terms and
+  =marketdata_public_history_licences_test= test 7 asserts that none is accepted.
+  This change contains no licence or provider code; the one matching file it
+  touches is a generated staging create script whose whole diff is six added
+  column lines. Captured as
+  [[id:A0F0F5E1-A4A1-4AB6-8257-98F229F0F130][The ticks smoke accepts a publisher's terms, and the next pgTAP run fails]].
+- =ticks-smoke= fails on =derived-ir-vol=: the derived feed carries 180 items, is
+  named by 8 routes, and holds no point. The branch touches no marketdata,
+  synthetic or seeder source.
+
+** What this does not do
+
+- No HTTP route and no screen. The screen is the next task in the story.
+- A correction survives until the next seed. The seeder rewrites a staging table
+  from its file and nothing reconciles the two, so the change reason and the
+  commentary are what tells a person whether the file needs the same correction.

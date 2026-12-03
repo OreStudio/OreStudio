@@ -90,32 +90,27 @@ TEST_CASE("a_series_inserted_in_sql_has_no_identity_until_it_is_projected",
     CHECK(identity_rows(h, bare) == 1);
 }
 
-TEST_CASE("a_curve_series_carries_its_role_and_basis_into_its_identity",
+TEST_CASE("a_curve_series_carries_its_family_into_its_identity",
           "[repository][series_identity][backfill]") {
     auto lg(make_logger(test_suite));
 
     database_helper h;
     const auto party = boost::uuids::random_generator{}();
     const auto curve = fresh_curve_id();
-    // A projection states the fields the address gives it: the family's basis, and
-    // the index and tenor it projects.
-    // The fields follow the schema's order for a zero row: curve_id, day_counter,
-    // then the family's fields.
+    // A projection states its family in the address, and the projection carries it
+    // into the identity row. The fields follow the schema's order for a zero row.
     const auto uri = "oresmd://ir/EUR?type=series&instrument=zero&quote=rate&curve_id=" + curve +
-                     "&day_counter=A365&role=PROJECTION&basis=OIS&index=EUR-EURIBOR"
-                     "&index_tenor=6M";
+                     "&day_counter=A365&role=PROJECTION&basis=OIS";
     const auto series = insert_without_identity(h.context(), party, uri);
 
     const auto done = market_series_identity_projector::project_missing(h.context());
     CHECK(done.projected >= 1);
 
-    const auto rows =
-        market_series_identity_repository{}.read_latest(h.context(), std::vector<std::string>{series});
+    const auto rows = market_series_identity_repository{}.read_latest(
+        h.context(), std::vector<std::string>{series});
     REQUIRE(rows.size() == 1);
     CHECK(rows.front().role == "PROJECTION");
     CHECK(rows.front().basis == "OIS");
-    CHECK(rows.front().index == "EUR-EURIBOR");
-    CHECK(rows.front().index_tenor == "6M");
 }
 
 TEST_CASE("projecting_missing_identities_leaves_a_projected_series_alone",

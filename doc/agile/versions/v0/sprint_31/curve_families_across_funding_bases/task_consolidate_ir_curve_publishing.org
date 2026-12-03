@@ -73,6 +73,18 @@ out again in two hundred and ten places in the tests. A field added to a curve's
 identity therefore has to be found in eighteen production places and a test
 corpus, and nothing makes a reader find all of them.
 
+** A column with two meanings, found before this task started
+
+The address task found that the identity's =index= column carries the index family
+of a fixing, since the shape machinery reads a family as the asset class, the
+subclass and =coalesce(index, '')=. A projection's projected benchmark is a
+different concept that fits the same column, and stating one there splits the
+yield family per benchmark and leaves each piece without a shape.
+
+That is the kind of accidental complexity this task exists to remove: two meanings
+in one place, found only when a third party started using the column. The
+analysis decides where a curve's projected benchmark belongs.
+
 ** What the analysis decides
 
 1. What an interest rate curve actually is here: the two records that describe

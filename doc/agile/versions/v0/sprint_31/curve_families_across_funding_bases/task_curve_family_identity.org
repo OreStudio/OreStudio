@@ -116,7 +116,29 @@ So this task stands at: the seeds state their family, the projection carries it,
 and the shapes stay permissive until the second writer can state one too. That
 is why the codec keeps the two fields optional rather than requiring them.
 
+** The benchmark, and a column with two meanings
+
+The plan had a projection state the index and tenor it projects, and the first
+cut of the seeds did. The gate refused it, and the reason is worth keeping: the
+identity's =index= column is not only "the benchmark this curve projects". The
+shape machinery reads it as the family axis, since a family is the asset class,
+the subclass and =index_family=, which is =coalesce(index, '')=. The six
+benchmarks the seeds name therefore became six families, =ir/yield/USD-LIBOR= and
+its siblings, each with no identity shape, and the platform's own rule -- every
+family in use has a shape -- failed.
+
+The vocabulary shows what the column is for. The shapes that state an
+=index_family= are the fixing families: =ibor=, =swap= and =fx=. =ir.yield= states
+none, which is how one shape covers every yield curve. So the column carries the
+index family of a fixing, and a curve's projected benchmark is a different thing
+that happened to fit the same column.
+
+The seeds therefore state the role and the basis and leave the benchmark out, and
+the question of where a projection states what it projects belongs to the
+consolidation task, which is where one address statement has to decide it.
+
 The follow-up is [[id:FCAEEE33-0C17-49AB-89CC-8AF587599F60][Publish an interest rate curve by one path]],
+
 which decides whether the two ways of publishing a curve are both necessary and
 states the address once, so that a field a curve's identity gains is stated in
 one place rather than found in eighteen.
@@ -133,7 +155,10 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Seeded curve addresses that state their family | 39, of which 18 are projections | =grep -rho "'oresmd://ir/[^']*role=[^']*'" projects/ores.sql/populate/ \| wc -l= | 40ade8564e + working tree |
+| The projection test | 6 assertions, pass | =publish/bin/ores.marketdata.core.tests "*a_curve_series_carries*"= | 40ade8564e + working tree |
+| =ores.marketdata.core.tests= | 45510 assertions, 509 cases, pass | =publish/bin/ores.marketdata.core.tests= | 40ade8564e + working tree |
+| The database rebuilt from the migrated seeds | 4m 15s, no error | =./compass.sh db recreate -y -k= | 40ade8564e + working tree |
 
 * Notes
 

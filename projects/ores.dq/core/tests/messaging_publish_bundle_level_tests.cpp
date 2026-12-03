@@ -47,7 +47,7 @@
 namespace {
 
 /** The logger the SQL helpers need, named apart from the other suites. */
-ores::logging::logger_t& lg_for_tests() {
+ores::logging::logger_t& publish_level_lg() {
     static auto instance = ores::logging::make_logger("ores.dq.tests.publish_level");
     return instance;
 }
@@ -168,7 +168,7 @@ TEST_CASE("a tenant cannot publish a world dataset into itself", "[messaging][pu
             "SELECT id::text FROM ores_dq_datasets_tbl WHERE code = $1 "
             "AND valid_to = ores_utility_infinity_timestamp_fn()",
             {world.front().dataset_code},
-            lg_for_tests(),
+            publish_level_lg(),
             "Reading a dataset id");
         REQUIRE_FALSE(rows.empty());
         return *rows.front().front();

@@ -1,0 +1,115 @@
+:PROPERTIES:
+:ID: 592D40D1-43A0-489F-8224-90F59D884208
+:END:
+#+title: Task: Align the volatility documents with the shared method
+#+description: A new shared method page states that a realised volatility is P-measure and an implied volatility is a Q-measure price, and that crossing costs one scalar per asset class. Eight documents still contradict, duplicate or silently omit that. This task aligns them so no page defines the premium locally.
+#+type: task
+#+level: s1
+#+filetags: :marketdata:volatility:documentation:risk_premium:derive_volatility_from_a_history:inbox:product_backlog:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-03
+#+updated: 2026-12-03
+#+environment: bright_faraday
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A new shared method page — [[id:42C57F61-9B73-42F4-BB39-448803DE8F5D][Estimating implied volatility
+from realised volatility]] — states the rule once: a realised volatility is a physical-measure
+(P) statistic, an implied volatility is a risk-neutral (Q) price, and crossing between them costs
+one scalar, λ, per asset class. Eight documents still contradict that, duplicate it, or silently
+omit it, so a reader who meets the premium in three places gets three accounts of what it is.
+
+This task aligns them. It removes the contradictions, replaces the duplicated tables with links,
+converts the local names — "authored multiplier", "stated premium", "variance ratio" — to the
+shared λ, and settles the word "premium" so it names only the option premium. After this task no
+page defines the premium locally: each states the one line it needs and links the method for the
+rest.
+
+* Status
+
+| Field        | Value |
+|--------------+-------|
+| State        | BACKLOG |
+| Parent story | [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] |
+| Now          | Not yet started. |
+| Waiting on   | Nothing. The shared method is written and every page it governs is in the tree. |
+| Next         | Fix the two contradictions, then work down the list. |
+| Last touched | 2026-12-03 |
+
+* Acceptance
+
+- The [[id:BB2B7C4C-FD4E-4DCA-BF1D-00F929622B87][synthetic generation document]] no longer says
+  a derived ATM vol "needs no conversion" from P while its own starting quotes carry "a stated
+  premium per pair".
+- It no longer instructs anyone to treat a GMM-generated ATM vol as "the market-observed ATM
+  vol": a generated number is named as the assumed Q-measure value it is, and never as an
+  observation.
+- The two FX spread methods described as "historic (realised-vol difference over windows)" state
+  that they cross measures, in [[id:0C37CE80-6795-4DEB-A318-975C53A21A0C][Volatility surface
+  driving]].
+- The [[id:8F2A6C41-9D3B-4E57-A1C8-6B4D2E0F5A73][swaption note]] drops its duplicated
+  four-quantity table and states the premium as λ rather than as an implied/realised variance
+  ratio.
+- Vocabulary is settled so the shared page's central term does not collide with the option
+  premium: "volatility risk premium λ" on first use, plain λ afterwards.
+- Every page listed here links the shared method, so the definition has one home and the pages
+  that need it point at that home.
+- The number of documents is not the test: no page may so much as imply that a measured volatility
+  is already implied, because a page that says so teaches the opposite of what the engine will do.
+
+* Plan
+
+The two contradictions come first, because they are wrong and a reader can act on them. The
+duplicated table and the local names come next, because they are merely noisy. The sweep of the
+arc pages comes last, so the argument is settled before the words are changed.
+
+1. *Fix the two contradictions.* In the synthetic generation document, make the P/Q bridge say
+   what the starting quotes already say: a derived ATM level is P-measure and needs the λ those
+   quotes state, or the quotes stop carrying an unstated premium. In the swaption note's step 2,
+   replace the implied/realised variance ratio with λ.
+2. *Drop the swaption table.* The four-quantity table now duplicates the shared page, so it goes
+   and a link takes its place. The step it sits in keeps its own numbering, because the arc refers
+   to it by number.
+3. *One sentence in the FX kinds page.* In [[id:5B513D53-5DF7-4540-99C0-60D909678873][FX Volatility
+   Surface]], say that its kinds of volatility are the P/Q distinction the method states, and that
+   the premium between them is λ.
+4. *One sentence each in the two investigations.* Say the same in
+   [[id:F1E7B79A-A96D-47C0-AFFD-330ABF7B9513][What each asset class needs from a derivation]] and
+   [[id:259D09B0-F37F-4ADC-9C71-148634FB2773][What the surface path assumes about FX]], so neither
+   survey reads as though the premium were a class's own affair.
+5. *The remaining arc pages.* Replace "authored multiplier", "stated premium" and every other local
+   name with the same λ, and link the method from each page. This is the mechanical half.
+
+* Notes
+
+** Vocabulary, settled 2026-12-03
+
+The premium has three names in the tree, so the word cannot be settled until the collision with
+the option premium is removed. "Premium" already means the option premium in both FX pages — the
+price of the right, not the change of measure — so "risk premium" alone reads as the thing being
+priced. The decision: the first use in a document is "volatility risk premium λ", and λ alone
+afterwards. The shared page keeps "premium" for the option premium and spells its own term out in
+full.
+
+** Why this is a task and not an edit
+
+The contradictions are not cosmetic. A page that says no conversion is needed teaches the opposite
+of what the engine will do, and a reader who trusts it will not look for the premium. Aligning the
+pages before the code carries the step also means the code task's reviewers read one account of
+the premium rather than five. This is the first phase of the document, code, test sequence.
+
+** What this does not do
+
+It does not add the step to the engine and it does not change a number. Every page here ends up
+describing the same arithmetic it describes today, with the premium named and its measure stated.
+
+* Result
+
+Not yet started.

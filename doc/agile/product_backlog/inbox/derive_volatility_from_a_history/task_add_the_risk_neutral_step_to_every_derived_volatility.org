@@ -29,6 +29,10 @@ The method is stated once, for every class, in
 volatility]]. This task puts its missing step in the engine the classes already share, so the
 premium becomes one auditable parameter per class rather than five local conventions.
 
+The vocabulary is settled with the method: this premium is the *volatility risk premium λ*, spelled
+out on first use in a document and λ alone afterwards, so it cannot be read as the option premium
+where a page discusses both.
+
 * Status
 
 | Field        | Value |
@@ -56,6 +60,12 @@ premium becomes one auditable parameter per class rather than five local convent
   to the continuous-time alternative, so the next class does not reopen it.
 - The step is a pure function with tests: the neutral value returns the input unchanged, a positive
   premium raises the level monotonically, and the projection is unchanged for a fixed input.
+- The shared engine gains a field naming the measure its values are in, so a value states whether it
+  is a physical forecast or a risk-neutral level without the reader having to know which code path
+  wrote it.
+- Any class already scaling a level — by a multiplier, a factor or a convention — either states that
+  scale as the premium or loses it, because an unstated scale is indistinguishable from a measured
+  one.
 
 * Plan
 
@@ -95,6 +105,13 @@ makes the assumption explicit, auditable and shared — not true.
 The swaption work needs the step to exist before its quotes can be called realistic, and the FX
 surface already stands a realised measure in for an implied one. Two classes is the point at which a
 local convention becomes a shared one.
+
+** The structural cost, found in review
+
+Two completed tasks fixed the engine at four inputs and the derivation kind at seven fields, and
+neither has a slot for a measure or a premium. The field is therefore a reopening of that design and
+not an addition to it, and the decision belongs to the driver rather than to this task: where the
+measure lives follows from how far the reopen goes.
 
 * Result
 

@@ -37,7 +37,7 @@ render_account_signup_request_fields(const domain::account_signup_request& v) {
     using ores::diff::domain::field_value;
     std::vector<field_value> fields;
 
-    fields.push_back({.name = "ID", .value = boost::uuids::to_string(v.id)});
+    fields.push_back({.name = "Request ID", .value = boost::uuids::to_string(v.request_id)});
     fields.push_back({.name = "Account ID", .value = boost::uuids::to_string(v.account_id)});
     using ores::history::domain::provenance_fields;
     fields.push_back({.name = provenance_fields::modified_by, .value = v.modified_by});

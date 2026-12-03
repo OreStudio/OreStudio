@@ -29,6 +29,10 @@
 \ir ./iam_system_reset_drop.sql
 \ir ./iam_tenant_provisioner_drop.sql
 
+-- Sign-up requests (dropped before the accounts they name)
+\ir ./iam_account_signup_requests_notify_trigger_drop.sql
+\ir ./iam_account_signup_requests_drop.sql
+
 -- Account-party association (dropped before accounts and RBAC)
 \ir ./iam_role_grant_request_functions_drop.sql
 \ir ./iam_role_grant_request_roles_notify_trigger_drop.sql

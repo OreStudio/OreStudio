@@ -44,7 +44,7 @@ account_signup_request_mapper::map(const account_signup_request_entity& v) {
     domain::account_signup_request r;
     r.version = v.version;
     r.tenant_id = v.tenant_id;
-    r.id = v.id;
+    r.request_id = v.request_id;
     r.account_id = v.account_id;
     r.modified_by = v.modified_by;
     r.performed_by = v.performed_by;
@@ -61,7 +61,7 @@ account_signup_request_mapper::map(const domain::account_signup_request& v) {
     ORES_LOG_SEV(lg(), trace) << "Mapping domain entity: " << v;
 
     account_signup_request_entity r;
-    r.id = v.id;
+    r.request_id = v.request_id;
     r.tenant_id = v.tenant_id;
     r.version = v.version;
     r.account_id = v.account_id;

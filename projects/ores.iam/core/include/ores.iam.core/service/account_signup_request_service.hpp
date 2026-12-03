@@ -40,9 +40,9 @@
 namespace ores::iam::service {
 
 /**
- * @brief Service for managing sign-up requests.
+ * @brief Service for managing account sign-up requests.
  *
- * Provides a higher-level interface for sign-up request operations,
+ * Provides a higher-level interface for account sign-up request operations,
  * wrapping the underlying repository.
  */
 class ORES_IAM_CORE_EXPORT account_signup_request_service {
@@ -92,6 +92,9 @@ public:
     ::ores::iam::messaging::delete_many_account_signup_requests_response
     delete_many_account_signup_requests(
         const ::ores::iam::messaging::delete_many_account_signup_requests_request& request);
+    ::ores::iam::messaging::list_by_account_id_account_signup_requests_response
+    list_by_account_id_account_signup_requests(
+        const ::ores::iam::messaging::list_by_account_id_account_signup_requests_request& request);
     ::ores::iam::messaging::list_account_signup_request_versions_response
     list_account_signup_request_versions(
         const ::ores::iam::messaging::list_account_signup_request_versions_request& request);
@@ -101,82 +104,107 @@ public:
     /**@}*/
 
     /**
-     * @brief Lists sign-up requests with pagination support.
+     * @brief Lists account sign-up requests with pagination support.
      *
      * @param offset Number of records to skip.
      * @param limit Maximum number of records to return.
-     * @return Vector of sign-up requests for the requested page.
+     * @return Vector of account sign-up requests for the requested page.
      */
-    std::vector<domain::account_signup_request> list_signups(std::uint32_t offset,
-                                                             std::uint32_t limit);
+    std::vector<domain::account_signup_request> list_account_signup_requests(std::uint32_t offset,
+                                                                             std::uint32_t limit);
 
     /**
-     * @brief Gets the total count of active sign-up requests.
+     * @brief Gets the total count of active account sign-up requests.
      *
-     * @return Total number of active sign-up requests.
+     * @return Total number of active account sign-up requests.
      */
-    std::uint32_t count_signups();
+    std::uint32_t count_account_signup_requests();
 
 
     /**
-     * @brief Retrieves a single sign-up request as it stood at a specific
+     * @brief Lists account sign-up requests filtered by account_id, with pagination.
+     *
+     * @param account_id The account_id to filter by.
+     * @param offset Number of records to skip.
+     * @param limit Maximum number of records to return.
+     * @return Vector of matching account sign-up requests for the requested page.
+     */
+    std::vector<domain::account_signup_request> list_account_signup_requests_by_account_id(
+        const std::string& account_id, std::uint32_t offset, std::uint32_t limit);
+
+    /**
+     * @brief Gets the total count of active account sign-up requests filtered by account_id.
+     *
+     * @param account_id The account_id to filter by.
+     * @return Total number of matching account sign-up requests.
+     */
+    std::uint32_t count_account_signup_requests_by_account_id(const std::string& account_id);
+
+
+    /**
+     * @brief Retrieves a single account sign-up request as it stood at a specific
      * version. See the "Temporal composite entity versioning" architecture doc.
      *
      * @param version The version to fetch.
-     * @return The sign-up request at that version if found, std::nullopt otherwise.
+     * @return The account sign-up request at that version if found, std::nullopt otherwise.
      */
     std::optional<domain::account_signup_request>
-    get_signup_at_version(const boost::uuids::uuid& id, std::uint32_t version);
+    get_account_signup_request_at_version(const boost::uuids::uuid& request_id,
+                                          std::uint32_t version);
 
     /**
-     * @brief Retrieves a single sign-up request by its primary key.
+     * @brief Retrieves a single account sign-up request by its primary key.
      *
      * The storage key is a uuid, so the signature says which key is meant and
      * the human-readable key cannot be passed here by mistake.
      *
-     * @return The sign-up request if found, std::nullopt otherwise.
+     * @return The account sign-up request if found, std::nullopt otherwise.
      */
-    std::optional<domain::account_signup_request> get_signup(const boost::uuids::uuid& id);
+    std::optional<domain::account_signup_request>
+    get_account_signup_request(const boost::uuids::uuid& request_id);
 
     /**
-     * @brief Retrieves a batch of sign-up requests by primary key.
+     * @brief Retrieves a batch of account sign-up requests by primary key.
      */
-    std::vector<domain::account_signup_request> get_signups(const std::vector<std::string>& ids);
+    std::vector<domain::account_signup_request>
+    get_account_signup_requests(const std::vector<std::string>& request_ids);
 
     /**
-     * @brief Saves a sign-up request (creates or updates).
+     * @brief Saves a account sign-up request (creates or updates).
      *
-     * @param signup The sign-up request to save.
+     * @param account_signup_request The account sign-up request to save.
      * @throws std::exception on failure.
      */
-    void save_signup(const domain::account_signup_request& signup);
+    void save_account_signup_request(const domain::account_signup_request& account_signup_request);
 
     /**
-     * @brief Saves a batch of sign-up requests.
+     * @brief Saves a batch of account sign-up requests.
      *
-     * @param signups The sign-up requests to save.
+     * @param account_signup_requests The account sign-up requests to save.
      * @throws std::exception on failure.
      */
-    void save_signups(const std::vector<domain::account_signup_request>& signups);
+    void save_account_signup_requests(
+        const std::vector<domain::account_signup_request>& account_signup_requests);
 
     /**
-     * @brief Deletes a sign-up request by its primary key.
+     * @brief Deletes a account sign-up request by its primary key.
      *
      * @throws std::exception on failure.
      */
-    void delete_signup(const boost::uuids::uuid& id);
+    void delete_account_signup_request(const boost::uuids::uuid& request_id);
 
     /**
-     * @brief Deletes sign-up requests by their primary keys.
+     * @brief Deletes account sign-up requests by their primary keys.
      */
-    void delete_signups(const std::vector<std::string>& ids);
+    void delete_account_signup_requests(const std::vector<std::string>& request_ids);
 
     /**
-     * @brief Retrieves all historical versions of a sign-up request.
+     * @brief Retrieves all historical versions of a account sign-up request.
      *
      * Addressed by the entity's key, which is its storage key.
      */
-    std::vector<domain::account_signup_request> get_signup_history(const std::string& id);
+    std::vector<domain::account_signup_request>
+    get_account_signup_request_history(const std::string& request_id);
 
 private:
     context ctx_;

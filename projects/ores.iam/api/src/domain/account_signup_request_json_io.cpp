@@ -23,6 +23,7 @@
  * To modify, update the template and regenerate.
  */
 #include "ores.iam.api/domain/account_signup_request_json_io.hpp"
+#include "ores.iam.api/domain/account_signup_request_codec.hpp"
 #include "ores.utility/codec/json_codec.hpp"
 #include <ostream>
 

@@ -40,7 +40,7 @@ void register_account_signup_request_history_provider(
         "iam::account_signup_requests:read",
         [](const ores::database::context& scoped_ctx, const std::string& entity_id) {
             service::account_signup_request_service svc(scoped_ctx);
-            auto versions = svc.get_signup_history(entity_id);
+            auto versions = svc.get_account_signup_request_history(entity_id);
             auto history = ores::history::service::build_entity_history_versions(
                 versions, presentation::render_account_signup_request_fields);
             // The versions an LLM agent wrote carry the agent, read from the
@@ -49,9 +49,9 @@ void register_account_signup_request_history_provider(
                 ores::history::service::mark_acting_agents(
                     scoped_ctx,
                     {.table = "ores_iam_account_signup_requests_tbl",
-                     .key_column = "id",
+                     .key_column = "request_id",
                      .key_is_uuid = true},
-                    boost::uuids::to_string(versions.front().id),
+                    boost::uuids::to_string(versions.front().request_id),
                     history);
             return history;
         });

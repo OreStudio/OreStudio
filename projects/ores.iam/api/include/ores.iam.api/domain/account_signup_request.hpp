@@ -26,23 +26,31 @@
 #define ORES_IAM_API_DOMAIN_ACCOUNT_SIGNUP_REQUEST_HPP
 
 #include "ores.utility/uuid/tenant_id.hpp"
+#include <boost/uuid/uuid.hpp>
 #include <chrono>
+#include <string>
 #include <string_view>
 
 namespace ores::iam::domain {
 
 /**
- * @brief The approval request a registration raised for a waiting account.
+ * @brief The account a sign-up approval request asks about.
  *
- * The detail row of an iam.account_signup approval request: the waiting account
- * the request asks about. An approval request names its kind and no subject, so the
- * component that raises one keeps the subject beside it, as trading keeps the trade
- * and marketdata keeps the curve.
+ * The IAM detail of an iam.account_signup approval request. The request itself,
+ * who asked, when, why and where it stands, is the inbox's record; this row names
+ * the account that waits, keyed by the request it details.
  *
- * The row is written in the registration's transaction, beside the pending account,
- * so a request without an account and an account without a request cannot both be
- * committed. It is what the decision reads to find the request that its own write
+ * The request carries no subject of its own, so the component that raises one keeps
+ * the subject beside it. This is that row. IAM writes it once the inbox has answered
+ * that the request stands, in IAM's own transaction: the request lives in the
+ * inbox's schema and IAM asks for it over NATS, so the two rows cannot share a
+ * transaction. The decision reads this row to find the request its own write
  * answers.
+ *
+ * The row outlives the account when a decision refuses it: a refusal deletes the
+ * account and its links, and the request stays as the record of what was asked and
+ * answered. What the row names is then an account that was, which is the fact the
+ * record is for.
  */
 struct account_signup_request final {
     /**
@@ -56,17 +64,18 @@ struct account_signup_request final {
     utility::uuid::tenant_id tenant_id = utility::uuid::tenant_id::system();
 
     /**
-     * @brief Unique identifier for the row.
+     * @brief The approval request this row details. FK reference to
+     * ores_inbox_approval_requests_tbl.
      */
-    boost::uuids::uuid id;
+    boost::uuids::uuid request_id;
 
     /**
-     * @brief The waiting account the request asks about.
+     * @brief The waiting account the request asks about. FK reference to ores_iam_accounts_tbl.
      */
     boost::uuids::uuid account_id;
 
     /**
-     * @brief Username of the person who last modified this sign-up request.
+     * @brief Username of the person who last modified this account sign-up request.
      */
     std::string modified_by;
 

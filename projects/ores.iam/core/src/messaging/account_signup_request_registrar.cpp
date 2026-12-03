@@ -76,6 +76,12 @@ std::vector<ores::nats::service::subscription> register_account_signup_request_h
         delete_many_account_signup_requests_request::nats_subject,
         account_signup_request_queue_group,
         [h](ores::nats::message msg) { h->delete_many_account_signup_requests(std::move(msg)); }));
+    subs.push_back(
+        nats.queue_subscribe(list_by_account_id_account_signup_requests_request::nats_subject,
+                             account_signup_request_queue_group,
+                             [h](ores::nats::message msg) {
+                                 h->list_by_account_id_account_signup_requests(std::move(msg));
+                             }));
     subs.push_back(nats.queue_subscribe(
         list_account_signup_request_versions_request::nats_subject,
         account_signup_request_queue_group,

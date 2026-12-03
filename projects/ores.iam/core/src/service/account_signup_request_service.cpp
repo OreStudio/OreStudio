@@ -78,7 +78,7 @@ std::vector<domain::account_signup_request>
 account_signup_request_read_one(repository::account_signup_request_repository& repo,
                                 const ores::database::context& ctx,
                                 const messaging::account_signup_request_key& key) {
-    return repo.read_latest(ctx, boost::uuids::to_string(key.id));
+    return repo.read_latest(ctx, boost::uuids::to_string(key.request_id));
 }
 
 /**
@@ -102,19 +102,19 @@ account_signup_request_read_many(repository::account_signup_request_repository& 
                                  const std::vector<messaging::account_signup_request_key>& keys) {
     std::vector<std::vector<domain::account_signup_request>> found(keys.size());
     using key_tuple = std::tuple<std::string>;
-    std::vector<std::string> id_keys;
-    id_keys.reserve(keys.size());
+    std::vector<std::string> request_id_keys;
+    request_id_keys.reserve(keys.size());
     for (const auto& key : keys) {
-        id_keys.push_back(boost::uuids::to_string(key.id));
+        request_id_keys.push_back(boost::uuids::to_string(key.request_id));
     }
     std::map<key_tuple, std::vector<domain::account_signup_request>> by_key;
-    for (auto& row : repo.read_latest(ctx, id_keys)) {
-        key_tuple named(boost::uuids::to_string(row.id));
+    for (auto& row : repo.read_latest(ctx, request_id_keys)) {
+        key_tuple named(boost::uuids::to_string(row.request_id));
         by_key[std::move(named)].push_back(std::move(row));
     }
     for (std::size_t i = 0; i < keys.size(); ++i) {
         const auto& key = keys[i];
-        const auto rows = by_key.find(key_tuple(boost::uuids::to_string(key.id)));
+        const auto rows = by_key.find(key_tuple(boost::uuids::to_string(key.request_id)));
         if (rows != by_key.end())
             found[i] = rows->second;
     }
@@ -130,7 +130,7 @@ account_signup_request_read_many(repository::account_signup_request_repository& 
 messaging::account_signup_request_key
 account_signup_request_key_from(const domain::account_signup_request& v) {
     messaging::account_signup_request_key key;
-    key.id = v.id;
+    key.request_id = v.request_id;
     return key;
 }
 
@@ -144,7 +144,7 @@ account_signup_request_key_from(const domain::account_signup_request& v) {
 domain::account_signup_request
 account_signup_request_to_domain(const messaging::account_signup_request_write& write) {
     domain::account_signup_request v;
-    v.id = write.id;
+    v.request_id = write.request_id;
     v.account_id = write.account_id;
     return v;
 }
@@ -158,14 +158,23 @@ account_signup_request_service::list_account_signup_requests(
     messaging::list_account_signup_requests_response response;
     if (!request.order.field.empty() &&
         !repository::account_signup_request_repository::is_sortable(request.order.field)) {
-        response.result = refuse(outcome_code::order_not_supported,
-                                 {.entity = "sign-up requests", .field = request.order.field});
+        response.result =
+            refuse(outcome_code::order_not_supported,
+                   {.entity = "account sign-up requests", .field = request.order.field});
         return response;
     }
-    if (request.filter && request.filter->id_one_of &&
-        request.filter->id_one_of->size() > max_batch_size) {
-        response.result = refuse(outcome_code::filter_too_large,
-                                 {.field = "id_one_of", .limit = std::to_string(max_batch_size)});
+    if (request.filter && request.filter->request_id_one_of &&
+        request.filter->request_id_one_of->size() > max_batch_size) {
+        response.result =
+            refuse(outcome_code::filter_too_large,
+                   {.field = "request_id_one_of", .limit = std::to_string(max_batch_size)});
+        return response;
+    }
+    if (request.filter && request.filter->account_id_one_of &&
+        request.filter->account_id_one_of->size() > max_batch_size) {
+        response.result =
+            refuse(outcome_code::filter_too_large,
+                   {.field = "account_id_one_of", .limit = std::to_string(max_batch_size)});
         return response;
     }
     // A stated instant is checked here, so a malformed one is the caller's
@@ -179,9 +188,47 @@ account_signup_request_service::list_account_signup_requests(
             return response;
         }
     }
-    response.signups = repo_.read_latest(
+    response.account_signup_requests = repo_.read_latest(
         ctx_, request.offset, request.limit, request.order, request.filter, as_of);
-    response.total = repo_.get_total_signup_count(ctx_, request.filter, as_of);
+    response.total = repo_.get_total_account_signup_request_count(ctx_, request.filter, as_of);
+    return response;
+}
+
+messaging::list_by_account_id_account_signup_requests_response
+account_signup_request_service::list_by_account_id_account_signup_requests(
+    const messaging::list_by_account_id_account_signup_requests_request& request) {
+    messaging::list_by_account_id_account_signup_requests_response response;
+    if (!request.order.field.empty() &&
+        !repository::account_signup_request_repository::is_sortable(request.order.field)) {
+        response.result =
+            refuse(outcome_code::order_not_supported,
+                   {.entity = "account sign-up requests", .field = request.order.field});
+        return response;
+    }
+    if (request.filter && request.filter->request_id_one_of &&
+        request.filter->request_id_one_of->size() > max_batch_size) {
+        response.result =
+            refuse(outcome_code::filter_too_large,
+                   {.field = "request_id_one_of", .limit = std::to_string(max_batch_size)});
+        return response;
+    }
+    if (request.filter && request.filter->account_id_one_of &&
+        request.filter->account_id_one_of->size() > max_batch_size) {
+        response.result =
+            refuse(outcome_code::filter_too_large,
+                   {.field = "account_id_one_of", .limit = std::to_string(max_batch_size)});
+        return response;
+    }
+    if (request.scope == ores::utility::domain::scope::subtree) {
+        response.result =
+            refuse(outcome_code::scope_not_supported, {.entity = "account sign-up requests"});
+        return response;
+    }
+    const auto relation = boost::uuids::to_string(request.account_id);
+    response.account_signup_requests = repo_.read_latest_by_account_id(
+        ctx_, relation, request.offset, request.limit, request.order, request.filter);
+    response.total =
+        repo_.get_total_account_signup_request_count_by_account_id(ctx_, relation, request.filter);
     return response;
 }
 
@@ -283,12 +330,13 @@ account_signup_request_service::put_many_account_signup_requests(
     for (const auto& change : request.changes)
         claims.push_back(change.precondition);
     repo_.write(ctx_, batch, claims);
-    response.signups.reserve(batch.size());
+    response.account_signup_requests.reserve(batch.size());
     // The keys of the written rows are the keys read above: a write keeps
     // the key its change states.
     auto written = account_signup_request_read_many(repo_, ctx_, keys);
     for (std::size_t i = 0; i < batch.size(); ++i) {
-        response.signups.push_back(written[i].empty() ? batch[i] : std::move(written[i].front()));
+        response.account_signup_requests.push_back(
+            written[i].empty() ? batch[i] : std::move(written[i].front()));
     }
     return response;
 }
@@ -311,7 +359,7 @@ account_signup_request_service::delete_account_signup_request(
         }
         expected = request.removal.precondition.version;
     }
-    switch (repo_.remove(ctx_, boost::uuids::to_string(request.removal.key.id), expected)) {
+    switch (repo_.remove(ctx_, boost::uuids::to_string(request.removal.key.request_id), expected)) {
         case repository::account_signup_request_repository::remove_status::removed:
             break;
         case repository::account_signup_request_repository::remove_status::missing:
@@ -325,7 +373,7 @@ account_signup_request_service::delete_account_signup_request(
             response.result = refuse(
                 outcome_code::version_conflict,
                 {.entity = "account_signup_request",
-                 .field = "id",
+                 .field = "request_id",
                  .expected = expected ? std::to_string(*expected) : std::string{},
                  .current = live.empty() ? std::string{} : std::to_string(live.front().version)});
             break;
@@ -361,11 +409,11 @@ account_signup_request_service::delete_many_account_signup_requests(
     }
     if (request.removals.empty())
         return response;
-    std::vector<std::string> id_keys;
-    id_keys.reserve(request.removals.size());
+    std::vector<std::string> request_id_keys;
+    request_id_keys.reserve(request.removals.size());
     for (const auto& removal : request.removals)
-        id_keys.push_back(boost::uuids::to_string(removal.key.id));
-    repo_.remove(ctx_, id_keys);
+        request_id_keys.push_back(boost::uuids::to_string(removal.key.request_id));
+    repo_.remove(ctx_, request_id_keys);
     return response;
 }
 
@@ -374,16 +422,17 @@ account_signup_request_service::list_account_signup_request_versions(
     const messaging::list_account_signup_request_versions_request& request) {
     messaging::list_account_signup_request_versions_response response;
     if (!request.order.field.empty() || request.order.descending) {
-        response.result = refuse(outcome_code::order_not_supported,
-                                 {.entity = "sign-up requests", .field = request.order.field});
+        response.result =
+            refuse(outcome_code::order_not_supported,
+                   {.entity = "account sign-up requests", .field = request.order.field});
         return response;
     }
     if (request.filter) {
         response.result =
-            refuse(outcome_code::filter_not_supported, {.entity = "sign-up requests"});
+            refuse(outcome_code::filter_not_supported, {.entity = "account sign-up requests"});
         return response;
     }
-    auto all = repo_.read_all(ctx_, boost::uuids::to_string(request.key.id));
+    auto all = repo_.read_all(ctx_, boost::uuids::to_string(request.key.request_id));
     // The store reads versions newest first, and the order a caller gets when
     // it states none is key order, which for a version key is oldest first.
     std::reverse(all.begin(), all.end());
@@ -400,7 +449,9 @@ account_signup_request_service::get_account_signup_request_version(
     const messaging::get_account_signup_request_version_request& request) {
     messaging::get_account_signup_request_version_response response;
     auto found = repo_.read_at_version(
-        ctx_, boost::uuids::to_string(request.key.account_signup_request.id), request.key.version);
+        ctx_,
+        boost::uuids::to_string(request.key.account_signup_request.request_id),
+        request.key.version);
     if (!found) {
         response.result = refuse(outcome_code::not_found, {.entity = "account_signup_request"});
         return response;
@@ -422,7 +473,7 @@ ores::utility::domain::result account_signup_request_service::prepare_change(
         case precondition_kind::must_not_exist:
             if (!current.empty())
                 return refuse(outcome_code::already_exists,
-                              {.entity = "account_signup_request", .field = "id"});
+                              {.entity = "account_signup_request", .field = "request_id"});
             break;
         case precondition_kind::must_match_version:
             if (current.empty())
@@ -434,7 +485,7 @@ ores::utility::domain::result account_signup_request_service::prepare_change(
                     *change.precondition.version) {
                 return refuse(outcome_code::version_conflict,
                               {.entity = "account_signup_request",
-                               .field = "id",
+                               .field = "request_id",
                                .expected = change.precondition.version ?
                                                std::to_string(*change.precondition.version) :
                                                std::string{},
@@ -458,77 +509,102 @@ ores::utility::domain::result account_signup_request_service::prepare_change(
 
 
 std::vector<domain::account_signup_request>
-account_signup_request_service::list_signups(std::uint32_t offset, std::uint32_t limit) {
-    ORES_LOG_SEV(lg(), debug) << "Listing all sign-up requests";
+account_signup_request_service::list_account_signup_requests(std::uint32_t offset,
+                                                             std::uint32_t limit) {
+    ORES_LOG_SEV(lg(), debug) << "Listing all account sign-up requests";
     return repo_.read_latest(ctx_, offset, limit);
 }
 
-std::uint32_t account_signup_request_service::count_signups() {
-    ORES_LOG_SEV(lg(), debug) << "Getting total sign-up requests count";
-    return repo_.get_total_signup_count(ctx_);
+std::uint32_t account_signup_request_service::count_account_signup_requests() {
+    ORES_LOG_SEV(lg(), debug) << "Getting total account sign-up requests count";
+    return repo_.get_total_account_signup_request_count(ctx_);
+}
+
+
+std::vector<domain::account_signup_request>
+account_signup_request_service::list_account_signup_requests_by_account_id(
+    const std::string& account_id, std::uint32_t offset, std::uint32_t limit) {
+    ORES_LOG_SEV(lg(), debug) << "Listing account sign-up requests by account_id: " << account_id;
+    return repo_.read_latest_by_account_id(ctx_, account_id, offset, limit);
+}
+
+std::uint32_t account_signup_request_service::count_account_signup_requests_by_account_id(
+    const std::string& account_id) {
+    ORES_LOG_SEV(lg(), debug) << "Getting total account sign-up requests count by account_id: "
+                              << account_id;
+    return repo_.get_total_account_signup_request_count_by_account_id(ctx_, account_id);
 }
 
 
 std::optional<domain::account_signup_request>
-account_signup_request_service::get_signup_at_version(const boost::uuids::uuid& id,
-                                                      std::uint32_t version) {
-    ORES_LOG_SEV(lg(), debug) << "Getting sign-up request at version. " << "id: " << id
-                              << " version: " << version;
-    return repo_.read_at_version(ctx_, boost::uuids::to_string(id), version);
+account_signup_request_service::get_account_signup_request_at_version(
+    const boost::uuids::uuid& request_id, std::uint32_t version) {
+    ORES_LOG_SEV(lg(), debug) << "Getting account sign-up request at version. "
+                              << "request_id: " << request_id << " version: " << version;
+    return repo_.read_at_version(ctx_, boost::uuids::to_string(request_id), version);
 }
 
 std::optional<domain::account_signup_request>
-account_signup_request_service::get_signup(const boost::uuids::uuid& id) {
-    ORES_LOG_SEV(lg(), debug) << "Getting sign-up request. " << "id: " << id;
-    auto results = repo_.read_latest(ctx_, boost::uuids::to_string(id));
+account_signup_request_service::get_account_signup_request(const boost::uuids::uuid& request_id) {
+    ORES_LOG_SEV(lg(), debug) << "Getting account sign-up request. "
+                              << "request_id: " << request_id;
+    auto results = repo_.read_latest(ctx_, boost::uuids::to_string(request_id));
     if (results.empty())
         return std::nullopt;
     return results.front();
 }
 
 std::vector<domain::account_signup_request>
-account_signup_request_service::get_signups(const std::vector<std::string>& ids) {
-    return repo_.read_latest(ctx_, ids);
+account_signup_request_service::get_account_signup_requests(
+    const std::vector<std::string>& request_ids) {
+    return repo_.read_latest(ctx_, request_ids);
 }
 
-void account_signup_request_service::save_signup(const domain::account_signup_request& v) {
-    if (v.id.is_nil())
-        throw std::invalid_argument("Account Signup Request id cannot be empty.");
-    ORES_LOG_SEV(lg(), debug) << "Saving sign-up request. " << "id: " << v.id;
+void account_signup_request_service::save_account_signup_request(
+    const domain::account_signup_request& v) {
+    if (v.request_id.is_nil())
+        throw std::invalid_argument("Account Signup Request request_id cannot be empty.");
+    ORES_LOG_SEV(lg(), debug) << "Saving account sign-up request. "
+                              << "request_id: " << v.request_id;
     auto t = v;
     stamp(t, ctx_);
     repo_.write(ctx_, t);
-    ORES_LOG_SEV(lg(), info) << "Saved sign-up request. " << "id: " << v.id;
+    ORES_LOG_SEV(lg(), info) << "Saved account sign-up request. " << "request_id: " << v.request_id;
 }
 
-void account_signup_request_service::save_signups(
-    const std::vector<domain::account_signup_request>& signups) {
-    for (const auto& e : signups) {
-        if (e.id.is_nil())
-            throw std::invalid_argument("Account Signup Request id cannot be empty.");
+void account_signup_request_service::save_account_signup_requests(
+    const std::vector<domain::account_signup_request>& account_signup_requests) {
+    for (const auto& e : account_signup_requests) {
+        if (e.request_id.is_nil())
+            throw std::invalid_argument("Account Signup Request request_id cannot be empty.");
     }
-    ORES_LOG_SEV(lg(), debug) << "Saving " << signups.size() << " sign-up requests";
-    auto ts = signups;
+    ORES_LOG_SEV(lg(), debug) << "Saving " << account_signup_requests.size()
+                              << " account sign-up requests";
+    auto ts = account_signup_requests;
     for (auto& e : ts) {
         stamp(e, ctx_);
     }
     repo_.write(ctx_, ts);
 }
 
-void account_signup_request_service::delete_signup(const boost::uuids::uuid& id) {
-    ORES_LOG_SEV(lg(), debug) << "Removing sign-up request. " << "id: " << id;
-    repo_.remove(ctx_, boost::uuids::to_string(id));
-    ORES_LOG_SEV(lg(), info) << "Removed sign-up request. " << "id: " << id;
+void account_signup_request_service::delete_account_signup_request(
+    const boost::uuids::uuid& request_id) {
+    ORES_LOG_SEV(lg(), debug) << "Removing account sign-up request. "
+                              << "request_id: " << request_id;
+    repo_.remove(ctx_, boost::uuids::to_string(request_id));
+    ORES_LOG_SEV(lg(), info) << "Removed account sign-up request. " << "request_id: " << request_id;
 }
 
-void account_signup_request_service::delete_signups(const std::vector<std::string>& ids) {
-    repo_.remove(ctx_, ids);
+void account_signup_request_service::delete_account_signup_requests(
+    const std::vector<std::string>& request_ids) {
+    repo_.remove(ctx_, request_ids);
 }
 
 std::vector<domain::account_signup_request>
-account_signup_request_service::get_signup_history(const std::string& id) {
-    ORES_LOG_SEV(lg(), debug) << "Getting history for sign-up request. " << "id: " << id;
-    return repo_.read_all(ctx_, id);
+account_signup_request_service::get_account_signup_request_history(const std::string& request_id) {
+    ORES_LOG_SEV(lg(), debug) << "Getting history for account sign-up request. "
+                              << "request_id: " << request_id;
+    return repo_.read_all(ctx_, request_id);
 }
 
 }

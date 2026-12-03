@@ -23,7 +23,7 @@
  * To modify, update the template and regenerate.
  */
 /**
- * The sign-up request wire shape.
+ * The account sign-up request wire shape.
  *
  * Field names are the C++ member names, because they are the keys the codec
  * writes. Renaming them breaks the wire silently, so they are not renamed.
@@ -33,7 +33,7 @@
 export interface AccountSignupRequest {
     version: number;
     tenant_id: string;
-    id: string;
+    request_id: string;
     account_id: string;
     modified_by: string;
     performed_by: string;

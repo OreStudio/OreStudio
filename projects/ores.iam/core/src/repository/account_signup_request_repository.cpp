@@ -76,11 +76,11 @@ account_signup_request_list_order(const ores::utility::domain::order& order,
                                   bool default_descending) {
     if (order.field.empty())
         return query_builder::make_order(
-            default_columns, default_descending != order.descending, {"id"});
+            default_columns, default_descending != order.descending, {"request_id"});
     if (!account_signup_request_repository::is_sortable(order.field))
-        throw std::invalid_argument("A list of sign-up requests cannot be ordered by " +
+        throw std::invalid_argument("A list of account sign-up requests cannot be ordered by " +
                                     order.field + ".");
-    return query_builder::make_order({order.field}, order.descending, {"id"});
+    return query_builder::make_order({order.field}, order.descending, {"request_id"});
 }
 
 /*
@@ -92,11 +92,20 @@ std::optional<query_builder::condition> account_signup_request_filter_condition(
     if (!filter)
         return std::nullopt;
     std::vector<query_builder::condition> r;
-    if (filter->id_one_of) {
+    if (filter->account_id)
+        r.push_back(
+            query_builder::equals("account_id", query_builder::filter_value(*filter->account_id)));
+    if (filter->request_id_one_of) {
         std::vector<query_builder::value> values;
-        for (const auto& v : *filter->id_one_of)
+        for (const auto& v : *filter->request_id_one_of)
             values.push_back(query_builder::filter_value(v));
-        r.push_back(query_builder::one_of("id", std::move(values)));
+        r.push_back(query_builder::one_of("request_id", std::move(values)));
+    }
+    if (filter->account_id_one_of) {
+        std::vector<query_builder::value> values;
+        for (const auto& v : *filter->account_id_one_of)
+            values.push_back(query_builder::filter_value(v));
+        r.push_back(query_builder::one_of("account_id", std::move(values)));
     }
     return query_builder::all_of(std::move(r));
 }
@@ -128,14 +137,15 @@ account_signup_request_rows_by_key
 account_signup_request_current_rows(account_signup_request_repository& repo,
                                     const ores::database::context& ctx,
                                     const std::vector<domain::account_signup_request>& of) {
-    std::vector<std::string> ids;
-    ids.reserve(of.size());
+    std::vector<std::string> request_ids;
+    request_ids.reserve(of.size());
     for (const auto& row : of) {
-        ids.push_back(boost::uuids::to_string(row.id));
+        request_ids.push_back(boost::uuids::to_string(row.request_id));
     }
     account_signup_request_rows_by_key current;
-    for (auto& item : repo.read_latest(ctx, ids))
-        current[std::make_tuple(boost::uuids::to_string(item.id))].push_back(std::move(item));
+    for (auto& item : repo.read_latest(ctx, request_ids))
+        current[std::make_tuple(boost::uuids::to_string(item.request_id))].push_back(
+            std::move(item));
     return current;
 }
 
@@ -146,7 +156,7 @@ const std::vector<domain::account_signup_request>&
 account_signup_request_rows_of(const account_signup_request_rows_by_key& current,
                                const domain::account_signup_request& item) {
     static const std::vector<domain::account_signup_request> none;
-    const auto found = current.find(std::make_tuple(boost::uuids::to_string(item.id)));
+    const auto found = current.find(std::make_tuple(boost::uuids::to_string(item.request_id)));
     return found == current.end() ? none : found->second;
 }
 
@@ -200,7 +210,8 @@ void account_signup_request_repository::write(const context& ctx,
                                               const domain::account_signup_request& v) {
     write(ctx,
           v,
-          account_signup_request_replace_claim(read_latest(ctx, boost::uuids::to_string(v.id))));
+          account_signup_request_replace_claim(
+              read_latest(ctx, boost::uuids::to_string(v.request_id))));
 }
 
 void account_signup_request_repository::write(
@@ -217,22 +228,25 @@ void account_signup_request_repository::write(
 void account_signup_request_repository::write(const context& ctx,
                                               const domain::account_signup_request& v,
                                               const ores::utility::domain::precondition& claim) {
-    ORES_LOG_SEV(lg(), debug) << "Writing sign-up request. " << "id: " << v.id;
-    const auto t =
-        account_signup_request_apply_claim(v,
-                                           claim,
-                                           account_signup_request_claim_reads_current(claim) ?
-                                               read_latest(ctx, boost::uuids::to_string(v.id)) :
-                                               std::vector<domain::account_signup_request>{});
-    query_builder::execute_write_query(
-        ctx, account_signup_request_mapper::map(t), lg(), "Writing sign-up request to database.");
+    ORES_LOG_SEV(lg(), debug) << "Writing account sign-up request. "
+                              << "request_id: " << v.request_id;
+    const auto t = account_signup_request_apply_claim(
+        v,
+        claim,
+        account_signup_request_claim_reads_current(claim) ?
+            read_latest(ctx, boost::uuids::to_string(v.request_id)) :
+            std::vector<domain::account_signup_request>{});
+    query_builder::execute_write_query(ctx,
+                                       account_signup_request_mapper::map(t),
+                                       lg(),
+                                       "Writing account sign-up request to database.");
 }
 
 void account_signup_request_repository::write(
     const context& ctx,
     const std::vector<domain::account_signup_request>& v,
     const std::vector<ores::utility::domain::precondition>& claims) {
-    ORES_LOG_SEV(lg(), debug) << "Writing sign-up requests. Count: " << v.size();
+    ORES_LOG_SEV(lg(), debug) << "Writing account sign-up requests. Count: " << v.size();
     if (claims.size() != v.size())
         throw std::invalid_argument(
             "account_signup_request_repository::write: one claim is needed for each row");
@@ -250,7 +264,7 @@ void account_signup_request_repository::write(
     query_builder::execute_write_query(ctx,
                                        account_signup_request_mapper::map(batch),
                                        lg(),
-                                       "Writing sign-up requests to database.");
+                                       "Writing account sign-up requests to database.");
 }
 
 std::vector<domain::account_signup_request>
@@ -259,7 +273,7 @@ account_signup_request_repository::read_latest(const context& ctx) {
     const auto tid = ctx.tenant_id().to_string();
     const auto query = query_builder::read<std::vector<account_signup_request_entity>> |
                        query_builder::where("tenant_id"_c == tid && "valid_to"_c == max) |
-                       query_builder::order_by("id"_c);
+                       query_builder::order_by("request_id"_c);
 
     return query_builder::execute_read_query<account_signup_request_entity,
                                              domain::account_signup_request>(
@@ -267,17 +281,18 @@ account_signup_request_repository::read_latest(const context& ctx) {
         query,
         [](const auto& entities) { return account_signup_request_mapper::map(entities); },
         lg(),
-        "Reading latest sign-up requests");
+        "Reading latest account sign-up requests");
 }
 
 std::vector<domain::account_signup_request>
-account_signup_request_repository::read_latest(const context& ctx, const std::string& id) {
-    ORES_LOG_SEV(lg(), debug) << "Reading latest sign-up request. " << "id: " << id;
+account_signup_request_repository::read_latest(const context& ctx, const std::string& request_id) {
+    ORES_LOG_SEV(lg(), debug) << "Reading latest account sign-up request. "
+                              << "request_id: " << request_id;
     static constexpr auto max = db_timestamp::max();
     const auto tid = ctx.tenant_id().to_string();
-    const auto query =
-        query_builder::read<std::vector<account_signup_request_entity>> |
-        query_builder::where("tenant_id"_c == tid && "id"_c == id && "valid_to"_c == max);
+    const auto query = query_builder::read<std::vector<account_signup_request_entity>> |
+                       query_builder::where("tenant_id"_c == tid && "request_id"_c == request_id &&
+                                            "valid_to"_c == max);
 
     return query_builder::execute_read_query<account_signup_request_entity,
                                              domain::account_signup_request>(
@@ -285,16 +300,17 @@ account_signup_request_repository::read_latest(const context& ctx, const std::st
         query,
         [](const auto& entities) { return account_signup_request_mapper::map(entities); },
         lg(),
-        "Reading latest sign-up request by id.");
+        "Reading latest account sign-up request by request_id.");
 }
 
 
 std::vector<domain::account_signup_request>
-account_signup_request_repository::read_all(const context& ctx, const std::string& id) {
-    ORES_LOG_SEV(lg(), debug) << "Reading all sign-up request versions. " << "id: " << id;
+account_signup_request_repository::read_all(const context& ctx, const std::string& request_id) {
+    ORES_LOG_SEV(lg(), debug) << "Reading all account sign-up request versions. "
+                              << "request_id: " << request_id;
     const auto tid = ctx.tenant_id().to_string();
     const auto query = query_builder::read<std::vector<account_signup_request_entity>> |
-                       query_builder::where("tenant_id"_c == tid && "id"_c == id) |
+                       query_builder::where("tenant_id"_c == tid && "request_id"_c == request_id) |
                        query_builder::order_by("version"_c.desc(), "valid_from"_c.desc());
 
     return query_builder::execute_read_query<account_signup_request_entity,
@@ -303,18 +319,18 @@ account_signup_request_repository::read_all(const context& ctx, const std::strin
         query,
         [](const auto& entities) { return account_signup_request_mapper::map(entities); },
         lg(),
-        "Reading all sign-up request versions by id.");
+        "Reading all account sign-up request versions by request_id.");
 }
 
 std::optional<domain::account_signup_request> account_signup_request_repository::read_at_version(
-    const context& ctx, const std::string& id, std::uint32_t version) {
-    ORES_LOG_SEV(lg(), debug) << "Reading sign-up request at version. " << "id: " << id
-                              << " version: " << version;
+    const context& ctx, const std::string& request_id, std::uint32_t version) {
+    ORES_LOG_SEV(lg(), debug) << "Reading account sign-up request at version. "
+                              << "request_id: " << request_id << " version: " << version;
     const auto tid = ctx.tenant_id().to_string();
-    const auto query =
-        query_builder::read<std::vector<account_signup_request_entity>> |
-        query_builder::where("tenant_id"_c == tid && "id"_c == id && "version"_c == version) |
-        query_builder::limit(1);
+    const auto query = query_builder::read<std::vector<account_signup_request_entity>> |
+                       query_builder::where("tenant_id"_c == tid && "request_id"_c == request_id &&
+                                            "version"_c == version) |
+                       query_builder::limit(1);
 
     const auto entities = query_builder::execute_read_query<account_signup_request_entity,
                                                             domain::account_signup_request>(
@@ -322,17 +338,70 @@ std::optional<domain::account_signup_request> account_signup_request_repository:
         query,
         [](const auto& entities) { return account_signup_request_mapper::map(entities); },
         lg(),
-        "Reading sign-up request at version.");
+        "Reading account sign-up request at version.");
 
     if (entities.empty())
         return std::nullopt;
     return entities.front();
 }
 
+
+std::vector<domain::account_signup_request>
+account_signup_request_repository::read_latest_by_account_id(
+    const context& ctx,
+    const std::string& account_id,
+    std::uint32_t offset,
+    std::uint32_t limit,
+    const ores::utility::domain::order& order,
+    const std::optional<messaging::account_signup_requests_filter>& filter) {
+    ORES_LOG_SEV(lg(), debug) << "Reading latest account sign-up requests. account_id: "
+                              << account_id << " offset: " << offset << " limit: " << limit;
+    static constexpr auto max = db_timestamp::max();
+    const auto tid = ctx.tenant_id().to_string();
+    const auto query = query_builder::read<std::vector<account_signup_request_entity>> |
+                       query_builder::where("tenant_id"_c == tid && "account_id"_c == account_id &&
+                                            "valid_to"_c == max) |
+                       query_builder::offset(offset) | query_builder::limit(limit);
+
+    return query_builder::execute_ordered_read_query<account_signup_request_entity,
+                                                     domain::account_signup_request>(
+        ctx,
+        query,
+        account_signup_request_list_order(order, {"request_id"}, false),
+        account_signup_request_filter_condition(filter),
+        [](const auto& entities) { return account_signup_request_mapper::map(entities); },
+        lg(),
+        "Reading latest account sign-up requests by account_id.");
+}
+
+std::uint32_t
+account_signup_request_repository::get_total_account_signup_request_count_by_account_id(
+    const context& ctx,
+    const std::string& account_id,
+    const std::optional<messaging::account_signup_requests_filter>& filter) {
+    ORES_LOG_SEV(lg(), debug)
+        << "Retrieving total active account sign-up requests count. account_id: " << account_id;
+    static constexpr auto max = db_timestamp::max();
+
+    const auto tid = ctx.tenant_id().to_string();
+    const auto query = query_builder::read<std::vector<account_signup_request_entity>> |
+                       query_builder::where("tenant_id"_c == tid && "account_id"_c == account_id &&
+                                            "valid_to"_c == max);
+
+    return query_builder::execute_count_query<account_signup_request_entity>(
+        ctx,
+        query,
+        account_signup_request_filter_condition(filter),
+        lg(),
+        "Counting account sign-up requests by account_id");
+}
+
+
 account_signup_request_repository::remove_status account_signup_request_repository::remove(
-    const context& ctx, const std::string& id, std::optional<std::uint32_t> version) {
-    ORES_LOG_SEV(lg(), debug) << "Removing sign-up request. " << "id: " << id;
-    const auto current = read_latest(ctx, id);
+    const context& ctx, const std::string& request_id, std::optional<std::uint32_t> version) {
+    ORES_LOG_SEV(lg(), debug) << "Removing account sign-up request. "
+                              << "request_id: " << request_id;
+    const auto current = read_latest(ctx, request_id);
     if (current.empty())
         return remove_status::missing;
     // The protocol states the version as a uint32 and the row carries it as an
@@ -346,21 +415,21 @@ account_signup_request_repository::remove_status account_signup_request_reposito
     const auto expected = version ? static_cast<int>(*version) : current.front().version;
     const auto tid = ctx.tenant_id().to_string();
     const auto query = query_builder::delete_from<account_signup_request_entity> |
-                       query_builder::where("tenant_id"_c == tid && "id"_c == id &&
+                       query_builder::where("tenant_id"_c == tid && "request_id"_c == request_id &&
                                             "valid_to"_c == max && "version"_c == expected);
 
     query_builder::execute_delete_query(
-        ctx, query, lg(), "Removing sign-up request from database.");
+        ctx, query, lg(), "Removing account sign-up request from database.");
     // The delete reports no affected-row count, so the row is read back: a row
     // still open after the statement means the store refused the removal, and
     // the caller hears "conflicting" rather than "removed".
-    if (!read_latest(ctx, id).empty())
+    if (!read_latest(ctx, request_id).empty())
         return remove_status::conflicting;
     return remove_status::removed;
 }
 
-void account_signup_request_repository::remove(const context& ctx, const std::string& id) {
-    static_cast<void>(remove(ctx, id, std::nullopt));
+void account_signup_request_repository::remove(const context& ctx, const std::string& request_id) {
+    static_cast<void>(remove(ctx, request_id, std::nullopt));
 }
 
 std::vector<domain::account_signup_request> account_signup_request_repository::read_latest(
@@ -370,7 +439,7 @@ std::vector<domain::account_signup_request> account_signup_request_repository::r
     const ores::utility::domain::order& order,
     const std::optional<messaging::account_signup_requests_filter>& filter,
     const std::optional<std::string>& as_of) {
-    ORES_LOG_SEV(lg(), debug) << "Reading latest sign-up requests with offset: " << offset
+    ORES_LOG_SEV(lg(), debug) << "Reading latest account sign-up requests with offset: " << offset
                               << " and limit: " << limit;
     const auto tid = ctx.tenant_id().to_string();
     const auto query = query_builder::read<std::vector<account_signup_request_entity>> |
@@ -381,19 +450,19 @@ std::vector<domain::account_signup_request> account_signup_request_repository::r
                                                      domain::account_signup_request>(
         ctx,
         query,
-        account_signup_request_list_order(order, {"id"}, false),
+        account_signup_request_list_order(order, {"request_id"}, false),
         query_builder::narrowed(query_builder::valid_at(as_of),
                                 account_signup_request_filter_condition(filter)),
         [](const auto& entities) { return account_signup_request_mapper::map(entities); },
         lg(),
-        "Reading latest sign-up requests with pagination.");
+        "Reading latest account sign-up requests with pagination.");
 }
 
-std::uint32_t account_signup_request_repository::get_total_signup_count(
+std::uint32_t account_signup_request_repository::get_total_account_signup_request_count(
     const context& ctx,
     const std::optional<messaging::account_signup_requests_filter>& filter,
     const std::optional<std::string>& as_of) {
-    ORES_LOG_SEV(lg(), debug) << "Retrieving total active sign-up request count";
+    ORES_LOG_SEV(lg(), debug) << "Retrieving total active account sign-up request count";
 
     const auto tid = ctx.tenant_id().to_string();
     const auto query = query_builder::read<std::vector<account_signup_request_entity>> |
@@ -405,23 +474,24 @@ std::uint32_t account_signup_request_repository::get_total_signup_count(
         query_builder::narrowed(query_builder::valid_at(as_of),
                                 account_signup_request_filter_condition(filter)),
         lg(),
-        "Counting sign-up requests");
+        "Counting account sign-up requests");
 }
 
 std::vector<domain::account_signup_request>
 account_signup_request_repository::read_latest(const context& ctx,
-                                               const std::vector<std::string>& ids) {
-    if (ids.empty())
+                                               const std::vector<std::string>& request_ids) {
+    if (request_ids.empty())
         return {};
     // Every key is a bind and the store's bind count is finite, so a larger
     // key set is read one chunk at a time.
     constexpr std::size_t chunk_size = 1000;
-    if (ids.size() > chunk_size) {
+    if (request_ids.size() > chunk_size) {
         std::vector<domain::account_signup_request> all;
-        for (std::size_t begin = 0; begin < ids.size(); begin += chunk_size) {
-            const auto end = std::min(begin + chunk_size, ids.size());
-            auto part =
-                read_latest(ctx, std::vector<std::string>(ids.begin() + begin, ids.begin() + end));
+        for (std::size_t begin = 0; begin < request_ids.size(); begin += chunk_size) {
+            const auto end = std::min(begin + chunk_size, request_ids.size());
+            auto part = read_latest(
+                ctx,
+                std::vector<std::string>(request_ids.begin() + begin, request_ids.begin() + end));
             all.insert(all.end(),
                        std::make_move_iterator(part.begin()),
                        std::make_move_iterator(part.end()));
@@ -430,35 +500,36 @@ account_signup_request_repository::read_latest(const context& ctx,
     }
     static constexpr auto max = db_timestamp::max();
     const auto tid = ctx.tenant_id().to_string();
-    const auto query =
-        query_builder::read<std::vector<account_signup_request_entity>> |
-        query_builder::where("tenant_id"_c == tid && "id"_c.in(ids) && "valid_to"_c == max);
+    const auto query = query_builder::read<std::vector<account_signup_request_entity>> |
+                       query_builder::where("tenant_id"_c == tid &&
+                                            "request_id"_c.in(request_ids) && "valid_to"_c == max);
     auto result = query_builder::execute_read_query<account_signup_request_entity,
                                                     domain::account_signup_request>(
         ctx,
         query,
         [](const auto& entities) { return account_signup_request_mapper::map(entities); },
         lg(),
-        "Reading latest sign-up requests by ids.");
+        "Reading latest account sign-up requests by ids.");
     return result;
 }
 
 void account_signup_request_repository::remove(const context& ctx,
-                                               const std::vector<std::string>& ids) {
+                                               const std::vector<std::string>& request_ids) {
     // A batch of nothing addresses no row, so there is nothing to delete. The
     // query builder renders an empty key list as an empty IN (), which the
     // server refuses as a syntax error; the read overloads answer the empty
     // case the same way. The compound branch above is left alone: it loops, so
     // it already removes nothing, and its length check still refuses an
     // asymmetric pair.
-    if (ids.empty())
+    if (request_ids.empty())
         return;
     static constexpr auto max = db_timestamp::max();
     const auto tid = ctx.tenant_id().to_string();
-    const auto query =
-        query_builder::delete_from<account_signup_request_entity> |
-        query_builder::where("tenant_id"_c == tid && "id"_c.in(ids) && "valid_to"_c == max);
-    query_builder::execute_delete_query(ctx, query, lg(), "Batch removing sign-up requests.");
+    const auto query = query_builder::delete_from<account_signup_request_entity> |
+                       query_builder::where("tenant_id"_c == tid &&
+                                            "request_id"_c.in(request_ids) && "valid_to"_c == max);
+    query_builder::execute_delete_query(
+        ctx, query, lg(), "Batch removing account sign-up requests.");
 }
 
 

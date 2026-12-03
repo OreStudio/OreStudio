@@ -41,7 +41,7 @@
 namespace ores::iam::repository {
 
 /**
- * @brief Reads and writes sign-up requests to data storage.
+ * @brief Reads and writes account sign-up requests to data storage.
  */
 class ORES_IAM_CORE_EXPORT account_signup_request_repository {
 private:
@@ -63,7 +63,7 @@ public:
     std::string sql();
 
     /**
-     * @brief Writes sign-up requests to database.
+     * @brief Writes account sign-up requests to database.
      *
      * The plain form replaces the row the caller last read: it states the
      * version the row carries now, so the store can tell a replace from a
@@ -76,7 +76,7 @@ public:
     /**@}*/
 
     /**
-     * @brief Writes a sign-up request, honouring the claim it states.
+     * @brief Writes a account sign-up request, honouring the claim it states.
      *
      * The claim is the version the caller read (@c must_match_version), that no
      * current row exists (@c must_not_exist), or neither (@c any, which
@@ -90,7 +90,7 @@ public:
                const ores::utility::domain::precondition& claim);
 
     /**
-     * @brief Writes a set of sign-up requests, each honouring its own
+     * @brief Writes a set of account sign-up requests, each honouring its own
      * claim, as one statement.
      */
     void write(const context& ctx,
@@ -98,24 +98,25 @@ public:
                const std::vector<ores::utility::domain::precondition>& claims);
 
     /**
-     * @brief Reads latest sign-up requests, possibly filtered by primary key.
+     * @brief Reads latest account sign-up requests, possibly filtered by primary key.
      */
     /**@{*/
     std::vector<domain::account_signup_request> read_latest(const context& ctx);
     std::vector<domain::account_signup_request> read_latest(const context& ctx,
-                                                            const std::string& id);
-    std::vector<domain::account_signup_request> read_latest(const context& ctx,
-                                                            const std::vector<std::string>& ids);
+                                                            const std::string& request_id);
+    std::vector<domain::account_signup_request>
+    read_latest(const context& ctx, const std::vector<std::string>& request_ids);
     /**@}*/
 
 
     /**
-     * @brief Reads all sign-up requests, possibly filtered by primary key.
+     * @brief Reads all account sign-up requests, possibly filtered by primary key.
      */
-    std::vector<domain::account_signup_request> read_all(const context& ctx, const std::string& id);
+    std::vector<domain::account_signup_request> read_all(const context& ctx,
+                                                         const std::string& request_id);
 
     /**
-     * @brief Reads a single sign-up request as it stood at a specific
+     * @brief Reads a single account sign-up request as it stood at a specific
      * version — the version's own [valid_from, valid_to) window is returned
      * verbatim, so the caller can compose child entities "as of" the same
      * window. See the "Temporal composite entity versioning" architecture
@@ -124,17 +125,43 @@ public:
      * @param version The version to fetch
      */
     std::optional<domain::account_signup_request>
-    read_at_version(const context& ctx, const std::string& id, std::uint32_t version);
+    read_at_version(const context& ctx, const std::string& request_id, std::uint32_t version);
+
 
     /**
-     * @brief Whether a list of sign-up requests can be ordered by a field.
+     * @brief Reads latest account sign-up requests filtered by account_id, with pagination.
+     * @param ctx Repository context with database connection
+     * @param account_id The account_id to filter by
+     * @param offset Number of records to skip
+     * @param limit Maximum number of records to return
+     * @param order The stated order; an empty field is the default order
+     */
+    std::vector<domain::account_signup_request> read_latest_by_account_id(
+        const context& ctx,
+        const std::string& account_id,
+        std::uint32_t offset,
+        std::uint32_t limit,
+        const ores::utility::domain::order& order = {},
+        const std::optional<messaging::account_signup_requests_filter>& filter = std::nullopt);
+
+    /**
+     * @brief Gets the total count of active account sign-up requests filtered by account_id.
+     */
+    std::uint32_t get_total_account_signup_request_count_by_account_id(
+        const context& ctx,
+        const std::string& account_id,
+        const std::optional<messaging::account_signup_requests_filter>& filter = std::nullopt);
+
+
+    /**
+     * @brief Whether a list of account sign-up requests can be ordered by a field.
      *
      * The model's :sortable: columns, and nothing else.
      */
     static bool is_sortable(std::string_view field);
 
     /**
-     * @brief Reads latest sign-up requests with pagination support.
+     * @brief Reads latest account sign-up requests with pagination support.
      * @param ctx Repository context with database connection
      * @param offset Number of records to skip
      * @param limit Maximum number of records to return
@@ -151,19 +178,19 @@ public:
         const std::optional<std::string>& as_of = std::nullopt);
 
     /**
-     * @brief Gets the total count of active sign-up requests.
+     * @brief Gets the total count of active account sign-up requests.
      * @param ctx Repository context with database connection
-     * @return Total number of active sign-up requests
+     * @return Total number of active account sign-up requests
      */
-    std::uint32_t get_total_signup_count(
+    std::uint32_t get_total_account_signup_request_count(
         const context& ctx,
         const std::optional<messaging::account_signup_requests_filter>& filter = std::nullopt,
         const std::optional<std::string>& as_of = std::nullopt);
 
     /**
-     * @brief Deletes a sign-up request by closing its temporal validity.
+     * @brief Deletes a account sign-up request by closing its temporal validity.
      */
-    void remove(const context& ctx, const std::string& id);
+    void remove(const context& ctx, const std::string& request_id);
 
     /**
      * @brief What a removal did, so a caller reports a conflict as an outcome
@@ -177,7 +204,7 @@ public:
     enum class remove_status { removed, conflicting, missing, unsupported };
 
     /**
-     * @brief Removes a sign-up request, refusing a row that moved on.
+     * @brief Removes a account sign-up request, refusing a row that moved on.
      *
      * A stated version is the version the caller read. The removal is refused
      * with @c conflicting when the current row carries another, so a caller
@@ -186,12 +213,12 @@ public:
      * no version asked for.
      */
     remove_status
-    remove(const context& ctx, const std::string& id, std::optional<std::uint32_t> version);
+    remove(const context& ctx, const std::string& request_id, std::optional<std::uint32_t> version);
 
     /**
-     * @brief Deletes sign-up requests by closing their temporal validity.
+     * @brief Deletes account sign-up requests by closing their temporal validity.
      */
-    void remove(const context& ctx, const std::vector<std::string>& ids);
+    void remove(const context& ctx, const std::vector<std::string>& request_ids);
 };
 
 }

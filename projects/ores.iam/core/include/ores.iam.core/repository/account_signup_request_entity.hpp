@@ -51,7 +51,7 @@ struct account_signup_request_entity {
     constexpr static const char* schema = "public";
     constexpr static const char* tablename = "ores_iam_account_signup_requests_tbl";
 
-    boost::uuids::uuid id;
+    boost::uuids::uuid request_id;
     utility::uuid::tenant_id tenant_id = utility::uuid::tenant_id::system();
     int version = 0;
     boost::uuids::uuid account_id;
@@ -68,7 +68,7 @@ struct account_signup_request_entity {
     static constexpr auto columns() {
         using e = account_signup_request_entity;
         namespace query_builder = ores::database::query_builder;
-        return query_builder::columns<e>() | query_builder::key("id", &e::id) |
+        return query_builder::columns<e>() | query_builder::key("request_id", &e::request_id) |
                query_builder::bind("tenant_id", &e::tenant_id) |
                query_builder::bind("version", &e::version) |
                query_builder::bind("account_id", &e::account_id) |

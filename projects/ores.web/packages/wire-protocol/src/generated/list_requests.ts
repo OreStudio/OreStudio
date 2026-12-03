@@ -833,7 +833,12 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
     },
     'iam.v1.account_signup_requests.list': {
         asOf: true,
-        filter: ['id_one_of'],
+        filter: ['account_id', 'request_id_one_of', 'account_id_one_of'],
+        rows: [],
+    },
+    'iam.v1.account_signup_requests.list_by_account_id': {
+        asOf: false,
+        filter: ['account_id', 'request_id_one_of', 'account_id_one_of'],
         rows: [],
     },
     'iam.v1.account_signup_requests_versions.list': {

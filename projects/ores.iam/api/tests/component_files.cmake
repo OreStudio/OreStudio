@@ -31,6 +31,8 @@ set(files
     "account_protocol_codec_roundtrip_tests.cpp"
     "account_role_codec_roundtrip_tests.cpp"
     "account_role_protocol_codec_roundtrip_tests.cpp"
+    "account_signup_request_codec_roundtrip_tests.cpp"
+    "account_signup_request_protocol_codec_roundtrip_tests.cpp"
     "account_status_codec_roundtrip_tests.cpp"
     "account_status_protocol_codec_roundtrip_tests.cpp"
     "account_type_codec_roundtrip_tests.cpp"

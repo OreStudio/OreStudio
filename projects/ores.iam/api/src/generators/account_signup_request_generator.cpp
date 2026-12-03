@@ -44,7 +44,7 @@ generate_synthetic_account_signup_request(utility::generation::generation_contex
     r.version = 0;
     r.tenant_id =
         utility::uuid::tenant_id::from_string(tid_str).value_or(utility::uuid::tenant_id::system());
-    r.id = ctx.generate_uuid();
+    r.request_id = ctx.generate_uuid();
     r.account_id = ctx.generate_uuid();
     r.modified_by = modified_by;
     r.performed_by = modified_by;

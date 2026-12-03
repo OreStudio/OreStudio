@@ -27,13 +27,14 @@ import type { ChangeIntent } from '../../../utility/protocol.js';
 import type { Order } from '../../../utility/protocol.js';
 import type { Precondition } from '../../../utility/protocol.js';
 import type { Result } from '../../../utility/protocol.js';
+import type { Scope } from '../../../utility/protocol.js';
 
 export interface AccountSignupRequestKey {
-    id: string;
+    request_id: string;
 }
 
 export interface AccountSignupRequestWrite {
-    id: string;
+    request_id: string;
     account_id: string;
 }
 
@@ -53,7 +54,9 @@ export interface AccountSignupRequestLookup {
 }
 
 export interface AccountSignupRequestsFilter {
-    id_one_of: string[] | null;
+    account_id: string | null;
+    request_id_one_of: string[] | null;
+    account_id_one_of: string[] | null;
 }
 
 export interface AccountSignupRequestEvent {
@@ -86,7 +89,7 @@ export interface ListAccountSignupRequestsRequest {
 
 export interface ListAccountSignupRequestsResponse {
     result: Result;
-    signups: AccountSignupRequest[];
+    account_signup_requests: AccountSignupRequest[];
     total: number;
 }
 
@@ -125,7 +128,7 @@ export interface PutManyAccountSignupRequestsRequest {
 
 export interface PutManyAccountSignupRequestsResponse {
     result: Result;
-    signups: AccountSignupRequest[];
+    account_signup_requests: AccountSignupRequest[];
 }
 
 export interface DeleteAccountSignupRequestRequest {
@@ -144,6 +147,21 @@ export interface DeleteManyAccountSignupRequestsRequest {
 
 export interface DeleteManyAccountSignupRequestsResponse {
     result: Result;
+}
+
+export interface ListByAccountIdAccountSignupRequestsRequest {
+    account_id: string;
+    scope: Scope;
+    offset: number;
+    limit: number;
+    order: Order;
+    filter: AccountSignupRequestsFilter | null;
+}
+
+export interface ListByAccountIdAccountSignupRequestsResponse {
+    result: Result;
+    account_signup_requests: AccountSignupRequest[];
+    total: number;
 }
 
 export interface ListAccountSignupRequestVersionsRequest {
@@ -177,6 +195,8 @@ export const subjects = {
     put_many_account_signup_requests_request: 'iam.v1.account_signup_requests.put_many',
     delete_account_signup_request_request: 'iam.v1.account_signup_requests.delete',
     delete_many_account_signup_requests_request: 'iam.v1.account_signup_requests.delete_many',
+    list_by_account_id_account_signup_requests_request:
+        'iam.v1.account_signup_requests.list_by_account_id',
     list_account_signup_request_versions_request: 'iam.v1.account_signup_requests_versions.list',
     get_account_signup_request_version_request: 'iam.v1.account_signup_requests_versions.get',
 } as const;
@@ -193,6 +213,7 @@ export const requiresSession = {
     put_many_account_signup_requests_request: true,
     delete_account_signup_request_request: true,
     delete_many_account_signup_requests_request: true,
+    list_by_account_id_account_signup_requests_request: true,
     list_account_signup_request_versions_request: true,
     get_account_signup_request_version_request: true,
 } as const;

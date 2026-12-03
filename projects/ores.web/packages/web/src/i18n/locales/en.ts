@@ -569,6 +569,10 @@ export const en: SourceCatalogue = {
     'notification.marketdata.feed_stopped':
         'The {provider} feed {source} has stopped delivering: {detail}.',
     'notification.marketdata.feed_resumed': 'The {provider} feed {source} is delivering again.',
+    'notification.marketdata.tenant_feed_stopped':
+        'The market data that {parties} party(ies) of your tenant route to has not arrived for {since}: the {provider} feed {source} has stopped. Please {ask}.',
+    'notification.marketdata.tenant_feed_resumed':
+        'The {provider} feed {source} is delivering again to the parties of your tenant.',
     'notification.marketdata.curve_published':
         'The {curve} curve of {party} was republished at {published_at}.',
     'notification.marketdata.curve_published.bulk':

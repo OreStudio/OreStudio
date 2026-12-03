@@ -8,12 +8,12 @@
 #+filetags: :withdraw_a_published_set_of_any_kind:sprint_31:v0:
 #+owner: marco
 #+branch:
-#+pr:
+#+pr: 5372
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-24
 #+updated: 2026-11-24
-#+environment: bright_faraday
+#+environment: solid_dirac
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:A3C64267-3320-4CD1-944E-EB2CB79E43A1][Withdraw a published set of any kind]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,12 +26,12 @@ The forward set and the surface name a withdrawal kind, with the permission that
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:A3C64267-3320-4CD1-944E-EB2CB79E43A1][Withdraw a published set of any kind]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-24                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-01                               |
 
 * Acceptance
 
@@ -76,7 +76,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5372][#5372]] | [marketdata,sql] Route a party's synthetic feeds and give the starting point its surfaces |
 
 * Review
 
@@ -85,3 +85,26 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The two approval kinds are seeded -- =marketdata.fx_forward_withdrawal= and
+=marketdata.fx_vol_surface_withdrawal= -- each naming the permission its publish
+names for the maker, the market risk permission for the decider, no
+auto-approval and no expiry. The withdrawal notices were seeded with the
+withdrawal itself: =marketdata.fx_forward_withdrawn= and
+=marketdata.surface_withdrawn=.
+
+Seeding the kinds alone would have changed nothing, because the apply accepted
+any string as the request. The apply now reads the request through the inbox's
+lifecycle, and the kind's declaration in =derived_market_object_kind.hpp= names
+the withdrawal kind, so the two agree.
+
+proven: =app_set_withdrawal_tests.cpp=, nine cases. A request of the publish kind
+is refused, naming both codes; a request nobody has decided is refused, naming
+its state, and the set is untouched; one decision ends one set and no second
+one; a set already withdrawn is refused with the account and the instant that
+ended it; a superseded set may be withdrawn and keeps both facts.
+
+not proven: the acceptance's count-of-zero case. Closing a withdrawal without a
+person is the lifecycle's rule for a kind whose count is zero, and no test
+changes a seeded kind's count, because the kind rows are the shared system
+tenant's and a change would reach every suite in the run.

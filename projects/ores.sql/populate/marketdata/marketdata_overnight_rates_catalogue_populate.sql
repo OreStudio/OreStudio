@@ -368,25 +368,29 @@ begin
         'The system party takes SOFR of the New York Fed for the calibration'
     ) on conflict do nothing;
     insert into ores_marketdata_routes_tbl (
-        id, tenant_id, version, party_id, publisher_code, asset_class, feed_id,
+        id, tenant_id, version, party_id, publisher_code, feed_id,
         modified_by, performed_by, change_reason_code, change_commentary
-    ) values (
-        '2f1f4cde-543d-5d41-97ff-0ba1531bb130', ores_utility_system_tenant_id_fn(), 0, v_party, 'nyfed', 'interest_rates',
+    ) values
+(
+        '2f1f4cde-543d-5d41-97ff-0ba1531bb130', ores_utility_system_tenant_id_fn(), 0, v_party, 'nyfed',
         '491b9101-f1e7-5020-a960-9799f3a78c2a',
         current_user, current_user, 'system.initial_load',
         'The system party reads SOFR from the New York Fed'
-    ) on conflict do nothing;
+    )
+    on conflict do nothing;
 
     -- The system party subscribes to the ECB in the official rates catalogue.
     insert into ores_marketdata_routes_tbl (
-        id, tenant_id, version, party_id, publisher_code, asset_class, feed_id,
+        id, tenant_id, version, party_id, publisher_code, feed_id,
         modified_by, performed_by, change_reason_code, change_commentary
-    ) values (
-        '943b73a2-7a70-5137-9f0c-ace0cbe3e645', ores_utility_system_tenant_id_fn(), 0, v_party, 'ecb', 'interest_rates',
+    ) values
+(
+        '943b73a2-7a70-5137-9f0c-ace0cbe3e645', ores_utility_system_tenant_id_fn(), 0, v_party, 'ecb',
         '52a9af16-42ac-5fa6-85f1-dfe87ab35d84',
         current_user, current_user, 'system.initial_load',
         'The system party reads €STR from the ECB Data Portal'
-    ) on conflict do nothing;
+    )
+    on conflict do nothing;
 
     insert into ores_marketdata_subscriptions_tbl (
         id, tenant_id, version, party_id, provider_code, display, non_display, derived,
@@ -397,25 +401,29 @@ begin
         'The system party takes SONIA of the Bank of England for the calibration'
     ) on conflict do nothing;
     insert into ores_marketdata_routes_tbl (
-        id, tenant_id, version, party_id, publisher_code, asset_class, feed_id,
+        id, tenant_id, version, party_id, publisher_code, feed_id,
         modified_by, performed_by, change_reason_code, change_commentary
-    ) values (
-        'efb38371-2756-583c-9f34-33f15ff47dc4', ores_utility_system_tenant_id_fn(), 0, v_party, 'boe', 'interest_rates',
+    ) values
+(
+        'efb38371-2756-583c-9f34-33f15ff47dc4', ores_utility_system_tenant_id_fn(), 0, v_party, 'boe',
         '93de0868-9ab8-5a1e-a16a-66941e6b0acc',
         current_user, current_user, 'system.initial_load',
         'The system party reads SONIA from the Bank of England'
-    ) on conflict do nothing;
+    )
+    on conflict do nothing;
 
     -- The system party subscribes to the Bank of Canada in the official rates catalogue.
     insert into ores_marketdata_routes_tbl (
-        id, tenant_id, version, party_id, publisher_code, asset_class, feed_id,
+        id, tenant_id, version, party_id, publisher_code, feed_id,
         modified_by, performed_by, change_reason_code, change_commentary
-    ) values (
-        '222a1169-9b03-55ab-a08e-ef4ff5eb80ec', ores_utility_system_tenant_id_fn(), 0, v_party, 'boc', 'interest_rates',
+    ) values
+(
+        '222a1169-9b03-55ab-a08e-ef4ff5eb80ec', ores_utility_system_tenant_id_fn(), 0, v_party, 'boc',
         'ef613368-bf4b-5367-ae33-b5df192549ac',
         current_user, current_user, 'system.initial_load',
         'The system party reads CORRA from the Bank of Canada'
-    ) on conflict do nothing;
+    )
+    on conflict do nothing;
 
     insert into ores_marketdata_subscriptions_tbl (
         id, tenant_id, version, party_id, provider_code, display, non_display, derived,
@@ -426,14 +434,16 @@ begin
         'The system party takes the call rate of the Bank of Japan for the calibration'
     ) on conflict do nothing;
     insert into ores_marketdata_routes_tbl (
-        id, tenant_id, version, party_id, publisher_code, asset_class, feed_id,
+        id, tenant_id, version, party_id, publisher_code, feed_id,
         modified_by, performed_by, change_reason_code, change_commentary
-    ) values (
-        'e691c083-89af-54cb-a33c-bf28913ebfb9', ores_utility_system_tenant_id_fn(), 0, v_party, 'boj', 'interest_rates',
+    ) values
+(
+        'e691c083-89af-54cb-a33c-bf28913ebfb9', ores_utility_system_tenant_id_fn(), 0, v_party, 'boj',
         '25fb75e6-8f2f-5fe1-9672-9a018b25d061',
         current_user, current_user, 'system.initial_load',
         'The system party reads the call rate from the Bank of Japan'
-    ) on conflict do nothing;
+    )
+    on conflict do nothing;
 
     insert into ores_marketdata_subscriptions_tbl (
         id, tenant_id, version, party_id, provider_code, display, non_display, derived,
@@ -444,14 +454,16 @@ begin
         'The system party takes NOWA of Norges Bank for the calibration'
     ) on conflict do nothing;
     insert into ores_marketdata_routes_tbl (
-        id, tenant_id, version, party_id, publisher_code, asset_class, feed_id,
+        id, tenant_id, version, party_id, publisher_code, feed_id,
         modified_by, performed_by, change_reason_code, change_commentary
-    ) values (
-        '129fb7ef-862b-570e-8518-e92e0a829d52', ores_utility_system_tenant_id_fn(), 0, v_party, 'norgesbank', 'interest_rates',
+    ) values
+(
+        '129fb7ef-862b-570e-8518-e92e0a829d52', ores_utility_system_tenant_id_fn(), 0, v_party, 'norgesbank',
         '4cb8961a-a60d-54bf-ac82-6a43752d42cd',
         current_user, current_user, 'system.initial_load',
         'The system party reads NOWA from Norges Bank'
-    ) on conflict do nothing;
+    )
+    on conflict do nothing;
 
     insert into ores_marketdata_subscriptions_tbl (
         id, tenant_id, version, party_id, provider_code, display, non_display, derived,
@@ -462,14 +474,16 @@ begin
         'The system party takes SWESTR of Sveriges Riksbank for the calibration'
     ) on conflict do nothing;
     insert into ores_marketdata_routes_tbl (
-        id, tenant_id, version, party_id, publisher_code, asset_class, feed_id,
+        id, tenant_id, version, party_id, publisher_code, feed_id,
         modified_by, performed_by, change_reason_code, change_commentary
-    ) values (
-        'c02e2f49-1d33-5c10-96e0-30aa7afe0f3d', ores_utility_system_tenant_id_fn(), 0, v_party, 'riksbank', 'interest_rates',
+    ) values
+(
+        'c02e2f49-1d33-5c10-96e0-30aa7afe0f3d', ores_utility_system_tenant_id_fn(), 0, v_party, 'riksbank',
         '0e59f2e7-48d8-5ba2-8433-2ea7726f912c',
         current_user, current_user, 'system.initial_load',
         'The system party reads SWESTR from Sveriges Riksbank'
-    ) on conflict do nothing;
+    )
+    on conflict do nothing;
 
     insert into ores_marketdata_subscriptions_tbl (
         id, tenant_id, version, party_id, provider_code, display, non_display, derived,
@@ -480,14 +494,16 @@ begin
         'The system party takes AONIA of Reserve Bank of Australia for the calibration'
     ) on conflict do nothing;
     insert into ores_marketdata_routes_tbl (
-        id, tenant_id, version, party_id, publisher_code, asset_class, feed_id,
+        id, tenant_id, version, party_id, publisher_code, feed_id,
         modified_by, performed_by, change_reason_code, change_commentary
-    ) values (
-        '92519b55-ba52-593e-b221-fbd19dc62972', ores_utility_system_tenant_id_fn(), 0, v_party, 'rba', 'interest_rates',
+    ) values
+(
+        '92519b55-ba52-593e-b221-fbd19dc62972', ores_utility_system_tenant_id_fn(), 0, v_party, 'rba',
         'bff157c2-bc49-5ef0-8cf6-745fe868f43c',
         current_user, current_user, 'system.initial_load',
         'The system party reads AONIA from Reserve Bank of Australia'
-    ) on conflict do nothing;
+    )
+    on conflict do nothing;
 
     insert into ores_marketdata_subscriptions_tbl (
         id, tenant_id, version, party_id, provider_code, display, non_display, derived,
@@ -498,14 +514,16 @@ begin
         'The system party takes the CDI of Banco Central do Brasil for the calibration'
     ) on conflict do nothing;
     insert into ores_marketdata_routes_tbl (
-        id, tenant_id, version, party_id, publisher_code, asset_class, feed_id,
+        id, tenant_id, version, party_id, publisher_code, feed_id,
         modified_by, performed_by, change_reason_code, change_commentary
-    ) values (
-        'a9299cfc-2a37-5c09-8372-9b1dc2da2649', ores_utility_system_tenant_id_fn(), 0, v_party, 'bcb', 'interest_rates',
+    ) values
+(
+        'a9299cfc-2a37-5c09-8372-9b1dc2da2649', ores_utility_system_tenant_id_fn(), 0, v_party, 'bcb',
         '2f903f0d-259c-59a8-9867-c632dd1af018',
         current_user, current_user, 'system.initial_load',
         'The system party reads the CDI from Banco Central do Brasil'
-    ) on conflict do nothing;
+    )
+    on conflict do nothing;
 
     insert into ores_marketdata_subscriptions_tbl (
         id, tenant_id, version, party_id, provider_code, display, non_display, derived,
@@ -516,14 +534,16 @@ begin
         'The system party takes the TIIE de Fondeo of Banco de Mexico for the calibration'
     ) on conflict do nothing;
     insert into ores_marketdata_routes_tbl (
-        id, tenant_id, version, party_id, publisher_code, asset_class, feed_id,
+        id, tenant_id, version, party_id, publisher_code, feed_id,
         modified_by, performed_by, change_reason_code, change_commentary
-    ) values (
-        '659924a0-4aed-5a92-b9bc-fdaf0c183409', ores_utility_system_tenant_id_fn(), 0, v_party, 'banxico', 'interest_rates',
+    ) values
+(
+        '659924a0-4aed-5a92-b9bc-fdaf0c183409', ores_utility_system_tenant_id_fn(), 0, v_party, 'banxico',
         '5d31da1a-16cc-52b8-9d6e-8b3c77c6e5ab',
         current_user, current_user, 'system.initial_load',
         'The system party reads the TIIE de Fondeo from Banco de Mexico'
-    ) on conflict do nothing;
+    )
+    on conflict do nothing;
 
     insert into ores_marketdata_subscriptions_tbl (
         id, tenant_id, version, party_id, provider_code, display, non_display, derived,
@@ -534,14 +554,16 @@ begin
         'The system party takes the overnight interbank rate of Banco Central de Chile for the calibration'
     ) on conflict do nothing;
     insert into ores_marketdata_routes_tbl (
-        id, tenant_id, version, party_id, publisher_code, asset_class, feed_id,
+        id, tenant_id, version, party_id, publisher_code, feed_id,
         modified_by, performed_by, change_reason_code, change_commentary
-    ) values (
-        '77a91fa3-1218-569e-957d-9c25091d813c', ores_utility_system_tenant_id_fn(), 0, v_party, 'bcch', 'interest_rates',
+    ) values
+(
+        '77a91fa3-1218-569e-957d-9c25091d813c', ores_utility_system_tenant_id_fn(), 0, v_party, 'bcch',
         'c2418b97-6603-5306-a00c-226b84671227',
         current_user, current_user, 'system.initial_load',
         'The system party reads the overnight interbank rate from Banco Central de Chile'
-    ) on conflict do nothing;
+    )
+    on conflict do nothing;
 
     insert into ores_marketdata_subscriptions_tbl (
         id, tenant_id, version, party_id, provider_code, display, non_display, derived,
@@ -552,14 +574,16 @@ begin
         'The system party takes CZEONIA of the Czech National Bank for the calibration'
     ) on conflict do nothing;
     insert into ores_marketdata_routes_tbl (
-        id, tenant_id, version, party_id, publisher_code, asset_class, feed_id,
+        id, tenant_id, version, party_id, publisher_code, feed_id,
         modified_by, performed_by, change_reason_code, change_commentary
-    ) values (
-        '05e4c166-ee61-47db-a731-a7c5e0643560', ores_utility_system_tenant_id_fn(), 0, v_party, 'cnb', 'interest_rates',
+    ) values
+(
+        '05e4c166-ee61-47db-a731-a7c5e0643560', ores_utility_system_tenant_id_fn(), 0, v_party, 'cnb',
         '8ae278b7-d2f0-4e89-85a6-9913aaef894a',
         current_user, current_user, 'system.initial_load',
         'The system party reads CZEONIA from the Czech National Bank'
-    ) on conflict do nothing;
+    )
+    on conflict do nothing;
 
     insert into ores_marketdata_subscriptions_tbl (
         id, tenant_id, version, party_id, provider_code, display, non_display, derived,
@@ -570,12 +594,14 @@ begin
         'The system party takes SORA of the Monetary Authority of Singapore for the calibration'
     ) on conflict do nothing;
     insert into ores_marketdata_routes_tbl (
-        id, tenant_id, version, party_id, publisher_code, asset_class, feed_id,
+        id, tenant_id, version, party_id, publisher_code, feed_id,
         modified_by, performed_by, change_reason_code, change_commentary
-    ) values (
-        'db0eda63-3ab8-46f9-a4c5-4b581a8853f3', ores_utility_system_tenant_id_fn(), 0, v_party, 'mas', 'interest_rates',
+    ) values
+(
+        'db0eda63-3ab8-46f9-a4c5-4b581a8853f3', ores_utility_system_tenant_id_fn(), 0, v_party, 'mas',
         '6a6b550b-1845-440f-b4fc-ecfb67c65d45',
         current_user, current_user, 'system.initial_load',
         'The system party reads SORA from the Monetary Authority of Singapore'
-    ) on conflict do nothing;
+    )
+    on conflict do nothing;
 end $$;

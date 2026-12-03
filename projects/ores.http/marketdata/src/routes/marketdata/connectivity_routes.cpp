@@ -212,7 +212,7 @@ std::string scope_json(const marketdata_domain::feed_scope& scope) {
 std::string route_json(const marketdata_domain::route& route) {
     return "{\"party_id\":" + json::write(boost::uuids::to_string(route.party_id)) +
            ",\"publisher_code\":" + json::write(route.publisher_code) +
-           ",\"asset_class\":" + json::write(route.asset_class) + "}";
+           ",\"feed_id\":" + json::write(boost::uuids::to_string(route.feed_id)) + "}";
 }
 
 }

@@ -51,9 +51,8 @@ struct route_key {
 struct route_write {
     boost::uuids::uuid id;
     boost::uuids::uuid party_id;
-    std::string publisher_code;
-    std::string asset_class;
     boost::uuids::uuid feed_id;
+    std::string publisher_code;
 
     friend bool operator==(const route_write&, const route_write&) = default;
 };
@@ -81,14 +80,12 @@ struct route_lookup {
 
 struct routes_filter {
     std::optional<boost::uuids::uuid> party_id;
-    std::optional<std::string> publisher_code;
-    std::optional<std::string> asset_class;
     std::optional<boost::uuids::uuid> feed_id;
+    std::optional<std::string> publisher_code;
     std::optional<std::vector<boost::uuids::uuid>> id_one_of;
     std::optional<std::vector<boost::uuids::uuid>> party_id_one_of;
-    std::optional<std::vector<std::string>> publisher_code_one_of;
-    std::optional<std::vector<std::string>> asset_class_one_of;
     std::optional<std::vector<boost::uuids::uuid>> feed_id_one_of;
+    std::optional<std::vector<std::string>> publisher_code_one_of;
 
     friend bool operator==(const routes_filter&, const routes_filter&) = default;
 };
@@ -378,9 +375,8 @@ inline constexpr std::string_view deleted = "marketdata.v1.events.routes.deleted
     return ::ores::utility::codec::field_list{
         utility::codec::field{"id", &route_write::id},
         utility::codec::field{"party_id", &route_write::party_id},
-        utility::codec::field{"publisher_code", &route_write::publisher_code},
-        utility::codec::field{"asset_class", &route_write::asset_class},
         utility::codec::field{"feed_id", &route_write::feed_id},
+        utility::codec::field{"publisher_code", &route_write::publisher_code},
     };
 }
 
@@ -440,14 +436,12 @@ inline constexpr std::string_view deleted = "marketdata.v1.events.routes.deleted
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<routes_filter>) {
     return ::ores::utility::codec::field_list{
         utility::codec::field{"party_id", &routes_filter::party_id},
-        utility::codec::field{"publisher_code", &routes_filter::publisher_code},
-        utility::codec::field{"asset_class", &routes_filter::asset_class},
         utility::codec::field{"feed_id", &routes_filter::feed_id},
+        utility::codec::field{"publisher_code", &routes_filter::publisher_code},
         utility::codec::field{"id_one_of", &routes_filter::id_one_of},
         utility::codec::field{"party_id_one_of", &routes_filter::party_id_one_of},
-        utility::codec::field{"publisher_code_one_of", &routes_filter::publisher_code_one_of},
-        utility::codec::field{"asset_class_one_of", &routes_filter::asset_class_one_of},
         utility::codec::field{"feed_id_one_of", &routes_filter::feed_id_one_of},
+        utility::codec::field{"publisher_code_one_of", &routes_filter::publisher_code_one_of},
     };
 }
 

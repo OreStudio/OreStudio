@@ -223,15 +223,15 @@ begin
     on conflict do nothing;
 
     insert into ores_marketdata_routes_tbl (
-        id, tenant_id, version, party_id, publisher_code, asset_class, feed_id,
+        id, tenant_id, version, party_id, publisher_code, feed_id,
         modified_by, performed_by, change_reason_code, change_commentary
     ) values
         ('2a3bf312-916f-4dc9-9ef9-3a9eb78a8325', ores_utility_system_tenant_id_fn(), 0, v_party,
-         'ice', 'ir', '082e749a-8c4d-4cc3-b2fb-8e6d3ef61aaf',
+         'ice', '082e749a-8c4d-4cc3-b2fb-8e6d3ef61aaf',
          current_user, current_user, 'system.initial_load',
          'The system party reads the simulated ICE quotes through ice-a'),
         ('876aa8cf-c78b-497e-a07d-b6884db37eb3', ores_utility_system_tenant_id_fn(), 0, v_party,
-         'tradeweb', 'ir', '86ce767d-2280-432c-80f5-7950c01d3245',
+         'tradeweb', '86ce767d-2280-432c-80f5-7950c01d3245',
          current_user, current_user, 'system.initial_load',
          'The system party reads the simulated Tradeweb quotes through tradeweb-a')
     on conflict do nothing;

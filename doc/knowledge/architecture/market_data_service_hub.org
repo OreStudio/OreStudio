@@ -103,9 +103,10 @@ series are neither delivered nor stored for it.
 then states what a subscription grants, which is a licence question and not a
 permission question, and why a derived value needs its own right.
 
-[[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a party to one source for each provider]]
-closes the hub at the decision itself: one active source for each pair of party and
-provider, and the audit record of each change to it.
+[[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a feed to a party]]
+closes the hub at the decision itself: one route for each pair of party and feed,
+several of them for one provider when it publishes several, and the audit record
+of each change to it.
 
 ** Driving it
 

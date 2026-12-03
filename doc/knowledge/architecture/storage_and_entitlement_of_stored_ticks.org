@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :marketdata:ticks:storage:entitlement:
 #+created: 2026-10-25
-#+updated: 2026-10-26
+#+updated: 2026-12-01
 
 * Summary
 
@@ -34,6 +34,22 @@ point.
 A point holds no tenant's data. It is an observation of a source, so it carries
 no tenant column, and one tick of a source is one row however many parties
 subscribe to it.
+
+** One series for each item of each provider
+
+A party's series is keyed by the party, the provider and the item, and not by the
+feed. Two feeds of one provider that carry the same item therefore fill one
+series: each observation records the source that produced it, so the history reads
+as one stream of values with the source beside each, which is the same history a
+party keeps when it switches feed
+([[id:FA280E9B-7E00-4747-8D29-42B3D4258873][Switching the source of a market data provider]]). The
+route decides which stream delivers the party's demand
+([[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a feed to a party]]); it cannot make a
+second series of one item.
+
+A party that must keep two values of one item apart takes two providers, because
+the provider is part of the series key. That is what the composite is for, and it
+is why the key holds the provider and not the feed.
 
 ** Read access to a point
 

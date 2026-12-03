@@ -76,12 +76,12 @@
  * because a proposal nobody applies leaves the version in force as it was and
  * the person who asked waiting.
  *
- * The maker and checker pair is per kind. The four market data kinds name a
- * raise permission, and each names the code its own service's operations
- * already check: marketdata::curve_bootstrap:publish for the curve, the forward
- * set and the curve withdrawal, and marketdata::fx_vol_surface:publish for the
- * surface. A curve withdrawal is raised by the account that may publish, as the
- * withdrawal journey states, so it names the curve's code. Every other kind
+ * The maker and checker pair is per kind. The market data kinds name a raise
+ * permission, and each names the code its own service's operations already
+ * check: marketdata::curve_bootstrap:publish for the curve, the forward set and
+ * the curve withdrawal, and marketdata::fx_vol_surface:publish for the surface.
+ * A withdrawal is raised by the account that may publish the kind, as the
+ * withdrawal journey states, so each names its publish's code. Every other kind
  * names none, which keeps the rule it had: the raise is the owning component's
  * to gate.
  */
@@ -146,6 +146,18 @@ insert into ores_inbox_approval_kinds_tbl (
      'inbox::approvals:decide_market_risk',
      'marketdata::curve_bootstrap:publish',
      true, false, null, null, null, 1, 'none', 51,
+     current_user, current_user, 'system.initial_load', 'Initial population of approval kinds'),
+    (ores_utility_system_tenant_id_fn(), 'marketdata.fx_forward_withdrawal', 0, 'FX forward set withdrawal',
+     'A trader asks for a party''s published FX forward set to be taken out of use, with the reason kept against the act',
+     'inbox::approvals:decide_market_risk',
+     'marketdata::curve_bootstrap:publish',
+     true, false, null, null, null, 1, 'none', 55,
+     current_user, current_user, 'system.initial_load', 'Initial population of approval kinds'),
+    (ores_utility_system_tenant_id_fn(), 'marketdata.fx_vol_surface_withdrawal', 0, 'FX volatility surface withdrawal',
+     'A trader asks for a party''s published FX volatility surface to be taken out of use, with the reason kept against the act',
+     'inbox::approvals:decide_market_risk',
+     'marketdata::fx_vol_surface:publish',
+     true, false, null, null, null, 1, 'none', 56,
      current_user, current_user, 'system.initial_load', 'Initial population of approval kinds'),
     (ores_utility_system_tenant_id_fn(), 'trading.operational_authorisation', 0, 'Operational authorisation',
      'Operations is asked to release a live trade',

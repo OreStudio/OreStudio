@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :knowledge:user_journey:marketdata:
 #+created: 2026-11-13
-#+updated: 2026-11-13
+#+updated: 2026-12-01
 #+startup: inlineimages
 
 This page documents a [[id:F44766FA-1E9C-416F-849A-E131101B2ECA][user journey]]: A trader reads a published volatility surface - its axes in draw order, the grid of vols, and one expiry as a smile, with the model, the strike convention and the delta type that make the numbers mean something.
@@ -108,17 +108,19 @@ The prototype is the visual record:
 | Step | Operation | Subject | Status |
 |------+-----------+---------+--------|
 | Open the surface | the published surface of a blueprint at an as-of | =marketdata.v1.ops.get_published_fx_vol_surface= | exists |
-| Read the axes | the two axis lists | =marketdata.v1.ops.get_published_fx_vol_surface= | exists, not as axes |
+| Read the axes | the two axis lists | =marketdata.v1.ops.get_published_fx_vol_surface= | exists |
 | Read the grid | expiries, strikes and the row-major grid | =marketdata.v1.ops.get_published_fx_vol_surface= | exists |
 | Read one smile | one row of the grid | =marketdata.v1.ops.get_published_fx_vol_surface= | exists |
+| Read the state | whether the set is in use, and what ended it | =marketdata.v1.ops.get_published_fx_vol_surface= | exists |
 | Read what a strike is | model, strike convention, delta type | =marketdata.v1.ops.get_published_fx_vol_surface= | partial |
 | Read what a strike is | the rest of the pair's convention | =refdata.v1.fx_option_conventions.get= | exists, off the read |
-| Read the history | the published surfaces of one blueprint | (a repository method) | missing |
+| Read the history | the party's published surfaces, the ended ones among them | =marketdata.v1.ops.list_published_fx_vol_surfaces= | exists, by party and name |
 
 =marketdata.v1.ops.get_published_fx_vol_surface= returns the model, the strike
 convention, the delta type, the staleness verdict, the as-of, the publisher, the
-instant, the set it superseded, the expiries, the strikes and a row-major grid.
-It states the two axes as two lists of labels and not as axes in draw order; it
+instant, the set it superseded, the state of the set, the expiries, the strikes
+and a row-major grid. The two axes are the blueprint's own lists, so they arrive
+in the order the blueprint draws them and the grid is indexed by them. The read
 does not return the blueprint's identifier, so a client reaches the blueprint by
 name; and it does not return the convention's own fields beyond the two above.
 
@@ -126,21 +128,17 @@ name; and it does not return the convention's own fields beyond the two above.
 
 The read states the five facts that make a number a volatility: the model, the
 strike convention, the delta type, the instant it was published and the stale
-verdict. Four things are still missing.
+verdict. Two things are still missing.
 
-1. *The axes as axes.* The read gives two lists of labels. It does not state them
-   as axes in draw order, with a display label beside each code the grid is
-   indexed by, so the screen has to infer the order and print the code.
-2. *The convention block.* The pair's convention holds seven fields: the ATM
+1. *The convention block.* The pair's convention holds seven fields: the ATM
    type, the delta type, the switch tenor, the long-term ATM and delta types, the
    preference of the risk reversal and the butterfly style. The read states two
    of them, so a strike column past the switch tenor cannot be read with
    certainty ([[id:5B513D53-5DF7-4540-99C0-60D909678873][FX Volatility Surface]]).
-3. *The blueprint's identifier.* The read names the blueprint and does not return
-   its id, so a screen cannot link a surface to the blueprint it came from.
-4. *The history.* Every published surface of one blueprint is a repository method
-   and not an operation, so the read answers for one as-of and never for the
-   series of sets behind it.
+2. *The blueprint's identifier.* The read names the blueprint and does not return
+   its id, so a screen cannot link a surface to the blueprint it came from. The
+   list read narrows by party and by the blueprint's name, which is why a surface
+   is found by name and not by its blueprint.
 
 * Related journeys
 

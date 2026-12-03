@@ -38,7 +38,7 @@ Source: [[proj:doc/knowledge/architecture/real_and_simulated_adapters.puml][=rea
 | Adapter contract | The same four messages. See [[id:5DFA094B-4F9F-4190-8251-8D4D0B77A5C7][The market data adapter contract]]. |
 | Ingest, quality, storage | The same path. See [[id:00D63182-C7FF-4AC9-8A83-9A5D984B2876][The market data ingest loop]] and [[id:98E49FCD-10E4-4DCE-9099-E728359B6D60][Quality checks on ingested market data]]. |
 | Quote series key | (item, provider, party). See [[id:E4736D88-03B2-4A40-B7F4-01B06B9B9FD7][Market series and observations]]. |
-| Subscription and routing | The same entities and the same screens. See [[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a party to one source for each provider]]. |
+| Subscription and routing | The same entities and the same screens. See [[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a feed to a party]]. |
 | Entitlement and metering | The same events. See [[id:3E51B0BD-D22B-4790-821F-E2FED44D152C][Event-based metering of market data usage]]. |
 | Party stream | The same subject and the same tick. See [[id:1F609D0D-5C72-4A21-B988-6957F18D426F][The market tick]]. |
 
@@ -62,7 +62,7 @@ Source: [[proj:doc/knowledge/architecture/real_and_simulated_adapters.puml][=rea
 =bloomberg-live= and =bloomberg-sim= are two sources of the provider Bloomberg.
 Each has its own adapter. A development party routes to the simulated source,
 and a prelive party routes to the live source, at the same time. Both read the
-same ids and the same mapping. See [[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a party to one source for each provider]].
+same ids and the same mapping. See [[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a feed to a party]].
 
 ** Visibility of the mode
 

@@ -123,3 +123,56 @@ TEST_CASE("the_cause_is_spelled_the_same_wherever_it_is_read", "[app][feed_healt
     CHECK(to_string(feed_cause::quiet_source) == "quiet_source");
     CHECK(to_string(feed_cause::delivering) == "delivering");
 }
+
+namespace {
+
+feed_state quiet_feed(const std::string& source, feed_cause cause) {
+    feed_state feed;
+    feed.source_name = source;
+    feed.provider_code = "boc";
+    feed.service = "end_of_day";
+    feed.cause = cause;
+    feed.quiet_for = 6 * 24h;
+    feed.allowed = 5 * 24h;
+    return feed;
+}
+
+}
+
+TEST_CASE("a tenant hears only about the feeds its own parties route to", "[app][feed_notices]") {
+    const std::vector<feed_state> feeds{quiet_feed("boc-fx", feed_cause::quiet_source)};
+    const std::map<std::string, std::map<std::string, std::uint32_t>> consumers{
+        {"tenant-a", {{"boc-fx", 2}}}, {"tenant-b", {{"other-feed", 1}}}};
+
+    const auto states = tenant_states_of(feeds, consumers);
+
+    REQUIRE(states.size() == 1);
+    CHECK(states.front().tenant_id == "tenant-a");
+    // The count is the number of parties left waiting, not a count of feeds.
+    CHECK(states.front().parties == 2);
+    CHECK(states.front().feed.source_name == "boc-fx");
+}
+
+TEST_CASE("a_feed_that_is_delivering_is_not_a_tenants_notice", "[app][feed_notices]") {
+    const std::vector<feed_state> feeds{quiet_feed("boc-fx", feed_cause::delivering)};
+    const std::map<std::string, std::map<std::string, std::uint32_t>> consumers{
+        {"tenant-a", {{"boc-fx", 2}}}};
+
+    CHECK(tenant_states_of(feeds, consumers).empty());
+}
+
+TEST_CASE("a_feed_no_party_of_the_tenant_routes_is_not_its_notice", "[app][feed_notices]") {
+    const std::vector<feed_state> feeds{quiet_feed("boc-fx", feed_cause::quiet_source)};
+    const std::map<std::string, std::map<std::string, std::uint32_t>> consumers{
+        {"tenant-a", {{"boc-fx", 0}}}};
+
+    CHECK(tenant_states_of(feeds, consumers).empty());
+}
+
+TEST_CASE("the_ask_names_what_the_tenant_raises_with_the_platform", "[app][feed_notices]") {
+    CHECK(the_ask(feed_cause::terms_not_accepted).find("accept the publisher's terms") !=
+          std::string::npos);
+    CHECK(the_ask(feed_cause::ids_refused).find("reconcile") != std::string::npos);
+    CHECK(the_ask(feed_cause::quiet_source).find("stopped publishing") != std::string::npos);
+    CHECK(the_ask(feed_cause::delivering).empty());
+}

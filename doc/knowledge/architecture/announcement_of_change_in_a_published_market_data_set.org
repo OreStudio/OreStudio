@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :architecture:marketdata:publish:notification:events:
 #+created: 2026-11-24
-#+updated: 2026-11-24
+#+updated: 2026-12-01
 
 * Summary
 
@@ -95,15 +95,15 @@ and the seed is the only per-kind part.
 | Kind | Publish notice | Withdrawal notice |
 |------+----------------+-------------------|
 | IR curve | =marketdata.curve_published= | =marketdata.curve_withdrawn= |
-| FX forward set | =marketdata.fx_forward_published= | none |
-| FX volatility surface | =marketdata.surface_published= | none |
+| FX forward set | =marketdata.fx_forward_published= | =marketdata.fx_forward_withdrawn= |
+| FX volatility surface | =marketdata.surface_published= | =marketdata.surface_withdrawn= |
 
-The gaps that remain in the table are the lifecycle's own gaps seen from the
-reader's side. A surface can be published but not withdrawn, so it needs no
-withdrawal notice yet, and the forward set can be published and superseded but
-not withdrawn either. A kind whose row is empty here is a kind whose readers
+The three kinds that carry a withdrawal carry its notice too, and the seed
+arrives with the act. A kind whose row is empty here is a kind whose readers
 find the change only at their next read
-([[id:186B44DD-51EA-45AA-971E-0C2D4D21A6DD][Publication of derived market data sets]]).
+([[id:186B44DD-51EA-45AA-971E-0C2D4D21A6DD][Publication of derived market data sets]]). A
+withdrawal notice carries the reason in words, because a reader must act on the
+reason and not on the fact alone.
 
 * See also
 

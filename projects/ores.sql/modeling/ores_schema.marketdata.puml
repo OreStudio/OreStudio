@@ -1280,9 +1280,8 @@ package "marketdata" #E3F2FD {
         --
         * version : integer
         * party_id : uuid <<FK>>
-        * publisher_code : text
-        * asset_class : text
         * feed_id : uuid <<FK>>
+        * publisher_code : text
         * modified_by : text
         * performed_by : text
         * acting_agent : text
@@ -1297,13 +1296,17 @@ package "marketdata" #E3F2FD {
     Template: sql_schema_domain_entity_create.mustache
     To modify, update the template and regenerate.
     Route Table
-    A route names the one source that serves a party for a provider. A party has at most one
-    route for each provider, so it reads one value of each instrument and the mapping and the series
-    key stay unambiguous. A source switch is one new route and nothing else.
-    The source must belong to the provider of the route, and the party must hold a subscription to
-    the provider. A change of route is a new version with a reason and a commentary, and the history
-    keeps the earlier routes. The source must also be ready; the adapter state that says so is held by
-    the task that tracks adapters.
+    A route records that one party takes one feed. A party holds one route for each feed it takes,
+    and it may take several feeds of one provider, so a provider that publishes its product across
+    feeds serves a party that routes each of them. A feed switch is one route ended and another
+    opened, and nothing else.
+    The feed must belong to the provider of the route, and the party must hold a subscription to that
+    provider. A change of route is a new version with a reason and a commentary, and the history keeps
+    the earlier routes. The feed must also be ready; the adapter state that says so is held by the
+    task that tracks adapters.
+    The one-value rule is not the route's: a party's series is keyed by the party, the provider and
+    the item, and each observation records the source that produced it, so two feeds of one provider
+    keep one series and one history.
     end note
 
     entity ores_marketdata_series_axes_tbl  #F7E5FF {

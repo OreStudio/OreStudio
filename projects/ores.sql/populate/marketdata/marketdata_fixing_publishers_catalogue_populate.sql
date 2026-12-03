@@ -212,11 +212,11 @@ begin
     on conflict do nothing;
 
     insert into ores_marketdata_routes_tbl (
-        id, tenant_id, version, party_id, publisher_code, asset_class, feed_id,
+        id, tenant_id, version, party_id, publisher_code, feed_id,
         modified_by, performed_by, change_reason_code, change_commentary
     )
     select gen_random_uuid(), ores_utility_system_tenant_id_fn(), 0, v_party, p.code,
-           p.asset_class, f.id, current_user, current_user, 'system.initial_load',
+           f.id, current_user, current_user, 'system.initial_load',
            'The system party reads the fixings of ' || p.code || ' through ' || p.code || '-a'
     from t_fixing_publisher p
     join ores_marketdata_feeds_tbl f

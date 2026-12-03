@@ -1,0 +1,61 @@
+' -*- mode: plantuml; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+'
+' Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+'
+' This program is free software; you can redistribute it and/or modify it under
+' the terms of the GNU General Public License as published by the Free Software
+' Foundation; either version 3 of the License, or (at your option) any later
+' version.
+'
+' This program is distributed in the hope that it will be useful, but WITHOUT
+' ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+' FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+'
+' You should have received a copy of the GNU General Public License along with
+' this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
+' Street, Fifth Floor, Boston, MA 02110-1301, USA.
+'
+@startuml
+
+title The life of a subscription: a period, a suspension flag, and no deletion
+
+[*] --> Scheduled : add, with a period that starts later
+[*] --> InForce : add, with a period that has started
+
+Scheduled --> InForce : its start passes
+InForce --> Suspended : enabled is cleared
+Suspended --> InForce : enabled is set
+InForce --> Expired : its end passes
+Suspended --> Expired : its end passes
+InForce --> Deleted : delete, which closes the period
+Suspended --> Deleted : delete, which closes the period
+
+state InForce {
+  InForce : the rights are granted
+  InForce : the route delivers
+  InForce : the usage is metered
+}
+
+state Suspended {
+  Suspended : the demand closes
+  Suspended : the delivery stops
+  Suspended : the series and the history stay
+}
+
+state Expired {
+  Expired : the rights lapse
+  Expired : the series and the history stay
+}
+
+state Deleted {
+  Deleted : the row ends and its versions remain
+  Deleted : the series and the history stay
+}
+
+note right of Suspended
+  Clearing enabled is the suspension, and
+  nothing is deleted. Setting it restores
+  service without a new row.
+end note
+
+@enduml

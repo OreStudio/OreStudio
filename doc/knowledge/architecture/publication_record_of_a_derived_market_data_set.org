@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :architecture:marketdata:publish:approval:data:
 #+created: 2026-11-24
-#+updated: 2026-11-24
+#+updated: 2026-12-01
 
 * Summary
 
@@ -61,6 +61,13 @@ record a fact and do not decide what a read takes, because the read's own rule
 decides that ([[id:86158AAD-423A-421A-8BE2-CC5123109297][As-of resolution of published market data sets]]). A superseded
 set is taken for an as-of before its successor's, and again after its successor
 is withdrawn.
+
+A kind whose rows carry no withdrawal group states the same four facts in the
+columns every row already has: the withdrawing account in the row's modifier, the
+instant in the record's version, the fact in the change reason code and the
+request in the commentary. The read derives the state from whichever of the two
+places the kind supplies, so a list of any kind reads one shape
+([[id:E474FB93-2ACE-4981-9761-33E214B3D268][Withdrawal of published market data sets]]).
 
 ** The subject part
 

@@ -44,6 +44,7 @@ A new kind of derived object becomes authoritative through the one lifecycle: a 
 - [ ] *Add the raise's refusals.* The raise checks the party, the open requests and the live set, and writes the request and the subject naming the candidate's version in one transaction: [[id:BF14C932-D699-4224-98DA-0481E49FA394][Raising a publish request for a candidate version]].
 - [ ] *Register the approval kind.* A kind needs its permission and its decider, and the rules that close a request without a person: [[id:71146F3F-B884-4E61-BA8B-A8A0731703C6][Rules for the automatic approval of requests]]. A new kind that skips this fails at the first apply and not at the raise.
 - [ ] *Register the notification kind.* The apply writes the notice that tells readers a set moved, and the notification kinds are seeded in =marketdata_notification_kinds_populate.sql=: [[id:B3F03DBB-EBD1-4649-94E5-6C5C1B67A084][Announcement of change in a published market data set]].
+- [ ] *Register the kind's withdrawal kind and its withdrawal notice.* A withdrawal asks a request of its own kind, seeded with the maker who may ask and the decider who may answer, and it seeds the notice its readers are told with. A kind that names no withdrawal kind cannot take a wrong set out of use, and the declaration in =derived_market_object_kind.hpp= states it: [[id:E474FB93-2ACE-4981-9761-33E214B3D268][Withdrawal of published market data sets]].
 - [ ] *Give the kind its manual correction policy.* A hand value owns its coordinate against every automatic write, and whether the kind admits one is the kind's decision: [[id:C1C37A35-7DE8-4FD2-8A2F-E7E2CF08EED4][Manual correction of a derived market data set]].
 - [ ] *Add the kind to the party's run.* One firing publishes every due set as one act, under one approval request, in dependency order: [[id:25EFBB1D-95C3-4BB3-8F63-E88FEE5648E7][Publication run of a party's derived market data sets]].
 
@@ -69,7 +70,7 @@ A new kind of derived object becomes authoritative through the one lifecycle: a 
 
 - The kind has a subject, a blueprint where it needs one, a publish record with its subject part, and an operations page.
 - Its compute writes a stored candidate with lineage and checks, and the plan declares its edges.
-- Its approval kind and notification kind are registered, and the party's run includes it in dependency order.
+- Its approval kinds and its notification kinds, the withdrawal's among them, are registered, and the party's run includes it in dependency order.
 - The chain page's table of kinds records it, and one hand walk of the lifecycle has passed.
 
 * See also

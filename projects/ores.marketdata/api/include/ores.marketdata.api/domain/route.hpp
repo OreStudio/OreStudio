@@ -34,16 +34,21 @@
 namespace ores::marketdata::domain {
 
 /**
- * @brief The one source that serves a party for a provider.
+ * @brief The feed a party takes.
  *
- * A route names the one source that serves a party for a provider. A party has at most one
- * route for each provider, so it reads one value of each instrument and the mapping and the series
- * key stay unambiguous. A source switch is one new route and nothing else.
+ * A route records that one party takes one feed. A party holds one route for each feed it takes,
+ * and it may take several feeds of one provider, so a provider that publishes its product across
+ * feeds serves a party that routes each of them. A feed switch is one route ended and another
+ * opened, and nothing else.
  *
- * The source must belong to the provider of the route, and the party must hold a subscription to
- * the provider. A change of route is a new version with a reason and a commentary, and the history
- * keeps the earlier routes. The source must also be ready; the adapter state that says so is held
- * by the task that tracks adapters.
+ * The feed must belong to the provider of the route, and the party must hold a subscription to that
+ * provider. A change of route is a new version with a reason and a commentary, and the history
+ * keeps the earlier routes. The feed must also be ready; the adapter state that says so is held by
+ * the task that tracks adapters.
+ *
+ * The one-value rule is not the route's: a party's series is keyed by the party, the provider and
+ * the item, and each observation records the source that produced it, so two feeds of one provider
+ * keep one series and one history.
  */
 struct route final {
     /**
@@ -68,22 +73,17 @@ struct route final {
     boost::uuids::uuid party_id;
 
     /**
-     * @brief References provider.code: the publisher the route serves. With the party and the asset
-     * class it is the natural key, so a party has one route for each publisher and class.
-     */
-    std::string publisher_code;
-
-    /**
-     * @brief The asset class the route serves, such as fx or ir. The feed must hold a scope row for
-     * it, so a party routes one feed for each publisher and class.
-     */
-    std::string asset_class;
-
-    /**
-     * @brief References feed.id: the feed that serves the party. The feed belongs to the publisher
-     * of the route and its scope names the route's asset class.
+     * @brief References feed.id: the feed the party takes. With the party it is the natural key, so
+     * a party has one route for each feed and as many as it needs.
      */
     boost::uuids::uuid feed_id;
+
+    /**
+     * @brief References provider.code: the publisher of the feed the route takes. The feed states
+     * the provider, and the insert trigger refuses a route whose two disagree, so the column is a
+     * copy of a fact the feed already holds and never a key.
+     */
+    std::string publisher_code;
 
     /**
      * @brief Username of the person who last modified this route.

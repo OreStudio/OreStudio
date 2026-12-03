@@ -56,7 +56,6 @@ boost::uuids::uuid routed_party(database_helper& h,
     auto r = ores::marketdata::generators::generate_synthetic_route(generation);
     r.party_id = party;
     r.publisher_code = "ore";
-    r.asset_class = "fx";
     r.feed_id = feed;
     r.modified_by = h.db_user();
     r.performed_by = h.db_user();

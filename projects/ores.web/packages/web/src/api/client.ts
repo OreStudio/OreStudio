@@ -5537,7 +5537,7 @@ const connectivityScopeSchema = z.object({
 const connectivityRouteSchema = z.object({
     party_id: z.string(),
     publisher_code: z.string(),
-    asset_class: z.string(),
+    feed_id: z.string(),
 });
 
 const connectivityFeedSchema = z.object({

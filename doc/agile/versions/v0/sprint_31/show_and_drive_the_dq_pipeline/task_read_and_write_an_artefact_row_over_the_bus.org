@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :dq:server:publishing:sprint_31:v0:show_and_drive_the_dq_pipeline:
 #+owner: marco
-#+branch:
+#+branch: feature/read-and-write-an-artefact-row-over-the-bus
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -35,12 +35,12 @@ decides what a staged row's identity is, and then reads and writes by it.
 
 | Field        | Value                                                                                   |
 |--------------+-----------------------------------------------------------------------------------------|
-| State        | BACKLOG                                                                                 |
+| State        | STARTED                                                                                 |
 | Parent story | [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] |
-| Now          | Specified on 2026-11-29. The read is built; the identity is the open decision.          |
-| Waiting on   | Nothing. The decision is this task's.                                                   |
-| Next         | Decide the row's identity, then build the write on it.                                  |
-| Last touched | 2026-11-29                                                                              |
+| Now          | Decided on 2026-12-03: a surrogate row id, recorded in the story's Decisions.           |
+| Waiting on   | Nothing.                                                                                |
+| Next         | Put the id in the schema template, then read and write one row by it.                   |
+| Last touched | 2026-12-03                                                                              |
 
 * Acceptance
 

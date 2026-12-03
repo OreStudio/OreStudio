@@ -28,9 +28,9 @@ The address says which family a curve belongs to and which member it is, so a re
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] |
-| Now          | Slices one and two are in, and the branch is merged onto main, which now carries the blueprint's basis. |
+| Now          | Slices one, two and five are in: the seeded curve addresses and the projection state the family. |
 | Waiting on   | Nothing: the blueprint states its basis as of PR #5403. |
-| Next         | Slice five: the seeded curve addresses and the two URI-writing functions emit the fields, then slices three and four make the shapes strict. |
+| Next         | Teach the data quality publish to state a basis, which is what blocks slices three and four (see the note above the measurements). |
 | Last touched | 2026-12-03                               |
 
 * Acceptance
@@ -90,6 +90,31 @@ case, fails that check, so the slices below cannot drift apart.
 The basis on a projection is the anchor's, restated so a reader can find a
 family's members without reading the anchor. The two are kept in step by the
 build, which refuses a projection whose anchor states another basis.
+
+** Slice five, and the second writer of curve series
+
+The 39 seeded curve addresses now state their family, and a test proves the
+projection carries the fields into the identity row.
+
+The slice also turned up a writer the plan had not counted. A curve series is
+written by two paths, not one: the bootstrap seeds, and
+=ores_marketdata_publish_curve_series_fn=, which the data quality publish calls
+to create the =zero= series a published yield curve configuration names. That
+second path builds its address from =yield_curve_config=, and that record holds
+no basis: it names a =currency=, a =curve_id=, a =day_counter= and the
+=discount_curve= its instruments discount on. So its 35 addresses state neither
+field, and =ir.yield= covers both kinds of series, because the shape is keyed by
+the asset class and the subclass and both are =yield=.
+
+The strict shape therefore cannot go in yet: requiring =role= and =basis= on
+=ir.yield= would refuse every address that path writes. Teaching it is a model
+change to =yield_curve_config= and its publish, which is another entity's work,
+and deriving a basis for it from the =discount_curve= column would be inventing
+data the document does not state.
+
+So this task stands at: the seeds state their family, the projection carries it,
+and the shapes stay permissive until the second writer can state one too. That
+is why the codec keeps the two fields optional rather than requiring them.
 
 * Measurements
 

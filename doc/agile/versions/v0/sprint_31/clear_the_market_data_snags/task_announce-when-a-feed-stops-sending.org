@@ -8,7 +8,7 @@
 #+filetags: :clear_the_market_data_snags:sprint_31:v0:
 #+owner: marco
 #+branch: feature/announce-a-stopped-feed-to-the-tenant
-#+pr: 5415
+#+pr: 5416
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-02
@@ -29,11 +29,11 @@ platform.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] |
-| Now          | Stage 2 is built: the cause vocabulary, the platform notice and the tenant notice. |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Stage 3: the feeds board reading the same cause. |
+| Next         | Nothing. |
 | Last touched | 2026-12-03                               |
 
 * Acceptance
@@ -116,6 +116,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5416][#5416]] | [agile] Close the feed notices task |
 | [[https://github.com/OreStudio/OreStudio/pull/5415][#5415]] | [marketdata] State on the feeds board why a feed is quiet |
 | [[https://github.com/OreStudio/OreStudio/pull/5409][#5409]] | [marketdata] Tell a tenant when its market data stops arriving |
 | [[https://github.com/OreStudio/OreStudio/pull/5408][#5408]] | [marketdata] Tell the platform when a feed stops delivering |
@@ -182,6 +183,20 @@ This environment still has no tenant account, so the raise is proven by the unit
 cases and by compilation rather than by a live notice: the audience resolves to
 nobody here, as it does for the platform notice.
 
-** Not built yet
+** Stage 3: the board reading the same cause
 
-Stage 3, the board reading the same cause.
+The board stated that a feed was quiet and not why, while the notice stated both.
+
+- The cause travels on the adapter status, so the board reads it from the read it
+  already makes. The field was added to the protocol's model and regenerated into the
+  C++ header and the TypeScript twin, because a generated file is not edited by hand.
+- The supervisor holds the cause its health check established and states it on the
+  status, so the status call and the monitor thread do not race.
+- The board states the cause beside the state tag when it is a fault, in the same
+  sentences the notices use, in all three locales.
+
+The answer-shape corpus is recorded as behind this member rather than recaptured: the
+BFF forwards the service's adapter unchanged and would answer the member too, so the
+corpus is what lags and the answer is a superset. The entry expires with the BFF, as
+the accounts entry does, and the recapture is captured as a task of its own because it
+would also carry four shape changes other work on main owns.

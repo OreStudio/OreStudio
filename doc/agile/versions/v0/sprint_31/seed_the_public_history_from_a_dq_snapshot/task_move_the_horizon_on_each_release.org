@@ -12,8 +12,8 @@
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-01
-#+updated: 2026-12-01
-#+environment:
+#+updated: 2026-12-03
+#+environment: merry_newton
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,12 +26,12 @@ One recorded step moves the cache's horizon to the release date, so the history 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | State the horizon with the dataset, then make the move one documented step. |
-| Last touched | 2026-12-01                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-03                               |
 
 * Acceptance
 
@@ -46,6 +46,15 @@ One recorded step moves the cache's horizon to the release date, so the history 
 are distilled into the parent story's =* Decisions= at close, but the
 plan itself stays — it is the historical record of what we did.)
 
+1. Take the horizon the dataset already states: its =as_of_date=, which the
+   cache seed sets and which every dataset carries.
+2. Write the move as one function that records the new date and answers the
+   band, so the release procedure has a single step to call.
+3. Make it refuse to go backwards and answer that it moved nothing when it is
+   asked for the date it already holds, so a repeat costs nothing.
+4. Prove it: the band, the stored date, the second run, a backwards request,
+   and that a row older than the old horizon is untouched.
+
 * Measurements
 
 Every number this task claims about a tree, with the command that produced it
@@ -58,7 +67,7 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| pgTAP suite for the move | 6 of 6 assertions pass | =./projects/ores.sql/test/run_tests.sh projects/ores.sql/test/dq_move_horizon_test.sql= | working tree |
 
 * Notes
 
@@ -86,3 +95,29 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The horizon is the dataset's own =as_of_date=, which the cache seed already
+sets and which every dataset carries. There is no second place to keep it, so
+the date a reader sees on the dataset is the date a fetch ends at.
+
+=ores_dq_move_horizon_fn(p_dataset_code, p_to_date)= is the single step. It
+records the new date on the dataset, stamping the change reason and a
+commentary that names the old horizon, and answers the band: its first day is
+the day after the old horizon, its last is the new one, and its length is the
+number of days a fetch has to ask for. Against a horizon of 2026-12-02 moving
+to 2026-12-09, the band is 2026-12-03 to 2026-12-09, seven days.
+
+It only moves forward. Asked for the date it already holds, or an earlier one,
+it writes nothing and answers that it moved nothing, so running the step twice
+for one release is the same as running it once. It refuses a dataset that does
+not exist rather than answering an empty band, because a release that silently
+moved nothing is worse than one that stopped.
+
+The release takes the step once per cache dataset it ships, and the release
+note names the band it added: the first and last day, and the number of days.
+That is the note's evidence that the cache grew by a known amount rather than
+by whatever a fetch happened to cover.
+
+Nothing in the function touches the artefact rows. The band is what a fetch is
+told to ask for; the rows arrive through the transform and the ordinary
+install, and a row older than the old horizon is never rewritten by the move.

@@ -80,11 +80,24 @@ is converted, the original stays visible and is marked as replaced.
 
 ** In ORE Studio
 
-ORE Studio has neither view yet. The task
-[[id:DC6F4D69-5E3E-4562-9503-88C74329FF1E][Show the FX and IR fixings on a fixings screen]]
-builds the system-level view: a read-only list of the stored observations for
-the super administrator. The party's fixings manager, with authorisation and
-the control reports, comes after the party fixing exists.
+ORE Studio holds the system-level view: a read-only list of the stored
+observations, with the publisher and the value of each series' latest day, and
+a page per item that states every day the store holds; see
+[[id:DC6F4D69-5E3E-4562-9503-88C74329FF1E][Show the FX and IR fixings on a fixings screen]].
+
+The party's own statement of a day exists beside it. A day the source never
+stated is the party's to state, with a value, a reason and an explanation, and
+to release again; the day then reads beside the published days under a source
+of its own, so no reader takes it for one the run computed. The statement needs
+no authorisation, because it is the party's own record and not an adoption of
+someone else's value.
+
+The manager as this page describes it is not yet built. Authorising a fixing,
+keying over a published value, and the control reports all belong to the party
+fixing, which does not exist: the store holds one row per (party, index, day)
+and no status, no override and no record of trades. The listing of the days a
+party's trades float on waits on the trade's fixing schedule for the same
+reason, so today an operator names the day from the item's own page.
 
 * See also
 

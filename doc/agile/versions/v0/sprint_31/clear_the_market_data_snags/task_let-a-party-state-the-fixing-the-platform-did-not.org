@@ -26,11 +26,11 @@ A party can state a fixing the platform did not, with the reason and the day, as
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] |
-| Now          | Stage 1 is written: the write path, the precedence rule and the read. |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Stage 2, the screen: the party's fixings manager, the days of an index with the missing ones marked, and the form that states one. |
+| Next         | Nothing. |
 | Last touched | 2026-12-03                               |
 
 * Acceptance
@@ -132,6 +132,9 @@ task and name that file in the Command column.
 | The suite that failed before the change, on this environment | 7 of 7 cases of =[manual_point_service]=, on =column "role" does not exist=: the database was behind the checkout by main's =role=/=basis= columns | =ores.marketdata.core.tests "[manual_point_service]"=, then =compass db recreate -y -k= | c17f485bad |
 | The schema fingerprint after the rebuild | =b22917af21f34ad5=, the checkout's | =compass db recreate -y -k= | c17f485bad |
 | Databases the rebuild cleared | 1, and 26 JetStream streams | =compass db recreate -y -k= | c17f485bad |
+| The whole web suite | 234 files, 2,916 tests, all passing | =npx vitest run --root packages/web= | 922d128f26 |
+| The item page's own cases | 6 cases: the values and feeds, the name the list gave, a stated day marked with its release, the form offered to a holder and withheld from one who may not write, and the address that carried no name | =npx vitest run --root packages/web src/marketdata/fixingSeriesScreen.test.tsx= | 922d128f26 |
+| The permission phrase the new code needed | 1, in the three locales, because the phrase map must name every permission code | =npx tsc --noEmit -p packages/web=, =Record<Permission, string>= | 922d128f26 |
 
 * Notes
 
@@ -199,6 +202,31 @@ every case of =[manual_point_service]= failed on a missing column before this
 branch was measured. Nothing in this branch caused that, and the rebuild the
 bearings names fixed it: the schema fingerprint now answers the checkout's
 =b22917af21f34ad5=.
+
+** Stage 2
+
+The item's page takes the party's statement of a day: the day, the value, a
+reason chosen from the reasons the platform states, and an explanation. Each
+day the party stated carries a release beside its mark, so the source's value
+shows again. A person without =marketdata::market_fixings:write= sees neither
+the form nor the release: the screen asks what they hold to decide what it
+offers, and the server checks the permission again on every call.
+
+** Stage 3
+
+The two pages that stated something false now state what the tree holds. The
+management page said ORE Studio had no view of the observations; it has had one
+since the fixings screen, and it now says so, says what a party's statement is
+and is not, and says which parts of the manager still wait on the party fixing.
+The two-level page gains the same account in the terms it draws its distinction
+with: a statement supplies a day no source supplied, an override adopts or
+corrects a value one did, and that is why the first needs no authorisation.
+
+The rest of the manager is captured rather than built: the days a party's
+trades float on, the holes marked, and the authorise, override, unauthorise and
+undo controls all need the trade fixing schedule, which the trades own, and the
+party fixing, which does not exist. Building either here would have meant
+inventing a schedule from nothing.
 
 * Promoted from capture
 

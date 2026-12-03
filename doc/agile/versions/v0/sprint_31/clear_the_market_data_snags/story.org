@@ -26,10 +26,10 @@ why the system's behaviour is right.
 |---------------+----------------------------------------|
 | State         | STARTED                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | Nine of ten tasks are done: the stamping, the fixing publisher's name, the raise's refusals, the gateway coverage, the series identity rename, the URI column audit, the WM/R cuts, the BOC fixing's precision and the feed notices. A feed that stops now tells the platform, tells each tenant whose parties read it, and says why on the board. |
+| Now           | Ten of eleven tasks are done. A party states a day the platform never stated, from the item's own page, with the value, the reason and an explanation; the day reads beside the published days under a source of its own, and a feed leaves it alone until it is released. One task is left. |
 | Waiting on    | Nothing.                               |
-| Next          | The party's own fixing, and the 61 URI columns. |
-| Last touched  | 2026-12-02                               |
+| Next          | The 61 oresmd URI columns, each wired to the validator and tested. |
+| Last touched  | 2026-12-03                               |
 
 * Acceptance
 
@@ -51,7 +51,7 @@ why the system's behaviour is right.
 | [[id:B0A8F76E-38A6-44CF-A6B3-256C88E33F46][Validate every column that holds an oresmd URI]] | DONE | 2026-11-30 | 2026-11-30 | One validator was written for one column. The same URI vocabulary appears in other fields that nothing validates, so the same defect can exist unnoticed elsewhere. |
 | [[id:CE8813E1-74B7-4D38-88C1-1113AFCC78C3][Give every WM/R cut code its fixing item]] | DONE | 2026-11-30 | 2026-11-30 | The reference data holds seven cut codes but only three name a fixing item, so the catalogue states four cuts that no item, no instrument and no fixing reaches. |
 | [[id:FD65F6D8-AE9A-437A-B93C-2B43CEBC3A30][Store the BOC fixing at its published precision]] | DONE | 2026-12-01 | 2026-12-02 | The CAD/IDR fixing from BOC holds 27 distinct values across 2,470 days because the rate is stated as CAD per IDR with six decimals and inverted to IDR per CAD, then rounded to whole units. |
-| [[id:C822BF43-8561-44B1-A877-61F39644C19C][Let a party state the fixing the platform did not]] | STARTED | 2026-12-03 | | A derived term index publishes nothing while its currency's overnight curve feed is stopped, and a party has no screen to state the fixing the platform never stated, with the explanation the record needs. |
+| [[id:C822BF43-8561-44B1-A877-61F39644C19C][Let a party state the fixing the platform did not]] | DONE | 2026-12-03 | 2026-12-03 | A derived term index publishes nothing while its currency's overnight curve feed is stopped, and a party has no screen to state the fixing the platform never stated, with the explanation the record needs. |
 | [[id:23067244-38CA-4893-B42D-289766DB3F7B][Wire the sixty-one oresmd columns to the URI validator]] | BACKLOG | | | 61 columns across five components hold an oresmd URI and none but the trading reference curve validates it. Each gets the validator in its model and a test of its own. |
 | [[id:8E6DAA0F-EF32-47B2-8883-791825D655E6][Announce a feed that has stopped sending, to the platform and to the tenants]] | DONE | 2026-12-02 | 2026-12-03 | A feed that stops sending is visible on a board nobody is watching, and a tenant whose market data has stopped arriving has nothing to read and no way to know what to raise with the platform. One cause vocabulary, announced to the two audiences who can act on it. |
 

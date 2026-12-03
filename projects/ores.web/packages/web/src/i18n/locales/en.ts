@@ -2163,7 +2163,7 @@ export const en: SourceCatalogue = {
                 'Every feed the market data service runs: its adapter state, the ids it accepted and refused, and how long ago it last ticked.',
             updated: 'Read {at}',
             tag: {
-                lead: 'A feed is quiet when it serves, the service demands ids of it, and nothing ticked in the last five minutes.',
+                lead: 'A feed is quiet when it serves, the service demands ids of it, and nothing ticked inside the window its service states: five days for an end-of-day feed, five seconds for a live one. A feed whose service states no cadence, such as an import, is not judged.',
                 noDemand: '{count} with no demand',
                 stale: '{count} stale',
                 quiet: '{count} quiet',

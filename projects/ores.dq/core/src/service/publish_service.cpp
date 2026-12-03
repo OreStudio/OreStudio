@@ -268,6 +268,24 @@ domain::publication_result publish_service::publish_dataset(
     result.dataset_code = dataset.code;
     result.dataset_name = dataset.name;
 
+    // The licences are refused here, before anything is dispatched, so an
+    // install whose terms are not accepted stops while nothing has been
+    // written. The check reads the publisher's own acceptance record and this
+    // service keeps no copy of it.
+    try {
+        ores::database::query_builder::execute_parameterized_multi_column_query(
+            ctx_,
+            "SELECT ores_dq_refuse_unaccepted_licences_fn($1)",
+            {dataset.code},
+            lg(),
+            "refusing an install whose licences are not accepted");
+    } catch (const std::exception& e) {
+        result.success = false;
+        result.error_message = e.what();
+        ORES_LOG_SEV(lg(), warn) << result.error_message;
+        return result;
+    }
+
     if (dataset.artefact_type.empty()) {
         result.success = false;
         result.error_message = "Dataset has no artefact_type specified";

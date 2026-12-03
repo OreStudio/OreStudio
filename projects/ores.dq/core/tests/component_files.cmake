@@ -32,6 +32,7 @@ set(files
     "data_domain_eventing_integration_tests.cpp"
     "domain_codec_tests.cpp"
     "generators_tests.cpp"
+    "licence_eventing_integration_tests.cpp"
     "main.cpp"
     "message_codec_tests.cpp"
     "messaging_bundle_publish_plan_tests.cpp"

@@ -84,6 +84,7 @@
 \ir ./marketdata_suppliers_notify_trigger_create.sql
 \ir ./marketdata_providers_create.sql
 \ir ./marketdata_providers_notify_trigger_create.sql
+\ir ./marketdata_provider_terms_clear_create.sql
 \ir ./marketdata_feeds_create.sql
 \ir ./marketdata_feeds_notify_trigger_create.sql
 \ir ./marketdata_feeds_references_validate_trigger_create.sql

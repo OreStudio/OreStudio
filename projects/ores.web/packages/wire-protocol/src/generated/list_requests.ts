@@ -651,6 +651,16 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         filter: ['version', 'from_version', 'to_version'],
         rows: ['versions'],
     },
+    'dq.v1.dataset_licences.list': {
+        asOf: false,
+        filter: ['licence_code', 'licence_code_one_of'],
+        rows: ['dataset_licences'],
+    },
+    'dq.v1.dataset_licences.list_by_licence_code': {
+        asOf: false,
+        filter: ['licence_code', 'licence_code_one_of'],
+        rows: ['dataset_licences'],
+    },
     'dq.v1.datasets.list': {
         asOf: true,
         filter: ['id_one_of'],
@@ -695,6 +705,16 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         asOf: false,
         filter: ['relationship_start_node_node_id_one_of'],
         rows: ['relationships'],
+    },
+    'dq.v1.licences.list': {
+        asOf: true,
+        filter: ['code_one_of'],
+        rows: ['licences'],
+    },
+    'dq.v1.licences_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
     },
     'dq.v1.methodologies.list': {
         asOf: true,

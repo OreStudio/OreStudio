@@ -54,6 +54,9 @@
 -- Dataset Bundles (must follow artefact types)
 -- =============================================================================
 
+\echo '--- Licences ---'
+\ir dq_licences_populate.sql
+
 \echo '--- Dataset Bundles ---'
 \ir dq_dataset_bundle_retire_base_cleanup.sql
 \ir dq_dataset_bundle_populate.sql

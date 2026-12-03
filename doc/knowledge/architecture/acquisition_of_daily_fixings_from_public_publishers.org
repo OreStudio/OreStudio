@@ -83,6 +83,35 @@ The item being a fixing also keeps the durable rule apart from live FX spot.
 The tick class is keyed by the instrument type, so the fixings can be durable
 while the spot quotes stay perishable.
 
+** The pair the publisher states, and the pair the market quotes
+
+A publisher states a pair in a direction of its own. The Bank of Canada states the Canadian
+dollar price of one unit of a currency: its series =FXIDRCAD= is the rupiah in Canadian dollars,
+about 0.000077, and not the Canadian dollar in rupiahs. The catalogue keeps the pair in the
+direction the market quotes it, =fx/CAD= with =ccy=IDR=, which is the rupiahs one Canadian dollar
+buys. The two are reciprocals, and the item is the market's.
+
+The ingest therefore turns a published rate to the item's pair. It inverts a rate whose
+publisher states the pair the other way round, and it rounds the result by the conventions the
+reference data holds, which answer two different questions. The pair states the places a rate of
+it carries, in either direction: a dollar amount holds two places and a dollar rate four, so an
+inverted rate rounded by the amount would store 1.4372 as 0.70. The currency states the rounding
+type alone, such as =Closest=, and a pair the reference data does not name is held to the places
+its own column defaults to, four. A published rate of 0.000077 is stored as 12987.0130, and a rate
+the publisher states in the item's own direction is not rounded at all, because the platform did
+not derive it and keeps every digit it was given.
+
+The inversion belongs to =ores.analytics.quant=, which holds the reciprocal of a rate as shared
+code, and the rounding belongs beside it, so one place decides what the reciprocal of a published
+rate is; the ingest is that code's first caller. The ingest reads the reference data, which is
+where the conventions are, and the adapter reads the publisher, which is where the rates are;
+neither holds the other's knowledge.
+
+A supplier's five significant figures leave an inversion little to work with: 12987 inverts to
+0.0000770 and no further, because rounding is not reversible. The Bank's exchange rates are
+therefore read from its Valet API, as the fetchers above state, and turned to the item's pair
+here.
+
 ** A durable class with its own table
 
 A tick is a quote or a fixing, and the item says which: a fixing's item is an
@@ -141,7 +170,9 @@ when their API and format are the same, as the Frankfurter providers are.
   in any other base: an item names the pivot, and a row in another base would be
   filed under the wrong item. For a provider whose pivot is not the euro, the
   digits are Frankfurter's division back to the pivot, which may differ from the
-  publisher's in the last place. The blended
+  publisher's in the last place. A publisher whose rates the rebasing cannot carry, because
+  the number it publishes is above one and the five significant figures cut its decimals, is
+  read from its own API instead: the Bank of Canada's exchange rates are. The blended
   rate is Frankfurter's own sum and hides which bank the number came from.
 - *Backfill, then daily.* On start the adapter fetches a configured window of
   history, =backfill_days=, 400 days by default, for each demanded item, oldest

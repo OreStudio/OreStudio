@@ -1,0 +1,203 @@
+:PROPERTIES:
+:ID: 8644118A-221A-5CBE-8F92-0499FEF17011
+:END:
+#+generated: AUTO-GENERATED FILE - DO NOT EDIT MANUALLY. Template: shell_recipe.org.mustache. To modify, update the template and regenerate.
+#+title: How do I run the dataset_licences commands from the shell?
+#+description: Every command the dataset_licences submenu answers, with the script each one exports into the shell's script library.
+#+type: recipe
+#+level: cross
+#+filetags: :recipe:shell:dataset_licences:
+
+This file documents the dataset_licences resource at the shell, one section per command. Every command is a subcommand of =dataset_licences=, and every section exports its own script into =projects/ores.shell/scripts/library/=. Loading a script runs that one command, so a failure names the command it came from.
+
+* Commands
+
+** =list=
+:PROPERTIES:
+:ID: 8B2BF537-D05A-5FBA-9A9A-E3A3FF912D6E
+:END:
+
+Reads one page of the collection. Nothing addresses it but the caller's tenant, so it is the read that shows what exists.
+
+
+The command is shaped like this:
+
+#+begin_example
+dataset_licences list [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =dq.v1.dataset_licences.list=.
+
+#+name: dataset_licences-list
+#+begin_src ores-shell :tangle dataset_licences-list.ores :exports none
+dataset_licences list --limit 1
+#+end_src
+
+** =get=
+:PROPERTIES:
+:ID: EC53B08D-FFE0-561E-AD44-AC8A239F94D8
+:END:
+
+Reads the one row its key addresses. A key states every identifying column, so a partial key is refused rather than answered with an arbitrary row.
+
+
+The command is shaped like this:
+
+#+begin_example
+dataset_licences get <licence_code> <dataset_code>
+#+end_example
+
+It is addressed at =dq.v1.dataset_licences.get=.
+
+#+name: dataset_licences-get
+#+begin_src ores-shell :tangle dataset_licences-get.ores :exports none
+dataset_licences get __none__ __none__
+#+end_src
+
+** =get-many=
+:PROPERTIES:
+:ID: A27AF05D-886B-58C1-A309-1A314C1B0B83
+:END:
+
+Reads several rows in one request, one key group per row.
+
+
+The command is shaped like this:
+
+#+begin_example
+dataset_licences get-many <licence_code> <dataset_code>
+#+end_example
+
+It is addressed at =dq.v1.dataset_licences.get_many=.
+
+#+name: dataset_licences-get-many
+#+begin_src ores-shell :tangle dataset_licences-get-many.ores :exports none
+dataset_licences get-many __none__ __none__
+#+end_src
+
+** =add=
+:PROPERTIES:
+:ID: 8D68D190-2B6D-5255-9E6F-7303049EFA4C
+:END:
+
+Writes a row. The change states that the row must not exist, so a create that collides with an existing row is refused rather than replacing it. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved.
+
+
+The command is shaped like this:
+
+#+begin_example
+dataset_licences add <licence_code> <dataset_code> <display_order> <reason> <commentary>
+#+end_example
+
+It is addressed at =dq.v1.dataset_licences.put=.
+
+#+name: dataset_licences-add
+#+begin_src ores-shell :tangle dataset_licences-add.ores :exports none
+dataset_licences add __none__ __none__ 0 system.new_record generated_script
+#+end_src
+
+** =set=
+:PROPERTIES:
+:ID: D3A35FE4-B98E-5A6D-B165-E656693A74A3
+:END:
+
+Writes a row. The change states no precondition, so it replaces whatever row the key already addresses. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved. Passing --version makes the write conditional on the version the caller last read.
+
+
+The command is shaped like this:
+
+#+begin_example
+dataset_licences set <licence_code> <dataset_code> <display_order> <reason> <commentary> [--version <n>]
+#+end_example
+
+It is addressed at =dq.v1.dataset_licences.put=.
+
+#+name: dataset_licences-set
+#+begin_src ores-shell :tangle dataset_licences-set.ores :exports none
+dataset_licences set __none__ __none__ 0 system.new_record generated_script
+#+end_src
+
+** =put-many=
+:PROPERTIES:
+:ID: A8951A0F-DB0F-5598-9DFF-C2B73804EDED
+:END:
+
+Writes several rows in one request. The count states how many field groups follow. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved.
+
+
+The command is shaped like this:
+
+#+begin_example
+dataset_licences put-many --count <n> <licence_code> <dataset_code> <display_order> <reason> <commentary>
+#+end_example
+
+It is addressed at =dq.v1.dataset_licences.put_many=.
+
+#+name: dataset_licences-put-many
+#+begin_src ores-shell :tangle dataset_licences-put-many.ores :exports none
+dataset_licences put-many --count 1 __none__ __none__ 0 system.new_record generated_script
+#+end_src
+
+** =delete=
+:PROPERTIES:
+:ID: 1DB6BC07-A7EB-5A99-8455-67E3B8328034
+:END:
+
+Removes a row. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved. Passing --version makes the write conditional on the version the caller last read.
+
+
+The command is shaped like this:
+
+#+begin_example
+dataset_licences delete <licence_code> <dataset_code> <reason> <commentary> [--version <n>]
+#+end_example
+
+It is addressed at =dq.v1.dataset_licences.delete=.
+
+#+name: dataset_licences-delete
+#+begin_src ores-shell :tangle dataset_licences-delete.ores :exports none
+dataset_licences delete __none__ __none__ system.new_record generated_script
+#+end_src
+
+** =delete-many=
+:PROPERTIES:
+:ID: 87ACC9ED-85B7-550C-B06F-84CD0FC8199A
+:END:
+
+Removes several rows in one request. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved.
+
+
+The command is shaped like this:
+
+#+begin_example
+dataset_licences delete-many <licence_code> <dataset_code> <reason> <commentary>
+#+end_example
+
+It is addressed at =dq.v1.dataset_licences.delete_many=.
+
+#+name: dataset_licences-delete-many
+#+begin_src ores-shell :tangle dataset_licences-delete-many.ores :exports none
+dataset_licences delete-many __none__ __none__ system.new_record generated_script
+#+end_src
+
+** =by-licence-code=
+:PROPERTIES:
+:ID: 34CC2E09-91DD-57BA-BAF5-3077EFEFF10A
+:END:
+
+Reads one page of the rows that share a relation value. The relation is part of the address rather than a filter applied after the read.
+
+
+The command is shaped like this:
+
+#+begin_example
+dataset_licences by-licence-code <licence_code> [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =dq.v1.dataset_licences.list_by_licence_code=.
+
+#+name: dataset_licences-by-licence-code
+#+begin_src ores-shell :tangle dataset_licences-by-licence-code.ores :exports none
+dataset_licences by-licence-code __none__ --limit 1
+#+end_src
+

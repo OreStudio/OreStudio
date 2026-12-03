@@ -108,3 +108,27 @@ column is null in every seeded row, so the read exercises the empty case on ever
 The next step is a build of =ores.refdata.core= and =ores.synthetic.service= with debug
 information, or a bisect over the seeds of that table. Neither is cheap against a contended build
 lock, so this capture records the state rather than a guess at the fix.
+
+* A one command reproduction, without the fleet
+
+The defect is not in the two services' use of the configs: a third process that only reads and
+prints them fails the same way.
+
+#+begin_example
+compass shell -u super_admin -p '<password>' --load <(echo ir_curve_bootstrap_configs list)
+✗ Request failed: std::bad_alloc
+#+end_example
+
+The shell links neither the synthetic nor the marketdata service, so the fault is in the shared
+read and serialise path for =ir_curve_bootstrap_config=: the repository read, the mapper, or the
+wire codec. A huge length read out of a cell, or a message framed with a bad size, produces the
+=bad_alloc= and, in the services, the garbage string pointer and the failed free.
+
+The stored values are ordinary: names such as =AUD-AONIA=, three letter currencies, tenors such as
+=1D=, timestamps of =9999-12-31 23:59:59+00= for =valid_to=, and a =discount_curve_config_id= that
+is null in most rows and a real uuid in at least one (=CHF-LIBOR-3M=). So the reader meets both
+states of the nullable member, and the data itself is well formed.
+
+That points at the codec for =std::optional<boost::uuids::uuid>=, or at the row reader's
+conversion of a null cell into that member, before it points anywhere else. A test that reads one
+of these configs through the repository would prove it in a few lines and needs no fleet.

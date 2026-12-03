@@ -8,7 +8,7 @@
 #+filetags: :read_a_partys_published_surfaces:sprint_31:v0:
 #+owner: marco
 #+branch: feature/give-the-default-starting-point-surfaces
-#+pr: 5372
+#+pr: 5411
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
@@ -144,6 +144,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5411][#5411]] | [agile] Close the story the surfaces arc completes |
 | [[https://github.com/OreStudio/OreStudio/pull/5372][#5372]] | [marketdata,sql] Route a party's synthetic feeds and give the starting point its surfaces |
 
 * Review

@@ -39,8 +39,8 @@ rest.
 | State        | DONE |
 | Parent story | [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] |
 | Now          | Nothing. |
-| Waiting on   | Nothing. The shared method is written and every page it governs is in the tree. |
-| Next         | Nothing. |
+| Waiting on   | [[https://github.com/OreStudio/OreStudio/pull/5421][PR #5421]], which rewrites the synthetic document's measure sections - the one file this task shares with that branch. |
+| Next         | Raise the PR after #5421 merges, re-applying this task's synthetic-document edits on top of its text. |
 | Last touched | 2026-12-03 |
 
 * Acceptance
@@ -150,3 +150,22 @@ locally.
 
 The local gate passed on the ten changed files: the changed pages built, and the
 corpus, audience and generated-file checks are green.
+
+** The wait before the PR
+
+[[https://github.com/OreStudio/OreStudio/pull/5421][PR #5421]] (jolly knuth) rewrites this arc's synthetic
+document, which is the one file this task shares with that branch. It reworks the
+same P/Q section and adds an argument of its own: a generated surface's parameters
+are authored fixtures, not estimated from data, so no measure conversion enters
+for the generator.
+
+Two things follow, and neither removes this task's work. The branch leaves Route
+2's "stated premium" and "multiplier" in place, so the document still names the
+premium locally and still says a realised measure is scaled into an implied one.
+And its new argument meets this task's at the same point: the surface's own
+dynamics need no conversion, while the starting quotes are derived from history
+and are where λ enters.
+
+The PR is therefore raised after #5421 merges, and this task's synthetic-document
+edits are re-applied on top of the merged text rather than merged against the old
+one. The other nine files in this task touch nothing that branch touches.

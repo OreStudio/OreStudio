@@ -7,12 +7,13 @@
 #+level: s1
 #+filetags: :derive_volatility_from_a_history:inbox:product_backlog:volatility:risk_premium:
 #+owner: marco
-#+branch:
+#+branch: feature/add-the-risk-neutral-step-to-every-derived-volatility
 #+pr:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-03
 #+updated: 2026-12-03
+#+environment: bright_faraday
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] story. It captures the goal, current status, acceptance, and any notes or results.
 
@@ -37,7 +38,7 @@ where a page discusses both.
 
 | Field        | Value |
 |--------------+-------|
-| State        | BACKLOG |
+| State        | STARTED |
 | Parent story | [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] |
 | Now          | Not yet started. |
 | Waiting on   | Nothing. The engine is shared and the swaption work names where it will be needed. |
@@ -112,6 +113,51 @@ Two completed tasks fixed the engine at four inputs and the derivation kind at s
 neither has a slot for a measure or a premium. The field is therefore a reopening of that design and
 not an addition to it, and the decision belongs to the driver rather than to this task: where the
 measure lives follows from how far the reopen goes.
+
+** The engine as it stands, surveyed 2026-12-03
+
+The structural note above is accurate, and the survey says where the premium
+already lives, which is the part the task had not stated.
+
+- =measurement_settings= is the engine's four authored choices --
+  =prior=, =level_multiplier=, =periods_per_year=, =minimum_window=
+  (=volatility_measurement.hpp:107-113=) -- and it already carries the scale, as
+  =level_multiplier=, documented "for the volatility risk premium no free source
+  publishes".
+- The interest rate class reaches it through =measure_series= and =measure_pillar=
+  (=ir_vol_derivation.cpp:206,213=), so its premium would be the engine's.
+- The FX class does not. It computes the moments itself and applies its own
+  =fx_derivation_settings::level_multiplier= to the ATM level
+  (=fx_vol_derivation.cpp:147=), and it also forwards the same value into
+  =measurement_settings= through =measurement_of= (=fx_vol_derivation.cpp:33-36=).
+  That forwarding scales nothing today, because the only shared call it reaches is
+  =measurement_window=; a later shared call on a level would apply it twice.
+- The feeds default the settings: =derived_ir_vol_feed= takes
+  =measurement_settings settings = {}= (=derived_ir_vol_feed.hpp:122=). Nothing
+  configures the premium at run time, and no value is stamped with a measure.
+- =vol_derivation_kind= has the seven fields the note names and no measure field.
+
+So the two classes already carry it by different routes: one through the engine,
+one through a class-local copy of its own. That is the defect this task names,
+found in the code rather than in the prose.
+
+The decision, with what each costs:
+
+1. *The engine settings.* λ replaces =level_multiplier= in
+   =measurement_settings=; the FX class forwards it instead of applying it; the
+   feeds gain a constructor argument. Smallest change, neutral default keeps every
+   value, and it is where the method argues the step belongs.
+2. *The kind.* =vol_derivation_kind= gains the measure and the premium. Per class
+   by construction, but the kind is deliberately arithmetic-free and holds no
+   configuration; a numeric parameter there contradicts its stated purpose.
+3. *Reference data.* A table keyed by class, and by tenor bucket where the evidence
+   supports one, versioned like configuration. It matches the acceptance's
+   "versioned like configuration" and the method's per-bucket λ, and costs a model,
+   SQL, a protocol and a stamp.
+
+The recommendation is 1 now, at its neutral value, with 3 as the source of λ when
+the bucket table is needed; 2 only if a class must state a premium that
+configuration cannot.
 
 * Result
 

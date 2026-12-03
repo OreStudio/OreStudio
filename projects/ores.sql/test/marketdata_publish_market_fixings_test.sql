@@ -51,6 +51,12 @@ select gen_random_uuid() as id;
 create temporary table t_uri on commit drop as
 select 'oresmd://fx/TST?type=fixing&index=fx&source=ECB&ccy=USD'::text as uri;
 
+-- The suite publishes the whole dataset, so it stages only its own rows: a
+-- database that already holds this dataset's rows would otherwise be published
+-- here and fail on series the fixture never made.
+delete from ores_dq_market_fixings_artefact_tbl
+where dataset_id = (select id from t_dataset);
+
 -- The series the cache names. The publish never creates one: the cache is
 -- installed into a catalogue the feed has already built.
 insert into ores_marketdata_market_series_tbl (
@@ -64,7 +70,7 @@ from t_series s, t_party p, t_uri u;
 
 insert into ores_dq_market_fixings_artefact_tbl (
     dataset_id, tenant_id, oresmd_uri, fixing_date, value, source)
-select d.id, ores_utility_system_tenant_id_fn(), u.uri, v.fixing_date, v.value, 'frankfurter.ecb'
+select d.id, ores_utility_system_tenant_id_fn(), u.uri, v.fixing_date, v.value, 'ECB'
 from t_dataset d, t_uri u,
     (values (date '2026-01-02', 1.10::numeric), (date '2026-01-03', 1.20::numeric)) as v(fixing_date, value);
 
@@ -138,7 +144,7 @@ select is(
 insert into ores_dq_market_fixings_artefact_tbl (
     dataset_id, tenant_id, oresmd_uri, fixing_date, value, source)
 select d.id, ores_utility_system_tenant_id_fn(),
-    'oresmd://fx/TST?type=fixing&index=fx&source=ECB&ccy=ZZZ', date '2026-01-02', 1.30, 'frankfurter.ecb'
+    'oresmd://fx/TST?type=fixing&index=fx&source=ECB&ccy=ZZZ', date '2026-01-02', 1.30, 'ECB'
 from t_dataset d;
 
 select throws_ok(

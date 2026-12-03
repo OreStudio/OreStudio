@@ -30,7 +30,7 @@
 
 begin;
 
-select plan(6);
+select plan(8);
 
 select set_config('app.current_tenant_id', ores_utility_system_tenant_id_fn()::text, true);
 
@@ -75,12 +75,39 @@ select is(
     'The public fixings history read through Frankfurter, cached to spare the publishers'' API calls. It is not published onward, and it may be installed only where the terms of every publisher it carries have been accepted.',
     'the bundle says what the values are for and when it may be installed');
 
--- The publishers a cache dataset carries hold no acceptance in the fixture
--- below, so the ordinary install refuses it; with one accepted, it proceeds.
 select is(
     (select count(*)::int from ores_dq_bundle_credits_fn('no_such_bundle')),
     0,
     'a bundle that carries nothing credits nobody');
+
+select throws_like(
+    $$select ores_dq_refuse_unaccepted_licences_fn('marketdata.public_history_ecb')$$,
+    '%(ecb)%',
+    'the cache install is refused while its publisher has not accepted');
+
+-- The publisher accepts, and the same install is then allowed through. The
+-- row is written the way the service writes it, so the check reads what the
+-- service would have left behind.
+select ores_utility_allow_version_replace_fn();
+
+insert into ores_marketdata_providers_tbl (
+    code, tenant_id, version, name, kind, description, display_order, precedence,
+    terms_url, terms_credit, allows_storage, terms_accepted_digest,
+    terms_accepted_by, terms_accepted_at,
+    modified_by, performed_by, change_reason_code, change_commentary)
+select p.code, p.tenant_id, 0, p.name, p.kind, p.description, p.display_order,
+    p.precedence, p.terms_url, p.terms_credit, p.allows_storage, repeat('a', 64),
+    a.username, now(), current_user, current_user, 'system.update',
+    'Cache licence pgTAP fixture'
+from ores_marketdata_providers_tbl p
+cross join (select username from ores_iam_accounts_tbl
+            where valid_to = ores_utility_infinity_timestamp_fn()
+            order by username limit 1) a
+where p.code = 'ecb' and p.valid_to = ores_utility_infinity_timestamp_fn();
+
+select lives_ok(
+    $$select ores_dq_refuse_unaccepted_licences_fn('marketdata.public_history_ecb')$$,
+    'the cache install proceeds once its publisher has accepted');
 
 select * from finish();
 

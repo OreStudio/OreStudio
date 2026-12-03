@@ -205,7 +205,9 @@ join ores_dq_licences_tbl l
 where dl.dataset_code = d.code
   and dl.valid_to = ores_utility_infinity_timestamp_fn()
   and d.tenant_id = ores_utility_system_tenant_id_fn()
-  and d.valid_to = ores_utility_infinity_timestamp_fn();
+  and d.valid_to = ores_utility_infinity_timestamp_fn()
+  and d.code in ('marketdata.public_history_ecb', 'marketdata.public_history_imf',
+                 'marketdata.public_history_boc', 'marketdata.public_history_tcmb');
 
 -- =============================================================================
 -- Bundle Registration

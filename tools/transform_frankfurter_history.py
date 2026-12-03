@@ -80,10 +80,23 @@ def line_of(raw: str, needle: str) -> int:
     return 0
 
 
+def line_of_value(raw: str, currency: str, value: str) -> int:
+    """The 1-based line of @p currency's entry when its value reads @p value.
+
+    A currency can appear on several lines, one per date, so the currency alone
+    names the wrong line whenever the fault is in a later date. The value is
+    what distinguishes them.
+    """
+    for number, text in enumerate(raw.splitlines(), start=1):
+        if f'"{currency}"' in text and value in text:
+            return number
+    return line_of(raw, currency)
+
+
 def read_rates(raw: str) -> list[tuple[str, str, Decimal]]:
     """The rates as (date, currency, value), oldest first and then by currency."""
     try:
-        document = json.loads(raw)
+        document = json.loads(raw, parse_float=Decimal, parse_int=Decimal)
     except json.JSONDecodeError as error:
         raise TransformError(f"line {error.lineno}: not the JSON Frankfurter sends: {error.msg}")
 
@@ -110,10 +123,12 @@ def read_rates(raw: str) -> list[tuple[str, str, Decimal]]:
                 value = Decimal(text)
             except InvalidOperation:
                 raise TransformError(
-                    f"line {line_of(raw, currency)}: {text} is not a number for {currency} on {date}")
+                    f"line {line_of_value(raw, currency, text)}: {text} is not a number "
+                    f"for {currency} on {date}")
             if value <= 0:
                 raise TransformError(
-                    f"line {line_of(raw, currency)}: {text} is not a positive value for {currency} on {date}")
+                    f"line {line_of_value(raw, currency, text)}: {text} is not a positive value "
+                    f"for {currency} on {date}")
             rows.append((date, currency, value))
 
     if not rows:
@@ -126,8 +141,8 @@ def render(dataset: str, publisher: Publisher, rows: list[tuple[str, str, Decima
     first = rows[0][0]
     last = rows[-1][0]
     values = ",\n".join(
-        f"        (date '{date}', '{publisher.source}.{publisher.code}.{date}', "
-        f"'{publisher.source}', {value}, 'oresmd://fx/{publisher.base}?type=fixing&index=fx"
+        f"        (date '{date}', '{publisher.source}', {value}, "
+        f"'oresmd://fx/{publisher.base}?type=fixing&index=fx"
         f"&source={publisher.source}&ccy={currency}')"
         for date, currency, value in rows)
 
@@ -178,7 +193,7 @@ select d.id, ores_utility_system_tenant_id_fn(), v.oresmd_uri, v.fixing_date, v.
 from ores_dq_datasets_tbl d
 cross join (values
 {values}
-) as v(fixing_date, key, source, value, oresmd_uri)
+) as v(fixing_date, source, value, oresmd_uri)
 where d.code = '{dataset}'
   and d.valid_to = ores_utility_infinity_timestamp_fn();
 

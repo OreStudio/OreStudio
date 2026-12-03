@@ -7,12 +7,12 @@
 #+level: s1
 #+filetags: :seed_the_public_history_from_a_dq_snapshot:sprint_31:v0:
 #+owner: marco
-#+branch: feature/decide-where-the-history-lives-in-dq
+#+branch: feature/seed-the-public-history-from-a-dq-snapshot
 #+pr:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-01
-#+updated: 2026-12-01
+#+updated: 2026-12-02
 #+environment: merry_newton
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -31,7 +31,7 @@ Each publisher's history has a dataset of its own, staged on the model that owns
 | Now          | Nothing. |
 | Waiting on   | Nothing.                               |
 | Next         | Nothing. |
-| Last touched | 2026-12-01                               |
+| Last touched | 2026-12-02                               |
 
 * Acceptance
 

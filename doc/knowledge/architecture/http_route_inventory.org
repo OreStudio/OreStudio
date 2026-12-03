@@ -63,7 +63,7 @@ an API publishes no area, so it is counted under =(none)=.
 
 | Area | Owner components | Routes | Kinds |
 |------+------------------+--------+-------|
-|  | api, fixing-observations, housekeeping, iam, marketdata, refdata, scheduler, series-identity-shapes, synthetic, vault | 53 | unclassified 53 |
+|  | api, fixing-observations, housekeeping, iam, marketdata, refdata, scheduler, series-identity-shapes, synthetic, vault | 55 | unclassified 55 |
 | access | iam, server | 109 | composed view 2, resource 107 |
 | agile | agile-routes | 6 | composed view 2, resource 4 |
 | analytics | analytics, sensitivity-templates | 12 | resource 12 |
@@ -522,7 +522,7 @@ against the answer the BFF gives.
 
 * The inventory
 
-1577 routes: 350 answered by the BFF and 1227 by ores.http.
+1579 routes: 350 answered by the BFF and 1229 by ores.http.
 
 | Kind | Area | Method | Path | Server | Where | Note |
 |------+------+--------+------+--------+-------+------|
@@ -896,9 +896,11 @@ against the answer the BFF gives.
 | composed view | market-data | get | =/api/marketdata/connectivity= | bff | projects/ores.web/packages/bff/src/connectivity.ts:166 | The publishers, suppliers, adapters, sessions, feeds, scopes and routes the Connectivity screen draws, seven collection reads in one answer. |
 | composed view | market-data | get | =/api/marketdata/connectivity= | ores.http | projects/ores.http/marketdata/src/routes/marketdata/connectivity_routes.cpp:233 | The connectivity catalogue answered by ores.http at the address and in the shape the BFF answered: the publishers and their suppliers, the adapters with their comma lists as lists and their configuration schema as fields, the sessions with their settings as a document, and the feeds with the scopes and routes each carries. |
 |  |  | get | =/api/marketdata/fixing-observations= | bff | projects/ores.web/packages/bff/src/fixing-observations.ts:58 |  |
-|  |  | get | =/api/marketdata/fixing-observations= | ores.http | projects/ores.http/marketdata/src/routes/marketdata/fixing_series_routes.cpp:250 |  |
+|  |  | get | =/api/marketdata/fixing-observations= | ores.http | projects/ores.http/marketdata/src/routes/marketdata/fixing_series_routes.cpp:336 |  |
 | composed view | market-data | get | =/api/marketdata/fixing-series= | bff | projects/ores.web/packages/bff/src/fixing-series.ts:43 | One item named by its oresmd URI: its series, the feeds and sessions that brought its values, and the fixings written against it. |
-| composed view | market-data | get | =/api/marketdata/fixing-series= | ores.http | projects/ores.http/marketdata/src/routes/marketdata/fixing_series_routes.cpp:101 | One item's fixing series answered by ores.http at the address and in the shape the BFF answered: the series its oresmd URI names, its fixings oldest first, its publisher, and the feeds that carry it with the supplier behind each session. |
+| composed view | market-data | get | =/api/marketdata/fixing-series= | ores.http | projects/ores.http/marketdata/src/routes/marketdata/fixing_series_routes.cpp:187 | One item's fixing series answered by ores.http at the address and in the shape the BFF answered: the series its oresmd URI names, its fixings oldest first, its publisher, and the feeds that carry it with the supplier behind each session. |
+|  |  | post | =/api/marketdata/fixings= | ores.http | projects/ores.http/marketdata/src/routes/marketdata/fixing_series_routes.cpp:388 |  |
+|  |  | post | =/api/marketdata/fixings/clear= | ores.http | projects/ores.http/marketdata/src/routes/marketdata/fixing_series_routes.cpp:434 |  |
 | composed view | market-data | get | =/api/marketdata/public-rates= | bff | projects/ores.web/packages/bff/src/public-rates.ts:228 | Every public publisher with its terms, its feeds with their suppliers and asset classes, and the fixing series it fills, six collections read together. |
 | composed view | market-data | get | =/api/marketdata/public-rates= | ores.http | projects/ores.http/marketdata/src/routes/marketdata/public_rates_views.cpp:293 | The public publishers answered by ores.http at the address and in the shape the BFF answered: each publisher that states a terms page, with its feeds, the supplier behind each session, the asset classes its scopes name, and the series it fills as pairs. |
 | resource | market-data | post | =/api/marketdata/public-rates/:code/accept-terms= | bff | projects/ores.web/packages/bff/src/public-rates.ts:494 | Records the acceptance of a publisher's terms as the service holds them, or withdraws it so the adapter no longer fetches the publisher. |

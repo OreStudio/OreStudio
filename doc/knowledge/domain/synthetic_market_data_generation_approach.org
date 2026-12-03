@@ -60,6 +60,10 @@ P-measure: it produces statistically plausible snapshots but does not enforce
 risk-neutral no-arbitrage constraints on option surfaces.  See [[id:84E7CEA8-9654-431C-A8D1-C8B97E35B6D5][GMM paper summary]] for
 the full paper treatment.
 
+The label is a claim about provenance, not about shape.  A mixture is a P-measure
+object because it was fitted to history, not because it is a mixture; where its
+components are chosen rather than fitted, no measure label applies to them.
+
 *Frozen-pool mixture interpolation — Q-measure.* Given a finite set of
 calibrated expiry-pillar smiles expressed as normal or lognormal mixture
 densities, this method interpolates to any intermediate expiry by linearly
@@ -605,10 +609,10 @@ scenario.  The method is in [[#option-vol-surfaces][option vol surfaces]].
 ** Why the measure question does not arise for this generator
 
 A P-to-Q bridge answers one question: how a distribution estimated from history
-becomes one consistent with prices traded today.  This generator asks neither
-side of it.  It does not estimate a distribution from history, because the
-surface's state processes are authored; and it does not calibrate to a market,
-because no market-observed quote is read at any point.
+becomes one consistent with prices traded today.  The surface asks neither side
+of it.  A surface is not estimated from history and not calibrated to a market:
+its state processes are authored, and no market-observed quote is read at any
+point.
 
 SSVI is used here as a /shape to emit/, not as a model to fit.  The parameters
 are generated and they evolve, and each surface leaves the generator free of
@@ -621,6 +625,28 @@ The surfaces are therefore fixtures.  They are coherent by construction and
 calibrated to nothing, which is what suits their purpose: exercising the platform
 end to end with plausible numbers.  The measure of a generated surface is not the
 interesting question.  What the surface is for is.
+
+** A measure label states provenance
+
+P does not mean that an object looks historical, and Q does not mean that it is
+arbitrage-free.  Each names where the object came from.  An object is P when it
+was estimated from history: a mixture fitted to daily observations, a variance
+recursion whose parameters were fitted to realised returns.  An object is Q when
+it was calibrated to prices traded today.  An object whose parameters were chosen
+satisfies neither, however coherent it looks.
+
+Read that way, "which measure is this?" is really "what was this estimated
+from?", and it has a useful answer only when the answer is a dataset.  The
+confusion the two labels attract then resolves: a surface that is free of static
+arbitrage by construction is not thereby Q, and a distribution sampled from a
+mixture is P only if that mixture was fitted to something.
+
+The ambition follows from the same rule.  Fit the mixtures to public fixings by
+Expectation-Maximisation, fit the variance recursion to realised returns, and
+calibrate a surface to traded prices where a surface is meant to price.  At
+present the platform does not do all three, so the measure labels in this
+document name the provenance an object is meant to have rather than one that has
+been measured.
 
 ** What a pricing surface will need: two-way quotes
 

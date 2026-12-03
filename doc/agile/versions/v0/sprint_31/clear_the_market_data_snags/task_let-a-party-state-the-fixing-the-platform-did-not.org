@@ -128,7 +128,7 @@ task and name that file in the Command column.
 | Files the generate rewrote | 6: the operation model's protocol header, codec, round-trip test and TypeScript twin, and two =component_files.cmake= | =git status --short= after =compass-ng generate= | b30b53a1c5 |
 | The service's own cases | 5 cases, 53 assertions, all passing | =ores.marketdata.core.tests "[manual_fixing_service],[manual_fixing_guard]"= | b30b53a1c5 |
 | The handler's cases over real NATS | 3 cases, 23 assertions, all passing, including a token without the fixing write permission refused =forbidden= | =ores.marketdata.core.tests "[manual_fixing_handler]"= | b30b53a1c5 |
-| The marketdata core suite | 515 test cases, 45,586 assertions, all passing | =ores.marketdata.core.tests= | c17f485bad plus this branch's core changes |
+| The marketdata core suite | 518 test cases, 45,710 assertions, all passing | =ores.marketdata.core.tests= | e131576ef6 |
 | The suite that failed before the change, on this environment | 7 of 7 cases of =[manual_point_service]=, on =column "role" does not exist=: the database was behind the checkout by main's =role=/=basis= columns | =ores.marketdata.core.tests "[manual_point_service]"=, then =compass db recreate -y -k= | c17f485bad |
 | The schema fingerprint after the rebuild | =b22917af21f34ad5=, the checkout's | =compass db recreate -y -k= | c17f485bad |
 | Databases the rebuild cleared | 1, and 26 JetStream streams | =compass db recreate -y -k= | c17f485bad |
@@ -183,6 +183,15 @@ The handler is proven over real NATS. A token holding
 =marketdata::market_fixings:write= states the day, and the row is there. A token
 holding only the read permission is refused =forbidden= and writes nothing. A
 released day is gone.
+
+One limit on what the live tree proves. Every fixing series of this environment
+belongs to the Root tenant's System party, and a party holds a fixing series
+only when its subscription demands the item, so no party here holds one and no
+session can state a day against one. The state is written under the caller's
+party by design, because a party fixing is the party's own record and the item
+it does not hold is not its to state; the refusal says so. The route was
+therefore not exercised end to end against the gateway, and the handler it
+forwards to was, over real NATS.
 
 The environment had to be rebuilt to measure any of it: the database was behind
 the checkout by main's own =role= and =basis= columns on the market series, so

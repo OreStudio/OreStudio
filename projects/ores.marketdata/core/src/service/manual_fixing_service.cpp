@@ -82,7 +82,8 @@ std::expected<stated_item, std::string> locate_item(const ores::database::contex
 
     const auto found = repository::fixing_read_repository{}.series_of(ctx, item, provider_code);
     if (found.empty())
-        return std::unexpected("No series of the party carries the item.");
+        return std::unexpected(
+            "No series of the party carries the item; a party states a day of an item it holds.");
     if (found.size() > 1)
         return std::unexpected("The item is carried by more than one series; state the provider.");
     return stated_item{found.front().id, found.front().party_id, *canonical};

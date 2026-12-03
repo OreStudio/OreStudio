@@ -12,7 +12,7 @@
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-01
-#+updated: 2026-12-01
+#+updated: 2026-12-03
 #+environment: jolly_knuth
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -28,10 +28,10 @@ The address says which family a curve belongs to and which member it is, so a re
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] |
-| Now          | The schema and the projection carry the two fields. |
-| Waiting on   | The blueprint's own basis, which the next task adds. |
-| Next         | Make the shapes strict and migrate the seeds. |
-| Last touched | 2026-12-01                               |
+| Now          | Slices one and two are in, and the branch is merged onto main, which now carries the blueprint's basis. |
+| Waiting on   | Nothing: the blueprint states its basis as of PR #5403. |
+| Next         | Slice five: the seeded curve addresses and the two URI-writing functions emit the fields, then slices three and four make the shapes strict. |
+| Last touched | 2026-12-03                               |
 
 * Acceptance
 

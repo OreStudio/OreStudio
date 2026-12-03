@@ -7,13 +7,13 @@
 #+level: s1
 #+filetags: :sign_a_person_up_and_in_through_an_external_identity_provider:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/offer-a-waiting-sign-up-as-an-approval
 #+pr: 5401
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-02
 #+updated: 2026-12-02
-#+environment:
+#+environment: brave_hopper
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -30,7 +30,7 @@ finishes the account as it does today.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
 | Now          | The design landed on PR #5401: the journey and the prototype settle the screen. The request and the route are not built. |
 | Waiting on   | Nothing.                               |
@@ -49,11 +49,47 @@ finishes the account as it does today.
   on, or the task says why this workflow reuses a screen that already exists.
 * Plan
 
-This is the workflow around the operation the other task builds. The inbox
-already carries approvals with a kind and a decision record, so a sign-up becomes
-a kind rather than a fifth mechanism, and the decision calls the account operation.
-The journey is written first, because the repository decides screens from
-journeys.
+The verdict on the sign-off prototype settles the shape: the inbox raises the
+request and notifies whoever may answer, an approval routes to the person's
+record page, which writes, and a refusal the inbox completes itself because a
+refusal assigns nothing. So this task raises a request and closes it; it does not
+compose a write.
+
+The raise follows the precedent in trading, which is the closest one:
+=approval_lifecycle::prepare= reads the kind and its policy,
+=raise_under= writes the request, the component keeps its own detail row naming
+the subject, and =approval_announcer::tell_open_parts= notifies. What a sign-up
+needs, in the order it is built:
+
+1. A kind, =iam.account_signup=, seeded into the system tenant's catalogue with
+   =iam::accounts:update= as the permission to decide it, so the queue already
+   filters it and no new mechanism appears.
+2. A detail row linking a request to the waiting account, because the request
+   itself names no subject. Trading keeps =trade_authorisation_request= for this;
+   IAM needs the same, and it is a codegen entity.
+3. The raise in =signup_service::register_external_user=, beside the pending
+   account it writes, so the request names the account, the provider and the
+   verified address in its summary. It runs in the registration's own
+   transaction: a request without an account, or an account without one, is the
+   two halves disagreeing.
+4. The close in =decide_sign_up=, which is the write: approving closes the
+   request as approved, refusing closes it as refused with the commentary. A
+   request that outlives its account would be a question with no subject.
+5. The web descriptor in =inbox/kinds.tsx=, so the queue, the story page and the
+   notification draw the kind rather than its code.
+
+*Open question, and the first thing to settle before code.* The inbox tracks an
+approved request whose apply has not finished, and a kind may name an apply
+workflow. Either the request is closed by IAM when the record page writes, or the
+kind names an apply workflow that performs the decision. The second reuses
+machinery this task would otherwise duplicate, and the first keeps the account
+and its request in one transaction. Which it is decides where steps 3 and 4 live,
+so it is read before either is written.
+
+*A second question.* A deployment with =auto_approved= raises nothing today
+because the registration finishes the account at the door. That path must keep
+working, and the raise must not fire when the account was written active.
+
 * Measurements
 
 Every number this task claims about a tree, with the command that produced it

@@ -131,7 +131,7 @@ second consent record beside it.
 | [[id:7B1BC635-43F2-423A-9422-1BE5C2D9F27B][Answer the review of the registration]] | DONE | 2026-11-30 | 2026-11-30 | The registration's own race, its partial answer and its derived username are answered, and the two things the review asked to see on the backlog are filed. |
 | [[id:AF2E93D4-2BA3-4380-8142-04163ADF4C31][Serve a test provider from the fleet]] | DONE | 2026-12-01 | 2026-12-01 | A unit the registry declares speaks OpenID Connect and is disabled unless an environment opts in, so a suite proves a sign-in with no Google account and no network. |
 | [[id:818B717B-A32F-4C92-85C1-16406055FF89][Approve a waiting account]] | DONE | 2026-12-02 | 2026-12-03 | A deployment that approves registrations by hand writes the account pending, and no decision exists that would ever make it active. |
-| [[id:8AFCD56E-FFA6-4ADC-BB47-A2BE3B6128F0][Offer a waiting sign-up as an approval]] | BACKLOG | | | Add sign-up approval workflow |
+| [[id:8AFCD56E-FFA6-4ADC-BB47-A2BE3B6128F0][Offer a waiting sign-up as an approval]] | STARTED | 2026-12-03 | | Add sign-up approval workflow |
 
 * Decisions
 

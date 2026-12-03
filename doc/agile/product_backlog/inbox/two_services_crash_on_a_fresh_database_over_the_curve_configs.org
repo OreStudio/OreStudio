@@ -1,0 +1,90 @@
+:PROPERTIES:
+:ID: 4C0E6B2A-7F31-4C58-9A6D-2B5E8F1D3A70
+:END:
+#+title: Two services crash on a fresh database over the curve bootstrap configs
+#+description: On a database recreated at 54342e16e1 the synthetic service segfaults reading the curve configs and the marketdata service aborts on heap corruption freeing the same configs, so no derived interest rate quote is produced and the ticks smoke cannot pass.
+#+type: capture
+#+level: cross
+#+filetags: :marketdata:ir:crash:
+#+created: 2026-12-03
+#+updated: 2026-12-03
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog, a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+Two services, both reading the interest rate curve configuration, crash on a database created from
+nothing at =54342e16e1=. Neither crash is a refusal or a logged error: the process dies.
+
+- =ores.synthetic.service= takes SIGSEGV at start-up, in
+  =feed_kind_registry::rows= called from the lambda =make_ir_curve_kind= builds. Core 104747,
+  2026-12-03 17:31:20, 6.9 MB.
+- =ores.marketdata.service= takes SIGABRT on heap corruption while destroying a
+  =std::vector<ores::refdata::domain::ir_curve_bootstrap_config>= in
+  =publish_due_curves_handler::publish_all=. Cores 100952 (17:45:12, 17.3 MB), 134537 (18:00:31,
+  27 MB) and 184092 (18:15:00, 34.8 MB). The unit restarts, so it reads as running.
+
+* Evidence
+
+The synthetic crash is in a three byte comparison, which is the width of a currency code:
+
+#+begin_example
+#0  __memcmp_avx2_movbe
+#1  make_ir_curve_kind()::$_0::_M_invoke
+#2  ores::synthetic::service::feed_kind_registry::rows
+#3  ores::synthetic::service::app::application::run
+rdi 0x1fec738999b01696   garbage, not a valid address
+rsi 0x55eb30703f68       a heap address
+rdx 0x3                  three bytes
+=> 0x7f3ea51713c0 <__memcmp_avx2_movbe+992>: movzwl (%rdi),%eax
+#+end_example
+
+The first string of the comparison holds a garbage data pointer, so the object it belongs to has
+already been overwritten. The marketdata core shows the same shape from the other end: glibc
+detects the corruption when it frees the configs, not where it was written.
+
+#+begin_example
+#6  ores::refdata::domain::ir_curve_bootstrap_config::~ir_curve_bootstrap_config
+#7  std::vector<ores::refdata::domain::ir_curve_bootstrap_config>::~vector
+#8  ores::marketdata::messaging::publish_due_curves_handler::publish_all
+#+end_example
+
+* Why it matters
+
+The derived interest rate source lives in =ores.synthetic.service=, so while that process dies the
+source never announces. The 180 USD swaption quotes the story needs cannot be derived, and
+=compass smoke ticks --fresh= cannot pass, so the local check gate cannot pass either.
+
+* What is ruled out
+
+- *The data in the config table.* =ores_refdata_ir_curve_bootstrap_configs_tbl= holds 38 rows and
+  none of them is null in =currency_code=, =day_count_convention=, =curve_family_role= or
+  =index_tenor=. =ores_synthetic_ir_curve_generation_configs_tbl= holds 70 rows, also with no null
+  in those columns.
+- *The mapper.* It binds by column name from the entity's own field list, so the select cannot
+  disagree with the struct through a positional read.
+- *The change that recreated the database.* It touched the US Treasury catalogue rows and the
+  supplier and adapter DQ artefacts only. Neither process reads those tables on this path.
+
+* What is not ruled out
+
+The two crashes read the same table through the same generated entity, so the likeliest cause is a
+struct layout or lifetime fault in that read path, introduced by a recent change to the curve
+configuration and only visible on a database seeded by the current tree. A build with debug
+information, or a bisect over the seeds of =ir_curve_bootstrap_configs=, would settle it in one
+pass.
+
+* Reproduction
+
+#+begin_example
+compass services stop
+compass db recreate -y -k
+compass vault provision
+compass services start
+# ores.synthetic.service: SIGSEGV in feed_kind_registry::rows
+# ores.marketdata.service: SIGABRT, heap corruption on the same configs
+coredumpctl list
+compass sql -- -c "select count(*), count(*) filter (where currency_code is null)
+                   from ores_refdata_ir_curve_bootstrap_configs_tbl
+                   where valid_to = ores_utility_infinity_timestamp_fn();"
+#+end_example

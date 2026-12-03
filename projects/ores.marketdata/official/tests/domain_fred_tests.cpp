@@ -63,7 +63,7 @@ constexpr year_month_day fred_day(int y, int m, int d) {
 }
 
 const published_fixing*
-find(const std::vector<published_fixing>& fixings, year_month_day date, std::string_view series) {
+find_fred(const std::vector<published_fixing>& fixings, year_month_day date, std::string_view series) {
     const auto it = std::ranges::find_if(
         fixings, [&](const auto& f) { return f.date == date && f.external_id == series; });
     return it == fixings.end() ? nullptr : &*it;
@@ -76,10 +76,10 @@ TEST_CASE("a_series_reads_each_day_as_a_decimal_fixing", "[domain][fred]") {
 
     REQUIRE(fixings.has_value());
     REQUIRE(fixings->size() == 3);
-    const auto* ten = find(*fixings, fred_day(2026, 12, 1), "DGS10");
+    const auto* ten = find_fred(*fixings, fred_day(2026, 12, 1), "DGS10");
     REQUIRE(ten != nullptr);
     CHECK(ten->value == "0.0506");
-    CHECK(find(*fixings, fred_day(2026, 11, 30), "DGS10")->value == "0.0493");
+    CHECK(find_fred(*fixings, fred_day(2026, 11, 30), "DGS10")->value == "0.0493");
 }
 
 TEST_CASE("a_series_with_no_day_in_the_window_reads_as_no_fixing", "[domain][fred]") {

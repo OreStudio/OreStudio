@@ -457,3 +457,4 @@ models, the key shape table and =series_key_registry=.
 - [[id:6EA42D11-94F4-4D3A-9A51-024EC56EFC44][Funding and Projection Curves]] — the family of curves that share no single URI.
 - [[id:E44D54EF-14D9-4010-A626-12AF1EDC8F26][Add proper curve support to ores.marketdata]] — the story that made a curve a series.
 - [[id:FB57F761-0FC3-4283-AD32-CCF2FE68AD2E][The IR curve producer]] — the synthetic feed that publishes a curve.
+- [[id:6D1F3A92-58C4-4B17-9E60-2A7C8D5B4E13][The forms of a curve at the ORE boundary]] — the structure note that orders this cluster, and where to read this page in it.

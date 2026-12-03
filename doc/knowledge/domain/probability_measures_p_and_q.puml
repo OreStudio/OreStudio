@@ -1,0 +1,57 @@
+' -*- mode: plantuml; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+'
+' Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+'
+' This program is free software; you can redistribute it and/or modify it under
+' the terms of the GNU General Public License as published by the Free Software
+' Foundation; either version 3 of the License, or (at your option) any later
+' version.
+'
+' This program is distributed in the hope that it will be useful, but WITHOUT
+' ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+' FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+'
+' You should have received a copy of the GNU General Public License along with
+' this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
+' Street, Fifth Floor, Boston, MA 02110-1301, USA.
+'
+@startuml
+skinparam shadowing false
+skinparam swimlaneBorderColor #555555
+skinparam activityBackgroundColor #FFFFFF
+skinparam activityBorderColor #333333
+
+|P-measure|
+start
+:Historical daily data
+(yield curves and vol surfaces);
+:GMM fitted to the historical distribution;
+:Sample the GMM;
+:Synthetic vol surface shape
+(a P-measure object);
+note right
+  A shape sampled from history.
+  Not guaranteed arbitrage-free,
+  so a pricer may reject it.
+end note
+
+|Bridge|
+:P-to-Q bridge:
+GJR-GARCH Mixture Density Network;
+note right
+  Adds the risk premium to the
+  historically fitted dynamics, and
+  yields the risk-neutral terminal density.
+end note
+:Repairs the surface to be arbitrage-free;
+
+|Q-measure|
+:Arbitrage-free implied vol surface
+(a Q-measure object);
+note right
+  No-arbitrage by construction,
+  so it is usable as a pricer input.
+end note
+:QuantLib or ORE option pricer;
+stop
+@enduml

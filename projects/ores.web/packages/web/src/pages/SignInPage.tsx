@@ -282,11 +282,6 @@ export function SignInPage({
     );
 
     /*
-     * Starting one of them is the browser's own move, not a read: the provider
-     * answers with its consent page on another origin, so a plain link is what
-     * carries the person there.
-     */
-    /*
      * A read that fails is said out loud. A deployment with no door and a
      * deployment whose door could not be read look the same on a page that
      * draws nothing for both, and the person is left with a password form and
@@ -299,6 +294,9 @@ export function SignInPage({
         </p>
     ) : offered.length === 0 ? undefined : (
         <div className="mb-5 space-y-2">
+            {/* Starting a door is the browser's own move, not a read: the
+                provider answers with its consent page on another origin, so a
+                plain link is what carries the person there. */}
             {offered.map((provider) => (
                 <a
                     key={provider.code}

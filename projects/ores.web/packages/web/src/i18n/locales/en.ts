@@ -926,7 +926,6 @@ export const en: SourceCatalogue = {
         sessionEnded:
             'Your session has ended, so you have been signed out. Sign in again to continue.',
         partyCategory: 'Category',
-        providersTitle: 'Or sign in with',
         providerButton: 'Sign in with {provider}',
         passwordInstead: 'or with credentials',
         providersUnreadable:

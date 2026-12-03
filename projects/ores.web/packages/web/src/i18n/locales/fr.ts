@@ -928,7 +928,6 @@ const fr: SourceCatalogue = {
         sessionEnded:
             'Votre session a pris fin et vous avez été déconnecté. Connectez-vous de nouveau pour continuer.',
         partyCategory: 'Catégorie',
-        providersTitle: 'Ou se connecter avec',
         providerButton: 'Se connecter avec {provider}',
         passwordInstead: 'ou avec vos identifiants',
         providersUnreadable:

@@ -204,6 +204,62 @@ suite does not do is exercise the raise and the close themselves: no automated
 test covers them, so they rest on the reading and on the manual sign-in the
 sibling task carries.
 
+*The floor a registration lands on.* A tenant that nominates no role refuses
+every sign-up, and no deployment nominated one: the flag has been on the role
+table since the registration policy landed, and nothing ever set it. So the first
+hand-run of the flow ended where it began — the provider's return was refused as
+=no_default_role=, which reads as a broken door when the door was the only part
+that had worked. The seed now nominates =Viewer=, the read-only floor the role's
+own comment already claimed it was, and leaves a tenant that has chosen another
+to its choice: the nomination is the tenant's decision, and the write states the
+version it read so the store closes the row it replaces and keeps the version it
+closed. Provisioning copies the flag with the roles, so a tenant created after
+the database is built admits a sign-up onto the role its starting point
+nominates.
+
+*The door a deployment can open.* A tenant states its own provider row, and what
+a seed can state is everything but the credential: every tenant that exists when
+the database is built receives a disabled =google= row that names the issuer, the
+scopes and the vault entry the secret lives under, and the deployment states the
+client id and enables the door. An enabled row with no client id is a sign-in
+that fails at the provider with a sentence nobody can act on, so the seed states
+the shape and stops there. A tenant created after the database is built receives
+nothing, because its rows are the copy the provisioner makes of the system
+tenant's, and that copy names no provider.
+
+*What this does not reach.* The nomination lands only in a database built from
+this tree. The seed runs when the database is created, so a deployment that
+already exists keeps the =no_default_role= refusal until it is rebuilt or an
+administrator nominates a role by hand, which is what this environment needed
+before the flow could be exercised at all. And no automated test covers the
+raise, the close or the nomination: the suite proves the schema and that nothing
+else broke, and the three rest on the hand run recorded above.
+
+*The door, and the wait behind it.* The sign-in screen drew its doors under a
+quiet heading below the password, which reads as a footnote rather than as a way
+in, and said nothing about what a first sign-in does. The doors now stand above
+the form and state both acts, because they are one flow: a known person signs in
+and an unknown one registers and waits. A read that fails says so, because a
+deployment with no door and one whose door could not be read drew the same
+nothing, and that is what cost a round of this work.
+
+The return from the provider also said nothing, and said it in the wrong place:
+it refused at the root, where a person who is not signed in is sent onward
+without the code, so an account that had just registered was told nothing at all
+and the flash of a page was the whole of its feedback. The code now arrives at
+the sign-in screen, and an account that waits replaces the form with what it
+waits for and the way back, because the form would take a password only to
+refuse it. Every other refusal keeps the form and says the sign-in did not
+finish, since most of them are a door that did not answer.
+
+The hand run that found those two defects also confirmed the machinery they were
+hiding: a Google sign-in created the waiting account and raised the kind with the
+provider and the address in its reason, and the account stayed refused at the
+door until somebody decided it. What no run confirms is that a decider can finish
+it on a screen: the inbox draws the kind and a decision taken there closes the
+request, but the page that assigns the parties is still unbuilt, so the decision
+is reached through =iam.v1.ops.decide_sign_up= and its shell command.
+
 * Test Scenarios
 
 Manual QA scenarios (scaffolded via =compass add test_scenario=)
@@ -224,9 +280,25 @@ via its "Verifies task" field.
 
 * Review
 
+The round read the branch on two axes at once: the standards the repository
+documents, and the acceptance this task states. Every finding is answered here,
+because a comment that is not answered is one the next reader has to answer again.
+
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | A list is read once with a fixed limit of 1000 and treated as all of it | =signup_approval.cpp= | Accepted | The read now states its total and pages to it. The rule is recorded in memory, and it names this cap. |
+| 2 | Two comment blocks sit above one anchor, and the first describes a different one | =SignInPage.tsx= | Accepted | The block moved to the link it describes, inside the list. |
+| 3 | =iam::service::caller_token= repeats the house helper, and spells the header itself | =nats_signup_request_channel=(hpp,cpp) | Accepted | Deleted. The house helper also reads the delegated header, which the copy ignored, so the copy was wrong for a forwarded request. |
+| 4 | =providersTitle= is in three catalogues and referenced by nothing | =en=, =fr=, =pt=.ts | Accepted | Removed, with the two assertions that could no longer fail. |
+| 5 | =raise= and =decide= repeat the convergence block | =signup_approval.cpp= | Declined here | A backlog capture. The extraction is a refactor of the two paths the hand run only partly covers, and it would need the gate run again. |
+| 6 | Three sites build the channel and the approval together | =auth_handler.hpp= | Declined here | The approval holds a reference to the channel, so the pair cannot come back from a factory without dangling; a member pair is the fix, and it is in the same capture as 5. |
+| 7 | =state_of= compares the decision's words as literals | =signup_approval.cpp= | Declined | The vocabulary belongs to the inbox; a shared type is that component's to state, not this one's to invent. |
+| 8 | 441 comment-only lines of 1075 added | IAM service files | Partly | The rules the code applies are the reason the code is readable at all; one block was merged. |
+| 9 | One pushed commit carries no =Co-Authored-By= trailer | =6b9dd4c0a7= | Declined | The commit is on the remote. Rewriting a branch for a trailer costs more than the gap. |
+| 10 | The role nomination reaches only a database built from this tree | =iam_roles_populate.sql= | Accepted as limitation | Recorded in the Result. |
+| 11 | The provider seed is unrecorded | =iam_identity_providers_populate.sql= | Accepted | Recorded in the Result. |
+| 12 | =raise= raises again after a refusal, and =decide= answers =already_decided= for one | =signup_approval.cpp= | Declined | A refusal deletes the account, so a sign-in after it registers a new one and the old request names nothing. The conflict branch answers a state that cannot arise. |
+| 13 | An approvals mode that cannot be read is taken as enforced | =signup_approval.cpp= | Declined | That is the fail-safe direction and it is deliberate: a deployment not known to approve its own registrations waits. |
 
 * Result
 

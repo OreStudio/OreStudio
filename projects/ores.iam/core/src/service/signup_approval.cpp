@@ -101,8 +101,22 @@ bool signup_approval::approvals_enforced(const context& tenant_ctx) {
 std::vector<domain::account_signup_request>
 signup_approval::details(const context& tenant_ctx, const boost::uuids::uuid& account_id) {
     repository::account_signup_request_repository rows;
-    auto found =
-        rows.read_latest_by_account_id(tenant_ctx, boost::uuids::to_string(account_id), 0, 1000);
+    const auto id = boost::uuids::to_string(account_id);
+    /*
+     * The read states its total and pages to it, rather than taking a cap for
+     * the whole history: the convergence rule below is only as good as the rows
+     * it sees, and a request it does not read is one it cannot withdraw.
+     */
+    std::vector<domain::account_signup_request> found;
+    const auto total = rows.get_total_account_signup_request_count_by_account_id(tenant_ctx, id);
+    constexpr std::uint32_t page = 100;
+    while (found.size() < total) {
+        auto read = rows.read_latest_by_account_id(
+            tenant_ctx, id, static_cast<std::uint32_t>(found.size()), page);
+        if (read.empty())
+            break;
+        found.insert(found.end(), read.begin(), read.end());
+    }
     /*
      * An account that raised more than one request is served by the newest, so
      * they are ordered by when each was written. The request id breaks a tie,

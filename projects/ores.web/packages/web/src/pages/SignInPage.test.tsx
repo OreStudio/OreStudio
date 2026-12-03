@@ -140,7 +140,6 @@ describe('the doors the deployment offers beside the password', () => {
         });
 
         expect(html).not.toContain('/api/auth/');
-        expect(html).not.toContain('Or sign in with');
     });
 
     it('keeps the password form when the list cannot be read', () => {
@@ -148,7 +147,6 @@ describe('the doors the deployment offers beside the password', () => {
 
         expect(html).toContain('type="password"');
         expect(html).not.toContain('/api/auth/');
-        expect(html).not.toContain('Or sign in with');
     });
 });
 

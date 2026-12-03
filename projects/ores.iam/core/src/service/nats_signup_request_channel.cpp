@@ -20,7 +20,6 @@
 #include "ores.iam.core/service/nats_signup_request_channel.hpp"
 #include "ores.iam.core/service/internal_request_client.hpp"
 #include "ores.inbox.api/messaging/approval_operations_protocol.hpp"
-#include "ores.nats/domain/headers.hpp"
 #include <boost/uuid/uuid_io.hpp>
 #include <stdexcept>
 
@@ -43,15 +42,6 @@ ask(ores::nats::service::client& nats, const std::string& token, const Request& 
     return internal_request_client(nats, token).request(req);
 }
 
-}
-
-std::string caller_token(const ores::nats::message& msg) {
-    const auto auth = msg.headers.find(std::string(ores::nats::headers::authorization));
-    if (auth == msg.headers.end())
-        return {};
-    const std::string_view value = auth->second;
-    constexpr std::string_view prefix = "Bearer ";
-    return value.starts_with(prefix) ? std::string(value.substr(prefix.size())) : auth->second;
 }
 
 nats_signup_request_channel::nats_signup_request_channel(ores::nats::service::client& nats)

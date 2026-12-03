@@ -29,14 +29,6 @@
 namespace ores::iam::service {
 
 /**
- * @brief The token @p msg was called with, or empty when it carries none.
- *
- * A request forwarded to the inbox carries the caller's own credential, so the
- * handler that holds the message states the token rather than the header.
- */
-[[nodiscard]] ORES_IAM_CORE_EXPORT std::string caller_token(const ores::nats::message& msg);
-
-/**
  * @brief Asks the inbox for the request that is about a waiting account.
  *
  * The inbox owns the request, its kinds and its states, so every call is that

@@ -929,7 +929,6 @@ const pt: SourceCatalogue = {
         sessionEnded:
             'A sua sessão terminou e foi desligado. Inicie a sessão novamente para continuar.',
         partyCategory: 'Categoria',
-        providersTitle: 'Ou inicie sessão com',
         providerButton: 'Iniciar sessão com {provider}',
         passwordInstead: 'ou com credenciais',
         providersUnreadable:

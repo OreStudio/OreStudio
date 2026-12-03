@@ -12,7 +12,7 @@
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-01
-#+updated: 2026-12-01
+#+updated: 2026-12-03
 #+environment:
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -31,7 +31,7 @@ A caller installs one dataset by code and gets that dataset alone, while a whole
 | Now          | Not yet started. Provisioning stays away from it, and the cache load waits on it. |
 | Waiting on   | Nothing.                               |
 | Next         | Read how a bundle publish builds its per-dataset steps, then expose one of them. |
-| Last touched | 2026-12-01                               |
+| Last touched | 2026-12-03                               |
 
 * Acceptance
 

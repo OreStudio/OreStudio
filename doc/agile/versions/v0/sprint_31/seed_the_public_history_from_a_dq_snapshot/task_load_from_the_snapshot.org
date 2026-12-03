@@ -21,8 +21,9 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 * Goal
 
 The adapter asks for the cache's install before it asks the publisher, so a
-machine with no history receives the snapshot, and the fetch that follows
-covers only the days after the horizon it brought.
+machine with no history receives the snapshot rather than fetching it back.
+Which days the fetch then asks for is the task beside this one; this task ends
+when the store holds the history.
 
 * Status
 

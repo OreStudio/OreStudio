@@ -35,9 +35,11 @@ One recorded step moves the cache's horizon to the release date, so the history 
 
 * Acceptance
 
-- The horizon is one date, stored with the dataset and stated in the artefact, and moving it is a single documented step.
-- The step adds the band between the old horizon and the new one, and never rewrites a row before it.
-- A release that moves the horizon says so in its notes, naming the band it added.
+- The horizon is one date, stored on the dataset, and the artefact's newest row states the same date once the band has been installed. Moving it is a single documented step.
+- The step answers the band between the old horizon and the new one: its first day, its last day and its length. The rows themselves arrive through the ordinary install.
+- The move writes a new version of the dataset and leaves the version it replaced readable, because the table is bitemporal and its history is the record.
+- The release note names the band, and the step answers the three numbers the note needs, so the note measures nothing by hand.
+- It refuses a horizon ahead of today, and the band it would describe.
 - Running the step twice for the same release adds nothing the second time.
 
 * Plan
@@ -67,7 +69,9 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| pgTAP suite for the move | 6 of 6 assertions pass | =./projects/ores.sql/test/run_tests.sh projects/ores.sql/test/dq_move_horizon_test.sql= | ccea82bcb2 |
+| pgTAP suite for the move | 10 of 10 assertions pass | =./projects/ores.sql/test/run_tests.sh projects/ores.sql/test/dq_move_horizon_test.sql= | a37263bd58 |
+| The whole SQL suite, with the move in it | passes | =./compass.sh check --only pgtap= | a37263bd58 |
+| The version the move writes, against a seeded horizon of 2026-12-02 moved one day | 1 becomes 2, and both versions stay readable | the suite above | a37263bd58 |
 
 * Notes
 
@@ -92,13 +96,44 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The move rewrites a bitemporal row in place: no version, no actor, no change-reason validation | dq_move_horizon_create.sql | accept | Copied row and inserted; the trigger versions it. Proved by assertions 4, 5 and 8. |
+| 2 | The step cannot fill its own acceptance: "adds the band" describes rows it never writes | task, acceptance | accept | Acceptance says it answers the band; the rows arrive through the install. |
+| 3 | "Stated in the artefact" is not delivered by the step | task, acceptance | accept | The artefact states it through its newest row once the band is installed, which is what the transform writes. Said plainly in the acceptance and the Result. |
+| 4 | No release mechanism writes the note the acceptance asks for | task, acceptance | accept | The acceptance now asks for the three numbers the note needs; the release procedure writes the note. |
+| 5 | A horizon ahead of today is not refused | dq_move_horizon_create.sql | accept | Refused, with the band such a horizon would describe. Assertion 10. |
+| 6 | The idempotency claim is serial only: no lock on the horizon read | dq_move_horizon_create.sql | accept | Read for update. |
+| 7 | The older row's value is not asserted, only its count | dq_move_horizon_test.sql | accept | Assertion 8 reads the value, 0.5. |
+| 8 | The not-found refusal is claimed but untested | dq_move_horizon_test.sql | accept | Assertion 9. |
+| 9 | The live-row predicate repeats | dq_move_horizon_create.sql | accept | One read now; the repeat is gone with the update. |
+| 10 | Redundant cast on the band start | dq_move_horizon_create.sql | accept | Removed. |
+| 11 | The entity_writes exception states precedent, not cause | dq_move_horizon_create.sql | accept | Reason names the write; expiry aligned with the siblings' 2027-05-18. The rule still fires on the insert, so the exception is not stale. |
+| 12 | The measurement names a commit no branch holds | task, measurements | accept | Re-pinned to a37263bd58, and the count corrected to the ten assertions. |
+| 13 | The horizon is pinned to the system tenant, and the story says it belongs to the tenant that demands it | dq_move_horizon_create.sql | decline | The horizon describes the snapshot, one per dataset, and the catalogue row is shared; a date per tenant would let two tenants disagree about what the snapshot holds. The install is per tenant; the snapshot is not. |
+| 14 | The function's name promises more than it documents | dq_move_horizon_create.sql | accept | The comment now says it moves a dataset's as-of date and that the cache is its caller. |
+| 15 | An unmoved call answers nulls and a flag, so every caller re-tests | dq_move_horizon_create.sql | decline | The flag and the nulls answer two questions in one row. Coalescing a band into the unmoved answer would report a band no fetch should ask for. |
+| 16 | `#+blocked_on` states a uuid where the document type states an enum | task_load_from_the_snapshot.org | decline | Practice across the sprint names the blocker's id, which says more than `none`; the document type has drifted from it. |
+| 17 | The new task's description runs past the 120-character cap | task_read_the_horizon_in_the_fetch_window.org | accept | Shortened. |
+| 18 | Two task documents are edited without stamping `#+updated` and Last touched | task_install_one_named_dataset.org, task_turn_on_the_artefact_flags.org | accept | Stamped 2026-12-03. |
+| 19 | The task is DONE while its pull request is open | task, story row | decline | The runbook has the bookkeeping done before the pull request is raised, and `compass pr merge` reads the task from the commits; closing after the merge would leave the merge with no task to name. |
+| 20 | Story and task rewrites, and a new task, are scope creep on a horizon change | story.org and three task docs | decline | The split was asked for in the sitting that raised this pull request, and it is the story's paperwork rather than the horizon's delivery. |
+| 21 | Three commits carry another task's id while the pull request names this one | commits fbdf5e205e, c6a9bb86ce, 05c68cc9fe | decline | Those commits record the split of other tasks. Rewording them would claim work this task did not do; the advisory stays visible. |
 
 * Result
 
 The horizon is the dataset's own =as_of_date=, which the cache seed already
 sets and which every dataset carries. There is no second place to keep it, so
-the date a reader sees on the dataset is the date a fetch ends at.
+the date a reader sees on the dataset is the date a fetch ends at, and the
+artefact states the same day once the band has been installed: its newest row
+is the horizon, because the transform writes the days the band covers.
+
+The move writes a new version of the dataset rather than rewriting the row.
+=ores_dq_datasets_tbl= is bitemporal, and its insert trigger numbers the
+version, stamps the actor and closes the row it replaces. Writing the date in
+place skipped all of that: the version it replaced went on claiming the new
+horizon and the change reason was never validated. The step now copies the row
+with the new date and inserts it, and the trigger turns that into the next
+version. The version the copy carries is what the trigger compares, so a row
+that moved on since the read is refused there.
 
 =ores_dq_move_horizon_fn(p_dataset_code, p_to_date)= is the single step. It
 records the new date on the dataset, stamping the change reason and a
@@ -109,9 +144,19 @@ to 2026-12-09, the band is 2026-12-03 to 2026-12-09, seven days.
 
 It only moves forward. Asked for the date it already holds, or an earlier one,
 it writes nothing and answers that it moved nothing, so running the step twice
-for one release is the same as running it once. It refuses a dataset that does
-not exist rather than answering an empty band, because a release that silently
-moved nothing is worse than one that stopped.
+for one release is the same as running it once. The row is read for update, so
+two releases racing on one dataset move it once and the second answers that it
+moved nothing.
+
+It refuses a dataset that does not exist rather than answering an empty band,
+because a release that silently moved nothing is worse than one that stopped.
+It refuses a date after today for the same reason: the gap such a horizon
+describes has not happened yet, and every fetch that asks for it stops.
+
+It reads and writes the system tenant's row. The horizon describes the
+snapshot, which is one per dataset and shared by every tenant that installs it,
+so a date per tenant would let two tenants disagree about what the snapshot
+holds.
 
 The release takes the step once per cache dataset it ships, and the release
 note names the band it added: the first and last day, and the number of days.

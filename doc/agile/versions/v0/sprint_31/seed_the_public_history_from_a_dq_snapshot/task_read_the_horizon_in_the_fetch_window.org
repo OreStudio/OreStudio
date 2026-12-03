@@ -2,7 +2,7 @@
 :ID: 86D97BFD-1CE7-41B6-8C35-91F642CA32AA
 :END:
 #+title: Task: Read the cache's horizon as the fetch window's start
-#+description: The adapter starts every fetch window at today minus its backfill days, so it asks a publisher for years the cache already holds. Start the window the day after the cached snapshot's horizon, and keep the backfill window only where no horizon is known.
+#+description: The adapter starts every window at today minus its backfill days, so it asks a publisher for years the cache already holds.
 #+type: task
 #+level: s1
 #+filetags: :seed_the_public_history_from_a_dq_snapshot:sprint_31:v0:
@@ -20,7 +20,10 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-A session asks a publisher only for the days the cache does not hold. It reads the cache dataset's horizon first and starts its window the day after it, so a machine with the snapshot fetches the gap and a machine without one still fetches its backfill window.
+A session asks a publisher only for the days the cache does not hold. It reads
+the cache dataset's horizon and starts its window the day after it. A machine
+with the snapshot then fetches the gap. A machine without one still fetches its
+backfill window.
 
 * Status
 

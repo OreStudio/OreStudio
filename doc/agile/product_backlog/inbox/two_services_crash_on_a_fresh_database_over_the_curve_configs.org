@@ -166,3 +166,17 @@ pointer the synthetic service compared and the corrupted vector the marketdata s
 
 A two-line test would prove it without a fleet: build an =ir_curve_bootstrap_configs_filter= with
 the nested optional left empty and encode it with the request's =wire_traits=.
+
+* Ruled out on the fourth pass
+
+- *Stale generation.* =compass index= refreshed the store the generator reads, and
+  =compass codegen generate= then wrote nothing: the wire code and the entity are in step with the
+  model.
+- *The list being special.* =ir_curve_bootstrap_pillars list= answers 266 rows from the same
+  service and the same shell, so the transport, the session and the response path are sound. The
+  fault is in building this request's filter, not in listing.
+
+What remains is one function: =text_form<std::string>= reached from
+=msgpack_codec<std::string>::write= while the filter is encoded. A string whose data pointer is null
+and whose size is not zero is written, which is what a moved-from or partly constructed string looks
+like. The next pass starts there and in the generated filter for a nullable column.

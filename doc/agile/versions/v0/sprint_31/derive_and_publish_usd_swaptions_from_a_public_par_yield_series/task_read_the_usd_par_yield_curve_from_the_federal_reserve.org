@@ -202,3 +202,22 @@ decide whether that window is the term's history. A fresh database must pass the
 before any public fixing arrives. And =ores.synthetic.service= crashes at start-up on a fresh
 database, which blocks the story's proof of the derived quotes and is reported rather than
 worked around.
+
+** The derived quotes, proved
+
+On the fleet rebuilt at 19:05 and restarted at 19:13, the source announced and the derivation ran:
+
+#+begin_example
+Announced 'derived-ir-vol': 180 served, 0 unknown
+The derived interest rate source reads USD from oresmd://security/US-TREASURY?type=fixing&index=cmb&tenor=... (ustreasury)
+The derived interest rate source 'derived-ir-vol': kept nothing in 3.7s, over 1 day(s) already held;
+  read 11 series, 97907 point(s) in 3.6s
+#+end_example
+
+The USD swaption series holds 495 observations, the whole ladder the blueprint names. The chain
+runs end to end: the Fed states the curve, the store keeps it as fixings, and the derived source
+derives its 180 quotes from it.
+
+The crash that stood in the way was a stale build, not a defect: the executables were from 00:13,
+the libraries from 16:27 and a protocol header from 07:24. A full build and a fleet restart
+cleared it, and the capture records why.

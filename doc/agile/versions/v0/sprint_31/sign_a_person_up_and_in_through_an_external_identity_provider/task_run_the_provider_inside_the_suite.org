@@ -1,0 +1,136 @@
+:PROPERTIES:
+:ID: 81616399-78F1-4ED8-9552-ECD06A3E6762
+:END:
+#+title: Task: Run the provider inside the suite
+#+description: The suite that proves the relying party starts its own OpenID Connect provider, so it needs no fleet, no environment variable and cannot skip.
+#+type: task
+#+level: s1
+#+filetags: :sign_a_person_up_and_in_through_an_external_identity_provider:sprint_31:v0:
+#+owner: marco
+#+branch: fix/prove-the-flow-against-a-provider-the-suite-runs
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-03
+#+updated: 2026-12-03
+#+environment: eager_maxwell
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Give the suite a reusable HTTP endpoint and an OpenID Connect provider it starts itself, and prove the relying party's half against it.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                                 |
+| Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
+| Now          | The case runs the provider it proves the flow against. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing: the case proves the flow on every run, on every platform. |
+| Last touched | 2026-12-03                               |
+
+* Acceptance
+
+- The case starts a provider on a loopback port it chooses, runs the flow, and takes the provider down when it ends.
+- The provider keeps the contract a real one keeps: a single-use code, the stated redirect address, the client secret, and the S256 challenge the authorization request stated.
+- The case reads no environment variable and has no path that skips.
+- A wrong expectation fails the case, so a pass means the flow was proved.
+
+* Plan
+
+Two classes, both header-only in ores.testing so any suite can hold one. A mock
+HTTP endpoint binds a loopback port and answers the routes a test states. An
+OpenID Connect provider stands on it and answers the four things a relying party
+reads: discovery, the authorization redirect, the token endpoint and the key
+set, signing RS256 with a key it makes at construction.
+
+The provider holds the contract rather than only answering, because a case that
+passes against a permissive mock proves nothing: a code is single use, the token
+endpoint refuses another redirect address, a caller without the client secret,
+and a code verifier whose S256 challenge is not the one the authorization
+request stated. Its signing and encoding are its own rather than calls into
+ores.http.api, so a defect in the relying party cannot be hidden by the same
+defect in the mock.
+
+The case holds the provider as a local, so it goes down when the case ends, and
+reads no environment variable.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Assertions the case proves | 33 in 1 case | =publish/bin/ores.http.iam.tests "[oidc]"= | bb5906ea58 |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+The case no longer depends on a provider someone else started. It held
+=ORES_TEST_OIDC_ISSUER= and skipped when nothing answered, and the environment
+format declares that address for every checkout while the fleet leaves the
+provider disabled, so a gate run either failed on a dependency nothing promised
+or skipped and proved nothing: two nights of nightlies were red on it, on every
+platform, at =oidc_provider_live_tests.cpp:133=.
+
+Two classes now carry it, both in ores.testing so any suite can hold them.
+=mock_http_endpoint= binds a loopback port, answers the routes a test states,
+records the requests it answered and stops in its destructor. It leaves a
+blocked synchronous =accept()= by connecting to itself rather than by closing
+the acceptor, which does not interrupt the syscall. =mock_oidc_provider= stands
+on it and serves discovery, the authorization redirect, the token endpoint and
+the key set, signing RS256 with a key it makes.
+
+What makes the pass mean something is that the provider refuses: a code is
+single use, the token endpoint rejects another redirect address, a caller with
+no client secret and a verifier whose S256 challenge is not the one stated. So
+the exchange completing proves the challenge travelled and that the verifier
+closes it, which the case also asserts from the recorded request.
+
+The suite's own signing and base64url are written here rather than taken from
+ores.http.api, so the mock cannot inherit the defect it is meant to expose.
+
+Evidence: 33 assertions in 1 case, green on the release preset, before and after
+the rebase onto =db4a31a5d9=. A wrong expectation was proved to fail the case:
+pointing the audience check at another client failed it on
+=REQUIRE( claims.has_value() )=, so a pass is not vacuous. Formatting, codegen
+drift, boost dependency, credential, ci-actions and codegen-suite checks pass;
+=compass-ng= reports no new diagnostic.
+
+What is not delivered: the fleet still runs no provider, so nothing proves the
+sign-in against one ORE deploys, which [[id:F0098AC4-46BA-4F10-97AA-DACD382D93CB][Prove the flow against Google and a test provider]]
+still asks for. The Google half of that task is also open.

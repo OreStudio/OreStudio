@@ -301,6 +301,9 @@ signup_approval::decide(const context& tenant_ctx,
          * anybody took. The account decision stands on its own and the request
          * keeps the history it reached.
          */
+        ORES_LOG_SEV(lg(), info) << "The newest ask for " << id << " closed as "
+                                 << all.front().state_code
+                                 << "; the account decision stands on its own.";
     }
 
     account_operations_service writes(tenant_ctx);

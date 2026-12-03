@@ -237,23 +237,32 @@ export function SignInPage({
      * answers with its consent page on another origin, so a plain link is what
      * carries the person there.
      */
+    /*
+     * A read that fails is said out loud. A deployment with no door and a
+     * deployment whose door could not be read look the same on a page that
+     * draws nothing for both, and the person is left with a password form and
+     * no explanation.
+     */
+    const doorsUnreadable = providers.isError && offered.length === 0;
     const otherDoors =
-        offered.length === 0 ? undefined : (
-            <div className="mt-6 border-t border-line pt-6">
-                <p className="mb-3 text-sm font-medium text-ink-muted">
-                    {t('signIn.providersTitle')}
+        doorsUnreadable ? (
+            <p className="mb-5 rounded-md border border-line bg-surface-overlay px-4 py-3 text-center text-xs text-ink-muted">
+                {t('signIn.providersUnreadable')}
+            </p>
+        ) : offered.length === 0 ? undefined : (
+            <div className="mb-5 space-y-2">
+                {offered.map((provider) => (
+                    <a
+                        key={provider.code}
+                        href={`/api/auth/${encodeURIComponent(provider.code)}/start`}
+                        className="flex h-10 items-center justify-center rounded-md border border-line bg-surface-overlay px-4 text-sm font-semibold text-ink transition-colors duration-100 hover:border-line-strong hover:bg-surface-hover"
+                    >
+                        {t('signIn.providerButton', { provider: provider.display_name })}
+                    </a>
+                ))}
+                <p className="pt-3 text-center text-xs text-ink-muted">
+                    {t('signIn.passwordInstead')}
                 </p>
-                <div className="space-y-2">
-                    {offered.map((provider) => (
-                        <a
-                            key={provider.code}
-                            href={`/api/auth/${encodeURIComponent(provider.code)}/start`}
-                            className="flex h-9 items-center justify-center rounded-md border border-line bg-surface-overlay px-4 text-sm font-medium text-ink transition-colors duration-100 hover:border-line-strong hover:bg-surface-hover"
-                        >
-                            {provider.display_name}
-                        </a>
-                    ))}
-                </div>
             </div>
         );
 
@@ -266,8 +275,8 @@ export function SignInPage({
                 picker
             ) : (
                 <>
-                    {form}
                     {otherDoors}
+                    {form}
                 </>
             )}
             <ServerSwitch />

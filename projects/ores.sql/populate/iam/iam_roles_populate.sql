@@ -68,6 +68,10 @@ BEGIN
     PERFORM ores_iam_roles_upsert_fn(ores_utility_system_tenant_id_fn(), 'Finance', 'Finance - the accounting identity, the ledger feed and the closing of a book');
     PERFORM ores_iam_roles_upsert_fn(ores_utility_system_tenant_id_fn(), 'Support', 'Support - read-only access to all resources and admin screens');
     PERFORM ores_iam_roles_upsert_fn(ores_utility_system_tenant_id_fn(), 'Viewer', 'Viewer - basic read-only access to domain data');
+    -- Viewer is the role a registration receives. A deployment that nominates
+    -- none refuses every sign-up, so the seed supplies the floor a person
+    -- starts at and leaves a tenant that has chosen another to its choice.
+    PERFORM ores_iam_roles_nominate_default_fn(ores_utility_system_tenant_id_fn(), 'Viewer');
     PERFORM ores_iam_roles_upsert_fn(ores_utility_system_tenant_id_fn(), 'DataPublisher', 'Data Publisher - can publish datasets and bundles to production');
     -- The role a scheduled report run acts with. A person grants it when they
     -- schedule a report, and only if they hold every permission in it; a run

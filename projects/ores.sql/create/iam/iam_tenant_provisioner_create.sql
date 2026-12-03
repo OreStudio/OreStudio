@@ -34,7 +34,8 @@
 --      rewritten for the new tenant: permissions, roles, role-permission
 --      assignments and role-product-type grants. A tenant's roles are its own,
 --      because its members are granted them; they are copied so a new tenant
---      offers the roles its starting point does.
+--      offers the roles its starting point does, and admits a sign-up onto the
+--      role its starting point nominates.
 --   2. The rows the bundle map makes due when a tenant is created, which
 --      ores_dq_tenant_bootstrap_fn publishes. That function names the bundles in
 --      one place, so this script holds no list to keep in step.
@@ -140,13 +141,17 @@ begin
 
     -- Copy roles (versioned table with audit columns). The askable flag comes
     -- across, so a provisioned tenant offers its members the same roles the
-    -- starting point does and no others.
+    -- starting point does and no others. The registration default comes across
+    -- too: a tenant whose new accounts land on no role refuses every sign-up,
+    -- so it starts with the one the starting point nominated, and its own
+    -- administrator changes it from there.
     insert into ores_iam_roles_tbl (
-        id, tenant_id, name, description, is_requestable,
+        id, tenant_id, name, description, is_requestable, is_registration_default,
         modified_by, performed_by, change_reason_code, change_commentary
     )
     select
         gen_random_uuid(), v_tenant_id, r.name, r.description, r.is_requestable,
+        r.is_registration_default,
         v_actor, v_actor, 'system.new_record', 'Copied from system tenant during provisioning'
     from ores_iam_roles_tbl r
     where r.tenant_id = v_system_tenant_id

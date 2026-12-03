@@ -8,7 +8,7 @@
 #+filetags: :value_the_generated_population_against_ore:sprint_31:v0:
 #+owner: marco
 #+branch: feature/value-the-generated-population-against-ore
-#+pr:
+#+pr: 5413
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-03
@@ -82,7 +82,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5413][#5413]] | [agile] Open the successor of the valuation arc |
 
 * Review
 

@@ -66,6 +66,12 @@ target_link_libraries(${lib_target_name}
         Boost::json
         Boost::program_options)
 
+target_link_libraries(${lib_target_name}
+    PRIVATE
+        # The horizon a fetch window starts after is the as_of_date of the dataset the
+        # source caches, and its message types are DQ's.
+        ores.dq.api.lib)
+
 install(TARGETS ${lib_target_name} LIBRARY DESTINATION lib)
 
 set(exe_binary_name ${name})

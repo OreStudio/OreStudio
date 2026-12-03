@@ -20,7 +20,9 @@
 #include "ores.marketdata.official/domain/source_feed.hpp"
 #include "ores.logging/logger.hpp"
 #include <algorithm>
+#include <cctype>
 #include <chrono>
+#include <sstream>
 #include <utility>
 
 namespace ores::marketdata::official::domain {
@@ -33,6 +35,20 @@ auto& source_feed_lg() {
     return instance;
 }
 
+/// A date as the log and the refusal state it, as the calendar writes it.
+std::string text_of(std::chrono::year_month_day date) {
+    std::ostringstream text;
+    text << date;
+    return text.str();
+}
+
+}
+
+std::string cache_dataset_code(std::string_view provider_code) {
+    std::string code{"marketdata.public_history_"};
+    for (const auto letter : provider_code)
+        code += static_cast<char>(std::tolower(static_cast<unsigned char>(letter)));
+    return code;
 }
 
 source_feed::source_feed(hosted_source source, fetcher& reader, int backfill_days)
@@ -81,13 +97,43 @@ source_feed::demand(const messaging::adapter_demand_request& request) {
     return response;
 }
 
+std::string source_feed::cache_dataset() const {
+    return cache_dataset_code(source_.provider_code);
+}
+
+void source_feed::set_horizon(std::optional<std::chrono::year_month_day> horizon) {
+    horizon_ = horizon;
+}
+
+std::string source_feed::read_statement(std::chrono::year_month_day from,
+                                        std::chrono::year_month_day today) const {
+    std::ostringstream line;
+    line << "Reading '" << source_.source_name << "', key " << source_.key << ", from " << from
+         << " to " << today << ", for " << demanded_.size() << " id(s), ";
+    if (horizon_)
+        line << "after the cache horizon " << *horizon_ << " of " << cache_dataset();
+    else
+        line << "with no cache horizon, so a backfill of " << backfill_days_ << " day(s)";
+    return line.str();
+}
+
 std::expected<std::size_t, std::string> source_feed::refresh(std::chrono::year_month_day today,
                                                              const publish_fn& publish) {
     using std::chrono::days;
     using std::chrono::sys_days;
     if (demanded_.empty())
         return 0;
-    const auto window_start = std::chrono::year_month_day{sys_days{today} - days{backfill_days_}};
+    // The cache holds this source's history up to its horizon, so the window starts the day
+    // after it and asks the publisher for the gap rather than for years the cache holds. A
+    // horizon ahead of today describes a store the publishers cannot fill yet, so the read is
+    // refused rather than asked for a window with no days in it.
+    if (horizon_ && *horizon_ > today)
+        return std::unexpected("The cache horizon " + text_of(*horizon_) + " of dataset '" +
+                               cache_dataset() + "' is ahead of today, " + text_of(today) +
+                               ", so no window of '" + source_.source_name + "' is fetched");
+    const auto window_start =
+        horizon_ ? std::chrono::year_month_day{sys_days{*horizon_} + days{1}} :
+                   std::chrono::year_month_day{sys_days{today} - days{backfill_days_}};
     // An id starts after the later of the last day it sent and the last day it was read
     // through, so one that publishes nothing costs a read of a day, not of the window.
     const auto after = [](std::chrono::year_month_day d) {
@@ -112,9 +158,7 @@ std::expected<std::size_t, std::string> source_feed::refresh(std::chrono::year_m
     const auto seconds = [&started] {
         return std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
     };
-    ORES_LOG_SEV(source_feed_lg(), ores::logging::info)
-        << "Reading '" << source_.source_name << "', key " << source_.key << ", from " << from
-        << " to " << today << ", for " << demanded_.size() << " id(s)";
+    ORES_LOG_SEV(source_feed_lg(), ores::logging::info) << read_statement(from, today);
     auto fixings = reader_.fixings(source_.key, from, today);
     if (!fixings) {
         ORES_LOG_SEV(source_feed_lg(), ores::logging::warn)

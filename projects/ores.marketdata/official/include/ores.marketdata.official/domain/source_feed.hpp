@@ -33,6 +33,7 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <string_view>
 #include <tuple>
 #include <vector>
 
@@ -69,6 +70,17 @@ static_assert(::ores::utility::codec::names_every_member<hosted_source>(),
               "hosted_source has a member its wire shape does not name");
 
 /**
+ * @brief The dataset a source's cache lives in: the provider code, lower-cased, under
+ * marketdata.public_history_.
+ *
+ * The cache names one dataset per publisher, and this function is where that naming is
+ * stated. A provider the cache holds no dataset for has no horizon, and reads its backfill
+ * window instead.
+ */
+[[nodiscard]] ORES_MARKETDATA_OFFICIAL_EXPORT std::string
+cache_dataset_code(std::string_view provider_code);
+
+/**
  * @brief What one source serves, and what it has sent.
  *
  * Its universe is the ids its publisher publishes, in the notation of its fetcher. The
@@ -91,6 +103,30 @@ public:
     [[nodiscard]] const fetcher& reader() const {
         return reader_;
     }
+
+    /// The cache dataset this source's history lives in, by the convention cache_dataset_code
+    /// states.
+    [[nodiscard]] std::string cache_dataset() const;
+
+    /**
+     * @brief Sets the date the window starts after, which is the horizon of the cache dataset
+     * the source holds.
+     *
+     * A source with no horizon starts its window at today minus its backfill days. A store
+     * that answers nothing leaves the horizon unset, and the read does not fail.
+     */
+    void set_horizon(std::optional<std::chrono::year_month_day> horizon);
+
+    [[nodiscard]] std::optional<std::chrono::year_month_day> horizon() const {
+        return horizon_;
+    }
+
+    /**
+     * @brief The line a read writes: the window it asks for, and the cache horizon it started
+     * after, so a reader can tell a gap fetch from a backfill.
+     */
+    [[nodiscard]] std::string read_statement(std::chrono::year_month_day from,
+                                             std::chrono::year_month_day today) const;
 
     /// Reads the universe from the publisher.
     std::expected<void, std::string> load_universe();
@@ -123,6 +159,7 @@ private:
     hosted_source source_;
     fetcher& reader_;
     int backfill_days_{};
+    std::optional<std::chrono::year_month_day> horizon_;
     std::set<std::string> universe_;
     std::set<std::string> demanded_;
     std::map<std::string, std::chrono::year_month_day> last_sent_;

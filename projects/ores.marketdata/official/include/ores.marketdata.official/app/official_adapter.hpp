@@ -30,6 +30,7 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <string>
 #include <thread>
 #include <vector>
 
@@ -124,6 +125,9 @@ private:
 
     void on_demand(served& s, const ores::nats::message& msg);
     bool announce(served& s);
+    /// The horizon of @p dataset, or nothing when the store holds no such dataset or does not
+    /// answer, so the source keeps its backfill window.
+    std::optional<std::chrono::year_month_day> read_horizon(const std::string& dataset);
     /// Serves one source, and reads its publisher only when @p may_refresh; says whether it
     /// read it.
     bool serve(served& s, std::chrono::steady_clock::time_point now, bool may_refresh);

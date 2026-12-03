@@ -28,11 +28,11 @@ empty.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | DISCOVERED                              |
+| State        | DONE                              |
 | Parent story | [[id:58E7AD14-ED53-478B-AA37-34FE6607E794][Read a party's published surfaces]] |
-| Now          | The fork is recorded and has no decision. |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Decide: shared market data, or generation per tenant. |
+| Next         | Nothing. |
 | Last touched | 2026-11-30                               |
 
 * Acceptance
@@ -114,3 +114,21 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+* Result
+
+A tenant's synthetic market is read where the installation publishes it, and a
+party takes it the way it takes any vendor's: through the sources its
+subscriptions name. The surface blueprint waits on the quotes those sources
+deliver, and it no longer waits on a feed of the party's own.
+
+The latent volatility surface is an internal value. The naming scheme states that
+it publishes nothing, because the vendors quote it, and the market data model
+states that an internal value never becomes a series, is never entitled and is
+never metered. What the party reads are the vendors' views of that surface, which
+travel on the vendors' own sources.
+
+Measured on a fresh database with the default starting point: the tenant holds 232
+published FX volatility surfaces, and its parties name 46 routes to six feeds, each
+of which delivers.
+

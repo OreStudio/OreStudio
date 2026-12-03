@@ -1,0 +1,119 @@
+:PROPERTIES:
+:ID: D7B59D82-D2DB-430B-999B-C86C0D22BD97
+:END:
+#+title: Task: Scaffold story: Value the generated population against ORE
+#+description: Open the successor of the closed valuation arc as one story, re-read what its original intent now means on the current codebase, and name the tasks that close each remaining gap.
+#+type: task
+#+level: s1
+#+filetags: :value_the_generated_population_against_ore:sprint_31:v0:
+#+owner: marco
+#+branch: feature/value-the-generated-population-against-ore
+#+pr: 5413
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-03
+#+updated: 2026-12-03
+#+environment: prime_origin
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:317C4D55-6213-4216-ADE9-AC6932EDBF45][Value the generated population against ORE]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The closed valuation arc has a successor that describes the gaps the current
+codebase actually has. A reader of the new story learns what the original
+intent now means, which of its six gaps survive in today's terms, and which
+task closes each one.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:317C4D55-6213-4216-ADE9-AC6932EDBF45][Value the generated population against ORE]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-03                               |
+
+* Acceptance
+
+-
+
+* Plan
+
+1. Read the closed arc and its last measurement, so the successor starts from
+   what was actually proved.
+2. Read the current tree for each mechanism the arc depended on: the fixing
+   sources and cuts, the planner's source choice, the index fixing publisher,
+   the servable-index draw, the requirements resolution, the narrowed export and
+   the demand calculation.
+3. State, per gap, what it read as then and what it reads as now.
+4. Name the tasks, in dependency order, that close the surviving gaps.
+5. Open the story in the present sprint and wire it into the sprint's table.
+
+The work is a reading of the tree, so the plan is the reading order. No step
+changes code.
+
+* Measurements
+
+This task measures nothing. It reads code and documents, and the story states
+that every current-state claim in it is a reading at the commit below and not a
+measurement. The first task of the story replaces those readings with numbers.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| The tree the analysis was read on | =origin/main= | =git log -1= | =3499985daa= |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5413][#5413]] | [agile] Open the successor of the valuation arc |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+The successor story is open in sprint 31 and wired into its table. It carries
+the analysis the request asked for.
+
+What the analysis says, in one breath:
+
+- Three of the six gaps changed shape. FX fixings are no longer a writing
+  problem: an =index_fixing= publisher states an FX fixing from its pair's spot
+  at the cut, and it is well tested. The hardcoded =TR20H= is gone: a trade
+  observes the source of its pair's default cut. The supplier question is
+  settled as reference data.
+- What remains for FX is configuration. Nothing in the seed profiles creates the
+  publisher's configs, so a demo tenant still has no FX fixing.
+- IR is partly answered by the derived fixing, and waits on the backlog capture
+  for the overnight indices' producer.
+- The 84 addresses of equity, commodity, credit, inflation and security are
+  unchanged and are now plainly a product decision.
+- "The connection" now means two things, both still open: the demand is not
+  narrowed by the trades, and the demo parties are not entitled to the
+  administrator that sets their fixings.
+- The end-to-end proof is unblocked in principle and needs the provision and the
+  class decision first.
+
+The story names five tasks in dependency order, plus the proof, and its
+Decisions section records that the supplier question is closed and that no
+measurement is claimed before one is run.

@@ -43,6 +43,7 @@
 #include <boost/uuid/uuid_generators.hpp>
 #include <boost/uuid/uuid_io.hpp>
 #include <algorithm>
+#include <format>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -111,6 +112,52 @@ public:
 
             service::publish_service svc(ctx);
             const auto entries = svc.list_publishable_datasets(uuids, req->resolve_dependencies);
+
+            // The level decides the tenant a publish writes into. A platform or
+            // world dataset belongs to the system tenant and is published by it
+            // alone, because a tenant that published one would hold a second copy
+            // of rows the model forbids from existing twice. The level is read
+            // from the bundle that carries each dataset and never from the
+            // caller: a caller who could state their own level would publish the
+            // system tenant's rows into their own tenant by claiming 'tenant'.
+            static const auto system_tenant = boost::uuids::string_generator{}(
+                ores::database::service::tenant_context::system_tenant_id);
+            const auto caller = ctx.tenant_id().to_uuid();
+            for (const auto& entry : entries) {
+                const auto level = svc.dataset_level(entry.dataset_code);
+
+                // A dataset the level cannot be read for is not published: an
+                // unreadable level is not a permissive one, and the verb states
+                // what it could not read rather than starting a run blind.
+                if (!level.has_dataset) {
+                    publish_datasets_response resp;
+                    resp.success = false;
+                    resp.message = "No such dataset: " + entry.dataset_code;
+                    reply(nats_, msg, resp);
+                    return;
+                }
+                if (!level.shared || caller == system_tenant)
+                    continue;
+                ORES_LOG_SEV(publish_handler_lg(), warn)
+                    << "Refused dataset publish: dataset=" << entry.dataset_code
+                    << " level=" << level.level << " system_tenant=" << level.in_system_tenant
+                    << " caller=" << caller;
+                publish_datasets_response resp;
+                resp.success = false;
+                resp.message =
+                    level.level.empty() ?
+                        std::format("Dataset {} holds the system tenant's rows, and only the "
+                                    "system tenant may publish it. A tenant reads these rows "
+                                    "where they lie.",
+                                    entry.dataset_code) :
+                        std::format("Dataset {} publishes into the system tenant, and a {} "
+                                    "dataset is published only by it. A tenant reads these rows "
+                                    "where they lie.",
+                                    entry.dataset_code,
+                                    level.level);
+                reply(nats_, msg, resp);
+                return;
+            }
 
             if (entries.empty()) {
                 publish_datasets_response resp;

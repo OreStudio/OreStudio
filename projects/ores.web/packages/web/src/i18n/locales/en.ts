@@ -8885,6 +8885,13 @@ export const en: SourceCatalogue = {
         },
         dataset: {
             publishBundle: 'Publish {bundle}',
+            notPublishable: {
+                platform:
+                    'This dataset belongs to a platform bundle, which publishes into the system tenant once. Only the system tenant may publish it; a tenant reads these rows where they lie.',
+                world: 'This dataset belongs to a world bundle, which publishes into the system tenant once. Only the system tenant may publish it; a tenant reads these rows where they lie.',
+            },
+            notPublishableShared:
+                'This dataset holds the rows of the system tenant, and no bundle carries it. Only the system tenant may publish it; a tenant reads these rows where they lie.',
             runReceipt: 'Receipt',
             runOpen: 'The run',
             runNoReceipt: 'This run recorded no instance, so its receipt cannot be opened.',

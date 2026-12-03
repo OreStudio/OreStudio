@@ -9008,6 +9008,13 @@ const fr: SourceCatalogue = {
         },
         dataset: {
             publishBundle: 'Publier {bundle}',
+            notPublishable: {
+                platform:
+                    'Ce jeu de données appartient à un lot de plateforme, qui publie une seule fois dans le locataire système. Seul le locataire système peut le publier ; un locataire lit ces lignes là où elles se trouvent.',
+                world: 'Ce jeu de données appartient à un lot mondial, qui publie une seule fois dans le locataire système. Seul le locataire système peut le publier ; un locataire lit ces lignes là où elles se trouvent.',
+            },
+            notPublishableShared:
+                'Ce jeu de données porte les lignes du locataire système, et aucun lot ne le porte. Seul le locataire système peut le publier ; un locataire lit ces lignes là où elles se trouvent.',
             runReceipt: 'Reçu',
             runOpen: 'L’exécution',
             runNoReceipt:

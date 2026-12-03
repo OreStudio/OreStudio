@@ -70,7 +70,7 @@ an API publishes no area, so it is counted under =(none)=.
 | assets | assets, server | 40 | composed view 2, resource 38 |
 | auth | audit, iam, server | 65 | resource 60, transport capability 5 |
 | changes | core, server | 5 | transport capability 5 |
-| dq | dq | 46 | resource 46 |
+| dq | dq | 47 | resource 47 |
 | grid | compute, grid-app-versions, grid-downloads, grid-jobs, operations | 28 | composed view 6, resource 22 |
 | market-data | adapters, connectivity, curves, fixing-series, market-reads, marketdata, public-rates, quotes, series, subscriptions | 101 | composed view 14, resource 87 |
 | operations | core, inbox, operations, server, workflow | 11 | composed view 4, resource 5, transport capability 2 |
@@ -1704,6 +1704,7 @@ against the answer the BFF gives.
 | resource | dq | get | =/api/v1/dq/dataset_bundles/{code}/versions= | ores.http | projects/ores.http/dq/src/routes/dq/dataset_bundle_routes.cpp:465 | A generated DQ collection: the datasets, the dataset bundles and their members, and the artefact types, each with its list, one row by key or by one of its lookups, and the bulk get. These are the reads the DQ screens make. |
 | resource | dq | get | =/api/v1/dq/dataset_bundles/{code}/versions/{version}= | ores.http | projects/ores.http/dq/src/routes/dq/dataset_bundle_routes.cpp:482 | A generated DQ collection: the datasets, the dataset bundles and their members, and the artefact types, each with its list, one row by key or by one of its lookups, and the bulk get. These are the reads the DQ screens make. |
 | resource | dq | get | =/api/v1/dq/dataset_contents= | ores.http | projects/ores.http/dq/src/routes/dq/dataset_contents_routes.cpp:61 | A generated DQ collection: the datasets, the dataset bundles and their members, and the artefact types, each with its list, one row by key or by one of its lookups, and the bulk get. These are the reads the DQ screens make. |
+| resource | dq | get | =/api/v1/dq/dataset_preview= | ores.http | projects/ores.http/dq/src/routes/dq/dataset_preview_routes.cpp:39 | A generated DQ collection: the datasets, the dataset bundles and their members, and the artefact types, each with its list, one row by key or by one of its lookups, and the bulk get. These are the reads the DQ screens make. |
 | resource | dq | get | =/api/v1/dq/dataset_profile= | ores.http | projects/ores.http/dq/src/routes/dq/dataset_profile_routes.cpp:40 | A generated DQ collection: the datasets, the dataset bundles and their members, and the artefact types, each with its list, one row by key or by one of its lookups, and the bulk get. These are the reads the DQ screens make. |
 | resource | dq | get | =/api/v1/dq/dataset_publications= | ores.http | projects/ores.http/dq/src/routes/dq/dataset_publication_routes.cpp:39 | A generated DQ collection: the datasets, the dataset bundles and their members, and the artefact types, each with its list, one row by key or by one of its lookups, and the bulk get. These are the reads the DQ screens make. |
 | resource | dq | get | =/api/v1/dq/datasets= | ores.http | projects/ores.http/dq/src/routes/dq/dataset_routes.cpp:336 | A generated DQ collection: the datasets, the dataset bundles and their members, and the artefact types, each with its list, one row by key or by one of its lookups, and the bulk get. These are the reads the DQ screens make. |

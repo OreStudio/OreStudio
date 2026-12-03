@@ -159,6 +159,79 @@ The recommendation is 1 now, at its neutral value, with 3 as the source of λ wh
 the bucket table is needed; 2 only if a class must state a premium that
 configuration cannot.
 
+** The change of measure as one parameter, designed 2026-12-03
+
+*The meaning.* One definition, the same for every class: λ is the ratio between
+the risk-neutral level and the physical one, =σ_Q / σ_P=. It is the premium a
+market charges for bearing volatility over a window, written as the number that
+carries a measured level to a priced one. Everything else follows: it is a pure
+ratio and has no unit; neutral is exactly 1; it is authored per class and, where
+the evidence supports it, per expiry or tenor bucket, because the ratio is a
+number the market states and not a property of the engine.
+
+The literature reaches the same quantity another way. Duan's device makes =σ_Q=
+emerge from a variance model, and the method page describes it as a drift of
+=λ√h= on the conditional mean; that is one route to this ratio, not a second
+parameter. The page should say so, which also settles the difference between its
+drift and the two class notes' "scaled by λ".
+
+*Where it is applied.* Once, at the funnel from measurement to projection, and
+nowhere else:
+
+#+begin_example
+returns -> variance -> annualised level -> λ -> projection -> smile -> quotes -> stamp
+#+end_example
+
+The engine already owns that funnel: =level_of_variance= is the one place a level
+is made, and the interest rate class reaches it through =measure_series= and
+=measure_pillar=. The FX class does not: it computes the standard deviation itself
+and multiplies its own =level_multiplier= into the ATM level
+(=fx_vol_derivation.cpp:147=). Two routes, one name. That is the defect this task
+exists to remove, and it is in the code, not only in the prose.
+
+*The seams, by owner.*
+
+- *The engine* (=ores.analytics.quant=) owns the arithmetic and the one
+  application point. Its interface changes meaning, not size:
+  =measurement_settings.risk_premium= replaces =level_multiplier=, documented as
+  =σ_Q / σ_P=, neutral at 1. It validates it, because a premium of zero, a
+  negative one or a NaN is not a premium.
+- *The class* (=fx_vol_derivation=, =ir_vol_derivation=) supplies the class's
+  facts and never a scale. =fx_derivation_settings::level_multiplier= goes, and
+  the FX smile reads the level the engine measured.
+- *The kind* (=vol_derivation_kind=) declares the measure its values are in, from
+  a closed set. It stays arithmetic-free, which is what lets a caller read a kind
+  without a class's module.
+- *The caller* (the derived feed) supplies λ, because it is the one that knows the
+  class and, soon, the bucket. Where the number comes from - a default now, a
+  versioned table later - is the caller's business and changes nothing behind the
+  engine's interface.
+- *The store* stamps what the value is: measure, λ and the method version beside
+  the kind and the config id it already carries
+  (=derived_ir_vol_adapter.cpp:296-303=).
+
+*Illegal states to remove.* A λ that is zero, negative, NaN or infinite is
+refused at the engine's boundary, where =validate_settings= already lives and
+already checks the periods. A class that scales its own level becomes impossible
+to express once the field leaves the class's settings, and a test says so. A value
+with no measure becomes impossible once the measure is a closed set rather than
+prose.
+
+*The slices, each verifiable alone.*
+
+1. *The parameter.* The engine names and validates λ and applies it once; the
+   classes' copies die; FX routes its level through the engine. At 1.0 every value
+   is unchanged, so the whole suite proves the step added nothing but the name.
+2. *The record.* The kind declares the measure; the stamp carries measure, λ and
+   version; a value can state what it is without consulting configuration.
+3. *The source.* The caller supplies λ from configuration, and the per-bucket table
+   follows when the evidence justifies one.
+
+*What this does not do.* It does not implement Duan's drift per class, which would
+need each class's variance model and would give two parameters rather than one; it
+does not identify λ from data, which no quotes allow; and it does not change a
+single emitted number at the neutral value.
+
 * Result
 
 Not yet started.

@@ -561,6 +561,10 @@ const pt: SourceCatalogue = {
         'O fluxo {source} de {provider} deixou de entregar: {detail}.',
     'notification.marketdata.feed_resumed':
         'O fluxo {source} de {provider} está de novo a entregar.',
+    'notification.marketdata.tenant_feed_stopped':
+        'Os dados de mercado das {parties} contraparte(s) do seu tenant não chegaram desde {since}: o fluxo {source} de {provider} parou. Por favor, {ask}.',
+    'notification.marketdata.tenant_feed_resumed':
+        'O fluxo {source} de {provider} está de novo a chegar às contrapartes do seu tenant.',
     'notification.marketdata.curve_published':
         'A curva {curve} de {party} foi republicada em {published_at}.',
     'notification.marketdata.curve_published.bulk':

@@ -93,6 +93,9 @@
 -- Refusal of an install whose licences are not accepted
 \ir ./dq_licence_refusal_create.sql
 
+-- The credits a bundle's values require
+\ir ./dq_bundle_credits_create.sql
+
 -- Core artefact tables
 \ir ./dq_calendar_types_artefact_create.sql
 \ir ./dq_payment_frequencies_artefact_create.sql
@@ -216,6 +219,7 @@
 \ir ./dq_adapters_artefact_create.sql
 \ir ./dq_suppliers_artefact_create.sql
 \ir ./dq_market_observations_artefact_create.sql
+\ir ./dq_market_fixings_artefact_create.sql
 \ir ./dq_crm_topology_configs_artefact_create.sql
 
 -- GLEIF LEI artefact tables

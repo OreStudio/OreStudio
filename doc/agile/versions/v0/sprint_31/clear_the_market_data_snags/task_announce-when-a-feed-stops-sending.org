@@ -31,10 +31,10 @@ platform.
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] |
-| Now          | Stage 1 is built: the cause vocabulary and the platform notice. |
+| Now          | Stage 2 is built: the cause vocabulary, the platform notice and the tenant notice. |
 | Waiting on   | Nothing.                               |
-| Next         | Stage 2: the tenant notice, raised per tenant. |
-| Last touched | 2026-12-02                               |
+| Next         | Stage 3: the feeds board reading the same cause. |
+| Last touched | 2026-12-03                               |
 
 * Acceptance
 
@@ -153,6 +153,33 @@ kind =user=, so a service account is never told. This environment has no user
 account in the system tenant, so a live notice here would be logged as one with
 nobody to tell; the raising itself is the same call the curve notices make.
 
+** Stage 2: the tenant notice
+
+The tenant administrator is told the same fault in the terms of their own parties,
+and hears one thing to raise with the platform.
+
+- One tenant is told only about the feeds its own parties route to. The ingest
+  states, per tenant, which sources its routes name and how many of its parties
+  each one carries, so a tenant that routes no feed of a quiet publisher hears
+  nothing.
+- The notice is raised in the tenant's own context, so the audience resolves to
+  that tenant's people and nobody else's, and the platform's own account is the
+  raiser, which is found where it lives, in the system tenant.
+- =the_ask= states the request a cause implies, and the notice carries it as a
+  sentence: accept the publisher's terms, reconcile the catalogue's ids with the
+  adapter, or explain why the publisher has stopped publishing. The tenant
+  administrator has one thing to say, not a diagnosis to make.
+- The transition rule is the platform's, kept per tenant: a tenant hears once when
+  a feed stops for it and once when it delivers again, and the class remembers the
+  last state of each pair so a recovery can name the feed it is about.
+
+The two kinds are seeded as =marketdata.tenant_feed_stopped= and
+=marketdata.tenant_feed_resumed=, and the three locales carry their messages.
+
+This environment still has no tenant account, so the raise is proven by the unit
+cases and by compilation rather than by a live notice: the audience resolves to
+nobody here, as it does for the platform notice.
+
 ** Not built yet
 
-Stage 2, the tenant notice, and stage 3, the board reading the same cause.
+Stage 3, the board reading the same cause.

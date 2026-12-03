@@ -965,6 +965,8 @@ package "marketdata" #E3F2FD {
           contract : text
           contract_name : text
           curve_id : text <<FK>>
+          role : text
+          basis : text
           day_counter : text
           delivery : text
           delivery_end : text

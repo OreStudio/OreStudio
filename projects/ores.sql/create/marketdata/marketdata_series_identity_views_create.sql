@@ -185,6 +185,7 @@ select
     asset_class,
     identity_kind,
     atm,
+    basis,
     cap_floor,
     ccy,
     contract,
@@ -198,11 +199,13 @@ select
     float_tenor,
     fwd_start,
     identifier,
+    index,
     index_name,
     index_tenor,
     payer_receiver,
     quote_tag,
     relative,
+    role,
     tenor,
     term
 from ores_marketdata_market_series_identity_tbl

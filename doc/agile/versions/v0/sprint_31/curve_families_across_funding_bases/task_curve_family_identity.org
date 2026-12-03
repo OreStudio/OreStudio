@@ -8,12 +8,12 @@
 #+filetags: :curve_families_across_funding_bases:sprint_31:v0:
 #+owner: marco
 #+branch: feature/curve-family-identity
-#+pr:
+#+pr: 5414
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-01
-#+updated: 2026-12-01
-#+environment:
+#+updated: 2026-12-03
+#+environment: jolly_knuth
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,12 +26,12 @@ The address says which family a curve belongs to and which member it is, so a re
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-12-01                               |
+| Now          | Slices one, two and five are in: the seeded curve addresses and the projection state the family. |
+| Waiting on   | Nothing: the blueprint states its basis as of PR #5403. |
+| Next         | Teach the data quality publish to state a basis, which is what blocks slices three and four (see the note above the measurements). |
+| Last touched | 2026-12-03                               |
 
 * Acceptance
 
@@ -41,9 +41,107 @@ The address says which family a curve belongs to and which member it is, so a re
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The address is the datum schema's, and the schema is data: an instrument type is
+a row in =schema.hpp=, and the series identity is a projection of the URI the
+codec parses. So the work moves from the schema outward, and each slice leaves
+the tree buildable.
+
+** The fields
+
+=role= and =basis= join =field= in =datum/schema.hpp=, both of them text, and
+both land on the =discount= and =zero= rows as =id_or_none= rather than =id=.
+Optional at the codec, because the parser must still read an address written
+before the change; required by the shapes, which is where the platform refuses a
+curve series that states neither.
+
+The projection and its proof come from the codec's own rules, which
+=marketdata_identity_columns= enforces: the identity table holds one column per
+identity field, the projector places each in its own column, and the asset-class
+views expose them. A schema field without a column, or a column without a switch
+case, fails that check, so the slices below cannot drift apart.
+
+** The slices
+
+1. The schema. =role= and =basis= in the enum, the kinds, the names and the two
+   curve rows.
+2. The projection. The entity model gains the two columns,
+   =compass-ng generate= writes the entity and the SQL, and the projector gains
+   its two cases.
+3. The shapes. =ir.yield= requires =role= and =basis=.
+4. The conditional rule. A projection states =index= and =index_tenor= and a
+   funding states neither. A shape states what a field must be on every row of
+   its family, so it cannot state a rule that turns on =role=; the rule is a
+   check constraint on the identity table, written beside the table's other hand
+   written guards.
+5. The seeds. Every curve series address the platform seeds gains the two
+   fields, and the functions that build one emit them:
+   =ores_marketdata_curve_pillar_series_uri_fn= for a pillar's series and
+   =ores_marketdata_publish_curve_series_fn= for a curve's own.
+6. The reads. Nothing composes an address from a curve's name: the grid, the
+   family read and the export read the identity columns.
+
+** What the address states
+
+| Role | Basis | Index and tenor |
+|------+-------+-----------------|
+| =funding= | one of =OIS=, =USD=, =UNSECURED=, =ONSHORE-<JUR>= | neither |
+| =projection= | the basis of the anchor it discounts off | both, the benchmark and its tenor |
+
+The basis on a projection is the anchor's, restated so a reader can find a
+family's members without reading the anchor. The two are kept in step by the
+build, which refuses a projection whose anchor states another basis.
+
+** Slice five, and the second writer of curve series
+
+The 39 seeded curve addresses now state their family, and a test proves the
+projection carries the fields into the identity row.
+
+The slice also turned up a writer the plan had not counted. A curve series is
+written by two paths, not one: the bootstrap seeds, and
+=ores_marketdata_publish_curve_series_fn=, which the data quality publish calls
+to create the =zero= series a published yield curve configuration names. That
+second path builds its address from =yield_curve_config=, and that record holds
+no basis: it names a =currency=, a =curve_id=, a =day_counter= and the
+=discount_curve= its instruments discount on. So its 35 addresses state neither
+field, and =ir.yield= covers both kinds of series, because the shape is keyed by
+the asset class and the subclass and both are =yield=.
+
+The strict shape therefore cannot go in yet: requiring =role= and =basis= on
+=ir.yield= would refuse every address that path writes. Teaching it is a model
+change to =yield_curve_config= and its publish, which is another entity's work,
+and deriving a basis for it from the =discount_curve= column would be inventing
+data the document does not state.
+
+So this task stands at: the seeds state their family, the projection carries it,
+and the shapes stay permissive until the second writer can state one too. That
+is why the codec keeps the two fields optional rather than requiring them.
+
+** The benchmark, and a column with two meanings
+
+The plan had a projection state the index and tenor it projects, and the first
+cut of the seeds did. The gate refused it, and the reason is worth keeping: the
+identity's =index= column is not only "the benchmark this curve projects". The
+shape machinery reads it as the family axis, since a family is the asset class,
+the subclass and =index_family=, which is =coalesce(index, '')=. The six
+benchmarks the seeds name therefore became six families, =ir/yield/USD-LIBOR= and
+its siblings, each with no identity shape, and the platform's own rule -- every
+family in use has a shape -- failed.
+
+The vocabulary shows what the column is for. The shapes that state an
+=index_family= are the fixing families: =ibor=, =swap= and =fx=. =ir.yield= states
+none, which is how one shape covers every yield curve. So the column carries the
+index family of a fixing, and a curve's projected benchmark is a different thing
+that happened to fit the same column.
+
+The seeds therefore state the role and the basis and leave the benchmark out, and
+the question of where a projection states what it projects belongs to the
+consolidation task, which is where one address statement has to decide it.
+
+The follow-up is [[id:FCAEEE33-0C17-49AB-89CC-8AF587599F60][Publish an interest rate curve by one path]],
+
+which decides whether the two ways of publishing a curve are both necessary and
+states the address once, so that a field a curve's identity gains is stated in
+one place rather than found in eighteen.
 
 * Measurements
 
@@ -57,7 +155,10 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Seeded curve addresses that state their family | 39, of which 18 are projections | =grep -rho "'oresmd://ir/[^']*role=[^']*'" projects/ores.sql/populate/ \| wc -l= | 40ade8564e + working tree |
+| The projection test | 6 assertions, pass | =publish/bin/ores.marketdata.core.tests "*a_curve_series_carries*"= | 40ade8564e + working tree |
+| =ores.marketdata.core.tests= | 45510 assertions, 509 cases, pass | =publish/bin/ores.marketdata.core.tests= | 40ade8564e + working tree |
+| The database rebuilt from the migrated seeds | 4m 15s, no error | =./compass.sh db recreate -y -k= | 40ade8564e + working tree |
 
 * Notes
 
@@ -76,7 +177,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5414][#5414]] | [marketdata] State a curve family in every curve series address |
 
 * Review
 
@@ -85,3 +186,40 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Part of this task is delivered and part is not, and the split is the finding.
+
+** What is in
+
+The datum schema knows =role= and =basis= on a curve series, the identity table
+holds a column for each, and the projection places them, proven by a test that
+also records the schema's field order. The seeded curve addresses state the
+family their blueprint states, taken from the blueprint rather than parsed from a
+curve's name, so a family's anchor is found by currency and basis from the
+address alone.
+
+** What is not, and why
+
+The shapes stay permissive, and the reason is not an oversight. A curve series is
+written by two paths, and the second cannot state a family: the data quality
+publish builds a =zero= address from a =yield_curve_config=, which holds a
+currency, a curve id, a day counter and a discount curve, and no basis. Since one
+shape covers both kinds of series, requiring the fields would refuse all
+thirty-five addresses that path writes.
+
+A projection's benchmark is also left out of the address. The identity's =index=
+column is what the shape machinery reads as the family axis, since a family is the
+asset class, the subclass and =coalesce(index, '')=. Naming six benchmarks there
+split the yield family six ways, each piece without a shape, and the platform's
+own rule failed.
+
+Both belong to
+[[id:FCAEEE33-0C17-49AB-89CC-8AF587599F60][Publish an interest rate curve by one path]],
+which is why this page stays started rather than closed: the address states its
+family, and what it costs to state the rest is another task's decision.
+
+** The remaining slices
+
+Three, four and six: the strict shapes, the conditional rule that a projection
+states an index and a funding states neither, and the reads that stop composing
+an address from a curve's name.

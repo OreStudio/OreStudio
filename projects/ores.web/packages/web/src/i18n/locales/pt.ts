@@ -932,7 +932,8 @@ const pt: SourceCatalogue = {
         providersTitle: 'Ou inicie sessão com',
         providerButton: 'Iniciar sessão com {provider}',
         passwordInstead: 'ou com credenciais',
-        providersUnreadable: 'Esta instalação não conseguiu indicar os fornecedores que oferece. Inicie sessão com uma palavra-passe ou recarregue a página.',
+        providersUnreadable:
+            'Esta instalação não conseguiu indicar os fornecedores que oferece. Inicie sessão com uma palavra-passe ou recarregue a página.',
         server: 'Servidor',
         serverCpp: 'servidor C++',
         serverBff: 'BFF',

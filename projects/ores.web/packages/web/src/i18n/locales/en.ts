@@ -929,7 +929,8 @@ export const en: SourceCatalogue = {
         providersTitle: 'Or sign in with',
         providerButton: 'Sign in with {provider}',
         passwordInstead: 'or with credentials',
-        providersUnreadable: 'This deployment could not say which providers it offers. Sign in with a password, or reload the page.',
+        providersUnreadable:
+            'This deployment could not say which providers it offers. Sign in with a password, or reload the page.',
         server: 'Server',
         serverCpp: 'C++ server',
         serverBff: 'BFF',

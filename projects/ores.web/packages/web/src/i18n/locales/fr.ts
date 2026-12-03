@@ -931,7 +931,8 @@ const fr: SourceCatalogue = {
         providersTitle: 'Ou se connecter avec',
         providerButton: 'Se connecter avec {provider}',
         passwordInstead: 'ou avec vos identifiants',
-        providersUnreadable: 'Ce déploiement n’a pas pu indiquer les fournisseurs qu’il propose. Connectez-vous avec un mot de passe ou rechargez la page.',
+        providersUnreadable:
+            'Ce déploiement n’a pas pu indiquer les fournisseurs qu’il propose. Connectez-vous avec un mot de passe ou rechargez la page.',
         server: 'Serveur',
         serverCpp: 'serveur C++',
         serverBff: 'BFF',

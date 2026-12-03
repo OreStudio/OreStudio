@@ -25,8 +25,31 @@
 #include <boost/uuid/uuid.hpp>
 #include <optional>
 #include <string>
+#include <string_view>
 
 namespace ores::iam::service {
+
+/**
+ * @brief The kind a waiting sign-up raises.
+ *
+ * The inbox holds the catalogue and this is the code it holds. The words below
+ * are the inbox's too, mirrored here because IAM cannot link the inbox's core
+ * to read them: the link would close a cycle. They are the whole of what IAM
+ * knows about the inbox's vocabulary, and they are in one place so a rename on
+ * the inbox's side has one place to land.
+ */
+inline constexpr std::string_view account_signup_kind = "iam.account_signup";
+
+/// The states a request waits in, as the inbox states them.
+inline constexpr std::string_view request_waiting = "waiting";
+inline constexpr std::string_view request_held = "held";
+
+/// The states a decision reaches.
+inline constexpr std::string_view request_approved = "approved";
+inline constexpr std::string_view request_refused = "refused";
+
+/// The mode the inbox answers when the installation approves on its own.
+inline constexpr std::string_view auto_approved_mode = "auto_approved";
 
 /**
  * @brief A request the inbox has just written, as the asker reads it back.
@@ -49,15 +72,6 @@ struct request_state {
 };
 
 /**
- * @brief The identity this channel states its calls as, from @p token.
- *
- * The channel states an identity the way the inbox reads one, so a caller that
- * holds a token rather than a header says so here instead of spelling the
- * prefix itself.
- */
-[[nodiscard]] ORES_IAM_CORE_EXPORT std::string bearer_authorization(const std::string& token);
-
-/**
  * @brief The approval request that names what IAM cannot write itself.
  *
  * The request belongs to the inbox: it lives in the inbox's schema, its
@@ -67,9 +81,9 @@ struct request_state {
  * than a client call so that the rules about when a request is raised, retired
  * and answered can be exercised without a broker.
  *
- * Every call states the identity it is made as. The deployment asks for a
- * sign-up as its own service account, and a person answers it as themselves, so
- * one channel serves both and no caller has to build a second one.
+ * Every call states the token it is made as. The deployment asks for a sign-up
+ * as its own service account, and a person answers it as themselves, so one
+ * channel serves both and no caller has to build a second one.
  *
  * A transport or protocol failure is thrown. An answer the inbox refused is
  * returned, because a refusal is one of the things the caller decides with.
@@ -84,14 +98,14 @@ public:
      * The inbox owns the answer: its tenant's setting, falling back to the
      * installation's, and the enforcing answer for a mode it cannot read.
      */
-    [[nodiscard]] virtual bool approvals_enforced(const std::string& authorization) = 0;
+    [[nodiscard]] virtual bool approvals_enforced(const std::string& token) = 0;
 
     /**
-     * @brief Raises the kind a sign-up asks for, as @p authorization names it.
+     * @brief Raises the kind a sign-up asks for, as @p token names it.
      *
      * @param reason Why the person waits, in words a decider reads.
      */
-    [[nodiscard]] virtual raised_request raise(const std::string& authorization,
+    [[nodiscard]] virtual raised_request raise(const std::string& token,
                                                const std::string& reason) = 0;
 
     /**
@@ -100,7 +114,7 @@ public:
      * Only an open request can go back, and only the asker may take it back, so
      * a request somebody has answered cannot be withdrawn over their answer.
      */
-    virtual void withdraw(const std::string& authorization,
+    virtual void withdraw(const std::string& token,
                           const boost::uuids::uuid& request_id,
                           int version,
                           const std::string& comment) = 0;
@@ -109,19 +123,21 @@ public:
      * @brief Where @p request_id stands, or nothing when it cannot be read.
      *
      * Absent means one of two things to the caller and it cannot tell them
-     * apart: no such request, or a request this identity may not open.
+     * apart: no such request, or a request this identity may not open. The
+     * caller is always the asker here, who may always open their own request,
+     * so an absent answer is a request that is not there.
      */
-    [[nodiscard]] virtual std::optional<request_state> state(const std::string& authorization,
-                                                             const boost::uuids::uuid& request_id) = 0;
+    [[nodiscard]] virtual std::optional<request_state>
+    state(const std::string& token, const boost::uuids::uuid& request_id) = 0;
 
     /**
-     * @brief Answers @p request_id as the identity the caller named.
+     * @brief Answers @p request_id as the identity @p token names.
      *
      * @param decision @c approve or @c refuse, the inbox's own words.
      * @return Why the inbox refused, or nothing when the request moved.
      */
     [[nodiscard]] virtual std::optional<ores::utility::domain::result>
-    decide(const std::string& authorization,
+    decide(const std::string& token,
            const boost::uuids::uuid& request_id,
            int version,
            const std::string& decision,

@@ -15,8 +15,8 @@ This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbo
 
 A sign-up approval request expires after fourteen days, and the account it asks
 about does not. The =iam.account_signup= kind is seeded with
-=expires_after_days= 14, the same as every other kind, while a pending account
-carries no deadline at all. The inbox's expiry job closes the request when the
+=expires_after_days= 14, as most kinds carry, while a pending account carries
+no deadline at all. The inbox's expiry job closes the request when the
 fourteen days pass, and the account waits on with a request that no longer asks
 anything.
 
@@ -52,8 +52,10 @@ the kind seed is =on conflict (tenant_id, code) do nothing=.
 
 - =projects/ores.sql/populate/inbox/inbox_approval_kinds_populate.sql= — the
   kind's =expires_after_days= and the seed's conflict clause.
-- =projects/ores.variability/core/src/service/system_settings_service.cpp= —
-  =inbox.approval_expiry.schedule=, the job that closes the lapsed request.
+- =projects/ores.inbox/service/src/app/application.cpp= — where the expiry job
+  is registered, and
+  =projects/ores.sql/populate/variability/variability_system_settings_populate.sql=,
+  which seeds its =inbox.approval_expiry.schedule=.
 - =projects/ores.iam/core/src/service/signup_approval.cpp= — where the lapsed
   ask is recorded beside the account decision.
 

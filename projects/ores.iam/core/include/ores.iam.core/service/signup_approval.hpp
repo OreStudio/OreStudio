@@ -27,7 +27,6 @@
 #include "ores.iam.core/service/signup_request_channel.hpp"
 #include "ores.security/jwt/jwt_authenticator.hpp"
 #include <boost/uuid/uuid.hpp>
-#include <chrono>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -48,8 +47,8 @@ namespace ores::iam::service {
  * commits, the request is asked for, and the detail row follows. A detail row
  * that cannot be written withdraws the request, so no request waits naming
  * nothing. A decision closes the request first and applies the account after,
- * so a decision that cannot apply leaves a request that says what was decided
- * beside an account that still waits.
+ * so a decision that closes and then fails to write leaves a request that says
+ * what was decided beside an account that still waits.
  *
  * One account asks one question. The detail rows are a history and not a
  * constraint, so two sign-ins racing can raise two requests; when the rows say
@@ -60,9 +59,6 @@ namespace ores::iam::service {
 class ORES_IAM_CORE_EXPORT signup_approval {
 public:
     using context = ores::database::context;
-
-    /// The kind a waiting sign-up raises.
-    static constexpr std::string_view kind_code = "iam.account_signup";
 
     signup_approval(signup_request_channel& channel,
                     const context& ctx,
@@ -103,18 +99,17 @@ public:
      * holds is not a conflict: the account may be waiting on the write that
      * followed, and answering again lets it happen.
      *
-     * @param caller_authorization The decider's own Authorization header, which
-     *                             states who decides and whether they may.
+     * @param caller_token The decider's own token, which states who decides and
+     *                     whether they may.
      */
-    account_operations_service::sign_up_decision
-    decide(const context& tenant_ctx,
-           const std::string& caller_authorization,
-           const boost::uuids::uuid& account_id,
-           const std::string& decision,
-           const std::vector<std::string>& party_ids,
-           const std::vector<std::string>& role_ids,
-           const std::string& change_reason_code,
-           const std::string& change_commentary);
+    account_operations_service::sign_up_decision decide(const context& tenant_ctx,
+                                                        const std::string& caller_token,
+                                                        const boost::uuids::uuid& account_id,
+                                                        const std::string& decision,
+                                                        const std::vector<std::string>& party_ids,
+                                                        const std::vector<std::string>& role_ids,
+                                                        const std::string& change_reason_code,
+                                                        const std::string& change_commentary);
 
 private:
     /// One request for the account, and where it stands.
@@ -122,30 +117,36 @@ private:
         boost::uuids::uuid id;
         int version = 0;
         std::string state_code;
-        std::chrono::system_clock::time_point asked_at;
     };
 
     /**
-     * @brief A short-lived Authorization header for the deployment's service
-     * account, in @p tenant_ctx's tenant.
+     * @brief A short-lived token for the deployment's service account, in
+     * @p tenant_ctx's tenant.
      *
      * The service account is the deployment's, so it belongs to the system
-     * tenant and can only work inside a tenant with a header scoped to it. It
+     * tenant and can only work inside a tenant with a token scoped to it. It
      * carries no permission: raising and withdrawing this kind needs none, and
      * the least one can carry is what it gets.
      */
-    std::string service_authorization(const context& tenant_ctx);
+    std::string service_token(const context& tenant_ctx);
 
     /// The detail rows for @p account_id, newest first.
     std::vector<domain::account_signup_request> details(const context& tenant_ctx,
                                                         const boost::uuids::uuid& account_id);
 
-    /// The requests @p rows name, with where each stands, newest first.
+    /**
+     * @brief The requests @p rows name, with where each stands, newest first.
+     *
+     * A row whose request cannot be read is left out and logged: the caller is
+     * the asker, who may always open their own request, so an absent answer is
+     * a request that is no longer there.
+     */
     std::vector<standing_request> resolve(const std::vector<domain::account_signup_request>& rows,
-                                          const std::string& authorization);
+                                          const std::string& token);
 
-    /// Takes a request back because a later one for the account stands.
-    void retire(const std::string& authorization, const standing_request& request);
+    /// Takes a request back, saying why it no longer stands.
+    void
+    retire(const std::string& token, const standing_request& request, const std::string& reason);
 
     /// Writes the detail row that names the account beside its request.
     void write_detail(const context& tenant_ctx,

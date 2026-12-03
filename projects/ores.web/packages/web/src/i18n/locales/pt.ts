@@ -307,6 +307,7 @@ const pt: SourceCatalogue = {
         },
         kind: {
             'iam.role_grant': 'Pedido de papel',
+            'iam.account_signup': 'Pedido de inscrição',
             'iam.write_by_agent': 'Escrita de um agente LLM',
             'refdata.book_change': 'Alteração de livro',
             'marketdata.curve_publish': 'Publicação de curva',

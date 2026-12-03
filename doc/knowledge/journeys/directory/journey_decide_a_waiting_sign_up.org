@@ -47,7 +47,7 @@ journey's:
 |---------+---------------+--------------|
 | =account_pending= | the account exists and is waiting for a decision | decides it |
 | =signup_disabled= | the deployment does not accept registrations at all | nothing to decide: no account exists |
-| =signup_requires_authorization= | the deployment approves by hand, and the approval step does not exist yet | decides it, which is why this journey exists |
+| =signup_requires_authorization= | the deployment approves by hand | decides it, which is why this journey exists |
 
 An account that already has a link signs in without any of this, so a returning
 person never waits for the administrator.
@@ -78,9 +78,9 @@ person never waits for the administrator.
    deployment nominated. This is =iam.v1.ops.assign_role=, which exists.
 6. *Decide.* The administrator approves or refuses, with a commentary that says
    why. Approval sets the account active; refusal deletes the waiting account and
-   its identity link. No operation decides an account today, and this is the one
-   the journey turns on: it must attach the parties, set the roles and change the
-   state as one act, so that no account is left active with no party.
+   its identity link. =iam.v1.ops.decide_sign_up= decides an account, and this is
+   the one the journey turns on: it attaches the parties, sets the roles and
+   changes the state as one act, so that no account is left active with no party.
 7. *Leave.* The administrator returns to the roster, where the decided account
    has left the waiting list and joined the active one.
 
@@ -138,18 +138,13 @@ link needs nothing.
 | the person's evidence | accounts joined to their identity links | =iam.v1.external_identities.list= | the link read, yes; the join, no |
 | the parties | one link per party | =iam.v1.account_parties.put= | yes |
 | the roles | the nominated or widened role | =iam.v1.ops.assign_role= | yes |
-| the decision | assign, activate, or refuse, as one act | none | no |
+| the decision | assign, activate, or refuse, as one act | =iam.v1.ops.decide_sign_up= | yes |
 
-The decision is the only new operation. It exists as a task of its own, and the
-workflow that raises it as an approval is a second.
+The decision was the only new operation. It exists now, and the workflow that
+raises it as an approval exists with it.
 
 * What is missing
 
-- *The decision.* One operation that attaches the parties, sets the roles and
-  moves the account from =pending= to =active=, or refuses and deletes the
-  account with its link. =iam.v1.ops.update_account= carries no status, and
-  =lock= and =unlock= write the login row instead, so no existing operation
-  reaches it.
 - *The state, end to end.* =iam.v1.accounts.list= takes a limit, an order, an
   as-of time and a filter of identifiers or a search, so nothing selects a pending
   account; =account_view=, the projection behind =/api/accounts=, does not emit
@@ -162,10 +157,12 @@ workflow that raises it as an approval is a second.
   than a panel reused.
 - *The join.* The link read serves the links, and the account read serves the
   accounts. Neither returns the other, so the evidence panel has no read.
-- *The permission.* The decision needs a code of its own, and the page names the
-  act without deciding the grant.
-- *The approval kind.* A sign-up that needs authorization reaches the inbox as a
-  kind, and the kind does not exist.
+- *The permission.* The decision takes =iam::accounts:update=, the code the
+  account write already requires, so no new grant is added; the page names the
+  act and not the grant.
+- *The screen.* The kind exists as =iam.account_signup= and the decision exists,
+  and no screen draws either. The roster still cannot be asked for the waiting,
+  so the journey's first step and its screens are the work that remains.
 
 * What this journey does not decide
 

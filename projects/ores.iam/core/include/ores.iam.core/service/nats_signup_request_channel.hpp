@@ -29,11 +29,12 @@
 namespace ores::iam::service {
 
 /**
- * @brief The Authorization header value @p msg carries, or empty when it
- * carries none.
+ * @brief The token @p msg was called with, or empty when it carries none.
+ *
+ * A request forwarded to the inbox carries the caller's own credential, so the
+ * handler that holds the message states the token rather than the header.
  */
-[[nodiscard]] ORES_IAM_CORE_EXPORT std::string
-caller_authorization(const ores::nats::message& msg);
+[[nodiscard]] ORES_IAM_CORE_EXPORT std::string caller_token(const ores::nats::message& msg);
 
 /**
  * @brief Asks the inbox for the request that is about a waiting account.
@@ -47,21 +48,21 @@ class ORES_IAM_CORE_EXPORT nats_signup_request_channel final : public signup_req
 public:
     explicit nats_signup_request_channel(ores::nats::service::client& nats);
 
-    [[nodiscard]] bool approvals_enforced(const std::string& authorization) override;
+    [[nodiscard]] bool approvals_enforced(const std::string& token) override;
 
-    [[nodiscard]] raised_request raise(const std::string& authorization,
+    [[nodiscard]] raised_request raise(const std::string& token,
                                        const std::string& reason) override;
 
-    void withdraw(const std::string& authorization,
+    void withdraw(const std::string& token,
                   const boost::uuids::uuid& request_id,
                   int version,
                   const std::string& comment) override;
 
-    [[nodiscard]] std::optional<request_state> state(const std::string& authorization,
+    [[nodiscard]] std::optional<request_state> state(const std::string& token,
                                                      const boost::uuids::uuid& request_id) override;
 
     [[nodiscard]] std::optional<ores::utility::domain::result>
-    decide(const std::string& authorization,
+    decide(const std::string& token,
            const boost::uuids::uuid& request_id,
            int version,
            const std::string& decision,

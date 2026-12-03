@@ -546,7 +546,7 @@ public:
             service::nats_signup_request_channel channel(nats_);
             service::signup_approval approval(channel, ctx_, signer_);
             const auto answer = approval.decide(ctx,
-                                                service::caller_authorization(msg),
+                                                service::caller_token(msg),
                                                 account_id,
                                                 req->decision,
                                                 req->party_ids,

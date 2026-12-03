@@ -51,8 +51,8 @@
 #include "ores.iam.core/service/account_setup_service.hpp"
 #include "ores.iam.core/service/authorization_service.hpp"
 #include "ores.iam.core/service/cache/party_cache.hpp"
-#include "ores.iam.core/service/service_session_service.hpp"
 #include "ores.iam.core/service/nats_signup_request_channel.hpp"
+#include "ores.iam.core/service/service_session_service.hpp"
 #include "ores.iam.core/service/signup_approval.hpp"
 #include "ores.iam.core/service/signup_service.hpp"
 #include "ores.logging/boost_severity.hpp"
@@ -473,8 +473,7 @@ auth_registration_destination(const ores::database::context& tenant_ctx) {
  */
 inline std::string signup_approval_reason(const domain::identity_provider& provider,
                                           const std::string& email) {
-    const auto& door =
-        provider.display_name.empty() ? provider.issuer : provider.display_name;
+    const auto& door = provider.display_name.empty() ? provider.issuer : provider.display_name;
     std::string reason = "A first sign-in through " + door;
     if (door != provider.issuer)
         reason += " (" + provider.issuer + ")";
@@ -1185,11 +1184,7 @@ public:
              * account at the door and raises nothing, so the two answers are
              * asked together and before the transaction opens.
              */
-            if (flags->is_signup_requires_authorization_enabled()) {
-                service::nats_signup_request_channel channel(nats_);
-                service::signup_approval approval(channel, ctx_, signer_);
-                waits_for_approval = approval.approvals_enforced(login_ctx);
-            }
+            waits_for_approval = signup_needs_a_decision(login_ctx, *flags);
         } catch (const std::exception& e) {
             /*
              * A deployment that cannot say whether it accepts registrations does
@@ -1278,10 +1273,9 @@ public:
                  * with the state it reached. The retry a person makes raises
                  * the request it could not raise now.
                  */
-                ORES_LOG_SEV(auth_handler_lg(), error)
-                    << "The approval for the waiting account "
-                    << boost::uuids::to_string(result.account_id)
-                    << " was not raised: " << e.what();
+                ORES_LOG_SEV(auth_handler_lg(), error) << "The approval for the waiting account "
+                                                       << boost::uuids::to_string(result.account_id)
+                                                       << " was not raised: " << e.what();
             }
         }
         repository::account_repository accounts;
@@ -1291,6 +1285,24 @@ public:
             throw service::login_error(ores::utility::serialization::error_code::database_error,
                                        "The account that registered could not be read back.");
         return rows.front();
+    }
+
+    /**
+     * @brief Whether a registration must be decided by a person.
+     *
+     * Two answers together: the deployment asks for an authorization, and the
+     * installation enforces approvals. A deployment that approves its own
+     * registrations finishes the account at the door, so nothing is raised for
+     * it. The caller reads the flags, because the door needs them too, and the
+     * mode is asked of the inbox, which owns it.
+     */
+    bool signup_needs_a_decision(const ores::database::context& tenant_ctx,
+                                 variability::service::system_settings_service& flags) {
+        if (!flags.is_signup_requires_authorization_enabled())
+            return false;
+        service::nats_signup_request_channel channel(nats_);
+        service::signup_approval approval(channel, ctx_, signer_);
+        return approval.approvals_enforced(tenant_ctx);
     }
 
     /**
@@ -1310,12 +1322,10 @@ public:
             auto flags = std::make_shared<variability::service::system_settings_service>(
                 ctx_, database::service::tenant_context::system_tenant_id);
             flags->refresh();
-            if (!flags->is_signup_requires_authorization_enabled())
+            if (!signup_needs_a_decision(login_ctx, *flags))
                 return;
             service::nats_signup_request_channel channel(nats_);
             service::signup_approval approval(channel, ctx_, signer_);
-            if (!approval.approvals_enforced(login_ctx))
-                return;
             approval.raise(login_ctx, account.id, signup_approval_reason(provider, email));
         } catch (const std::exception& e) {
             ORES_LOG_SEV(auth_handler_lg(), warn)

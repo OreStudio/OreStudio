@@ -929,6 +929,7 @@ const pt: SourceCatalogue = {
         sessionEnded:
             'A sua sessão terminou e foi desligado. Inicie a sessão novamente para continuar.',
         partyCategory: 'Categoria',
+        providersTitle: 'Ou inicie sessão com',
         server: 'Servidor',
         serverCpp: 'servidor C++',
         serverBff: 'BFF',

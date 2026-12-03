@@ -20,12 +20,14 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router';
 import { ApiFailure } from '../api/transport.js';
 import type { page } from '../api/servers.js';
 import { TranslationProvider } from '../i18n/Provider.js';
 import { ServerSwitch } from '../shell/ServerSwitch.js';
-import { partyChoiceRefused } from './SignInPage.js';
+import { SIGN_IN_PROVIDERS_QUERY_KEY, SignInPage, partyChoiceRefused } from './SignInPage.js';
 
 const failure = (code: 'session-expired' | 'forbidden', message: string): ApiFailure =>
     new ApiFailure(code === 'session-expired' ? 401 : 403, { code, message } as never);
@@ -36,8 +38,14 @@ function at(port: string, path = '/signin'): page {
     return { protocol: 'http:', hostname: 'localhost', port, pathname: path, search: '', hash: '' };
 }
 
-function render(node: React.ReactNode): string {
-    return renderToStaticMarkup(<TranslationProvider>{node}</TranslationProvider>);
+function render(node: React.ReactNode, client = new QueryClient()): string {
+    return renderToStaticMarkup(
+        <QueryClientProvider client={client}>
+            <TranslationProvider>
+                <MemoryRouter>{node}</MemoryRouter>
+            </TranslationProvider>
+        </QueryClientProvider>,
+    );
 }
 
 describe('a refused choice of party', () => {
@@ -83,5 +91,62 @@ describe('the way to the other server, on the sign-in screen', () => {
 
     it('says nothing on a page that neither server serves', () => {
         expect(render(<ServerSwitch at={at('5173')} ports={PORTS} />)).toBe('');
+    });
+});
+
+/** The sign-in screen, as it reads the providers the deployment enables. */
+function signIn(seed?: (client: QueryClient) => void): string {
+    const client = new QueryClient({
+        defaultOptions: { queries: { retry: false, retryOnMount: false } },
+    });
+    seed?.(client);
+    return render(
+        <SignInPage
+            onSignIn={async () => ({ outcome: 'active', passwordResetRequired: false })}
+            onChooseParty={async () => undefined}
+        />,
+        client,
+    );
+}
+
+/** A provider the deployment enables, as the gateway states it. */
+const GOOGLE = { code: 'google', display_name: 'Google' };
+
+function providersUnreadable(client: QueryClient): void {
+    client
+        .getQueryCache()
+        .build(client, { queryKey: SIGN_IN_PROVIDERS_QUERY_KEY })
+        .setState({
+            status: 'error',
+            error: new Error('The providers could not be read.'),
+            fetchStatus: 'idle',
+        });
+}
+
+describe('the doors the deployment offers beside the password', () => {
+    it('links each provider to the route that starts it', () => {
+        const html = signIn((client) => {
+            client.setQueryData(SIGN_IN_PROVIDERS_QUERY_KEY, [GOOGLE]);
+        });
+
+        expect(html).toContain('href="/api/auth/google/start"');
+        expect(html).toContain('Google');
+    });
+
+    it('draws no provider control when the deployment enables none', () => {
+        const html = signIn((client) => {
+            client.setQueryData(SIGN_IN_PROVIDERS_QUERY_KEY, []);
+        });
+
+        expect(html).not.toContain('/api/auth/');
+        expect(html).not.toContain('Or sign in with');
+    });
+
+    it('keeps the password form when the list cannot be read', () => {
+        const html = signIn(providersUnreadable);
+
+        expect(html).toContain('type="password"');
+        expect(html).not.toContain('/api/auth/');
+        expect(html).not.toContain('Or sign in with');
     });
 });

@@ -926,6 +926,7 @@ export const en: SourceCatalogue = {
         sessionEnded:
             'Your session has ended, so you have been signed out. Sign in again to continue.',
         partyCategory: 'Category',
+        providersTitle: 'Or sign in with',
         server: 'Server',
         serverCpp: 'C++ server',
         serverBff: 'BFF',

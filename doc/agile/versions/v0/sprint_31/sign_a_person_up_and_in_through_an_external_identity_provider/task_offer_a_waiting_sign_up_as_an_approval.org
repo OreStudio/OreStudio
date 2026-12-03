@@ -34,7 +34,7 @@ finishes the account as it does today.
 | Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
 | Now          | The raise, the close and the auto-approved conjunction are written and compile: the account commits, the request is asked for over NATS, the detail row follows, and a decision closes the request before it writes. |
 | Waiting on   | Nothing.                               |
-| Next         | Prove the suite against a rebuilt database, then close the task. |
+| Next         | Raise the PR for review when asked, then close the task. |
 | Last touched | 2026-12-03                               |
 
 * Acceptance
@@ -117,6 +117,8 @@ task and name that file in the Command column.
 | Web inbox tests, including the one that every described kind is named | 60 passed | =npx vitest run src/inbox= in =projects/ores.web/packages/web= | 3c9e47c8eb |
 | =ores.iam.core.lib= and =ores.iam.core.tests=, after the seam and the one-ask rule | succeeded, 0:00:52 | =compass build ores.iam.core.tests= | 8ee8880755 |
 | Lint, after the seam | green | =compass lint= | 8ee8880755 |
+| The database, rebuilt from this checkout | schema fingerprint 736ec5799a9a77a5 | =compass db recreate -y -k= | c21d41094a |
+| =ores.iam.core.tests=, the whole suite, on the rebuilt database | 1 of 1 passed, 22.56 s | =compass test run -- -R '^ores\.iam\.core\.tests$'= | c21d41094a |
 
 * Notes
 
@@ -184,10 +186,14 @@ account decision stands on its own and the request keeps the history it reached.
 A request a person decided the other way is refused, because the two cannot both
 stand.
 
-*Not proven.* The suite has not run. =ores.iam.core.tests= compiles and links,
-including the generated eventing test that seeds an approval request and an
-account, but running it needs the database, and this checkout's schema does not
-match it (=compass db recreate -y -k=).
+*Proven.* The database was rebuilt from this checkout, and =ores.iam.core.tests=
+passes on it, 22.56 s, including the generated eventing test that seeds an
+approval request and an account. The kind is in the catalogue with
+=iam::accounts:update= as the permission to decide it and no apply workflow, and
+the detail table is keyed by =request_id= with =account_id= beside it. What the
+suite does not do is exercise the raise and the close themselves: no automated
+test covers them, so they rest on the reading and on the manual sign-in the
+sibling task carries.
 
 * Test Scenarios
 

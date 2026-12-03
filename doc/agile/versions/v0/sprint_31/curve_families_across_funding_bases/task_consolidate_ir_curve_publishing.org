@@ -107,6 +107,66 @@ before addition: a path that nothing replaces is deleted, not kept beside the
 one that supersedes it.
 
 
+* The conflict this analysis found
+
+The corpus already decided against part of what was just merged, and the
+analysis found it rather than a reviewer.
+
+[[id:C3E053CA-0D4B-480B-9119-E11530160EC1][oresmd: ORE Studio Market Data URI]],
+under *What the grammar does not hold*, states:
+
+#+begin_quote
+The grammar names /what is observed/. It does not hold three ideas of the first
+design: the /curve role/, discount or projection. A role says how a consumer uses
+a curve, and the same series can serve more than one use. A role is a property of
+the consumer, such as a bootstrap configuration or a synthetic feed, and each of
+them states it in its own data.
+#+end_quote
+
+The address task then put =role= and =basis= into 39 seeded curve addresses, and
+merged that as PR #5414. So the tree now states in an address a property its own
+corpus says belongs to the consumer, and the two documents disagree.
+
+The finding is not that one of them is wrong on its own terms. Both arguments
+hold, and they answer different questions:
+
+- The address is a *name of an observation*. A series is what a writer wrote, and
+  the same series may be read by one consumer as a discount curve and by another
+  as a projection. Naming the consumer's use inside the name therefore names
+  something the name does not own.
+- The family is *how a party reads a curve*. A party needs to find its anchor by
+  currency and basis to order a build, and reading it from the address is the
+  cheapest way to do that.
+
+The second is a consumer-side read. It can be served without writing the consumer
+into the name: a projection of the curve set is a query over the consumer's own
+records, which is what the corpus says a consumer should do with a role.
+
+** What this changes about the recommendation
+
+The path forward below therefore gives the family a consumer-side home rather than
+an address-side one, and the address keeps naming what is observed. That is a
+reversal of PR #5414, argued rather than assumed, and it is the reason this
+analysis was worth doing before any more code moved.
+
+* The break this analysis found, which is not a preference
+
+The reversal above is not only a matter of taste. Putting =role= and =basis= into a
+curve's series address breaks the export of a published curve to ORE, and the
+mechanism is narrow and certain.
+
+=ore_key_codec::write= appends *every* field that holds something. A =discount=
+datum whose series carried =role=FUNDING&basis=OIS= therefore writes
+=DISCOUNT/RATE/EUR/EUR-ESTR/FUNDING/OIS/1Y=, and =read_discount= accepts exactly
+three tokens after the quote type. The writer then reads its own key back, the
+read refuses it, and the mandatory round-trip check returns
+=does not read back as the datum written=. A point datum copies its series' fields,
+so every point of the 39 seeded curves carries them.
+
+Nothing strips them, and no test covers the export of a discount curve series, so
+the fault is latent rather than observed. It sits at exactly the seam this task
+exists to state, which is the argument for stating the seam once.
+
 * The analysis
 
 ** Two models of one thing

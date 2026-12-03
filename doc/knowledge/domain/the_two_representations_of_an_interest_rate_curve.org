@@ -1,0 +1,245 @@
+:PROPERTIES:
+:ID: ac5b72b6-f30b-42ad-b1bc-33113c2a0448
+:END:
+#+title: The two representations of an interest rate curve
+#+description: A curve is held twice, as a recipe that builds it and as a document that renders it, and the two are not linked; this page states why each exists, where they meet, and how the platform should stop keeping them in step by hand.
+#+type: knowledge
+#+audience: user
+#+level: cross
+#+filetags: :knowledge:domain:rates:curves:ore:architecture:
+#+created: 2026-12-03
+#+updated: 2026-12-03
+#+startup: inlineimages
+
+* Summary
+
+The platform holds an interest rate curve twice, and the two holdings are not
+linked. One is a *recipe*: a blueprint and its pillars say which quoted series to
+read and how to solve them into discount factors. The other is a *document*: a
+configuration, its sections, the curve entries a section holds and the segments
+that name their instruments, which exist to read an ORE XML file and to write it
+back unchanged.
+
+Neither is redundant, and that is the whole difficulty. A recipe is what makes a
+curve computable; a document is what makes a file round-trip. A reader who takes
+one for the other will look for a build in a table that holds text, or for the
+file's own spelling in a row that holds a learned relation.
+
+The cost is that the two must agree about the same currency, and nothing makes
+them. They share no key, no curve id and no writer. What they do share is the one
+thing neither owns: the address a curve's series carries and the ORE name a run
+reads it by. That seam is where the platform should carry the agreement, so a
+single statement becomes the only place the two can disagree.
+
+* The problem
+
+A curve is not observed. It is inferred from a handful of quoted instruments, and
+every point between those instruments is an assumption the platform chose. That
+is [[id:E808F432-2FDA-47E8-B003-1E8B908870FE][Interest Rate Curves]], and it
+explains why one record is not enough to describe one curve: the inference has to
+be stated so it can be repeated, and the result has to be stated so a program that
+knows nothing of the platform can consume it.
+
+The inference and the result are different kinds of fact. The first is a
+procedure under a version, and a reader can hold it to its inputs. The second is
+text in a format another system defined, and a reader can only check that it
+parses. Storing one is not storing the other.
+
+* The recipe
+
+The recipe is
+[[id:446F28DF-155A-47EC-8D66-FDB90A8FBFA7][a blueprint and its pillars]].
+=ir_curve_bootstrap_config= states the currency, the index tenor, the family role,
+the funding basis, the interpolation, the day count, the tenor convention and the
+series it publishes into. Each =ir_curve_bootstrap_pillar= names the series whose
+quote that pillar inverts, so the input is a reference and not a spelling.
+
+Three properties follow, and only this representation has them.
+
+- It is *buildable*. =publish_due_curves_handler= reads the blueprints, the
+  planner orders them by the anchor each names, and
+  =curve_republish_service::compute_curve= solves each one. A document cannot be
+  solved: its segments state which instrument fills a pillar, not the discounts
+  that instrument implies.
+- It is *checkable*. Every point carries lineage naming the quote it inverted and
+  the config version that inverted it, which is what makes a rebuild at another
+  as-of possible.
+- It is *addressed*. The output series is an oresmd URI, so a consumer finds the
+  result by currency and curve id rather than by reading a document.
+
+The recipe is owned by the party that builds the curve, which is the departure
+[[id:446F28DF-155A-47EC-8D66-FDB90A8FBFA7][the bootstrapping page]] argues: a
+party acquires, receives derived, or builds, and the platform builds.
+
+* The document
+
+The document is the ORE file. =curve_configuration= is one file,
+=curve_configuration_section= records which sections the file wrote including the
+empty ones, =curve_definition= holds one curve entry with the =CurveId= the file
+gave it, =yield_curve_config= holds that entry's scalars, and eleven
+=curve_segment_*= tables hold the settings of each typed segment beside a
+=curve_quote= table that keeps each quote key as the file spelled it.
+
+Its shape is decided by three constraints, none of them the platform's own.
+
+- *Fidelity.* Nothing may be dropped, so an empty section is a row and a boolean
+  is stored as the file's own spelling. The projection refuses an element it
+  cannot hold rather than losing it, because a dropped element would pass as a
+  round trip.
+- *One identity across nineteen sections.* ORE gives each section its own entry
+  schema. The platform needs one referenceable curve, so =curve_definition=
+  carries the shared skeleton and the section's own scalars sit in a detail table
+  per family.
+- *ORE's own semantics.* A yield curve's discount curve is a free-text =CurveId=
+  in =yield_curve_config=, repeated in finer grain on the segments that need it —
+  a projection curve on a =Simple= segment, four on a =TenorBasis=, four on a
+  =CrossCurrency=.
+
+That last point is the reason the document cannot be replaced by the recipe. ORE
+states which curve discounts what at three levels at once: per curve, per segment,
+and per currency or index in =todaysmarket.xml=. The recipe collapses all three
+into one optional reference. It can express a family of two tiers; ORE can express
+a segment that projects off one curve and discounts on another.
+
+* What each holds
+
+| Concept | The recipe | The document |
+|---------+------------+--------------|
+| Curve identity | surrogate id, plus the oresmd URI of its output series | =CurveId=, unique only within one section of one document |
+| How it is built | pillars naming series and tenor pairs | segment type and settings, plus quote keys |
+| Which curve discounts it | =discount_curve_config_id=, a validated reference, null when self | =discount_curve=, free text, empty when self, plus per-segment links |
+| Family role | =curve_family_role=, =FUNDING= or =PROJECTION= | absent; implied by whether =DiscountCurve= is empty |
+| Funding basis | =funding_basis_code= | absent |
+| Anchor cardinality | two tiers, exactly one anchor per family | arbitrary; a segment may name several curves |
+| Enforced by | check constraints and an insert trigger | nothing; the text is whatever the file wrote |
+| Enforces | a solver | a round trip |
+
+The row that matters is the last pair. The recipe's relation is a reference the
+store refuses to break. The document's is a name the store does not read.
+
+* Where the two meet
+
+#+caption: The two representations share one seam, and nothing else. The recipe builds a series; the document renders a file; the address and the ORE name are the only places both appear.
+#+attr_html: :width 100%
+[[proj:doc/knowledge/domain/the_two_representations_of_an_interest_rate_curve.png]]
+
+Source: [[./the_two_representations_of_an_interest_rate_curve.puml][=the_two_representations_of_an_interest_rate_curve.puml=]].
+Regenerate with
+=plantuml -tpng doc/knowledge/domain/the_two_representations_of_an_interest_rate_curve.puml=.
+
+The seam has four crossings, and each is a place the two representations are
+written separately.
+
+1. *A document becomes a series.* =refdata_publish_from_dq_create.sql= reads the
+   live curve definitions and their yield configs, and calls
+   =ores_marketdata_publish_curve_series_fn=, which writes an address of the form
+   =oresmd://ir/<ccy>?type=series&instrument=zero&quote=rate&curve_id=<id>&day_counter=<dc>=.
+   It writes the series and no points.
+2. *The same template is written twice.* The C++ at
+   =run_configuration_operations.cpp= builds the same URI from the same three
+   fields, independently of the SQL. Nothing asserts the two agree.
+3. *A published curve becomes an ORE key.* The bootstrapped series holds discount
+   factors, and the ORE boundary reads them as =DISCOUNT/RATE/ccy/curve/term=.
+   The [[id:C3E053CA-0D4B-480B-9119-E11530160EC1][oresmd URI]] holds the identity
+   that crosses: an oresmd URI is the runtime identity and an ORE key lives only
+   at the boundary, as
+   [[id:7AE57098-08D4-4D4A-83D6-918FE520B68E][the pillar page]] states.
+4. *A curve is named twice.* ORE's name for a yield curve is
+   =Yield/<ccy>/<CurveId>=, and the recipe's is a blueprint name beside an
+   oresmd URI. The two id spaces are disjoint in the seed: thirty-eight
+   blueprints and twenty-two document curves share not one curve id.
+
+* Why keeping them in step is painful
+
+The discomfort is not that two records exist. It is that the agreement between
+them is carried in four places by hand, and each is a different kind of hand.
+
+- The address template is spelled in SQL and in C++, and nothing compares them.
+- A curve's family is a recipe column with no document counterpart, so a document
+  curve cannot state whether it is collateralised in dollars or in its own
+  currency. Two families of one currency would need two =CurveId= strings chosen
+  by whoever wrote the file.
+- A curve that a document publishes is a =zero= series with no points; a curve
+  that a blueprint builds is a =discount= series with factors. Both are valid
+  identities for the same concept, and the validator accepts either.
+- The two are not linked at all. =ir_curve_bootstrap_config= has no reference to
+  =curve_definition=, so "the same curve" in both is a coincidence of currency
+  rather than a fact the store can check.
+
+Each of those is a place where a change to one side is invisible to the other.
+That is the accidental complexity, and it is not the existence of two records.
+
+* Multi-curve on each side
+
+Multi-curve is where the difference stops being cosmetic.
+
+On the recipe side a family is a currency and a funding basis, its anchor is the
+one =FUNDING= config that discounts nothing, and each =PROJECTION= names its
+anchor. The build order falls out of that one edge: the planner sees only the
+anchor, so anchors sit in level zero and members above them. The family has no
+row; it is the query =where currency_code = ? and funding_basis_code = ?, and an
+insert trigger is the only thing holding a member to its anchor's family.
+
+On the document side there is no family, no basis and no build order. A document
+curve is self-discounting when its =DiscountCurve= is empty and a projection when
+it names another, which is the same two-tier relation said without a word for it.
+ORE needs the relation at three grains, and it bootstraps in document order, so
+ordering is the file author's problem.
+
+So the two express multi-curve differently in kind, not in detail. The recipe says
+which curves form a family and can order them; the document says which curve each
+segment prices against and cannot order anything. A currency's four families — the
+domestic, the dollar-collateral, the unsecured and the onshore — are
+[[id:f9945224-7199-47ca-9897-a67c0c4105c4][four recipes and one document naming
+convention]]. The document would carry them as four sets of =CurveId= strings with
+nothing saying they are the same currency's collateral arrangements.
+
+* The path forward
+
+The platform should stop trying to keep two records in step and instead give each
+representation the one job it can do, with a stated crossing between them.
+
+1. *The recipe owns the family.* A family is how a party reads a curve: which
+   anchor discounts it and what its cash earns. That is consumer-side knowledge,
+   which is what
+   [[id:C3E053CA-0D4B-480B-9119-E11530160EC1][the URN page]] already says of a
+   curve's role when it excludes it from the address. The family is therefore a
+   projection over the party's own blueprints, not a field in the address.
+2. *The document owns the file.* It keeps ORE's shape, drops nothing, and states
+   no basis, because a file has none.
+3. *One statement crosses the seam.* A single function turns a curve's currency
+   and its id into a series address, and both the document publish and every
+   bootstrap use it. Today that template is written twice, and the measured
+   spread is wider still: three SQL builders, six C++ sites and seven pattern
+   matches, with two hundred and ten places in the tests spelling an address out.
+4. *The crossing is asserted.* A test holds the two spellings equal and a check
+   refuses a document curve whose address another writer already claimed.
+5. *A document curve that a party builds becomes a recipe.* The relation between
+   them belongs in a reference, so a blueprint states which document curve it
+   builds and the store can refuse a blueprint for a curve the document does not
+   hold.
+
+The first of those reverses a change made on 2026-12-02, which put a curve's role
+and basis into its series address. The reversal is the analysis's own conclusion:
+an address names what a writer wrote, and a family is how a consumer reads it. A
+party that needs to find its anchor by currency and basis reads its own
+blueprints, which is where the family already lives.
+
+* What this page does not cover
+
+The document's rendering is
+[[id:C54174E4-D926-4A30-B15B-6549265CE76F][Construction of a party's curves and
+surfaces]] for the build stage and
+[[id:FA45D3D1-C3D9-4FDB-B03B-8AB724D71092][Interest Rate Curves]] for the
+concepts. Whether a projection's instruments are priced against its anchor is a
+defect and not a representation question: the engine receives the anchor's factors
+and uses them only for coverage, which the dual-curve pricer task owns.
+
+* See also
+
+- [[id:FA45D3D1-C3D9-4FDB-B03B-8AB724D71092][Interest Rate Curves]] — the cluster this page refines.
+- [[id:446F28DF-155A-47EC-8D66-FDB90A8FBFA7][Bootstrapping a curve: from quotes to a published set]] — the recipe, end to end.
+- [[id:C54174E4-D926-4A30-B15B-6549265CE76F][Construction of a party's curves and surfaces]] — the build stage that consumes the recipe.
+- [[id:C3E053CA-0D4B-480B-9119-E11530160EC1][oresmd: ORE Studio Market Data URI]] — the identity that crosses, and why a role is not part of it.
+- [[id:7CB0024B-84FB-4AE0-ADF2-763079E888D5][Multi-Curve Construction]] — the family the recipe models.
+- [[id:f9945224-7199-47ca-9897-a67c0c4105c4][The funding basis of a curve family]] — what the recipe's basis states and the document cannot.

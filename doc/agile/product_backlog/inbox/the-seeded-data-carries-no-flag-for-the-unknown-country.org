@@ -1,0 +1,42 @@
+:PROPERTIES:
+:ID: 15E05D07-E398-41DE-9DF0-CB20880DE75C
+:END:
+#+title: The seeded data carries no flag for the unknown country
+#+description: The flags seed attaches an image to every real country and to none of the unknown code ZZ, so a freshly built database draws no placeholder flag for a record whose country is unknown, and a calendar that falls back to it draws none either.
+#+type: capture
+#+level: cross
+#+filetags: :assets:refdata:
+#+created: 2026-12-03
+#+updated: 2026-12-03
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+The flags seed attaches an image to every real country and to none of the
+unknown code =ZZ=. A fresh database therefore draws no flag for a record whose
+country is unknown, and a calendar that falls back to its country's image draws
+none either, though the map states a placeholder for exactly that case.
+
+* Why
+
+Measured on this environment after =compass db recreate=: 687 images exist and
+249 countries carry one, and =ZZ= carries none. =GET /api/image-map= answers no
+member for =countries.ZZ= or for =calendars.WeekendsOnly=, and both servers
+follow the same rule, which skips a code with no image, so the two agree; the
+recorded BFF answer carries them because it was recorded against a database
+where =ZZ= held an image.
+
+The placeholder the map states as =noFlag= is put to no use by the two codes a
+reader most needs it for, because neither reaches it: a country with no image is
+skipped rather than pointed at the placeholder. Either the seed gives =ZZ= an
+image, or the map points a code with none at the placeholder.
+
+* References
+
+- [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][Capture]] — the bucket this sits in.
+- =build/scripts/answer_shapes_exceptions.json=, where the difference is recorded so the check stays green while it stands.
+
+* See also
+
+- [[id:DF2B616F-E112-4C57-A73B-69F85BE96EF4][Market data]] — the reference data the flags belong to.

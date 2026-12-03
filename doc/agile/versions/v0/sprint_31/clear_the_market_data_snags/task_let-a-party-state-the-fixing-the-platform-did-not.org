@@ -135,8 +135,20 @@ task and name that file in the Command column.
 | The whole web suite | 234 files, 2,916 tests, all passing | =npx vitest run --root packages/web= | 922d128f26 |
 | The item page's own cases | 6 cases: the values and feeds, the name the list gave, a stated day marked with its release, the form offered to a holder and withheld from one who may not write, and the address that carried no name | =npx vitest run --root packages/web src/marketdata/fixingSeriesScreen.test.tsx= | 922d128f26 |
 | The permission phrase the new code needed | 1, in the three locales, because the phrase map must name every permission code | =npx tsc --noEmit -p packages/web=, =Record<Permission, string>= | 922d128f26 |
+| The suites the gate's ctest failed | 2 of 116, at a fleet load average of 79.9: =ores.refdata.core.tests= and =ores.marketdata.service.tests= | =ctest --preset linux-clang-release-ninja -j 4= inside =compass check= | fc247472aa |
+| The same cases run alone | =ores.refdata.core.tests= passes 567 cases and 6,277 assertions; =[curve_republish]= passes 7 cases and 50 assertions; =[feed_ingest_loop]= passes 16 of 17 with a different case failing on each run | the test binaries, with the fleet's load average between 75 and 80 | fc247472aa |
+| The fixing code those failures reach | none: the failing cases tap the observations' writer and never call =fixing_store::store= | reading =app_feed_ingest_loop_tests.cpp= at 1185, 1378 and 1384 | fc247472aa |
 
 * Notes
+
+The gate's =ctest= is not reliable on this machine while the fleet is busy. Two
+suites failed inside it, and three cases in them, at a load average of 79.9. Each
+answers differently alone: the refdata suite passes all 567 cases, the curve
+republish cases pass all 7, and the ingest loop passes 16 of its 17 with a
+different case failing on each run. The two ingest cases wait 150 to 300
+milliseconds for a thread to reach a stage, and neither they nor the curve case
+call the code this branch changes. The number is recorded rather than excused,
+because a timed test on a machine at load 80 says nothing about the tree.
 
 * Test Scenarios
 

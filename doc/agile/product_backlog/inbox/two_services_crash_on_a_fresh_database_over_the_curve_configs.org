@@ -88,3 +88,23 @@ compass sql -- -c "select count(*), count(*) filter (where currency_code is null
                    from ores_refdata_ir_curve_bootstrap_configs_tbl
                    where valid_to = ores_utility_infinity_timestamp_fn();"
 #+end_example
+
+* What the second pass added
+
+The two crashes are the same object seen twice. The synthetic service compares a string from
+=ores::refdata::domain::ir_curve_bootstrap_config= whose data pointer is already garbage, and the
+marketdata service dies freeing a vector of the same type. So the corruption belongs to the read of
+=ores_refdata_ir_curve_bootstrap_configs_tbl=, not to either caller.
+
+Checked on 2026-12-03 and found sound: the entity binds all twenty-two columns by name, one
+=bind= each, including =valid_to= and =valid_from=; the domain and the entity agree member for
+member; the mapper copies member to member; neither type holds a container, only strings, two
+uuids and one =std::optional<boost::uuids::uuid>=.
+
+That leaves the nullable column as the only member whose shape differs from a plain scalar, and
+the generated =bind= for =std::optional<boost::uuids::uuid>= as the first thing to read. The
+column is null in every seeded row, so the read exercises the empty case on every row.
+
+The next step is a build of =ores.refdata.core= and =ores.synthetic.service= with debug
+information, or a bisect over the seeds of that table. Neither is cheap against a contended build
+lock, so this capture records the state rather than a guess at the fix.

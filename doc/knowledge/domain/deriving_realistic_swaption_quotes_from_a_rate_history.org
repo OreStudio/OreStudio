@@ -44,7 +44,8 @@ The chain is already built, and this note is the design of one link in it:
    =ir_vol_derivation=, which measures and projects and does not know about quotes.
 3. *Projection*, this note: the level and the smile placed on the strike ladder, scaled by the
    premium, and checked as a cube.
-4. *Emission*, the values written as quotes on a series.
+4. *Emission*, the values written as quotes on a series
+   ([[id:9BDB56BE-3A8E-404C-86C9-52752C936AE9][emission]]).
 5. *Calibration and publication*, the existing path: five quotes per cell, a fit, a publish.
 
 The link this note designs is the third. It exists because the second stops at a level: a

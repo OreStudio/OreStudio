@@ -32,6 +32,7 @@ import type { PublishBundleResponse } from '@ores/wire-protocol/generated/dq/pro
 import type { PublicationRunsResponse } from '@ores/wire-protocol/generated/dq/protocol/publication_runs_protocol';
 import { workflowProgressSchema, type WorkflowProgress } from '@ores/wire-protocol/browser';
 import type { DatasetProfileResponse } from '@ores/wire-protocol/generated/dq/protocol/dataset_profile_protocol';
+import type { DatasetPreviewResponse } from '@ores/wire-protocol/generated/dq/protocol/dataset_preview_protocol';
 import type { DatasetTable } from '@ores/wire-protocol/generated/dq/protocol/dataset_contents_protocol';
 import { baseFor } from './servers.js';
 import { request } from './transport.js';
@@ -504,6 +505,44 @@ const datasetProfileSchema = z.object({
         implementation_details: z.string(),
     }),
 });
+
+/**
+ * What publishing one dataset would do, and whether this caller may start it.
+ *
+ * The roster answers the same facts for a bundle's members; this answers them for
+ * one dataset, so a dataset's own page states its readiness without reading a
+ * whole bundle. The level is the carrying bundle's, because a dataset has none of
+ * its own.
+ */
+export async function readDatasetPreview(datasetCode: string): Promise<DatasetPreviewResponse> {
+    const answer = z
+        .object({
+            success: z.boolean(),
+            error_message: z.string(),
+            dataset_code: z.string(),
+            dataset_name: z.string(),
+            artefact_type: z.string(),
+            artefact_table: z.string(),
+            target_subject: z.string(),
+            has_dataset: z.boolean(),
+            has_artefact_type: z.boolean(),
+            staged_count: z.number(),
+            is_publishable: z.boolean(),
+            bundle_code: z.string(),
+            level: z.string(),
+            caller_may_publish: z.boolean(),
+        })
+        .parse(
+            await request(
+                `${CPP}/api/v1/dq/dataset_preview?dataset_code=${encodeURIComponent(datasetCode)}`,
+                { method: 'GET' },
+            ),
+        ) as unknown as DatasetPreviewResponse;
+    if (!answer.success) {
+        throw new Error(answer.error_message);
+    }
+    return answer;
+}
 
 export async function readDatasetProfile(datasetCode: string): Promise<DatasetProfileResponse> {
     const answer = datasetProfileSchema.parse(

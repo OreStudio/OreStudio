@@ -26,6 +26,7 @@
 #include <algorithm>
 #include <format>
 #include <map>
+#include <ranges>
 #include <set>
 #include <stdexcept>
 #include <utility>
@@ -560,6 +561,128 @@ publish_service::list_bundle_members(const std::string& bundle_code) {
 
     ORES_LOG_SEV(lg(), debug) << "Read " << members.size() << " members of bundle " << bundle_code;
     return members;
+}
+
+publish_service::dataset_publish_level
+publish_service::dataset_level(const std::string& dataset_code) {
+    // A dataset may sit in more than one bundle, and the bundles may disagree
+    // about the level: the seeded refdata.conventions is in a tenant bundle and
+    // in a platform one. Taking the lowest bundle code would answer the tenant
+    // level and admit a tenant to publish platform data, so the most restrictive
+    // level wins: platform over world over tenant.
+    //
+    // A dataset a bundle does not carry has no level of its own, and its rows are
+    // shared exactly when it lives in the system tenant. Stating that here rather
+    // than skipping the dataset is what keeps a tenant from publishing the system
+    // tenant's rows into itself through a dataset no bundle lists.
+    const auto sql =
+        "SELECT coalesce(string_agg(distinct b.level, ','), ''), "
+        "coalesce(bool_or(d.tenant_id = ores_utility_system_tenant_id_fn()), false) "
+        "FROM ores_dq_datasets_tbl d "
+        "LEFT JOIN ores_dq_dataset_bundle_members_tbl m "
+        "  ON m.dataset_code = d.code AND m.valid_to = ores_utility_infinity_timestamp_fn() "
+        "LEFT JOIN ores_dq_dataset_bundles_tbl b "
+        "  ON b.code = m.bundle_code AND b.valid_to = ores_utility_infinity_timestamp_fn() "
+        "WHERE d.code = $1 AND d.valid_to = ores_utility_infinity_timestamp_fn() "
+        "GROUP BY d.code";
+    const auto rows = ores::database::query_builder::execute_parameterized_multi_column_query(
+        ctx_,
+        sql,
+        {dataset_code},
+        lg(),
+        std::format("Reading the level of dataset {}", dataset_code));
+
+    dataset_publish_level answer;
+    if (rows.empty())
+        return answer;
+
+    answer.has_dataset = true;
+    answer.in_system_tenant = flag_of(rows.front(), 1);
+
+    const auto levels = text_of(rows.front(), 0);
+    const auto has = [&](const std::string& one) {
+        return ("," + levels + ",").find("," + one + ",") != std::string::npos;
+    };
+    if (has("platform")) {
+        answer.level = "platform";
+    } else if (has("world")) {
+        answer.level = "world";
+    } else if (has("tenant")) {
+        answer.level = "tenant";
+    }
+
+    // A dataset the system tenant holds is shared whether or not a bundle states
+    // so, and a bundle's platform or world level says the same thing. Everything
+    // else belongs to the tenant that asked.
+    answer.shared =
+        answer.in_system_tenant || answer.level == "platform" || answer.level == "world";
+    return answer;
+}
+
+messaging::dataset_preview_response
+publish_service::dataset_preview(const std::string& dataset_code) {
+    messaging::dataset_preview_response resp;
+    resp.dataset_code = dataset_code;
+
+    const auto level = dataset_level(dataset_code);
+    if (!level.has_dataset) {
+        resp.error_message = std::format("No such dataset: {}", dataset_code);
+        return resp;
+    }
+    resp.level = level.level;
+    resp.caller_may_publish = !level.shared;
+
+    // A dataset is published through the bundle that carries it, and that bundle
+    // states the member facts. A dataset no bundle carries has none of them, so
+    // its own row answers what it can.
+    const auto carrying = bundle_of_dataset(dataset_code);
+    if (!carrying) {
+        const auto facts = read_dataset_facts(dataset_code);
+        resp.dataset_name = facts.name;
+        resp.artefact_type = facts.artefact_type;
+        resp.has_dataset = facts.has_dataset;
+        resp.has_artefact_type = facts.has_artefact_type;
+        resp.staged_count = facts.staged_count;
+        resp.is_publishable = facts.has_dataset && facts.has_artefact_type;
+        resp.success = true;
+        return resp;
+    }
+
+    // One bundle's members, which is the read the roster and the plan use, so a
+    // preview states what the run would state. The bundle's code is the one the
+    // publish resolves, and the dataset is taken from it rather than from the
+    // first code that matches: one code may name two rows, and the plan states
+    // the one that can run.
+    resp.bundle_code = *carrying;
+    const auto members = list_bundle_members(*carrying);
+    const messaging::bundle_roster_member* chosen = nullptr;
+    for (const auto& member : members) {
+        if (member.dataset_code != dataset_code)
+            continue;
+        if (chosen == nullptr || (!chosen->is_publishable && member.is_publishable))
+            chosen = &member;
+    }
+    if (chosen == nullptr) {
+        const auto facts = read_dataset_facts(dataset_code);
+        resp.dataset_name = facts.name;
+        resp.artefact_type = facts.artefact_type;
+        resp.has_dataset = facts.has_dataset;
+        resp.has_artefact_type = facts.has_artefact_type;
+        resp.staged_count = facts.staged_count;
+        resp.success = true;
+        return resp;
+    }
+
+    resp.dataset_name = chosen->dataset_name;
+    resp.artefact_type = chosen->artefact_type;
+    resp.artefact_table = chosen->artefact_table;
+    resp.target_subject = chosen->target_subject;
+    resp.has_dataset = chosen->has_dataset;
+    resp.has_artefact_type = chosen->has_artefact_type;
+    resp.staged_count = chosen->staged_count;
+    resp.is_publishable = chosen->is_publishable;
+    resp.success = true;
+    return resp;
 }
 
 std::vector<messaging::dataset_publication>

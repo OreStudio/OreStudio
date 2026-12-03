@@ -29,6 +29,7 @@
 #include "ores.dq.api/messaging/bundle_publish_plan_protocol.hpp"
 #include "ores.dq.api/messaging/bundle_roster_protocol.hpp"
 #include "ores.dq.api/messaging/dataset_contents_protocol.hpp"
+#include "ores.dq.api/messaging/dataset_preview_protocol.hpp"
 #include "ores.dq.api/messaging/dataset_profile_protocol.hpp"
 #include "ores.dq.api/messaging/dataset_publications_protocol.hpp"
 #include "ores.dq.api/messaging/publication_runs_protocol.hpp"
@@ -190,6 +191,56 @@ public:
      */
     std::vector<messaging::bundle_roster_member>
     list_bundle_members(const std::string& bundle_code);
+
+    /**
+     * @brief Reads what publishing one dataset would do.
+     *
+     * The four facts that decide whether a dataset can publish -- a dataset row
+     * naming the code, an artefact type the store holds, a target subject, rows
+     * staged -- are the roster's facts for that dataset, read through the same
+     * member read the roster and the plan use, so a preview cannot disagree with
+     * the run it previews. The level is the carrying bundle's, because a dataset
+     * has no level of its own: the bundle that carries it decides the tenant.
+     *
+     * A code that names no dataset row is refused by name rather than answered
+     * with an empty preview, because an empty preview reads as a dataset with
+     * nothing staged.
+     *
+     * @param dataset_code The dataset to preview.
+     * @return The preview, or =success= false with the reason it cannot be read.
+     */
+    messaging::dataset_preview_response dataset_preview(const std::string& dataset_code);
+
+    /**
+     * @brief What the level of one dataset is, and whether its rows are shared.
+     *
+     * A dataset has no level of its own, and it may sit in more than one bundle
+     * whose levels disagree: the seeded =refdata.conventions= is in a tenant
+     * bundle and in a platform one. The most restrictive level is the answer,
+     * because the permissive one would admit a tenant to publish platform data.
+     *
+     * A dataset no bundle carries is shared exactly when the system tenant holds
+     * it, which is what keeps that dataset from being published into a tenant.
+     */
+    struct dataset_publish_level {
+        /** Whether any dataset row names the code. */
+        bool has_dataset = false;
+        /** The most restrictive level a carrying bundle states, or empty. */
+        std::string level;
+        /** Whether the dataset row lives in the system tenant. */
+        bool in_system_tenant = false;
+        /** Whether only the system tenant may publish it. */
+        bool shared = false;
+    };
+
+    /**
+     * @brief Reads the level of one dataset, and whether its rows are shared.
+     *
+     * @param dataset_code The dataset whose level to read.
+     * @return The level and the shared flag; =has_dataset= false when nothing
+     *         names the code.
+     */
+    dataset_publish_level dataset_level(const std::string& dataset_code);
 
     /**
      * @brief Reads what publishing a bundle would dispatch: the run, in order.

@@ -38,6 +38,7 @@ set(files
     "messaging_bundle_publish_plan_tests.cpp"
     "messaging_bundle_roster_tests.cpp"
     "messaging_dataset_contents_tests.cpp"
+    "messaging_dataset_preview_tests.cpp"
     "messaging_dataset_profile_tests.cpp"
     "messaging_publish_bundle_level_tests.cpp"
     "nature_dimension_eventing_integration_tests.cpp"

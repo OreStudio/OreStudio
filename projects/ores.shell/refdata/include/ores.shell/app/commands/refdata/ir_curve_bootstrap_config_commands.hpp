@@ -88,7 +88,7 @@ public:
 
     /**
      * @brief add <output_series_id> <name> <currency_code> <index_tenor> <curve_family_role>
-     * <discount_curve_config_id> <interpolation_method> <day_count_convention>
+     * <funding_basis_code> <discount_curve_config_id> <interpolation_method> <day_count_convention>
      * <tenor_convention_code> <split_tenor_code> <reason> <commentary>
      */
     static void process_add(std::ostream& out,
@@ -97,7 +97,7 @@ public:
 
     /**
      * @brief set <id> <output_series_id> <name> <currency_code> <index_tenor> <curve_family_role>
-     * <discount_curve_config_id> <interpolation_method> <day_count_convention>
+     * <funding_basis_code> <discount_curve_config_id> <interpolation_method> <day_count_convention>
      * <tenor_convention_code> <split_tenor_code> <reason> <commentary> [--version <n>]
      */
     static void process_set(std::ostream& out,
@@ -106,8 +106,8 @@ public:
 
     /**
      * @brief put-many --count <n> <id> <output_series_id> <name> <currency_code> <index_tenor>
-     * <curve_family_role> <discount_curve_config_id> <interpolation_method> <day_count_convention>
-     * <tenor_convention_code> <split_tenor_code> <reason> <commentary>
+     * <curve_family_role> <funding_basis_code> <discount_curve_config_id> <interpolation_method>
+     * <day_count_convention> <tenor_convention_code> <split_tenor_code> <reason> <commentary>
      */
     static void process_put_many(std::ostream& out,
                                  ores::nats::service::nats_client& session,

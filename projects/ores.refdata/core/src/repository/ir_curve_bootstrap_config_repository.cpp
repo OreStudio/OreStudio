@@ -65,6 +65,7 @@ bool ir_curve_bootstrap_config_repository::is_sortable(std::string_view field) {
         "currency_code",
         "index_tenor",
         "curve_family_role",
+        "funding_basis_code",
         "interpolation_method",
         "day_count_convention",
     };
@@ -106,6 +107,9 @@ std::optional<query_builder::condition> ir_curve_bootstrap_config_filter_conditi
     if (filter->curve_family_role)
         r.push_back(query_builder::equals("curve_family_role",
                                           query_builder::filter_value(*filter->curve_family_role)));
+    if (filter->funding_basis_code)
+        r.push_back(query_builder::equals(
+            "funding_basis_code", query_builder::filter_value(*filter->funding_basis_code)));
     if (filter->discount_curve_config_id)
         r.push_back(*filter->discount_curve_config_id ?
                         query_builder::equals(
@@ -129,6 +133,12 @@ std::optional<query_builder::condition> ir_curve_bootstrap_config_filter_conditi
         for (const auto& v : *filter->curve_family_role_one_of)
             values.push_back(query_builder::filter_value(v));
         r.push_back(query_builder::one_of("curve_family_role", std::move(values)));
+    }
+    if (filter->funding_basis_code_one_of) {
+        std::vector<query_builder::value> values;
+        for (const auto& v : *filter->funding_basis_code_one_of)
+            values.push_back(query_builder::filter_value(v));
+        r.push_back(query_builder::one_of("funding_basis_code", std::move(values)));
     }
     if (filter->discount_curve_config_id_one_of) {
         std::vector<query_builder::value> values;

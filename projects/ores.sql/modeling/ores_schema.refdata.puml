@@ -5785,6 +5785,7 @@ package "refdata" #FFF3E0 {
         * currency_code : text <<FK>>
         * index_tenor : text
         * curve_family_role : text
+        * funding_basis_code : text
           discount_curve_config_id : uuid <<FK>>
         * interpolation_method : text
         * day_count_convention : text
@@ -5840,6 +5841,15 @@ package "refdata" #FFF3E0 {
     Multi-Curve Construction names basis-linked/cyclic Projection
     dependencies as an explicit out-of-scope modelling gap, not something
     this design should silently permit), and must not reference itself.
+    funding_basis_code states what the discounting cash of the family earns, and
+    together with currency_code it is the family key: a currency holds one family
+    per basis its market quotes. The vocabulary is
+    [[id:f9945224-7199-47ca-9897-a67c0c4105c4][The funding basis of a curve family]].
+    A FUNDING row states the basis its own cash earns; a PROJECTION row states
+    the basis of the anchor it names, and the insert trigger holds the two equal,
+    because the members of a family share one anchor and therefore share its basis.
+    A projection that stated another basis would be a member of a family whose
+    anchor it does not read.
     interpolation_method and curve_family_role are small,
     fixed-vocabulary fields intrinsic to this record (not references to
     another entity), following the same plain-check-constraint pattern

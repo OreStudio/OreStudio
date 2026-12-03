@@ -365,6 +365,10 @@ private:
         c.currency_code = "USD";
         c.index_tenor = "1D";
         c.curve_family_role = role;
+        // Both roles sit in one family, USD under the domestic overnight basis:
+        // a projection belongs to the family of the anchor it names, and the
+        // store refuses one whose anchor is of another currency or basis.
+        c.funding_basis_code = "OIS";
         c.discount_curve_config_id = discounts_off;
         c.interpolation_method = "FLAT_FORWARD_THEN_LOG_LINEAR";
         c.day_count_convention = "A360";

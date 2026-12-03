@@ -58,6 +58,16 @@ Multi-Curve Construction names basis-linked/cyclic Projection
 dependencies as an explicit out-of-scope modelling gap, not something
 this design should silently permit), and must not reference itself.
 
+=funding_basis_code= states what the discounting cash of the family earns, and
+together with =currency_code= it is the family key: a currency holds one family
+per basis its market quotes. The vocabulary is
+[[id:f9945224-7199-47ca-9897-a67c0c4105c4][The funding basis of a curve family]].
+A =FUNDING= row states the basis its own cash earns; a =PROJECTION= row states
+the basis of the anchor it names, and the insert trigger holds the two equal,
+because the members of a family share one anchor and therefore share its basis.
+A projection that stated another basis would be a member of a family whose
+anchor it does not read.
+
 =interpolation_method= and =curve_family_role= are small,
 fixed-vocabulary fields intrinsic to this record (not references to
 another entity), following the same plain-check-constraint pattern
@@ -94,8 +104,13 @@ server, so the columns those reads need declare what they support:
 - =currency_code= and =curve_family_role= are filterable, so the currency and
   role filters reach the server as filter members rather than narrowing a page
   the screen was given.
+- =funding_basis_code= is filterable, so the screens list one family by asking
+  for a currency and a basis together. That pair is the family key and it is the
+  read a desk makes: the answer is the anchor and every member, and the rows of
+  another basis of the same currency are not in it.
 - =currency_code=, =index_tenor=, =name=, =curve_family_role=,
-  =interpolation_method= and =day_count_convention= are sortable.
+  =funding_basis_code=, =interpolation_method= and =day_count_convention= are
+  sortable.
 - =discount_curve_config_id= is filterable, so a funding blueprint can read the
   projection blueprints that discount off it without reading every config of
   the tenant.
@@ -254,6 +269,32 @@ entity -- no soft FK, validated by a plain SQL check.
 std::string("FUNDING")
 #+end_src
 
+** funding_basis_code
+:PROPERTIES:
+:type:          text
+:cpp_type:      std::string
+:nullable:      false
+:sortable:      true
+:filterable:    true
+:END:
+
+What the cash this curve's discounting anchor earns is invested at, and with
+=currency_code= the key of its family: =OIS=, the currency's own overnight
+index; =USD=, USD overnight collateral; =UNSECURED=, the currency's unsecured
+interbank rate; or =ONSHORE-<JUR>=, the restricted cash of one jurisdiction,
+where =<JUR>= is its ISO 3166-1 alpha-2 code. The vocabulary is
+[[id:f9945224-7199-47ca-9897-a67c0c4105c4][The funding basis of a curve family]].
+Fixed vocabulary intrinsic to this record, not a reference to another entity --
+no soft FK, validated by a plain SQL check.
+
+Never empty, on either role. A =FUNDING= config that stated no basis would name
+no family, and a =PROJECTION= config that did would leave its reader guessing
+which of its currency's families it belongs to.
+
+#+begin_src cpp :name generator
+std::string("OIS")
+#+end_src
+
 ** discount_curve_config_id
 :PROPERTIES:
 :type:          uuid
@@ -363,6 +404,7 @@ std::string("1Y")
 | expression                                                                |
 |-----------------------------------------------------------------------------|
 | "curve_family_role" in ('FUNDING', 'PROJECTION')                          |
+| "funding_basis_code" in ('OIS', 'USD', 'UNSECURED') or "funding_basis_code" ~ '^ONSHORE-[A-Z]{2}$' |
 | "name" <> ''                                                              |
 | "index_tenor" <> ''                                                        |
 | "day_count_convention" <> ''                                               |
@@ -391,15 +433,20 @@ std::string("1Y")
 Enforces what the shape-level check constraint above cannot: that a
 =PROJECTION= config's =discount_curve_config_id= actually points at a
 config whose own =curve_family_role= is =FUNDING= (strict two-tier,
-no chaining), not merely at *some* other row. Also guards the reverse
-direction: because every write to this bitemporal table -- including
+no chaining), not merely at *some* other row, and that the anchor is of the
+same currency and the same funding basis, because a projection's family is the
+family of the anchor it discounts off. Also guards the reverse direction:
+because every write to this bitemporal table -- including
 an edit to an existing row -- runs through this same insert trigger
 (a new version is a fresh INSERT closing the prior row, never an
 UPDATE), an edit that changes an existing =FUNDING= config's own
 =curve_family_role= away from =FUNDING= while one or more active
 =PROJECTION= configs still reference it is rejected here too --
 otherwise those referencing rows would silently end up pointing at a
-config that is no longer =FUNDING=, with nothing left to catch it.
+config that is no longer =FUNDING=, with nothing left to catch it. An edit
+that moves a referenced =FUNDING= config to another currency or basis is
+rejected for the same reason: its members would be left in a family whose
+anchor they do not read.
 
 #+begin_src sql :name body :implements d4e8e136-828d-440a-ba59-82ba2b9d3e2e
     if NEW.curve_family_role = 'PROJECTION' then
@@ -408,9 +455,11 @@ config that is no longer =FUNDING=, with nothing left to catch it.
             where tenant_id = NEW.tenant_id
               and id = NEW.discount_curve_config_id
               and curve_family_role = 'FUNDING'
+              and currency_code = NEW.currency_code
+              and funding_basis_code = NEW.funding_basis_code
               and valid_to = ores_utility_infinity_timestamp_fn()
         ) then
-            raise exception 'Invalid discount_curve_config_id: %. Must reference an active FUNDING config -- chaining a PROJECTION config off another PROJECTION config is not supported.', NEW.discount_curve_config_id
+            raise exception 'Invalid discount_curve_config_id: %. Must reference an active FUNDING config of the same currency and funding basis -- chaining a PROJECTION config off another PROJECTION config is not supported, and a projection belongs to the family of the anchor it names.', NEW.discount_curve_config_id
                 using errcode = '23503';
         end if;
     end if;
@@ -426,6 +475,19 @@ config that is no longer =FUNDING=, with nothing left to catch it.
             raise exception 'Cannot change curve_family_role away from FUNDING for %: still referenced as the discount curve by one or more active PROJECTION configs.', NEW.id
                 using errcode = '23503';
         end if;
+    end if;
+
+    if exists (
+        select 1 from "ores_refdata_ir_curve_bootstrap_configs_tbl"
+        where tenant_id = NEW.tenant_id
+          and discount_curve_config_id = NEW.id
+          and curve_family_role = 'PROJECTION'
+          and (currency_code <> NEW.currency_code
+               or funding_basis_code <> NEW.funding_basis_code)
+          and valid_to = ores_utility_infinity_timestamp_fn()
+    ) then
+        raise exception 'Cannot change the currency or funding basis of %: one or more active PROJECTION configs still discount off it, so they belong to the family it names.', NEW.id
+            using errcode = '23503';
     end if;
 
 #+end_src
@@ -506,6 +568,7 @@ minimal (plain =line_edit= throughout), not a real editing UX.
 | name                      | Name                 | nameEdit  | line_edit |        | true        |             |
 | output_series_id          | Output Series Id     | outputSeriesIdEdit | line_edit |  | true  |             |
 | curve_family_role         | Curve Family Role    | curveFamilyRoleEdit | line_edit | | true |            |
+| funding_basis_code        | Funding Basis        | fundingBasisCodeEdit | line_edit | | true |           |
 | discount_curve_config_id  | Discount Curve Config Id | discountCurveConfigIdEdit | line_edit | | |     |
 | interpolation_method      | Interpolation Method | interpolationMethodEdit | line_edit | | true |       |
 | day_count_convention      | Day Count Convention | dayCountConventionEdit | line_edit | | true |         |
@@ -518,6 +581,7 @@ minimal (plain =line_edit= throughout), not a real editing UX.
 | Name                     | name                     | Name                  | string    | auto  |          |           |
 | OutputSeriesId            | output_series_id         | Output Series         | uuid      | auto  |          |           |
 | CurveFamilyRole           | curve_family_role        | Role                  | string    | 100   |          |           |
+| FundingBasisCode          | funding_basis_code       | Basis                 | string    | 120   |          |           |
 | DiscountCurveConfigId     | discount_curve_config_id | Discount Curve Config | uuid      | auto  |          |           |
 | InterpolationMethod       | interpolation_method     | Interpolation         | string    | 140   |          |           |
 | DayCountConvention        | day_count_convention     | Day Count             | string    | 100   |          |           |

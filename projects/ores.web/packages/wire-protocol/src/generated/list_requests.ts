@@ -3938,10 +3938,12 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         filter: [
             'currency_code',
             'curve_family_role',
+            'funding_basis_code',
             'discount_curve_config_id',
             'id_one_of',
             'currency_code_one_of',
             'curve_family_role_one_of',
+            'funding_basis_code_one_of',
             'discount_curve_config_id_one_of',
             'search',
         ],

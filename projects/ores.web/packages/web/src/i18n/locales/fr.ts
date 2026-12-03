@@ -5136,6 +5136,7 @@ const fr: SourceCatalogue = {
             output_series_id: 'Série de sortie',
             index_tenor: "Tenor de l'indice",
             curve_family_role: 'Rôle',
+            funding_basis_code: 'Base de financement',
             discount_curve_config_id: "Courbe d'actualisation",
             interpolation_method: "Méthode d'interpolation",
             day_count_convention: 'Base de calcul',
@@ -6389,6 +6390,13 @@ const fr: SourceCatalogue = {
                 },
                 discountMeans:
                     "La courbe de financement sur laquelle cette projection s'actualise pendant la construction.",
+                fundingBasisMeans: {
+                    OIS: "L'indice au jour le jour de la devise : la trésorerie que cette courbe actualise rémunère le taux au jour le jour domestique.",
+                    USD: 'Une garantie au jour le jour en USD, qui situe la courbe par rapport à la famille OIS USD par la base de change.',
+                    UNSECURED:
+                        'Le taux interbancaire non garanti de la devise, l’accord qui a précédé celui avec garantie.',
+                    other: 'Une base que cet écran ne liste pas, comme la trésorerie restreinte d’une juridiction.',
+                },
                 interpolationMeans: {
                     LOG_LINEAR_DISCOUNT:
                         "Interpole le logarithme du facteur d'actualisation entre les piliers.",
@@ -6436,7 +6444,7 @@ const fr: SourceCatalogue = {
                 deposit_from_spot: 'Chaque pilier de dépôt commence au spot.',
                 split_tenor: "Le tenor de scission ferme l'échelle comme la méthode le dit.",
                 projection_funding:
-                    'Une projection nomme un plan de financement de sa devise, et pas elle-même.',
+                    'Une projection nomme un plan de financement de sa devise et de sa base de financement, et pas elle-même.',
                 funding_not_projection:
                     "Le plan qu'une projection nomme n'est pas lui-même une projection.",
             },

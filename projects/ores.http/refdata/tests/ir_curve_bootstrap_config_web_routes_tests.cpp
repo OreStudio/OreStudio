@@ -154,6 +154,7 @@ TEST_CASE("ir_curve_bootstrap_config_web_routes_accepts_every_order_and_filter_i
                              "currency_code",
                              "index_tenor",
                              "curve_family_role",
+                             "funding_basis_code",
                              "interpolation_method",
                              "day_count_convention",
                              ""}) {
@@ -180,6 +181,15 @@ TEST_CASE("ir_curve_bootstrap_config_web_routes_accepts_every_order_and_filter_i
                     {{"limit", "10"}, {"f.curve_family_role", ""}}),
                 session));
         INFO("f.curve_family_role");
+        CHECK(response.status == http_status::bad_gateway);
+    }
+    {
+        const auto response =
+            ir_curve_bootstrap_config_web_run(ir_curve_bootstrap_config_web_routes::handle_list(
+                ir_curve_bootstrap_config_web_request(
+                    {{"limit", "10"}, {"f.funding_basis_code", ""}}),
+                session));
+        INFO("f.funding_basis_code");
         CHECK(response.status == http_status::bad_gateway);
     }
     {

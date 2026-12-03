@@ -44,7 +44,7 @@
 
 begin;
 
-select plan(21);
+select plan(22);
 
 select set_config('app.current_tenant_id', ores_utility_system_tenant_id_fn()::text, true);
 select set_config('app.current_actor', 'pgtap', true);
@@ -148,6 +148,16 @@ select throws_ok(
     'P0001',
     NULL,
     'a correction may not state the identity');
+
+select throws_ok(
+    $$select ores_dq_dataset_row_update_fn(
+          'iso.countries', 'ores_dq_countries_artefact_tbl',
+          (select row_id::uuid from t_target),
+          '{"no_such_column": "pgtap"}'::jsonb,
+          'common.rectification', null)$$,
+    'P0001',
+    NULL,
+    'a correction that names no column the table carries is refused');
 
 select throws_ok(
     $$select ores_dq_dataset_row_update_fn(

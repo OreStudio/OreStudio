@@ -8,7 +8,7 @@
 #+filetags: :put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
 #+owner: marco
 #+branch: feature/read-a-partys-interest-rate-surfaces
-#+pr:
+#+pr: 5417
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-29
@@ -84,7 +84,7 @@ the blueprint join.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5417][#5417]] | [marketdata,http,web] Read a party's published interest rate surfaces |
 
 * Review
 

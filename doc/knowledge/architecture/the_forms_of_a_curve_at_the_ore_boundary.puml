@@ -1,0 +1,36 @@
+@startuml
+skinparam shadowing false
+skinparam packageStyle rectangle
+
+package "The platform's record (authoritative)" as platform {
+  class "blueprint and its pillars" as recipe
+  class "published points" as points
+}
+
+package "Numbers for a run (projection)" as run {
+  class "discount factors" as dfs
+  class "the curve's own settings\nmethod and day count" as settings
+}
+
+package "An ORE document (import only)" as doc {
+  class "the file's structure,\nelement by element" as file
+}
+
+recipe --> points : builds
+points --> dfs : projected as the run's market data
+recipe --> settings : supplies
+settings --> dfs
+
+file ..> recipe : maps in where it can,\nrefuses what it cannot
+file -x points : never the record,\nnever the way to publish
+
+note bottom of run
+  What the grid uses. Thin on purpose:
+  numbers and settings, no document.
+end note
+
+note bottom of doc
+  Reproduces a file written elsewhere.
+  Wrong tool for publishing our own curves.
+end note
+@enduml

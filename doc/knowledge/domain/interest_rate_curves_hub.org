@@ -80,6 +80,16 @@ Namespacing]] — when one currency has parallel discount curves selected by
 booking jurisdiction. Read last: it is a refinement of identity, and only
 makes sense once curve identity is understood as a discrete label.
 
+** How a curve leaves for a pricer
+
+[[id:6d1f3a92-58c4-4b17-9e60-2a7c8d5b4e13][The forms of a curve at the ORE
+boundary]] — the three forms a curve takes when it meets ORE: the platform's own
+record, which is the only authoritative one; its numbers, projected into a run;
+and an imported document, which exists to reproduce a file written elsewhere.
+Read it before touching anything that writes a curve out, because the third form
+is the most expensive and it is not a general-purpose writer: using it to publish
+our own curves is the mistake the page names.
+
 ** Alongside, when the question is provenance
 # aside
 

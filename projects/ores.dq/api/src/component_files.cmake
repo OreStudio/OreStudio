@@ -331,7 +331,6 @@ set(HEADERS
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.dq.api/domain/publication_codec.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.dq.api/domain/publication_json_io.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.dq.api/domain/publication_mode.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.dq.api/domain/publication_result.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.dq.api/domain/publication_table.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.dq.api/domain/publication_table_io.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.dq.api/domain/subject_area.hpp"

@@ -51,9 +51,13 @@ struct publish_datasets_request {
      */
     static constexpr bool requires_session = true;
     /**
-     * @brief The datasets to publish.
+     * @brief The datasets to publish, by id. Empty when the caller names a code.
      */
     std::vector<std::string> dataset_ids;
+    /**
+     * @brief The dataset to publish, by code. Empty when the caller names ids.
+     */
+    std::string dataset_code;
     /**
      * @brief How records are written to the target tables.
      */
@@ -107,6 +111,7 @@ struct publish_datasets_response {
 [[nodiscard]] constexpr auto wire_fields(std::type_identity<publish_datasets_request>) {
     return ::ores::utility::codec::field_list{
         ::ores::utility::codec::field{"dataset_ids", &publish_datasets_request::dataset_ids},
+        ::ores::utility::codec::field{"dataset_code", &publish_datasets_request::dataset_code},
         ::ores::utility::codec::field{"mode", &publish_datasets_request::mode},
         ::ores::utility::codec::field{"published_by", &publish_datasets_request::published_by},
         ::ores::utility::codec::field{"resolve_dependencies",

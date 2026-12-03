@@ -30,6 +30,7 @@ set(files
     "coding_scheme_authority_type_eventing_integration_tests.cpp"
     "coding_scheme_eventing_integration_tests.cpp"
     "data_domain_eventing_integration_tests.cpp"
+    "dataset_code_publish_tests.cpp"
     "domain_codec_tests.cpp"
     "generators_tests.cpp"
     "licence_eventing_integration_tests.cpp"

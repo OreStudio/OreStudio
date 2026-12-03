@@ -1,0 +1,132 @@
+:PROPERTIES:
+:ID: 53780124-E599-430D-B5AF-72FADE925E7C
+:END:
+#+title: Story: Build and publish a currency's curve families
+#+description: Multi-curve target state: families keyed by currency and funding basis, an identity that names the family, one in-memory build pass over the plan graph, and a builder screen per currency.
+#+type: story
+#+level: s2
+#+filetags: :marketdata:curves:multicurve:identity:sprint_31:v0:
+#+created: 2026-12-01
+#+updated: 2026-12-02
+#+environment: jolly_knuth
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+A party holds several curve families per currency, one per funding basis, and every member is built from its own market. This story states that model in the documentation, makes the address and the blueprint say which family a curve belongs to, computes a party's due curves in one in-memory pass in dependency order, publishes them from stored candidates, and gives the desk one builder per currency that shows the families, their relations and their members.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | STARTED                              |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | The blueprint states its family's funding basis, so the address task has the record it reads the basis from. |
+| Waiting on    | The merge of the blueprint task's branch, and of the identity task's. |
+| Next          | Finish the address's shapes and the seeded addresses. |
+| Last touched  | 2026-12-02                               |
+
+* Acceptance
+
+- The documentation states the four funding bases, the family key, the family graph and the IBOR teaching case, and links the domain pages to the production chain and the publish mechanism.
+- A curve series' address states its role and its funding basis, and a projection states its index and tenor, so a family's anchor is found by currency and basis.
+- A blueprint states the funding basis of a funding curve, and a projection names the funding member it discounts off.
+- A party's due curves are built in one read, one in-memory solve in dependency order, and one write, and a member whose funding member failed is deferred and named.
+- A curve is published from a stored candidate through raise, decision and apply, as every other kind is.
+- The bootstrap engine discounts a projection curve's own instruments off a supplied funding curve.
+- The seed gives every covered currency an idiomatic family for each basis its market quotes.
+- The multicurve builder shows one currency's families and their relations, and an operator can add and remove members and build them.
+
+* Documents
+
+Everything this story produces or reasons from. The story is the hub:
+the durable documents do not link back here, so this table is the way
+in when history is genuinely needed.
+
+#+ATTR_HTML: :class hug-leading
+| Document | Kind | Purpose |
+|----------+------+---------|
+| [[id:590ED2B4-01D5-42E6-AA7A-72766E4F7408][Investigation: Two representations of an interest rate curve]] | investigation, transitional | Why a curve is held as a record and as a document, where the two meet, and what it would take to stop keeping them in step by hand |
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:FE36B05B-870C-4F83-A47C-B8BDC2D1B33D][Scaffold story: Build and publish a currency's curve families]] | DONE | 2026-12-01 | 2026-12-01 | Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR. |
+| [[id:77EB14F3-04A6-4308-8194-CA27214BE1F1][Reconcile the multicurve docs with the target state]] | DONE | 2026-12-01 | 2026-12-01 | Initial task for: Build and publish a currency's curve families |
+| [[id:F651F90B-A994-4BB4-A5B7-1B540BB406C8][Name a curve's role and funding basis in its address]] | STARTED | 2026-12-01 | | The curve series identity gains the role, the funding basis, and for a projection its index and tenor, so a family and its members are readable from the address alone. |
+| [[id:3D93851C-5C8E-48B2-830D-71CEAD9E58BA][Put the funding basis on the curve blueprint]] | DONE | 2026-12-02 | 2026-12-02 | The blueprint states the basis its funding curve discounts for, and a projection keeps naming the funding member it discounts off. |
+| [[id:A4463CFE-64ED-449D-A19D-EA4598CBE7B3][Discount a projection off its funding curve]] | STARTED | 2026-12-03 | | The bootstrap engine prices a projection curve's instruments with the funding curve already solved, so a projection member is built rather than approximated. |
+| [[id:93FC0174-5704-491F-A323-EEEE7E12BC9D][Build every due curve in one pass]] | BACKLOG | | | One read of the configs and the observations the batch needs, one in-memory solve in the plan's levels, one write of every candidate. |
+| [[id:948957FE-4B3C-4A5E-909A-C99A05DC2438][Publish a curve from a stored candidate]] | BACKLOG | | | A curve's numbers are computed, versioned and checked before anyone is asked to approve them, so the curve kind stops computing at the apply. |
+| [[id:DC86C9A6-0913-4AD1-A063-7EABAB48FF5E][Seed an idiomatic family for every covered currency]] | BACKLOG | | | Each covered currency holds the families its market quotes, built from the instruments that market quotes them on, including the legacy IBOR families the platform teaches with. |
+| [[id:75B93092-45D8-47CF-8D61-E364CC22DF70][Manage a currency's families from one builder]] | BACKLOG | | | One screen per currency shows the families, the relations between them and each family's members, and an operator adds, removes and builds them. |
+| [[id:FCAEEE33-0C17-49AB-89CC-8AF587599F60][Publish an interest rate curve by one path]] | STARTED | 2026-12-03 | | Analysis of the ways the platform publishes an IR curve, deciding which are necessary and which are accidental, and consolidating them onto one path that states a curve series address once. |
+| [[id:5A481E9C-281A-43A1-A85E-9F4A5F415540][Fit the GMM components by Expectation-Maximisation]] | BACKLOG | | | The documented synthetic GMM is fitted to historical daily observations by Expectation-Maximisation, and the P-measure label names that fit; the seeded components are random parameters, so the document describes a provenance the tree does not implement. |
+
+* Decisions
+
+1. *Built by the consumer.* A party bootstraps a curve from its own copy of a
+   blueprint and the quotes delivered to it. The other two routes a curve can
+   reach a party, acquired from a vendor and derived by a producer, stay stated
+   in the documentation, and the departure from them is argued there.
+2. *Four funding bases.* A funding curve discounts for one of =OIS= (the
+   currency's own collateral), =USD= (cross-currency collateral), =UNSECURED=
+   (the index's own swaps, the legacy single-curve case), or
+   =ONSHORE-<CCY>= (jurisdiction-restricted cash).
+3. *A family is keyed by currency and funding basis.* A family is the set of
+   curves that share one discounting anchor, so the four bases are four
+   families per currency rather than four members of one.
+4. *IBOR is kept and taught.* A legacy family discounts and projects off one
+   curve, so a reader sees the pre-2008 world and, beside it, the same index
+   split across two families.
+5. *One pass, not one curve at a time.* The build reads everything it needs
+   once, solves every due curve in memory, and writes once. The unit is the
+   party and the as-of, and the number of queries does not grow with the
+   number of curves.
+6. *Reuse the plan.* The curve build planner already orders artefacts by the
+   inputs they declare, refuses a cycle, and names the one input that keeps a
+   node out. The build takes its levels and its deferral reason from it.
+7. *Coverage by measurement.* The seed aims at every currency whose market can
+   be stated idiomatically. The seed task records the curve count and the build
+   duration, and coverage is trimmed by what those numbers say, not by guess.
+8. *One builder per currency.* The screen a desk works from is scoped to a
+   currency, and shows that currency's families, the relations between them,
+   and the members of the family it selects.
+
+* Sequence
+
+| After | Task | Why it waits |
+|-------+------+--------------|
+| -     | [[id:77EB14F3-04A6-4308-8194-CA27214BE1F1][Reconcile the multicurve docs with the target state]] | It fixes the vocabulary the rest use: basis, family key, graph, IBOR case. |
+| 1     | [[id:F651F90B-A994-4BB4-A5B7-1B540BB406C8][Name a curve's role and funding basis in its address]] | The address repeats the document's words. |
+| 2     | [[id:3D93851C-5C8E-48B2-830D-71CEAD9E58BA][Put the funding basis on the curve blueprint]] | It names the basis on the recipe that writes the address. |
+| 3     | [[id:A4463CFE-64ED-449D-A19D-EA4598CBE7B3][Discount a projection off its funding curve]] | Only after this can a projection member be solved from its own market. |
+| 3, 4  | [[id:93FC0174-5704-491F-A323-EEEE7E12BC9D][Build every due curve in one pass]] | The batch solves projections in memory off the funding level. |
+| 5     | [[id:948957FE-4B3C-4A5E-909A-C99A05DC2438][Publish a curve from a stored candidate]] | The candidate the batch writes is what a request names. |
+| 3, 4  | [[id:DC86C9A6-0913-4AD1-A063-7EABAB48FF5E][Seed an idiomatic family for every covered currency]] | It needs both roles buildable, and the batch to measure the cost. |
+| 2, 5  | [[id:75B93092-45D8-47CF-8D61-E364CC22DF70][Manage a currency's families from one builder]] | It reads the family by basis and the members' build state. |
+
+* Coverage
+
+A currency holds the families its market quotes. The seed states four reasons to
+hold one, and a currency takes the ones it has.
+
+| Basis | What the family holds | Where it applies |
+|-------+-----------------------+------------------|
+| =OIS= | The overnight index curve and, where a term rate is quoted, one projection per tenor | Every currency with an overnight index, which is the list already seeded plus the others the ISO data carries |
+| =UNSECURED= | The legacy index's swap curve, discounting itself, with one projection per quoted tenor | The currencies that had a panel rate: USD, GBP, EUR, JPY, CHF, HKD, SGD, AUD, CAD, NZD, and the others still quoted |
+| =USD= | The currency's index curves discounted on USD collateral, reading the USD =OIS= family | The currencies whose cross-currency basis to USD is quoted: GBP, EUR, JPY, CHF, AUD, CAD, NZD, SEK, NOK |
+| =ONSHORE-<JUR>= | The foreign currency's onshore discount curve | USD held in Korea, India, Brazil and China, and EUR held in Brazil |
+
+A restricted jurisdiction adds a fifth group that is not a basis: the offshore
+market of the restricted currency, under its pseudo code. KRW, INR, TWD, BRL,
+CLP, COP, PEN, IDR, MYR, PHP, ARS, NGN, VND, PKR, EGP and KZT are quoted as NDFs,
+and CNY has a deliverable offshore form in CNH. Each such code holds one =USD=
+family, whose anchor is implied from the NDF points, so the group is a dozen and
+a half families rather than a dozen and a half bases.
+
+The count this implies is a few dozen families and a low hundreds of curves per
+party. The seed task records what the batch takes at that size.

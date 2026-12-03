@@ -1,0 +1,144 @@
+:PROPERTIES:
+:ID: A4463CFE-64ED-449D-A19D-EA4598CBE7B3
+:END:
+#+title: Task: Discount a projection off its funding curve
+#+description: The bootstrap engine prices a projection curve's instruments with the funding curve already solved, so a projection member is built rather than approximated.
+#+type: task
+#+level: s1
+#+filetags: :curve_families_across_funding_bases:sprint_31:v0:
+#+owner: marco
+#+branch: feature/dual-curve-pricer
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+#+environment: jolly_knuth
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The bootstrap engine prices a projection curve's instruments with the funding curve's discount factors, so a projection member is built from its own market rather than approximated.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | STARTED                              |
+| Parent story | [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-01                               |
+
+* Acceptance
+
+- The engine accepts a solved funding curve and discounts every projection instrument's cash flows with it.
+- A projection built off a funding curve reprices its own instruments to their quotes within tolerance.
+- The deferred dual-curve task is closed against this one, and the engine header no longer calls dual-curve discounting out of scope.
+
+* Plan
+
+The engine's three instrument cases split into two kinds, and only one of them
+needs the funding curve.
+
+** What each case needs
+
+A deposit and a forward rate agreement state a rate over one accrual period, and
+the discount factor they imply is a pure ratio of the projection curve's own
+values: =P(0,end) = 1/(1+r*tau)= and =P(0,end) = P(0,start)/(1+r*tau)=. Neither
+discounts anything between two dates, so a funding curve changes nothing about
+them. This is also why the deferred dual-curve maths is described as new pricer
+formulas rather than as a new engine: two of the three cases are untouched.
+
+A swap is the case that changes. Its floating leg pays, at each payment date, the
+forward between two payment dates of the *projection* curve, and each of those
+payments is worth what the *funding* curve says it is worth. The par-rate
+identity the engine inverts today,
+
+  S = (P(start) - P(end)) / sum_i(tau_i * P(t_i)),
+
+holds only when one curve both projects and discounts, because the floating leg
+then telescopes to =P(start) - P(end)=. With two curves it does not telescope:
+the forwards come from one curve and the discount factors from the other, so the
+identity becomes
+
+  S = sum_i((P_proj(t_{i-1})/P_proj(t_i) - 1) * P_dis(t_i))
+      / sum_i(tau_i * P_dis(t_i)).
+
+** Why it needs a root find
+
+The unknown is the projection curve's discount factor at the pillar's maturity,
+and it appears in the last floating payment both as a numerator term and as a
+denominator, with fractional powers in between because interpolation is on the
+logarithm of the discount factor. The equation has no closed form, so the engine
+solves it by bisection over =(0, P_proj(start))=: the floating leg's present value
+falls monotonically as the maturity factor rises, and the difference against the
+fixed leg is therefore monotone, which makes bisection both safe and cheap.
+
+** What stays the same
+
+An intermediate fixed-leg date must still coincide with the projection curve's own
+tenor grid. The reason is unchanged: such a date would need a projection factor
+derived from this pillar's own unsolved maturity, and the projection curve is what
+is being solved. The funding curve has no such restriction beyond the coverage
+check it already performs, because it is read, never solved.
+
+** Slices, each leaving the tree buildable
+
+1. The pricer gains the two legs separately: a floating leg that takes projection
+   factors and discount factors, and an annuity that takes discount factors. Its
+   existing single-curve function stays, so nothing that calls it changes.
+2. The engine solves a swap by bisection when a funding curve is supplied, and
+   keeps its closed form when it is not, so a self-discounting curve behaves
+   exactly as before.
+3. The engine's header stops calling dual-curve discounting out of scope, and says
+   what it now does.
+4. Tests: the pricer's two legs against hand-computed values, and a projection
+   curve whose true factors are known, bootstrapped off a known funding curve and
+   recovered to tolerance.
+5. The knowledge pages that state dual-curve discounting is not implemented say
+   what is now true.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

@@ -18,6 +18,7 @@
  *
  */
 #include "ores.analytics.quant/service/curve_bootstrap_engine.hpp"
+#include "ores.analytics.quant/service/curve_instrument_pricer.hpp"
 #include "ores.analytics.quant/service/day_count_calculator.hpp"
 #include <cmath>
 #include <magic_enum/magic_enum.hpp>
@@ -190,46 +191,100 @@ curve_bootstrap_engine::bootstrap(std::chrono::year_month_day value_date,
                         "' must supply a non-empty fixed_leg_dates ending at its own end_date");
 
                 const double df_start = get_df(p.start_date);
-                double partial_annuity = 0.0;
-                auto previous = p.start_date;
-                for (std::size_t i = 0; i + 1 < p.fixed_leg_dates.size(); ++i) {
-                    const auto& d = p.fixed_leg_dates[i];
-                    // Every intermediate fixed-leg date (all but the pillar's own
-                    // maturity) must already be resolvable from previously-
-                    // bootstrapped points. A date strictly beyond the current
-                    // frontier would need its discount factor derived from this
-                    // very pillar's own not-yet-solved df_end -- a genuine
-                    // circular dependency (df_end appears on both sides of the
-                    // equation via a fractional power under log-linear
-                    // interpolation) that only resolves via iterative
-                    // root-finding. Not implemented: this engine requires a
-                    // SWAP's fixed-leg schedule to align with the curve's own
-                    // tenor grid (a common simplifying convention, not a
-                    // silent gap), and raises a specific, distinct error rather
-                    // than a confusing generic one when it doesn't.
-                    if (std::chrono::sys_days(d) > std::chrono::sys_days(curve_points.back().date))
+
+                // Every intermediate fixed-leg date must already be resolvable
+                // from previously-bootstrapped points of the curve being solved.
+                // A date beyond the current frontier would need a factor derived
+                // from this very pillar's unsolved maturity, and the projection
+                // curve cannot break that dependency, because it is the curve
+                // being solved. The funding curve has no such restriction: it is
+                // read, never solved.
+                std::vector<double> accruals;
+                accruals.reserve(p.fixed_leg_dates.size());
+                {
+                    auto previous = p.start_date;
+                    for (std::size_t i = 0; i < p.fixed_leg_dates.size(); ++i) {
+                        const auto& d = p.fixed_leg_dates[i];
+                        // The pillar's own maturity is the unknown being solved
+                        // for and is expected to lie beyond the frontier; every
+                        // earlier date is not, and cannot be derived from a
+                        // factor this pillar has not produced yet.
+                        const bool is_maturity = i + 1 == p.fixed_leg_dates.size();
+                        if (!is_maturity && std::chrono::sys_days(d) >
+                                                 std::chrono::sys_days(curve_points.back().date))
+                            throw std::invalid_argument(
+                                "curve_bootstrap_engine: SWAP pillar '" + p.point_id +
+                                "' has a fixed-leg date that falls strictly between the last "
+                                "bootstrapped point and this pillar's own (still unknown) maturity "
+                                "-- intermediate fixed-leg dates must align with the curve's own "
+                                "tenor grid; resolving an unaligned intermediate date requires "
+                                "iterative root-finding, not yet implemented");
+                        accruals.push_back(day_count_calculator::year_fraction(previous, d,
+                                                                               day_count_convention));
+                        previous = d;
+                    }
+                }
+
+                if (!discount_curve) {
+                    // Self-discounting, so the floating leg telescopes and the
+                    // par-rate identity solves in closed form:
+                    //   S = (df_start - df_end) / (partial + last*df_end)
+                    //   => df_end = (df_start - S*partial) / (1 + S*last)
+                    double partial_annuity = 0.0;
+                    for (std::size_t i = 0; i + 1 < p.fixed_leg_dates.size(); ++i)
+                        partial_annuity += accruals[i] * get_df(p.fixed_leg_dates[i]);
+                    const double last_accrual = accruals.back();
+                    df_end = (df_start - p.observed_rate * partial_annuity) /
+                             (1.0 + p.observed_rate * last_accrual);
+                } else {
+                    // Dual-curve: the forwards project off the curve being solved
+                    // while the cash flows discount on the funding curve, so the
+                    // floating leg no longer telescopes and the maturity factor
+                    // has no closed form. The gap against the fixed leg falls
+                    // monotonically as that factor rises, which makes bisection
+                    // both safe and cheap.
+                    std::vector<double> discount_factors;
+                    discount_factors.reserve(p.fixed_leg_dates.size());
+                    for (const auto& d : p.fixed_leg_dates)
+                        discount_factors.push_back(
+                            interpolate_discount_factor(*discount_curve, d, interpolation_method));
+
+                    std::vector<double> known_projection;
+                    known_projection.reserve(p.fixed_leg_dates.size());
+                    for (std::size_t i = 0; i + 1 < p.fixed_leg_dates.size(); ++i)
+                        known_projection.push_back(get_df(p.fixed_leg_dates[i]));
+
+                    const double annuity =
+                        curve_instrument_pricer::swap_fixed_leg_annuity(discount_factors,
+                                                                       accruals);
+                    auto gap = [&](double candidate) {
+                        std::vector<double> projection;
+                        projection.reserve(known_projection.size() + 2);
+                        projection.push_back(df_start);
+                        projection.insert(projection.end(), known_projection.begin(),
+                                          known_projection.end());
+                        projection.push_back(candidate);
+                        return curve_instrument_pricer::swap_floating_leg_present_value(
+                                   projection, discount_factors) -
+                               p.observed_rate * annuity;
+                    };
+
+                    double lo = 1e-12;
+                    double hi = df_start;
+                    if (gap(lo) <= 0.0 || gap(hi) >= 0.0)
                         throw std::invalid_argument(
                             "curve_bootstrap_engine: SWAP pillar '" + p.point_id +
-                            "' has a fixed-leg date that falls strictly between the last "
-                            "bootstrapped point and this pillar's own (still unknown) maturity -- "
-                            "intermediate fixed-leg dates must align with the curve's own tenor "
-                            "grid; resolving an unaligned intermediate date requires iterative "
-                            "root-finding, not yet implemented");
-                    const double accrual =
-                        day_count_calculator::year_fraction(previous, d, day_count_convention);
-                    partial_annuity += accrual * get_df(d);
-                    previous = d;
+                            "' has no discount factor below P(start) that reprices it against the "
+                            "supplied funding curve");
+                    for (int iteration = 0; iteration < 200; ++iteration) {
+                        const double mid = 0.5 * (lo + hi);
+                        if (gap(mid) > 0.0)
+                            lo = mid;
+                        else
+                            hi = mid;
+                    }
+                    df_end = 0.5 * (lo + hi);
                 }
-                const double last_accrual =
-                    day_count_calculator::year_fraction(previous, p.end_date, day_count_convention);
-
-                // Closed-form solve of swap_par_rate's identity for the one
-                // unknown (df_end appears in both the numerator and the final
-                // annuity term):
-                //   S = (df_start - df_end) / (partial_annuity + last_accrual*df_end)
-                //   => df_end = (df_start - S*partial_annuity) / (1 + S*last_accrual)
-                df_end = (df_start - p.observed_rate * partial_annuity) /
-                         (1.0 + p.observed_rate * last_accrual);
                 break;
             }
             default:

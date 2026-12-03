@@ -173,3 +173,45 @@ TEST_CASE("vasicek_process (a hull_white_process composition) produces the same 
     const double hw_rate = curve_instrument_pricer::deposit_rate(hw_df, 1.0);
     CHECK(v_rate == Catch::Approx(hw_rate));
 }
+
+TEST_CASE("a floating leg on one curve telescopes to the difference of the curve's "
+          "discount factors",
+          "[curve_instrument_pricer]") {
+    // The identity the single-curve par rate relies on. It holds exactly when the
+    // forwards and the discounting come from the same curve, because each payment
+    // cancels the factor in its own denominator:
+    //   sum_i((p[i-1]/p[i] - 1) * p[i]) = sum_i(p[i-1] - p[i]) = p[0] - p[n]
+    const std::vector<double> projection{1.0, 0.98, 0.95, 0.91};
+    const std::vector<double> discount{0.98, 0.95, 0.91};
+
+    const double pv =
+        curve_instrument_pricer::swap_floating_leg_present_value(projection, discount);
+    CHECK(pv == Catch::Approx(1.0 - 0.91).epsilon(1e-12));
+}
+
+TEST_CASE("a floating leg prices each payment on the projection curve and discounts it on the "
+          "funding curve",
+          "[curve_instrument_pricer]") {
+    const std::vector<double> projection{1.0, 0.98, 0.95};
+    const std::vector<double> discount{0.99, 0.97};
+
+    const double expected = (1.0 / 0.98 - 1.0) * 0.99 + (0.98 / 0.95 - 1.0) * 0.97;
+    CHECK(curve_instrument_pricer::swap_floating_leg_present_value(projection, discount) ==
+          Catch::Approx(expected));
+}
+
+TEST_CASE("a fixed leg annuity sums the discounted accruals", "[curve_instrument_pricer]") {
+    const std::vector<double> discount{0.99, 0.97};
+    const std::vector<double> accruals{0.5, 0.5};
+    CHECK(curve_instrument_pricer::swap_fixed_leg_annuity(discount, accruals) ==
+          Catch::Approx(0.5 * 0.99 + 0.5 * 0.97));
+}
+
+TEST_CASE("the dual-curve legs refuse mismatched inputs", "[curve_instrument_pricer]") {
+    const std::vector<double> projection{1.0, 0.98, 0.95};
+    const std::vector<double> discount{0.99, 0.97};
+    CHECK_THROWS_AS(curve_instrument_pricer::swap_floating_leg_present_value(discount, projection),
+                    std::invalid_argument);
+    CHECK_THROWS_AS(
+        curve_instrument_pricer::swap_fixed_leg_annuity(discount, {0.5}), std::invalid_argument);
+}

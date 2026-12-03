@@ -28,6 +28,13 @@ A party holds several curve families per currency, one per funding basis, and ev
 | Next          | Finish the address's shapes and the seeded addresses. |
 | Last touched  | 2026-12-02                               |
 
+* The investigation this story commissioned
+
+[[id:590ED2B4-01D5-42E6-AA7A-72766E4F7408][Investigation: Two representations of an interest rate curve]]
+records why an interest rate curve is held as a recipe and as a document, and what
+it would take to stop keeping the two in step by hand. It is a snapshot of the
+tree at =f41f502245=, not a description of the system.
+
 * Acceptance
 
 - The documentation states the four funding bases, the family key, the family graph and the IBOR teaching case, and links the domain pages to the production chain and the publish mechanism.

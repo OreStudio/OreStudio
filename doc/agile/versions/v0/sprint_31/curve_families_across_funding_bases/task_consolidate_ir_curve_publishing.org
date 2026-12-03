@@ -167,6 +167,15 @@ Nothing strips them, and no test covers the export of a discount curve series, s
 the fault is latent rather than observed. It sits at exactly the seam this task
 exists to state, which is the argument for stating the seam once.
 
+* The investigation
+
+The analysis that answers this task's question is written as its own record, kept
+beside the story it was commissioned by:
+[[id:590ED2B4-01D5-42E6-AA7A-72766E4F7408][Investigation: Two representations of an interest rate curve]].
+It is a point-in-time record of the tree at =f41f502245=, so what it concludes the
+code must keep doing belongs on the durable pages it cites, and the sections below
+are the conclusions in brief.
+
 * The analysis
 
 ** Two models of one thing

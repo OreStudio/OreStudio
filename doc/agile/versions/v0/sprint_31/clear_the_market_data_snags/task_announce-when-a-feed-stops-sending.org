@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :clear_the_market_data_snags:sprint_31:v0:
 #+owner: marco
-#+branch: feature/announce-when-a-feed-stops-sending
-#+pr: 5408
+#+branch: feature/announce-a-stopped-feed-to-the-tenant
+#+pr: 
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-02

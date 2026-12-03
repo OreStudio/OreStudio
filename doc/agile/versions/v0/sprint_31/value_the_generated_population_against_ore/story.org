@@ -1,0 +1,180 @@
+:PROPERTIES:
+:ID: 317C4D55-6213-4216-ADE9-AC6932EDBF45
+:END:
+#+title: Story: Value the generated population against ORE
+#+description: Every generated trade type prices in a report from market data the system holds, and each match ORE's own net present value. The story states what the original intent now means on the current codebase, names each remaining gap, and closes it.
+#+type: story
+#+level: s2
+#+filetags: :marketdata:ore:synthetic:reporting:valuation:sprint_31:v0:
+#+created: 2026-12-03
+#+updated: 2026-12-03
+#+environment: prime_origin
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+A report over the trades the generator books runs to completion, and ORE values
+every generated trade type from market data the system holds. Each type matches
+ORE's own net present value.
+
+This story is the successor of
+[[id:0E718054-03B7-43A5-9289-61E505235BBD][Run a report on the generated trades with the market data they need]]. That
+story closed with its arc unfinished, and its open tasks moved to
+=doc/agile/product_backlog/inbox/value_the_generated_trades_against_ore/=. The
+codebase moved a long way in the same period. So this story does three things in
+order:
+
+1. States what the original intent now means on the current codebase.
+2. Names each remaining gap, in the terms the code uses today.
+3. Closes the gaps, one task each.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | BACKLOG                              |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | The original intent is re-read against the current tree. No code changed yet. |
+| Waiting on    | Nothing. The environment is down and must be rebuilt before any number is measured. |
+| Next          | Create the tasks, beginning with the measurement that proves what answers today. |
+| Last touched  | 2026-12-03                               |
+
+* The analysis: what the original intent now means
+
+** What the closed arc set out to do
+
+The predecessor story had five arc steps: know why the run fails; state what the
+trades need; supply what is missing; export it at the run's as-of; and prove it.
+Steps one, two and four were delivered. Step three was delivered in part. Step
+five never ran.
+
+Its last measurement, on the provisioned demo at =7bb52278f6=, was this. The
+population named 133 market addresses. 124 of them had no series of any kind.
+84 of the 124 were equity, commodity, credit, inflation and security, classes the
+tenant did not publish at all. 40 were FX and IR, in classes the tenant did
+publish.
+
+** What the codebase delivers now
+
+Read on =origin/main= at =3499985daa=, from the code and its tests. No provision
+ran, because the environment is down, so nothing here is a fresh measurement.
+
+| Delivered | Where | What it changed |
+|-----------+-------+-----------------|
+| Fixing sources and cuts as reference data | =f4a7972036=, PR #5361, =ores.refdata= | A pair names a default cut, a cut names its fixing source. The model the old diagnosis called two axes is now data, not prose. |
+| The trade names its pair's cut source | =43b76f92f9=, =trade_population_planner.cpp= | The hardcoded =TR20H= is gone. A trade observes the source that sets its pair's cut, such as =FX-WMR1000NYC-EUR-USD=. A pair whose cut names no source leaves the FX draw. |
+| An index fixing publisher | =index_fixing_feed= (=kind "index_fixing") | An FX fixing is the pair's spot at its cut, on the cut zone's clock, across a daylight-saving change. An index fixing is its curve's compounded forward, or its overnight curve plus a spread. It publishes through the adapter contract as ticks. |
+| Draw only the indices the market can serve | PR #5009, DONE | The planner draws a floating index only from a list built from the curve configs and derivation rules. This is the intersection the old diagnosis asked for, done as data. |
+| The fixing names its administrator | the fixing-source work | A fixing is owned by the source that sets it, not by the system party. |
+| Requirements resolution and a narrowed export | =ores_trading_market_references_fn=, =series_to_export(... requirement_uris)= | Unchanged and still present. A run still resolves its own trade set and refuses what the market lacks. |
+
+** What each remaining gap now means
+
+The old list does not survive the change. Each gap now reads differently.
+
+| Gap | Then | Now |
+|-----+------+-----|
+| FX fixings absent | The spot feed should write its pair's fixings. Superseded: a dedicated publisher now does this, correctly, at the cut. | *The publisher is never provisioned.* The =index_fixing= feed is built and well tested, and no seed profile creates its configs. A demo tenant therefore still has no FX fixing until something starts it and feeds it. |
+| The 24 FX addresses | Unanswered. | *Unverified.* The mechanism that would answer them now exists. Whether they answer depends on the configs that no provision writes. |
+| IR fixing addresses | 15 indices no curve covers. | *Partly superseded.* A derived fixing can now state a term index from its overnight curve. The overnight indices themselves still need a producer, which the backlog capture [[id:695BF078-277C-46B4-8F49-CEFFDD9E2752][State the fixing a party's trade needs]] owns. |
+| Equity, commodity, credit, inflation, security | 84 addresses, no market data of the class. | *Unchanged, and now clearly a product decision.* No publisher exists for these classes. Each class either gets a source or its types leave the generator with the reason stated. |
+| "The connection" | Add vendor rows so a convention has a supplier. Superseded by the cuts and fixing sources. | *Two things remain.* The demand is still not narrowed by the trades: =adapter_supervisor.cpp= calls =compute_demand(snap->catalogue, now)= with no policy, so an entitled route demands its provider's whole scoped catalogue. And the demo parties are still seeded with vendor subscriptions only, so no party is entitled to the administrator that sets its fixings. |
+| Prove the run | Blocked on the market data. | *Unblocked in principle.* The chain is there. It needs a provision that starts the fixing publisher, and an answer for the five classes. |
+
+** What changed meaning, in one place
+
+- *Supply is now a publisher, not a writer.* The old plan wrote fixings into the
+  store from the feed. The platform now publishes fixings as ticks through the
+  adapter contract, as it does every other kind. Any task that writes fixings
+  directly is wrong on the current tree.
+- *A source is an administrator with its own entitlement.* A party no longer
+  reads a fixing from a shared store by accident of ownership. It reads it
+  because it is entitled to the administrator that sets it. This moves the
+  entitlement question from the catalogue to the subscription.
+- *The two axes are settled.* The old diagnosis spent effort separating the
+  convention from the supplier. The reference data now states both, and the
+  planner reads them. That argument is closed; do not reopen it.
+- *The remaining failure mode is configuration, not capability.* Almost every
+  mechanism the old arc needed now exists. What is missing is a provision that
+  starts it, a demand that is narrowed, and a product decision for five classes.
+
+* Acceptance
+
+- A task states, on the current tree, which of the predecessor's 124 addresses
+  answer today, per class, from one provisioned demo. The numbers name the
+  command and the commit.
+- The index fixing publisher runs for a provisioned demo: its configs are seeded,
+  it starts, and the FX fixing series of the pairs the demo prices appear under
+  the administrator that sets them.
+- A party reads the fixing of its trade because it is entitled to that
+  administrator. A party that is not entitled reads nothing and says so.
+- The demand of a party is the set of items its own trades resolve to, and a
+  party whose trades name nothing from a provider demands nothing from it.
+- Equity, commodity, credit, inflation and security each have a stated outcome:
+  a market data source, or a removal from the generator with the reason recorded
+  in the generator's own terms.
+- A report over the generated population completes, and every generated type
+  matches ORE's own net present value within the tolerance the predecessor story
+  set: 0.01% of the reference, or 0.0001% of notional if that is larger.
+- The same run completes from a freshly recreated database with no hand step and
+  no file imported from =external/ore=.
+
+* Tasks
+
+| Task | State | Description |
+|------+-------+-------------|
+| Measure what the generated population answers today | BACKLOG | On one provisioned demo of the current tree, count the population's addresses per class, answered and not. Compare against the predecessor's 124 of 133. Name every class where the answer changed, and by how much. This is the first task, because the analysis above is read from code and must become a measurement. |
+| Provision the index fixing publisher | BACKLOG | Seed the =index_fixing= configs the demo needs, start them, and prove that the FX fixing series of the priced pairs appear under their administrator. This closes the FX half by configuration, not by code. |
+| Narrow the demand to the party's trades | BACKLOG | Supply =demand_policy::requirements= at the one call site, joined to the party's trade set, and prove a party demands its own items and nothing else. |
+| Entitle the party to the administrator that sets its fixing | BACKLOG | Give the demo parties the subscriptions their fixings require, from the closure over their trades, with no hand-written list. |
+| Decide the five classes | BACKLOG | For each of equity, commodity, credit, inflation and security, decide a source or a generator removal, and record the decision with its reason. |
+| Prove the run end to end | BACKLOG | The predecessor's proof, re-run on the tree this story leaves: every generated type priced, each against ORE's own net present value, from a fresh database. |
+
+The five are ordered by dependency. The measurement comes first. The publisher
+and the demand are independent of each other. The entitlement follows both. The
+class decision is independent and can run in parallel. The proof needs all of
+them.
+
+* Decisions
+
+Settled on 2026-12-03, when this story was formed:
+
+1. *One successor story, not a revival.* The predecessor story is DONE and stays
+   closed. Its open tasks keep their UUIDs and are re-scoped here, or replaced by
+   a task that states the same need in the current terms.
+2. *The analysis is a deliverable, not a preamble.* The tree moved far enough
+   that the old gap list is misleading. Any task that starts from it without this
+   page is working from a stale premise.
+3. *No measurement is claimed before one is run.* Every current-state statement
+   in this page is read from code and docs at =3499985daa=, and says so. The
+   first task replaces it with numbers.
+4. *The supplier question is closed.* The convention and the supplier are
+   reference data now. Work that re-argues how to choose a source is out of
+   scope.
+5. *A class decision is not a task per class.* One task decides all five, because
+   the decision is the same shape and the answer may be the same for several.
+
+* Dependencies
+
+Work in other stories that this one reads:
+
+- [[id:695BF078-277C-46B4-8F49-CEFFDD9E2752][State the fixing a party's trade needs]]: owns the producer for the
+  overnight indices and the "one fixing per administrator" rule. The IR half
+  waits on it.
+- [[id:0F936789-FEBE-4330-97B9-DFE0837E4466][Every index a generated trade floats on has a curve and fixings]]: owns
+  the derived fixing and the servable-index draw. This story consumes them.
+- The fixings the public sources publish, which the DQ snapshot task seeds. That
+  is the production path for a real fixing; the synthetic publisher is the
+  demonstration's stand-in.
+
+* Out of scope
+
+- A vendor producer for real fixings. The public sources adapter owns that.
+- Re-deriving the oresmd identity, the ORE key boundary, or the two axes. They
+  are settled.
+- The trade-set fan-out and the per-set archive. They stay with the gather
+  story.
+- Deploying a new environment's physical setup. The environment rebuild this
+  story needs is a precondition, not a deliverable.

@@ -93,15 +93,12 @@ route_filter_condition(const std::optional<messaging::routes_filter>& filter) {
     if (filter->party_id)
         r.push_back(
             query_builder::equals("party_id", query_builder::filter_value(*filter->party_id)));
-    if (filter->publisher_code)
-        r.push_back(query_builder::equals("publisher_code",
-                                          query_builder::filter_value(*filter->publisher_code)));
-    if (filter->asset_class)
-        r.push_back(query_builder::equals("asset_class",
-                                          query_builder::filter_value(*filter->asset_class)));
     if (filter->feed_id)
         r.push_back(
             query_builder::equals("feed_id", query_builder::filter_value(*filter->feed_id)));
+    if (filter->publisher_code)
+        r.push_back(query_builder::equals("publisher_code",
+                                          query_builder::filter_value(*filter->publisher_code)));
     if (filter->id_one_of) {
         std::vector<query_builder::value> values;
         for (const auto& v : *filter->id_one_of)
@@ -114,23 +111,17 @@ route_filter_condition(const std::optional<messaging::routes_filter>& filter) {
             values.push_back(query_builder::filter_value(v));
         r.push_back(query_builder::one_of("party_id", std::move(values)));
     }
-    if (filter->publisher_code_one_of) {
-        std::vector<query_builder::value> values;
-        for (const auto& v : *filter->publisher_code_one_of)
-            values.push_back(query_builder::filter_value(v));
-        r.push_back(query_builder::one_of("publisher_code", std::move(values)));
-    }
-    if (filter->asset_class_one_of) {
-        std::vector<query_builder::value> values;
-        for (const auto& v : *filter->asset_class_one_of)
-            values.push_back(query_builder::filter_value(v));
-        r.push_back(query_builder::one_of("asset_class", std::move(values)));
-    }
     if (filter->feed_id_one_of) {
         std::vector<query_builder::value> values;
         for (const auto& v : *filter->feed_id_one_of)
             values.push_back(query_builder::filter_value(v));
         r.push_back(query_builder::one_of("feed_id", std::move(values)));
+    }
+    if (filter->publisher_code_one_of) {
+        std::vector<query_builder::value> values;
+        for (const auto& v : *filter->publisher_code_one_of)
+            values.push_back(query_builder::filter_value(v));
+        r.push_back(query_builder::one_of("publisher_code", std::move(values)));
     }
     return query_builder::all_of(std::move(r));
 }

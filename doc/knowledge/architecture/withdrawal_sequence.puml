@@ -27,7 +27,7 @@ participant "Readers" as readers
 
 == Raise ==
 maker -> md : raise withdrawal(publish, reason code, commentary)
-md -> md : the set is published and not withdrawn;\nno withdrawal of it is open;\nits kind name a withdrawal kind
+md -> md : the set is published and not withdrawn;\nno withdrawal of it is open;\nits kind names a withdrawal kind
 md -> inbox : write the request under the kind,\nwith the party and the reason
 inbox --> md : the rule in force, if any
 

@@ -188,7 +188,6 @@ const REPLIES = {
         {
             party_id: '55555555-5555-5555-5555-555555555555',
             publisher_code: 'ecb',
-            asset_class: 'fx',
             feed_id: FEED_ID,
         },
     ]),
@@ -228,7 +227,7 @@ describe('the connectivity route', () => {
             name: 'ecb-frankfurter',
             is_default: true,
             scopes: [{ asset_class: 'fx' }],
-            routes: [{ publisher_code: 'ecb', asset_class: 'fx' }],
+            routes: [{ publisher_code: 'ecb', feed_id: FEED_ID }],
         });
     });
 

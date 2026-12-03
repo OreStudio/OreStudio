@@ -47,5 +47,5 @@ asked for the test and did not write it, and its Result says so.
 
 * See also
 
-- [[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a party to one source for each provider]]
+- [[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a feed to a party]]
 - [[id:2B427A34-3AB0-4BCD-9984-0CC30CDA4A47][The FX volatility quotes have no owner to file them under]]

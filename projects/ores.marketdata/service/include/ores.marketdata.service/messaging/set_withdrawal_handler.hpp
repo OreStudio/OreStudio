@@ -52,11 +52,9 @@ using namespace ores::logging;
  * @brief The act that takes a published forward set or surface out of use.
  *
  * A curve's withdrawal is served by the handler that reads curves, and it asks
- * the permission the curve's withdrawal kind names. The forward set and the
- * surface have no withdrawal kind yet, so this handler asks the permission the
- * kind's own publish names: the account that may publish a set may take one out
- * of use. When the withdrawal kinds are seeded the permission moves with them,
- * which is one line here and not a change to the apply.
+ * the permission the curve's withdrawal kind names. This handler does the same
+ * for the two kinds it serves: the withdrawal kind names the maker who may ask,
+ * and the person who decides a publish decides a withdrawal of it too.
  */
 class set_withdrawal_handler {
 public:
@@ -92,7 +90,7 @@ public:
         std::string maker_permission;
         try {
             maker_permission =
-                service::app::raise_permission_of(req_ctx, service::app::publish_kind_of(*kind));
+                service::app::raise_permission_of(req_ctx, service::app::withdrawal_kind_of(*kind));
         } catch (const std::exception& e) {
             ORES_LOG_SEV(set_withdrawal_handler_lg(), error)
                 << msg.subject << " refused: " << e.what();

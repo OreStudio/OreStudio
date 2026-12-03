@@ -3,9 +3,24 @@
 
 A smoke check is the safety net the unit suites cannot be: it starts what the
 product starts, provisions a tenant the way an operator does, and reads the
-evidence the running services leave behind. It is deliberately small and
-boring, because a check that needs a database and every service must be the
-one thing that never lies about the path.
+evidence the running services leave behind.
+
+The ticks check is also the fastest way to see where the market data path stops
+for a tenant. The path has stages, and the docs name them: the catalogue holds
+the feeds and the items they carry, a route picks a feed and a subscription
+grants the right, the supervisor turns the demand into per-adapter demands, the
+adapter answers them, the ingest maps and checks and drops with a reason, the
+delivery publishes once per feed, and the store keeps one point per stream. So
+the check collects a measurement for each stage, prints them in that order, and
+names the first stage that a feed does not reach.
+
+A feed's expectation is its kind's, not one number for the whole install. The
+synthetic feed naming scheme states that a latent volatility surface publishes
+nothing, because the vendors quote it, and the market data model states that an
+internal value never becomes a series, is never entitled and is never metered.
+Counting such a feed's ids as failed deliveries is what this check used to do,
+and it hid the tenant's real state behind a ratio. Here each feed is measured
+against what its kind owes.
 """
 
 import argparse
@@ -26,9 +41,33 @@ DEFAULT_TENANT = "acme_corporation"
 DEFAULT_TENANT_NAME = "Acme Corporation"
 DEFAULT_PROFILE = "acme_demo"
 
+# The sessions that say what a feed is. A simulated vendor source runs its own
+# generators; a derived source computes what the store already holds.
+SIMULATED_SESSION = "synthetic-local"
+DERIVED_SESSION = "derived-local"
+
+# The source token the naming scheme reserves for a market no vendor publishes.
+# Its feed is the internal value: nothing is delivered under it.
+INTERNAL_SOURCE = "latent"
+
 DEMAND_LINE = re.compile(
     r"Adapter '(?P<adapter>[^']+)' accepted (?P<accepted>\d+) and rejected "
     r"(?P<rejected>\d+) of (?P<demanded>\d+) id\(s\)")
+
+# The ingest's heartbeat, one line per pass: the queue, the drops by kind, and
+# what reached the store. It is the only place the loop states its counters.
+# What a derived source states when it keeps nothing: the input it wanted, and
+# why the store could not give it. It is the reason a feed is silent, said by
+# the thing that would have filled it.
+DERIVED_SILENT_LINE = re.compile(
+    r"The derived (?:interest rate )?source '(?P<source>[^']+)': kept nothing"
+    r".*?\(the first: (?P<reason>[^)]+)\)")
+
+INGEST_LINE = re.compile(
+    r"INGEST STATUS: queue=(?P<queue>\d+) dropped=(?P<dropped>\d+) "
+    r"stale=(?P<stale>\d+) late_unpublished=(?P<late_unpublished>\d+) "
+    r"store_unavailable=(?P<store_unavailable>\d+) ticks_stored=(?P<ticks_stored>\d+) "
+    r"batches=(?P<batches>\d+)")
 
 
 @dataclass
@@ -42,19 +81,242 @@ class demand:
 
 
 @dataclass
-class evidence:
-    """What the running system left behind, ready for the verdict."""
+class ingest:
+    """The ingest loop's own counters, as its heartbeat states them."""
+
+    queue: int = 0
+    dropped: int = 0
+    stale: int = 0
+    late_unpublished: int = 0
+    store_unavailable: int = 0
+    ticks_stored: int = 0
+    batches: int = 0
+
+
+@dataclass
+class feed:
+    """One feed of the catalogue, measured against what its kind owes.
+
+    The name carries the feed's source, the session says how the feed is served,
+    and the counts say whether anything reached it: the items it states, the
+    routes that name it, and the points stored against it. The journal is what
+    the simulator says of the node of the same name, which is the only place an
+    internal value states that it produces: such a value never becomes a series,
+    so a point of it cannot be counted in the store.
+    """
+
+    name: str
+    provider: str
+    session: str
+    items: int
+    routes: int
+    ticks: int
+    last_tick: str = ""
+    journal_events: int = 0
+    journal_problems: int = 0
+    journal_last: str = ""
+    journal_message: str = ""
+    instruments: int = 0
+    instruments_is_provider: bool = False
+    note: str = ""
+
+    @property
+    def source(self) -> str:
+        """The source token of a synthetic name, or an empty string.
+
+        The naming scheme spells a synthetic feed as
+        ``synthetic.<source>.<asset_class>.<instrument>.<subject>``, so the
+        second token is who produces the feed.
+        """
+        parts = self.name.split(".")
+        if len(parts) >= 2 and parts[0] == "synthetic":
+            return parts[1]
+        return ""
+
+    @property
+    def kind(self) -> str:
+        """What the feed is, in the words the docs use for it."""
+        if self.source == INTERNAL_SOURCE:
+            return "internal"
+        if self.session == DERIVED_SESSION:
+            return "derived"
+        if self.session == SIMULATED_SESSION:
+            return "simulated"
+        return "polled"
+
+    @property
+    def expectation(self) -> str:
+        """What this feed owes the tenant, which is what the check measures."""
+        if self.kind == "internal":
+            return "produces, and delivers nothing"
+        if self.kind in ("derived", "simulated"):
+            return "must tick" if self.routes else "no party takes it"
+        return "ticks on its schedule"
+
+    @property
+    def node_state(self) -> str:
+        """What the simulator says of the node of this feed's name.
+
+        Only a synthetic feed is a node of the feed graph; a vendor source and a
+        derived source write no journal entry, so they answer "-" rather than
+        claiming never to have started.
+        """
+        if not self.source:
+            return "-"
+        if not self.journal_events:
+            return "no entry"
+        if self.journal_problems:
+            return "diagnostic"
+        return "started"
+
+    @property
+    def verdict(self) -> str:
+        """Whether the feed is doing what its expectation states."""
+        if self.kind == "internal":
+            # An internal value never becomes a series, so the store cannot
+            # show it. What it does is stated by its node: it started, it was
+            # stopped, or it raised a diagnostic that says why it produces
+            # nothing. A point stored against it is the one thing that is
+            # always wrong: nothing should be delivered under its name.
+            if self.ticks:
+                return f"internal feed ticked {self.ticks} time(s): it should deliver nothing"
+            if self.node_state == "started":
+                return f"internal: producing, started {self.journal_last[:19]}"
+            if self.node_state == "diagnostic":
+                return f"internal: produces nothing — {self.journal_message[:60]}"
+            return "internal: no node ever started it, so it produces nothing"
+        if self.ticks:
+            return "ticking"
+        if self.note:
+            return f"produced nothing: {self.note}"
+        if self.instruments_is_provider and not self.instruments:
+            return "its provider states no vendor instrument, so nothing can be demanded"
+        if self.expectation == "must tick":
+            return "never ticked"
+        if self.expectation == "no party takes it":
+            return "not taken by any party"
+        return "no point yet, which its schedule allows"
+
+
+
+@dataclass
+class layer:
+    """One stage of the path, what it holds, and whether it is passing the flow."""
+
+    name: str
+    holds: str
+    verdict: str
+
+
+@dataclass
+class report:
+    """Everything the check measured, in the order the path runs."""
 
     tenant: str
-    routes: int = 0
+    status: str = ""
+    parties: int = 0
     subscriptions: int = 0
-    ticks: int = 0
-    first_tick: str = ""
-    last_tick: str = ""
-    future_ticks: int = 0
+    display: int = 0
+    non_display: int = 0
+    routes: int = 0
+    feeds: list[feed] = field(default_factory=list)
     demand: list[demand] = field(default_factory=list)
+    ingest: ingest = field(default_factory=ingest)
     waited_seconds: int = 0
     log_file: str = ""
+
+    def by_kind(self) -> dict[str, int]:
+        """How many feeds of each kind the catalogue holds."""
+        counts: dict[str, int] = {}
+        for row in self.feeds:
+            counts[row.kind] = counts.get(row.kind, 0) + 1
+        return counts
+
+    def must_tick(self) -> list[feed]:
+        """The feeds whose kind says a party must receive their points."""
+        return [row for row in self.feeds
+                if row.expectation == "must tick" and row.ticks == 0]
+
+    def internal_routed(self) -> list[feed]:
+        """The internal feeds a route names, which no party can ever receive."""
+        return [row for row in self.feeds if row.kind == "internal" and row.routes]
+
+    def layers(self) -> list[layer]:
+        """The path, stage by stage, from what the run measured."""
+        kinds = self.by_kind()
+        named = ", ".join(f"{count} {kind}" for kind, count in sorted(kinds.items()))
+        missing_provider = sum(1 for row in self.feeds if not row.provider)
+
+        out = [
+            layer("catalogue",
+                  f"{len(self.feeds)} feed(s): {named or 'none'}; "
+                  f"{missing_provider} without a provider",
+                  "ok" if self.feeds and not missing_provider else "broken"),
+        ]
+
+        # The nodes are the simulator's own record of the feeds it runs. An
+        # internal value has no other measurement: it never becomes a series, so
+        # what it produces is read from the journal of its node.
+        synthetic = [row for row in self.feeds if row.source]
+        if synthetic:
+            started = sum(1 for row in synthetic if row.node_state == "started")
+            silent = sum(1 for row in synthetic if row.node_state == "no entry")
+            problems = sum(1 for row in synthetic if row.node_state == "diagnostic")
+            out.append(layer("nodes",
+                             f"{len(synthetic)} synthetic node(s): {started} started, "
+                             f"{silent} with no entry, {problems} with a diagnostic",
+                             "ok" if started and not problems else "partial"))
+
+        out += [
+            layer("entitlement",
+                  f"{self.routes} route(s), {self.subscriptions} subscription(s) "
+                  f"({self.display} display, {self.non_display} non-display)",
+                  "ok" if self.routes and self.subscriptions else "broken"),
+        ]
+
+        demanded = sum(line.demanded for line in self.demand)
+        accepted = sum(line.accepted for line in self.demand)
+        rejected = sum(line.rejected for line in self.demand)
+        if not self.demand:
+            # The log read is bounded, so an empty answer means the line is not
+            # in it: nothing here proves the supervisor sent nothing.
+            out.append(layer("demand",
+                             "no demand line in the log read, so this stage is unknown",
+                             "not measured"))
+            out.append(layer("adapter", "nothing was asked of an adapter", "not measured"))
+        else:
+            out.append(layer("demand",
+                             f"{len(self.demand)} adapter(s) answered, "
+                             f"{demanded} id(s) demanded",
+                             "ok" if demanded else "broken"))
+            out.append(layer("adapter",
+                             f"{accepted} id(s) accepted, {rejected} rejected "
+                             f"of {demanded}",
+                             "ok" if not rejected else "partial"))
+
+        dropped = self.ingest.dropped
+        out.append(layer("ingest",
+                         f"queue {self.ingest.queue}, dropped {dropped} "
+                         f"(stale {self.ingest.stale}, "
+                         f"late {self.ingest.late_unpublished}), "
+                         f"store unavailable {self.ingest.store_unavailable}",
+                         "ok" if not dropped and not self.ingest.store_unavailable
+                         else "partial"))
+
+        ticked = [row for row in self.feeds if row.ticks]
+        total = sum(row.ticks for row in self.feeds)
+        out.append(layer("delivery",
+                         f"{total} tick(s) over {len(ticked)} feed(s)",
+                         "ok" if total else "broken"))
+        out.append(layer("store",
+                         f"{self.ingest.ticks_stored} point(s) in the last batch, "
+                         f"{self.ingest.batches} batch(es), "
+                         f"{len(ticked)} feed(s) with a point",
+                         "ok" if ticked else "broken"))
+        out.append(layer("read",
+                         "not measured: ask list_watchable_feeds for the party",
+                         "not measured"))
+        return out
 
 
 def parse_demand(text: str) -> list[demand]:
@@ -84,80 +346,268 @@ def latest_demand(lines: list[demand]) -> list[demand]:
     return [latest[key] for key in sorted(latest)]
 
 
-def evaluate(ev: evidence) -> list[str]:
-    """The reasons the system is not ticking, in the order a person should read them.
+def source_reasons(text: str) -> dict[str, str]:
+    """The reason each derived source states for keeping nothing, by its name."""
+    found: dict[str, str] = {}
+    for match in DERIVED_SILENT_LINE.finditer(text):
+        found[match.group("source")] = match.group("reason").strip()
+    return found
 
-    The order follows the path: a party needs a subscription and a route, the
-    route must reach an adapter as a demand, the adapter must accept the ids,
-    and a tick must land. A failure early on explains every later one, so the
-    first reason is the one to fix.
+
+def parse_ingest(text: str) -> ingest:
+    """The last heartbeat in @p text, or an all-zero one when it holds none.
+
+    The counters are cumulative since the service started, so the last line is
+    the run's state and an earlier one would read as a quieter system.
+    """
+    found = list(INGEST_LINE.finditer(text))
+    if not found:
+        return ingest()
+    match = found[-1]
+    return ingest(
+        queue=int(match.group("queue")),
+        dropped=int(match.group("dropped")),
+        stale=int(match.group("stale")),
+        late_unpublished=int(match.group("late_unpublished")),
+        store_unavailable=int(match.group("store_unavailable")),
+        ticks_stored=int(match.group("ticks_stored")),
+        batches=int(match.group("batches")),
+    )
+
+
+def evaluate(rep: report) -> list[str]:
+    """The reasons the system is not doing what the catalogue promises.
+
+    The order follows the path, because a failure early on explains every later
+    one. A feed whose kind says it publishes nothing never produces a reason;
+    a route that names such a feed does, because no party can ever receive it.
     """
     reasons = []
-    if ev.subscriptions == 0:
-        reasons.append(f"tenant '{ev.tenant}' holds no subscription")
-    if ev.routes == 0:
-        reasons.append(f"tenant '{ev.tenant}' has no route, so no source serves its parties")
-    if not ev.demand:
-        reasons.append("no adapter got a demand set: the supervisor sent nothing")
-    else:
-        demanded = sum(d.demanded for d in ev.demand)
-        accepted = sum(d.accepted for d in ev.demand)
-        if demanded == 0:
-            reasons.append("every demand set was empty: no party's ids reached an adapter")
-        elif accepted < demanded:
-            reasons.append(
-                f"the adapters accepted {accepted} of the {demanded} ids demanded")
-    if ev.ticks == 0:
-        reasons.append(f"no tick arrived within {ev.waited_seconds}s")
-    if ev.future_ticks:
-        reasons.append(f"{ev.future_ticks} tick(s) are dated in the future")
+    if not rep.subscriptions:
+        reasons.append(f"tenant '{rep.tenant}' holds no subscription, so no party "
+                       f"holds the right to any feed")
+    if not rep.routes:
+        reasons.append(f"tenant '{rep.tenant}' holds no route, so no feed serves its parties")
+
+    if not rep.demand:
+        reasons.append("no demand line was found in the market data log, so the demand "
+                       "stage is unproven: the supervisor sent nothing, or the log was "
+                       "not read")
+    elif not any(line.demanded for line in rep.demand):
+        reasons.append("every demand set was empty: no party's ids reached an adapter")
+
+    routed = rep.internal_routed()
+    if routed:
+        routes = sum(row.routes for row in routed)
+        reasons.append(
+            f"{routes} route(s) name {len(routed)} internal feed(s): a value no vendor "
+            f"publishes never becomes a series, so no party can receive it "
+            f"(first: '{routed[0].name}')")
+
+    # An internal value is measured by its node, not by the store: it is
+    # producing, or it says why it is not.
+    silent = [row for row in rep.feeds
+              if row.kind == "internal" and row.node_state == "no entry"]
+    if silent:
+        names = ", ".join(row.name.split(".")[-1] for row in silent[:4])
+        reasons.append(
+            f"{len(silent)} internal feed(s) produce nothing: no node of their name ever "
+            f"started (first: {names})")
+
+    for row in [row for row in rep.feeds
+                if row.kind == "internal" and row.node_state == "diagnostic"][:3]:
+        reasons.append(
+            f"the internal feed '{row.name}' produces nothing: {row.journal_message[:90]}")
+
+    never = rep.must_tick()
+    for row in never[:6]:
+        said = f" Its source states: {row.note}." if row.note else ""
+        reasons.append(
+            f"the {row.kind} feed '{row.name}' carries {row.items} item(s), is named by "
+            f"{row.routes} route(s), and holds no point.{said}")
+    if len(never) > 6:
+        reasons.append(f"and {len(never) - 6} more feed(s) that must tick hold no point")
+
+    if rep.ingest.dropped:
+        reasons.append(f"the ingest dropped {rep.ingest.dropped} tick(s): stale "
+                       f"{rep.ingest.stale}, late and unpublished "
+                       f"{rep.ingest.late_unpublished}")
+    if rep.ingest.store_unavailable:
+        reasons.append(f"the store was unavailable {rep.ingest.store_unavailable} time(s), "
+                       f"so some delivered tick(s) are not in the history")
+
+    if not any(row.ticks for row in rep.feeds):
+        reasons.append(f"no point arrived within {rep.waited_seconds}s")
+    future = [row for row in rep.feeds if row.last_tick.startswith("9999")]
+    if future:
+        reasons.append(f"{len(future)} feed(s) hold a point dated in the future")
     return reasons
 
 
-def _run(argv: list[str], root: Path, timeout: int | None = None) -> subprocess.CompletedProcess:
-    """Run one command from the project root, with its output shown."""
-    print("$ " + " ".join(argv), flush=True)
+def render(rep: report) -> str:
+    """The report, in the order a person reads the path."""
+    lines = [f"ticks report — tenant '{rep.tenant}'", ""]
+
+    lines.append("THE TENANT")
+    lines.append(f"  status {rep.status or 'unknown'} · {rep.parties} party(ies) · "
+                 f"{rep.subscriptions} subscription(s) (display {rep.display}, "
+                 f"non-display {rep.non_display}) · {rep.routes} route(s)")
+    lines.append("")
+
+    lines.append("THE CATALOGUE — the feeds, and what each one owes")
+    header = ("  {:<46} {:<12} {:<16} {:>6} {:>7} {:>7}  {:<10} {:<10} {}".format(
+        "feed", "provider", "session", "items", "routes", "ticks", "kind", "node", "verdict"))
+    lines.append(header)
+    for row in rep.feeds:
+        lines.append("  {:<46} {:<12} {:<16} {:>6} {:>7} {:>7}  {:<10} {:<10} {}".format(
+            row.name[:46], row.provider[:12], row.session[:16], row.items,
+            row.routes, row.ticks, row.kind, row.node_state, row.verdict))
+    lines.append("")
+
+    internal = [row for row in rep.feeds if row.kind == "internal"]
+    if internal:
+        lines.append("THE INTERNAL VALUES — what the simulator produces and no party may hold")
+        for row in internal:
+            state = row.node_state
+            detail = (row.journal_message or "").strip()
+            line = (f"  {row.name:<46} {row.provider:<12} node {state:<10} "
+                    f"{row.journal_last[:19]:<19} {detail[:60]}")
+            lines.append(line.rstrip())
+        lines.append("")
+
+    lines.append("THE LAYERS — the path, stage by stage")
+    for stage in rep.layers():
+        lines.append(f"  {stage.name:<13} {stage.verdict:<12} {stage.holds}")
+    lines.append("")
+
+    reasons = evaluate(rep)
+    if reasons:
+        lines.append("WHAT IS NOT WORKING, in the order to look")
+        for index, reason in enumerate(reasons, start=1):
+            lines.append(f"  {index}. {reason}")
+    else:
+        lines.append("WHAT IS NOT WORKING")
+        lines.append("  nothing: every feed of the tenant is doing what its kind states")
+
+    if rep.log_file:
+        lines.append("")
+        lines.append(f"evidence      : {rep.log_file}")
+    return "\n".join(lines)
+
+
+def _run(argv: list[str], root: Path, timeout: int | None = None,
+         quiet: bool = False) -> subprocess.CompletedProcess:
+    """Run one command from the project root, with its output shown.
+
+    A command a poll repeats is run quietly: a report is read once, and a page
+    of identical queries would bury it.
+    """
+    if not quiet:
+        print("$ " + " ".join(argv), flush=True)
     return subprocess.run(argv, cwd=str(root), text=True, capture_output=True, timeout=timeout)
 
 
-def _sql(root: Path, query: str) -> str:
+def _sql(root: Path, query: str, separator: str | None = None,
+         quiet: bool = False) -> str:
     """One scalar row from the database, through the project's own psql path."""
-    result = _run(["./compass.sh", "sql", "--", "-t", "-A", "-c", query], root, timeout=120)
+    argv = ["./compass.sh", "sql", "--", "-t", "-A"]
+    if separator:
+        argv += ["-F", separator]
+    argv += ["-c", query]
+    result = _run(argv, root, timeout=120, quiet=quiet)
     if result.returncode != 0:
         raise RuntimeError(result.stderr.strip() or "psql failed")
     return result.stdout.strip()
 
 
-def _tenant_geometry(root: Path, tenant: str) -> tuple[int, int]:
-    """The subscription and route counts of @p tenant."""
-    subs = int(_sql(root, (
-        "select count(*) from ores_marketdata_subscriptions_tbl s "
-        "join ores_iam_tenants_tbl t on t.id = s.tenant_id "
-        f"where t.code = '{tenant}'")) or 0)
-    routes = int(_sql(root, (
-        "select count(*) from ores_marketdata_routes_tbl r "
-        "join ores_iam_tenants_tbl t on t.id = r.tenant_id "
-        f"where t.code = '{tenant}'")) or 0)
-    return subs, routes
+def _tenant_summary(root: Path, tenant: str) -> tuple[int, int, int, int]:
+    """The tenant's parties, subscriptions, and the two rights it holds.
 
-
-def _tick_counts(root: Path, tenant: str) -> tuple[int, str, str, int]:
-    """The tick count, its first and last instant, and its future-dated count.
-
-    A tick carries no tenant, so the tenant's ticks are those of the feeds it routes.
+    A subscription states the display right and the non-display right apart,
+    because a vendor licenses the two uses apart.
     """
     row = _sql(root, (
-        "select count(*), coalesce(min(ts)::text, ''), coalesce(max(ts)::text, ''), "
-        "count(*) filter (where ts > now() + interval '5 seconds') "
-        "from ores_marketdata_ticks_tbl tk "
-        "where tk.feed_id in (select r.feed_id from ores_marketdata_routes_tbl r "
-        "join ores_iam_tenants_tbl t on t.id = r.tenant_id "
+        "select count(distinct s.party_id), count(*), "
+        "count(*) filter (where s.display), count(*) filter (where s.non_display) "
+        "from ores_marketdata_subscriptions_tbl s "
+        "join ores_iam_tenants_tbl t on t.id = s.tenant_id "
         f"where t.code = '{tenant}' "
-        "and r.valid_to = ores_utility_infinity_timestamp_fn())"))
+        "and s.valid_to = ores_utility_infinity_timestamp_fn()"))
     parts = row.split("|")
     if len(parts) != 4:
-        raise RuntimeError(f"unexpected tick query output: {row!r}")
-    return int(parts[0] or 0), parts[1], parts[2], int(parts[3] or 0)
+        raise RuntimeError(f"unexpected tenant query output: {row!r}")
+    return tuple(int(part or 0) for part in parts)  # type: ignore[return-value]
+
+
+def _route_count(root: Path, tenant: str) -> int:
+    """How many routes the tenant's parties hold."""
+    return int(_sql(root, (
+        "select count(*) from ores_marketdata_routes_tbl r "
+        "join ores_iam_tenants_tbl t on t.id = r.tenant_id "
+        f"where t.code = '{tenant}' "
+        "and r.valid_to = ores_utility_infinity_timestamp_fn()")) or 0)
+
+
+def _feed_rows(root: Path, tenant: str) -> list[feed]:
+    """Every feed of the catalogue, with the items, the routes and the points it holds.
+
+    The routes counted are the tenant's, because a feed of the system tenant is
+    reached by a tenant's route. A tick carries no tenant, so the points of a
+    feed are the points of the feed.
+
+    The journal is what the simulator's feed graph says of the node of the same
+    name. It is the only measurement an internal value has, because such a value
+    never becomes a series: its node states that it started, or that it produces
+    nothing and why.
+    """
+    rows = _sql(root, (
+        "select f.name, f.publisher_code, f.session_code, "
+        "coalesce(sc.n, 0), coalesce(rt.n, 0), coalesce(tk.n, 0), "
+        "coalesce(tk.last, ''), coalesce(jl.n, 0), coalesce(jl.problems, 0), "
+        "coalesce(jl.last::text, ''), coalesce(jl.message, ''), "
+        "coalesce(vi.n, 0) "
+        "from ores_marketdata_feeds_tbl f "
+        "left join (select feed_id, count(*) n from ores_marketdata_feed_scopes_tbl "
+        "           where valid_to = ores_utility_infinity_timestamp_fn() "
+        "           group by 1) sc on sc.feed_id = f.id "
+        "left join (select r.feed_id, count(*) n from ores_marketdata_routes_tbl r "
+        "           join ores_iam_tenants_tbl t on t.id = r.tenant_id "
+        f"           where t.code = '{tenant}' "
+        "           and r.valid_to = ores_utility_infinity_timestamp_fn() "
+        "           group by 1) rt on rt.feed_id = f.id "
+        "left join (select feed_id, count(*) n, max(ts)::text last "
+        "           from ores_marketdata_ticks_tbl group by 1) tk on tk.feed_id = f.id "
+        "left join (select tag, count(*) n, "
+        "           count(*) filter (where level <> 'info') problems, "
+        "           max(timestamp) last, "
+        "           (array_agg(message order by timestamp desc))[1] message "
+        "           from ores_telemetry_logs_tbl "
+        "           where component = 'ores.synthetic.feed_graph' "
+        "           group by tag) jl on jl.tag = f.name "
+        "left join (select provider_code, count(*) n "
+        "           from ores_marketdata_market_data_vendor_instruments_tbl "
+        "           where valid_to = ores_utility_infinity_timestamp_fn() "
+        "           group by 1) vi on vi.provider_code = f.publisher_code "
+        "where f.valid_to = ores_utility_infinity_timestamp_fn() "
+        "order by f.name"), separator="|", quiet=True)
+    out = []
+    for line in rows.splitlines():
+        parts = line.split("|")
+        if len(parts) != 12:
+            continue
+        out.append(feed(name=parts[0], provider=parts[1], session=parts[2],
+                        items=int(parts[3] or 0), routes=int(parts[4] or 0),
+                        ticks=int(parts[5] or 0), last_tick=parts[6],
+                        journal_events=int(parts[7] or 0),
+                        journal_problems=int(parts[8] or 0),
+                        journal_last=parts[9], journal_message=parts[10],
+                        instruments=int(parts[11] or 0),
+                        instruments_is_provider=f"synthetic" in parts[2]))
+    # What the tenant takes leads, then what delivers. A report is read from the
+    # top, and a feed no party takes says nothing about the tenant's path.
+    out.sort(key=lambda row: (not row.routes, -row.ticks, row.name))
+    return out
+
 
 
 def _log_files(root: Path, env: dict) -> list[Path]:
@@ -184,14 +634,13 @@ def _service_text(root: Path, env: dict, start_epoch: float) -> str:
     they write to the journal. The check reads whichever holds the run it
     started, so it works in both shapes.
     """
-    # The launcher's file and the journal do not always carry the same lines:
-    # a unit started under systemd writes the demand replies to the journal,
-    # and the file may hold only part of the run. Read both and let the parser
-    # find the lines.
     parts = [path.read_text(errors="replace") for path in _log_files(root, env)]
     since = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(start_epoch))
+    # A run that measures a tenant another run built reads the whole log, so
+    # the read is bounded by lines rather than by a start it does not have.
     result = _run(["journalctl", "--user", "-u", _service_unit(env),
-                   "--since", since, "--no-pager", "-o", "cat"], root, timeout=120)
+                   "--since", since, "-n", "4000", "--no-pager", "-o", "cat"], root,
+                  timeout=120, quiet=True)
     if result.returncode == 0:
         parts.append(result.stdout)
     return "\n".join(parts)
@@ -245,37 +694,46 @@ def _provision(root: Path, tenant: str, tenant_name: str, profile: str,
 
 
 def _wait_evidence(root: Path, tenant: str, env: dict, start_epoch: float,
-                   timeout: int):
-    """Poll for a tick and for a demand set that carries ids.
+                   timeout: int) -> tuple[list[feed], list[demand], ingest, int]:
+    """Poll until a point lands and a demand set carries ids.
 
     A tick can land before the supervisor's next demand refresh, and a demand
     with no ids means no route reached the adapter. The check waits for both,
-    so a healthy system is not failed for being a minute early.
+    so a healthy system is not failed for being a minute early. A system that
+    never reaches both is measured as it stands, which is what the report needs.
     """
     deadline = time.monotonic() + timeout
-    count, first, last, future = 0, "", "", 0
+    rows: list[feed] = []
     lines: list[demand] = []
+    counters = ingest()
+    waited = 0
     while True:
         waited = int(timeout - max(deadline - time.monotonic(), 0))
-        count, first, last, future = _tick_counts(root, tenant)
+        rows = _feed_rows(root, tenant)
         text = _service_text(root, env, start_epoch)
         lines = latest_demand(parse_demand(text))
-        has_demand = any(line.demanded > 0 for line in lines)
-        if count and has_demand:
-            return count, first, last, future, lines, waited
+        counters = parse_ingest(text)
+        # A point is what the report is about, so a system that is already
+        # ticking is measured as it stands. A demand line is worth waiting for
+        # only while there is no point to explain.
+        if any(row.ticks for row in rows):
+            return rows, lines, counters, waited
         if time.monotonic() >= deadline:
-            return count, first, last, future, lines, timeout
+            return rows, lines, counters, timeout
         time.sleep(5)
 
 
 def ticks(args, root: Path, env_file: Path | None = None) -> int:
-    """compass smoke ticks — provision a non-system tenant and assert that it ticks."""
+    """compass smoke ticks — provision a tenant and report the path it takes."""
     import compass_db
     import compass_services
 
     env = compass_db.load_env(root, env_file)
     tenant = args.tenant_code
-    start_epoch = time.time()
+    # A run that provisions reads its own lines; a run that measures a tenant
+    # another run built reads the whole log, because the demand it explains was
+    # sent then.
+    start_epoch = 0.0 if args.skip_provision else time.time()
 
     if args.fresh:
         # A live service holds connections to the database the recreate drops.
@@ -336,31 +794,31 @@ def ticks(args, root: Path, env_file: Path | None = None) -> int:
                 print("error: the provisioning step failed", file=sys.stderr)
                 return 1
 
-    subs, routes = _tenant_geometry(root, tenant)
-    count, first, last, future, lines, waited = _wait_evidence(
+    parties, subs, display, non_display = _tenant_summary(root, tenant)
+    routes = _route_count(root, tenant)
+    rows, lines, counters, waited = _wait_evidence(
         root, tenant, env, start_epoch, args.timeout)
-    ev = evidence(
+
+    reasons_by_source = source_reasons(_service_text(root, env, start_epoch))
+    for row in rows:
+        if not row.ticks:
+            row.note = reasons_by_source.get(row.name, "")
+
+    rep = report(
         tenant=tenant,
-        routes=routes,
+        status=_tenant_status(root, tenant),
+        parties=parties,
         subscriptions=subs,
-        ticks=count,
-        first_tick=first,
-        last_tick=last,
-        future_ticks=future,
+        display=display,
+        non_display=non_display,
+        routes=routes,
+        feeds=rows,
         demand=lines,
+        ingest=counters,
         waited_seconds=waited,
         log_file=", ".join(str(path) for path in _log_files(root, env)),
     )
-    print(f"tenant        : {ev.tenant}")
-    print(f"subscriptions : {ev.subscriptions}")
-    print(f"routes        : {ev.routes}")
-    print(f"ticks         : {ev.ticks}")
-    print(f"first tick    : {ev.first_tick or '-'}")
-    print(f"last tick     : {ev.last_tick or '-'}")
-    for line in ev.demand:
-        print(f"adapter       : {line.adapter} accepted {line.accepted}, rejected "
-              f"{line.rejected} of {line.demanded}")
-    print(f"evidence      : {ev.log_file}")
+    print(render(rep))
 
     # The rest of the gate needs NATS and the pooler up and the services down:
     # the suites share the bus with a live service. Stop the services this
@@ -368,10 +826,15 @@ def ticks(args, root: Path, env_file: Path | None = None) -> int:
     if args.start_services and not args.leave_running:
         _run(["./compass.sh", "services", "stop", "--keep-infra"], root)
 
-    reasons = evaluate(ev)
+    for row in rep.feeds:
+        row.note = source_reasons(
+            _service_text(root, env, start_epoch)).get(row.name, "") if not row.ticks else ""
+
+    reasons = evaluate(rep)
     if reasons:
-        print("❌ ticks smoke failed:", file=sys.stderr)
-        for reason in reasons:
+        print(f"❌ ticks smoke failed: {len(reasons)} reason(s); the report above "
+              f"names each one and its layer", file=sys.stderr)
+        for reason in reasons[:3]:
             print(f"   - {reason}", file=sys.stderr)
         return 1
     print("✅ ticks smoke passed")
@@ -397,7 +860,7 @@ def run(argv: list[str], project_root: Path, env_file: Path | None = None) -> in
     sub = parser.add_subparsers(dest="subcmd", required=True)
     ticks_p = sub.add_parser(
         "ticks",
-        help="Provision a non-system tenant and assert that ticks arrive. "
+        help="Provision a non-system tenant and report the path its ticks take. "
              "Needs a database and the services; --fresh recreates the database "
              "and starts them.")
     ticks_p.add_argument("--fresh", action="store_true",

@@ -139,9 +139,8 @@ domain::route route_to_domain(const messaging::route_write& write) {
     domain::route v;
     v.id = write.id;
     v.party_id = write.party_id;
-    v.publisher_code = write.publisher_code;
-    v.asset_class = write.asset_class;
     v.feed_id = write.feed_id;
+    v.publisher_code = write.publisher_code;
     return v;
 }
 
@@ -170,25 +169,18 @@ route_service::list_routes(const messaging::list_routes_request& request) {
                    {.field = "party_id_one_of", .limit = std::to_string(max_batch_size)});
         return response;
     }
-    if (request.filter && request.filter->publisher_code_one_of &&
-        request.filter->publisher_code_one_of->size() > max_batch_size) {
-        response.result =
-            refuse(outcome_code::filter_too_large,
-                   {.field = "publisher_code_one_of", .limit = std::to_string(max_batch_size)});
-        return response;
-    }
-    if (request.filter && request.filter->asset_class_one_of &&
-        request.filter->asset_class_one_of->size() > max_batch_size) {
-        response.result =
-            refuse(outcome_code::filter_too_large,
-                   {.field = "asset_class_one_of", .limit = std::to_string(max_batch_size)});
-        return response;
-    }
     if (request.filter && request.filter->feed_id_one_of &&
         request.filter->feed_id_one_of->size() > max_batch_size) {
         response.result =
             refuse(outcome_code::filter_too_large,
                    {.field = "feed_id_one_of", .limit = std::to_string(max_batch_size)});
+        return response;
+    }
+    if (request.filter && request.filter->publisher_code_one_of &&
+        request.filter->publisher_code_one_of->size() > max_batch_size) {
+        response.result =
+            refuse(outcome_code::filter_too_large,
+                   {.field = "publisher_code_one_of", .limit = std::to_string(max_batch_size)});
         return response;
     }
     // A stated instant is checked here, so a malformed one is the caller's

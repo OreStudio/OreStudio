@@ -2,19 +2,19 @@
 :ID: 00D63182-C7FF-4AC9-8A83-9A5D984B2876
 :END:
 #+title: The market data ingest loop
-#+description: The one path every tick takes from an adapter to the stored quote series and the party stream, and how the loop keeps the newest value when the store is slow.
+#+description: The one path every tick takes from an adapter to the stored quote series and the feed subject its watch carries, and how the loop keeps the newest value when the store is slow.
 #+type: knowledge
 #+level: cross
 #+filetags: :marketdata:ingest:pipeline:
 #+created: 2026-10-06
-#+updated: 2026-10-26
+#+updated: 2026-12-01
 
 * Summary
 
 The ingest loop is the one path every tick takes. An adapter publishes a tick
 with a vendor id. The loop maps the id to an internal item, checks the value,
-delivers the tick on the stream of each party routed to the source, and stores
-the tick once in the source's stream. Delivery never waits for the store. The path is the same for every adapter and every
+publishes the tick once on the subject of its feed, and stores the tick once in
+the source's stream. Delivery never waits for the store. The path is the same for every adapter and every
 asset class. The loop never asks whether the source is live or simulated.
 
 * Detail
@@ -36,10 +36,12 @@ The stages, in order:
    and finds the internal item. See [[id:BAE0F052-CCA6-43FB-A139-03518CE2D929][Ownership of vendor instrument mappings by the provider]]. A tick with no mapping is
    dropped with the reason =unmapped=, and the loop logs it once for each id.
 3. *Check quality.* See [[id:98E49FCD-10E4-4DCE-9099-E728359B6D60][Quality checks on ingested market data]].
-4. *Resolve the parties.* The loop finds every party routed to the tick's
-   source for that provider, for delivery. See [[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a party to one source for each provider]].
-5. *Deliver and meter.* The loop delivers the tick on each party stream and
-   counts the delivery for each party. See [[id:3E51B0BD-D22B-4790-821F-E2FED44D152C][Event-based metering of market data usage]].
+4. *Resolve the routes.* The loop finds every route that names the tick's feed,
+   for the meter. See [[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a feed to a party]].
+5. *Deliver and meter.* The loop publishes the tick once on the feed's subject,
+   whatever the number of routes, and counts one delivery for each route that
+   names the feed. See [[id:4DB1ED0C-4BEA-4164-9129-5731AE559AE9][Delivery and entitlement of live ticks]] and
+   [[id:3E51B0BD-D22B-4790-821F-E2FED44D152C][Event-based metering of market data usage]].
 6. *Compose.* A composite item that uses this series is recomputed. See
    [[id:41D84AD1-0058-4135-9B9D-BDE08BE8169A][Usage attribution of a composite to the providers of its inputs]].
 7. *Store.* Asynchronously, in its next batch, the tick's lane writes one point in
@@ -88,10 +90,10 @@ arrives many times each second and the party stream carries each value.
 The ingress subject names the adapter, and the adapter id is the name of a source in the
 catalogue. The loop finds the source by that name, never by reading the text of the name.
 The source says the provider, so the tick is mapped by the vendor instruments and mappings of
-that provider. A route that names the source makes its party a consumer of the source. The
-tick is stored once, in the stream of the source, and delivered to each such party; the
-party's series under the provider points at that stream. A live source and a simulated source
-of one provider differ in their stream only.
+that provider. A route that names the feed makes its party a customer of that stream. The tick
+is stored once, in the stream of the source, and published once, on the feed's subject; a
+party watches the feed when its route names it and its subscription holds the right. A live
+source and a simulated source of one provider differ in their stream only.
 
 The loop counts a drop for each adapter and each reason: =unmapped=, =not_a_number=,
 =out_of_range=, =stale= and =out_of_order=. The first drop of a reason for an adapter is

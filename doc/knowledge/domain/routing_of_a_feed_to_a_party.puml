@@ -1,0 +1,87 @@
+' -*- mode: plantuml; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+'
+' Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+'
+' This program is free software; you can redistribute it and/or modify it under
+' the terms of the GNU General Public License as published by the Free Software
+' Foundation; either version 3 of the License, or (at your option) any later
+' version.
+'
+' This program is distributed in the hope that it will be useful, but WITHOUT
+' ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+' FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+'
+' You should have received a copy of the GNU General Public License along with
+' this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
+' Street, Fifth Floor, Boston, MA 02110-1301, USA.
+'
+@startuml
+
+title The subscription side: what a party takes, from which feed, with which right
+
+package "The installation's catalogue" {
+  class Provider <<catalogue>> {
+    code
+    name
+  }
+  class Feed <<catalogue>> {
+    id
+    name
+    kind
+    state
+  }
+  class FeedScope <<catalogue>> {
+    asset_class
+  }
+}
+
+package "The party's records" {
+  class Subscription {
+    party_id
+    provider_code
+    rights
+    period
+  }
+  class Route {
+    party_id
+    feed_id
+    period
+  }
+  class MarketSeries {
+    party_id
+    provider_code
+    oresmd_uri
+  }
+  class Observation {
+    source
+    time
+    coordinate
+    value
+  }
+}
+
+Provider "1" -down- "*" Feed : publishes
+Feed "1" -down- "*" FeedScope : serves
+
+Subscription "*" -right-> "1" Provider : grants the right to
+Route "*" -right-> "1" Feed : delivers
+MarketSeries "*" -right-> "1" Provider : is one item of
+Observation "*" -down- "1" MarketSeries : records the source of
+
+Subscription -[hidden]down- Route
+Route -[hidden]down- MarketSeries
+
+note bottom of Route
+  A route grants nothing and names no item.
+  The right is the subscription's and the
+  item is the series'.
+end note
+
+note bottom of MarketSeries
+  The key is the party, the provider and the
+  item. The feed is on each observation and
+  never on the key, so two routes of one
+  provider keep one history.
+end note
+
+@enduml

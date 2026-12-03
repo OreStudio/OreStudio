@@ -7,15 +7,21 @@
 #+level: cross
 #+filetags: :marketdata:subscription:entitlement:
 #+created: 2026-10-06
-#+updated: 2026-10-22
+#+updated: 2026-12-01
 
 * Summary
 
 A subscription says that one party takes the feeds of one provider, with a set
 of rights, for a period. It is an entitlement. A party names the provider and
-never the source, because the route chooses the source. See [[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a party to one source for each provider]]. The
+never the source, because its routes name the feeds. See [[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a feed to a party]]. The
 party does not need to know whether the source is simulated, and it can look it
 up.
+
+The subscription is the only record that grants a right, and it grants the right
+to the provider's items and not to a stream. A party that holds a subscription
+and no route to a feed receives nothing; a party that holds a route and no right
+receives nothing either
+([[id:4DB1ED0C-4BEA-4164-9129-5731AE559AE9][Delivery and entitlement of live ticks]]).
 
 * Detail
 
@@ -34,12 +40,24 @@ The natural key is the party, the provider and the period. A tenant admin or a
 party admin can read the subscriptions. A person with the write permission
 changes them.
 
+** The life of a subscription
+
+#+caption: The life of a subscription: a period, a suspension flag, and a deletion that ends the period rather than the row.
+#+attr_html: :width 100%
+[[proj:doc/knowledge/domain/market_data_subscriptions.png]]
+
+Source: [[proj:doc/knowledge/domain/market_data_subscriptions.puml][=market_data_subscriptions.puml=]]. Regenerate with
+=plantuml -tpng doc/knowledge/domain/market_data_subscriptions.puml=. The four
+states are read from the period and the flag, and no state is stored beside them.
+
 ** Permissions of a subscription
 
 - The party can demand the items that map to instruments of the provider. A
   demand outside the subscription is refused with =not_entitled=.
-- The party gets a route to one source. See [[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a party to one source for each provider]].
-- The party's usage is metered against the subscription. See [[id:3E51B0BD-D22B-4790-821F-E2FED44D152C][Event-based metering of market data usage]].
+- The party takes a route for each feed it receives. A subscription with no route
+  delivers nothing, and a route grants no right. See [[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a feed to a party]].
+- The party's usage is metered against the subscription and counted on the route.
+  See [[id:3E51B0BD-D22B-4790-821F-E2FED44D152C][Event-based metering of market data usage]].
 
 ** The enabled flag as a suspension
 
@@ -54,9 +72,8 @@ rows are readable by every party. See [[id:68CE1E1D-7568-4911-BB71-CCF5A9E07BB7]
 
 * See also
 
-
 - [[id:FDD02CA9-1DAD-4162-95AC-C7C5C611DDDC][The market data path: a public fixing, a curve, a report]] — the structure note that orders this cluster, and where to read this page in it.
 - [[id:B3DAE7D2-7859-45DD-9982-FF61BBB2C03F][The market data service]] — the structure note that orders this cluster.
-- [[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a party to one source for each provider]] — completes: how a subscription finds its source.
+- [[id:37B27CA8-9F44-4A61-9B02-3EAABD8C3818][Routing of a feed to a party]] — completes: how a subscription finds its stream.
 - [[id:B746D4F2-F1B5-4563-A6E4-D36BDF8E6BBE][Display, non-display and derived market data rights]] — completes: the rights a subscription carries.
 - [[id:3E51B0BD-D22B-4790-821F-E2FED44D152C][Event-based metering of market data usage]] — completes: how usage is attributed to a subscription.

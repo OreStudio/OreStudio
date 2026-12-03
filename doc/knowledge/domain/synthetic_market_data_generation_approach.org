@@ -82,7 +82,7 @@ The parameters are estimated from five years of public fixings.  See
 [[id:351CB816-28F5-428A-A289-414B6F4B9F36][GARCH knowledge doc]], section
 "Daily GJR-GARCH variance of synthetic FX spot", for the model as the generator uses it.
 
-*SSVI parameter dynamics — Q-measure.* An option vol surface is an SSVI
+*SSVI parameter dynamics — arbitrage-free by construction.* An option vol surface is an SSVI
 surface whose parameters are the state of the generator.  SSVI describes a
 whole surface by the ATM total variance of each expiry, one skew parameter and
 a curvature function, and the conditions under which it is free of static
@@ -93,6 +93,12 @@ every surface the generator emits is free of calendar-spread and butterfly
 arbitrage by construction, and the surface moves through shocks of its own that
 are correlated with, but not driven by, the shocks of spot.  The method is set
 out in [[#option-vol-surfaces][option vol surfaces]].
+
+The generator neither estimates a distribution from history nor calibrates to a
+market, so no measure conversion enters.  The parameters are generated, and
+arbitrage-freedom is what the parameter bounds guarantee rather than what a
+calibration earns.  [[#measure-bridge][The measure bridge]] sets out why the
+question does not arise for a generator that reads no market-observed quote.
 
 * Generation method per asset class
 :PROPERTIES:
@@ -587,15 +593,51 @@ calibration failures in ORE.  See [[id:A3F7C2E1-84B9-4D56-9E2A-1F6D05B38C47][A3F
 
 ** Resolution for equity, FX, and commodity option vol surfaces
 
-The surfaces of these three asset classes are generated directly in the
-Q-measure.  The spot and forward paths are P-measure, from the GMM with its
-GJR-GARCH variance; the surface is a separate set of state processes, so it is
-never computed from a P-measure distribution and needs no conversion from one.
-Its Q-measure property is the one QuantLib and ORE need: every surface the
-generator emits is free of calendar-spread and butterfly arbitrage, because the
-SSVI parameters never leave the region where Corollary 4.1 of Gatheral and
-Jacquier holds, and every strike is solved against the forward of the same
-generated scenario.  The method is in [[#option-vol-surfaces][option vol surfaces]].
+These surfaces are not produced by converting a P-measure distribution.  The
+spot and forward paths are P-measure, from the GMM with its GJR-GARCH variance;
+the surface is a separate set of state processes, so it is never computed from
+that distribution and needs no conversion from one.  Every surface the generator
+emits is free of calendar-spread and butterfly arbitrage, because the SSVI
+parameters never leave the region where Corollary 4.1 of Gatheral and Jacquier
+holds, and every strike is solved against the forward of the same generated
+scenario.  The method is in [[#option-vol-surfaces][option vol surfaces]].
+
+** Why the measure question does not arise for this generator
+
+A P-to-Q bridge answers one question: how a distribution estimated from history
+becomes one consistent with prices traded today.  This generator asks neither
+side of it.  It does not estimate a distribution from history, because the
+surface's state processes are authored; and it does not calibrate to a market,
+because no market-observed quote is read at any point.
+
+SSVI is used here as a /shape to emit/, not as a model to fit.  The parameters
+are generated and they evolve, and each surface leaves the generator free of
+static arbitrage.  Arbitrage-freedom is a necessary property of a risk-neutral
+surface.  It is not evidence of one: a surface can admit no calendar-spread and
+no butterfly arbitrage and still differ from the market by any amount, because
+no traded price entered it.
+
+The surfaces are therefore fixtures.  They are coherent by construction and
+calibrated to nothing, which is what suits their purpose: exercising the platform
+end to end with plausible numbers.  The measure of a generated surface is not the
+interesting question.  What the surface is for is.
+
+** What a pricing surface will need: two-way quotes
+
+A single-valued surface is a mid.  A market is two-way, and pricing against a
+generated surface becomes meaningful only once the surface carries a spread.
+
+The ambition is to apply a bid/ask spread to the generated surface, so that the
+platform quotes two-way rather than at a mid.  The spread is itself a term
+structure, produced by a stochastic process that generates realistic spreads: a
+level that reflects the instrument's liquidity, a shape that widens with tenor,
+and a response to stress that widens the spread when the surface moves fast.
+That is future work.  Until it exists, a generated surface supports demonstration
+and pipeline testing rather than executable two-way prices.
+
+Two-way quotes make a surface a market, not a calibrated one.  The measure
+question returns only if a surface is fitted to traded prices, which is a
+separate decision from quoting it.
 
 ** Resolution for swaption and cap/floor vol surfaces
 
@@ -620,6 +662,13 @@ and cap/floor surfaces is:
    SABR-to-mixture conversion recipe).  Until OD-3 is resolved, skip the
    frozen pool and write the ATM vol directly to =SWAPTION/RATE_NVOL= keys
    without smile or cross-expiry arbitrage enforcement.
+
+Treating a generated ATM vol as market-observed is a simulation device, not an
+observation: it gives the SABR fit a consistent input and lets the pillar smiles
+be built from one model.  It does not make the result a calibration to any
+traded price, for the reason the SSVI surfaces are not one either — no
+market-observed quote enters the generator.  The word calibration here means the
+fit is internally consistent, not that it recovers a market.
 
 ** Spot rates and yield curves (no P/Q distinction applies)
 

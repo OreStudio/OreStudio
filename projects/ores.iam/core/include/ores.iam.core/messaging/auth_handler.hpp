@@ -52,6 +52,7 @@
 #include "ores.iam.core/service/authorization_service.hpp"
 #include "ores.iam.core/service/cache/party_cache.hpp"
 #include "ores.iam.core/service/service_session_service.hpp"
+#include "ores.iam.core/service/nats_signup_request_channel.hpp"
 #include "ores.iam.core/service/signup_approval.hpp"
 #include "ores.iam.core/service/signup_service.hpp"
 #include "ores.logging/boost_severity.hpp"
@@ -1185,7 +1186,8 @@ public:
              * asked together and before the transaction opens.
              */
             if (flags->is_signup_requires_authorization_enabled()) {
-                service::signup_approval approval(nats_, ctx_, signer_);
+                service::nats_signup_request_channel channel(nats_);
+                service::signup_approval approval(channel, ctx_, signer_);
                 waits_for_approval = approval.approvals_enforced(login_ctx);
             }
         } catch (const std::exception& e) {
@@ -1266,7 +1268,8 @@ public:
          */
         if (waits_for_approval) {
             try {
-                service::signup_approval approval(nats_, ctx_, signer_);
+                service::nats_signup_request_channel channel(nats_);
+                service::signup_approval approval(channel, ctx_, signer_);
                 approval.raise(
                     login_ctx, result.account_id, signup_approval_reason(provider, email));
             } catch (const std::exception& e) {
@@ -1309,7 +1312,8 @@ public:
             flags->refresh();
             if (!flags->is_signup_requires_authorization_enabled())
                 return;
-            service::signup_approval approval(nats_, ctx_, signer_);
+            service::nats_signup_request_channel channel(nats_);
+            service::signup_approval approval(channel, ctx_, signer_);
             if (!approval.approvals_enforced(login_ctx))
                 return;
             approval.raise(login_ctx, account.id, signup_approval_reason(provider, email));

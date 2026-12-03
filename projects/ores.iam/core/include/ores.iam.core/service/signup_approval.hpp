@@ -21,25 +21,27 @@
 #define ORES_IAM_CORE_SERVICE_SIGNUP_APPROVAL_HPP
 
 #include "ores.database/domain/context.hpp"
+#include "ores.iam.api/domain/account_signup_request.hpp"
 #include "ores.iam.core/export.hpp"
-#include "ores.nats/domain/message.hpp"
-#include "ores.nats/service/client.hpp"
+#include "ores.iam.core/service/account_operations_service.hpp"
+#include "ores.iam.core/service/signup_request_channel.hpp"
 #include "ores.security/jwt/jwt_authenticator.hpp"
-#include "ores.utility/domain/protocol.hpp"
 #include <boost/uuid/uuid.hpp>
+#include <chrono>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace ores::iam::service {
 
 /**
- * @brief Asks the inbox for the decision a waiting sign-up needs, and closes it.
+ * @brief Asks the inbox for the decision a waiting sign-up needs, and answers it.
  *
  * An approval cannot be written in IAM's transaction. The inbox already links
  * IAM's core to answer which account a name belongs to, so the link back is a
  * cycle, and the request lives in the inbox's schema in any case. IAM asks over
- * NATS the way a role grant does, and keeps the detail row that names the
+ * the seam in signup_request_channel and keeps the detail row that names the
  * waiting account.
  *
  * The cost is that a sign-up is three writes in two transactions: the account
@@ -48,6 +50,12 @@ namespace ores::iam::service {
  * nothing. A decision closes the request first and applies the account after,
  * so a decision that cannot apply leaves a request that says what was decided
  * beside an account that still waits.
+ *
+ * One account asks one question. The detail rows are a history and not a
+ * constraint, so two sign-ins racing can raise two requests; when the rows say
+ * that more than one stands, the newest is kept and the rest are taken back, in
+ * that order, and the fact is logged. The inbox is the arbiter and IAM cannot
+ * lock it, so the invariant is convergence rather than exclusion.
  */
 class ORES_IAM_CORE_EXPORT signup_approval {
 public:
@@ -56,7 +64,7 @@ public:
     /// The kind a waiting sign-up raises.
     static constexpr std::string_view kind_code = "iam.account_signup";
 
-    signup_approval(ores::nats::service::client& nats,
+    signup_approval(signup_request_channel& channel,
                     const context& ctx,
                     ores::security::jwt::jwt_authenticator signer);
 
@@ -73,8 +81,9 @@ public:
     /**
      * @brief Raises the request that asks for a decision on a waiting account.
      *
-     * Does nothing when the account already has a request, so a retried sign-in
-     * cannot ask twice for one waiting account. On failure the request is
+     * Does nothing when one request for the account already stands, so a
+     * sign-in that retries cannot ask twice. Where more than one stands, the
+     * newest is kept and the rest are withdrawn. On failure the new request is
      * withdrawn, so an ask whose detail row could not be written never waits.
      *
      * @param tenant_ctx The tenant the waiting account belongs to, which is the
@@ -86,52 +95,64 @@ public:
                const std::string& reason);
 
     /**
-     * @brief Closes the request that names the account, as the person deciding.
+     * @brief Answers the waiting account, closing the request before it writes.
      *
-     * @param msg The decider's own message, whose token the inbox reads to know
-     *            who decides and whether they may.
-     * @param decision @c approve or @c refuse, the same answer the account
-     *                 decision takes.
-     * @return Why the request could not be closed, or nothing when it is closed
-     *         or when the account was never asked about. A decision the request
-     *         already holds is closed already, so a decider answering again
-     *         closes nothing twice.
+     * The rule the write applies is asked first, so a decision that cannot
+     * apply closes nothing. The request then closes as the person deciding,
+     * and the account is written after it. A decision the request already
+     * holds is not a conflict: the account may be waiting on the write that
+     * followed, and answering again lets it happen.
+     *
+     * @param caller_authorization The decider's own Authorization header, which
+     *                             states who decides and whether they may.
      */
-    std::optional<ores::utility::domain::result> close(const ores::nats::message& msg,
-                                                       const context& tenant_ctx,
-                                                       const boost::uuids::uuid& account_id,
-                                                       const std::string& decision,
-                                                       const std::string& comment);
+    account_operations_service::sign_up_decision
+    decide(const context& tenant_ctx,
+           const std::string& caller_authorization,
+           const boost::uuids::uuid& account_id,
+           const std::string& decision,
+           const std::vector<std::string>& party_ids,
+           const std::vector<std::string>& role_ids,
+           const std::string& change_reason_code,
+           const std::string& change_commentary);
 
 private:
+    /// One request for the account, and where it stands.
+    struct standing_request {
+        boost::uuids::uuid id;
+        int version = 0;
+        std::string state_code;
+        std::chrono::system_clock::time_point asked_at;
+    };
+
     /**
-     * @brief A short-lived token for the deployment's service account, in
-     * @p tenant_ctx's tenant.
+     * @brief A short-lived Authorization header for the deployment's service
+     * account, in @p tenant_ctx's tenant.
      *
      * The service account is the deployment's, so it belongs to the system
-     * tenant and can only work inside a tenant with a token scoped to it. It
+     * tenant and can only work inside a tenant with a header scoped to it. It
      * carries no permission: raising and withdrawing this kind needs none, and
-     * the least a token can carry is what it gets.
+     * the least one can carry is what it gets.
      */
-    std::string service_token(const context& tenant_ctx);
+    std::string service_authorization(const context& tenant_ctx);
 
-    /// The request the detail row names for @p account_id, or nothing.
-    std::optional<boost::uuids::uuid> request_of(const context& tenant_ctx,
-                                                 const boost::uuids::uuid& account_id);
+    /// The detail rows for @p account_id, newest first.
+    std::vector<domain::account_signup_request> details(const context& tenant_ctx,
+                                                        const boost::uuids::uuid& account_id);
+
+    /// The requests @p rows name, with where each stands, newest first.
+    std::vector<standing_request> resolve(const std::vector<domain::account_signup_request>& rows,
+                                          const std::string& authorization);
+
+    /// Takes a request back because a later one for the account stands.
+    void retire(const std::string& authorization, const standing_request& request);
 
     /// Writes the detail row that names the account beside its request.
     void write_detail(const context& tenant_ctx,
                       const boost::uuids::uuid& request_id,
                       const boost::uuids::uuid& account_id);
 
-    /// Takes a request back. Never throws: this is the compensation for another
-    /// failure, and it must not hide it.
-    void withdraw(const std::string& token,
-                  const boost::uuids::uuid& request_id,
-                  int version,
-                  const std::string& comment);
-
-    ores::nats::service::client& nats_;
+    signup_request_channel& channel_;
     context ctx_;
     ores::security::jwt::jwt_authenticator signer_;
 };

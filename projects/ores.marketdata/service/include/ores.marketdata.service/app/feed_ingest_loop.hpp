@@ -155,11 +155,18 @@ public:
     /// one interval and never loses it.
     void refresh();
 
-    /// What the ingest received from one adapter: the ticks of the current minute and the
-    /// age of the last one.
+    /**
+     * @brief What the ingest knows of one adapter: the ticks of the current minute, the age of
+     * the last one, and how long the platform has expected it to produce.
+     *
+     * The last is the start the ingest judges a source's silence from, so a reader that asks the
+     * same question of the same feed gets the same answer.
+     */
     struct adapter_health {
         std::uint64_t ticks_last_minute = 0;
         std::int64_t last_tick_age_ms = -1;
+        /// How long the platform has expected the source to produce, from its first route.
+        std::int64_t watching_for_ms = 0;
     };
 
     /// The tick health of every adapter the loop has received a tick from, by adapter id.

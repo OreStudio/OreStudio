@@ -1,0 +1,158 @@
+:PROPERTIES:
+:ID: 8E6DAA0F-EF32-47B2-8883-791825D655E6
+:END:
+#+title: Task: Announce a feed that has stopped sending, to the platform and to the tenants
+#+description: A feed that stops sending is visible on a board nobody is watching, and a tenant whose market data has stopped arriving has nothing to read and no way to know what to raise with the platform. One cause vocabulary, announced to the two audiences who can act on it.
+#+type: task
+#+level: s1
+#+filetags: :clear_the_market_data_snags:sprint_31:v0:
+#+owner: marco
+#+branch: feature/announce-when-a-feed-stops-sending
+#+pr: 5408
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-02
+#+updated: 2026-12-02
+#+environment: clever_dijkstra
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A feed that stops sending tells the two people who can act on it: the platform
+administrator, who can repair it, and the tenant administrator, whose parties read
+the values it no longer sends and who needs to know what to raise with the
+platform.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | STARTED                              |
+| Parent story | [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] |
+| Now          | Stage 1 is built: the cause vocabulary and the platform notice. |
+| Waiting on   | Nothing.                               |
+| Next         | Stage 2: the tenant notice, raised per tenant. |
+| Last touched | 2026-12-02                               |
+
+* Acceptance
+
+- The platform administrator is told, once, when a feed goes quiet and again when it returns, with the cause the platform can establish: the provider's terms are not accepted, the source has published nothing, or the adapter refused the ids.
+- The tenant administrator is told when the market data its parties route to has not arrived, naming the feed, the provider, since when, and the one thing to ask the platform for.
+- Neither notice repeats while the fault stands, and both are raised to a permission rather than to named people, so a change of staff does not change who hears.
+- The cause is one vocabulary, shared by the log line, the feeds board and both notices, so the three cannot disagree about why a feed is quiet.
+
+* Plan
+
+The platform already knows most of this and says none of it.
+
+- *What it knows.* The ingest keeps a per-consumer arrival stamp, keyed by
+  source, tenant and party, so it knows both that a feed is quiet and which
+  tenants read it. The adapter registry knows why an announce was refused, such as
+  a provider whose terms are not accepted. The feeds board judges a feed by the
+  window its service states.
+- *What is missing.* No notification is raised anywhere in market data, the cause
+  of a silence is not modelled, and a tenant has no read that says its market data
+  has stopped.
+
+The shape:
+
+- *One cause vocabulary.* A feed is quiet for one of a few reasons: its provider's
+  terms are not accepted; the source has published nothing inside its window; the
+  adapter refused ids the tenant demanded; a publisher that allows storage has
+  withdrawn it. The vocabulary is stated once, in the service, and read by the log
+  line, the feeds board and both notices.
+- *Two audiences, one mechanism.* A notification is raised to every holder of a
+  permission, resolved into recipients at the moment it is raised, which is the
+  inbox's existing rule. The platform notice names the feed and the cause; the
+  tenant notice names the feed, the provider, the silence, the items its parties
+  route to, and the sentence its administrator says to the platform.
+- *Once per transition.* A notice is raised when a feed goes quiet and again when
+  it returns, never once per poll: a fault that repeats every minute is a fault, not
+  a stream of news.
+- *No error on the values.* A fixing of a past date stays true when today's fetch
+  fails, and a quote ages out by its own rule. The notice is about the feed.
+
+Stages, each one shippable:
+
+1. The cause vocabulary and the platform notice.
+2. The tenant notice, raised per tenant from the ingest's own consumer stamps.
+3. The feeds board reading the same cause, so a person who opens it after the
+   notice reads the same sentence.
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5408][#5408]] | [marketdata] Tell the platform when a feed stops delivering |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+** Stage 1: the cause vocabulary and the platform notice
+
+A feed is now judged by one vocabulary, stated where the platform can establish
+it, and the people who administer the feeds are told when the judgement changes.
+
+- =feed_cause= states four answers: delivering, the provider's terms are not
+  accepted, the adapter refused ids the catalogue demanded, and the source
+  published nothing inside its window. The terms come first, because a provider
+  the platform may not read is unread and not quiet; a refused id comes next,
+  because it means the catalogue and the adapter disagree about a name.
+- =feed_notices= raises =marketdata.feed_stopped= once when a fault starts and
+  =marketdata.feed_resumed= once when it ends, to every person who holds
+  =marketdata::feeds:read= in the system tenant, resolved when the notice is
+  raised. A fault that gives way to another fault sends no recovery, because no
+  recovery happened.
+- The check runs on the supervisor's monitor thread once a minute, and it reads
+  what the ingest knows of each source through a callback, because the supervisor
+  knows the demand and only the ingest knows what arrived.
+- The notice names the feed, its provider and the sentence its cause states, and
+  never a value. A feed that stopped does not make the fixings it already sent
+  wrong.
+
+The notice is raised to people only: the inbox resolves an audience to accounts of
+kind =user=, so a service account is never told. This environment has no user
+account in the system tenant, so a live notice here would be logged as one with
+nobody to tell; the raising itself is the same call the curve notices make.
+
+** Not built yet
+
+Stage 2, the tenant notice, and stage 3, the board reading the same cause.

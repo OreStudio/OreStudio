@@ -53,6 +53,7 @@ why the system's behaviour is right.
 | [[id:FD65F6D8-AE9A-437A-B93C-2B43CEBC3A30][Store the BOC fixing at its published precision]] | DONE | 2026-12-01 | 2026-12-02 | The CAD/IDR fixing from BOC holds 27 distinct values across 2,470 days because the rate is stated as CAD per IDR with six decimals and inverted to IDR per CAD, then rounded to whole units. |
 | [[id:C822BF43-8561-44B1-A877-61F39644C19C][Let a party state the fixing the platform did not]] | BACKLOG | | | A derived term index publishes nothing while its currency's overnight curve feed is stopped, and a party has no screen to state the fixing the platform never stated, with the explanation the record needs. |
 | [[id:23067244-38CA-4893-B42D-289766DB3F7B][Wire the sixty-one oresmd columns to the URI validator]] | BACKLOG | | | 61 columns across five components hold an oresmd URI and none but the trading reference curve validates it. Each gets the validator in its model and a test of its own. |
+| [[id:8E6DAA0F-EF32-47B2-8883-791825D655E6][Announce a feed that has stopped sending, to the platform and to the tenants]] | STARTED | 2026-12-02 | | A feed that stops sending is visible on a board nobody is watching, and a tenant whose market data has stopped arriving has nothing to read and no way to know what to raise with the platform. One cause vocabulary, announced to the two audiences who can act on it. |
 
 * Decisions
 

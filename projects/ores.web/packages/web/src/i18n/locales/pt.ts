@@ -557,6 +557,10 @@ const pt: SourceCatalogue = {
     'notification.scheduler.sweep_skipped':
         'Uma passagem deixou {count} políticas por aplicar, por isso os armazéns que elas limitam continuam a crescer. O ecrã de manutenção dos dados indica quais.',
 
+    'notification.marketdata.feed_stopped':
+        'O fluxo {source} de {provider} deixou de entregar: {detail}.',
+    'notification.marketdata.feed_resumed':
+        'O fluxo {source} de {provider} está de novo a entregar.',
     'notification.marketdata.curve_published':
         'A curva {curve} de {party} foi republicada em {published_at}.',
     'notification.marketdata.curve_published.bulk':

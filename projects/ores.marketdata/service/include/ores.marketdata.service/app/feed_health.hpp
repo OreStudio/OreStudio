@@ -22,10 +22,33 @@
 
 #include "ores.marketdata.service/export.hpp"
 #include <chrono>
+#include <cstdint>
 #include <optional>
 #include <string_view>
 
 namespace ores::marketdata::service::app {
+
+/**
+ * @brief Why a feed is not delivering, as far as the platform can establish.
+ *
+ * One vocabulary, read by the log line, the feeds board and the notice a person is
+ * sent, so the three cannot disagree about why a feed is quiet. A cause is stated
+ * only when the platform can establish it: the publisher's own outage is not in
+ * the list, because a read that failed cannot tell an outage from a broken request.
+ */
+enum class feed_cause {
+    /// The feed delivers: nothing to announce.
+    delivering,
+    /// The provider's terms are not accepted, so the platform may not fetch its data.
+    terms_not_accepted,
+    /// The adapter refused ids the catalogue demanded of it, so the names disagree.
+    ids_refused,
+    /// The source published nothing inside the window its service states.
+    quiet_source
+};
+
+/// The code of @p cause, as the log line, the board and the notice all spell it.
+[[nodiscard]] ORES_MARKETDATA_SERVICE_EXPORT std::string_view to_string(feed_cause cause);
 
 /**
  * @brief Whether a source has gone quiet for longer than the service it offers allows.
@@ -64,6 +87,20 @@ silence_of(std::string_view service,
            std::optional<std::chrono::system_clock::time_point> newest,
            std::chrono::system_clock::time_point watching_since,
            std::chrono::system_clock::time_point now);
+
+/**
+ * @brief The cause of a feed's state, from what the platform read of it.
+ *
+ * The terms come first: a provider whose terms are not accepted is not read at
+ * all, so nothing else can be said of it and its silence says nothing. A refused
+ * id comes next, because it says the catalogue and the adapter disagree about a
+ * name. The silence is last, and is the answer only when neither of the others
+ * holds.
+ */
+[[nodiscard]] ORES_MARKETDATA_SERVICE_EXPORT feed_cause cause_of(bool terms_not_accepted,
+                                                                 std::uint32_t demanded,
+                                                                 std::uint32_t accepted,
+                                                                 const feed_silence& silence);
 
 }
 

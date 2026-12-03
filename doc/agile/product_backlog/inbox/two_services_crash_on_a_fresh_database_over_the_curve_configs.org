@@ -132,3 +132,37 @@ states of the nullable member, and the data itself is well formed.
 That points at the codec for =std::optional<boost::uuids::uuid>=, or at the row reader's
 conversion of a null cell into that member, before it points anywhere else. A test that reads one
 of these configs through the repository would prove it in a few lines and needs no fleet.
+
+* The differential that names the culprit
+
+Two sibling entities share almost everything and disagree:
+
+#+begin_example
+ir_curve_bootstrap_pillars list   -> ok, 266 rows
+ir_curve_bootstrap_configs list   -> SIGSEGV (valgrind: invalid read of size 8 at 0x0)
+#+end_example
+
+Valgrind puts the fault in the encoder, before any request leaves the shell:
+
+#+begin_example
+Invalid read of size 8 at 0x0
+  memmove
+  ores::utility::codec::text_form<std::string>::to_text(std::string const&)
+  ores::utility::codec::msgpack_codec<std::string>::write
+  ores::utility::codec::detail::write_object<ir_curve_bootstrap_configs_filter, ...>
+  msgpack_codec<std::optional<ir_curve_bootstrap_configs_filter>>::write
+  write_object<list_ir_curve_bootstrap_configs_request, ...>
+#+end_example
+
+So the request's *filter* is written with a string whose pointer is null. The two entities differ in
+one structural way: the config has a nullable column, =discount_curve_config_id=, which the
+generated filter carries as =std::optional<std::optional<boost::uuids::uuid>>=. The pillar has no
+nullable column and its filter works.
+
+That is the first thing to fix: the generated filter's nested optional for a nullable column, and
+the way =write_object= passes an engaged outer optional to the codec of its inner type. The same
+shape explains the services: a filter (or a row) built through that codec yields the garbage
+pointer the synthetic service compared and the corrupted vector the marketdata service freed.
+
+A two-line test would prove it without a fleet: build an =ir_curve_bootstrap_configs_filter= with
+the nested optional left empty and encode it with the request's =wire_traits=.

@@ -29,12 +29,14 @@
 #include "ores.iam.core/domain/token_settings.hpp"
 #include "ores.iam.core/messaging/principal.hpp"
 #include "ores.iam.core/repository/account_party_repository.hpp"
+#include "ores.iam.core/repository/account_repository.hpp"
 #include "ores.iam.core/repository/auth_event_log.hpp"
 #include "ores.iam.core/repository/tenant_lookups.hpp"
 #include "ores.iam.core/service/account_operations_service.hpp"
 #include "ores.iam.core/service/account_setup_service.hpp"
 #include "ores.iam.core/service/authorization_service.hpp"
 #include "ores.iam.core/service/cache/party_cache.hpp"
+#include "ores.iam.core/service/signup_approval.hpp"
 #include "ores.logging/logger.hpp"
 #include "ores.nats/domain/message.hpp"
 #include "ores.nats/service/client.hpp"
@@ -531,9 +533,59 @@ public:
             return;
         }
         try {
-            service::account_operations_service svc(ctx);
             boost::uuids::string_generator sg;
-            const auto answer = svc.decide_sign_up(sg(req->account_id),
+            const auto account_id = sg(req->account_id);
+
+            /*
+             * A request is not closed for a decision that will not apply, so
+             * the rule the write applies is asked first. It is the same rule:
+             * a caller reads the refusal the write would have given.
+             */
+            repository::account_repository accounts;
+            const auto rows = accounts.read_latest(ctx, req->account_id);
+            if (rows.empty()) {
+                resp.result.outcome = ores::utility::domain::outcome::missing;
+                resp.result.code = "no_account";
+                resp.result.message = "There is no such account.";
+                reply(nats_, msg, resp);
+                return;
+            }
+            if (const auto refusal = service::sign_up_decision_refusal(
+                    rows.front().account_status, req->decision, req->party_ids.size())) {
+                ORES_LOG_SEV(account_handler_lg(), warn)
+                    << "The decision on " << req->account_id << " is refused: " << refusal->first;
+                resp.result.outcome = refusal->first == "already_decided" ?
+                                          ores::utility::domain::outcome::conflict :
+                                          ores::utility::domain::outcome::invalid;
+                resp.result.code = refusal->first;
+                resp.result.message = refusal->second;
+                resp.account_status = rows.front().account_status;
+                reply(nats_, msg, resp);
+                return;
+            }
+            /*
+             * The request closes before the account is written, because the
+             * request belongs to the inbox and IAM cannot hold it in this
+             * transaction. A write that then fails therefore leaves a request
+             * that says what was decided beside an account that still waits,
+             * which the waiting queue shows.
+             */
+            if (const auto refused = service::signup_approval(nats_, ctx_, signer_)
+                                         .close(msg,
+                                                ctx,
+                                                account_id,
+                                                req->decision,
+                                                req->change_commentary)) {
+                ORES_LOG_SEV(account_handler_lg(), warn)
+                    << "The request for " << req->account_id
+                    << " was not closed: " << refused->message;
+                resp.result = *refused;
+                reply(nats_, msg, resp);
+                return;
+            }
+
+            service::account_operations_service svc(ctx);
+            const auto answer = svc.decide_sign_up(account_id,
                                                    req->decision,
                                                    req->party_ids,
                                                    req->role_ids,

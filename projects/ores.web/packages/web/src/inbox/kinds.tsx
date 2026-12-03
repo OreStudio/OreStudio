@@ -120,6 +120,24 @@ const BOOK_CHANGE: KindDescriptor = {
 };
 
 /**
+ * A waiting sign-up: a person signed in through a provider and waits to be
+ * admitted.
+ *
+ * The request names no account of its own. What it asks about is the row IAM
+ * keeps beside it, so the subject has no page of its own here and the decision
+ * is taken on the waiting queue, which reads that row by account.
+ */
+const SIGN_UP: KindDescriptor = {
+    code: 'iam.account_signup',
+    label: (t) => kindLabel(t, 'iam.account_signup'),
+    summary: (t) => kindLabel(t, 'iam.account_signup'),
+    approveLabel: (t) => t('inbox.request.approve'),
+    subjectRoute: () => null,
+    fieldLabel: fieldLabelUnder('iam.account_signup'),
+    drawsDelta: false,
+};
+
+/**
  * The subject of a curve publish, as the queue draws it: the kind beside the
  * curve, and the party and the as-of under it.
  *
@@ -272,6 +290,7 @@ const KINDS: Readonly<Record<string, KindDescriptor>> = {
     [ROLE_GRANT.code]: ROLE_GRANT,
     [WRITE_BY_AGENT.code]: WRITE_BY_AGENT,
     [BOOK_CHANGE.code]: BOOK_CHANGE,
+    [SIGN_UP.code]: SIGN_UP,
     [CURVE_PUBLISH.code]: CURVE_PUBLISH,
     [ENGINE_SETTINGS_CHANGE.code]: ENGINE_SETTINGS_CHANGE,
     'reporting.eod_cut_authorisation': cutAuthorisation('reporting.eod_cut_authorisation'),

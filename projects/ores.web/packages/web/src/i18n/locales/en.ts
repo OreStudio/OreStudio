@@ -307,6 +307,7 @@ export const en: SourceCatalogue = {
         },
         kind: {
             'iam.role_grant': 'Role request',
+            'iam.account_signup': 'Sign-up request',
             'iam.write_by_agent': 'Write by an LLM agent',
             'refdata.book_change': 'Book change',
             'marketdata.curve_publish': 'Curve publish',

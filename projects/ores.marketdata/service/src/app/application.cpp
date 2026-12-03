@@ -193,6 +193,7 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
                                                   .watching_for_ms = health.watching_for_ms});
         return out;
     });
+    supervisor->set_tenant_source([ingest] { return ingest->tenant_consumers(); });
     auto meter = std::make_shared<delivery_meter>();
     auto usage = std::make_shared<usage_recorder>(make_context(cfg.database), meter);
     ingest->set_delivery_meter(meter);

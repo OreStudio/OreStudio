@@ -343,6 +343,19 @@ std::map<std::string, feed_ingest_loop::adapter_health> feed_ingest_loop::health
     return out;
 }
 
+std::map<std::string, std::map<std::string, std::uint32_t>>
+feed_ingest_loop::tenant_consumers() const {
+    std::lock_guard lock(mu_);
+    std::map<std::string, std::map<std::string, std::uint32_t>> out;
+    for (const auto& [source_name, source] : consumers_by_source_->by_source) {
+        for (const auto& consumer : source.consumers) {
+            auto& sources = out[consumer.tenant_id.to_string()];
+            ++sources[source_name];
+        }
+    }
+    return out;
+}
+
 feed_ingest_loop::ingest_counts feed_ingest_loop::counts() const {
     ingest_counts out;
     out.stale_dropped = stale_dropped_.load(std::memory_order_relaxed);

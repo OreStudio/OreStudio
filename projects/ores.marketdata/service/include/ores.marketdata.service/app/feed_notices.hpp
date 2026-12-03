@@ -80,6 +80,37 @@ notice_for(feed_cause now, std::optional<feed_cause> before);
 [[nodiscard]] ORES_MARKETDATA_SERVICE_EXPORT bool is_a_fault(feed_cause cause);
 
 /**
+ * @brief One tenant's view of a feed that is not delivering: which feed, why, and how
+ * many parties of the tenant read it.
+ */
+struct tenant_feed_state final {
+    /// The tenant, as its id in text, which is the key the notification is raised under.
+    std::string tenant_id;
+    feed_state feed;
+    /// The parties of this tenant that route to the feed.
+    std::uint32_t parties{};
+};
+
+/**
+ * @brief What a tenant administrator says to the platform about @p cause.
+ *
+ * The point of telling a tenant is that it can raise one thing with the platform, so
+ * the sentence is written as that request and not as a description of the fault.
+ */
+[[nodiscard]] ORES_MARKETDATA_SERVICE_EXPORT std::string_view the_ask(feed_cause cause);
+
+/**
+ * @brief The tenant views of the feeds that are not delivering.
+ *
+ * @p consumers states, for each tenant, the sources its parties route to: a tenant is
+ * told only about the feeds it actually reads, and the count of its parties is what
+ * lets the notice say how many of them are waiting.
+ */
+[[nodiscard]] ORES_MARKETDATA_SERVICE_EXPORT std::vector<tenant_feed_state>
+tenant_states_of(const std::vector<feed_state>& feeds,
+                 const std::map<std::string, std::map<std::string, std::uint32_t>>& consumers);
+
+/**
  * @brief Tells the platform's feed administrators when a feed stops delivering,
  * and when it delivers again.
  *
@@ -113,11 +144,28 @@ public:
      */
     void announce(const std::vector<feed_state>& feeds);
 
+    /**
+     * @brief Raises what changed for each tenant, and remembers the rest.
+     *
+     * A tenant hears about a feed once, when it stops for that tenant, and once when it
+     * delivers again: the same rule as the platform's notice, kept per tenant so a tenant
+     * that starts routing to an already-quiet feed is told once and not once a check.
+     */
+    void announce_tenants(const std::vector<tenant_feed_state>& feeds);
+
+    /// The notice raised when a feed stops for a tenant, and when it delivers again.
+    static constexpr std::string_view tenant_stopped_kind_code = "marketdata.tenant_feed_stopped";
+    static constexpr std::string_view tenant_resumed_kind_code = "marketdata.tenant_feed_resumed";
+
 private:
     void raise(std::string_view kind_code, const feed_state& feed);
+    void raise_tenant(std::string_view kind_code, const tenant_feed_state& state);
 
     ores::database::context ctx_;
     std::map<std::string, feed_cause> announced_;
+    /// What each tenant last heard of each of its feeds, keyed by tenant and source, so a
+    /// recovery can name the feed it is about.
+    std::map<std::string, tenant_feed_state> tenant_announced_;
 };
 
 }

@@ -133,6 +133,17 @@ public:
         health_.source = std::move(source);
     }
 
+    /**
+     * @brief Which sources each tenant reads, as the ingest sees it.
+     *
+     * The tenant notice is about the feeds a tenant's own parties route to, so the check
+     * needs the tenant's reading of the catalogue and not only the platform's.
+     */
+    void set_tenant_source(
+        std::function<std::map<std::string, std::map<std::string, std::uint32_t>>()> source) {
+        health_.tenants = std::move(source);
+    }
+
     /// The state of every adapter, in the order of their ids.
     [[nodiscard]] std::vector<messaging::adapter_status> status() const;
 
@@ -194,6 +205,8 @@ private:
     struct feed_health_watch final {
         /// What the ingest knows of each source, keyed by adapter id.
         std::function<std::map<std::string, source_health>()> source;
+        /// Which sources each tenant reads, keyed by tenant and then by source.
+        std::function<std::map<std::string, std::map<std::string, std::uint32_t>>()> tenants;
         /// The notices of a feed that stopped delivering, and of one that delivers again.
         feed_notices notices;
         /// When the watch started, from which a feed that never sent is judged.

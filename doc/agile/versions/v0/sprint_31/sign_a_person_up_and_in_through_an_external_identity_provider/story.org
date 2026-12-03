@@ -130,7 +130,7 @@ second consent record beside it.
 | [[id:488A19D8-D5CD-49A9-BB73-2582CEB23E92][Store a secret encrypted, with its key outside the database]] | ABANDONED | | | Held a secret encrypted inside IAM while nothing else could hold one. The vault story built that home in the same sprint, so this task was abandoned rather than duplicated: see [[id:9D20C630-1504-4E5C-9110-C83D00DB03A1][Keep a secret encrypted, with its key outside the system]]. |
 | [[id:7B1BC635-43F2-423A-9422-1BE5C2D9F27B][Answer the review of the registration]] | DONE | 2026-11-30 | 2026-11-30 | The registration's own race, its partial answer and its derived username are answered, and the two things the review asked to see on the backlog are filed. |
 | [[id:AF2E93D4-2BA3-4380-8142-04163ADF4C31][Serve a test provider from the fleet]] | DONE | 2026-12-01 | 2026-12-01 | A unit the registry declares speaks OpenID Connect and is disabled unless an environment opts in, so a suite proves a sign-in with no Google account and no network. |
-| [[id:818B717B-A32F-4C92-85C1-16406055FF89][Approve a waiting account]] | STARTED | 2026-12-02 | | A deployment that approves registrations by hand writes the account pending, and no decision exists that would ever make it active. |
+| [[id:818B717B-A32F-4C92-85C1-16406055FF89][Approve a waiting account]] | DONE | 2026-12-02 | 2026-12-03 | A deployment that approves registrations by hand writes the account pending, and no decision exists that would ever make it active. |
 | [[id:8AFCD56E-FFA6-4ADC-BB47-A2BE3B6128F0][Offer a waiting sign-up as an approval]] | BACKLOG | | | Add sign-up approval workflow |
 
 * Decisions

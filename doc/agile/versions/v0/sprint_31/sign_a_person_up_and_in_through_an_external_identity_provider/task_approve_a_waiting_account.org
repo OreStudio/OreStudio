@@ -30,11 +30,11 @@ taken — are the three things this decision resolves.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
-| Now          | Built and compiling: the state reaches the screen, the waiting read joins the link and the provider, and the decision approves or refuses in one act. The rule is tested; the full gate and the PR are not run. |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Run the gate, then raise and merge the PR. The generic list keeps no state filter: the waiting screen reads its own operation instead. |
+| Next         | Nothing. |
 | Last touched | 2026-12-02                               |
 
 * Acceptance

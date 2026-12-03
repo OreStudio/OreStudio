@@ -173,6 +173,16 @@ public:
     [[nodiscard]] std::map<std::string, adapter_health> health() const;
 
     /**
+     * @brief Which sources each tenant reads: the tenant's id in text, the source, and the
+     * number of the tenant's parties that route to it.
+     *
+     * The notice a tenant receives is about the feeds its own parties read, so this is the
+     * question a tenant-level read of a feed's health asks.
+     */
+    [[nodiscard]] std::map<std::string, std::map<std::string, std::uint32_t>>
+    tenant_consumers() const;
+
+    /**
      * @brief What the loop has done with the ticks it took, since start().
      *
      * A tick the loop takes ends as one of four: it is published on its feed, it is dropped as

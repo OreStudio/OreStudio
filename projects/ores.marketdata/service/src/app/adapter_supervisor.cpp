@@ -323,6 +323,10 @@ void adapter_supervisor::check_feeds(std::chrono::system_clock::time_point now) 
         states.push_back(std::move(state));
     }
     health_.notices.announce(states);
+    // A tenant hears about its own feeds: the same states, read as the tenants that route to
+    // each of them.
+    if (health_.tenants)
+        health_.notices.announce_tenants(tenant_states_of(states, health_.tenants()));
 }
 
 void adapter_supervisor::monitor_loop() {

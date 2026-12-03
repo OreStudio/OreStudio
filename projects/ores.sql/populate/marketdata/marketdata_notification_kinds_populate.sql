@@ -89,6 +89,16 @@ insert into ores_inbox_notification_kinds_tbl (
      'Feed delivering again', 'A feed that had stopped delivering sends its values again',
      'notification.marketdata.feed_resumed', true, 57,
      current_user, current_user, 'system.initial_load',
+     'Initial population of the market data notification kinds'),
+    (ores_utility_system_tenant_id_fn(), 'marketdata.tenant_feed_stopped', 0,
+     'Your market data stopped arriving', 'A feed that this tenant''s parties route to has stopped delivering, with the one thing to ask the platform for',
+     'notification.marketdata.tenant_feed_stopped', true, 58,
+     current_user, current_user, 'system.initial_load',
+     'Initial population of the market data notification kinds'),
+    (ores_utility_system_tenant_id_fn(), 'marketdata.tenant_feed_resumed', 0,
+     'Your market data is arriving again', 'A feed that this tenant''s parties route to is delivering again',
+     'notification.marketdata.tenant_feed_resumed', true, 59,
+     current_user, current_user, 'system.initial_load',
      'Initial population of the market data notification kinds')
 on conflict (tenant_id, code)
 where valid_to = ores_utility_infinity_timestamp_fn()

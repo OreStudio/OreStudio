@@ -19,20 +19,24 @@
  */
 
 /**
- * Moving a cache's horizon records the new date, answers the band to fetch,
- * and does nothing on a second run for the same release.
+ * Moving a cache's horizon records a new version of the dataset, answers the
+ * band to fetch, and does nothing on a second run for the same release.
+ *
+ * The cache seed states a fixed horizon of 2026-12-02, so the move below asks
+ * for the day after it: that day is today or earlier on any machine whose clock
+ * is at or past the seed, which is what the release procedure assumes.
  *
  * Run with: pg_prove -d <database> test/dq_move_horizon_test.sql
  */
 
 begin;
 
-select plan(6);
+select plan(10);
 
 select set_config('app.current_tenant_id', ores_utility_system_tenant_id_fn()::text, true);
 
 create temporary table t_before on commit drop as
-select as_of_date::date as horizon
+select as_of_date::date as horizon, version
 from ores_dq_datasets_tbl
 where code = 'marketdata.public_history_ecb'
   and valid_to = ores_utility_infinity_timestamp_fn();
@@ -48,15 +52,15 @@ where d.code = 'marketdata.public_history_ecb'
   and d.valid_to = ores_utility_infinity_timestamp_fn();
 
 -- The first move is taken once: a second call would find the horizon already
--- moved and answer that it moved nothing, which is the behaviour test five
--- asserts rather than a way to read the first answer twice.
+-- moved and answer that it moved nothing, which test six asserts rather than a
+-- way to read the first answer twice.
 create temporary table t_move on commit drop as
 select * from ores_dq_move_horizon_fn(
-    'marketdata.public_history_ecb', (select horizon from t_before) + 7);
+    'marketdata.public_history_ecb', (select horizon from t_before) + 1);
 
 select is(
     (select band_days from t_move),
-    7,
+    1,
     'the step answers the band between the old horizon and the new one');
 
 select is(
@@ -68,28 +72,53 @@ select is(
     (select as_of_date::date from ores_dq_datasets_tbl
      where code = 'marketdata.public_history_ecb'
        and valid_to = ores_utility_infinity_timestamp_fn()),
-    (select horizon + 7 from t_before),
+    (select horizon + 1 from t_before),
     'the dataset now states the new horizon');
 
 select is(
+    (select version from ores_dq_datasets_tbl
+     where code = 'marketdata.public_history_ecb'
+       and valid_to = ores_utility_infinity_timestamp_fn()),
+    (select version + 1 from t_before),
+    'the move writes a new version of the dataset rather than rewriting it');
+
+select is(
+    (select count(*)::int from ores_dq_datasets_tbl
+     where code = 'marketdata.public_history_ecb'),
+    2,
+    'the version the move replaced is still readable');
+
+select is(
     (select moved from ores_dq_move_horizon_fn(
-        'marketdata.public_history_ecb', (select horizon from t_before) + 7)),
+        'marketdata.public_history_ecb', (select horizon from t_before) + 1)),
     false,
     'a second run for the same release moves nothing');
 
 select is(
     (select moved from ores_dq_move_horizon_fn(
-        'marketdata.public_history_ecb', (select horizon from t_before) - 1)),
+        'marketdata.public_history_ecb', (select horizon from t_before))),
     false,
     'the step refuses to move a horizon backwards');
 
 select is(
-    (select count(*)::int from ores_dq_market_fixings_artefact_tbl a
+    (select a.value from ores_dq_market_fixings_artefact_tbl a
      join ores_dq_datasets_tbl d on d.id = a.dataset_id
      where d.code = 'marketdata.public_history_ecb'
+       and d.valid_to = ores_utility_infinity_timestamp_fn()
        and a.fixing_date < (select horizon from t_before)),
-    1,
-    'a row before the old horizon is left as it was');
+    0.5::numeric,
+    'a row before the old horizon keeps the value it held');
+
+select throws_ok(
+    'select * from ores_dq_move_horizon_fn(''no_such_dataset_at_all'', current_date)',
+    'P0001',
+    'Dataset not found: no_such_dataset_at_all',
+    'the step refuses a dataset the store does not hold');
+
+select throws_like(
+    'select * from ores_dq_move_horizon_fn(''marketdata.public_history_ecb'', current_date + 1)',
+    'Horizon % is ahead of today%',
+    'the step refuses a horizon a fetch cannot reach');
 
 select * from finish();
 

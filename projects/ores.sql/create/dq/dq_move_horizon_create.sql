@@ -21,17 +21,20 @@
 /**
  * Move a dataset's horizon to a release date.
  *
- * A dataset that carries a cached history states the last day it holds in its
- * as-of date. Moving that date forward is the one step a release takes on the
- * cache: it records the new horizon and answers the band between the old one
+ * A dataset states in its as-of date the last day its values reach. The cache
+ * seed sets that date, and moving it forward is the one step a release takes on
+ * the cache: it records the new date and answers the band between the old one
  * and the new, which is the range a fetch has to ask for.
  *
  * It only ever moves forward. Asking for the date it already holds, or an
  * earlier one, writes nothing and answers that it moved nothing, so running the
  * step twice for one release is the same as running it once.
+ *
+ * It refuses a date after today, because a horizon a fetch cannot reach would
+ * stop every fetch: the gap it describes has not happened yet.
  */
 
--- compass:except(entity_writes/sql_writer) expires=2027-12-03 approver=marco reason=a DQ function that records the cache horizon on the dataset, written in SQL like its siblings
+-- compass:except(entity_writes/sql_writer) expires=2027-05-18 approver=marco reason=a DQ function states the cache horizon by inserting a dataset version, which no generated writer offers
 create or replace function ores_dq_move_horizon_fn(
     p_dataset_code text,
     p_to_date date
@@ -44,38 +47,51 @@ create or replace function ores_dq_move_horizon_fn(
     moved boolean
 ) as $$
 declare
-    v_as_of_date timestamp with time zone;
+    v_row jsonb;
+    v_previous date;
 begin
-    select d.as_of_date into v_as_of_date
+    -- Taken for update, so two releases racing on one dataset move the horizon
+    -- once and the second answers that it moved nothing, rather than both
+    -- reading the same date and writing two versions of it.
+    select to_jsonb(d) into v_row
     from ores_dq_datasets_tbl d
     where d.code = p_dataset_code
       and d.tenant_id = ores_utility_system_tenant_id_fn()
-      and d.valid_to = ores_utility_infinity_timestamp_fn();
+      and d.valid_to = ores_utility_infinity_timestamp_fn()
+    for update;
 
-    if not found then
+    if v_row is null then
         raise exception 'Dataset not found: %', p_dataset_code using errcode = 'P0001';
     end if;
 
-    if p_to_date <= v_as_of_date::date then
-        return query select v_as_of_date::date, v_as_of_date::date, null::date, null::date,
-                            0, false;
+    v_previous := (v_row ->> 'as_of_date')::timestamp with time zone::date;
+
+    if p_to_date > current_date then
+        raise exception 'Horizon % is ahead of today (%): a fetch cannot reach a day that has not happened.',
+            p_to_date, current_date using errcode = 'P0001';
+    end if;
+
+    if p_to_date <= v_previous then
+        return query select v_previous, v_previous, null::date, null::date, 0, false;
         return;
     end if;
 
-    update ores_dq_datasets_tbl d
-    set as_of_date = p_to_date::timestamp with time zone,
-        change_reason_code = 'system.update',
-        change_commentary = 'Moved the cache horizon from ' || v_as_of_date::date
-            || ' to ' || p_to_date
-    where d.code = p_dataset_code
-      and d.tenant_id = ores_utility_system_tenant_id_fn()
-      and d.valid_to = ores_utility_infinity_timestamp_fn();
+    -- A new version, never a rewrite. The table is bitemporal and its insert
+    -- trigger numbers the version, stamps the actor and closes the row it
+    -- replaces, so writing the row in place would leave the previous version
+    -- claiming a horizon it never held and skip the change-reason validation.
+    -- The version the copy carries is what the trigger compares against, so a
+    -- row that moved on since this read is refused there rather than here.
+    v_row := v_row || jsonb_build_object(
+        'as_of_date', to_jsonb(p_to_date::timestamp with time zone),
+        'change_reason_code', 'system.update',
+        'change_commentary', 'Moved the cache horizon from ' || v_previous
+            || ' to ' || p_to_date);
 
-    return query select v_as_of_date::date,
-                        p_to_date,
-                        (v_as_of_date::date + 1)::date,
-                        p_to_date,
-                        (p_to_date - v_as_of_date::date),
-                        true;
+    insert into ores_dq_datasets_tbl
+    select (jsonb_populate_record(null::ores_dq_datasets_tbl, v_row)).*;
+
+    return query select v_previous, p_to_date, v_previous + 1, p_to_date,
+                        p_to_date - v_previous, true;
 end;
 $$ language plpgsql security definer set search_path = public, pg_temp;

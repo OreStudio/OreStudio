@@ -186,3 +186,40 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Part of this task is delivered and part is not, and the split is the finding.
+
+** What is in
+
+The datum schema knows =role= and =basis= on a curve series, the identity table
+holds a column for each, and the projection places them, proven by a test that
+also records the schema's field order. The seeded curve addresses state the
+family their blueprint states, taken from the blueprint rather than parsed from a
+curve's name, so a family's anchor is found by currency and basis from the
+address alone.
+
+** What is not, and why
+
+The shapes stay permissive, and the reason is not an oversight. A curve series is
+written by two paths, and the second cannot state a family: the data quality
+publish builds a =zero= address from a =yield_curve_config=, which holds a
+currency, a curve id, a day counter and a discount curve, and no basis. Since one
+shape covers both kinds of series, requiring the fields would refuse all
+thirty-five addresses that path writes.
+
+A projection's benchmark is also left out of the address. The identity's =index=
+column is what the shape machinery reads as the family axis, since a family is the
+asset class, the subclass and =coalesce(index, '')=. Naming six benchmarks there
+split the yield family six ways, each piece without a shape, and the platform's
+own rule failed.
+
+Both belong to
+[[id:FCAEEE33-0C17-49AB-89CC-8AF587599F60][Publish an interest rate curve by one path]],
+which is why this page stays started rather than closed: the address states its
+family, and what it costs to state the rest is another task's decision.
+
+** The remaining slices
+
+Three, four and six: the strict shapes, the conditional rule that a projection
+states an index and a funding states neither, and the reads that stop composing
+an address from a curve's name.

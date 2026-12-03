@@ -45,14 +45,24 @@ TEST_CASE("a_source_without_four_parts_is_refused", "[config][options]") {
 }
 
 TEST_CASE("a_source_may_state_its_own_history_in_days", "[config][options]") {
-    const auto treasury =
-        parse_source("ustreasury-par-yield:ustreasury:treasury_par_yield:PAR_YIELD:13515");
-    REQUIRE(treasury.has_value());
-    CHECK(treasury->key == "PAR_YIELD");
-    REQUIRE(treasury->backfill_days.has_value());
-    CHECK(*treasury->backfill_days == 13515);
+    const auto curve = parse_source("ustreasury-par-yield:ustreasury:fred_cmt:CMT:13515");
+    REQUIRE(curve.has_value());
+    CHECK(curve->key == "CMT");
+    REQUIRE(curve->backfill_days.has_value());
+    CHECK(*curve->backfill_days == 13515);
     // A source that states none takes the adapter's.
     CHECK_FALSE(parse_source("ecb-frankfurter:ecb:frankfurter:ECB")->backfill_days.has_value());
+}
+
+TEST_CASE("the_fed_is_the_default_address_of_the_constant_maturity_rates",
+          "[config][options]") {
+    ores::marketdata::official::config::parser parser;
+    std::ostringstream info;
+    std::ostringstream error;
+
+    const auto by_default = parser.parse({"ores.marketdata.official"}, info, error);
+    REQUIRE(by_default.has_value());
+    CHECK(by_default->fred_url == "https://fred.stlouisfed.org");
 }
 
 TEST_CASE("the_treasury_format_is_a_setting_with_the_export_by_default", "[config][options]") {

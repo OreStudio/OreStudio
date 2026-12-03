@@ -41,7 +41,7 @@ calibrates and publishes its USD surface with no hand work.
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | BACKLOG                              |
+| State         | STARTED                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
 | Now           | Not yet started.                       |
 | Waiting on    | Nothing.                               |
@@ -59,20 +59,23 @@ calibrates and publishes its USD surface with no hand work.
 
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
-| [[id:60B96F8A-3157-4687-82B6-A9D1C4FB8CB3][Read the USD par yield curve from the Federal Reserve]] | BACKLOG | | | Nothing supplies a USD term fixing: the Treasury retired its CSV export and its new archive keeps three years. Read the Fed's daily constant-maturity series, map them onto the item addresses the catalogue already states, and backfill to 1990. |
+| [[id:60B96F8A-3157-4687-82B6-A9D1C4FB8CB3][Read the USD par yield curve from the Federal Reserve]] | STARTED | 2026-12-03 | | Nothing supplies a USD term fixing: the Treasury retired its CSV export and its new archive keeps three years. Read the Fed's daily constant-maturity series, map them onto the item addresses the catalogue already states, and backfill to 1990. |
 | [[id:1E2EC51E-2A22-43F0-B6E1-3C540B79782A][Give a party the quotes its surface calibrates from]] | BACKLOG | | | A party's series of the derived quotes holds ticks while the calibration reads observations, so a fresh party fits nothing for either kind. Decide the shape, implement it, and prove a party's USD surface calibrates and publishes without hand work. |
 | [[id:13F13DDF-5F60-4144-A11F-9F06BF26FCD3][Prove the USD swaption path on a fresh tenant]] | BACKLOG | | | The 180 quotes and a party's published surface are this story's evidence. Prove them end to end on a database built from nothing, with the smoke check naming the feed as ticking. |
 
 * Decisions
 
-- *The Fed is USD's publisher, under the item addresses the Treasury already
+- *The Fed supplies USD's curve, under the item addresses the Treasury already
   had.* The Treasury cannot state the history: its per-year CSV export answers
   404 for every year, and the archive that replaced it keeps 2024 onward. The
-  Fed states the same curve daily from 1962. The item addresses stay
-  =oresmd://security/US-TREASURY?type=fixing&index=cmb&tenor=...=, so
-  =derived_ir_term_sources= selects them unchanged, and the series records the
-  Fed as the provider that supplied the value. Measured 2026-12-03: both sources
-  state 2Y 4.84, 5Y 4.89, 10Y 5.06, 20Y 5.46 and 30Y 5.41 for 2026-12-01.
+  Fed states the same curve daily from 1962. It is a supplier of the Treasury's
+  curve, not a second publisher of it, so the publisher, the item addresses and
+  the system party's subscription stay as they are: the series records the
+  Treasury, the vendor instrument's id scheme names the Fed, and
+  =derived_ir_term_sources= selects the items unchanged. The Fed states no two
+  month and no four month rate, so the catalogue carries eleven terms rather than
+  thirteen. Measured 2026-12-03: both sources state 2Y 4.84, 5Y 4.89, 10Y 5.06,
+  20Y 5.46 and 30Y 5.41 for 2026-12-01.
 
 - *The one-source rule stands.* A currency with a government par yield curve
   reads that curve and no other, so this work restores the source rather than

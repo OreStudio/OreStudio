@@ -20,15 +20,27 @@
 /**
  * The US Treasury Par Yield Curve Catalogue
  *
- * The US Department of the Treasury as a provider, its daily par yield curve as thirteen
- * vendor instruments, one a term from 1 month to 30 years, each mapped to the constant
- * maturity bond fixing of that term, the session and the feed that read them, and the
- * system party's subscription and route. The yields are the one public term structure of
- * interest rates the platform reads.
+ * The US Department of the Treasury as the publisher of its daily par yield curve, that curve
+ * as eleven vendor instruments, one a term from 1 month to 30 years, each mapped to the constant
+ * maturity bond fixing of that term, the session and the feed that read them, and the system
+ * party's subscription and route. The yields are the one public term structure of interest rates
+ * the platform reads.
  *
- * The Treasury's pages state no terms of reuse. On 2026-11-30 the system's owner judged
- * the use acceptable, as the public sources page records, so the provider allows storage
- * and the values carry the credit the old Treasury policy asked for.
+ * The curve is read from the Federal Reserve's economic data service, which states the same
+ * constant maturity rates as daily series from 1962. The Treasury's own per-year CSV export,
+ * which this catalogue read until 2026-12-03, answers 404 for every year, and the archive that
+ * replaced it holds 2024 onward. The Fed is therefore the supplier the session names; the
+ * publisher, the items and the mappings stay the Treasury's, because the values are its curve.
+ * Measured 2026-12-03: both sources state 2Y 4.84, 5Y 4.89, 10Y 5.06, 20Y 5.46 and 30Y 5.41 for
+ * 2026-12-01.
+ *
+ * The Fed states eleven of the curve's terms. It has no two month and no four month rate, so
+ * those two items are no longer produced.
+ *
+ * The Treasury's pages state no terms of reuse, and the Fed's series of the same curve carry
+ * their own. On 2026-11-30 the system's owner judged the use acceptable, as the public sources
+ * page records, so the provider allows storage and the values carry the credit the old Treasury
+ * policy asked for.
  *
  * This script is idempotent.
  */
@@ -41,7 +53,7 @@ insert into ores_marketdata_providers_tbl (
 )
 values
     (ores_utility_system_tenant_id_fn(), 'ustreasury', 0, 'US Department of the Treasury', 'reference',
-     'The daily par yield curve of US Treasury securities, from 1 month to 30 years, published each US business day in one CSV file a year. The files need no key.',
+     'The daily par yield curve of US Treasury securities, from 1 month to 30 years, published each US business day. The platform reads its constant maturity rates from the Federal Reserve''s series, which need no key.',
      40, 'https://home.treasury.gov/policy-issues/financing-the-government/interest-rate-statistics',
      'Source: US Department of the Treasury', true, '',
      current_user, current_user, 'system.initial_load', 'Initial population of the US Treasury provider')
@@ -62,19 +74,17 @@ create temporary table t_treasury_inventory (
 ) on commit drop;
 
 insert into t_treasury_inventory (provider_code, id_scheme, external_id, field, oresmd_uri) values
-    ('ustreasury', 'treasury_par_yield', '1M', 'par_yield', 'oresmd://security/US-TREASURY?type=fixing&index=cmb&tenor=1M'),
-    ('ustreasury', 'treasury_par_yield', '2M', 'par_yield', 'oresmd://security/US-TREASURY?type=fixing&index=cmb&tenor=2M'),
-    ('ustreasury', 'treasury_par_yield', '3M', 'par_yield', 'oresmd://security/US-TREASURY?type=fixing&index=cmb&tenor=3M'),
-    ('ustreasury', 'treasury_par_yield', '4M', 'par_yield', 'oresmd://security/US-TREASURY?type=fixing&index=cmb&tenor=4M'),
-    ('ustreasury', 'treasury_par_yield', '6M', 'par_yield', 'oresmd://security/US-TREASURY?type=fixing&index=cmb&tenor=6M'),
-    ('ustreasury', 'treasury_par_yield', '1Y', 'par_yield', 'oresmd://security/US-TREASURY?type=fixing&index=cmb&tenor=1Y'),
-    ('ustreasury', 'treasury_par_yield', '2Y', 'par_yield', 'oresmd://security/US-TREASURY?type=fixing&index=cmb&tenor=2Y'),
-    ('ustreasury', 'treasury_par_yield', '3Y', 'par_yield', 'oresmd://security/US-TREASURY?type=fixing&index=cmb&tenor=3Y'),
-    ('ustreasury', 'treasury_par_yield', '5Y', 'par_yield', 'oresmd://security/US-TREASURY?type=fixing&index=cmb&tenor=5Y'),
-    ('ustreasury', 'treasury_par_yield', '7Y', 'par_yield', 'oresmd://security/US-TREASURY?type=fixing&index=cmb&tenor=7Y'),
-    ('ustreasury', 'treasury_par_yield', '10Y', 'par_yield', 'oresmd://security/US-TREASURY?type=fixing&index=cmb&tenor=10Y'),
-    ('ustreasury', 'treasury_par_yield', '20Y', 'par_yield', 'oresmd://security/US-TREASURY?type=fixing&index=cmb&tenor=20Y'),
-    ('ustreasury', 'treasury_par_yield', '30Y', 'par_yield', 'oresmd://security/US-TREASURY?type=fixing&index=cmb&tenor=30Y');
+    ('ustreasury', 'fred_cmt', 'DGS1MO', 'par_yield', 'oresmd://security/US-TREASURY?type=fixing&index=cmb&tenor=1M'),
+    ('ustreasury', 'fred_cmt', 'DGS3MO', 'par_yield', 'oresmd://security/US-TREASURY?type=fixing&index=cmb&tenor=3M'),
+    ('ustreasury', 'fred_cmt', 'DGS6MO', 'par_yield', 'oresmd://security/US-TREASURY?type=fixing&index=cmb&tenor=6M'),
+    ('ustreasury', 'fred_cmt', 'DGS1', 'par_yield', 'oresmd://security/US-TREASURY?type=fixing&index=cmb&tenor=1Y'),
+    ('ustreasury', 'fred_cmt', 'DGS2', 'par_yield', 'oresmd://security/US-TREASURY?type=fixing&index=cmb&tenor=2Y'),
+    ('ustreasury', 'fred_cmt', 'DGS3', 'par_yield', 'oresmd://security/US-TREASURY?type=fixing&index=cmb&tenor=3Y'),
+    ('ustreasury', 'fred_cmt', 'DGS5', 'par_yield', 'oresmd://security/US-TREASURY?type=fixing&index=cmb&tenor=5Y'),
+    ('ustreasury', 'fred_cmt', 'DGS7', 'par_yield', 'oresmd://security/US-TREASURY?type=fixing&index=cmb&tenor=7Y'),
+    ('ustreasury', 'fred_cmt', 'DGS10', 'par_yield', 'oresmd://security/US-TREASURY?type=fixing&index=cmb&tenor=10Y'),
+    ('ustreasury', 'fred_cmt', 'DGS20', 'par_yield', 'oresmd://security/US-TREASURY?type=fixing&index=cmb&tenor=20Y'),
+    ('ustreasury', 'fred_cmt', 'DGS30', 'par_yield', 'oresmd://security/US-TREASURY?type=fixing&index=cmb&tenor=30Y');
 
 insert into ores_marketdata_market_data_vendor_instruments_tbl (
     id, tenant_id, version, provider_code, id_scheme, external_id, field, minted, deviation_note,
@@ -125,9 +135,9 @@ insert into ores_marketdata_sessions_tbl (
 )
 values
     ('ustreasury-par-yield', ores_utility_system_tenant_id_fn(), 0, 'US Treasury par yield curve',
-     'ustreasury', 'treasury_par_yield', 'production', 'https://home.treasury.gov', '',
-     '{"url":"https://home.treasury.gov","backfill_days":3650,"poll_minutes":60}', true,
-     'The session that reads the yearly par yield curve files of the US Treasury.',
+     'fred', 'fred_cmt', 'production', 'https://fred.stlouisfed.org', '',
+     '{"url":"https://fred.stlouisfed.org","backfill_days":13515,"poll_minutes":60}', true,
+     'The session that reads the constant maturity rates of the US Treasury par yield curve from the Federal Reserve.',
      current_user, current_user, 'system.initial_load', 'Initial population of the US Treasury session')
 on conflict (tenant_id, code)
 where valid_to = ores_utility_infinity_timestamp_fn()
@@ -139,8 +149,8 @@ insert into ores_marketdata_feeds_tbl (
 )
 values
     ('bd5ab74a-e8fc-5823-bfd9-921a10398d86', ores_utility_system_tenant_id_fn(), 0,
-     'ustreasury-par-yield', 'ustreasury', 'ustreasury-par-yield', 'end_of_day', 'PAR_YIELD', true,
-     'Every term of the US Treasury par yield curve, read from its yearly files by the official rates adapter.',
+     'ustreasury-par-yield', 'ustreasury', 'ustreasury-par-yield', 'end_of_day', 'CMT', true,
+     'Every term of the US Treasury par yield curve, read from the Fed''s constant maturity series by the official rates adapter.',
      current_user, current_user, 'system.initial_load', 'Initial population of the US Treasury feed')
 on conflict (tenant_id, id)
 where valid_to = ores_utility_infinity_timestamp_fn()
@@ -167,8 +177,8 @@ join ores_marketdata_market_data_vendor_instruments_tbl v
  and v.valid_to = ores_utility_infinity_timestamp_fn()
 join ores_marketdata_market_data_mappings_tbl m
   on m.vendor_instrument_id = v.id
- and m.tenant_id = ores_utility_system_tenant_id_fn()
- and m.valid_to = ores_utility_infinity_timestamp_fn()
+  and m.tenant_id = ores_utility_system_tenant_id_fn()
+  and m.valid_to = ores_utility_infinity_timestamp_fn()
 where not exists (
     select 1 from ores_marketdata_feed_scopes_tbl x
     where x.tenant_id = ores_utility_system_tenant_id_fn()

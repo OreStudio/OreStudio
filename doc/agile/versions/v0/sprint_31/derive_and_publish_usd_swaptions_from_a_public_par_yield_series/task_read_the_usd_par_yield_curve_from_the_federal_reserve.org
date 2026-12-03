@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :marketdata:official:ir:treasury:derive_and_publish_usd_swaptions_from_a_public_par_yield_series:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/read-the-usd-par-yield-curve-from-the-federal-reserve
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,7 +26,7 @@ The derived interest rate source needs a rate per tenor, and the only admissible
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:07CB07DE-B418-4D62-8F93-D0F00BE8B94A][Derive and publish USD swaptions from a public par yield series]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
@@ -42,9 +42,26 @@ The derived interest rate source needs a rate per tenor, and the only admissible
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The runbook's four phases, in its order.
+
+*Phase 1, the fetcher.* A new =fred_cmt_fetcher= beside =treasury_fetcher=, because the Fed's
+route is one series a request in a two-column CSV, not the Treasury's one file a year. Its
+address is a setting, =--fred-url=, defaulting to the Fed's service. It announces eleven series
+ids and reads a window as one request a series, =?id=<series>&cosd=<from>&coed=<to>=.
+
+*Phase 2, the catalogue.* The Fed is a *supplier* of the Treasury's curve, not a second
+publisher of it, so the publisher, the item addresses and the system party's subscription stay
+as they were. The session names supplier =fred= and adapter =fred_cmt=; the feed keeps its name
+and states the key =CMT=; the vendor instruments become the Fed's ids, =DGS10= and its
+neighbours, each mapped to the same =oresmd= item. The Fed states no two month and no four
+month rate, so the inventory carries eleven of the thirteen terms.
+
+*Phase 3, the durable fixing.* No change: a fixing skips the age gate, and the service's history
+write records the days before today. The source's backfill is 13515 days, about 37 years.
+
+*Phase 4, proof.* Recreate the database, start the fleet, and read the four facts: the source
+announces, the store holds the terms from 1990, a reader takes the latest fixing on or before a
+date, and the derived interest rate source derives its USD quotes.
 
 * Measurements
 

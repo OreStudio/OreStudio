@@ -374,18 +374,6 @@ namespace ores #F2F2F2 {
                 insert_only
                 replace_all
             }
-            class publication_result <<struct>> {
-                +dataset_id : boost::uuids::uuid
-                +dataset_code : string
-                +dataset_name : string
-                +target_table : string
-                +records_inserted : uint64_t
-                +records_updated : uint64_t
-                +records_skipped : uint64_t
-                +records_deleted : uint64_t
-                +success : bool
-                +error_message : string
-            }
             class subject_area <<struct>> {
                 +version : int
                 +tenant_id : utility::uuid::tenant_id

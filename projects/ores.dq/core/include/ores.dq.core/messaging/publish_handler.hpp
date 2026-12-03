@@ -104,13 +104,52 @@ public:
         }
 
         try {
-            boost::uuids::string_generator str_gen;
-            std::vector<boost::uuids::uuid> uuids;
-            uuids.reserve(req->dataset_ids.size());
-            for (const auto& id : req->dataset_ids)
-                uuids.push_back(str_gen(id));
+            const bool by_code = !req->dataset_code.empty();
+            if (by_code && !req->dataset_ids.empty()) {
+                publish_datasets_response resp;
+                resp.success = false;
+                resp.message =
+                    "Name the dataset by its code or by its id, not both: " + req->dataset_code;
+                reply(nats_, msg, resp);
+                return;
+            }
+            if (!by_code && req->dataset_ids.empty()) {
+                publish_datasets_response resp;
+                resp.success = false;
+                resp.message = "No dataset named: state a dataset_code or dataset_ids.";
+                reply(nats_, msg, resp);
+                return;
+            }
 
             service::publish_service svc(ctx);
+
+            // A caller that holds no roster names the dataset by code: an adapter
+            // knows the name the catalogue gives the history it installs and would
+            // otherwise read every dataset to turn one code into an id.
+            std::vector<std::string> dataset_ids = req->dataset_ids;
+            if (by_code) {
+                const auto dataset = svc.dataset_by_code(req->dataset_code);
+                if (!dataset) {
+                    const auto nearest = service::publish_service::suggest_dataset_code(
+                        req->dataset_code, svc.dataset_codes());
+                    publish_datasets_response resp;
+                    resp.success = false;
+                    resp.message = nearest ? "No such dataset: " + req->dataset_code +
+                                                 ". The nearest code is " + *nearest + "." :
+                                             "No such dataset: " + req->dataset_code +
+                                                 ", and the catalogue is empty.";
+                    reply(nats_, msg, resp);
+                    return;
+                }
+                dataset_ids.push_back(boost::uuids::to_string(dataset->id));
+            }
+
+            boost::uuids::string_generator str_gen;
+            std::vector<boost::uuids::uuid> uuids;
+            uuids.reserve(dataset_ids.size());
+            for (const auto& id : dataset_ids)
+                uuids.push_back(str_gen(id));
+
             const auto entries = svc.list_publishable_datasets(uuids, req->resolve_dependencies);
 
             // The level decides the tenant a publish writes into. A platform or

@@ -17,14 +17,16 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
-// compass:except-file(entity_writes/cpp_writer) expires=2027-05-18 approver=marco reason=predates the check
 #include "ores.dq.core/service/publish_service.hpp"
 #include "ores.database/query_builder/execute.hpp"
 #include "ores.database/repository/mapper_helpers.hpp"
 #include <boost/lexical_cast.hpp>
 #include <boost/uuid/uuid_io.hpp>
 #include <algorithm>
+#include <cctype>
+#include <cstddef>
 #include <format>
+#include <limits>
 #include <map>
 #include <ranges>
 #include <set>
@@ -98,77 +100,6 @@ publish_service::publish_service(const context& ctx)
     : ctx_(ctx)
     , dependency_repo_(ctx_) {
     ORES_LOG_SEV(lg(), debug) << "publish_service initialized";
-}
-
-std::vector<domain::publication_result>
-publish_service::publish(const std::vector<boost::uuids::uuid>& dataset_ids,
-                         domain::publication_mode mode,
-                         const std::string& published_by,
-                         bool resolve_dependencies) {
-
-    ORES_LOG_SEV(lg(), info) << "Publishing " << dataset_ids.size()
-                             << " datasets with mode: " << mode
-                             << ", resolve_dependencies: " << resolve_dependencies
-                             << ", published_by: " << published_by;
-
-    if (dataset_ids.empty()) {
-        ORES_LOG_SEV(lg(), warn) << "No datasets specified for publication";
-        return {};
-    }
-
-    // Resolve publication order (handles dependencies if requested)
-    std::vector<domain::dataset> ordered_datasets;
-    if (resolve_dependencies) {
-        ordered_datasets = resolve_publication_order(dataset_ids);
-    } else {
-        // Just fetch the datasets in the order given
-        for (const auto& id : dataset_ids) {
-            auto datasets = dataset_repo_.read_latest(ctx_, boost::uuids::to_string(id));
-            if (!datasets.empty()) {
-                ordered_datasets.push_back(datasets.front());
-            } else {
-                ORES_LOG_SEV(lg(), warn) << "Dataset not found: " << id;
-            }
-        }
-    }
-
-    ORES_LOG_SEV(lg(), info) << "Publication order resolved: " << ordered_datasets.size()
-                             << " datasets";
-
-    // Build artefact type cache to avoid redundant DB queries
-    auto artefact_type_cache = build_artefact_type_cache(ordered_datasets);
-    ORES_LOG_SEV(lg(), debug) << "Built artefact type cache with " << artefact_type_cache.size()
-                              << " entries";
-
-    // Publish each dataset in order
-    std::vector<domain::publication_result> results;
-    results.reserve(ordered_datasets.size());
-
-    for (const auto& dataset : ordered_datasets) {
-        ORES_LOG_SEV(lg(), info) << "Publishing dataset: " << dataset.code << " (" << dataset.name
-                                 << ")";
-
-        auto result = publish_dataset(dataset, mode, published_by, artefact_type_cache);
-        results.push_back(result);
-
-        if (result.success) {
-            ORES_LOG_SEV(lg(), info) << "Successfully published " << dataset.code
-                                     << " - inserted: " << result.records_inserted
-                                     << ", updated: " << result.records_updated
-                                     << ", skipped: " << result.records_skipped
-                                     << ", deleted: " << result.records_deleted;
-
-            // Record in audit table
-            record_publication(result, mode, published_by);
-        } else {
-            ORES_LOG_SEV(lg(), error)
-                << "Failed to publish " << dataset.code << ": " << result.error_message;
-        }
-    }
-
-    ORES_LOG_SEV(lg(), info) << "Publication complete: " << results.size() << " datasets processed";
-
-    return results;
 }
 
 std::vector<domain::dataset>
@@ -253,171 +184,6 @@ publish_service::build_artefact_type_cache(const std::vector<domain::dataset>& d
     }
 
     return cache;
-}
-
-domain::publication_result publish_service::publish_dataset(
-    const domain::dataset& dataset,
-    domain::publication_mode mode,
-    const std::string& published_by,
-    const std::map<std::string, domain::artefact_type>& artefact_type_cache) {
-
-    ORES_LOG_SEV(lg(), debug) << "Publishing dataset: " << dataset.code
-                              << " with artefact_type: " << dataset.artefact_type;
-
-    domain::publication_result result;
-    result.dataset_id = dataset.id;
-    result.dataset_code = dataset.code;
-    result.dataset_name = dataset.name;
-
-    // The licences are refused here, before anything is dispatched, so an
-    // install whose terms are not accepted stops while nothing has been
-    // written. The check reads the publisher's own acceptance record and this
-    // service keeps no copy of it.
-    try {
-        ores::database::query_builder::execute_parameterized_multi_column_query(
-            ctx_,
-            "SELECT ores_dq_refuse_unaccepted_licences_fn($1)",
-            {dataset.code},
-            lg(),
-            "refusing an install whose licences are not accepted");
-    } catch (const std::exception& e) {
-        result.success = false;
-        result.error_message = e.what();
-        ORES_LOG_SEV(lg(), warn) << result.error_message;
-        return result;
-    }
-
-    if (dataset.artefact_type.empty()) {
-        result.success = false;
-        result.error_message = "Dataset has no artefact_type specified";
-        ORES_LOG_SEV(lg(), warn) << result.error_message << " for dataset: " << dataset.code;
-        return result;
-    }
-
-    // Look up the artefact_type from cache
-    auto it = artefact_type_cache.find(dataset.artefact_type);
-    if (it == artefact_type_cache.end()) {
-        result.success = false;
-        result.error_message = "Unknown artefact_type: " + dataset.artefact_type;
-        ORES_LOG_SEV(lg(), warn) << result.error_message << " for dataset: " << dataset.code;
-        return result;
-    }
-
-    const auto& artefact_type = it->second;
-
-    if (!artefact_type.target_table.has_value() || artefact_type.target_table->empty()) {
-        result.success = false;
-        result.error_message = "Artefact type has no target_table: " + dataset.artefact_type;
-        ORES_LOG_SEV(lg(), warn) << result.error_message << " for dataset: " << dataset.code;
-        return result;
-    }
-
-    if (!artefact_type.target_subject.has_value() || artefact_type.target_subject->empty()) {
-        result.success = false;
-        result.error_message = "Artefact type has no target_subject: " + dataset.artefact_type;
-        ORES_LOG_SEV(lg(), warn) << result.error_message << " for dataset: " << dataset.code;
-        return result;
-    }
-
-    result.target_table = *artefact_type.target_table;
-    return call_populate_function(dataset, artefact_type, mode, published_by);
-}
-
-void publish_service::record_publication(const domain::publication_result& result,
-                                         domain::publication_mode mode,
-                                         const std::string& published_by) {
-
-    ORES_LOG_SEV(lg(), debug) << "Recording publication for dataset: " << result.dataset_code;
-
-    // Build the INSERT query
-    const auto sql = std::format(
-        "INSERT INTO ores_dq_dataset_publications_tbl ("
-        "tenant_id, dataset_id, dataset_code, mode, target_table, "
-        "records_inserted, records_updated, records_skipped, records_deleted, published_by"
-        ") VALUES ('{}', '{}', '{}', '{}', '{}', {}, {}, {}, {}, '{}')",
-        ctx_.tenant_id().to_string(),
-        boost::uuids::to_string(result.dataset_id),
-        result.dataset_code,
-        to_string(mode),
-        result.target_table,
-        result.records_inserted,
-        result.records_updated,
-        result.records_skipped,
-        result.records_deleted,
-        published_by);
-
-    try {
-        ores::database::query_builder::execute_raw_command(
-            ctx_, sql, lg(), "Recording publication");
-        ORES_LOG_SEV(lg(), debug) << "Publication recorded successfully";
-    } catch (const std::exception& e) {
-        ORES_LOG_SEV(lg(), error) << "Failed to record publication: " << e.what();
-    }
-}
-
-domain::publication_result
-publish_service::call_populate_function(const domain::dataset& dataset,
-                                        const domain::artefact_type& artefact_type,
-                                        domain::publication_mode mode,
-                                        const std::string& /*published_by*/) {
-
-    domain::publication_result result;
-    result.dataset_id = dataset.id;
-    result.dataset_code = dataset.code;
-    result.dataset_name = dataset.name;
-    result.target_table = *artefact_type.target_table;
-
-    const std::string mode_str = to_string(mode);
-    const std::string function_name = *artefact_type.target_subject;
-    const std::string dataset_id_str = boost::uuids::to_string(dataset.id);
-
-    ORES_LOG_SEV(lg(), debug) << "Calling populate function: " << function_name
-                              << ", mode: " << mode_str;
-
-    const auto sql = std::format("SELECT * FROM {}('{}'::uuid, '{}'::uuid, '{}'::text)",
-                                 function_name,
-                                 dataset_id_str,
-                                 ctx_.tenant_id().to_string(),
-                                 mode_str);
-
-    try {
-        auto rows = ores::database::query_builder::execute_raw_multi_column_query(
-            ctx_, sql, lg(), std::format("Calling {}", function_name));
-
-        // Aggregate results from the function
-        // The function returns (action, record_count) rows
-        for (const auto& row : rows) {
-            if (row.size() >= 2 && row[0].has_value() && row[1].has_value()) {
-                const std::string action = *row[0];
-                const auto count = static_cast<std::uint64_t>(std::stoll(*row[1]));
-
-                if (action == "inserted") {
-                    result.records_inserted += count;
-                } else if (action == "updated") {
-                    result.records_updated += count;
-                } else if (action == "skipped") {
-                    result.records_skipped += count;
-                } else if (action == "deleted") {
-                    result.records_deleted += count;
-                }
-            }
-        }
-
-        result.success = true;
-
-        ORES_LOG_SEV(lg(), debug) << "Populate function completed: " << "inserted="
-                                  << result.records_inserted
-                                  << ", updated=" << result.records_updated
-                                  << ", skipped=" << result.records_skipped
-                                  << ", deleted=" << result.records_deleted;
-
-    } catch (const std::exception& e) {
-        result.success = false;
-        result.error_message = e.what();
-        ORES_LOG_SEV(lg(), error) << "Populate function failed: " << e.what();
-    }
-
-    return result;
 }
 
 std::vector<bundle_publishable_dataset>
@@ -617,6 +383,77 @@ publish_service::dataset_level(const std::string& dataset_code) {
     answer.shared =
         answer.in_system_tenant || answer.level == "platform" || answer.level == "world";
     return answer;
+}
+
+std::optional<domain::dataset> publish_service::dataset_by_code(const std::string& dataset_code) {
+    const auto rows = dataset_repo_.read_latest_by_code(ctx_, dataset_code);
+    if (rows.empty())
+        return std::nullopt;
+    return rows.front();
+}
+
+std::vector<std::string> publish_service::dataset_codes() {
+    const auto rows = dataset_repo_.read_latest(ctx_);
+    std::vector<std::string> codes;
+    codes.reserve(rows.size());
+    for (const auto& dataset : rows)
+        codes.push_back(dataset.code);
+    return codes;
+}
+
+namespace {
+
+/**
+ * @brief How many single-character edits separate two codes.
+ */
+std::size_t edit_distance(const std::string& a, const std::string& b) {
+    std::vector<std::size_t> previous(b.size() + 1);
+    std::vector<std::size_t> current(b.size() + 1);
+    for (std::size_t j = 0; j <= b.size(); ++j)
+        previous[j] = j;
+
+    for (std::size_t i = 1; i <= a.size(); ++i) {
+        current[0] = i;
+        for (std::size_t j = 1; j <= b.size(); ++j) {
+            const std::size_t substituted = previous[j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1);
+            current[j] = std::min({previous[j] + 1, current[j - 1] + 1, substituted});
+        }
+        std::swap(previous, current);
+    }
+
+    return previous[b.size()];
+}
+
+std::string without_case(const std::string& s) {
+    std::string lowered(s);
+    std::transform(lowered.begin(), lowered.end(), lowered.begin(), [](unsigned char c) {
+        return static_cast<char>(std::tolower(c));
+    });
+    return lowered;
+}
+
+}
+
+std::optional<std::string>
+publish_service::suggest_dataset_code(const std::string& requested,
+                                      const std::vector<std::string>& catalogue) {
+    if (catalogue.empty())
+        return std::nullopt;
+
+    const auto wanted = without_case(requested);
+    std::optional<std::string> nearest;
+    std::size_t nearest_distance = std::numeric_limits<std::size_t>::max();
+    for (const auto& code : catalogue) {
+        const auto distance = edit_distance(wanted, without_case(code));
+        if (distance > nearest_distance)
+            continue;
+        if (distance == nearest_distance && nearest && *nearest < code)
+            continue;
+        nearest_distance = distance;
+        nearest = code;
+    }
+
+    return nearest;
 }
 
 messaging::dataset_preview_response

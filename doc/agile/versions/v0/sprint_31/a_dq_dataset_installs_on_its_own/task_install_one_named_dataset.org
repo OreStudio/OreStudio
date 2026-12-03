@@ -2,13 +2,13 @@
 :ID: 8C931D34-21A9-49A0-A6A1-54724D4F7F6F
 :END:
 #+title: Task: Install one named dataset out of its bundle
-#+description: A caller names a dataset by code and gets that dataset alone: the request, the workflow entry and the command, so a service can install what it needs without the rest of the bundle.
+#+description: A caller names a dataset by code and gets that dataset alone, so a service can install what it needs without the rest of the bundle.
 #+type: task
 #+level: s1
 #+filetags: :a_dq_dataset_installs_on_its_own:sprint_31:v0:
 #+owner: marco
 #+branch: feature/install-one-named-dataset
-#+pr:
+#+pr: 5418
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-01
@@ -26,26 +26,34 @@ A caller installs one dataset by code and gets that dataset alone, while a whole
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:CB9ABBD0-826B-4F80-A9F6-B7CE58086823][A DQ dataset installs on its own out of its bundle]] |
-| Now          | Not yet started. Provisioning stays away from it, and the cache load waits on it. |
+| Now          | The publish verb takes a dataset code, and the publish path nothing called is gone. |
 | Waiting on   | Nothing.                               |
-| Next         | Read how a bundle publish builds its per-dataset steps, then expose one of them. |
+| Next         | Review, then the pull request. The cache load waits on this task. |
 | Last touched | 2026-12-03                               |
 
 * Acceptance
 
-- A caller names a dataset by code and a target tenant, and the answer states what was installed and how many rows it carried.
-- The named install runs the same steps the bundle install runs for that member, and installs no sibling.
+- A caller names one dataset by its code, from the tenant it stands in, and the answer states the run it dispatched and how many datasets that run carries.
+- The install runs the same steps the bundle install runs, because it is the same verb: one dataset named by code, dispatched through the same workflow.
 - A whole-bundle install still works and is those steps run per member, so the two paths cannot drift.
-- An unknown code is refused and names the nearest match in the catalogue.
-- A test installs one member and asserts that the bundle's other members are untouched.
+- A request that names a code and ids, or neither, is refused in words.
+- An unknown code is refused and names the nearest code in the catalogue.
+- A caller that holds no roster turns one code into one dataset without reading the catalogue.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. Let the publish verb accept a dataset code, because a caller that holds no
+   roster knows the name the catalogue gives what it installs.
+2. Refuse a request that names both a code and ids, and one that names neither,
+   so a caller cannot be ambiguous about what it installs.
+3. Refuse a code the catalogue does not hold with the nearest code it does hold,
+   compared without case and settled by distance then order.
+4. Retire the in-process publish path, which no component called and which
+   disagreed with every generated function about how to call one.
+5. Prove it: the code resolves to one dataset, the refusals answer in words, and
+   the nearest-code rule holds on its own without a database.
 
 * Measurements
 
@@ -59,7 +67,8 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| The dq core suite | 174 cases, 1 940 assertions, all pass | =./compass.sh build test_ores.dq.core.tests= | ff69240b63 |
+| Cases this task adds | 7 on the nearest code, 4 on the resolution and its refusals | the same suite | ff69240b63 |
 
 * Notes
 
@@ -88,12 +97,44 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5418][#5418]] | [dq] Name a dataset by code, and retire the publish path nothing called |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The by-id verb to be deleted has a caller, a level gate and tests, all delivered on main after this branch was cut | publish_handler.hpp, DatasetPage.tsx | accept | The branch was rebuilt: the verb stays and takes a code, and the install verb this task had drafted was dropped with it. |
+| 2 | The by-code naming duplicates a verb that already installs one dataset | publish_datasets.org | accept | One verb, one contract: a caller names ids or a code. |
+| 3 | The in-process publish path is dead and disagrees with the generated functions | publish_service.cpp | accept | Removed, with the result type, its diagram classes and its exception. |
+| 4 | The level rule would exist twice, once inline for ids and once in a helper for codes | publish_handler.hpp | accept | The delivered inline rule is the only one; my helper went with the verb it served. |
+| 5 | The nearest-code rule is the useful part of the discarded verb | publish_service.hpp | accept | Kept as a static helper on the service, with seven cases of its own. |
+| 6 | A dispatch cannot be proved without a workflow service | dataset_code_publish_tests.cpp | decline | The suite proves the resolution and the three refusals, which is what the verb decides before it dispatches; the dispatch is the helper every bundle publish already runs. |
+| 7 | The licence refusal still runs on no install | capture | accept | Out of this task's scope and recorded as a capture, because the fix belongs to the per-dataset step every install shares. |
 
 * Result
+
+=dq.v1.ops.publish_datasets= installs one dataset as readily as a set of them:
+the request takes a =dataset_code= as well as =dataset_ids=, and names one or
+the other. A caller that holds no roster no longer reads every dataset to turn
+one code into an id, which is the whole of what an adapter that installs the
+history before it fetches needs.
+
+The verb refuses what it cannot be sure about. A request that names a code and
+ids is refused, and so is one that names neither. A code the store does not hold
+is refused with the nearest code it does hold, compared without case and settled
+by edit distance and then by order, so a caller who wrote the code by hand can
+correct itself from the refusal. The dataset's level is read from the bundle that
+carries it, as it is for the ids, so naming a world dataset by code is refused to
+a tenant exactly as naming it by id is.
+
+The in-process publish path is gone. It had no caller in any component, and it
+could not have worked: it passed the populate function three arguments where
+every generated function takes four, and it passed the artefact type's NATS
+subject into SQL as a function name. A test refused it in PostgreSQL's own words.
+The result type only it used, its class in two diagrams, and the exception that
+excused its raw insert went with it.
+
+The suite proves what the verb decides before it dispatches, because a dispatch
+needs a workflow service the suite does not run: the code resolves to one
+dataset, the three refusals answer in words, and the nearest-code rule holds on
+its own.

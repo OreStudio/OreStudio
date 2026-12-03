@@ -31,7 +31,7 @@ A bundle stays the place a dataset belongs, so the catalogue, the reports and th
 
 * Acceptance
 
-- A caller installs one dataset by code, and the answer says what was installed and how many rows it carried.
+- A caller installs one dataset by code, from the tenant it stands in, and the answer says what the install dispatched and how many datasets that run carries.
 - A bundle is still installable whole, and the whole install is the same steps the named install takes, run per member.
 - The cache bundles are their own bundles, carried by no existing bundle and named by no provisioning script, and a check fails if one script grows a reference to one.
 - The licence check sees a named install the same way it sees a bundle install.
@@ -44,6 +44,8 @@ A bundle stays the place a dataset belongs, so the catalogue, the reports and th
 | [[id:BCC90F3C-8BCC-453F-9105-866B69CE6421][Keep the cache bundles out of provisioning]] | BACKLOG | | | No existing bundle carries a cache dataset and no provisioning script names a cache bundle. State the bundles the cache uses, and add a check that fails when a bootstrap or a seed profile grows a reference to one. |
 
 * Decisions
+
+- One verb installs a dataset, not two. The by-id publish verb already installs one dataset, gates it on the level of the bundle that carries it and is what the dataset screen calls, so the code is a second way to name the same install rather than a second verb. The alternative, a verb of its own, was written and dropped: it duplicated a contract another environment had just delivered and would have deleted a screen that works.
 
 - The exclusion is a convention, and conventions rot. Provisioning publishes the bundles that its bootstrap and its seed profiles name, so leaving the cache bundles out of those lists is all it takes today. Nothing stops a later edit from adding one, and that mistake costs tens of thousands of rows in every new system, so a check states the convention instead of a comment.
 - A member is not a join. The bundle stays the catalogue's grouping and the reports read it there; installing one member must not install its siblings, which is what the whole-bundle path does.

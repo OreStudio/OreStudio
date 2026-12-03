@@ -40,7 +40,7 @@ rest.
 | Parent story | [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] |
 | Now          | Nothing. |
 | Waiting on   | Nothing. [[https://github.com/OreStudio/OreStudio/pull/5421][PR #5421]] merged on 2026-12-03, and the branch carries its text. |
-| Next         | Raise this task's PR. |
+| Next         | Nothing. [[https://github.com/OreStudio/OreStudio/pull/5423][PR #5423]] is open for review. |
 | Last touched | 2026-12-03 |
 
 * Acceptance
@@ -151,8 +151,8 @@ The mechanical half converted the last local names: the "authored multiplier" on
 [[id:3F9D6EAE-9FB8-4A0D-9BAF-1EA3EA93AB4F][Free public sources for synthetic price
 calibration]] and on
 [[id:5B513D53-5DF7-4540-99C0-60D909678873][the FX surface]]'s paper entry is now λ,
-with the method linked from every page. No document in the arc defines a premium
-locally.
+with the method linked from every page. No page in the arc sets out a premium of its own: each states the one line it needs, and the name
+has a home in the glossary.
 
 The local gate passed on the ten changed files: the changed pages built, and the
 corpus, audience and generated-file checks are green.

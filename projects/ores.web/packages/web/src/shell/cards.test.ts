@@ -121,7 +121,7 @@ describe('the cards', () => {
 
         expect(names.length).toBeGreaterThan(0);
         for (const name of names) {
-            expect(name, name).toMatch(/^(Onboard|Correct|Shape|Define) /);
+            expect(name, name).toMatch(/^(Onboard|Correct|Shape|Define|Publish) /);
         }
     });
 

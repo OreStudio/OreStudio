@@ -96,6 +96,8 @@ export const PATHS = {
     dataQuality: '/data-quality',
     dataQualityCoverage: '/data-quality/coverage',
     dataQualityDatasets: '/data-quality/datasets',
+    dataQualityPublish: '/data-quality/publish',
+    dataQualityPublications: '/data-quality/publications',
     secrets: '/operations/secrets',
     secretsConsumers: '/operations/secrets/consumers',
 } as const;
@@ -114,6 +116,34 @@ export function secretPath(name: string): string {
  */
 export function secretsPath(folder = ''): string {
     return folder === '' ? PATHS.secrets : `${PATHS.secrets}?path=${encodeURIComponent(folder)}`;
+}
+
+/** The address of the coverage screen, which names the bundles a tenant holds. */
+export function coveragePath(): string {
+    return PATHS.dataQualityCoverage;
+}
+
+/**
+ * The address of one bundle's publish: the run a person reads before it happens.
+ *
+ * The bundle is the only thing the address states. The step, the choices and the
+ * instance are the screen's own query, because they are what a person chose and
+ * not what they asked to open.
+ */
+export function bundlePublishPath(bundleCode: string): string {
+    return `${PATHS.dataQualityPublish}/${encodeURIComponent(bundleCode)}`;
+}
+
+/**
+ * The address of one run: the log's rows that share an instance, and what each of
+ * them wrote.
+ *
+ * A run has a page of its own because it has an identity: the instance is what
+ * names it, and it is the same address wherever the run is met — from the history,
+ * from a dataset's publication row, or from the end of the rail that started it.
+ */
+export function publicationRunPath(instanceId: string): string {
+    return `${PATHS.dataQualityPublications}/${encodeURIComponent(instanceId)}`;
 }
 
 /** The address of one dataset's page, under the coverage area. */

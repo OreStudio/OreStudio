@@ -389,7 +389,10 @@ TEST_CASE("the_source_keeps_a_currency_surface_once_and_a_second_run_writes_noth
                      std::vector<derived_ir_history>{{.term = "2Y", .levels = held[0]},
                                                      {.term = "5Y", .levels = held[1]}});
              },
-         .model = [](const std::string&) { return hull_white_at_005(); }},
+         .model =
+             [](const std::string&) {
+                 return hull_white_at_005();
+             }},
         {},
         store.as_store());
     feed.set_universe({"USD/3M/2Y/ATM", "USD/3M/5Y/ATM", "GBP/3M/2Y/ATM"});
@@ -427,7 +430,10 @@ TEST_CASE("a_day_a_failed_write_left_part_done_is_finished_by_the_next_run",
                          {.term = "2Y", .levels = ir_wandering_rate(400, 7)},
                          {.term = "5Y", .levels = ir_wandering_rate(400, 8)}});
              },
-         .model = [](const std::string&) { return hull_white_at_005(); }},
+         .model =
+             [](const std::string&) {
+                 return hull_white_at_005();
+             }},
         {},
         store.as_store());
     feed.set_universe({"USD/3M/2Y/ATM", "USD/3M/5Y/ATM"});

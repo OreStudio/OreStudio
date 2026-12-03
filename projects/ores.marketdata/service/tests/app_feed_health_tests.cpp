@@ -1,0 +1,125 @@
+/* -*- mode: c++; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+ *
+ * Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+ *
+ * This program is free software; you can redistribute it and/or modify it under
+ * the terms of the GNU General Public License as published by the Free Software
+ * Foundation; either version 3 of the License, or (at your option) any later
+ * version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+ * FOR A PARTICULAR PURPOSE. See the GNU General Public License for more
+ * details.
+ *
+ * You should have received a copy of the GNU General Public License along with
+ * this program; if not, write to the Free Software Foundation, Inc., 51
+ * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+ *
+ */
+#include "ores.marketdata.service/app/feed_health.hpp"
+#include "ores.marketdata.service/app/feed_notices.hpp"
+#include <catch2/catch_test_macros.hpp>
+
+using namespace ores::marketdata::service::app;
+using namespace std::chrono_literals;
+
+namespace {
+
+const auto watched_from = std::chrono::system_clock::time_point{1000h};
+
+/// @p offset after the watch started.
+std::chrono::system_clock::time_point at(std::chrono::milliseconds offset) {
+    return watched_from + offset;
+}
+
+}
+
+TEST_CASE("an_end_of_day_source_silent_for_five_days_is_not_working", "[app][feed_health]") {
+    const auto silent = silence_of("end_of_day", at(1h), watched_from, at(1h + 6 * 24h));
+
+    CHECK(silent.judged);
+    CHECK(silent.allowed == 5 * 24h);
+    CHECK(silent.silent);
+}
+
+TEST_CASE("an_end_of_day_source_within_its_weekend_is_working", "[app][feed_health]") {
+    // Thursday's close is still current on Tuesday morning, nearly five days later.
+    const auto working = silence_of("end_of_day", at(1h), watched_from, at(1h + 4 * 24h));
+
+    CHECK(working.judged);
+    CHECK_FALSE(working.silent);
+}
+
+TEST_CASE("a_live_source_silent_for_seconds_is_not_working", "[app][feed_health]") {
+    const auto silent = silence_of("real_time", at(1s), watched_from, at(7s));
+
+    CHECK(silent.judged);
+    CHECK(silent.allowed == 5s);
+    CHECK(silent.silent);
+}
+
+TEST_CASE("a_service_that_states_no_cadence_is_not_judged", "[app][feed_health]") {
+    const auto reference = silence_of("reference", std::nullopt, watched_from, at(30 * 24h));
+
+    CHECK_FALSE(reference.judged);
+    CHECK_FALSE(reference.silent);
+}
+
+TEST_CASE("a_source_that_never_sent_is_judged_from_the_start_of_the_watch", "[app][feed_health]") {
+    const auto early = silence_of("end_of_day", std::nullopt, watched_from, at(1 * 24h));
+    const auto late = silence_of("end_of_day", std::nullopt, watched_from, at(6 * 24h));
+
+    CHECK_FALSE(early.silent);
+    CHECK(late.silent);
+    CHECK(late.quiet_for == 6 * 24h);
+}
+
+TEST_CASE("the_silence_of_a_source_is_how_long_it_has_been_quiet", "[app][feed_health]") {
+    const auto silence = silence_of("end_of_day", at(1000h), watched_from, at(1002h));
+
+    CHECK(silence.quiet_for == 2h);
+}
+
+TEST_CASE("a_feed_that_never_stopped_is_not_a_fault", "[app][feed_health]") {
+    CHECK(is_a_fault(feed_cause::delivering) == false);
+    CHECK(is_a_fault(feed_cause::quiet_source));
+    CHECK(is_a_fault(feed_cause::terms_not_accepted));
+    CHECK(is_a_fault(feed_cause::ids_refused));
+}
+
+TEST_CASE("a_fault_is_told_when_it_starts_and_when_it_ends", "[app][feed_health]") {
+    CHECK(notice_for(feed_cause::quiet_source, std::nullopt) == feed_notice_kind::stopped);
+    CHECK(notice_for(feed_cause::delivering, std::nullopt) == feed_notice_kind::none);
+
+    CHECK(notice_for(feed_cause::quiet_source, feed_cause::delivering) ==
+          feed_notice_kind::stopped);
+    CHECK(notice_for(feed_cause::quiet_source, feed_cause::quiet_source) == feed_notice_kind::none);
+    CHECK(notice_for(feed_cause::delivering, feed_cause::quiet_source) ==
+          feed_notice_kind::resumed);
+    CHECK(notice_for(feed_cause::delivering, feed_cause::delivering) == feed_notice_kind::none);
+
+    // One fault giving way to another is still one fault: no recovery is announced for it.
+    CHECK(notice_for(feed_cause::ids_refused, feed_cause::terms_not_accepted) ==
+          feed_notice_kind::none);
+}
+
+TEST_CASE("the_cause_names_the_terms_before_the_silence_they_cause", "[app][feed_health]") {
+    const auto silent = silence_of("end_of_day", std::nullopt, watched_from, at(30 * 24h));
+    REQUIRE(silent.silent);
+
+    // A provider whose terms are not accepted is never read, so its silence says nothing.
+    CHECK(cause_of(true, 0, 0, silent) == feed_cause::terms_not_accepted);
+    // A refused id is the catalogue disagreeing with the adapter, not a quiet source.
+    CHECK(cause_of(false, 3, 1, silent) == feed_cause::ids_refused);
+    CHECK(cause_of(false, 3, 3, silent) == feed_cause::quiet_source);
+    CHECK(cause_of(false, 3, 3, silence_of("end_of_day", at(1h), watched_from, at(2h))) ==
+          feed_cause::delivering);
+}
+
+TEST_CASE("the_cause_is_spelled_the_same_wherever_it_is_read", "[app][feed_health]") {
+    CHECK(to_string(feed_cause::terms_not_accepted) == "terms_not_accepted");
+    CHECK(to_string(feed_cause::ids_refused) == "ids_refused");
+    CHECK(to_string(feed_cause::quiet_source) == "quiet_source");
+    CHECK(to_string(feed_cause::delivering) == "delivering");
+}

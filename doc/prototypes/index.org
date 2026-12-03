@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :prototype:index:ui:
 #+created: 2026-09-11
-#+updated: 2026-11-22
+#+updated: 2026-12-02
 
 * Summary
 
@@ -35,7 +35,7 @@ compass-ng's =prototypes= check enforces it.
 | [[file:credentials/][Credentials]] | Passwords, sign-in state, and the audit of who signed in | 3 |
 | [[file:access/][Access]] | Roles, and the permissions each role bundles | 3 |
 | [[file:membership/][Membership]] | Which parties a person works in, and who they report to | 2 |
-| [[file:directory/][Directory]] | The account roster, and bringing accounts in | 1 |
+| [[file:directory/][Directory]] | The account roster, bringing accounts in, and deciding the ones a registration left waiting | 2 |
 | [[file:tenancy/][Tenancy]] | The tenant itself, its lifecycle, and the lookups that classify things | 2 |
 | [[file:vault/][Vault]] | The secrets an installation keeps for its own use, the consumers that may receive them, and the record of who asked for what | 1 |
 | [[file:data_exchange/][Data exchange]] | Importing and exporting a party, a dataset or a whole environment, and what a run leaves behind | 5 |

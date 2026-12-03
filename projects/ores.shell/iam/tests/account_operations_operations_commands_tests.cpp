@@ -80,10 +80,12 @@ TEST_CASE("account_operations_operations_registers_every_declared_command", "[co
              std::string{"set-reporting-line"},
              std::string{"get-reporting-tree"},
              std::string{"attach-account-pictures"},
+             std::string{"waiting-accounts"},
+             std::string{"decide-sign-up"},
          })
         CHECK(std::find(completions.begin(), completions.end(), verb) != completions.end());
 
-    ORES_LOG_SEV(lg, debug) << "Registered 21 command(s).";
+    ORES_LOG_SEV(lg, debug) << "Registered 23 command(s).";
 }
 
 TEST_CASE("account_operations_operations_process_save_account_requires_a_session", "[commands]") {
@@ -1317,6 +1319,116 @@ TEST_CASE("account_operations_operations_process_attach_account_pictures_reaches
     command_feedback::reset();
     account_operations_operations_commands::process_attach_account_pictures(
         out, session, std::vector<std::string>{});
+
+    ORES_LOG_SEV(lg, debug) << "Output for a valid token vector: " << out.str();
+    // Whether the command carries a token or not, everything ahead of the
+    // transport is satisfied, which is what the absence of a connection proves.
+    CHECK(out.str().find("Not connected to NATS") != std::string::npos);
+    CHECK(command_feedback::failed());
+}
+
+TEST_CASE("account_operations_operations_process_waiting_accounts_requires_a_session",
+          "[commands]") {
+    auto lg(make_logger(test_suite));
+
+    nats_client session;
+    std::ostringstream out;
+
+    command_feedback::reset();
+    account_operations_operations_commands::process_waiting_accounts(
+        out, session, std::vector<std::string>{});
+
+    ORES_LOG_SEV(lg, debug) << "Output for a signed-out session: " << out.str();
+    CHECK(out.str().find("You must be logged in") != std::string::npos);
+    CHECK(command_feedback::failed());
+}
+
+TEST_CASE("account_operations_operations_process_waiting_accounts_reaches_the_transport",
+          "[commands]") {
+    auto lg(make_logger(test_suite));
+
+    nats_client session;
+    nats_client::login_info info;
+    info.username = "tester";
+    info.jwt = "token";
+    session.set_auth(std::move(info));
+    std::ostringstream out;
+
+    command_feedback::reset();
+    account_operations_operations_commands::process_waiting_accounts(
+        out, session, std::vector<std::string>{});
+
+    ORES_LOG_SEV(lg, debug) << "Output for a valid token vector: " << out.str();
+    // Whether the command carries a token or not, everything ahead of the
+    // transport is satisfied, which is what the absence of a connection proves.
+    CHECK(out.str().find("Not connected to NATS") != std::string::npos);
+    CHECK(command_feedback::failed());
+}
+
+TEST_CASE("account_operations_operations_process_decide_sign_up_requires_a_session", "[commands]") {
+    auto lg(make_logger(test_suite));
+
+    nats_client session;
+    std::ostringstream out;
+
+    command_feedback::reset();
+    account_operations_operations_commands::process_decide_sign_up(out,
+                                                                   session,
+                                                                   std::vector<std::string>{
+                                                                       "sample",
+                                                                       "sample",
+                                                                       "sample",
+                                                                       "sample",
+                                                                       "sample",
+                                                                       "sample",
+                                                                   });
+
+    ORES_LOG_SEV(lg, debug) << "Output for a signed-out session: " << out.str();
+    CHECK(out.str().find("You must be logged in") != std::string::npos);
+    CHECK(command_feedback::failed());
+}
+
+TEST_CASE("account_operations_operations_process_decide_sign_up_reports_the_expected_count",
+          "[commands]") {
+    auto lg(make_logger(test_suite));
+
+    nats_client session;
+    nats_client::login_info info;
+    info.username = "tester";
+    info.jwt = "token";
+    session.set_auth(std::move(info));
+    std::ostringstream out;
+
+    command_feedback::reset();
+    account_operations_operations_commands::process_decide_sign_up(out, session, {});
+
+    ORES_LOG_SEV(lg, debug) << "Output for an empty argument list: " << out.str();
+    CHECK(out.str().find("Expected 6 arguments, got 0.") != std::string::npos);
+    CHECK(command_feedback::failed());
+}
+
+TEST_CASE("account_operations_operations_process_decide_sign_up_reaches_the_transport",
+          "[commands]") {
+    auto lg(make_logger(test_suite));
+
+    nats_client session;
+    nats_client::login_info info;
+    info.username = "tester";
+    info.jwt = "token";
+    session.set_auth(std::move(info));
+    std::ostringstream out;
+
+    command_feedback::reset();
+    account_operations_operations_commands::process_decide_sign_up(out,
+                                                                   session,
+                                                                   std::vector<std::string>{
+                                                                       "sample",
+                                                                       "sample",
+                                                                       "sample",
+                                                                       "sample",
+                                                                       "sample",
+                                                                       "sample",
+                                                                   });
 
     ORES_LOG_SEV(lg, debug) << "Output for a valid token vector: " << out.str();
     // Whether the command carries a token or not, everything ahead of the

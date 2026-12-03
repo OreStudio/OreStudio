@@ -20,7 +20,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import type {
     BundleRosterBundle,
     BundleRosterMember,
@@ -29,10 +29,12 @@ import { readBundleRoster, reasonOf } from '../api/dq.js';
 import { outcomeLabel } from './outcome.js';
 import { REASON_KEY } from './readiness.js';
 import { useTranslation } from '../i18n/Provider.js';
-import { datasetPath } from '../shell/paths.js';
+import { useHeld } from '../access/holds.js';
+import { PERMISSION } from '../access/permissions.js';
+import { bundlePublishPath, datasetPath } from '../shell/paths.js';
 import { AreaTrail } from '../shell/AreaTrail.js';
 import { ScreenFrame } from '../shell/ScreenFrame.js';
-import { Notice, PageHeader, Tag } from '../ui/Primitives.js';
+import { Button, Notice, PageHeader, Tag } from '../ui/Primitives.js';
 import { RefreshQueries } from '../ui/RefreshButton.js';
 
 /** The levels a bundle publishes at, in the order the publication model names them. */
@@ -80,28 +82,37 @@ function levelsOf(bundles: readonly BundleRosterBundle[]): readonly string[] {
 export function CoveragePage(): ReactNode {
     const { t } = useTranslation();
     const navigate = useNavigate();
+    const [params, setParams] = useSearchParams();
     const [chosen, setChosen] = useState<string>();
     const [text, setText] = useState('');
     const [state, setState] = useState<StateFilter>('all');
     const roster = useQuery({ queryKey: ['dq-roster', ''], queryFn: () => readBundleRoster() });
-    // The bundle in view opens on the first of the roster, so a person sees the
-    // datasets without choosing one first. It is derived here rather than set
-    // from an effect, so the first render already asks for the right bundle.
-    const current = chosen ?? roster.data?.[0]?.code ?? '';
+    // An action a person may not take is not drawn: the publish is offered to
+    // the callers the service would admit, and to nobody else.
+    const mayPublish = useHeld()(PERMISSION.dqDatasetsWrite);
+    /*
+     * The bundle in view opens on the one the address names, so a link from
+     * elsewhere lands on that bundle, and on the first of the roster when it names
+     * none: a person then sees the datasets without choosing one first. It is
+     * derived here rather than set from an effect, so the first render already
+     * asks for the right bundle.
+     */
+    const fromAddress = params.get('bundle') ?? '';
+    const current = chosen ?? (fromAddress !== '' ? fromAddress : (roster.data?.[0]?.code ?? ''));
     const detail = useQuery({
         queryKey: ['dq-roster', current],
         queryFn: () => readBundleRoster(current),
         enabled: current !== '',
     });
 
-    const trail = <AreaTrail area="dq" screen={t('dq.coverage.title')} />;
+    const trail = <AreaTrail area="dq" screen={t('dq.library.title')} />;
 
     if (roster.isError) {
         return (
             <ScreenFrame
                 trail={trail}
-                title={t('dq.coverage.title')}
-                description={t('dq.coverage.lead')}
+                title={t('dq.library.title')}
+                description={t('dq.library.lead')}
             >
                 <Notice tone="error">{roster.error.message}</Notice>
             </ScreenFrame>
@@ -111,8 +122,8 @@ export function CoveragePage(): ReactNode {
         return (
             <ScreenFrame
                 trail={trail}
-                title={t('dq.coverage.title')}
-                description={t('dq.coverage.lead')}
+                title={t('dq.library.title')}
+                description={t('dq.library.lead')}
             >
                 <p className="text-sm text-ink-muted">{t('common.loading')}</p>
             </ScreenFrame>
@@ -129,8 +140,8 @@ export function CoveragePage(): ReactNode {
             <div>
                 {trail}
                 <PageHeader
-                    title={t('dq.coverage.title')}
-                    description={t('dq.coverage.lead')}
+                    title={t('dq.library.title')}
+                    description={t('dq.library.lead')}
                     actions={
                         <RefreshQueries
                             keys={[
@@ -146,7 +157,16 @@ export function CoveragePage(): ReactNode {
                 <Notice tone="info">{t('dq.coverage.noBundles')}</Notice>
             ) : (
                 <div className="grid grid-cols-[232px_minmax(0,1fr)] items-start gap-4">
-                    <BundleTree bundles={bundles} current={current} onPick={setChosen} />
+                    <BundleTree
+                        bundles={bundles}
+                        current={current}
+                        onPick={(code) => {
+                            setChosen(code);
+                            // The choice is worth a link, so it is written where a
+                            // link can carry it.
+                            setParams({ bundle: code });
+                        }}
+                    />
                     <section className="overflow-hidden rounded-md border border-line">
                         <header className="flex items-baseline gap-2 border-b border-line-soft px-4 py-3">
                             <h2 className="text-sm font-medium">
@@ -160,6 +180,17 @@ export function CoveragePage(): ReactNode {
                                           count: String(carried.dataset_count),
                                           level: carried.level,
                                       })}
+                            </span>
+                            <span className="ml-auto">
+                                {carried !== undefined && mayPublish ? (
+                                    <Button
+                                        size="sm"
+                                        variant="secondary"
+                                        onClick={() => navigate(bundlePublishPath(carried.code))}
+                                    >
+                                        {t('dq.coverage.publish')}
+                                    </Button>
+                                ) : null}
                             </span>
                         </header>
                         <Filters text={text} state={state} onText={setText} onState={setState} />

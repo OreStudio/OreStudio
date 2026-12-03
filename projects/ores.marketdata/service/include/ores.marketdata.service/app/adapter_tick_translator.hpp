@@ -61,7 +61,12 @@ enum class adapter_tick_drop {
     /// The vendor time is older than the age limit.
     stale,
     /// The vendor time is before the newest vendor time stored for the item.
-    out_of_order
+    out_of_order,
+    /// The catalogue holds no rounding for the currency the rate is stated in.
+    no_convention,
+    /// The rate cannot be turned into the item's pair -- it is zero, it states another pair, or
+    /// it is a value the writer cannot state as text -- or the inverted rate is beyond the limit.
+    not_normalisable
 };
 
 [[nodiscard]] ORES_MARKETDATA_SERVICE_EXPORT std::string_view to_string(adapter_tick_drop reason);
@@ -74,6 +79,27 @@ enum class adapter_tick_drop {
  * fixings table.
  */
 enum class tick_class { quote, fixing };
+
+/**
+ * @brief The conventions a published rate is turned to the item's pair by.
+ *
+ * A rate is stated to the precision of its pair and not of an amount: the reference data quotes
+ * =USD/CAD= to four places while a dollar amount holds two, so rounding an inverted rate by the
+ * currency's places would store 1.4372 as 0.70. The pair's places are therefore read first, in
+ * either direction, and a pair the reference data does not name is held to the places its own
+ * column defaults to, which is how the reference data states a rate in the absence of a row.
+ * The currency supplies the rounding type alone.
+ */
+struct rate_conventions final {
+    /// The places a rate of a pair the reference data does not name is stated to, which is the
+    /// default the reference data's own =decimal_places= column carries.
+    static constexpr int default_places = 4;
+
+    /// The decimal places each =BASE/QUOTE= pair states its rate to.
+    std::map<std::string, int> pair_places;
+    /// Each currency's rounding type code, such as =Closest=.
+    std::map<std::string, std::string> rounding_types;
+};
 
 /**
  * @brief A tick that passed the checks: the tick the pipeline stores, and the provider and
@@ -112,7 +138,8 @@ public:
 
     adapter_tick_translator(std::vector<domain::feed> sources,
                             std::vector<domain::market_data_vendor_instrument> instruments,
-                            std::vector<domain::market_data_mapping> mappings);
+                            std::vector<domain::market_data_mapping> mappings,
+                            rate_conventions conventions);
 
     /// The tick of @p adapter_id as the pipeline stores it, or the reason it is dropped.
     [[nodiscard]] std::expected<translated_tick, adapter_tick_drop>
@@ -151,10 +178,17 @@ private:
     check(std::string_view adapter_id,
           const messaging::adapter_tick& tick,
           std::chrono::system_clock::time_point now);
+    /// The value of a fixing of @p item, turned to the item's pair when the tick states its own.
+    std::expected<std::string, adapter_tick_drop>
+    normalised_value(const std::string& item, const messaging::adapter_tick& tick) const;
+    /// The places a rate of @p base against @p quote is stated to, from the reference data.
+    [[nodiscard]] int rate_places(const std::string& base, const std::string& quote) const;
+
     void count(std::string_view adapter_id, adapter_tick_drop reason);
 
     std::unordered_map<std::string, domain::feed> sources_;
     std::map<instrument_key, std::vector<domain::market_data_mapping>> mappings_;
+    rate_conventions conventions_;
     /// The items of the mappings that are indices, whose ticks are fixings.
     std::set<std::string> fixing_items_;
 

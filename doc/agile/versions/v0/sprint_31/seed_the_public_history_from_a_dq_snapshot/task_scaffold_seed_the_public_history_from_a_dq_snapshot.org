@@ -1,0 +1,92 @@
+:PROPERTIES:
+:ID: 62180FA1-4BE5-4E3E-AD41-CBE8CC6B41CD
+:END:
+#+title: Task: Scaffold story: Seed the public history from a DQ snapshot with a moving horizon
+#+description: Story scaffolding rides this task: documents, sprint wiring, and the scaffold PR. Close it before merging that PR.
+#+type: task
+#+level: s1
+#+filetags: :seed_the_public_history_from_a_dq_snapshot:sprint_31:v0:
+#+owner: marco
+#+branch: feature/seed-the-public-history-from-a-dq-snapshot
+#+pr: 5394
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+#+environment: merry_newton
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The story is opened with its tasks, the census that sizes it, the two stories that carry the DQ work it needs, and the capture that records what it supersedes.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-01                               |
+* Acceptance
+
+- The story and its tasks exist in the sprint's folder and are wired into the sprint's =* Stories= table.
+- The census is written, and its counts reconcile with the table it reports them for.
+- The two stories the work needs exist in the same sprint as siblings, not as bundle members of this one.
+- The capture that records the superseded story is filed in the inbox.
+- The local docs gate passes on the branch.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5394][#5394]] | [agile] Open the stories that cache the public history from DQ |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+The story is open, with its seven working tasks, the census that sizes them, the two stories that carry the DQ work it needs, and one capture. PR #5394 holds the branch.
+
+Opening it changed the shape of the work twice. The story was scaffolded into Sprint 30, which was already DONE, so it moved to Sprint 31. And the first reading of the terms held back the IMF and the TCMB for commercial reuse, which does not bind an open-source project, so every one of the 166 series became cacheable.

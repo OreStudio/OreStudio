@@ -453,3 +453,45 @@ It is addressed at =iam.v1.ops.attach_account_pictures=.
 account_operations attach-account-pictures
 #+end_src
 
+** =waiting-accounts=
+:PROPERTIES:
+:ID: A44F13F8-581D-5372-880E-AB686FDA5101
+:END:
+
+Sends =waiting_accounts_request= and prints =waiting_accounts_response=, so the shape is the protocol's and the meaning is the service's. The caller must have established a session first.
+
+
+The command is shaped like this:
+
+#+begin_example
+account_operations waiting-accounts [--offset <v>] [--limit <v>]
+#+end_example
+
+It is addressed at =iam.v1.ops.waiting_accounts=.
+
+#+name: account_operations-waiting-accounts
+#+begin_src ores-shell :tangle account_operations-waiting-accounts.ores :exports none
+account_operations waiting-accounts
+#+end_src
+
+** =decide-sign-up=
+:PROPERTIES:
+:ID: E500B4B9-1C96-5AF7-9277-18110CE3CDB9
+:END:
+
+Sends =decide_sign_up_request= and prints =decide_sign_up_response=, so the shape is the protocol's and the meaning is the service's. It reads =account_id=, =decision=, =party_ids=, =role_ids=, =change_reason_code=, =change_commentary=, in that order. The caller must have established a session first.
+
+
+The command is shaped like this:
+
+#+begin_example
+account_operations decide-sign-up <account_id> <decision> <party_ids> <role_ids> <change_reason_code> <change_commentary>
+#+end_example
+
+It is addressed at =iam.v1.ops.decide_sign_up=.
+
+#+name: account_operations-decide-sign-up
+#+begin_src ores-shell :tangle account_operations-decide-sign-up.ores :exports none
+account_operations decide-sign-up __none__ __none__ __none__ __none__ __none__ __none__
+#+end_src
+

@@ -37,14 +37,30 @@ import { ADAPTERS_EVERY_MS, ADAPTERS_KEY } from '../marketdata/synthetic/adapter
  */
 
 /**
- * How long a serving feed may go without a tick before the board calls it
- * quiet, in milliseconds.
+ * The longest a feed of @p service may go without a tick before the board calls
+ * it quiet, in milliseconds, or null when the service states no cadence and the
+ * board cannot judge it.
  *
  * The journey defines quiet against the interval a feed's demand implies, and
- * the status does not carry that interval, so the board states one window for
- * every feed and says so in its note.
+ * the feed's service states that interval: an end-of-day source sends one value
+ * a business day, so five days of silence is a fault and not a holiday, and a
+ * live source sends continuously, so five seconds is. The numbers are the
+ * service's own, from `adapter_limits` in
+ * ores.marketdata.api/domain/adapter_limits.hpp, so the board and the ingest
+ * judge a feed by the same rule -- including this one: a service that states no
+ * cadence, such as an import, is judged by neither, because silence is its
+ * normal state and a board that called it quiet would cry on every read.
  */
-export const QUIET_AFTER_MS = 300_000;
+export function quietAfterMs(service: string): number | null {
+    switch (service) {
+        case 'end_of_day':
+            return 5 * 24 * 60 * 60 * 1000;
+        case 'real_time':
+            return 5_000;
+        default:
+            return null;
+    }
+}
 
 /**
  * The states the adapter registry announces, in its own words, from
@@ -100,6 +116,8 @@ export interface FeedRow {
     /** What the source is: the environment of the session serving its feed. */
     readonly kind: string;
     readonly state: string;
+    /** The cadence the feed's service states, such as `end_of_day`. */
+    readonly service: string;
     /** The last sign of life the service recorded, as the wire states it. */
     readonly heartbeatAt: string;
     readonly heartbeatCounter: number;
@@ -131,10 +149,12 @@ function ageForOrder(lastTickAgeMs: number): number {
 /** One feed, read from one adapter. */
 export function feedOf(adapter: AdapterStatus): FeedRow {
     const lastTickAgeMs = adapter.last_tick_age_ms;
+    const quietAfter = quietAfterMs(adapter.service);
     return {
         name: adapter.adapter_id,
         provider: adapter.provider_code,
         kind: adapter.kind,
+        service: adapter.service,
         state: adapter.state,
         heartbeatAt: adapter.last_heartbeat_at,
         heartbeatCounter: adapter.heartbeat_counter,
@@ -153,7 +173,8 @@ export function feedOf(adapter: AdapterStatus): FeedRow {
         quiet:
             adapter.state === 'serving' &&
             adapter.demanded_count > 0 &&
-            (lastTickAgeMs < 0 || lastTickAgeMs > QUIET_AFTER_MS),
+            quietAfter !== null &&
+            (lastTickAgeMs < 0 || lastTickAgeMs > quietAfter),
         notServed: Math.max(0, adapter.demanded_count - adapter.accepted.length),
     };
 }

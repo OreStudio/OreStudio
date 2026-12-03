@@ -65,6 +65,16 @@
  * dependencies as an explicit out-of-scope modelling gap, not something
  * this design should silently permit), and must not reference itself.
  *
+ * funding_basis_code states what the discounting cash of the family earns, and
+ * together with currency_code it is the family key: a currency holds one family
+ * per basis its market quotes. The vocabulary is
+ * [[id:f9945224-7199-47ca-9897-a67c0c4105c4][The funding basis of a curve family]].
+ * A FUNDING row states the basis its own cash earns; a PROJECTION row states
+ * the basis of the anchor it names, and the insert trigger holds the two equal,
+ * because the members of a family share one anchor and therefore share its basis.
+ * A projection that stated another basis would be a member of a family whose
+ * anchor it does not read.
+ *
  * interpolation_method and curve_family_role are small,
  * fixed-vocabulary fields intrinsic to this record (not references to
  * another entity), following the same plain-check-constraint pattern
@@ -95,6 +105,7 @@ create table if not exists "ores_refdata_ir_curve_bootstrap_configs_tbl" (
     "currency_code" text not null,
     "index_tenor" text not null,
     "curve_family_role" text not null,
+    "funding_basis_code" text not null,
     "discount_curve_config_id" uuid null,
     "interpolation_method" text not null,
     "day_count_convention" text not null,
@@ -116,6 +127,7 @@ create table if not exists "ores_refdata_ir_curve_bootstrap_configs_tbl" (
     check ("valid_from" < "valid_to"),
     check ("id" <> ores_utility_nil_uuid_fn()),
     check ("curve_family_role" in ('FUNDING', 'PROJECTION')),
+    check ("funding_basis_code" in ('OIS', 'USD', 'UNSECURED') or "funding_basis_code" ~ '^ONSHORE-[A-Z]{2}$'),
     check ("name" <> ''),
     check ("index_tenor" <> ''),
     check ("day_count_convention" <> ''),
@@ -163,9 +175,11 @@ begin
             where tenant_id = NEW.tenant_id
               and id = NEW.discount_curve_config_id
               and curve_family_role = 'FUNDING'
+              and currency_code = NEW.currency_code
+              and funding_basis_code = NEW.funding_basis_code
               and valid_to = ores_utility_infinity_timestamp_fn()
         ) then
-            raise exception 'Invalid discount_curve_config_id: %. Must reference an active FUNDING config -- chaining a PROJECTION config off another PROJECTION config is not supported.', NEW.discount_curve_config_id
+            raise exception 'Invalid discount_curve_config_id: %. Must reference an active FUNDING config of the same currency and funding basis -- chaining a PROJECTION config off another PROJECTION config is not supported, and a projection belongs to the family of the anchor it names.', NEW.discount_curve_config_id
                 using errcode = '23503';
         end if;
     end if;
@@ -181,6 +195,19 @@ begin
             raise exception 'Cannot change curve_family_role away from FUNDING for %: still referenced as the discount curve by one or more active PROJECTION configs.', NEW.id
                 using errcode = '23503';
         end if;
+    end if;
+
+    if exists (
+        select 1 from "ores_refdata_ir_curve_bootstrap_configs_tbl"
+        where tenant_id = NEW.tenant_id
+          and discount_curve_config_id = NEW.id
+          and curve_family_role = 'PROJECTION'
+          and (currency_code <> NEW.currency_code
+               or funding_basis_code <> NEW.funding_basis_code)
+          and valid_to = ores_utility_infinity_timestamp_fn()
+    ) then
+        raise exception 'Cannot change the currency or funding basis of %: one or more active PROJECTION configs still discount off it, so they belong to the family it names.', NEW.id
+            using errcode = '23503';
     end if;
     -- Validate change_reason_code
     NEW.change_reason_code := ores_dq_validate_change_reason_fn(NEW.tenant_id, NEW.change_reason_code);

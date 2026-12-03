@@ -24,6 +24,7 @@ namespace {
 
 using ores::marketdata::messaging::party_surface_hold_back;
 using ores::marketdata::messaging::calibrate_fx_vol_surface_response;
+using ores::marketdata::messaging::calibrate_ir_vol_surface_response;
 using ores::marketdata::messaging::fx_vol_pillar_fit;
 
 calibrate_fx_vol_surface_response clean() {
@@ -66,4 +67,33 @@ TEST_CASE("a pillar beyond the tolerance is held back, counting the pillars",
     const auto reason = party_surface_hold_back(c);
     REQUIRE(reason);
     CHECK(reason->starts_with("2 pillar(s) are beyond the tolerance"));
+}
+
+TEST_CASE("an interest rate surface with arbitrage is held back, naming each condition",
+          "[party_surface_hold_back]") {
+    calibrate_ir_vol_surface_response c;
+    c.success = true;
+    c.violations.push_back(
+        {.kind = "calendar", .expiry = "3M", .term = "5Y", .description = "v > w"});
+    const auto reason = party_surface_hold_back(c);
+    REQUIRE(reason);
+    CHECK(*reason == "breaks 1 arbitrage condition(s): calendar at 3M 5Y;");
+}
+
+TEST_CASE("an interest rate surface with a cell beyond the tolerance is held back",
+          "[party_surface_hold_back]") {
+    calibrate_ir_vol_surface_response c;
+    c.success = true;
+    c.cells_beyond_tolerance = 2;
+    c.max_cell_error = 0.0021;
+    const auto reason = party_surface_hold_back(c);
+    REQUIRE(reason);
+    CHECK(reason->starts_with("2 cell(s) are beyond the tolerance"));
+}
+
+TEST_CASE("a clean interest rate surface is published", "[party_surface_hold_back]") {
+    calibrate_ir_vol_surface_response c;
+    c.success = true;
+    c.cells.push_back({.expiry = "1Y", .term = "5Y", .quotes = 3});
+    CHECK(!party_surface_hold_back(c));
 }

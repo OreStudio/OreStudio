@@ -1,0 +1,170 @@
+:PROPERTIES:
+:ID: 7BCED0BB-9BF9-4EBB-974C-163F75C25040
+:END:
+#+title: Task: Turn on the DQ artefact flags for the history
+#+description: Add the entity-model and codegen changes that stage the history tables, following the one documented way from an entity model to a published row.
+#+type: task
+#+level: s1
+#+filetags: :seed_the_public_history_from_a_dq_snapshot:sprint_31:v0:
+#+owner: marco
+#+branch: feature/seed-the-public-history-from-a-dq-snapshot
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-01
+#+updated: 2026-12-01
+#+environment: merry_newton
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The history tables come from the models that own the fixing rows, through the one documented route from an entity model to a published row, and no artefact SQL is written by hand.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-02                               |
+
+* Acceptance
+
+- The owning model carries =:ores.sql.schema.domain_entity_artefact_create.enabled: true=, with an =* Artefact columns= section only where the staging shape differs from the model's projection.
+- Codegen emits the artefact table, its drop, and the table access the owning component uses, and no hand-written artefact SQL is added.
+- The dataset, its artefact type, its bundle member and its dependencies follow the steps of [[id:F19A6B98-1CAD-4206-913B-A4EAAED2DEAF][From an entity model to a published row]].
+- The publish function lives in the owning component and its subject is registered, so a named install reaches the store.
+- Every generated file is regenerated rather than edited, and the drift gate passes on the branch.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+1. Turn on =:ores.sql.schema.domain_entity_artefact_create.enabled: true= on
+   =ores.marketdata.market_fixing=, and regenerate the SQL for the model.
+2. Declare the staging shape in an =* Artefact columns= section, because the
+   store keys a fixing by a uuid series and the dataset may not: =oresmd_uri=
+   (the key), =fixing_date=, =value= and =source=, with a non-empty check on
+   the URI and a unique index on (tenant, dataset, URI, date), so one dataset
+   cannot stage the same fixing twice.
+3. Add the generated create to =dq_create.sql=, and write the drop script and
+   its line in =dq_drop.sql=, as every artefact does.
+4. Name the artefact type =market_fixings= in
+   =dq_artefact_types_populate.sql=: the staging table, the fixing table and
+   the publish subject.
+5. Register one dataset a publisher — =marketdata.public_history_ecb=, =..._imf=,
+   =..._boc=, =..._tcmb= — and the bundle =historical_frankfurter_cached= at
+   level =tenant= with its four members. No artefact row is seeded, and no
+   provisioning script names the bundle.
+6. Declare the publish step in =ores.marketdata.publish_operations= and
+   regenerate, then add the request to the handler's allow-list, the route to
+   the registrar, and the type to the wire-bytes test.
+7. Write =ores_marketdata_publish_market_fixings_from_dq_fn= beside the
+   observations one: it resolves the URI against the catalogue of the tenant
+   and party it writes, refuses a URI that names no series there, and adds a
+   version only when a value changes.
+8. Test the publish in pgTAP: an insert, an insert-only skip, a correction, a
+   replace-all, and a URI with no series.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Generated outputs for the two models | 6 files written, 0 left to write | =./compass.sh generate --scope projects/ores.marketdata/modeling/ores.marketdata.market_fixing.org --scope projects/ores.marketdata/modeling/ores.marketdata.publish_operations.org --files= | 1922e9a940 |
+| Generated twins after the full sweep | 2 written, the TypeScript protocol and a pre-existing route inventory left for its owner | =./compass.sh generate --files= | 1922e9a940 |
+| pgTAP suites for the publish | 10 of 10 assertions pass | =./projects/ores.sql/test/run_tests.sh projects/ores.sql/test/marketdata_publish_market_fixings_test.sql= | 1922e9a940 |
+| Gate: compass-ng and lint | pass, 2 of 2 checks | =./compass.sh check --only lint= | 1922e9a940 |
+| Gate: C++ format | pass, 1 of 1 check | =./compass.sh check --only format= | 1922e9a940 |
+| Build of the affected test targets | succeeded, 476 steps, 42m 15s | =./compass.sh build test_ores.marketdata.api.tests test_ores.marketdata.core.tests= | 1922e9a940 |
+| marketdata API suite | 5552 assertions in 1269 test cases, all passing | same build, =ores.marketdata.api.tests= | 1922e9a940 |
+| marketdata core suite | 45528 assertions in 508 test cases, all passing | same build, =ores.marketdata.core.tests= | 1922e9a940 |
+
+* Notes
+
+The staging shape. A store row is keyed by =tenant_id=, =party_id= and a
+=series_id= minted per tenant and party, and a dataset travels between systems,
+so the staging row names the series the way the catalogue and the adapters do,
+by =oresmd_uri=. The publish resolves it for the tenant and party it writes.
+
+The publish refuses a URI that names no series. That follows the decision the
+parent story took, and it makes the install depend on the party's catalogue
+already naming the series. Measured while doing this task: a series is created
+by the first tick that lands in it (=create_feed_series=), so on a party that
+has never fetched, no series exists and the install would be refused. The
+ordering that makes the cache installable belongs to [[id:980B665E-8E1F-4F7F-B7D3-D943594DFC41][Load the history from the snapshot and fetch only the gap]]: either that step creates the
+publisher's series first, or the publish learns to create one.
+
+The adapter does not read the store today. =source_feed::refresh= starts each
+window at =today - backfill_days= and narrows it only by the last day it sent
+in this process; it never asks the database for the last stored fixing. The
+same task therefore has to make the adapter read the horizon: until it does,
+the cache shortens nothing, because the first fetch of every process still
+asks for the whole backfill window.
+
+The fixing table keeps one version per key per transaction. Its insert trigger
+stamps =valid_from= with the transaction's start time, and its guard
+"=valid_from < current_timestamp=" leaves a row written earlier in the same
+transaction open, which the current-row unique index then refuses. The publish
+closes the version it replaces explicitly and starts the new one when it was
+written, so a correction inside one transaction is still one open row per key.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+The fixings model carries the artefact flag, and codegen wrote
+=projects/ores.sql/create/dq/dq_market_fixings_artefact_create.sql= with the
+four staging columns, the URI check and the unique index. The drop script is
+hand-written beside every other artefact drop, and both are included from
+=dq_create.sql= and =dq_drop.sql=.
+
+One dataset a publisher is registered with its own methodology, the artefact
+type =market_fixings= names the staging table, the fixing table and
+=marketdata.v1.ops.publish_market_fixings_from_dq=, and
+=historical_frankfurter_cached= carries the four at level =tenant=. No
+artefact row is seeded and no provisioning script names the bundle, so a new
+system installs none of it.
+
+=ores_marketdata_publish_market_fixings_from_dq_fn= resolves each staged URI
+against =ores_marketdata_market_series_tbl= for the tenant and party it writes,
+and refuses a URI that names no series there. It skips a value the party
+already holds, so a repeat publish adds no version, and writes one new version
+when the value changes. The marketdata handler's allow-list, its registrar
+route and the wire-bytes test carry the new subject, and the operation model
+carries it so the TypeScript twin has it too.

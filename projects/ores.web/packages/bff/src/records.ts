@@ -76,6 +76,19 @@ const code = z.string().trim().min(1).max(100);
 const anyUuid = storeUuidSchema;
 
 const isoCode = z.string().trim().length(3);
+
+/**
+ * The basis a curve family's discounting anchor earns, in the vocabulary the
+ * model's check constraint states: the three named bases, or the restricted
+ * cash of one jurisdiction, which carries its ISO 3166-1 alpha-2 code.
+ */
+const fundingBasis = z
+    .string()
+    .trim()
+    .regex(
+        /^(OIS|USD|UNSECURED|ONSHORE-[A-Z]{2})$/,
+        'must be OIS, USD, UNSECURED or ONSHORE-<JUR>',
+    );
 const pairCode = z.string().trim().min(7).max(15);
 const text = z.string().max(2000);
 const count = z.int().min(0).max(1_000_000);
@@ -327,6 +340,7 @@ const WRITES: Readonly<Record<string, z.ZodType<Record<string, unknown>>>> = {
         currency_code: isoCode,
         index_tenor: code,
         curve_family_role: z.enum(['FUNDING', 'PROJECTION']),
+        funding_basis_code: fundingBasis,
         // A funding blueprint discounts off nothing, so it names no discount
         // curve; the column is nullable and null is what a funding write sends.
         discount_curve_config_id: anyUuid.nullable(),

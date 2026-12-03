@@ -228,3 +228,23 @@ TEST_CASE("ores::iam::messaging::attach_account_pictures_response",
           "[codec][roundtrip][protocol]") {
     ores::testing::check_wire_roundtrip<ores::iam::messaging::attach_account_pictures_response>();
 }
+
+TEST_CASE("ores::iam::messaging::waiting_account_row", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::iam::messaging::waiting_account_row>();
+}
+
+TEST_CASE("ores::iam::messaging::waiting_accounts_request", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::iam::messaging::waiting_accounts_request>();
+}
+
+TEST_CASE("ores::iam::messaging::waiting_accounts_response", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::iam::messaging::waiting_accounts_response>();
+}
+
+TEST_CASE("ores::iam::messaging::decide_sign_up_request", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::iam::messaging::decide_sign_up_request>();
+}
+
+TEST_CASE("ores::iam::messaging::decide_sign_up_response", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::iam::messaging::decide_sign_up_response>();
+}

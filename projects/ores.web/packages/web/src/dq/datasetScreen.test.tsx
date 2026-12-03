@@ -22,6 +22,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { describe, expect, it } from 'vitest';
+import type { AccountAccess } from '@ores/wire-protocol/browser';
 import type { BundleRosterBundle } from '@ores/wire-protocol/generated/dq/protocol/bundle_roster_protocol';
 import type { DatasetProfileResponse } from '@ores/wire-protocol/generated/dq/protocol/dataset_profile_protocol';
 import { TranslationProvider } from '../i18n/Provider.js';
@@ -171,6 +172,23 @@ const CATALOGUE = {
 
 const TABLE = 'dq_currencies_artefact_tbl';
 
+function access(codes: string[]): AccountAccess {
+    return {
+        roles: [
+            {
+                roleId: '33333333-3333-3333-3333-333333333333' as AccountAccess['roles'][number]['roleId'],
+                name: 'Operations',
+                description: '',
+                permissionCodes: codes,
+                givenBy: 'priya',
+                givenAt: '2026-10-04',
+                reasonCode: 'access.new_joiner',
+                commentary: '',
+            },
+        ],
+    };
+}
+
 function render(
     roster: readonly BundleRosterBundle[],
     path: string,
@@ -181,6 +199,7 @@ function render(
     facts: DatasetProfileResponse = profile(),
 ): string {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(['my-access'], access(['dq::datasets:write']));
     client.setQueryData(['dq-profile', code], facts);
     client.setQueryData(['labels'], CATALOGUE);
     client.setQueryData(['dq-roster', 'dataset', code], roster);
@@ -212,7 +231,7 @@ describe('the dataset page', () => {
         expect(html).toContain('iso.currencies');
         expect(html).toContain('Home');
         expect(html).toContain('Data quality');
-        expect(html).toContain('Reference data coverage');
+        expect(html).toContain('Data library');
         expect(html).toContain('world');
     });
 
@@ -362,7 +381,54 @@ describe('the dataset page', () => {
 
         expect(html).toContain('tenant_admin');
         expect(html).toContain('Published with warnings');
+        // A run that warned wears the amber emblem, not a plain word.
+        expect(html).toContain('text-warn');
         expect(html).toContain('2 row(s) were skipped');
+    });
+
+    it('leads from a run to the run itself, and says so when it names none', () => {
+        const instance = '0f5d3d2c-1f6a-4a4b-9b0e-7a2f5f0f9c11';
+        const html = render(
+            WORLD,
+            '/data-quality/datasets/iso.currencies?tab=publications',
+            'iso.currencies',
+            [
+                {
+                    dataset_code: 'iso.currencies',
+                    instance_id: instance,
+                    published_at: '2026-12-01 10:00:07.825Z',
+                    published_by: 'tenant_admin',
+                    mode: 'upsert',
+                    target_table: 'dq_currencies_artefact_tbl',
+                    records_inserted: 160,
+                    records_updated: 0,
+                    records_skipped: 0,
+                    records_deleted: 0,
+                    outcome: 'published',
+                    messages: '[]',
+                },
+                {
+                    dataset_code: 'iso.currencies',
+                    instance_id: '',
+                    published_at: '2026-11-27 15:49:00.000Z',
+                    published_by: 'tenant_admin',
+                    mode: 'upsert',
+                    target_table: 'dq_currencies_artefact_tbl',
+                    records_inserted: 1,
+                    records_updated: 0,
+                    records_skipped: 0,
+                    records_deleted: 0,
+                    outcome: 'published',
+                    messages: '[]',
+                },
+            ],
+        );
+
+        // The row that names its run opens it; the row from before the log named
+        // an instance states why it cannot.
+        expect(html).toContain(`/data-quality/publications/${instance}`);
+        expect(html).toContain('This run recorded no instance');
+        expect(html).toContain('Receipt');
     });
 
     it('lists the tables the dataset stages into, with their columns and counts', () => {

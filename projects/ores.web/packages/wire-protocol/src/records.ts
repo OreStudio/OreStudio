@@ -527,10 +527,16 @@ export const REFDATA_RECORDS: readonly RecordResource[] = [
             'currency_code',
             'index_tenor',
             'curve_family_role',
+            'funding_basis_code',
             'interpolation_method',
             'day_count_convention',
         ],
-        filters: ['currency_code', 'curve_family_role', 'discount_curve_config_id'],
+        filters: [
+            'currency_code',
+            'curve_family_role',
+            'funding_basis_code',
+            'discount_curve_config_id',
+        ],
         asOf: true,
         subjects: {
             list: irCurveBootstrapConfigSubjects.list_ir_curve_bootstrap_configs_request,

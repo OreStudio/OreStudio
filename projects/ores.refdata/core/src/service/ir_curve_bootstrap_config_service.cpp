@@ -151,6 +151,7 @@ ir_curve_bootstrap_config_to_domain(const messaging::ir_curve_bootstrap_config_w
     v.currency_code = write.currency_code;
     v.index_tenor = write.index_tenor;
     v.curve_family_role = write.curve_family_role;
+    v.funding_basis_code = write.funding_basis_code;
     v.discount_curve_config_id = write.discount_curve_config_id;
     v.interpolation_method = write.interpolation_method;
     v.day_count_convention = write.day_count_convention;
@@ -191,6 +192,13 @@ ir_curve_bootstrap_config_service::list_ir_curve_bootstrap_configs(
         response.result =
             refuse(outcome_code::filter_too_large,
                    {.field = "curve_family_role_one_of", .limit = std::to_string(max_batch_size)});
+        return response;
+    }
+    if (request.filter && request.filter->funding_basis_code_one_of &&
+        request.filter->funding_basis_code_one_of->size() > max_batch_size) {
+        response.result =
+            refuse(outcome_code::filter_too_large,
+                   {.field = "funding_basis_code_one_of", .limit = std::to_string(max_batch_size)});
         return response;
     }
     if (request.filter && request.filter->discount_curve_config_id_one_of &&

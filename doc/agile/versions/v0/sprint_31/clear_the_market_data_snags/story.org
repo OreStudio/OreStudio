@@ -26,10 +26,10 @@ why the system's behaviour is right.
 |---------------+----------------------------------------|
 | State         | STARTED                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | Seven of ten tasks are done: the stamping, the fixing publisher's name, the raise's refusals, the gateway coverage, the series identity rename, the URI column audit and the WM/R cuts. |
+| Now           | Eight of ten tasks are done: the stamping, the fixing publisher's name, the raise's refusals, the gateway coverage, the series identity rename, the URI column audit, the WM/R cuts and the BOC fixing's precision. The run that proved the last also showed that a feed which stops sending says nothing; the ingest now reports its silence. |
 | Waiting on    | Nothing.                               |
-| Next          | The BOC fixing's precision, the party's own fixing, and the 61 URI columns. |
-| Last touched  | 2026-11-28                               |
+| Next          | The party's own fixing, and the 61 URI columns. |
+| Last touched  | 2026-12-02                               |
 
 * Acceptance
 
@@ -50,11 +50,36 @@ why the system's behaviour is right.
 | [[id:78DC1E0F-58C7-4451-86D8-AE2A0F7C9B51][Rename the series identity field so it says a series]] | DONE | 2026-11-29 | 2026-11-30 | Seven requests of the marketdata operations model name a series by a request field called identity. The word does not say a series, or that it is a set of typed fields and not a key. A reader asked what it is. |
 | [[id:B0A8F76E-38A6-44CF-A6B3-256C88E33F46][Validate every column that holds an oresmd URI]] | DONE | 2026-11-30 | 2026-11-30 | One validator was written for one column. The same URI vocabulary appears in other fields that nothing validates, so the same defect can exist unnoticed elsewhere. |
 | [[id:CE8813E1-74B7-4D38-88C1-1113AFCC78C3][Give every WM/R cut code its fixing item]] | DONE | 2026-11-30 | 2026-11-30 | The reference data holds seven cut codes but only three name a fixing item, so the catalogue states four cuts that no item, no instrument and no fixing reaches. |
-| [[id:FD65F6D8-AE9A-437A-B93C-2B43CEBC3A30][Store the BOC fixing at its published precision]] | BACKLOG | | | The CAD/IDR fixing from BOC holds 27 distinct values across 2,470 days because the rate is stated as CAD per IDR with six decimals and inverted to IDR per CAD, then rounded to whole units. |
+| [[id:FD65F6D8-AE9A-437A-B93C-2B43CEBC3A30][Store the BOC fixing at its published precision]] | DONE | 2026-12-01 | 2026-12-02 | The CAD/IDR fixing from BOC holds 27 distinct values across 2,470 days because the rate is stated as CAD per IDR with six decimals and inverted to IDR per CAD, then rounded to whole units. |
 | [[id:C822BF43-8561-44B1-A877-61F39644C19C][Let a party state the fixing the platform did not]] | BACKLOG | | | A derived term index publishes nothing while its currency's overnight curve feed is stopped, and a party has no screen to state the fixing the platform never stated, with the explanation the record needs. |
 | [[id:23067244-38CA-4893-B42D-289766DB3F7B][Wire the sixty-one oresmd columns to the URI validator]] | BACKLOG | | | 61 columns across five components hold an oresmd URI and none but the trading reference curve validates it. Each gets the validator in its model and a test of its own. |
+| [[id:8E6DAA0F-EF32-47B2-8883-791825D655E6][Announce a feed that has stopped sending, to the platform and to the tenants]] | STARTED | 2026-12-02 | | A feed that stops sending is visible on a board nobody is watching, and a tenant whose market data has stopped arriving has nothing to read and no way to know what to raise with the platform. One cause vocabulary, announced to the two audiences who can act on it. |
 
 * Decisions
+
+- **The inversion and its rounding belong to the analytics, not to the adapter.** =ores.analytics.quant=
+  holds the reciprocal of a rate as shared code, and =fx_rate_normaliser= builds on it, so one place decides
+  what the reciprocal of a published rate is. The conventions are the reference data's, and they answer two
+  questions: the pair states the places a rate carries, and the currency states its rounding type. The ingest
+  reads them and the adapter does not, because an adapter knows the publisher and not the tenant. A rate the publisher states in the item's own direction keeps every digit it
+  was given.
+- **A bank whose rate is above one is read from its own API, not through an aggregator.** An aggregator
+  rebases a provider's rates and states them at five significant figures, so the rupiah's 0.000077 arrives as
+  12987 and the four places the Bank published are gone before the platform sees them. The catalogue
+  therefore reads the Bank of Canada's 27 Valet series itself. See
+  [[file:../../../knowledge/architecture/acquisition_of_daily_fixings_from_public_publishers.org][Public publishers publish daily fixings through a supplier session]].
+- **The item keeps the market's direction, and the ingest turns the publisher's.** The Bank names =FXIDRCAD=,
+  the rupiah in Canadian dollars; the catalogue keeps =fx/CAD= with the currency against it, which is how the
+  pair is quoted and how a contract settles. The ingest inverts the one to the other instead of filing the
+  item the Bank's way.
+- **The publisher's digits remain the limit of a series.** The fix keeps what the publisher publishes and
+  cannot invent what it did not: a finer rupiah history needs a publisher that states IDR per CAD at more
+  digits, which is a cross rate and belongs to another task.
+- **A feed's silence is a question about the feed, not about its values.** A fixing of a past date stays true
+  when today's fetch fails, and a quote ages out by its own rule, so nothing marks a stored value as an error
+  because a fetch failed. Liveness is the adapter's heartbeat and productivity is what the ingest reads; the
+  run this task proved could not tell a stopped feed from a publisher with nothing to say, so the ingest now
+  reports a silent source once per transition.
 
 * Out of scope
 

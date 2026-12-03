@@ -47,7 +47,7 @@ shows both kinds without any hand-written step.
 
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
-| [[id:BC5069D0-90D0-4241-A3CC-EE6E038AA879][Publish a party's interest rate surfaces at provisioning]] | STARTED | 2026-11-29 | | The provisioning run publishes only the FX surface kind. Add the interest rate derived source to the catalogue, copy the system's IR blueprint to each party, and calibrate and publish through the same lifecycle. |
+| [[id:BC5069D0-90D0-4241-A3CC-EE6E038AA879][Publish a party's interest rate surfaces at provisioning]] | DONE | 2026-11-29 | 2026-12-02 | The provisioning run publishes only the FX surface kind. Add the interest rate derived source to the catalogue, copy the system's IR blueprint to each party, and calibrate and publish through the same lifecycle. |
 | [[id:4C675F63-43D4-46BC-8D76-86E8742BC111][Read a party's interest rate surfaces]] | BACKLOG | | | The delivery read knows no interest rate surface: the list, the surface page with its grid and the acts screen are wired for the FX kind only. |
 | [[id:ED3F02E6-909D-4F24-8EDE-F8172A6FD211][Prove the two surface kinds on a fresh provisioning]] | BACKLOG | | | One recreate, one provision, and a party's read shows both an FX and an interest rate surface, with the acts screen naming each. |
 | [[id:227E129A-2D79-4B32-A264-448167D28E24][State the ORE sample data as pseudo market data]] | DONE | 2026-11-30 | 2026-11-30 | The DQ seed of the ORE deposit rate calls ORE's example data real market rates of nature Actual, and ORE's own readmes call that data pseudo market data. |

@@ -48,6 +48,10 @@
     {
       "address": "GET /api/hold-reasons",
       "why": "The corpus was captured from the BFF before the interest rate surface kind existed, so the pair names no allowsHoldByKind.marketdata.ir_vol_surface_publish. The gateway answers a boolean, which is the member the surface's screens read, and the BFF would answer it too: it builds the member from the inbox service's approval kind list, which now holds the kind. A capture is the honest fix and needs a BFF serving the surface; until one is captured, the pair is excused because the gateway's answer is a superset of the BFF's, not a different shape."
+    },
+    {
+      "address": "GET /api/accounts",
+      "why": "The BFF's account carried no state and the gateway's does: the lifecycle state is what tells a waiting account from a usable one, and neither the roster nor the waiting list can be built without it. The member is added, not changed. The entry expires with the BFF: once no BFF answers, there is no second shape to differ from."
     }
   ]
 }

@@ -558,6 +558,9 @@ const fr: SourceCatalogue = {
     'notification.scheduler.sweep_skipped':
         'Un passage a laissé {count} politiques non appliquées, donc les magasins qu’elles bornent grandissent encore. L’écran d’entretien des données indique lesquelles.',
 
+    'notification.marketdata.feed_stopped':
+        'Le flux {source} de {provider} ne livre plus : {detail}.',
+    'notification.marketdata.feed_resumed': 'Le flux {source} de {provider} livre de nouveau.',
     'notification.marketdata.curve_published':
         'La courbe {curve} de {party} a été republiée le {published_at}.',
     'notification.marketdata.curve_published.bulk':
@@ -2180,7 +2183,7 @@ const fr: SourceCatalogue = {
                 "Chaque flux que le service de données de marché exécute : l'état de son adaptateur, les identifiants acceptés et refusés, et l'âge de son dernier tick.",
             updated: 'Lu à {at}',
             tag: {
-                lead: "Un flux est silencieux quand il sert, que le service lui demande des identifiants, et qu'aucun tick n'est arrivé depuis cinq minutes.",
+                lead: "Un flux est silencieux quand il sert, que le service lui demande des identifiants, et qu'aucun tick n'est arrivé dans la fenêtre que son service déclare : cinq jours pour un flux de fin de journée, cinq secondes pour un flux en direct. Un flux dont le service ne déclare aucune cadence, comme un import, n'est pas jugé.",
                 noDemand: '{count} sans demande',
                 stale: '{count} périmés',
                 quiet: '{count} silencieux',
@@ -5133,6 +5136,7 @@ const fr: SourceCatalogue = {
             output_series_id: 'Série de sortie',
             index_tenor: "Tenor de l'indice",
             curve_family_role: 'Rôle',
+            funding_basis_code: 'Base de financement',
             discount_curve_config_id: "Courbe d'actualisation",
             interpolation_method: "Méthode d'interpolation",
             day_count_convention: 'Base de calcul',
@@ -6386,6 +6390,13 @@ const fr: SourceCatalogue = {
                 },
                 discountMeans:
                     "La courbe de financement sur laquelle cette projection s'actualise pendant la construction.",
+                fundingBasisMeans: {
+                    OIS: "L'indice au jour le jour de la devise : la trésorerie que cette courbe actualise rémunère le taux au jour le jour domestique.",
+                    USD: 'Une garantie au jour le jour en USD, qui situe la courbe par rapport à la famille OIS USD par la base de change.',
+                    UNSECURED:
+                        'Le taux interbancaire non garanti de la devise, l’accord qui a précédé celui avec garantie.',
+                    other: 'Une base que cet écran ne liste pas, comme la trésorerie restreinte d’une juridiction.',
+                },
                 interpolationMeans: {
                     LOG_LINEAR_DISCOUNT:
                         "Interpole le logarithme du facteur d'actualisation entre les piliers.",
@@ -6433,7 +6444,7 @@ const fr: SourceCatalogue = {
                 deposit_from_spot: 'Chaque pilier de dépôt commence au spot.',
                 split_tenor: "Le tenor de scission ferme l'échelle comme la méthode le dit.",
                 projection_funding:
-                    'Une projection nomme un plan de financement de sa devise, et pas elle-même.',
+                    'Une projection nomme un plan de financement de sa devise et de sa base de financement, et pas elle-même.',
                 funding_not_projection:
                     "Le plan qu'une projection nomme n'est pas lui-même une projection.",
             },
@@ -8947,9 +8958,14 @@ const fr: SourceCatalogue = {
     dq: {
         area: {
             title: 'Qualité des données',
-            lead: 'Si ce tenant détient les données de référence que ses valorisations lisent, et où chaque jeu de données est publié.',
+            lead: 'Si ce tenant détient les données que ses valorisations lisent, et où chaque jeu de données est publié.',
         },
         dataset: {
+            publishBundle: 'Publier {bundle}',
+            runReceipt: 'Reçu',
+            runOpen: 'L’exécution',
+            runNoReceipt:
+                'Cette exécution n’a enregistré aucune instance, aussi son reçu ne peut pas être ouvert.',
             tabs: {
                 details: 'Détails',
                 provenance: 'Provenance',
@@ -9001,14 +9017,13 @@ const fr: SourceCatalogue = {
                 published: 'Publié',
                 warnings: 'Publié avec des avertissements',
                 failed: 'Échec',
+                unknown: 'Résultat non reconnu ({outcome})',
             },
             lastPublished: 'Dernière publication',
             lastPublishedGap: 'Rien n’a encore publié ce jeu de données.',
             publicationsTitle: 'Publications',
             publicationsLead:
                 'Une ligne pour chaque publication de ce jeu de données, avec ce que l’exécution a écrit et ce qu’elle a dit.',
-            publicationsGap:
-                'Le journal des exécutions n’a pas de script d’écriture : rien sur le chemin de publication n’enregistre de ligne, et aucune colonne ne porte de résultat ni de message, donc une exécution en échec n’a nulle part où dire pourquoi. Cet onglet ne dessine rien tant que le journal ne peut pas dire les deux.',
             description: 'Description',
             businessContext: 'Contexte métier',
             commentary: 'Commentaire',
@@ -9057,8 +9072,6 @@ const fr: SourceCatalogue = {
             noPlace: 'Aucun domaine déclaré',
         },
         coverage: {
-            title: 'Couverture des données de référence',
-            lead: 'Les ensembles qu’un tenant publie, les jeux de données que chacun porte, et la raison pour laquelle un jeu de données ne peut pas être publié.',
             bundlesTitle: 'Ensembles par niveau',
             bundlesLead:
                 'Le niveau décide quel tenant détient les lignes. Les données de plateforme et de monde se lisent là où elles sont, dans le tenant système.',
@@ -9073,6 +9086,7 @@ const fr: SourceCatalogue = {
             noMembers: 'Cet ensemble ne porte aucun jeu de données.',
             noLevel: 'Aucun niveau indiqué',
             neverPublished: 'Jamais publié ici',
+            publish: 'Publier',
             publishedHint: 'Lignes écrites par la dernière exécution, le {when}, par {by}',
             dataset: 'Jeu de données',
             datasets: 'Jeux de données',
@@ -9107,6 +9121,170 @@ const fr: SourceCatalogue = {
                 dq: 'La qualité des données le corrige',
                 importer: 'L’importateur le corrige',
             },
+        },
+        publish: {
+            title: 'Publier {bundle}',
+            lead: 'Une exécution, lue avant qu’elle n’ait lieu : les jeux de données qu’elle distribue, vos choix, la capacité de chaque jeu à s’exécuter, l’exécution elle-même, et ce qu’elle a écrit.',
+            back: 'Retour à la couverture',
+            card: {
+                title: 'Publier un lot',
+                lead: 'Choisissez un lot et lisez l’exécution avant qu’elle n’ait lieu : ses jeux de données, le mode, la préparation, l’exécution elle-même, et ce qu’elle a écrit.',
+            },
+            filterBundles: 'Filtrer les lots par code ou nom',
+            filterDatasets: 'Filtrer les jeux de données par code, nom, type d’artefact ou sujet',
+            noBundleMatch: 'Aucun lot ne correspond à ce filtre.',
+            noDatasetMatch: 'Aucun jeu de données ne correspond à ce filtre.',
+            openRun: 'Ouvrir l’exécution',
+            notPublishable:
+                'Ce lot publie dans le locataire système, et seul le locataire système peut le publier. Vous travaillez dans {tenant} : ce n’est pas une exécution que vous pouvez lancer ; ses lignes se lisent dans la bibliothèque.',
+            start: {
+                notPublishable:
+                    'Seul le locataire système publie ce lot : un locataire lit ces lignes là où elles se trouvent.',
+                details: 'Ouvrir le lot dans la bibliothèque',
+                level: {
+                    tenant: 'Ceux du locataire',
+                    world: 'Données de référence mondiales',
+                    platform: 'Données de référence de la plateforme',
+                },
+                members: '{count} jeux de données',
+                choose: 'Lancer une exécution',
+                gap: 'Cette page choisit ce qu’il faut publier et rien d’autre. L’exécution qu’un lot lance se lit sur l’écran suivant, avant que quoi que ce soit ne soit écrit.',
+            },
+            gap: 'Cet écran lit ce que le serveur peut répondre. Les décomptes d’insertion, de mise à jour et d’exclusion avant une exécution ne sont pas servis : aucun service cible ne répond à une exécution à blanc, aussi l’étape de préparation énonce la préparation et le dit.',
+            continue: 'Continuer',
+            publish: 'Publier',
+            publishing: 'Publication…',
+            readReceipt: 'Lire le reçu',
+            again: 'Recommencer',
+            bundle: 'Lot',
+            level: 'Niveau',
+            tenant: 'Écrit dans',
+            members: 'Membres',
+            membersLead:
+                '{members} des {count} jeux de données appartiennent au lot ; l’exécution en distribue {run}.',
+            dataset: 'Jeu de données',
+            position: 'Ordre',
+            membership: 'Appartenance',
+            member: 'Dans le lot',
+            dependency: 'Requis par un membre',
+            optional: 'facultatif',
+            inRun: 'Dans cette exécution',
+            notChosen: 'Facultatif, non choisi',
+            notInRun: 'Non distribué',
+            staged: 'Préparé',
+            state: 'État',
+            subject: 'Sujet',
+            instance: 'Instance de flux de travail',
+            modeLabel: 'Mode',
+            steps: {
+                contents: 'Le contenu',
+                options: 'Les options',
+                readiness: 'La préparation',
+                run: 'L’exécution',
+                receipt: 'Le reçu',
+            },
+            contents: {
+                title: 'Ce que porte ce lot',
+                lead: 'Les jeux de données dans l’ordre où l’exécution les distribue. L’ordre est celui de la fermeture des dépendances ; l’ordre propre au lot ne tranche que les égalités.',
+                hint: 'Un jeu de données dont un autre a besoin est distribué en premier, quel que soit l’ordre de la liste du lot. Un jeu de données que le lot ne liste pas est distribué lorsqu’un membre en a besoin.',
+            },
+            options: {
+                title: 'Comment l’exécution se comporte',
+                lead: 'Le mode décide du sort d’une ligne déjà présente dans la table cible. Les membres facultatifs décident lesquels cette exécution ajoute.',
+                mode: 'Mode',
+                optional: 'Membres facultatifs',
+                noOptional: 'Ce lot ne porte aucun membre facultatif : tous s’exécutent.',
+                hint: '{run} jeux de données font partie de l’exécution en l’état. Un membre facultatif ne s’exécute que si vous le choisissez, ainsi un grand catalogue n’arrive pas avec tous les petits.',
+                staged: 'lignes préparées',
+                skipMeans: 'S’il est ignoré, rien n’est publié vers {subject}.',
+                noSubject: 'sa cible',
+                levelNote: {
+                    platform:
+                        'Un lot de plateforme écrit une fois dans le locataire système, et un locataire lit ces lignes là où elles se trouvent. Seul le locataire système peut le publier.',
+                    world: 'Un lot mondial écrit une fois dans le locataire système, et un locataire lit ces lignes là où elles se trouvent. Seul le locataire système peut le publier.',
+                    tenant: 'Un lot de locataire écrit dans le locataire qui a demandé : {tenant}. Le niveau le décide, aussi la cible est énoncée et non proposée.',
+                },
+            },
+            mode: {
+                upsert: 'Insérer ou mettre à jour',
+                'upsert.lead': 'Insérer ce qui manque et mettre à jour ce qui diffère.',
+                insert_only: 'Insérer seulement',
+                'insert_only.lead': 'Insérer ce qui manque et laisser les lignes déjà présentes.',
+                replace_all: 'Remplacer tout',
+                'replace_all.lead':
+                    'Vider la table cible et écrire à nouveau les lignes préparées.',
+            },
+            readiness: {
+                title: 'Ce que chaque jeu de données ferait',
+                lead: 'Chaque jeu de données, ce qu’il a préparé, et la raison pour laquelle il ne peut pas s’exécuter. Un jeu qui ne peut pas s’exécuter est listé plutôt qu’omis.',
+                state: 'Préparation',
+                count: '{run} des {count} jeux de données s’exécuteraient.',
+                gap: 'Les décomptes d’insertion, de mise à jour et d’exclusion avant une exécution ne sont pas servis : aucun service cible ne répond à une exécution à blanc, et les fonctions de publication calculent ces décomptes en écrivant. Un décompte de mises à jour nul ne dit donc rien de l’accord d’un catalogue.',
+            },
+            run: {
+                none: 'Cet écran n’a lancé aucune exécution. L’exécution que vous cherchez est nommée par son instance, et l’adresse la porte.',
+                title: 'L’exécution',
+                lead: 'Chaque étape est un jeu de données, et chaque étape est son propre appel. Une défaillance arrête l’exécution et laisse publiées les étapes qui la précèdent.',
+                startedBy: 'Lancée par',
+                state: 'État',
+                waiting: 'L’exécution n’a encore énoncé aucune étape.',
+                halted: 'L’exécution s’est arrêtée à {dataset}. Les jeux de données qui la précèdent restent publiés : il n’y a pas d’étape de compensation, car les fonctions de publication sont des upserts idempotents et une nouvelle exécution est sans risque.',
+                completed:
+                    'L’exécution est terminée. Ce qu’elle a écrit se trouve à l’étape suivante.',
+            },
+            tenantOf: {
+                platform: 'Le locataire système',
+                world: 'Le locataire système',
+                tenant: '{tenant}',
+            },
+        },
+        library: {
+            title: 'Bibliothèque de données',
+            lead: 'Les jeux de données que ce locataire détient, le lot qui porte chacun, et la raison pour laquelle un jeu ne peut pas être publié.',
+        },
+        publications: {
+            title: 'Publications',
+            lead: 'Chaque exécution du journal, la plus récente d’abord : quand elle a eu lieu, qui l’a lancée, combien de jeux de données elle a distribués, et ce qu’elle a écrit.',
+            when: 'Quand',
+            by: 'Lancée par',
+            mode: 'Mode',
+            datasets: 'Jeux de données',
+            result: 'Résultat',
+            run: 'Exécution',
+            open: 'L’exécution',
+            failed: '{count} en échec',
+            clean: 'Complète',
+            showing: '{shown} exécutions sur {total}',
+            none: 'Ce locataire n’a encore rien publié. Une publication écrit ici une ligne par jeu de données distribué, quel que soit le résultat.',
+            gap: 'Une exécution est l’ensemble des lignes du journal qui portent la même instance : le journal n’a pas de table d’exécution, aussi une ligne antérieure à l’instance n’appartient à aucune exécution et se lit depuis la page de son jeu de données.',
+        },
+        run: {
+            title: 'Exécution de publication',
+            lead: 'Un acte de publication : les jeux de données distribués, et ce que chacun a écrit.',
+            back: 'Retour aux publications',
+            missing: 'Aucune exécution n’est nommée ici.',
+            loading: 'Lecture de l’exécution…',
+            instance: 'Instance de flux de travail',
+            when: 'Terminée',
+            by: 'Lancée par',
+            mode: 'Mode',
+            datasets: 'Ce qu’elle a écrit',
+            counts: '{count} jeux de données : {inserted} insérées, {updated} mises à jour, {skipped} exclues, {deleted} supprimées',
+            result: 'Résultat',
+            halted: 'Au moins une étape de cette exécution a échoué. Les jeux de données qui la précèdent restent publiés : il n’y a pas d’étape de compensation, car les fonctions de publication sont des upserts idempotents et une nouvelle exécution est sans risque.',
+        },
+        receipt: {
+            title: 'Ce que l’exécution a écrit',
+            lead: 'Les lignes de journal de cette exécution, une par jeu de données distribué : les quatre décomptes, le résultat, et ce que l’étape a dit.',
+            none: 'Cette exécution n’a écrit aucune ligne de journal. Rien n’est enregistré pour une exécution dont les étapes n’ont atteint aucun service cible, et l’absence est énoncée plutôt que dessinée comme une table vide.',
+            dataset: 'Jeu de données',
+            inserted: 'Insérées',
+            updated: 'Mises à jour',
+            skipped: 'Exclues',
+            deleted: 'Supprimées',
+            outcome: 'Résultat',
+            when: 'Quand',
+            who: 'Exécutée par {by}, à {when}.',
         },
     },
     reporting: {
@@ -9662,6 +9840,8 @@ const fr: SourceCatalogue = {
         vaultSecretsWrite: 'ajouter un secret et changer sa valeur',
         vaultSecretsResolve: 'demander au coffre la valeur d’un secret',
         vaultSecretsDelete: 'supprimer un secret',
+        dqDatasetsRead: 'Voir les lots de qualité des données et leurs jeux de données',
+        dqDatasetsWrite: 'Publier les jeux de données d’un lot',
     },
 
     unavailable: {

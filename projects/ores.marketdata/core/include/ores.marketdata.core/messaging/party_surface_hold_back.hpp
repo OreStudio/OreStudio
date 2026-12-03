@@ -21,6 +21,7 @@
 #define ORES_MARKETDATA_CORE_MESSAGING_PARTY_SURFACE_HOLD_BACK_HPP
 
 #include "ores.marketdata.api/messaging/fx_vol_surface_operation_protocol.hpp"
+#include "ores.marketdata.api/messaging/ir_vol_surface_operation_protocol.hpp"
 #include <algorithm>
 #include <optional>
 #include <string>
@@ -51,6 +52,28 @@ party_surface_hold_back(const ores::marketdata::messaging::calibrate_fx_vol_surf
     if (beyond > 0)
         return std::to_string(beyond) + " pillar(s) are beyond the tolerance, the largest error " +
                std::to_string(c.max_abs_error);
+    return std::nullopt;
+}
+
+/**
+ * @brief The same rule for an interest rate surface, in the words the record uses.
+ *
+ * Arbitrage is blocking there too, and the surface publish refuses it under any rule. A cell
+ * beyond the tolerance is advisory, so provisioning holds it back for a decider it does not have.
+ */
+[[nodiscard]] inline std::optional<std::string>
+party_surface_hold_back(const ores::marketdata::messaging::calibrate_ir_vol_surface_response& c) {
+    if (!c.violations.empty()) {
+        std::string out =
+            "breaks " + std::to_string(c.violations.size()) + " arbitrage condition(s):";
+        for (const auto& v : c.violations)
+            out += " " + v.kind + " at " + v.expiry + " " + v.term + ";";
+        return out;
+    }
+    if (c.cells_beyond_tolerance > 0)
+        return std::to_string(c.cells_beyond_tolerance) +
+               " cell(s) are beyond the tolerance, the largest error " +
+               std::to_string(c.max_cell_error);
     return std::nullopt;
 }
 

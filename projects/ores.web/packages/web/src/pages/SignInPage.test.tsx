@@ -38,11 +38,11 @@ function at(port: string, path = '/signin'): page {
     return { protocol: 'http:', hostname: 'localhost', port, pathname: path, search: '', hash: '' };
 }
 
-function render(node: React.ReactNode, client = new QueryClient()): string {
+function render(node: React.ReactNode, client = new QueryClient(), entry = '/'): string {
     return renderToStaticMarkup(
         <QueryClientProvider client={client}>
             <TranslationProvider>
-                <MemoryRouter>{node}</MemoryRouter>
+                <MemoryRouter initialEntries={[entry]}>{node}</MemoryRouter>
             </TranslationProvider>
         </QueryClientProvider>,
     );
@@ -95,7 +95,7 @@ describe('the way to the other server, on the sign-in screen', () => {
 });
 
 /** The sign-in screen, as it reads the providers the deployment enables. */
-function signIn(seed?: (client: QueryClient) => void): string {
+function signIn(seed?: (client: QueryClient) => void, entry = '/'): string {
     const client = new QueryClient({
         defaultOptions: { queries: { retry: false, retryOnMount: false } },
     });
@@ -106,6 +106,7 @@ function signIn(seed?: (client: QueryClient) => void): string {
             onChooseParty={async () => undefined}
         />,
         client,
+        entry,
     );
 }
 
@@ -148,5 +149,31 @@ describe('the doors the deployment offers beside the password', () => {
         expect(html).toContain('type="password"');
         expect(html).not.toContain('/api/auth/');
         expect(html).not.toContain('Or sign in with');
+    });
+});
+
+describe('the way back from a provider', () => {
+    it('states the wait in place of the form, for an account that registered', () => {
+        const html = signIn(undefined, '/login?auth=account_pending');
+
+        expect(html).toContain('Account waiting for approval');
+        expect(html).toContain(
+            'Your sign-up waits for an administrator to approve it. Sign in again once it is approved.',
+        );
+        expect(html).not.toContain('type="password"');
+    });
+
+    it('keeps the form and says so, for a door that did not answer', () => {
+        const html = signIn(undefined, '/login?auth=token-refused');
+
+        expect(html).toContain('That sign-in did not finish. Try again, or ask an administrator.');
+        expect(html).toContain('type="password"');
+    });
+
+    it('says nothing when the person arrived without a door', () => {
+        const html = signIn();
+
+        expect(html).not.toContain('That sign-in did not finish');
+        expect(html).not.toContain('Account waiting for approval');
     });
 });

@@ -931,6 +931,11 @@ export const en: SourceCatalogue = {
         passwordInstead: 'or with credentials',
         providersUnreadable:
             'This deployment could not say which providers it offers. Sign in with a password, or reload the page.',
+        awaitingTitle: 'Account waiting for approval',
+        awaitingLead:
+            'Your sign-up waits for an administrator to approve it. Sign in again once it is approved.',
+        awaitingBack: 'Back to sign in',
+        providerRefused: 'That sign-in did not finish. Try again, or ask an administrator.',
         server: 'Server',
         serverCpp: 'C++ server',
         serverBff: 'BFF',

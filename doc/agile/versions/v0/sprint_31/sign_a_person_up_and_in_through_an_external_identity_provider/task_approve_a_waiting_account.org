@@ -8,7 +8,7 @@
 #+filetags: :sign_a_person_up_and_in_through_an_external_identity_provider:sprint_31:v0:
 #+owner: marco
 #+branch: feature/approve_a_waiting_account
-#+pr:
+#+pr: 5407
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-02
@@ -102,7 +102,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5407][#5407]] | [iam] Decide a waiting sign-up, and carry the state to the screen |
 
 * Review
 

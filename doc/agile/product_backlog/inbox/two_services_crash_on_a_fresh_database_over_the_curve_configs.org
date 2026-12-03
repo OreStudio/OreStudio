@@ -1,8 +1,8 @@
 :PROPERTIES:
 :ID: 4C0E6B2A-7F31-4C58-9A6D-2B5E8F1D3A70
 :END:
-#+title: Two services crash on a fresh database over the curve bootstrap configs
-#+description: On a database recreated at 54342e16e1 the synthetic service segfaults reading the curve configs and the marketdata service aborts on heap corruption freeing the same configs, so no derived interest rate quote is produced and the ticks smoke cannot pass.
+#+title: Two services crashed on a fresh database over binaries that predated their library
+#+description: On a database recreated at 54342e16e1 the synthetic service segfaulted reading the curve configs and the marketdata service aborted on heap corruption freeing the same configs. The executables predated the protocol library they read; a full build and a restart cleared both, so no derived quote was lost and no code defect was found.
 #+type: capture
 #+level: cross
 #+filetags: :marketdata:ir:crash:
@@ -10,6 +10,11 @@
 #+updated: 2026-12-03
 
 This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog, a pre-sprint idea, not yet pulled into a sprint as a story.
+
+*Withdrawn on 2026-12-03.* The crashes were the executables predating the protocol library they
+read, not a defect in the curve configuration, in the codec or in either service. A full build and
+a restart cleared both. [[file:../../../llm/memory/check_binary_ages_before_debugging_a_crash.org][The memory page]] records the lesson; what follows is the diagnosis as it
+was made, kept for the evidence rather than as an open item.
 
 * What
 

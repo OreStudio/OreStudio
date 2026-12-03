@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :marketdata:synthetic:architecture:ir:volatility:
 #+created: 2026-11-30
-#+updated: 2026-11-30
+#+updated: 2026-12-03
 
 * Summary
 
@@ -63,10 +63,12 @@ to November 2026, about 250 a year. A ten-year expiry therefore needs more than
 ten calendar years of fixings, and the source reads four decades. A history that
 breaks for more than two weeks is read from after its last break: a difference
 across years of silence is not a day's move, and read as one it would inflate
-every window that spans it. The US Treasury's 30-year par yield was the case in point, with no
-fixing between 15 February 2002 and 9 February 2006 in the store. The Fed, which supplies the
-curve now, states values for those years, so the break no longer appears and the term is measured
-across the window. An expiry whose
+every window that spans it. The US Treasury's 30-year par yield was the case in point: the
+Treasury issued no thirty year bond between 15 February 2002 and 9 February 2006, so its own
+curve states no fixing there. The Fed, which supplies the curve now, states values for those
+years, 994 fixings from 19 February 2002 to 8 February 2006, so the break no longer appears and
+the term is measured across the window. Whether those years belong to the term's history is a
+decision the task that read the curve records rather than this page. An expiry whose
 window the history cannot fill is refused by name, with the count it needed and
 the count it held.
 
@@ -183,6 +185,9 @@ expiries its history fills.
   https://doi.org/10.1093/rfs/3.4.573
 - US Department of the Treasury. Daily Treasury Par Yield Curve Rates.
   https://home.treasury.gov/resource-center/data-chart-center/interest-rates
+- Federal Reserve Bank of St. Louis. Daily Treasury Par Yield Curve Rates, the constant
+  maturity series DGS1MO to DGS30, Federal Reserve Economic Data.
+  https://fred.stlouisfed.org/categories/22
 - Vasicek, O. (1977). An equilibrium characterization of the term structure.
   /Journal of Financial Economics/ 5(2), 177–188.
   https://doi.org/10.1016/0304-405X(77)90016-2

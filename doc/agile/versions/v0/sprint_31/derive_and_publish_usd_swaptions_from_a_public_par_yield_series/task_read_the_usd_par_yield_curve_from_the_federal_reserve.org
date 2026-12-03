@@ -146,13 +146,15 @@ fetched nothing at all. The shell's provisioning accepts them (=provider_terms_o
 accept-all=, which the tenant provisioning runs), and the acceptance is recorded on the provider:
 super_admin, 2026-12-03 17:56:35. A test database that skips the step reads as a broken source.
 
-** A crash outside this task blocks the story's later proof
+** A crash outside this task looked like a blocker and was a stale build
 
-=ores.synthetic.service= crashes at start-up on this fresh database, in
+=ores.synthetic.service= crashed at start-up on this fresh database, in
 =feed_kind_registry::rows= called from =make_ir_curve_kind=, at a string comparison. This task
-does not touch that component and its tables are untouched, so the crash is reported rather than
-worked around. It blocks the derived interest rate source, and with it the story's proof of the
-180 quotes, until someone diagnoses it.
+does not touch that component and its tables are untouched, so the crash was reported rather than
+worked around. It stood in the way of the derived interest rate source, and with it the story's
+proof of the 180 quotes, until it was diagnosed: the executables predated the protocol library
+they read, so a full build and a restart cleared it. The capture in the product backlog records
+the diagnosis.
 
 The probe behind the Measurements table is =evidence/public_source_probe.txt=,
 beside the story rather than beside this task, because the investigation that
@@ -183,9 +185,28 @@ via its "Verifies task" field.
 
 * Review
 
+Two passes over =origin/main...HEAD= on the rebased tree: one on the C++ against the code review
+checklist and the comment rules, one on the catalogue, the SQL and the docs against this task's
+acceptance.
+
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Three checks used =find() != npos= where the checklist asks for =contains= | domain_fred_tests.cpp | Fixed | Now =contains()= |
+| 2 | The 30 November lookup was dereferenced without a =REQUIRE= | domain_fred_tests.cpp | Fixed | A null would have crashed the suite instead of failing it |
+| 3 | The key refusal was built by string concatenation | fred.cpp | Fixed | =std::format=, as the messages above it |
+| 4 | =fred_series= wrapped one field, and the eager static vector inverted the names | fred.cpp, fred.hpp | Fixed | One =array<string_view, 11>= behind a span, so the ids are the list |
+| 5 | =fixings()= validated through =universe()= and then iterated a second list | fred.cpp | Fixed | Both read the same span, so they cannot disagree |
+| 6 | The claim that the Fed states values for 2002 to 2006 was uncited | derivation of interest rate volatility quotes page | Fixed | States the 994 fixings and their window, adds the Fed to Sources, bumps =#+updated= |
+| 7 | The Fed's terms were restated in the Treasury row | free public sources page | Fixed | Refers to the H.10 row that states them |
+| 8 | A seed comment narrated when the catalogue changed | catalogue populate | Fixed | States why the Fed supplies the curve, not when it started |
+| 9 | The Fed adapter's default backfill was 400 days | adapters artefact populate | Fixed | 13515, the reach the route states |
+| 10 | The Fed's licence was not recorded, so nothing keyed the acceptance to it | catalogue populate | Fixed | The provider records the Fed's terms and clears the acceptance, so the gate refuses until they are accepted |
+| 11 | The 2M and 4M instruments stayed open on a database that was not recreated | catalogue populate | Fixed | Retires the superseded scheme's scopes, mappings and instruments |
+| 12 | The Treasury supplier was still described as yearly CSV files | suppliers artefact populate | Fixed | States that the Fed's series carry it |
+| 13 | The CSV row loop repeats the Treasury fetcher's | fred.cpp | Not fixed | Every fetcher carries the shape, so extracting it refactors all of them; a separate task owns that |
+| 14 | No =BOOST_LOG_SEV= per test case | domain_fred_tests.cpp | Not fixed | No suite in the repo logs per case |
+| 15 | The crash was still presented as an open defect | this task, the backlog capture | Fixed | The capture is withdrawn and this task records the stale build |
+| 16 | Two sprint rows appeared re-ordered | sprint.org | No change | Their descriptions were misaligned on =main=; this branch puts each on its own row |
 
 * Result
 
@@ -199,9 +220,9 @@ the demand with =terms_not_accepted= and the source fetched nothing.
 Three findings are recorded rather than fixed here. The Fed states the 30Y through 2002 to 2006,
 the years the Treasury did not issue it, so the derivation no longer sees the break and must
 decide whether that window is the term's history. A fresh database must pass the terms gate
-before any public fixing arrives. And =ores.synthetic.service= crashes at start-up on a fresh
-database, which blocks the story's proof of the derived quotes and is reported rather than
-worked around.
+before any public fixing arrives. And =ores.synthetic.service= crashed at start-up on a fresh
+database, which stood in the way of the story's proof of the derived quotes until it was found
+to be a stale build rather than a defect.
 
 ** The derived quotes, proved
 

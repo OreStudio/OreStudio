@@ -28,9 +28,9 @@ One read, one in-memory solve in the plan's order, and one write for all of a pa
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] |
-| Now          | The batch reads once and solves every curve in the plan's levels; it does not write yet. |
+| Now          | The sweep builds its set in one pass and the apply writes what was built; the write is still one transaction per curve. |
 | Waiting on   | Nothing.                               |
-| Next         | Hand the solved points to the write path, so the sweep stops computing per curve. |
+| Next         | Move the build into the apply's transaction, so a firing commits as one act. |
 | Last touched | 2026-12-04                               |
 
 * Acceptance
@@ -136,6 +136,7 @@ task and name that file in the Command column.
 | Reads the compute path issues for a 7-pillar curve, before the snapshot lift | 19 | counted from the read calls: 1 config, 1 pillar list, 3 reference tables, then 2 per pillar for its series and its observations | =da2c2f04ce= |
 | The same, after the snapshot lift | 7 | 1 config, 1 pillar list, 3 reference tables, 1 series read and 1 observation read, whatever the number of pillars | =2df846beb7= |
 | Reads a batch issues for its inputs | 6 | pillars, tenors, conventions, resolutions, series, observations; one more when a convention walks an event schedule | =33029f2a98= |
+| Reads the compute path issues for a 38-curve firing | 722 before, 6 after | 19 reads per curve before the batch, against one read of the pillars, the reference data and the market for the whole set | =bea4803aee= |
 
 * Notes
 
@@ -165,6 +166,31 @@ count the statements a read issues. =statement_counters= lives on each
 to come either from a counter added to the database layer or from a counting
 reader the batch is given. Neither exists, which is why the assertion is still
 the third slice.
+
+** 2026-12-04 — the sweep builds its set in one pass, and the apply writes what was built
+
+The sweep plans, reads and solves through =curve_batch_service= now, and states
+each result at the apply. The per-curve build is gone from the firing: the
+pillars, the reference data and the as-of snapshot are read once for the whole
+set, which takes a 38-curve firing from 722 reads to 6.
+
+The apply writes the points the firing stated rather than building them again,
+which a test proves by planting a factor no market behind the fixture can produce
+and reading it back out of the store. A payload that names another curve is
+refused, so one curve's points cannot be written under another's name.
+
+Two behaviours changed with it, both on purpose. A curve the firing cannot build
+raises no request, so the queue keeps no set that could never apply. A deferred
+curve is answered in the firing's words, so its deferral names the member that
+kept it out instead of saying the store holds nothing yet.
+
+What is still not one transaction: the observations are written where they always
+were, in the curve's build, and the publish row in the apply's own transaction. A
+firing that fails part way therefore still leaves the curves it already wrote.
+That is the remaining slice, and it is a change to the lifecycle rather than to
+the sweep: the build has to move inside the apply's transaction for every kind,
+not only this one, and the points then travel from the build to the write as one
+act.
 
 * Test Scenarios
 

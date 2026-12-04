@@ -1,0 +1,72 @@
+:PROPERTIES:
+:ID: 9CBFC9D4-F6C4-4628-B600-64B5B0D4AB25
+:END:
+#+title: A corrected staged row is written with no precondition, and can be stamped with no reason
+#+description: PR #5429 added the read and write verbs for a staged artefact row. Its review found that the write carries no precondition although doc/knowledge/architecture/nats_entity_protocol.org states that a write with no precondition is invalid, so two correctors silently overwrite each other; that a body stating commentary and no reason writes change_reason_code null, so a record change can carry no reason; and that all 12 pgTAP refusals assert P0001 with a NULL message, so any refusal satisfies them and the dataset_id case would pass on the tenant refusal. It also found the knowledge page counting the unique keys wrongly and citing no measurement.
+#+type: capture
+#+level: cross
+#+filetags: 
+#+created: 2026-12-04
+#+updated: 2026-12-04
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+PR #5429 added =dq.v1.ops.dataset_row_update=, which corrects one staged artefact
+row and stamps its provenance. Its review found four defects that the merge
+carried, none of them caught by a test.
+
+1. *The write has no precondition.* =nats_entity_protocol.org:799= states that "a
+   write with no precondition is =invalid=. Stating the belief is not optional.",
+   and the reason is given there: it is how two writers cannot silently overwrite
+   each other. The verb carries none, and the update bumps
+   =version = version + 1= unconditionally, so two people correcting the same row
+   both succeed and the second erases the first. The row a screen read states its
+   version already, so the fix is to send it and refuse a stale one.
+2. *A correction can be stamped with no reason.* The function refuses only when the
+   reason and the commentary are both blank, so a commentary-only body writes
+   =change_reason_code = null=. The record standard the task quotes expects a
+   reason code, and the vocabulary already holds one that applies to an amendment.
+3. *The pgTAP refusals are message-blind.* All 12 =throws_ok= calls pass =NULL= as
+   the expected message, so any =P0001= satisfies them: the mandated test that a
+   body naming =dataset_id= is refused would pass if the tenant check refused
+   instead. This is the same "a test that cannot fail" class that the review of PR
+   #5398 caught, reintroduced.
+4. *The knowledge page miscounts its own evidence.*
+   =from_an_entity_model_to_a_published_row.org= says "none declared a primary or
+   unique constraint before this" and then "the two that do", which cannot both
+   stand, and states its counts with no query and no citation.
+
+Two smaller findings: =ores::utility::domain::change_intent= exists and carries
+={reason_code, commentary}= with a wire codec, so the two loose strings should be
+that type; and =row_id= travels as =std::string= where a key field is meant to
+carry the column's own type.
+
+* Why
+
+Each of the first three changes behaviour rather than style: a lost update, a
+record change with no reason, and a suite that cannot tell one refusal from
+another. They were found after the merge, so the PR's own record cannot carry
+them; this page is where they stay until a task takes them.
+
+* References
+
+- =doc/knowledge/architecture/nats_entity_protocol.org:776-801= — the
+  precondition model and the sentence that a write without one is invalid.
+- =projects/ores.sql/create/dq/dq_bundle_publication_create.sql:757-870= — the
+  write: the "both blank" refusal, the unconditional version bump, the stamp.
+- =projects/ores.sql/test/dq_dataset_row_test.sql= — the 12 message-blind
+  refusals.
+- =projects/ores.utility/include/ores.utility/domain/protocol_codec.hpp:142= —
+  =change_intent= and its wire fields.
+- PR #5429 — where the work landed.
+
+* See also
+
+- [[id:A0F0F5E1-A4A1-4AB6-8257-98F229F0F130][The ticks smoke accepts a publisher's terms, and the next pgTAP run fails]] —
+  found in the same sitting.
+
+* See also
+
+-

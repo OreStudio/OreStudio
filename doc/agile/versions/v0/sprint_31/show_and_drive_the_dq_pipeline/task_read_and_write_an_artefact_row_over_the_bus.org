@@ -8,7 +8,7 @@
 #+filetags: :dq:server:publishing:sprint_31:v0:show_and_drive_the_dq_pipeline:
 #+owner: marco
 #+branch: feature/read-and-write-an-artefact-row-over-the-bus
-#+pr:
+#+pr: 5429
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-25
@@ -129,7 +129,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5429][#5429]] | [dq,codegen] Read and write a staged artefact row by its identity |
 
 * Review
 

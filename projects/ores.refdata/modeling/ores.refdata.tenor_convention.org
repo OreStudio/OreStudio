@@ -164,6 +164,10 @@ std::nullopt
 * Insert trigger
 ** Validations
 
+| column          | validation_function                           |
+|-----------------+------------------------------------------------|
+| oresmd_uri      | ores_marketdata_validate_oresmd_uri_fn        |
+
 | column                | validation_function                                  |
 |------------------------+--------------------------------------------------------|
 | measured_from          | ores_refdata_validate_tenor_anchor_fn                |

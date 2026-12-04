@@ -92,14 +92,10 @@ begin
     -- Validate tenant_id
     NEW.tenant_id := ores_iam_validate_tenant_fn(NEW.tenant_id);
 
-    -- Validate measured_from
-    NEW.measured_from := ores_refdata_validate_tenor_anchor_fn(NEW.tenant_id, NEW.measured_from);
-
-    -- Validate resolution_algorithm
-    NEW.resolution_algorithm := ores_refdata_validate_tenor_resolution_algorithm_fn(NEW.tenant_id, NEW.resolution_algorithm);
-
-    -- Validate business_day_convention_type
-    NEW.business_day_convention_type := ores_refdata_validate_business_day_convention_type_fn(NEW.tenant_id, NEW.business_day_convention_type);
+    -- Validate oresmd_uri (optional field -- skip validation when null)
+    if NEW.oresmd_uri is not null then
+        NEW.oresmd_uri := ores_marketdata_validate_oresmd_uri_fn(NEW.tenant_id, NEW.oresmd_uri);
+    end if;
 
     -- Validate change_reason_code
     NEW.change_reason_code := ores_dq_validate_change_reason_fn(NEW.tenant_id, NEW.change_reason_code);

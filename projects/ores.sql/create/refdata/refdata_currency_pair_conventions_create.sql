@@ -84,12 +84,9 @@ begin
     -- Validate tenant_id
     NEW.tenant_id := ores_iam_validate_tenant_fn(NEW.tenant_id);
 
-    -- Validate pair_code
-    NEW.pair_code := ores_refdata_validate_currency_pair_fn(NEW.tenant_id, NEW.pair_code);
-
-    -- Validate business_day_convention (optional field -- skip validation when null)
-    if NEW.business_day_convention is not null then
-        NEW.business_day_convention := ores_refdata_validate_business_day_convention_type_fn(NEW.tenant_id, NEW.business_day_convention);
+    -- Validate oresmd_uri (optional field -- skip validation when null)
+    if NEW.oresmd_uri is not null then
+        NEW.oresmd_uri := ores_marketdata_validate_oresmd_uri_fn(NEW.tenant_id, NEW.oresmd_uri);
     end if;
 
     -- Validate change_reason_code

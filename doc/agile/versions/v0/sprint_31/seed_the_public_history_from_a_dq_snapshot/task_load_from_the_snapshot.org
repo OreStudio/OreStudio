@@ -12,7 +12,7 @@
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-01
-#+updated: 2026-12-03
+#+updated: 2026-12-04
 #+environment: merry_newton
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -29,12 +29,12 @@ when the store holds the history.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] |
-| Now          | Ready to start: the install it waits for is delivered. |
+| Now          | Planned: the adapter needs an identity before it can call the install. |
 | Waiting on   | Nothing. |
-| Next         | Read how the adapter starts a session, then place the install before the first window. |
-| Last touched | 2026-12-03                               |
+| Next         | Give the adapter a service account and a tenant in the deployment model, then wire the tenant session. |
+| Last touched | 2026-12-04                               |
 
 * Acceptance
 
@@ -45,9 +45,31 @@ when the store holds the history.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. Give the adapter an identity before it can ask anything. Every verb that
+   installs a dataset declares =requires_session = true=, and the adapter holds
+   no credentials, so it cannot call one. The established path is
+   =make_service_token_provider=, a =nats_client= holding that token, and
+   =make_tenant_session_provider= for the tenant the install writes into: the
+   market data service, synthetic and inbox all do this. The adapter's registry
+   entry states it reaches nothing but the bus, so the deployment model has to
+   give it a service account and a tenant before this step can be built.
+2. Call the install for the tenant, before the first window is computed, and
+   wait on the answer. =dq.v1.ops.publish_datasets= names one dataset by
+   =dataset_code= and answers an =instance_id=, because the install is a
+   workflow; "waits for the answer" means waiting on that instance rather than
+   on the reply. A repeat is a no-op because the install upserts.
+3. Make a refused install state its reason. The refusal that names the licence,
+   its terms page and the code to accept exists, but nothing calls it, so no
+   install is refused for licences today. Wiring it in changes what the fleet
+   does: an install is then refused wherever the terms were not accepted, so the
+   acceptance has to be recorded in each deployment first. That is a decision
+   this task must state, not something to slip in with the call.
+4. Refuse where the publisher's series does not exist. The fixings publish
+   resolves a URI that names a series, and a series is created by the first tick
+   that lands in it, so the install either creates the series or names the one it
+   could not find.
+5. Keep the fetch honest on failure. A refused or unanswered install must leave a
+   line and must not fall back to reading the whole backfill window in silence.
 
 * Measurements
 
@@ -64,6 +86,28 @@ task and name that file in the Command column.
 |      |       |         |        |
 
 * Notes
+
+** What the tree states, measured on 2026-12-04
+
+- The install verb exists and is asynchronous. =dq.v1.ops.publish_datasets=
+  (=publish_datasets_protocol.hpp:45,52=) takes =dataset_code=, =mode= and
+  =published_by=, and answers =success=, =message=, =instance_id= and
+  =datasets_dispatched=; the handler starts =bundle_publish_workflow= and
+  returns the instance id (=publish_handler.hpp:213-224=).
+- The adapter cannot call it. =get_dataset_request= and =publish_datasets_request=
+  both declare =requires_session = true=, and the adapter's whole DQ contact is
+  a =request_sync= with empty headers (=official_adapter.cpp:159-172=).
+- The house path for a tenant session is =make_service_token_provider= then
+  =make_tenant_session_provider=, held by a =nats_client= and sent with
+  =authenticated_request= (=service_token_provider.hpp:49-81=,
+  =nats_client.hpp:245-248=). The market data service wires it at
+  =application.cpp:162-164= and =provisioning_step_handler.hpp:902-907=.
+- No service options struct declares a tenant, and nothing reads one: the tenant
+  arrives per request. The adapter has no such request, so it needs one stated.
+- The licence refusal =ores_dq_refuse_unaccepted_licences_fn= exists and names
+  the licence, the terms page and the accept code
+  (=dq_licence_refusal_create.sql:34-65=), and no caller reaches it: only its
+  pgTAP test does.
 
 ** This task was split on 2026-12-03
 

@@ -416,6 +416,10 @@ public:
      * A firing solves every curve of its set in one pass and states each result
      * here, so the apply builds nothing: a solved curve is reported ready, a
      * waiting one in the firing's own words, and a broken one as the fault it is.
+     *
+     * A caller that states nothing, which is a person publishing one curve, is
+     * built here as it always was, so the apply of that publish writes only the
+     * record.
      */
     std::optional<std::string> prepare_with(const ores::database::context& ctx,
                                             const publication_subject& subject,
@@ -445,20 +449,28 @@ public:
     /**
      * @brief Writes the points a firing built, and then the set that publishes them.
      *
-     * Both go in the apply's transaction, so a candidate and the record that
-     * publishes it are one act: a fault leaves neither behind, and a firing that
-     * writes many curves commits them together.
+     * Both go in the apply's transaction, so the candidate and the record that
+     * publishes it are one act: a fault between them leaves neither behind. This
+     * is the half of a publish a firing writes together, and nothing else in the
+     * apply writes a curve's values.
      */
     publication_facts publish_with(const ores::database::context& tx,
                                    publication_facts set,
                                    const prepared_curve* prepared) const override {
-        if (prepared && prepared->state == prepared_state::solved &&
-            prepared->config.id == set.subject.subject_id)
+        if (prepared && prepared->state == prepared_state::solved) {
+            // prepare_with refuses this too, but a caller that reaches here without
+            // it would publish a set with no values behind it: refuse rather than
+            // write a record the store cannot account for.
+            if (prepared->config.id != set.subject.subject_id)
+                throw std::invalid_argument(
+                    "A firing stated a built curve that is not the one being published: '" +
+                    prepared->config.name + "'");
             curve_republish_service::write_points(tx,
                                                   prepared->config,
                                                   prepared->points,
                                                   prepared->source_series_ids,
                                                   set.subject.as_of);
+        }
         return publish(tx, set);
     }
 

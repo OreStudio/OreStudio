@@ -21,13 +21,14 @@
 #define ORES_MARKETDATA_SERVICE_MESSAGING_PUBLISH_DUE_CURVES_HANDLER_HPP
 
 #include "ores.database/domain/context.hpp"
+#include "ores.database/repository/unit_of_work.hpp"
 #include "ores.logging/logger.hpp"
 #include "ores.marketdata.api/messaging/operations_protocol.hpp"
 #include "ores.marketdata.core/service/curve_build_planner.hpp"
 #include "ores.marketdata.service/app/curve_batch_service.hpp"
 #include "ores.marketdata.service/app/prepared_curve.hpp"
 #include "ores.marketdata.service/app/publication_kind_codes.hpp"
-#include "ores.marketdata.service/messaging/approval_gated_curve_publish_handler.hpp"
+#include "ores.marketdata.service/app/publication_lifecycle.hpp"
 #include "ores.nats/domain/message.hpp"
 #include "ores.nats/service/client.hpp"
 #include "ores.platform/time/datetime.hpp"
@@ -68,6 +69,11 @@ using ores::marketdata::service::app::curve_batch_outcome;
 using ores::marketdata::service::app::curve_batch_status;
 using ores::marketdata::service::app::prepared_curve;
 using ores::marketdata::service::app::prepared_state;
+using ores::marketdata::service::app::apply_publication_in;
+using ores::marketdata::service::app::publication_status;
+using ores::marketdata::service::app::publication_subject;
+using ores::marketdata::service::app::raise_publication;
+using ores::marketdata::service::app::set_raise;
 using namespace ores::logging;
 
 /**
@@ -202,52 +208,122 @@ public:
             resp.curves.push_back(std::move(outcome));
         };
 
-        // The batch answers for every curve of the firing, in the plan's order: the
-        // curves no level holds first, then level by level, so a projection is
-        // visited after the funding curve it reads.
-        for (const auto& built : batch.outcomes) {
-            curve_republish_outcome outcome;
+        // A firing states one instant and commits once, so every candidate is
+        // written in one transaction. Authorising a curve is not the firing's to
+        // batch: the inbox rebinds the tenant on the reads a raise makes, and a
+        // context bound to a transaction refuses that. So each raise is its own
+        // act, taken before the writing begins.
+        struct authorised_curve final {
+            publication_subject subject;
+            std::string request_id;
+            prepared_curve payload;
+        };
+        std::vector<std::optional<authorised_curve>> authorised(batch.outcomes.size());
+        std::vector<curve_republish_outcome> outcomes(batch.outcomes.size());
+
+        for (std::size_t i = 0; i < batch.outcomes.size(); ++i) {
+            const auto& built = batch.outcomes[i];
+            auto& outcome = outcomes[i];
             outcome.bootstrap_config_id = boost::uuids::to_string(built.config_id);
             outcome.name = built.name;
             // One instant for every curve of the firing, so the published sets
             // and the as-of they are recorded at cannot disagree.
             outcome.as_of = as_of;
-            const auto started = std::chrono::steady_clock::now();
 
             if (built.status == curve_batch_status::failed) {
                 // The firing knows the build broke, so it raises no request for a
                 // set that could never apply: a break is reported, not queued.
                 outcome.status = std::string(publish_status_failed);
                 outcome.message = built.reason;
-            } else {
-                try {
-                    publish_curve_request publish;
-                    publish.bootstrap_config_id = outcome.bootstrap_config_id;
-                    publish.as_of = outcome.as_of;
-                    publish.reason = std::string(reason);
-
-                    // The apply writes the set the firing solved, so it pays for no
-                    // read the batch already made.
-                    const auto prepared = prepared_of(built, configs_by_id, as_of);
-                    publish_curve_response answer;
-                    const auto& config = configs_by_id.at(outcome.bootstrap_config_id);
-                    approval_gated_curve_publish_handler::answer(
-                        req_ctx, publish, answer, acts[config->party_id], "scheduled", &prepared);
-                    // The publish path answers in the same words the sweep reports, so
-                    // a curve's fate is never restated in a second vocabulary.
-                    outcome.status =
-                        answer.status.empty() ? std::string(publish_status_failed) : answer.status;
-                    outcome.message = answer.message;
-                } catch (const std::exception& e) {
-                    outcome.status = std::string(publish_status_failed);
-                    outcome.message = e.what();
-                }
+                continue;
             }
-            outcome.duration_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
-                                      std::chrono::steady_clock::now() - started)
-                                      .count();
-            record(std::move(outcome));
+
+            try {
+                const auto raised = raise_publication(
+                    req_ctx,
+                    derived_kind::curve,
+                    {{.subject_key = outcome.bootstrap_config_id, .as_of = as_of}},
+                    std::string(reason),
+                    {},
+                    set_raise::keep_acceptable);
+                if (raised.state_code != "approved") {
+                    // The gate took it, so no candidate is written and the decider
+                    // answers for the set on their own time.
+                    outcome.status = std::string(publish_status_raised);
+                    outcome.message = "Raised. The publish waits on the decision.";
+                    continue;
+                }
+                authorised[i] =
+                    authorised_curve{.subject = raised.raised.front(),
+                                     .request_id = raised.request_id,
+                                     .payload = prepared_of(built, configs_by_id, as_of)};
+            } catch (const std::exception& e) {
+                outcome.status = std::string(publish_status_failed);
+                outcome.message = e.what();
+            }
         }
+
+        // Every candidate the firing publishes is one act of writing: a fault part
+        // way rolls the set back, so no curve keeps a set the firing did not finish.
+        std::string abort_reason;
+        {
+            ores::database::repository::unit_of_work uow(req_ctx);
+            const auto& tx = uow.ctx();
+            try {
+                for (std::size_t i = 0; i < batch.outcomes.size(); ++i) {
+                    if (!authorised[i])
+                        continue;
+                    const auto& auth = *authorised[i];
+                    const auto& config = configs_by_id.at(outcomes[i].bootstrap_config_id);
+                    const auto started = std::chrono::steady_clock::now();
+                    const auto applied = apply_publication_in(tx,
+                                                              derived_kind::curve,
+                                                              auth.request_id,
+                                                              auth.subject,
+                                                              {},
+                                                              acts[config->party_id],
+                                                              "scheduled",
+                                                              &auth.payload);
+                    // The first set of a party begins the act and every set after it
+                    // joins, so the act the apply published under is carried forward.
+                    if (!applied.publication_id.is_nil())
+                        acts[config->party_id] = applied.publication_id;
+                    outcomes[i].duration_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+                                                  std::chrono::steady_clock::now() - started)
+                                                  .count();
+                    switch (applied.status) {
+                        case publication_status::published:
+                            outcomes[i].status = std::string(publish_status_published);
+                            break;
+                        case publication_status::deferred:
+                            outcomes[i].status = std::string(publish_status_deferred);
+                            outcomes[i].message = "Deferred. " + applied.message;
+                            break;
+                        case publication_status::refused:
+                            outcomes[i].status = std::string(publish_status_refused);
+                            outcomes[i].message = applied.message;
+                            break;
+                    }
+                }
+                uow.commit();
+            } catch (const std::exception& e) {
+                abort_reason = e.what();
+            }
+        }
+
+        if (!abort_reason.empty()) {
+            // The transaction rolled back when the unit of work left its scope, so
+            // nothing this firing wrote published and every curve says why.
+            for (auto& outcome : outcomes)
+                if (outcome.status != std::string(publish_status_failed) ||
+                    outcome.message.empty()) {
+                    outcome.status = std::string(publish_status_failed);
+                    outcome.message = "The firing was rolled back: " + abort_reason;
+                }
+        }
+
+        for (auto& outcome : outcomes)
+            record(std::move(outcome));
 
         // The sweep succeeded when nothing broke. A deferred curve is one whose inputs
         // have not arrived, which the next firing tries again; a raised one is a publish

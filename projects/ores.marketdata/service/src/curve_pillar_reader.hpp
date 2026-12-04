@@ -78,7 +78,8 @@ ORES_MARKETDATA_SERVICE_EXPORT curve_refdata_snapshot
 read_refdata_snapshot(const ores::database::context& ctx);
 
 /**
- * @brief The reference data that resolves a curve's tenor codes under @p tenor_convention_code.
+ * @brief The reference data that resolves a curve's tenor codes, out of a snapshot
+ * already read.
  *
  * Pure: the rows are read once by read_refdata_snapshot(), so a batch that
  * resolves many curves pays for the reference data once.
@@ -91,7 +92,8 @@ build_refdata_context(const curve_refdata_snapshot& snapshot,
                       const std::string& tenor_convention_code);
 
 /**
- * @brief The reference data that resolves a curve's tenor codes under @p tenor_convention_code.
+ * @brief The reference data that resolves a curve's tenor codes, reading the
+ * snapshot first.
  *
  * @throws std::invalid_argument if the convention is not defined.
  */
@@ -130,6 +132,9 @@ ORES_MARKETDATA_SERVICE_EXPORT curve_market_snapshot read_market_snapshot(
  * This is read_pillar_rates() without the reads: the same matching by datum
  * term, the same silence about a pillar whose series is absent, and the same
  * provenance list.
+ *
+ * @throws std::invalid_argument if a pillar's tenor code does not resolve under
+ * @p refctx.
  */
 ORES_MARKETDATA_SERVICE_EXPORT pillar_read
 read_pillar_rates(const curve_market_snapshot& snapshot,
@@ -140,6 +145,8 @@ read_pillar_rates(const curve_market_snapshot& snapshot,
  * @brief The stored discount curve of @p output_series_id, out of a snapshot already read.
  *
  * This is read_discount_curve() without the read.
+ *
+ * @throws std::invalid_argument if an observation is not a discount point.
  */
 ORES_MARKETDATA_SERVICE_EXPORT std::vector<ores::analytics::quant::service::bootstrapped_point>
 read_discount_curve(const curve_market_snapshot& snapshot,

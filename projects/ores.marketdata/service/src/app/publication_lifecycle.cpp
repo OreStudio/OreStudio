@@ -159,9 +159,32 @@ publication_result apply_publication(const ores::database::context& ctx,
                                      const boost::uuids::uuid& publication_id,
                                      std::string_view origin_code,
                                      const prepared_curve* prepared) {
+    // The set this one replaces ends in the same act, and both writes are one
+    // transaction: a series promises one live set, so an apply that ended the
+    // previous set but failed to write its successor would leave a series
+    // with none, and one that wrote the successor first and then failed would
+    // leave two.
+    ores::database::repository::unit_of_work uow(ctx);
+    auto out = apply_publication_in(
+        uow.ctx(), kind, request_id, attempted, publisher, publication_id, origin_code, prepared);
+    uow.commit();
+    return out;
+}
+
+publication_result apply_publication_in(const ores::database::context& tx,
+                                        derived_kind kind,
+                                        const std::string& request_id,
+                                        const publication_subject& attempted,
+                                        const std::string& publisher,
+                                        const boost::uuids::uuid& publication_id,
+                                        std::string_view origin_code,
+                                        const prepared_curve* prepared) {
     const auto& kind_act = publication_kind_of(kind);
 
-    auto verdict = kind_act.verdict_on_publish(ctx, request_id, attempted);
+    // A firing publishes many curves in one act, so this takes the transaction its
+    // caller opened instead of one of its own: a second connection would write
+    // outside the act it was asked to join.
+    auto verdict = kind_act.verdict_on_publish(tx, request_id, attempted);
     publication_result out;
     out.state_code = verdict.state_code;
     if (!verdict.approved || !verdict.facts) {
@@ -174,7 +197,7 @@ publication_result apply_publication(const ores::database::context& ctx,
     // spent on a set whose inputs have not arrived: the next attempt applies it.
     // A builder that already solved the set states it here, so the apply writes
     // what was built instead of building it a second time.
-    if (const auto deferral = kind_act.prepare_with(ctx, verdict.facts->subject, prepared)) {
+    if (const auto deferral = kind_act.prepare_with(tx, verdict.facts->subject, prepared)) {
         out.status = publication_status::deferred;
         out.message = *deferral;
         return out;
@@ -183,45 +206,36 @@ publication_result apply_publication(const ores::database::context& ctx,
     auto facts = *verdict.facts;
     facts.published_at = std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now());
     facts.published_by =
-        publisher.empty() ? ores::service::messaging::delegated_actor(ctx) : publisher;
+        publisher.empty() ? ores::service::messaging::delegated_actor(tx) : publisher;
     facts.publication_id = publication_id;
-    {
-        // The set this one replaces ends in the same act, and both writes are one
-        // transaction: a series promises one live set, so an apply that ended the
-        // previous set but failed to write its successor would leave a series
-        // with none, and one that wrote the successor first and then failed would
-        // leave two.
-        ores::database::repository::unit_of_work uow(ctx);
-        const auto& tx = uow.ctx();
-        // The act is written in the transaction that publishes its first set, so a
-        // publication that moved nothing is never recorded, and a sweep that
-        // publishes reuses the act its first set began.
-        if (facts.publication_id.is_nil()) {
-            domain::publication act;
-            act.id = boost::uuids::random_generator{}();
-            act.party_id = facts.subject.party_id;
-            act.published_by = facts.published_by;
-            act.published_at = facts.published_at;
-            act.as_of = facts.subject.as_of;
-            act.origin_code = std::string(origin_code);
-            act.modified_by = facts.published_by;
-            act.performed_by = tx.service_account();
-            act.change_reason_code = "system.publication";
-            act.change_commentary = "The sets this publication moved.";
-            ores::marketdata::repository::publication_repository{}.write(tx, act);
-            facts.publication_id = act.id;
-        }
-        // A kind that was handed what a firing built writes its values here, in
-        // this transaction, so a candidate and the record that publishes it are
-        // one act: a fault leaves neither.
-        facts = kind_act.publish_with(tx, facts, prepared);
-        // The notice is a row written in the transaction that publishes the set,
-        // so a publish that rolled back never told its readers of a move that did
-        // not happen, and one commit carries both. Telling is still never the
-        // act: a notice the announcer cannot raise is logged there.
-        kind_act.announce_published(tx, facts);
-        uow.commit();
+
+    // The act is written in the transaction that publishes its first set, so a
+    // publication that moved nothing is never recorded, and a sweep that
+    // publishes reuses the act its first set began.
+    if (facts.publication_id.is_nil()) {
+        domain::publication act;
+        act.id = boost::uuids::random_generator{}();
+        act.party_id = facts.subject.party_id;
+        act.published_by = facts.published_by;
+        act.published_at = facts.published_at;
+        act.as_of = facts.subject.as_of;
+        act.origin_code = std::string(origin_code);
+        act.modified_by = facts.published_by;
+        act.performed_by = tx.service_account();
+        act.change_reason_code = "system.publication";
+        act.change_commentary = "The sets this publication moved.";
+        ores::marketdata::repository::publication_repository{}.write(tx, act);
+        facts.publication_id = act.id;
     }
+    // A kind that was handed what a firing built writes its values here, in this
+    // transaction, so a candidate and the record that publishes it are one act: a
+    // fault leaves neither.
+    facts = kind_act.publish_with(tx, facts, prepared);
+    // The notice is a row written in the transaction that publishes the set,
+    // so a publish that rolled back never told its readers of a move that did
+    // not happen, and one commit carries both. Telling is still never the
+    // act: a notice the announcer cannot raise is logged there.
+    kind_act.announce_published(tx, facts);
 
     out.status = publication_status::published;
     out.publication_id = facts.publication_id;

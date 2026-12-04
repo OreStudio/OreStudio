@@ -40,7 +40,7 @@ using ores::analytics::quant::service::bootstrapped_point;
 using ores::refdata::domain::ir_curve_bootstrap_config;
 using ores::refdata::domain::ir_curve_bootstrap_pillar;
 
-auto& lg() {
+auto& curve_batch_lg() {
     using namespace ores::logging;
     static auto instance = make_logger("ores.marketdata.service.curve_batch_service");
     return instance;
@@ -55,7 +55,7 @@ struct batch_state final {
     std::chrono::year_month_day horizon;
     const std::map<boost::uuids::uuid, const ir_curve_bootstrap_config*>& catalogue;
     /// The points of each curve solved before this one, by the config that solved them.
-    std::map<boost::uuids::uuid, std::vector<bootstrapped_point>>& solved;
+    const std::map<boost::uuids::uuid, std::vector<bootstrapped_point>>& solved;
 };
 
 /// A config the catalogue does not hold, read so a projection can still name
@@ -73,7 +73,7 @@ ir_curve_bootstrap_config read_one_config(const ores::database::context& ctx,
 /// Solves one curve of the batch, out of the inputs the batch already read.
 curve_batch_outcome solve_curve(const ir_curve_bootstrap_config& config,
                                 const std::vector<ir_curve_bootstrap_pillar>& pillars,
-                                batch_state& batch) {
+                                const batch_state& batch) {
     namespace quant = ores::analytics::quant::service;
 
     curve_batch_outcome out;
@@ -252,20 +252,11 @@ curve_batch_result curve_batch_service::build(const ores::database::context& ctx
                       .catalogue = catalogue,
                       .solved = solved};
 
-    // The curves no level holds are named before the ones that build, because they
-    // are the firing's reason to be re-read rather than its outcome.
-    for (const auto& edge : planned->unbuildable) {
-        curve_batch_outcome outcome;
-        outcome.config_id = by_key.at(edge.node_id)->id;
-        outcome.name = by_key.at(edge.node_id)->name;
-        outcome.status = curve_batch_status::deferred;
-        const auto input = by_key.find(edge.input_id);
-        outcome.reason = "curve '" + outcome.name + "' discounts off '" +
-                         (input == by_key.end() ? edge.input_id : input->second->name) +
-                         "', which this firing does not build";
-        out.outcomes.push_back(std::move(outcome));
-    }
-
+    // Every edge the plan was given names a curve of this batch, so no node can be
+    // left out of a level: a funding curve that is not in the catalogue is read
+    // from its published set instead, and one the store does not hold either fails
+    // the curve that names it.
+    const std::vector<ir_curve_bootstrap_pillar> no_pillars;
     for (const auto& level : planned->levels) {
         // The level states which curves may be solved together, not the order they
         // are reported in, so the caller's own order is kept for the answer.
@@ -275,14 +266,14 @@ curve_batch_result curve_batch_service::build(const ores::database::context& ctx
                 continue;
 
             const auto found = pillars.find(config.id);
-            const std::vector<ir_curve_bootstrap_pillar> none;
             auto outcome =
-                solve_curve(config, found == pillars.end() ? none : found->second, state);
+                solve_curve(config, found == pillars.end() ? no_pillars : found->second, state);
             if (outcome.status == curve_batch_status::solved)
                 solved.emplace(config.id, outcome.points);
-            if (outcome.status != curve_batch_status::solved)
-                ORES_LOG_SEV(lg(), info) << "Curve '" << outcome.name << "' as of " << as_of
-                                         << " did not build: '" << outcome.reason << "'";
+            else
+                ORES_LOG_SEV(curve_batch_lg(), info)
+                    << "Curve '" << outcome.name << "' as of " << as_of << " did not build: '"
+                    << outcome.reason << "'";
             out.outcomes.push_back(std::move(outcome));
         }
     }

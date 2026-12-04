@@ -33,9 +33,10 @@ namespace ores::marketdata::service::app {
 /**
  * @brief What became of a curve that was built before its apply.
  *
- * Solved means it built, so its points are what the apply writes. Deferred means
- * an input it declares has not arrived, so the apply waits. Failed means the
- * build broke, so applying it would publish a curve the market contradicts.
+ * Solved means it built, so the payload's points are what the apply writes.
+ * Deferred means an input it declares has not arrived, so the apply waits.
+ * Failed means the build broke, so applying it would publish a curve the market
+ * contradicts.
  */
 enum class prepared_state { solved, deferred, failed };
 

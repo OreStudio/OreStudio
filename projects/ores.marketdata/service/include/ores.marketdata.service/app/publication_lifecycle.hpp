@@ -212,6 +212,28 @@ apply_publication(const ores::database::context& ctx,
                   std::string_view origin_code = "manual",
                   const prepared_curve* prepared = nullptr);
 
+/**
+ * @brief Applies an approved request in a transaction the caller opened and commits.
+ *
+ * A firing publishes a whole set, and the set is one act of writing: every
+ * candidate joins the transaction the caller opened, so a fault part way leaves
+ * none of them and the next firing starts from what the last one published.
+ *
+ * Nothing here opens a transaction of its own: a second connection would write
+ * outside the act it was asked to join.
+ *
+ * @param tx The transaction to write in, from the caller's unit of work.
+ */
+ORES_MARKETDATA_SERVICE_EXPORT publication_result
+apply_publication_in(const ores::database::context& tx,
+                     derived_kind kind,
+                     const std::string& request_id,
+                     const publication_subject& attempted,
+                     const std::string& publisher = {},
+                     const boost::uuids::uuid& publication_id = {},
+                     std::string_view origin_code = "manual",
+                     const prepared_curve* prepared = nullptr);
+
 }
 
 #endif

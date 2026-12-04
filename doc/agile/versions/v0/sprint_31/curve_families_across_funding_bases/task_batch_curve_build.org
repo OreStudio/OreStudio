@@ -9,10 +9,10 @@
 #+owner: marco
 #+branch: feature/batch-curve-build
 #+pr:
-#+blocked_on:
+#+blocked_on: none
 #+blocked_since:
 #+created: 2026-12-01
-#+updated: 2026-12-01
+#+updated: 2026-12-05
 #+environment: jolly_knuth
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -28,9 +28,9 @@ One read, one in-memory solve in the plan's order, and one write for all of a pa
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] |
-| Now          | The sweep builds its set in one pass and writes each candidate in one act; the firing is not yet one transaction. |
-| Waiting on   | The inbox: its reads rebind the tenant, which a transaction refuses. |
-| Next         | Ask the inbox for reads that do not rebind, then share one transaction across the firing. |
+| Now          | The sweep builds its set in one pass and writes every candidate in one transaction. |
+| Waiting on   | Nothing.                               |
+| Next         | Count the statements a firing issues, so the shape cannot regress. |
 | Last touched | 2026-12-04                               |
 
 * Acceptance
@@ -93,6 +93,10 @@ later sets join it.
    the single-curve callers, so nothing that calls it changes.
 2. Share the transaction. An =apply_publication= that takes the batch's unit of
    work, so a firing's sets commit together and a failure rolls the firing back.
+   Delivered as =apply_publication_in=, but not as written here: the raise cannot
+   run inside a transaction, so the sweep authorises each curve first and writes
+   the set afterwards. Read the dated note that corrects this slice before
+   starting it.
 3. Assert the shape. A test that counts the queries a firing issues, so the
    property the acceptance asks for cannot quietly regress, and a test that a
    member whose anchor failed is deferred with the anchor named.
@@ -129,14 +133,13 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| Curves a firing builds for one seeded party | 38 | =psql ... -c "select count(*) from ores_refdata_ir_curve_bootstrap_configs_tbl"= | =da2c2f04ce= |
-| Pillars per curve | 7.0 | =psql ... -c "select count(*)/count(*) from pillars/configs"= | =da2c2f04ce= |
-| Reads one firing issues today | 837 | counted from the read calls: 1 for the configs, then per curve 8 fixed reads (config, pillars, output series, conventions, tenors, resolutions, diary events, discount-curve observations) and 2 per pillar (series and observations) — 1 + 38 x (8 + 2 x 7) | =da2c2f04ce= |
-| Reads a firing should issue | 3 | configs, pillars of the tenant, one as-of bucket of observations | =da2c2f04ce= |
-| Reads the compute path issues for a 7-pillar curve, before the snapshot lift | 19 | counted from the read calls: 1 config, 1 pillar list, 3 reference tables, then 2 per pillar for its series and its observations | =da2c2f04ce= |
-| The same, after the snapshot lift | 7 | 1 config, 1 pillar list, 3 reference tables, 1 series read and 1 observation read, whatever the number of pillars | =2df846beb7= |
-| Reads a batch issues for its inputs | 6 | pillars, tenors, conventions, resolutions, series, observations; one more when a convention walks an event schedule | =33029f2a98= |
-| Reads the compute path issues for a 38-curve firing | 722 before, 6 after | 19 reads per curve before the batch, against one read of the pillars, the reference data and the market for the whole set | =bea4803aee= |
+| Curves a firing builds for one seeded party | 38 | =compass sql -- -c "select count(*) from ores_refdata_ir_curve_bootstrap_configs_tbl"= | =da2c2f04ce= |
+| Pillars per curve | 7.0 | =compass sql -- -c "select round(count(*)::numeric / count(distinct bootstrap_config_id), 1) from ores_refdata_ir_curve_bootstrap_pillars_tbl"= | =da2c2f04ce= |
+| Reads one 7-pillar curve issued before the snapshot lift | 19 | counted from the read calls in =compute_curve=: one config, one pillar list, three reference tables, then two per pillar for its series and its observations | =da2c2f04ce= |
+| The same, after the snapshot lift | 7 | one config, one pillar list, three reference tables, one series read and one observation read, whatever the number of pillars | =2df846beb7= |
+| Reads the compute path issued for a 38-curve firing before the batch | 722 | 38 times the 19 above. An earlier row on this page said 837, which counted a different model: it charged the output series and the diary read per curve as well. This row is the model every row below uses | =bea4803aee= |
+| Reads the compute path issues for a 38-curve firing, after the batch | 6 | the batch row below, unchanged by the number of curves | =bea4803aee= |
+| Reads a batch issues for its inputs | 6, and one more when a convention walks an event schedule | counted from the read calls in =curve_batch_service::build=: the pillars, the tenors, the conventions, the resolutions, the series and the as-of snapshot. A read is not a statement, and the snapshot issues several (=read_as_of_all= reads the series and the manual points besides the snapshot itself) | =33029f2a98= |
 
 * Notes
 
@@ -200,37 +203,32 @@ between them leaves neither. Before this, a build wrote its observations in a
 transaction of its own and the apply then opened a second one for the record, so
 the two could disagree.
 
-Sharing one transaction across the whole firing was attempted and abandoned, for
-a reason that is not this task's to fix. The inbox's =approval_lifecycle= rebinds
-the tenant on nearly every read it makes -- =ctx_.with_tenant(...)= at
-=approval_lifecycle.cpp:181=, =:236=, =:266=, =:593= and =:965= among others --
-and a context bound to a transaction refuses that, in words the store states
-itself: "A context bound to a transaction cannot change its tenant or party ...
-Make the read before the unit of work opens."
+Sharing one transaction across the whole firing is the shape of the slice, and the
+obstacle is narrower than it first looked. The inbox's =approval_lifecycle= rebinds
+the tenant on the reads a raise makes -- =ctx_.with_tenant(...)= at
+=approval_lifecycle.cpp:181=, =:236=, =:266=, =:593= and =:965= -- and a context
+bound to a transaction refuses that, in the store's own words: "A context bound to
+a transaction cannot change its tenant or party ... Make the read before the unit
+of work opens."
 
-Both halves of a publish read through the inbox, so both are refused inside a
-shared transaction:
+The raise is the half that cannot run inside a transaction. The verdict is not:
+=approval_lifecycle::request= reads through its own =ctx_= and rebinds nothing,
+and neither =local_verdict= nor =names_of= does. An earlier reading of this page
+said both halves were refused. That was wrong, and it would have sent the next
+reader looking for a change to the inbox that is not needed.
 
-- the raise, which reads the kind, the asker and the policy and then closes the
-  request;
-- the verdict, whose =local_verdict= reads the request to see whether it is
-  approved and names this curve.
+So a firing does two things. It authorises each curve, which is a raise of its
+own and commits before any candidate is written. Then it writes every candidate
+in one transaction, through =apply_publication_in=, which takes the transaction
+its caller opened. A fault part way rolls the whole set back, so no curve keeps a
+set the firing did not finish; a deferral writes nothing, so the curves that did
+build still commit.
 
-The sweep therefore cannot hand one transaction to =apply_publication= while the
-verdict is still taken inside it. Two ways out, and neither is a change to the
-sweep:
-
-1. The inbox reads without rebinding, or takes the context each read needs as a
-   parameter, so a caller can pass one bound to its transaction.
-2. The lifecycle states two phases -- an authorisation, which raises and takes
-   the verdict outside any transaction, and a write, which takes the caller's
-   transaction -- and both callers, the person's publish and the firing, sequence
-   the same two phases so they cannot drift apart.
-
-The second is available without touching the inbox, and it is what the next
-attempt should do. It was not done here because it moves the sequencing out of
-=answer_publication=, and getting that wrong is how a person's publish and a
-schedule's publish start to differ.
+One thing that is still not true, and should be said here rather than discovered
+later: a person's publish of one curve reaches the same two functions, but each
+opens its own transaction, so the set a person publishes is one act per candidate
+and not one act per set. Making the person's path take a transaction too is the
+small change that would finish this.
 
 * Test Scenarios
 

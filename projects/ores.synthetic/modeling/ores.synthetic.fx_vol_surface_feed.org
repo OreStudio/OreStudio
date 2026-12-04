@@ -637,6 +637,7 @@ import carries the row's own id, which its expiries and contributor links name.
 | quote_currency_code | ores_refdata_validate_currency_fn         |
 | asset_class_code    | ores_refdata_validate_asset_class_code_fn |
 | spot_provider_code  | ores_marketdata_validate_provider_fn      |
+| spot_oresmd_uri     | ores_marketdata_validate_oresmd_uri_fn    |
 
 * Validation function
 :PROPERTIES:

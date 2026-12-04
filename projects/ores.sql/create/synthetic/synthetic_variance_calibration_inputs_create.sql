@@ -110,6 +110,9 @@ begin
     -- Validate quote_currency_code
     NEW.quote_currency_code := ores_refdata_validate_currency_fn(NEW.tenant_id, NEW.quote_currency_code);
 
+    -- Validate fixing_uri
+    NEW.fixing_uri := ores_marketdata_validate_oresmd_uri_fn(NEW.tenant_id, NEW.fixing_uri);
+
     -- Validate change_reason_code
     NEW.change_reason_code := ores_dq_validate_change_reason_fn(NEW.tenant_id, NEW.change_reason_code);
 

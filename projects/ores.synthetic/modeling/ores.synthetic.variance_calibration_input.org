@@ -249,10 +249,11 @@ faker::number::integer(0, 100)
 * Insert trigger
 ** Validations
 
-| column              | validation_function               |
-|---------------------+-----------------------------------|
-| base_currency_code  | ores_refdata_validate_currency_fn |
-| quote_currency_code | ores_refdata_validate_currency_fn |
+| column              | validation_function                       |
+|---------------------+-------------------------------------------|
+| base_currency_code  | ores_refdata_validate_currency_fn         |
+| quote_currency_code | ores_refdata_validate_currency_fn         |
+| fixing_uri          | ores_marketdata_validate_oresmd_uri_fn    |
 
 * C++
 

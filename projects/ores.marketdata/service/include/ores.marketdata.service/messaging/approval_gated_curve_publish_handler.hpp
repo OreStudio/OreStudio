@@ -169,7 +169,8 @@ public:
                        const publish_curve_request& req,
                        publish_curve_response& resp,
                        boost::uuids::uuid& act,
-                       std::string_view origin_code) {
+                       std::string_view origin_code,
+                       const service::app::prepared_curve* prepared = nullptr) {
         using namespace ores::marketdata::service::app;
 
         const auto answered = answer_publication(req_ctx,
@@ -180,7 +181,8 @@ public:
                                                  req.reason,
                                                  {},
                                                  act,
-                                                 origin_code);
+                                                 origin_code,
+                                                 prepared);
         if (!answered.publication_id.empty())
             act = boost::uuids::string_generator{}(answered.publication_id);
         resp.approval_request_id = answered.request_id;

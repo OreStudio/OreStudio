@@ -272,9 +272,16 @@ curve_republish_service::republish(const context& ctx,
         return std::unexpected(std::move(computed.error()));
     }
 
-    const auto& config = computed->config;
-    const auto& bootstrapped = computed->points;
+    write_points(ctx, computed->config, computed->points, computed->source_series_ids, as_of);
+    return {};
+}
 
+void curve_republish_service::write_points(
+    const context& ctx,
+    const ores::refdata::domain::ir_curve_bootstrap_config& config,
+    const std::vector<ores::analytics::quant::service::bootstrapped_point>& bootstrapped,
+    const std::vector<std::string>& computed_source_series_ids,
+    std::chrono::system_clock::time_point as_of) {
     const auto output_series = read_output_series(ctx, config);
     // Every key before the series is stamped or a row is written: a point the output
     // series cannot name fails here, so a failure leaves neither a half-claimed series
@@ -290,7 +297,7 @@ curve_republish_service::republish(const context& ctx,
 
     stamp_output_series(ctx, config, output_series);
 
-    const std::string source_series_ids = source_series_ids_json(computed->source_series_ids);
+    const std::string source_series_ids = source_series_ids_json(computed_source_series_ids);
 
     boost::uuids::random_generator uuid_gen;
     std::vector<domain::market_observation> observations;
@@ -355,9 +362,8 @@ curve_republish_service::republish(const context& ctx,
     ores::marketdata::service::observation_lineage_service lineage_service(ctx);
     lineage_service.save_observation_lineages(lineages);
 
-    ORES_LOG_SEV(lg(), info) << "Republished " << observations.size()
-                             << " points for bootstrap config " << bootstrap_config_id;
-    return {};
+    ORES_LOG_SEV(lg(), info) << "Wrote " << observations.size() << " points for bootstrap config "
+                             << config.id;
 }
 
 }

@@ -22,6 +22,7 @@
 
 #include "ores.database/domain/context_fwd.hpp"
 #include "ores.marketdata.service/app/derived_market_object_kind.hpp"
+#include "ores.marketdata.service/app/prepared_curve.hpp"
 #include "ores.marketdata.service/export.hpp"
 #include <boost/uuid/uuid.hpp>
 #include <chrono>
@@ -163,6 +164,27 @@ public:
      */
     virtual std::optional<std::string> prepare(const ores::database::context& ctx,
                                                const publication_subject& subject) const = 0;
+
+    /**
+     * @brief Computes what the set needs, out of what a caller already built for it.
+     *
+     * A firing solves every curve of its set before it applies any of them, so the
+     * build is already done when the apply runs. A kind that computes in
+     * @c prepare overrides this to write the payload rather than compute again.
+     *
+     * The default ignores the payload and computes, which is what a kind that
+     * prepares nothing, or a caller that prepared nothing, must do.
+     *
+     * A payload that names another subject or another instant is refused rather
+     * than ignored: applying one curve's points to another is not something the
+     * apply can silently repair.
+     */
+    virtual std::optional<std::string> prepare_with(const ores::database::context& ctx,
+                                                    const publication_subject& subject,
+                                                    const prepared_curve* prepared) const {
+        (void)prepared;
+        return prepare(ctx, subject);
+    }
 
     /**
      * @brief Publishes the set and ends every live set of its series, in the caller's transaction.

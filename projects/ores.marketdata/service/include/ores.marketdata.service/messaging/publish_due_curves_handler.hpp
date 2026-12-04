@@ -24,6 +24,8 @@
 #include "ores.logging/logger.hpp"
 #include "ores.marketdata.api/messaging/operations_protocol.hpp"
 #include "ores.marketdata.core/service/curve_build_planner.hpp"
+#include "ores.marketdata.service/app/curve_batch_service.hpp"
+#include "ores.marketdata.service/app/prepared_curve.hpp"
 #include "ores.marketdata.service/app/publication_kind_codes.hpp"
 #include "ores.marketdata.service/messaging/approval_gated_curve_publish_handler.hpp"
 #include "ores.nats/domain/message.hpp"
@@ -60,10 +62,12 @@ using ores::service::messaging::error_reply;
 using ores::service::messaging::has_permission;
 using ores::service::messaging::log_handler_entry;
 using ores::service::messaging::reply;
-using ores::marketdata::service::curve_build_node;
 using ores::marketdata::service::curve_build_refusal;
 using ores::marketdata::service::curve_build_refusal_kind;
-using ores::marketdata::service::plan_curve_builds;
+using ores::marketdata::service::app::curve_batch_outcome;
+using ores::marketdata::service::app::curve_batch_status;
+using ores::marketdata::service::app::prepared_curve;
+using ores::marketdata::service::app::prepared_state;
 using namespace ores::logging;
 
 /**
@@ -155,24 +159,18 @@ public:
         const auto configs = repo.read_latest(req_ctx);
 
         config_by_id configs_by_id;
-        std::vector<curve_build_node> nodes;
         configs_by_id.reserve(configs.size());
-        nodes.reserve(configs.size());
-        for (const auto& config : configs) {
-            auto id = boost::uuids::to_string(config.id);
-            configs_by_id.emplace(id, &config);
+        for (const auto& config : configs)
+            configs_by_id.emplace(boost::uuids::to_string(config.id), &config);
 
-            curve_build_node node;
-            node.id = id;
-            if (config.discount_curve_config_id)
-                node.inputs.push_back(boost::uuids::to_string(*config.discount_curve_config_id));
-            nodes.push_back(std::move(node));
-        }
-
-        const auto planned = plan_curve_builds(nodes);
-        if (!planned) {
+        // One read of the market and one solve for the whole firing. The pillars,
+        // the reference data and the as-of snapshot are read once, and the curves
+        // are solved in the order their declared inputs allow, so the cost of a
+        // firing stops growing with the curves the tenant holds.
+        const auto batch = curve_batch_service::build(req_ctx, configs, as_of);
+        if (batch.refusal) {
             resp.success = false;
-            resp.message = refusal_message(planned.error(), configs_by_id);
+            resp.message = refusal_message(*batch.refusal, configs_by_id);
             ORES_LOG_SEV(publish_due_curves_handler_lg(), error)
                 << "Curve republish refused: " << resp.message;
             return resp;
@@ -204,39 +202,37 @@ public:
             resp.curves.push_back(std::move(outcome));
         };
 
-        // The curves no level holds are named before the ones that build, because
-        // they are the firing's reason to be re-read rather than its outcome.
-        for (const auto& edge : planned->unbuildable) {
+        // The batch answers for every curve of the firing, in the plan's order: the
+        // curves no level holds first, then level by level, so a projection is
+        // visited after the funding curve it reads.
+        for (const auto& built : batch.outcomes) {
             curve_republish_outcome outcome;
-            outcome.bootstrap_config_id = edge.node_id;
-            outcome.name = name_of(edge.node_id, configs_by_id);
+            outcome.bootstrap_config_id = boost::uuids::to_string(built.config_id);
+            outcome.name = built.name;
+            // One instant for every curve of the firing, so the published sets
+            // and the as-of they are recorded at cannot disagree.
             outcome.as_of = as_of;
-            outcome.status = std::string(publish_status_deferred);
-            outcome.message = "It reads '" + name_of(edge.input_id, configs_by_id) +
-                              "', which this firing does not build.";
-            record(std::move(outcome));
-        }
+            const auto started = std::chrono::steady_clock::now();
 
-        for (const auto& level : planned->levels) {
-            for (const auto& config_id : level) {
-                curve_republish_outcome outcome;
-                outcome.bootstrap_config_id = config_id;
-                outcome.name = name_of(config_id, configs_by_id);
-
-                // One instant for every curve of the firing, so the published sets
-                // and the as-of they are recorded at cannot disagree.
-                outcome.as_of = as_of;
-                const auto started = std::chrono::steady_clock::now();
+            if (built.status == curve_batch_status::failed) {
+                // The firing knows the build broke, so it raises no request for a
+                // set that could never apply: a break is reported, not queued.
+                outcome.status = std::string(publish_status_failed);
+                outcome.message = built.reason;
+            } else {
                 try {
                     publish_curve_request publish;
                     publish.bootstrap_config_id = outcome.bootstrap_config_id;
                     publish.as_of = outcome.as_of;
                     publish.reason = std::string(reason);
 
+                    // The apply writes the set the firing solved, so it pays for no
+                    // read the batch already made.
+                    const auto prepared = prepared_of(built, configs_by_id, as_of);
                     publish_curve_response answer;
-                    const auto& config = configs_by_id.at(config_id);
+                    const auto& config = configs_by_id.at(outcome.bootstrap_config_id);
                     approval_gated_curve_publish_handler::answer(
-                        req_ctx, publish, answer, acts[config->party_id], "scheduled");
+                        req_ctx, publish, answer, acts[config->party_id], "scheduled", &prepared);
                     // The publish path answers in the same words the sweep reports, so
                     // a curve's fate is never restated in a second vocabulary.
                     outcome.status =
@@ -246,11 +242,11 @@ public:
                     outcome.status = std::string(publish_status_failed);
                     outcome.message = e.what();
                 }
-                outcome.duration_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
-                                          std::chrono::steady_clock::now() - started)
-                                          .count();
-                record(std::move(outcome));
             }
+            outcome.duration_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+                                      std::chrono::steady_clock::now() - started)
+                                      .count();
+            record(std::move(outcome));
         }
 
         // The sweep succeeded when nothing broke. A deferred curve is one whose inputs
@@ -277,6 +273,25 @@ private:
     static std::string name_of(const std::string& config_id, const config_by_id& configs_by_id) {
         const auto it = configs_by_id.find(config_id);
         return it == configs_by_id.end() ? config_id : it->second->name;
+    }
+
+    /// The set the firing solved, in the shape the apply writes it.
+    ///
+    /// A curve that solved is stated as solved, and one that waits on an input is
+    /// stated as deferred with the input named. A broken curve never reaches here:
+    /// the firing reports it rather than raising a request for it.
+    static prepared_curve prepared_of(const curve_batch_outcome& built,
+                                      const config_by_id& configs_by_id,
+                                      std::chrono::system_clock::time_point as_of) {
+        prepared_curve out;
+        out.config = *configs_by_id.at(boost::uuids::to_string(built.config_id));
+        out.as_of = as_of;
+        out.state = built.status == curve_batch_status::solved ? prepared_state::solved :
+                                                                 prepared_state::deferred;
+        out.reason = built.reason;
+        out.points = built.points;
+        out.source_series_ids = built.source_series_ids;
+        return out;
     }
 
     /// Why the firing could not order its curves, naming them so the fault is

@@ -157,7 +157,8 @@ publication_result apply_publication(const ores::database::context& ctx,
                                      const publication_subject& attempted,
                                      const std::string& publisher,
                                      const boost::uuids::uuid& publication_id,
-                                     std::string_view origin_code) {
+                                     std::string_view origin_code,
+                                     const prepared_curve* prepared) {
     const auto& kind_act = publication_kind_of(kind);
 
     auto verdict = kind_act.verdict_on_publish(ctx, request_id, attempted);
@@ -171,7 +172,9 @@ publication_result apply_publication(const ores::database::context& ctx,
 
     // A deferred build writes nothing and stamps nothing, so the request is not
     // spent on a set whose inputs have not arrived: the next attempt applies it.
-    if (const auto deferral = kind_act.prepare(ctx, verdict.facts->subject)) {
+    // A builder that already solved the set states it here, so the apply writes
+    // what was built instead of building it a second time.
+    if (const auto deferral = kind_act.prepare_with(ctx, verdict.facts->subject, prepared)) {
         out.status = publication_status::deferred;
         out.message = *deferral;
         return out;
@@ -259,13 +262,15 @@ publication_answer answer_publication(const ores::database::context& ctx,
                                       const std::string& reason,
                                       const boost::uuids::uuid& party_id,
                                       const boost::uuids::uuid& publication_id,
-                                      std::string_view origin_code) {
+                                      std::string_view origin_code,
+                                      const prepared_curve* prepared) {
     const auto attempted =
         publication_kind_of(kind).resolve_subject(ctx, party_id, subject_key, as_of);
 
     if (!request_id.empty())
         return answer_of(
-            apply_publication(ctx, kind, request_id, attempted, {}, publication_id, origin_code),
+            apply_publication(
+                ctx, kind, request_id, attempted, {}, publication_id, origin_code, prepared),
             request_id);
 
     const auto raised = raise_publication(ctx,
@@ -282,10 +287,15 @@ publication_answer answer_publication(const ores::database::context& ctx,
         out.message = "Raised. The publish waits on the decision.";
         return out;
     }
-    return answer_of(
-        apply_publication(
-            ctx, kind, raised.request_id, raised.raised.front(), {}, publication_id, origin_code),
-        raised.request_id);
+    return answer_of(apply_publication(ctx,
+                                       kind,
+                                       raised.request_id,
+                                       raised.raised.front(),
+                                       {},
+                                       publication_id,
+                                       origin_code,
+                                       prepared),
+                     raised.request_id);
 }
 
 }

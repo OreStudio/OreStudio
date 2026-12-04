@@ -410,6 +410,46 @@ public:
         return std::nullopt;
     }
 
+    /**
+     * @brief Writes the set a firing already built, rather than building it again.
+     *
+     * A firing solves every curve of its set in one pass and states each result
+     * here. The build is the expensive half -- the pillars, the reference data and
+     * one as-of snapshot of the market -- so writing the points it produced is the
+     * whole of the apply.
+     *
+     * A curve the firing could not solve is answered in the words the firing used,
+     * so the sweep, the log and the refusal a person reads say the same thing. A
+     * broken curve is thrown, which is how every other fault reaches the caller.
+     */
+    std::optional<std::string> prepare_with(const ores::database::context& ctx,
+                                            const publication_subject& subject,
+                                            const prepared_curve* prepared) const override {
+        if (!prepared)
+            return prepare(ctx, subject);
+        // The subject states the instant at the column's precision, so the two are
+        // compared there and not at the caller's clock, which carries finer digits.
+        const auto same_instant =
+            at_store_precision(prepared->as_of) == at_store_precision(subject.as_of);
+        if (prepared->config.id != subject.subject_id || !same_instant)
+            throw std::invalid_argument(
+                "A firing stated a built curve that is not the one being applied: '" +
+                prepared->config.name + "'");
+
+        switch (prepared->state) {
+            case prepared_state::deferred:
+                return prepared->reason;
+            case prepared_state::failed:
+                throw std::runtime_error(prepared->reason);
+            case prepared_state::solved:
+                break;
+        }
+
+        curve_republish_service::write_points(
+            ctx, prepared->config, prepared->points, prepared->source_series_ids, subject.as_of);
+        return std::nullopt;
+    }
+
     publication_facts publish(const ores::database::context& tx,
                               publication_facts set) const override {
         ores::marketdata::repository::curve_publish_repository repo;

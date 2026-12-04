@@ -24,6 +24,7 @@
 #include "ores.database/domain/context_fwd.hpp"
 #include "ores.logging/logger.hpp"
 #include "ores.marketdata.service/export.hpp"
+#include "ores.refdata.api/domain/ir_curve_bootstrap_config.hpp"
 #include <boost/uuid/uuid.hpp>
 #include <chrono>
 #include <expected>
@@ -112,6 +113,32 @@ public:
     republish(const context& ctx,
               const boost::uuids::uuid& bootstrap_config_id,
               std::chrono::system_clock::time_point as_of);
+
+    /**
+     * @brief Writes the points a caller already built, without building them.
+     *
+     * A firing that solved every curve of its set states each result here, so the
+     * apply writes the observations and their lineage instead of paying for the
+     * build a second time. republish() is this after compute(), which is why the
+     * two share one body.
+     *
+     * @param ctx Database context, already tenant-scoped by the caller.
+     * @param config The configuration the points are the output of.
+     * @param points The discount factors, in the order the pillars were solved.
+     * @param source_series_ids The market series the quotes were read from, each
+     * named once; this is what the lineage records.
+     * @param as_of The instant the points are stamped at, and the lineage's
+     * source as-of.
+     * @throws std::invalid_argument if the config, its output market_series row,
+     * or a point's datum is missing or malformed. The write is all or nothing, so
+     * a fault leaves no half-written set.
+     */
+    static void
+    write_points(const context& ctx,
+                 const ores::refdata::domain::ir_curve_bootstrap_config& config,
+                 const std::vector<ores::analytics::quant::service::bootstrapped_point>& points,
+                 const std::vector<std::string>& source_series_ids,
+                 std::chrono::system_clock::time_point as_of);
 };
 
 }

@@ -144,7 +144,10 @@ from the shared parts rather than from the prototype markup.
   the store, because a level the caller states is a level a tenant can state about
   a platform dataset, which is the hazard the whole gate exists to close. So the
   screen reads the level from the preview and never sends one; what it sends is the
-  dataset's id and the mode, which is the only decision left for a person.
+  dataset's id and the mode, which is the only decision left for a person. The
+  preview answers that level and the admission the verb would reach for the caller
+  asking, both from one read: a screen that read the level alone would refuse the
+  system tenant the only publish it may run.
 
 * Out of scope
 

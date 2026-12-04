@@ -76,7 +76,9 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| The install statement refuses, then passes, by dataset id | the pgTAP suite passes with 2 assertions added, 10 in the file | =./compass.sh check --only pgtap= | bd56a33e8a |
+| The tree with the call in it | =ores.dq.core.lib= links | =./compass.sh build ores.dq.core.lib= | bd56a33e8a |
+| The changed C++ | clang-format clean | =./compass.sh check --only format= | bd56a33e8a |
 
 * Notes
 

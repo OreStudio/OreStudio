@@ -33,6 +33,7 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <string_view>
 #include <tuple>
 #include <vector>
 
@@ -69,6 +70,18 @@ static_assert(::ores::utility::codec::names_every_member<hosted_source>(),
               "hosted_source has a member its wire shape does not name");
 
 /**
+ * @brief The horizon of the dataset that caches a source's history: the dataset, and the date
+ * its history reaches.
+ *
+ * The two travel together because every statement about a horizon names the dataset it came
+ * from, and a date alone cannot say which cache a read fell short of.
+ */
+struct cache_horizon final {
+    std::string dataset;
+    std::chrono::year_month_day as_of;
+};
+
+/**
  * @brief What one source serves, and what it has sent.
  *
  * Its universe is the ids its publisher publishes, in the notation of its fetcher. The
@@ -91,6 +104,26 @@ public:
     [[nodiscard]] const fetcher& reader() const {
         return reader_;
     }
+
+    /**
+     * @brief The dataset that caches this source's history, or nothing when the cache holds
+     * none.
+     *
+     * The cache holds the public FX history of four publishers, so a source of another kind
+     * has no cache even where it shares one of their codes.
+     */
+    [[nodiscard]] std::optional<std::string> cache_dataset() const;
+
+    /// Sets the horizon the window starts after, which is the horizon of the dataset that
+    /// caches this source. Unset, the window starts at today minus the backfill days.
+    void set_horizon(std::optional<cache_horizon> horizon);
+
+    /**
+     * @brief The line a read writes: the window it asks for, and the cache horizon it started
+     * after, so a reader can tell a gap fetch from a backfill.
+     */
+    [[nodiscard]] std::string read_statement(std::chrono::year_month_day from,
+                                             std::chrono::year_month_day today) const;
 
     /// Reads the universe from the publisher.
     std::expected<void, std::string> load_universe();
@@ -123,6 +156,7 @@ private:
     hosted_source source_;
     fetcher& reader_;
     int backfill_days_{};
+    std::optional<cache_horizon> horizon_;
     std::set<std::string> universe_;
     std::set<std::string> demanded_;
     std::map<std::string, std::chrono::year_month_day> last_sent_;

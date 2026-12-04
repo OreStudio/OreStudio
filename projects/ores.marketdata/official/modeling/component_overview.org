@@ -31,7 +31,9 @@ heartbeat, and publishes each fixing as a tick in the publisher's own notation. 
 demand it backfills a window, oldest first, and after that it asks each publisher once a
 day. The Frankfurter adapter reads the publishers through Frankfurter, one provider at a
 time. Each fetcher reads over =ores.http.client=, and the process needs no database: the
-service maps and stores what it sends.
+service maps and stores what it sends. A read starts the day after the horizon the source's
+cache dataset states, so a machine that holds the snapshot fetches the gap. A machine that
+holds no snapshot fetches the backfill window.
 
 * Inputs
 
@@ -81,6 +83,8 @@ service maps and stores what it sends.
 - =ores.marketdata.api= for the adapter contract.
 - =ores.http.client= for HTTPS.
 - =ores.nats= for the bus.
+- =ores.dq.api= for the dataset message types, which answer the horizon a source's cache
+  holds.
 
 * See also
 
@@ -107,6 +111,12 @@ target_link_libraries(${lib_target_name}
         ores.vault.client.lib
         Boost::json
         Boost::program_options)
+
+target_link_libraries(${lib_target_name}
+    PRIVATE
+        # The horizon a fetch window starts after is the as_of_date of the dataset the
+        # source caches, and its message types are DQ's.
+        ores.dq.api.lib)
 #+end_src
 
 #+begin_src cmake :name extra_test_dependencies

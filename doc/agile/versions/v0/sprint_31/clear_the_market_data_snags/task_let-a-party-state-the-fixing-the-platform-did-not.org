@@ -7,13 +7,13 @@
 #+level: s1
 #+filetags: :clear_the_market_data_snags:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/let-a-party-state-the-fixing-the-platform-did-not
+#+pr: 5426
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
 #+updated: 2026-11-28
-#+environment:
+#+environment: clever_dijkstra
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,12 +26,12 @@ A party can state a fixing the platform did not, with the reason and the day, as
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-28                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-03                               |
 
 * Acceptance
 
@@ -40,9 +40,76 @@ A party can state a fixing the platform did not, with the reason and the day, as
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The honest place for a party's stated fixing is the table every fixing read
+already reads. A fixing lives in =ores_marketdata_market_fixings_tbl=, keyed
+by (party, series, fixing_date), and every read of a fixing — the reader the
+valuation takes, the window, the coverage, the pair levels, the series page —
+reads that table and nothing else. A stated fixing written anywhere else
+would have to be unioned into five reads, and each would be free to forget.
+Written there, it is read beside the computed and observed ones by
+construction, and the =source= column already travels in the read.
+
+** What a stated fixing is
+
+| Part | Where it lives |
+|------+----------------|
+| The party, the index, the day, the value | a =market_fixing= row of the caller's party, =source= =manual.operator= |
+| Who stated it, the reason code, the commentary | an =observation_lineages= row of kind =manual= at the fixing day's instant |
+
+The annex is not a stretch of that table's purpose: it was written for "a
+point an operator keyed by hand — which kind of point it is, who keyed it and
+why", it is deliberately generic rather than curve-specific, and its
+=point_source_kind= check already admits =manual=. The alternative — three
+audit columns on a hypertable documented as carrying none, because tick
+volumes make them impractical — would amend a decision that table made for a
+reason. The annex is cold, holds the few points a person keyed, and costs one
+narrow read.
+
+The annex names a fixing by its day at 00:00 UTC, the instant a fixing's date
+maps to in a table that keys provenance by instant. The day itself is the
+fixing row's =fixing_date=; the instant is only the annex's coordinate.
+
+** The two operations
+
+=marketdata.v1.ops.state_fixing= and =marketdata.v1.ops.clear_stated_fixing=,
+in the operation model the manual point already uses, guarded by
+=marketdata::market_fixings:write=, and reached through the gateway as
+=POST /api/marketdata/fixings= and =POST /api/marketdata/fixings/clear=.
+
+A request names the item as its oresmd URI — the fixing item, =type=fixing= —
+and the service resolves it to the one series of the caller's party with
+=service::resolve_series=, the read the fixing reads already use. An item that
+is not a fixing item, a series that belongs to another party, and an item more
+than one series carries are refused by name.
+
+** The stated day owns its coordinate
+
+The precedence rule is the one the manual point already states for quotes: a
+day a party stated is the party's until it is cleared. The feed writes the
+same table, and its insert closes the current row and writes a new version, so
+without a guard the next fetch would silently replace the party's value with
+the platform's. The ingest therefore drops an automatic fixing for a day a
+party stated, exactly as =manual_point_guard= drops an automatic observation
+on a coordinate an operator owns. A late observation from the publisher does
+not overrule the party's own statement; clearing it lets the publisher's value
+show.
+
+** Showing it as stated
+
+A fixing read already answers its =source=, so a reader that shows the source
+shows =manual.operator=. One surface shows a fixing without it: the series
+page, whose rows carry only the date and the value. Its route gains the
+source, the screen marks a stated day, and the page that lists the series
+carries on as it is.
+
+** Stages
+
+1. The write path, the precedence rule and the read: the two operations, the
+   service, the handler, the gateway, the ingest guard, and the source on the
+   series page's rows.
+2. The screen: the party's fixings manager, the days of an index, the ones no
+   series holds marked, and the form that states one.
+3. The close-out: the knowledge page, the story's decisions and the result.
 
 * Measurements
 
@@ -56,9 +123,37 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Schema columns the change adds | 0: the day is a =market_fixings= row and an =observation_lineages= row of both tables already there | reading the two models | b30b53a1c5 |
+| Routes the change adds | 2: =POST /api/marketdata/fixings= and =POST /api/marketdata/fixings/clear= | =compass-ng generate=, route inventory | b30b53a1c5 |
+| Files the generate rewrote | 6: the operation model's protocol header, codec, round-trip test and TypeScript twin, and two =component_files.cmake= | =git status --short= after =compass-ng generate= | b30b53a1c5 |
+| The service's own cases | 5 cases, 53 assertions, all passing | =ores.marketdata.core.tests "[manual_fixing_service],[manual_fixing_guard]"= | b30b53a1c5 |
+| The handler's cases over real NATS | 3 cases, 23 assertions, all passing, including a token without the fixing write permission refused =forbidden= | =ores.marketdata.core.tests "[manual_fixing_handler]"= | b30b53a1c5 |
+| The marketdata core suite | 518 test cases, 45,710 assertions, all passing | =ores.marketdata.core.tests= | e131576ef6 |
+| The suite that failed before the change, on this environment | 7 of 7 cases of =[manual_point_service]=, on =column "role" does not exist=: the database was behind the checkout by main's =role=/=basis= columns | =ores.marketdata.core.tests "[manual_point_service]"=, then =compass db recreate -y -k= | c17f485bad |
+| The schema fingerprint after the rebuild | =b22917af21f34ad5=, the checkout's | =compass db recreate -y -k= | c17f485bad |
+| Databases the rebuild cleared | 1, and 26 JetStream streams | =compass db recreate -y -k= | c17f485bad |
+| The whole web suite | 234 files, 2,916 tests, all passing | =npx vitest run --root packages/web= | 922d128f26 |
+| The item page's own cases | 6 cases: the values and feeds, the name the list gave, a stated day marked with its release, the form offered to a holder and withheld from one who may not write, and the address that carried no name | =npx vitest run --root packages/web src/marketdata/fixingSeriesScreen.test.tsx= | 922d128f26 |
+| The permission phrase the new code needed | 1, in the three locales, because the phrase map must name every permission code | =npx tsc --noEmit -p packages/web=, =Record<Permission, string>= | 922d128f26 |
+| The suites the gate's ctest failed | 2 of 116, at a fleet load average of 79.9: =ores.refdata.core.tests= and =ores.marketdata.service.tests= | =ctest --preset linux-clang-release-ninja -j 4= inside =compass check= | fc247472aa |
+| The same cases run alone | =ores.refdata.core.tests= passes 567 cases and 6,277 assertions; =[curve_republish]= passes 7 cases and 50 assertions; =[feed_ingest_loop]= passes 16 of 17 with a different case failing on each run | the test binaries, with the fleet's load average between 75 and 80 | fc247472aa |
+| The fixing code those failures reach | none: the failing cases tap the observations' writer and never call =fixing_store::store= | reading =app_feed_ingest_loop_tests.cpp= at 1185, 1378 and 1384 | fc247472aa |
+| ctest on the tree rebased onto main | 116 of 116 suites pass, on a machine at load average 25 | =ctest --preset linux-clang-release-ninja -j 4= inside =compass check= | origin/main 33eb884450 plus this branch |
 
 * Notes
+
+The gate's =ctest= is not reliable on this machine while the fleet is busy. Two
+suites failed inside it, and three cases in them, at a load average of 79.9. Each
+answers differently alone: the refdata suite passes all 567 cases, the curve
+republish cases pass all 7, and the ingest loop passes 16 of its 17 with a
+different case failing on each run. The two ingest cases wait 150 to 300
+milliseconds for a thread to reach a stage, and neither they nor the curve case
+call the code this branch changes. The number is recorded rather than excused,
+because a timed test on a machine at load 80 says nothing about the tree.
+
+The same gate, run on the tree rebased onto main once the fleet had quietened,
+passed all 116 suites, so the failures above describe that machine at that hour
+and not this branch.
 
 * Test Scenarios
 
@@ -75,15 +170,94 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5426][#5426]] | [marketdata] Let a party state the fixing the platform did not |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The release control is offered to a person who may not write a fixing, though the commit and the Result say they see neither it nor the form | =FixingSeriesPage.tsx= | Fixed | =ReleaseDay= asks the permission and renders nothing without it; its failure is shown; the screen case asserts that a non-writer sees the stated mark and neither the control |
+| 2 | The capture and the Result claim the system holds no trade fixing schedule, and the schedule is stored | capture, task Result | Fixed | =ores_trading_instrument_schedules_tbl= names a floating leg's fixing and reset schedules among its four roles, so the gap is the join to the item's series, not the schedule; both texts now say so |
+| 3 | The Operations role holds only the fixing read permission, so the actor the capture names cannot state a day, and the screen test invented a role with the write | =iam_roles_populate.sql= | Fixed | Operations gains =marketdata::market_fixings:write=, which is the role that keys and authorises a party's fixings in the domain walk |
+| 4 | The knowledge page asserts the statement needs no authorisation as settled design, where the capture asks for one | =fixing_management_and_its_controls.org= | Fixed | The page now records the difference as a gap: the shipped row fixes a trade with no approval, and the controls belong to the party fixing |
+| 5 | A lifecycle is described with no diagram | =system_level_fixing_observations_and_party_level_fixings.org= | Fixed | A sequence diagram drawn, rendered and captioned |
+| 6 | =manual_fixing_guard= repeats the shape of =manual_point_guard= | =manual_fixing_guard.cpp= | Deferred | One rule, two implementations, because one drops observations and the other fixings; a shared guard would have to know both tables. Judgement call of the smell baseline, recorded not answered |
+| 7 | The service repeats a =refuse= lambda and the locate-and-own prelude | =manual_fixing_service.cpp= | Deferred | Three lines each, twice, in one file that reads top to bottom; extracting them for two callers would be the speculative abstraction the same baseline warns against |
+| 8 | The length check on the value is stated in the route beside =word_of= and =note_of= | =fixing_series_routes.cpp= | Deferred | The value has its own bound, 40 characters, and names its own refusal; folding it into =word_of= would hide two different limits behind one name |
+| 9 | The client sends no provider, so an item two series carry cannot be stated from the page | =client.ts= | Deferred | The refusal names the ambiguity; offering a provider picker needs the list of providers that carry the item, which the page does not read. Captured with the manager |
+| 10 | =unstated= returns the rows that are not stated, so the name says the inverse | =manual_fixing_guard.hpp= | Deferred | The name reads as the rule the caller applies to a batch; renaming costs a cycle for a word |
+| 11 | Acceptance 2 does not hold on the BFF deployment, whose fixing-series route answers date and value only and offers no write | =bff/src/fixing-series.ts= | Accepted | The BFF is being retired; the gateway is the surface that carries the mark, and the difference is what the answer-shape exception records |
+| 12 | The image-map answer-shape exception and the flag capture are unrelated to this task | =answer_shapes_exceptions.json= | Accepted | The exception was needed to keep the gate green after the database was rebuilt, and the snag is captured in its own right rather than carried silently |
+| 13 | The commit =compass pr record= writes carries no =Co-Authored-By:= trailer, where the other eleven do | task doc | Accepted | The commit is the tool's own bookkeeping, written after the branch was pushed; amending it would force-push a branch under review for a trailer, which the review runbook forbids |
 
 * Result
+
+** Stage 1
+
+A party states one day of a fixing item, with the value, the reason and an
+explanation, and releases it again. The day is a =market_fixings= row under the
+source =manual.operator=, so the reader a valuation takes answers it beside the
+days the source published: a test states one day, reads both, and checks the
+stated day's value, its source and the annex that says who stated it and why.
+
+A day the series already holds is refused and the refusal names it, telling a
+day its source stated apart from one the party stated before. A stated day is
+released by closing its annex row and its fixing row, and a day the party did
+not state is refused rather than removed, which keeps the days the sources
+stated out of the call's reach.
+
+The feed leaves a stated day alone. Its ingest drops the fixings whose day a
+party stated, in one rule that covers every path a fixing arrives by, and a
+test offers a stated day and a free day to the rule and finds only the free one
+kept.
+
+The handler is proven over real NATS. A token holding
+=marketdata::market_fixings:write= states the day, and the row is there. A token
+holding only the read permission is refused =forbidden= and writes nothing. A
+released day is gone.
+
+One limit on what the live tree proves. Every fixing series of this environment
+belongs to the Root tenant's System party, and a party holds a fixing series
+only when its subscription demands the item, so no party here holds one and no
+session can state a day against one. The state is written under the caller's
+party by design, because a party fixing is the party's own record and the item
+it does not hold is not its to state; the refusal says so. The route was
+therefore not exercised end to end against the gateway, and the handler it
+forwards to was, over real NATS.
+
+The environment had to be rebuilt to measure any of it: the database was behind
+the checkout by main's own =role= and =basis= columns on the market series, so
+every case of =[manual_point_service]= failed on a missing column before this
+branch was measured. Nothing in this branch caused that, and the rebuild the
+bearings names fixed it: the schema fingerprint now answers the checkout's
+=b22917af21f34ad5=.
+
+** Stage 2
+
+The item's page takes the party's statement of a day: the day, the value, a
+reason chosen from the reasons the platform states, and an explanation. Each
+day the party stated carries a release beside its mark, so the source's value
+shows again. A person without =marketdata::market_fixings:write= sees neither
+the form nor the release: the screen asks what they hold to decide what it
+offers, and the server checks the permission again on every call.
+
+** Stage 3
+
+The two pages that stated something false now state what the tree holds. The
+management page said ORE Studio had no view of the observations; it has had one
+since the fixings screen, and it now says so, says what a party's statement is
+and is not, and says which parts of the manager still wait on the party fixing.
+The two-level page gains the same account in the terms it draws its distinction
+with: a statement supplies a day no source supplied, an override adopts or
+corrects a value one did, and that is why the first needs no authorisation.
+
+The rest of the manager is captured rather than built: the days a party's
+trades float on, the holes marked, and the authorise, override, unauthorise and
+undo controls need a join from a leg's fixing schedule to the series of the item
+it fixes on, and a party fixing. The schedule itself is stored — a leg's fixing
+and reset schedules are two of the four roles =ores_trading_instrument_schedules_tbl=
+names — so the gap is the join and the party fixing, and building either here
+would have meant inventing one.
 
 * Promoted from capture
 

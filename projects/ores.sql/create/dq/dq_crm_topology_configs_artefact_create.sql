@@ -30,17 +30,23 @@
 create table if not exists "ores_dq_crm_topology_configs_artefact_tbl" (
     "dataset_id" uuid not null,
     "tenant_id" uuid not null,
+    "row_id" uuid not null default gen_random_uuid(),
     "crm_name" text not null,
     "pivot_currency_code" text not null,
     "base_currency_code" text not null,
     "quote_currency_code" text not null,
     "row_kind" text not null
+    ,"change_reason_code" text
+    ,"change_commentary" text
+    ,"modified_by" text
+    ,"recorded_at" timestamp with time zone
     ,check ("row_kind" in ('driver', 'derived'))
     ,check ("base_currency_code" <> '')
     ,check ("quote_currency_code" <> '')
     ,check ("base_currency_code" <> "quote_currency_code")
     ,check ("crm_name" <> '')
     ,check ("pivot_currency_code" <> '')
+    ,primary key ("row_id")
 );
 
 create index if not exists dq_crm_topology_configs_artefact_dataset_idx

@@ -223,6 +223,8 @@
     "POST /api/market/fx-montage": {"skipped": "the route writes, so replaying it would change the data"},
     "POST /api/market/instruments": {"skipped": "the route writes, so replaying it would change the data"},
     "POST /api/market/rate-ladder": {"skipped": "the route writes, so replaying it would change the data"},
+    "POST /api/marketdata/fixings": {"skipped": "the route writes, so replaying it would change the data"},
+    "POST /api/marketdata/fixings/clear": {"skipped": "the route writes, so replaying it would change the data"},
     "POST /api/marketdata/public-rates/accept-terms": {"skipped": "the route writes, so replaying it would change the data"},
     "POST /api/marketdata/public-rates/{}/accept-terms": {"skipped": "the address names a path parameter, so no request names a record to read"},
     "POST /api/marketdata/public-rates/{}/withdraw-terms": {"skipped": "the address names a path parameter, so no request names a record to read"},

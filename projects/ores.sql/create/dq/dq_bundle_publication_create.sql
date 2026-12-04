@@ -374,6 +374,78 @@ grant execute on function ores_dq_record_publication_fn(
        :test_ddl_user;
 
 /**
+ * The dataset a code names, and the artefact tables its family stages into.
+ *
+ * A dataset names one artefact type, and the type names a table or a family of
+ * them, so this is the one place that answers which tables hold a dataset's rows.
+ * Nothing is raised: a code no dataset answers returns no row, because a listing
+ * of an unknown dataset is empty rather than wrong.
+ *
+ * The caller's own dataset row wins when a code is stated in more than one
+ * tenant: a tenant that holds a copy reads its copy, and everyone else reads the
+ * shared one in the system tenant. The read is invoker-rights, so the datasets
+ * read policy admits exactly those two rows.
+ */
+create or replace function ores_dq_dataset_stage_fn(p_dataset_code text)
+returns table (dataset_id uuid, artefact_table text) as $$
+begin
+    return query
+    select d.id, at.artefact_table
+      from ores_dq_datasets_tbl d
+      join ores_dq_artefact_types_tbl at on at.code = d.artefact_type
+     where d.code = p_dataset_code
+       and d.valid_to = ores_utility_infinity_timestamp_fn()
+     order by (d.tenant_id = ores_iam_current_tenant_id_fn()) desc
+     limit 1;
+end;
+$$ language plpgsql set search_path = public, pg_temp;
+
+/**
+ * One table of one dataset's family, named by the caller.
+ *
+ * The caller names a table it was shown, so this refuses any table the dataset's
+ * own artefact type does not name, and any dataset no type answers. The answer
+ * carries the dataset's id and the caller's table name, which the family check
+ * has just proved to be the store's own spelling: that is the only name a later
+ * statement may interpolate.
+ */
+create or replace function ores_dq_dataset_table_fn(
+    p_dataset_code text,
+    p_table_name text
+) returns table (dataset_id uuid, table_name text) as $$
+declare
+    v_artefact_table text;
+    v_dataset_id uuid;
+    v_allowed boolean := false;
+    v_table text;
+begin
+    select s.dataset_id, s.artefact_table into v_dataset_id, v_artefact_table
+      from ores_dq_dataset_stage_fn(p_dataset_code) s;
+
+    if v_artefact_table is null then
+        raise exception 'No dataset called % is readable here', coalesce(p_dataset_code, '');
+    end if;
+
+    foreach v_table in array string_to_array(v_artefact_table, ',') loop
+        v_table := btrim(v_table);
+        if v_table not like 'ores\_%' then
+            v_table := 'ores_' || v_table;
+        end if;
+        if v_table = p_table_name then
+            v_allowed := true;
+            exit;
+        end if;
+    end loop;
+
+    if not v_allowed then
+        raise exception 'This dataset stages into no table called %', coalesce(p_table_name, '');
+    end if;
+
+    return query select v_dataset_id, p_table_name;
+end;
+$$ language plpgsql set search_path = public, pg_temp;
+
+/**
  * Lists the tables one dataset stages into, with each table's own columns and
  * the rows it holds for the dataset.
  *
@@ -397,18 +469,8 @@ declare
     v_columns text;
     v_n integer := 0;
 begin
-    -- The caller's own dataset row wins when a code is stated in more than one
-    -- tenant: a tenant that holds a copy reads its copy, and everyone else reads
-    -- the shared one in the system tenant. The read is invoker-rights, so the
-    -- datasets read policy admits exactly those two rows.
-    select at.artefact_table, d.id
-      into v_artefact_table, v_dataset_id
-      from ores_dq_datasets_tbl d
-      join ores_dq_artefact_types_tbl at on at.code = d.artefact_type
-     where d.code = p_dataset_code
-       and d.valid_to = ores_utility_infinity_timestamp_fn()
-     order by (d.tenant_id = ores_iam_current_tenant_id_fn()) desc
-     limit 1;
+    select s.dataset_id, s.artefact_table into v_dataset_id, v_artefact_table
+      from ores_dq_dataset_stage_fn(p_dataset_code) s;
 
     if v_artefact_table is null then
         return;
@@ -435,7 +497,9 @@ begin
           into v_columns
           from information_schema.columns c
          where c.table_schema = 'public' and c.table_name = v_table
-           and c.column_name not in ('dataset_id', 'tenant_id', 'version');
+           and c.column_name not in ('dataset_id', 'tenant_id', 'row_id', 'version',
+                                     'change_reason_code', 'change_commentary',
+                                     'modified_by', 'recorded_at');
 
         table_name := v_table;
         display_order := v_n;
@@ -474,10 +538,7 @@ create or replace function ores_dq_dataset_rows_fn(
     p_offset integer default 0
 ) returns jsonb as $$
 declare
-    v_artefact_table text;
     v_dataset_id uuid;
-    v_allowed boolean := false;
-    v_table text;
     v_has_image boolean := false;
     v_row_expression text;
     v_row_select text;
@@ -486,33 +547,8 @@ declare
     v_rows jsonb;
     v_total bigint;
 begin
-    select at.artefact_table, d.id
-      into v_artefact_table, v_dataset_id
-      from ores_dq_datasets_tbl d
-      join ores_dq_artefact_types_tbl at on at.code = d.artefact_type
-     where d.code = p_dataset_code
-       and d.valid_to = ores_utility_infinity_timestamp_fn()
-     order by (d.tenant_id = ores_iam_current_tenant_id_fn()) desc
-     limit 1;
-
-    if v_artefact_table is null then
-        raise exception 'No dataset called % is readable here', coalesce(p_dataset_code, '');
-    end if;
-
-    foreach v_table in array string_to_array(v_artefact_table, ',') loop
-        v_table := btrim(v_table);
-        if v_table not like 'ores\_%' then
-            v_table := 'ores_' || v_table;
-        end if;
-        if v_table = p_table_name then
-            v_allowed := true;
-            exit;
-        end if;
-    end loop;
-
-    if not v_allowed then
-        raise exception 'This dataset stages into no table called %', coalesce(p_table_name, '');
-    end if;
+    select h.dataset_id into v_dataset_id
+      from ores_dq_dataset_table_fn(p_dataset_code, p_table_name) h;
 
     select coalesce(jsonb_agg(jsonb_build_object(
                'name', c.column_name,
@@ -522,7 +558,9 @@ begin
       into v_columns
       from information_schema.columns c
      where c.table_schema = 'public' and c.table_name = p_table_name
-       and c.column_name not in ('dataset_id', 'tenant_id', 'version');
+       and c.column_name not in ('dataset_id', 'tenant_id', 'row_id', 'version',
+                                 'change_reason_code', 'change_commentary',
+                                 'modified_by', 'recorded_at');
 
     select exists (
         select 1 from information_schema.columns c
@@ -536,17 +574,20 @@ begin
         '                    ores_utility_system_tenant_id_fn())', p_table_name)
         into v_total using v_dataset_id;
 
-    -- The columns every family shares are dropped from the rows too: they say
-    -- which dataset, tenant and version wrote a row, and the request states the
-    -- first two while nobody reads a version here.
+    -- The columns every family shares are dropped from the rows, and so is the
+    -- provenance a correction stamps: they say which dataset, tenant and version
+    -- wrote a row and who changed it last, and the page read answers values. A
+    -- row keeps its row_id, which is the only name a caller may give back to read
+    -- or correct that row.
     --
-    -- ctid is the order because an artefact table has no key a reader can name,
-    -- and a page needs a total order: without one, LIMIT and OFFSET may repeat a
-    -- row on one page and skip it on the next.
+    -- row_id is the order because it is the row's identity and never changes.
+    -- ctid is a physical address, so a correction moves a row to another page and
+    -- a reader paging through can repeat one row and skip another.
     if v_has_image then
         v_row_expression :=
             'jsonb_set(to_jsonb(t) - ''dataset_id'' - ''tenant_id'' - ''version'''
-            ' - ''ores_dq_image_code'', '
+            ' - ''change_reason_code'' - ''change_commentary'' - ''modified_by'''
+            ' - ''recorded_at'' - ''ores_dq_image_code'', '
             '          ''{image_id}'', coalesce(to_jsonb(t.ores_dq_image_code), ''null''::jsonb))';
         -- The alias is prefixed so it cannot collide with a column an artefact
         -- family of its own might carry: the join's answer is read by name and
@@ -559,7 +600,9 @@ begin
             ' and i.valid_to = ores_utility_infinity_timestamp_fn()', p_table_name);
     else
         v_row_expression :=
-            'to_jsonb(t) - ''dataset_id'' - ''tenant_id'' - ''version''';
+            'to_jsonb(t) - ''dataset_id'' - ''tenant_id'' - ''version'''
+            ' - ''change_reason_code'' - ''change_commentary'' - ''modified_by'''
+            ' - ''recorded_at''';
         v_row_select := 'r.*';
         v_row_source := format('from %I r', p_table_name);
     end if;
@@ -570,11 +613,263 @@ begin
         '  select %s %s where r.dataset_id = $1'
         '    and r.tenant_id in (ores_iam_current_tenant_id_fn(),'
         '                        ores_utility_system_tenant_id_fn())'
-        '  order by r.ctid limit $2 offset $3'
+        '  order by r.row_id limit $2 offset $3'
         ') t', v_row_expression, v_row_select, v_row_source)
         into v_rows using v_dataset_id, greatest(1, least(coalesce(p_limit, 15), 1000)),
                            greatest(0, coalesce(p_offset, 0));
 
     return jsonb_build_object('columns', v_columns, 'rows', v_rows, 'total', v_total);
+end;
+$$ language plpgsql set search_path = public, pg_temp;
+
+/**
+ * One row of one of a dataset's tables, by the identity the store gave it.
+ *
+ * The columns come with the row for the same reason they come with a page: no
+ * screen knows a family's shape, and a record page draws what it is given. The
+ * row is answered whole --- its values, its version, and the provenance its last
+ * correction stamped --- because a person about to correct it has to see who
+ * changed it last and why.
+ *
+ * A dataset that stages no such table, and an identity no row answers, are both
+ * refused with an exception. The identity is the row_id a page read hands out,
+ * and the artefact table's primary key keeps that unique, so no identity can
+ * name more than one row.
+ */
+create or replace function ores_dq_dataset_row_fn(
+    p_dataset_code text,
+    p_table_name text,
+    p_row_id uuid
+) returns jsonb as $$
+declare
+    v_dataset_id uuid;
+    v_table text;
+    v_has_image boolean := false;
+    v_row_expression text;
+    v_row_select text;
+    v_row_source text;
+    v_columns jsonb;
+    v_row jsonb;
+begin
+    select h.dataset_id, h.table_name into v_dataset_id, v_table
+      from ores_dq_dataset_table_fn(p_dataset_code, p_table_name) h;
+
+    select coalesce(jsonb_agg(jsonb_build_object(
+               'name', c.column_name,
+               'type', c.data_type,
+               'kind', case when c.column_name = 'image_id' then 'image' else 'text' end)
+             order by c.ordinal_position), '[]'::jsonb)
+      into v_columns
+      from information_schema.columns c
+     where c.table_schema = 'public' and c.table_name = v_table
+       and c.column_name not in ('dataset_id', 'tenant_id', 'row_id', 'version',
+                                 'change_reason_code', 'change_commentary',
+                                 'modified_by', 'recorded_at');
+
+    select exists (
+        select 1 from information_schema.columns c
+         where c.table_schema = 'public' and c.table_name = v_table
+           and c.column_name = 'image_id')
+      into v_has_image;
+
+    -- The record keeps what a page drops: its version and its provenance are the
+    -- point of reading one row, and a reader who cannot see them cannot tell a
+    -- seeded row from a corrected one.
+    if v_has_image then
+        v_row_expression :=
+            'jsonb_set(to_jsonb(t) - ''dataset_id'' - ''tenant_id'''
+            ' - ''ores_dq_image_code'', '
+            '          ''{image_id}'', coalesce(to_jsonb(t.ores_dq_image_code), ''null''::jsonb))';
+        v_row_select := 'r.*, i.code as ores_dq_image_code';
+        v_row_source := format(
+            'from %I r left join ores_assets_images_tbl i'
+            '  on i.id = r.image_id'
+            ' and i.valid_to = ores_utility_infinity_timestamp_fn()', v_table);
+    else
+        v_row_expression := 'to_jsonb(t) - ''dataset_id'' - ''tenant_id''';
+        v_row_select := 'r.*';
+        v_row_source := format('from %I r', v_table);
+    end if;
+
+    execute format(
+        'select %s from ('
+        '  select %s %s where r.dataset_id = $1 and r.row_id = $2'
+        '    and r.tenant_id in (ores_iam_current_tenant_id_fn(),'
+        '                        ores_utility_system_tenant_id_fn())'
+        '  limit 1'
+        ') t', v_row_expression, v_row_select, v_row_source)
+        into v_row using v_dataset_id, p_row_id;
+
+    if v_row is null then
+        raise exception 'This dataset stages no row called %', coalesce(p_row_id::text, '');
+    end if;
+
+    return jsonb_build_object('columns', v_columns, 'row', v_row);
+end;
+$$ language plpgsql set search_path = public, pg_temp;
+
+/**
+ * Corrects one staged row, and stamps who changed it, when, and why.
+ *
+ * The identity is the row_id a page read hands out. What the store owns is not a
+ * person's to state, so a body that names =dataset_id=, =tenant_id=, =row_id=,
+ * =version= or the provenance is refused rather than ignored: a body that could
+ * move a row to another dataset or tenant would rewrite another row's provenance.
+ *
+ * A row in the system tenant is shared, and this session answers it as another
+ * tenant's: a tenant that could correct a shared row would change what every
+ * other tenant publishes, which is the same hazard the publish gate refuses.
+ *
+ * The body is judged first and the row second, so a caller who names a column
+ * the store owns reads that refusal, not that the row is out of reach.
+ *
+ * A correction made here lasts until the next seed. The seeder rewrites these
+ * tables from files, and nothing reconciles the two, so the change reason and
+ * the commentary are what tells a person whether the file needs correcting too.
+ * The version is bumped only where the family keeps one.
+ */
+create or replace function ores_dq_dataset_row_update_fn(
+    p_dataset_code text,
+    p_table_name text,
+    p_row_id uuid,
+    p_changes jsonb,
+    p_change_reason_code text default null,
+    p_change_commentary text default null
+) returns jsonb as $$
+declare
+    v_dataset_id uuid;
+    v_table text;
+    v_shared_columns constant text[] := array[
+        'dataset_id', 'tenant_id', 'row_id', 'version',
+        'change_reason_code', 'change_commentary', 'modified_by', 'recorded_at'];
+    v_row_tenant uuid;
+    v_key text;
+    v_value jsonb;
+    v_image_id uuid;
+    v_type text;
+    v_set text[] := array[]::text[];
+    v_has_version boolean := false;
+    v_applies_to_amend boolean;
+    v_requires_commentary boolean;
+    v_changed integer := 0;
+begin
+    select h.dataset_id, h.table_name into v_dataset_id, v_table
+      from ores_dq_dataset_table_fn(p_dataset_code, p_table_name) h;
+
+    if coalesce(p_changes, '{}'::jsonb) = '{}'::jsonb then
+        raise exception 'A correction must name the column it changes';
+    end if;
+
+    if coalesce(btrim(p_change_reason_code), '') = ''
+       and coalesce(btrim(p_change_commentary), '') = '' then
+        raise exception 'A correction must state why it was made';
+    end if;
+
+    if coalesce(btrim(p_change_reason_code), '') <> '' then
+        select cr.applies_to_amend, cr.requires_commentary
+          into v_applies_to_amend, v_requires_commentary
+          from ores_dq_change_reasons_tbl cr
+         where cr.code = p_change_reason_code
+           and cr.tenant_id in (ores_iam_current_tenant_id_fn(),
+                                ores_utility_system_tenant_id_fn())
+           and cr.valid_to = ores_utility_infinity_timestamp_fn()
+         limit 1;
+
+        if v_applies_to_amend is null then
+            raise exception 'No change reason called % is available here',
+                p_change_reason_code;
+        end if;
+        if not v_applies_to_amend then
+            raise exception 'The change reason % does not apply to an amendment',
+                p_change_reason_code;
+        end if;
+        if v_requires_commentary
+           and coalesce(btrim(p_change_commentary), '') = '' then
+            raise exception 'The change reason % requires a commentary',
+                p_change_reason_code;
+        end if;
+    end if;
+
+    for v_key, v_value in select * from jsonb_each(coalesce(p_changes, '{}'::jsonb)) loop
+        if v_key = any(v_shared_columns) then
+            raise exception 'A correction may not change %', v_key;
+        end if;
+
+        select c.data_type into v_type
+          from information_schema.columns c
+         where c.table_schema = 'public' and c.table_name = v_table
+           and c.column_name = v_key;
+
+        if v_type is null then
+            raise exception 'This table carries no column called %', v_key;
+        end if;
+
+        -- A page answers an image column as the image's code, so a correction
+        -- states the code, and this resolves it back to the uuid the row holds.
+        if v_key = 'image_id' and jsonb_typeof(v_value) = 'string' then
+            select i.id into v_image_id
+              from ores_assets_images_tbl i
+             where i.code = v_value #>> '{}'
+               and i.valid_to = ores_utility_infinity_timestamp_fn()
+             limit 1;
+            if v_image_id is null then
+                raise exception 'No image called % is available here', v_value #>> '{}';
+            end if;
+            v_set := v_set || format('%I = %L::uuid', v_key, v_image_id);
+            continue;
+        end if;
+
+        if jsonb_typeof(v_value) = 'null' then
+            v_set := v_set || format('%I = null', v_key);
+        elsif v_type = 'jsonb' then
+            v_set := v_set || format('%I = %L::jsonb', v_key, v_value::text);
+        else
+            v_set := v_set || format('%I = %L::%s', v_key, v_value #>> '{}', v_type);
+        end if;
+    end loop;
+
+    -- The body is judged before the row is read, so a caller who names a column
+    -- the store owns is told that, and not that the row is out of reach.
+    execute format(
+        'select tenant_id from %I where dataset_id = $1 and row_id = $2'
+        '  and tenant_id in (ores_iam_current_tenant_id_fn(),'
+        '                    ores_utility_system_tenant_id_fn())'
+        '  limit 1', v_table)
+        into v_row_tenant using v_dataset_id, p_row_id;
+
+    if v_row_tenant is null then
+        raise exception 'This dataset stages no row called %', coalesce(p_row_id::text, '');
+    end if;
+
+    if v_row_tenant <> ores_iam_current_tenant_id_fn() then
+        raise exception 'That row belongs to another tenant, so this session may not correct it';
+    end if;
+
+    select exists (
+        select 1 from information_schema.columns c
+         where c.table_schema = 'public' and c.table_name = v_table
+           and c.column_name = 'version')
+      into v_has_version;
+
+    execute format(
+        'update %I set %s%s,'
+        '  change_reason_code = $3,'
+        '  change_commentary = $4,'
+        '  modified_by = ores_iam_current_actor_fn(),'
+        '  recorded_at = now()'
+        ' where dataset_id = $1 and row_id = $2',
+        v_table, array_to_string(v_set, ', '),
+        case when v_has_version then ', version = version + 1' else '' end)
+        using v_dataset_id, p_row_id,
+              nullif(btrim(p_change_reason_code), ''),
+              nullif(btrim(p_change_commentary), '');
+
+    get diagnostics v_changed = row_count;
+
+    if v_changed = 0 then
+        raise exception 'This dataset stages no row called %', coalesce(p_row_id::text, '');
+    end if;
+
+    return ores_dq_dataset_row_fn(p_dataset_code, v_table, p_row_id);
 end;
 $$ language plpgsql set search_path = public, pg_temp;

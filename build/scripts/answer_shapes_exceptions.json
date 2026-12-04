@@ -56,6 +56,16 @@
     {
       "address": "GET /api/marketdata/adapters",
       "why": "The gateway states a cause on each adapter and the recorded BFF answer predates it: why a feed is quiet, in the vocabulary the notices use, so a reader who opens the board after a notice reads the same reason. The member is added, not changed, and the BFF forwards the service's adapter unchanged, so a BFF asked today would answer it too -- the corpus is what is behind, not the answer. The entry expires with the BFF: once no BFF answers, there is no second shape to differ from."
+    },
+    {
+      "address": "GET /api/image-map",
+      "path": "countries.ZZ",
+      "why": "The gateway omits the entries for the unknown country code ZZ and for the calendar that falls back to it, and the recorded BFF answer carries them: on a freshly seeded database neither record has an attached image, and the two servers follow the same rule, which skips a code with no image. The corpus was recorded against a database where that code held one. The entry expires with the BFF: once no BFF answers, there is no second shape to differ from, and the flags seed is the place the gap belongs."
+    },
+    {
+      "address": "GET /api/image-map",
+      "path": "calendars.WeekendsOnly",
+      "why": "The gateway omits the entries for the unknown country code ZZ and for the calendar that falls back to it, and the recorded BFF answer carries them: on a freshly seeded database neither record has an attached image, and the two servers follow the same rule, which skips a code with no image. The corpus was recorded against a database where that code held one. The entry expires with the BFF: once no BFF answers, there is no second shape to differ from, and the flags seed is the place the gap belongs."
     }
   ]
 }

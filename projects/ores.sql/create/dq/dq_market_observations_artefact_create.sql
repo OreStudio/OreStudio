@@ -30,6 +30,7 @@
 create table if not exists "ores_dq_market_observations_artefact_tbl" (
     "dataset_id" uuid not null,
     "tenant_id" uuid not null,
+    "row_id" uuid not null default gen_random_uuid(),
     "version" integer not null,
     "oresmd_uri" text not null,
     "key" text not null,
@@ -39,6 +40,11 @@ create table if not exists "ores_dq_market_observations_artefact_tbl" (
     "source" text not null,
     "source_url" text null,
     "retrieved_at" timestamp with time zone null
+    ,"change_reason_code" text
+    ,"change_commentary" text
+    ,"modified_by" text
+    ,"recorded_at" timestamp with time zone
+    ,primary key ("row_id")
 );
 
 create index if not exists dq_market_observations_artefact_dataset_idx

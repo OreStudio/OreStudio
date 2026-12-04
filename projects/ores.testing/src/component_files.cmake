@@ -40,6 +40,8 @@ set(HEADERS
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.testing/handler_test_support.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.testing/logging_listener.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.testing/make_generation_context.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.testing/mock_http_endpoint.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.testing/mock_oidc_provider.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.testing/nats_options_helper.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.testing/ore_parameter_fixture.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.testing/ores.testing.hpp"

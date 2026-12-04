@@ -18,8 +18,10 @@
  *
  */
 #include "ores.marketdata.official/app/official_adapter.hpp"
+#include "ores.dq.api/messaging/dataset_protocol.hpp"
 #include "ores.marketdata.api/domain/adapter_subjects.hpp"
 #include "ores.nats/domain/wire_codec.hpp"
+#include "ores.nats/service/refusal.hpp"
 #include "ores.platform/concurrency/backoff.hpp"
 #include "ores.service/messaging/handler_helpers.hpp"
 #include "ores.utility/version/version.hpp"
@@ -154,6 +156,47 @@ bool official_adapter::announce(served& s) {
     }
 }
 
+std::optional<domain::cache_horizon> official_adapter::read_horizon(const std::string& dataset) {
+    using ores::dq::messaging::get_dataset_request;
+    using ores::dq::messaging::get_dataset_response;
+
+    get_dataset_request request;
+    request.key.code = dataset;
+    const auto subject = std::string(get_dataset_request::nats_subject);
+    try {
+        const auto codec = ores::nats::default_wire_codec();
+        const auto bytes = codec.encode(request);
+        const auto reply = nats_.request_sync(
+            subject, std::span<const std::byte>(bytes), {}, timing_.reply_timeout);
+        ores::nats::service::throw_if_refused(reply, subject);
+        const auto response = codec.decode<get_dataset_response>(reply.data);
+        if (!response) {
+            ORES_LOG_SEV(lg(), warn) << "The cache dataset '" << dataset
+                                     << "' cannot be read: the store's answer does not decode";
+            return std::nullopt;
+        }
+        if (!response->dataset) {
+            ORES_LOG_SEV(lg(), warn)
+                << "The cache dataset '" << dataset << "' is not in the store: it answered "
+                << response->result.code;
+            return std::nullopt;
+        }
+        return domain::cache_horizon{
+            dataset,
+            std::chrono::year_month_day{
+                std::chrono::floor<std::chrono::days>(response->dataset->as_of_date)}};
+    } catch (const ores::nats::service::request_refused_error& e) {
+        // A refusal lasts until the deployment changes, so it is stated every refresh: a
+        // reader that only saw a backfill could not tell it from a store with no cache.
+        ORES_LOG_SEV(lg(), warn) << "The cache dataset '" << dataset
+                                 << "' was refused: " << e.what();
+        return std::nullopt;
+    } catch (const std::exception& e) {
+        ORES_LOG_SEV(lg(), debug) << "No cache horizon for '" << dataset << "': " << e.what();
+        return std::nullopt;
+    }
+}
+
 bool official_adapter::serve(served& s, clock::time_point now, bool may_refresh) {
     const auto& name = s.feed->source().source_name;
     if (!s.ready.load(std::memory_order_relaxed)) {
@@ -209,6 +252,11 @@ bool official_adapter::serve(served& s, clock::time_point now, bool may_refresh)
 
     const auto today = std::chrono::year_month_day{
         std::chrono::floor<std::chrono::days>(std::chrono::system_clock::now())};
+    // The horizon comes from the dataset that caches this source, where the cache holds one.
+    if (const auto dataset = s.feed->cache_dataset())
+        s.feed->set_horizon(read_horizon(*dataset));
+    else
+        s.feed->set_horizon(std::nullopt);
     // A publish that fails, such as on a lost connection, ends this refresh only: what was
     // not sent is sent again on the next.
     std::expected<std::size_t, std::string> sent = 0;

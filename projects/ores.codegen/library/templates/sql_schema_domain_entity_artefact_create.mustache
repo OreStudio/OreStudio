@@ -14,6 +14,7 @@
 create table if not exists "ores_dq_{{domain_entity.entity_plural}}_artefact_tbl" (
     "dataset_id" uuid not null,
     "tenant_id" uuid not null,
+    "row_id" uuid not null default gen_random_uuid(),
 {{^domain_entity.artefact_columns}}
 {{#domain_entity.primary_key.columns}}
     "{{column}}" {{type}} not null,
@@ -35,9 +36,14 @@ create table if not exists "ores_dq_{{domain_entity.entity_plural}}_artefact_tbl
 {{#domain_entity.artefact_columns}}
     "{{name}}" {{type}}{{#nullable}} null{{/nullable}}{{^nullable}} not null{{/nullable}}{{#default}} default {{{default}}}{{/default}}{{^last}},{{/last}}
 {{/domain_entity.artefact_columns}}
+    ,"change_reason_code" text
+    ,"change_commentary" text
+    ,"modified_by" text
+    ,"recorded_at" timestamp with time zone
 {{#domain_entity.artefact_checks}}
     ,check ({{{.}}})
 {{/domain_entity.artefact_checks}}
+    ,primary key ("row_id")
 );
 
 create index if not exists dq_{{domain_entity.entity_plural}}_artefact_dataset_idx

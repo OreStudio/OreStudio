@@ -53,6 +53,7 @@
 #include "ores.marketdata.core/messaging/ir_vol_surface_calibration_registrar.hpp"
 #include "ores.marketdata.core/messaging/ir_vol_surface_publish_history_provider_registrar.hpp"
 #include "ores.marketdata.core/messaging/ir_vol_surface_publish_registrar.hpp"
+#include "ores.marketdata.core/messaging/manual_fixing_handler.hpp"
 #include "ores.marketdata.core/messaging/manual_point_handler.hpp"
 #include "ores.marketdata.core/messaging/market_calibration_value_registrar.hpp"
 #include "ores.marketdata.core/messaging/market_data_mapping_history_provider_registrar.hpp"
@@ -357,6 +358,21 @@ registrar::register_handlers(ores::nats::service::client& nats,
                                         queue,
                                         [&nats, ctx, verifier](ores::nats::message msg) mutable {
                                             manual_point_handler h(nats, ctx, verifier);
+                                            h.clear(std::move(msg));
+                                        }));
+
+    // A party's own fixing: a day the platform did not state, stated with its reason,
+    // and released again so the source's value shows.
+    subs.push_back(nats.queue_subscribe(std::string(state_fixing_request::nats_subject),
+                                        queue,
+                                        [&nats, ctx, verifier](ores::nats::message msg) mutable {
+                                            manual_fixing_handler h(nats, ctx, verifier);
+                                            h.state(std::move(msg));
+                                        }));
+    subs.push_back(nats.queue_subscribe(std::string(clear_stated_fixing_request::nats_subject),
+                                        queue,
+                                        [&nats, ctx, verifier](ores::nats::message msg) mutable {
+                                            manual_fixing_handler h(nats, ctx, verifier);
                                             h.clear(std::move(msg));
                                         }));
 

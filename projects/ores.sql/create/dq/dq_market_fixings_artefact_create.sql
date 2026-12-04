@@ -30,11 +30,17 @@
 create table if not exists "ores_dq_market_fixings_artefact_tbl" (
     "dataset_id" uuid not null,
     "tenant_id" uuid not null,
+    "row_id" uuid not null default gen_random_uuid(),
     "oresmd_uri" text not null,
     "fixing_date" date not null,
     "value" numeric not null,
     "source" text null
+    ,"change_reason_code" text
+    ,"change_commentary" text
+    ,"modified_by" text
+    ,"recorded_at" timestamp with time zone
     ,check ("oresmd_uri" <> '')
+    ,primary key ("row_id")
 );
 
 create index if not exists dq_market_fixings_artefact_dataset_idx

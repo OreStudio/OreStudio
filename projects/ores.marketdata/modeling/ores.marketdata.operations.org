@@ -21,11 +21,12 @@ grammar that =ores.marketdata.market_series= and its siblings drive. They
 were hand-written headers until this model; the header and its TypeScript
 twin now generate from here, so the two cannot drift.
 
-Three groups share the file because they share the namespace and the wire
+Four groups share the file because they share the namespace and the wire
 conventions. The CRM group reads live rates from a rate engine. The curve
 group bootstraps, republishes and reads a curve's snapshot, its slice and its
 evolution. The import and export group moves whole ORE files in and out of the
-tenant.
+tenant. The fixings group states a day the platform did not, and releases it
+again.
 
 * Includes
 
@@ -3885,6 +3886,216 @@ them.
 :PROPERTIES:
 :cpp_type: std::string
 :END:
+
+** state_fixing_request
+:PROPERTIES:
+:subject: marketdata.v1.ops.state_fixing
+:response: state_fixing_response
+:END:
+
+States one day of an item the platform did not state. The party states the
+value, the day, the reason for it and why, and the day is then the party's
+until it is cleared. A fixing is a fact about a date, so the request names the
+date; every other fixing read answers it beside the computed and observed
+days, marked by its source.
+
+The caller's own party owns the statement, so the request names no party. A
+session with no party is refused: a service holds no party of its own, and the
+act is the party's.
+
+#+begin_src cpp :name comment
+/**
+ * @brief States one day of a fixing item for the caller's party.
+ *
+ * The item must be a fixing item, and the day must be one the item's series
+ * does not already hold from its own source. The value is checked as a number
+ * and stored as the caller wrote it.
+ */
+#+end_src
+
+*** item
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The item, as its oresmd fixing URI, which names the index and the source.
+
+#+begin_src cpp :name comment
+/**
+ * @brief The item, as its oresmd fixing URI.
+ */
+#+end_src
+
+*** provider_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The provider to state the day under, or empty for the one provider that
+carries the item.
+
+#+begin_src cpp :name comment
+/**
+ * @brief The provider to state the day under, or empty for the one that carries
+ * the item.
+ *
+ * An item that more than one provider carries is refused as ambiguous unless
+ * the request names one.
+ */
+#+end_src
+
+*** fixing_date
+:PROPERTIES:
+:cpp_type: std::chrono::year_month_day
+:END:
+
+The day the party states, which is the day its trades fix on.
+
+#+begin_src cpp :name comment
+/**
+ * @brief The day the party states.
+ */
+#+end_src
+
+*** value
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The value the party states, as a number written in text.
+
+#+begin_src cpp :name comment
+/**
+ * @brief The value the party states, as a number written in text.
+ */
+#+end_src
+
+*** change_reason_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The reason code that says why the day is stated.
+
+#+begin_src cpp :name comment
+/**
+ * @brief The reason code that says why the day is stated.
+ */
+#+end_src
+
+*** change_commentary
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The free-text explanation the record keeps.
+
+#+begin_src cpp :name comment
+/**
+ * @brief The free-text explanation the record keeps.
+ */
+#+end_src
+
+** state_fixing_response
+
+*** success
+:PROPERTIES:
+:cpp_type: bool
+:default: false
+:END:
+
+*** message
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+Why the day was refused, when it was.
+
+#+begin_src cpp :name comment
+/**
+ * @brief Why the day was refused, when it was.
+ */
+#+end_src
+
+** clear_stated_fixing_request
+:PROPERTIES:
+:subject: marketdata.v1.ops.clear_stated_fixing
+:response: clear_stated_fixing_response
+:END:
+
+Releases a day the party stated, so the source's value shows again. The day is
+named as for stating it. The history keeps the value it replaced.
+
+#+begin_src cpp :name comment
+/**
+ * @brief Releases a stated day of a fixing item for the caller's party.
+ *
+ * A day the party did not state is refused, which is also how a day the
+ * platform observed is kept from this call's reach.
+ */
+#+end_src
+
+*** item
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The item, as its oresmd fixing URI.
+
+#+begin_src cpp :name comment
+/**
+ * @brief The item, as its oresmd fixing URI.
+ */
+#+end_src
+
+*** provider_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The provider the day was stated under, or empty for the one that carries the
+item.
+
+#+begin_src cpp :name comment
+/**
+ * @brief The provider the day was stated under, or empty for the one that
+ * carries the item.
+ */
+#+end_src
+
+*** fixing_date
+:PROPERTIES:
+:cpp_type: std::chrono::year_month_day
+:END:
+
+The day to release.
+
+#+begin_src cpp :name comment
+/**
+ * @brief The day to release.
+ */
+#+end_src
+
+** clear_stated_fixing_response
+
+*** success
+:PROPERTIES:
+:cpp_type: bool
+:default: false
+:END:
+
+*** message
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+Why the day was refused, when it was.
+
+#+begin_src cpp :name comment
+/**
+ * @brief Why the day was refused, when it was.
+ */
+#+end_src
 
 ** export_market_data_request
 :PROPERTIES:

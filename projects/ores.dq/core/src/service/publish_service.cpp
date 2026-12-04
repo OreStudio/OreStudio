@@ -713,6 +713,103 @@ messaging::dataset_contents_response publish_service::read_dataset_contents(
     return resp;
 }
 
+messaging::dataset_row_response publish_service::read_dataset_row(const std::string& dataset_code,
+                                                                  const std::string& table_name,
+                                                                  const std::string& row_id) {
+    messaging::dataset_row_response resp;
+
+    if (row_id.empty()) {
+        resp.success = false;
+        resp.error_message = "A row is read by the identity a page answered, and none was given";
+        return resp;
+    }
+
+    // The store answers the row and the columns that describe it together, and
+    // refuses a dataset it does not hold, a table outside that dataset's family
+    // and an identity no row answers.
+    const auto sql = "SELECT body ->> 'columns', body ->> 'row' "
+                     "FROM (SELECT ores_dq_dataset_row_fn($1, $2, $3::uuid) AS body) b";
+
+    try {
+        const auto rows = ores::database::query_builder::execute_parameterized_multi_column_query(
+            ctx_,
+            sql,
+            {dataset_code, table_name, row_id},
+            lg(),
+            std::format("Reading one row of {} in dataset {}", table_name, dataset_code));
+
+        if (rows.empty() || rows.front().empty() || !rows.front().front().has_value()) {
+            resp.success = false;
+            resp.error_message =
+                std::format("No row was read from {} in dataset {}", table_name, dataset_code);
+            return resp;
+        }
+
+        resp.columns = text_of(rows.front(), 0);
+        resp.row = text_of(rows.front(), 1);
+    } catch (const std::exception& e) {
+        // The store's refusal is the answer: it names what it refused.
+        ORES_LOG_SEV(lg(), logging::warn) << "Could not read one row: " << e.what();
+        resp.success = false;
+        resp.error_message = e.what();
+        return resp;
+    }
+
+    resp.success = true;
+    return resp;
+}
+
+messaging::dataset_row_response
+publish_service::update_dataset_row(const std::string& dataset_code,
+                                    const std::string& table_name,
+                                    const std::string& row_id,
+                                    const std::string& changes,
+                                    const std::string& change_reason_code,
+                                    const std::string& change_commentary) {
+    messaging::dataset_row_response resp;
+
+    if (row_id.empty() || changes.empty()) {
+        resp.success = false;
+        resp.error_message =
+            "A correction names the row's identity and at least one column to change";
+        return resp;
+    }
+
+    // An update answers the row it wrote, so the caller reads the store's answer
+    // rather than the body it sent: the version and the provenance the store
+    // stamped are only there.
+    const auto sql = "SELECT body ->> 'columns', body ->> 'row' "
+                     "FROM (SELECT ores_dq_dataset_row_update_fn($1, $2, $3::uuid, $4::jsonb, $5, "
+                     "$6) AS body) b";
+
+    try {
+        const auto rows = ores::database::query_builder::execute_parameterized_multi_column_query(
+            ctx_,
+            sql,
+            {dataset_code, table_name, row_id, changes, change_reason_code, change_commentary},
+            lg(),
+            std::format("Correcting one row of {} in dataset {}", table_name, dataset_code));
+
+        if (rows.empty() || rows.front().empty() || !rows.front().front().has_value()) {
+            resp.success = false;
+            resp.error_message =
+                std::format("No row was written to {} in dataset {}", table_name, dataset_code);
+            return resp;
+        }
+
+        resp.columns = text_of(rows.front(), 0);
+        resp.row = text_of(rows.front(), 1);
+    } catch (const std::exception& e) {
+        ORES_LOG_SEV(lg(), logging::warn) << "Could not correct one row: " << e.what();
+        resp.success = false;
+        resp.error_message = e.what();
+        return resp;
+    }
+
+    resp.success = true;
+    return resp;
+}
+
 messaging::dataset_profile_response
 publish_service::read_dataset_profile(const std::string& dataset_code) {
     messaging::dataset_profile_response resp;

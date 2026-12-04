@@ -21,11 +21,15 @@
 #include "ores.marketdata.api/datum/oresmd_uri_codec.hpp"
 #include "ores.marketdata.api/domain/market_fixing.hpp"
 #include "ores.marketdata.core/classification/series_classifier.hpp"
+#include "ores.marketdata.core/repository/manual_fixing_guard.hpp"
 #include "ores.marketdata.core/repository/market_fixing_repository.hpp"
 #include "ores.marketdata.core/repository/market_series_repository.hpp"
 #include "ores.marketdata.core/repository/series_classification_rule_repository.hpp"
 #include "ores.marketdata.service/app/feed_series.hpp"
+#include <boost/uuid/uuid.hpp>
 #include <boost/uuid/uuid_io.hpp>
+#include <iterator>
+#include <map>
 #include <stdexcept>
 #include <utility>
 
@@ -135,6 +139,22 @@ std::size_t fixing_store::store(std::span<const consumer> consumers,
             row.value = f.value;
             row.source = f.source;
             rows.push_back(std::move(row));
+        }
+        if (rows.empty())
+            continue;
+
+        // A day a party stated is the party's until it is cleared, so the feed does not
+        // replace it. The guard reads the annex of each series once for the batch.
+        std::map<boost::uuids::uuid, std::vector<domain::market_fixing>> by_series;
+        for (auto& row : rows)
+            by_series[row.series_id].push_back(std::move(row));
+        rows.clear();
+        for (auto& [series_id, group] : by_series) {
+            auto kept =
+                repository::manual_fixing_guard::unstated(tenant_ctx, series_id, std::move(group));
+            rows.insert(rows.end(),
+                        std::make_move_iterator(kept.begin()),
+                        std::make_move_iterator(kept.end()));
         }
         if (rows.empty())
             continue;

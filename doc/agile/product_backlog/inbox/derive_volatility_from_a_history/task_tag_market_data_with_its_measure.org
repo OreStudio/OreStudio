@@ -2,17 +2,17 @@
 :ID: A38CC9D1-9C9D-40B2-9CE9-395F474C7B39
 :END:
 #+title: Task: Tag market data with its measure
-#+description: Nothing in the data says whether a series is a physical observation or a risk-neutral price, so a derived P-measure volatility and a traded Q-measure quote are indistinguishable once stored. This gives a series, and the observations it holds, the measure they are in, so mixing them is a modelling impossibility rather than a documentation promise.
+#+description: Nothing says which measure a series is in, so a physical estimate and a risk-neutral quote look alike once stored.
 #+type: task
 #+level: s1
 #+filetags: :marketdata:modelling:volatility:risk_premium:derive_volatility_from_a_history:inbox:product_backlog:
 #+owner: marco
-#+branch:
-#+pr:
-#+blocked_on:
+#+branch: feature/tag-market-data-with-its-measure
+#+pr: 5430
+#+blocked_on: none
 #+blocked_since:
 #+created: 2026-12-03
-#+updated: 2026-12-03
+#+updated: 2026-12-04
 #+environment: bright_faraday
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -26,35 +26,36 @@ stored. The only statement of the difference is prose in
 [[id:42C57F61-9B73-42F4-BB39-448803DE8F5D][the shared method]], and prose does not stop a query
 from joining the two.
 
-This task gives a series, and the observations it holds, the measure they are in, so mixing them is
-a modelled impossibility rather than a documentation promise. It is the addendum that makes the
-document work enforceable: the method says which measure a value is in, and the model refuses to
-store a value that will not say.
+This task gives a series the measure its values are in, so mixing them is a modelled impossibility
+rather than a documentation promise. It is the addendum that makes the document work enforceable:
+the method says which measure a value is in, and the model refuses to store a series that will not
+say.
 
 * Status
 
 | Field        | Value |
 |--------------+-------|
-| State        | BACKLOG |
+| State        | STARTED |
 | Parent story | [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] |
-| Now          | Not yet started. |
-| Waiting on   | Nothing. The modelling org is hand-authored and the derivation already stamps its values. |
-| Next         | Decide the grain, write the decision down, then add the field and regenerate. |
-| Last touched | 2026-12-03 |
+| Now          | The grain is settled — the series, not the observation — and the record is defined. |
+| Waiting on   | Nothing. The modelling org is hand-authored, and the emitter already stamps the kind and the configuration. |
+| Next         | Add the closed set and the series column to the modelling org, then regenerate. |
+| Last touched | 2026-12-04 |
 
 * Acceptance
 
-- The model names the measure on the series and on the observation, from a closed set whose members
-  are named — physical and risk-neutral at least — with no free text. A typo would otherwise be a
-  third measure the store cannot tell from the two it knows.
-- A series cannot hold observations of two measures, so the mix is refused at the write rather than
-  found at the read.
-- A derived series states the measure its values are in and the premium that carried them there, so
-  a derived value and a traded quote differ in the data and not only in the prose.
+- The model names the measure on the series, from a closed set whose members are named — physical and
+  risk-neutral at least — with no free text. A typo would otherwise be a third measure the store
+  cannot tell from the two it knows.
+- A series states one measure, so a write that would give it two is refused, not reconciled at the
+  read.
+- A derived series states the measure its values are in and the volatility risk premium λ that
+  carried them there, so a derived value and a traded quote differ in the data and not only in the
+  prose.
 - An exported market data set states the measure of every series it carries, because a report that
   mixes them is wrong in a way no reader can see.
-- A conversion between measures is never implicit: where a value crosses, the premium that crossed
-  it is recorded with the value.
+- A conversion between measures is never implicit: the series that crosses states λ in the same stamp
+  as the measure.
 
 * Plan
 
@@ -96,9 +97,53 @@ says so.
 
 ** What this does not do
 
-It does not price or value anything, and it does not decide which measure a new feed's series is in:
-that is the feed's statement to make, and the model only refuses to store the silence.
+It does not price or value anything, and it does not decide which measure a given feed's series is
+in: that is the feed's statement to make. What it does is refuse a series that makes no statement,
+so the choice is always a writer's and never the store's default.
+
+** The grain, settled 2026-12-04: the series
+
+A series is one item of one provider held by one party, and a
+[[id:A3F7C2E1-84B9-4D56-9E2A-1F6D05B38C47][probability measure]] is a property of the series rather
+than of each observation. Once a series states only one, an observation cannot disagree with
+the series that holds it, and the crossing the plan named is unrepresentable rather than refused:
+there is nothing on the observation left to cross. Storing the measure on every tick would duplicate
+one fact across billions of rows and let the two disagree after a correction, so the observation
+keeps its source and its version and the measure is read from the series.
+
+The plan asked for the case this leaves to a convention. It leaves none: the case the plan
+anticipated — a series whose feed states no measure — is a creation the store refuses, because the
+column is required where the series is created. A feed states the measure where it states its other
+choices, in the configuration row it already carries, and a path that cannot state one does not
+create the series. That is the plan's convention case moved from the read to the creation, where it
+costs one write instead of every query.
+
+** The record, settled 2026-12-04
+
+The series gains a measure from a closed set, and a derived series gains the stamp that says how it
+came to be in it: the derivation's method and version, which the emitter already writes for the kind
+and the configuration, and the volatility risk premium λ, which
+[[id:32238DEC-8CB1-4BC0-A40F-59BBA4385245][the change-of-measure task]] adds to that stamp. Until
+that task lands the stamp states the method and the version and no premium, and a reader can tell
+the two states apart.
+
+The closed set is reference data, not an enumeration in code: a code table with a validate function,
+patterned on =ores.refdata.series_subclass_code= (simple-lookup), so a new measure is a row and not
+a release. It is not named for "measure" alone, because refdata already gives that word to the FpML
+valuation scheme (=ores.refdata.asset_measure=): the table is =probability_measure_code=, the column
+is =probability_measure=, and the series joins it by code as =series_subclass= already does. The
+generated layers follow the modelling org — the domain type, the table, the protocol and the record
+routes — and the hand-written parts are the series' creation path, which requires the measure, and
+the export that states it.
 
 * Result
 
-Not yet started.
+Not yet closed. This branch records the decision the plan asks for first, the grain above all, so the
+regeneration that follows has an agreed design behind it. The model change that implements it
+follows in the next pull request, and this section is written when the task closes.
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5430][#5430]] | [agile] Decide that a series states its measure |

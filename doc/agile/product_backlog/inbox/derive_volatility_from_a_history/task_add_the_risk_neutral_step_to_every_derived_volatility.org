@@ -232,6 +232,31 @@ need each class's variance model and would give two parameters rather than one; 
 does not identify λ from data, which no quotes allow; and it does not change a
 single emitted number at the neutral value.
 
+** Where λ comes from, decided 2026-12-04
+
+The ratio is one parameter in the engine now, and it must be a person's to set.
+It goes in the row the feed already reads when it starts: the class's calibration
+policy if that is the row in hand, otherwise the per-feed configuration beside it.
+The criterion is not which table is tidier but which one the derivation already
+reads, so that the screen a person edits is the screen they already use and no
+second path is invented to reach one number.
+
+The change follows the generated layers, as every configuration field does: the
+modelling org first, then the generated type, SQL, protocol and record routes,
+then the hand-written parts - the feed that passes the value into
+measurement_settings, the field on the existing feeds screen, its label and its
+help line, and the tests.
+
+- The field is a ratio: positive, finite, default 1.0, and the screen says
+  sigma_Q / sigma_P rather than "premium", because a reader who meets the word
+  alone thinks of the option's price.
+- The engine remains the only place it is applied; the row only supplies it.
+- A per-bucket table comes later, keyed by expiry and tenor, behind the same
+  field: the screen then lists rows instead of holding one number, and nothing
+  behind the engine's interface changes.
+- Out of scope: estimating λ from data, which no quotes allow, and a per-class
+  default that differs from neutral. Both would turn an assumption into a claim.
+
 * Result
 
 Not yet started.

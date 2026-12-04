@@ -30,14 +30,15 @@ namespace ores::marketdata::service::app {
 domain::market_series make_feed_series(const consumer& owner,
                                        const boost::uuids::uuid& id,
                                        const std::string& series_uri,
-                                       const std::string& series_subclass,
+                                       const core::series_classification& classification,
                                        const std::string& service_account) {
     domain::market_series series;
     series.id = id;
     series.tenant_id = owner.tenant_id;
     series.party_id = owner.party_id;
     series.oresmd_uri = series_uri;
-    series.series_subclass = series_subclass;
+    series.series_subclass = classification.series_subclass;
+    series.probability_measure = classification.probability_measure;
     series.provider_code = owner.provider_code;
     series.modified_by = service_account;
     series.performed_by = service_account;
@@ -66,7 +67,7 @@ domain::market_series create_feed_series(const ores::database::context& tenant_c
                                          const std::string& service_account,
                                          const std::optional<series_derivation>& derivation) {
     auto series =
-        make_feed_series(owner, id, series_uri, classification.series_subclass, service_account);
+        make_feed_series(owner, id, series_uri, classification, service_account);
     if (derivation) {
         series.derivation_kind = derivation->kind;
         series.derivation_config_id = derivation->config_id;

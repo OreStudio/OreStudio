@@ -63,6 +63,7 @@ ores::marketdata::domain::market_series series_at(const ores::utility::uuid::ten
     s.party_id = party;
     s.oresmd_uri = uri;
     s.series_subclass = "yield";
+    s.probability_measure = "physical";
     s.provider_code = "ore";
     s.derivation_kind = "OBSERVED";
     s.derivation_config_id = boost::uuids::nil_uuid();
@@ -243,6 +244,7 @@ TEST_CASE("a_fixing_series_is_not_listed", "[service][series_identity_lister]") 
     auto fixing =
         series_at(h, party, "oresmd://ir/EUR?type=fixing&index=ibor&name=" + name + "&tenor=6M");
     fixing.series_subclass = "index_fixing";
+    fixing.probability_measure = "physical";
     market_series_repository{}.write(h.context(), fixing);
 
     const auto listed = series_identity_lister::list(h.context(), list_series_identities_request{});

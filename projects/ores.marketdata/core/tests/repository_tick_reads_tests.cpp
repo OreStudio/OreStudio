@@ -67,6 +67,7 @@ repository_tick_reads_unique_series(ores::marketdata::domain::market_series s) {
     std::erase(name, '-');
     s.oresmd_uri = "oresmd://ir/EUR?type=fixing&index=ibor&name=T" + name;
     s.series_subclass = "index_fixing";
+    s.probability_measure = "physical";
     return s;
 }
 

@@ -164,6 +164,7 @@ feed::derived_fx_store derived_fx_vol_adapter::make_store() {
                  .oresmd_uri = uri,
                  .provider_code = provider_code_,
                  .series_subclass = "volatility",
+                 .probability_measure = "risk_neutral",
                  .derivation_kind = std::string(feed::fx_vol_derivation().code),
                  .derivation_config_id = feed::derived_fx_method_id(),
                  .derivation_config_version = feed::fx_vol_derivation().version},

@@ -58,6 +58,7 @@ ores::marketdata::domain::market_series make_identity_test_series(database_helpe
     s.oresmd_uri = std::string("oresmd://generic/identity-test-") + boost::uuids::to_string(s.id) +
                    "?type=fixing&index=ibor";
     s.series_subclass = "yield";
+    s.probability_measure = "physical";
     s.provider_code = "ore";
     s.derivation_kind = "OBSERVED";
     s.derivation_config_id = boost::uuids::nil_uuid();
@@ -241,6 +242,7 @@ ores::marketdata::domain::market_series make_fixing_test_series(database_helper&
     s.party_id = party;
     s.oresmd_uri = uri;
     s.series_subclass = "index_fixing";
+    s.probability_measure = "physical";
     s.provider_code = "ore";
     s.derivation_kind = "OBSERVED";
     s.derivation_config_id = boost::uuids::nil_uuid();
@@ -648,6 +650,7 @@ ores::marketdata::domain::market_series make_refused_test_series(database_helper
                                                                  const boost::uuids::uuid& party) {
     auto s = make_fixing_test_series(h, party, refused_fixing_uri);
     s.series_subclass = "yield";
+    s.probability_measure = "physical";
     return s;
 }
 

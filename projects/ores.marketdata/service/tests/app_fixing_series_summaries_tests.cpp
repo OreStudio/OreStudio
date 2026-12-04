@@ -74,6 +74,7 @@ seeded_series seed_series(scoped_database_helper& h,
     series.provider_code = provider_code;
     series.oresmd_uri = uri;
     series.series_subclass = "index_fixing";
+    series.probability_measure = "physical";
     ores::marketdata::repository::market_series_repository{}.write(h.context(), series);
     return {.uri = uri, .id = series.id};
 }

@@ -299,6 +299,7 @@ feed::derived_ir_store derived_ir_vol_adapter::make_store() {
                  .oresmd_uri = uri,
                  .provider_code = provider_code_,
                  .series_subclass = "volatility",
+                 .probability_measure = "risk_neutral",
                  .derivation_kind = std::string(feed::ir_vol_derivation().code),
                  .derivation_config_id = feed::derived_ir_method_id(),
                  .derivation_config_version = feed::ir_vol_derivation().version},

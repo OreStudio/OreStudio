@@ -270,6 +270,7 @@ void write_fx_row(export_tenant& t,
     s.party_id = t.ctx.party_id().value_or(boost::uuids::uuid{});
     s.oresmd_uri = series_uri;
     s.series_subclass = "spot";
+    s.probability_measure = "physical";
     s.provider_code = "ore";
     s.modified_by = t.ctx.actor();
     s.performed_by = t.ctx.service_account();
@@ -522,6 +523,7 @@ boost::uuids::uuid write_surface(export_tenant& t, const boost::uuids::uuid& blu
     s.party_id = t.ctx.party_id().value_or(boost::uuids::uuid{});
     s.oresmd_uri = surface_series_uri;
     s.series_subclass = "volatility";
+    s.probability_measure = "risk_neutral";
     s.provider_code = "orestudio";
     s.derivation_kind = "FX_VOL_SURFACE_CALIBRATION";
     s.derivation_config_id = blueprint;

@@ -38,9 +38,9 @@ one draws the door.
 |--------------+-----------------------------------------------------------------------------------------|
 | State        | STARTED                                                                                 |
 | Parent story | [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] |
-| Now          | Unblocked on 2026-12-04: both blockers are DONE, and the screen is being built.          |
+| Now          | Built on 2026-12-04: the route, the Publish tab and the receipt, with the light checks green. |
 | Waiting on   | Nothing.                                                                                |
-| Next         | The route, then the tab: the destination, the mode, the run and the receipt.            |
+| Next         | The PR, which runs the heavy checks this branch has not run: database, ctest, pgtap.    |
 | Last touched | 2026-12-04                                                                              |
 
 * Acceptance
@@ -134,3 +134,47 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+* Result
+
+A dataset is published from its own page, and the page reads what the run wrote.
+
+** The two premises that did not hold
+
+Recorded in the story's Decisions, because both were discovered while drawing and
+both change what the work is. The route the task says F041B47F adds did not exist,
+so this adds =POST /api/v1/dq/publish_datasets=; and the verb carries no level and
+must not, because the level is derived from the store, so the screen reads it from
+the preview and sends only the dataset and the mode.
+
+** What was built
+
+- The route, on the bundle route's shape, refusing a body that names neither a code
+  nor an id and forwarding everything else to the service's own refusal.
+- =readArtefactType=, because the preview states the staging table and the subject
+  but not the target tables, which the artefact type owns.
+- =publishDataset=, on the pattern the bundle publish already used.
+- =PublishRail.tsx=: the rail moved out of the bundle page so both screens draw one
+  thing. The bundle page calls it.
+- =PublishDatasetTab.tsx=: the destination stated and never offered, every refusal
+  decided before the run, the three modes, and the receipt from the run's own log.
+- A run that changed nothing is drawn as the success it is, and the skipped count
+  says so.
+
+** What the checks show
+
+- =web= passes: 236 files, 2951 tests, including 9 new screen cases and 2 for the
+  client's new call.
+- =build= passes, =format= passes, =site-page= passes, =codegen-tests= passes.
+- =compass-ng check --ratchet= reports 0 new diagnostics over 5 commits.
+- The new route test passes, 8 assertions.
+
+** What this does not do, and what is left
+
+- The heavy checks have not run on this branch: database, ctest, pgtap and
+  ticks-smoke. They belong to the PR.
+- The preview states the level of the most restrictive carrier but names the
+  lowest-coded one, so where a dataset's bundles disagree the page names the roster
+  bundle whose level matches and falls back to the preview's code. No client read
+  identifies the bundle a level came from when several share it.
+- =resolve_dependencies= is sent false: the screen states one destination, and the
+  closure is the bundle rail's job.

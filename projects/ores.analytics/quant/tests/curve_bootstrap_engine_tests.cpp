@@ -457,3 +457,74 @@ TEST_CASE("interpolate_discount_factor rejects the recognised-but-unimplemented 
                         points, 2026y / April / 1d, interpolation_method_code::CUBIC_SPLINE),
                     std::invalid_argument);
 }
+
+TEST_CASE("a projection curve bootstrapped off a funding curve recovers its own discount factors",
+          "[curve_bootstrap_engine]") {
+    const auto value_date = 2026y / January / 1d;
+    const auto d_3m = value_date.year() / (unsigned(value_date.month()) + 3) / value_date.day();
+    const auto d_6m = value_date.year() / (unsigned(value_date.month()) + 6) / value_date.day();
+    const auto d_1y = year(int(value_date.year()) + 1) / value_date.month() / value_date.day();
+
+    // Two flat curves with different rates, so the projection curve's factors
+    // differ from the funding curve's everywhere but the reference date.
+    constexpr double funding_rate = 0.04;
+    auto df_of = [&](double rate, year_month_day d) {
+        return std::exp(-rate * day_count_calculator::year_fraction(value_date, d, A365));
+    };
+
+    std::vector<bootstrapped_point> funding{
+        {"", value_date, 1.0},
+        {"3M", d_3m, df_of(funding_rate, d_3m)},
+        {"6M", d_6m, df_of(funding_rate, d_6m)},
+        {"1Y", d_1y, df_of(funding_rate, d_1y)},
+    };
+
+    std::vector<bootstrap_pillar> pillars;
+    {
+        const double yf = day_count_calculator::year_fraction(value_date, d_3m, A365);
+        pillars.push_back({"3M",
+                           bootstrap_curve_role_code::DEPOSIT,
+                           curve_instrument_pricer::deposit_rate(df_of(flat_rate, d_3m), yf),
+                           value_date,
+                           d_3m,
+                           {}});
+    }
+    {
+        const double yf = day_count_calculator::year_fraction(d_3m, d_6m, A365);
+        pillars.push_back(
+            {"6M",
+             FRA,
+             curve_instrument_pricer::fra_rate(df_of(flat_rate, d_3m), df_of(flat_rate, d_6m), yf),
+             d_3m,
+             d_6m,
+             {}});
+    }
+    {
+        // The swap's par rate comes from the dual-curve identity: the floating
+        // leg projects off the projection curve and discounts on the funding
+        // curve, so it does not telescope to a difference of factors.
+        const std::vector<year_month_day> schedule{d_3m, d_6m, d_1y};
+        std::vector<double> discount_factors;
+        std::vector<double> accruals;
+        auto previous = value_date;
+        for (const auto& d : schedule) {
+            discount_factors.push_back(df_of(funding_rate, d));
+            accruals.push_back(day_count_calculator::year_fraction(previous, d, A365));
+            previous = d;
+        }
+        const std::vector<double> projection{
+            1.0, df_of(flat_rate, d_3m), df_of(flat_rate, d_6m), df_of(flat_rate, d_1y)};
+        const double par_rate =
+            curve_instrument_pricer::swap_floating_leg_present_value(projection, discount_factors) /
+            curve_instrument_pricer::swap_fixed_leg_annuity(discount_factors, accruals);
+        pillars.push_back(
+            {"1Y", bootstrap_curve_role_code::SWAP, par_rate, value_date, d_1y, schedule});
+    }
+
+    const auto result =
+        curve_bootstrap_engine::bootstrap(value_date, pillars, A365, LOG_LINEAR_DISCOUNT, &funding);
+
+    REQUIRE(result.size() == 3);
+    for (const auto& point : result)
+        CHECK(point.discount_factor == Catch::Approx(df_of(flat_rate, point.date)).epsilon(1e-9));
+}

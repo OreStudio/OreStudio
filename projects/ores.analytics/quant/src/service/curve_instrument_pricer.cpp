@@ -70,4 +70,53 @@ double curve_instrument_pricer::swap_par_rate(double discount_factor_start,
     return (discount_factor_start - discount_factor_end) / annuity;
 }
 
+double curve_instrument_pricer::swap_floating_leg_present_value(
+    const std::vector<double>& projection_discount_factors,
+    const std::vector<double>& discount_factors) {
+    if (projection_discount_factors.size() != discount_factors.size() + 1)
+        throw std::invalid_argument(
+            "curve_instrument_pricer: projection_discount_factors must hold one more entry than "
+            "discount_factors");
+    if (discount_factors.empty())
+        throw std::invalid_argument("curve_instrument_pricer: discount_factors must not be empty");
+
+    for (const auto df : projection_discount_factors)
+        if (df <= 0.0)
+            throw std::invalid_argument(
+                "curve_instrument_pricer: projection_discount_factors entries must be positive");
+    for (const auto df : discount_factors)
+        if (df <= 0.0)
+            throw std::invalid_argument(
+                "curve_instrument_pricer: discount_factors entries must be positive");
+
+    double pv = 0.0;
+    for (std::size_t i = 0; i < discount_factors.size(); ++i)
+        pv += (projection_discount_factors[i] / projection_discount_factors[i + 1] - 1.0) *
+              discount_factors[i];
+    return pv;
+}
+
+double
+curve_instrument_pricer::swap_fixed_leg_annuity(const std::vector<double>& discount_factors,
+                                                const std::vector<double>& accrual_fractions) {
+    if (discount_factors.empty())
+        throw std::invalid_argument("curve_instrument_pricer: discount_factors must not be empty");
+    if (discount_factors.size() != accrual_fractions.size())
+        throw std::invalid_argument(
+            "curve_instrument_pricer: discount_factors and accrual_fractions must have the same "
+            "size");
+
+    double annuity = 0.0;
+    for (std::size_t i = 0; i < discount_factors.size(); ++i) {
+        if (discount_factors[i] <= 0.0)
+            throw std::invalid_argument(
+                "curve_instrument_pricer: discount_factors entries must be positive");
+        if (accrual_fractions[i] <= 0.0)
+            throw std::invalid_argument(
+                "curve_instrument_pricer: accrual_fractions entries must be positive");
+        annuity += accrual_fractions[i] * discount_factors[i];
+    }
+    return annuity;
+}
+
 }

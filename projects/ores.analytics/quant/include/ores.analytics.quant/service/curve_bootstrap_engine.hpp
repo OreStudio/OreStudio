@@ -119,23 +119,25 @@ public:
  * rate-out) functions: given observed pillar rates, solves tenor-by-tenor
  * for the discount factors that reprice every pillar.
  *
- * Single-curve, self-discounting: every pillar's own developing solution is
- * used both to solve for and to discount subsequent pillars, matching
- * exactly what ores.synthetic's ir_curve_template_resolver already
- * publishes on the generation side (one process, one discount_factor()
- * concept -- see that component's own "self_discounting" role default).
- * Genuine dual-curve discounting -- using a FUNDING curve's own discount
- * factors to discount a PROJECTION curve's cashflows while the PROJECTION
- * curve's own solved values represent forward-rate projections instead --
- * needs new pricer formulas beyond curve_instrument_pricer's current
- * signatures (which take one homogeneous discount-factor concept used
- * identically on both legs) and is explicitly out of scope here; it
- * mirrors the "Dual-curve (discount + projection) short-rate model" task
- * already tracked separately on the generation side. What this engine
- * *does* implement for a PROJECTION config is the run-time build-order
- * check: an optional external discount curve, required to already cover
- * every pillar's dates when bootstrapping anything other than a
- * self-contained (FUNDING) curve.
+ * Two discounting regimes, chosen by whether an external curve is supplied.
+ *
+ * *Self-discounting.* With no external curve, every pillar's own developing
+ * solution is used both to solve for and to discount subsequent pillars. The
+ * swap's floating leg then telescopes to P(start) - P(end), and each pillar has
+ * a closed-form solution.
+ *
+ * *Dual-curve.* With an external curve supplied -- the FUNDING curve a
+ * PROJECTION config discounts off -- the forwards project off the curve being
+ * solved while the cash flows discount on the external one. A deposit and a
+ * forward rate agreement are unchanged, because both state a rate over one
+ * accrual and imply a pure ratio of the projection curve's own factors. A swap
+ * changes: its floating leg no longer telescopes, its par-rate identity has no
+ * closed form, and the maturity factor is found by bisection, which is safe
+ * because the gap against the fixed leg is monotone in it.
+ *
+ * Either way the external curve must already cover every date the run needs.
+ * That build-order check is what makes a stale or missing funding curve fail
+ * cleanly as a deferral rather than be read past its known range.
  */
 class ORES_ANALYTICS_QUANT_EXPORT curve_bootstrap_engine {
 public:

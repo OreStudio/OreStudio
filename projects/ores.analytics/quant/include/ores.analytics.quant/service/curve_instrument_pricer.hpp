@@ -89,6 +89,41 @@ public:
                                 double discount_factor_end,
                                 const std::vector<double>& fixed_leg_discount_factors,
                                 const std::vector<double>& accrual_fractions);
+
+    /**
+     * @brief Present value of a swap's floating leg when the forwards project
+     * off one curve and the cash flows discount on another.
+     *
+     * Each payment is the factor growth between two consecutive projection
+     * dates, discounted by the funding curve:
+     *
+     *   PV = sum_i(proj[i]/proj[i+1] - 1) * dis[i]
+     *
+     * The accrual does not appear because it cancels: the forward rate is the
+     * same growth over the same period the payment accrues over. With a single
+     * curve this sum telescopes to proj[0] - proj[n], which is the identity
+     * swap_par_rate relies on. With two curves it does not telescope, so the
+     * legs are exposed separately.
+     *
+     * @param projection_discount_factors P_proj at the start date, followed by
+     *        P_proj at every payment date; size n + 1, every entry > 0.
+     * @param discount_factors P_dis at every payment date; size n, each > 0.
+     */
+    static double
+    swap_floating_leg_present_value(const std::vector<double>& projection_discount_factors,
+                                    const std::vector<double>& discount_factors);
+
+    /**
+     * @brief Present value of a swap's fixed leg per unit of fixed rate.
+     *
+     *   annuity = sum_i(accrual_fraction_i * dis[i])
+     *
+     * @param discount_factors P_dis at every payment date; size n, each > 0.
+     * @param accrual_fractions Accrual fraction of each period; size n, each
+     *        > 0.
+     */
+    static double swap_fixed_leg_annuity(const std::vector<double>& discount_factors,
+                                         const std::vector<double>& accrual_fractions);
 };
 
 }

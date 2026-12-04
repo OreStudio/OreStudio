@@ -87,9 +87,17 @@ the day beside the published ones and no reader takes it for one the platform
 stated; the source's later values do not replace it, and releasing it lets them
 show again.
 
-A statement is therefore not an override, which is why it needs no
+#+caption: A day the party states: one transaction writes the fixing and the annex that says who stated it and why, every fixing read answers it beside the published days, a feed's write for the same day is dropped, and a release closes both rows so the source shows again.
+[[proj:doc/knowledge/domain/a_day_a_party_states.png]]
+
+Source: [[./a_day_a_party_states.puml][=a_day_a_party_states.puml=]]. Regenerate with
+=plantuml -tpng doc/knowledge/domain/a_day_a_party_states.puml=.
+
+A statement is therefore not an override, which is why it carries no
 authorisation: an override adopts or corrects a value the source published,
-while a statement supplies a day no source supplied. The party fixing, with
+while a statement supplies a day no source supplied. That the controls over a
+party's books do not yet reach it is recorded where the manager is described,
+not here. The party fixing, with
 the status, the overrides and the approvals this page separates from the
 observation, remains unbuilt.
 

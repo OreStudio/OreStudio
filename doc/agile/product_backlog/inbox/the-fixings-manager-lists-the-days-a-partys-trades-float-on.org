@@ -2,7 +2,7 @@
 :ID: 098BCAE8-0BE4-44D6-956F-DFCA231FDD92
 :END:
 #+title: The fixings manager lists the days a party's trades float on
-#+description: A party states a day from the item's own page today, because the system holds no trade fixing schedule and no party fixing: nothing lists the days the trades float on, marks the ones no series holds, or authorises a stated value.
+#+description: A party states a day from the item's own page today, because nothing joins a trade's fixing schedule to the item's series and no party fixing exists: nothing lists the days the trades float on, marks the ones no series holds, or authorises a stated value.
 #+type: capture
 #+level: cross
 #+filetags: :fixing:operations:
@@ -21,21 +21,22 @@ the party states, with the authorisation the party's own operations give.
 
 The party can state a day today, and the day reads beside the published ones,
 but the operator names it from the item's own page and must know which day is
-missing. Nothing lists the days a party's live trades float on, because the
-system holds no trade fixing schedule: the data model for fixings records the
-schedule as an entity ORE Studio does not hold, and the party fixing — the
-party, the observation, the value used, its origin, its status, the trades an
-override applies to, the reason, the author and the version — does not exist
-either.
+missing. Nothing lists the days a party's live trades float on, because nothing
+joins a trade's schedule to the series of the item it fixes on: the schedule
+itself is stored, in =ores_trading_instrument_schedules_tbl=, whose role column
+names a floating leg's fixing and reset schedules among the four a leg states,
+so the gap is the join and not the schedule. The party fixing — the party, the
+observation, the value used, its origin, its status, the trades an override
+applies to, the reason, the author and the version — does not exist at all.
 
-Without the schedule the screen cannot mark the hole the task closed, and
+Without the join the screen cannot mark the hole the task closed, and
 without the party fixing it cannot offer authorise, override, unauthorise and
 undo, which are controls over a party's books and not over an observation. The
 statement that exists needs none of them, because it supplies a day no source
 supplied rather than adopting or correcting one.
 
-The work therefore starts at the schedule, which the trades own, and reaches
-this screen only once a party fixing exists.
+The work therefore starts at the join from a leg's fixing schedule to the item,
+and reaches this screen only once a party fixing exists.
 
 * References
 

@@ -63,6 +63,21 @@ why the system's behaviour is right.
   questions: the pair states the places a rate carries, and the currency states its rounding type. The ingest
   reads them and the adapter does not, because an adapter knows the publisher and not the tenant. A rate the publisher states in the item's own direction keeps every digit it
   was given.
+- **A day a party states goes where every fixing read already looks, not into a table of its own.**
+  A fixing lives in the market fixings table, and every read of one — the reader a valuation takes, the
+  window, the coverage, the pair levels, the item's page — reads that table and nothing else. A stated
+  day written anywhere else would have to be unioned into five reads, each free to forget, so the
+  statement is a row of that table under a source of its own, and the reader that values a trade
+  answers it beside the published days without knowing the difference. Who stated it, the reason and
+  the explanation go to the annex that already records the points a person keyed by hand.
+- **A stated day is the party's until it is released, so the feed does not replace it.** The feed
+  writes the same table and its insert closes the current row, so without a rule the next fetch would
+  silently overwrite the party's value. The ingest drops an automatic fixing for a day a party stated,
+  the rule the manual point already keeps for a keyed quote.
+- **The statement carries no authorisation, and that is recorded as a gap rather than settled design.**
+  The domain walk asks that an entry a second person has not authorised does not fix a trade. The
+  shipped statement fixes one as soon as its writer may write a fixing, and the only writer is the
+  party's own operations. The controls belong to the party fixing, which does not exist.
 - **A bank whose rate is above one is read from its own API, not through an aggregator.** An aggregator
   rebases a provider's rates and states them at five significant figures, so the rupiah's 0.000077 arrives as
   12987 and the four places the Bank published are gone before the platform sees them. The catalogue

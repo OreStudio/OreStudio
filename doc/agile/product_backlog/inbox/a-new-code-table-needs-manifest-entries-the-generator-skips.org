@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 04CEA607-14D3-4B52-962A-87016D64BF87
+:END:
+#+title: Generating a new refdata code table writes its create SQL an…
+#+description: Generating a new refdata code table writes its create SQL and its populate script but does not register either in the manifests that run them. A new table needs four hand edits the generator does not report: the two \\ir lines in projects/ores.sql/create/refdata/refdata_create.sql, the \\ir line in projects/ores.sql/populate/foundation/foundation_populate.sql, and the IAM permission rows in populate/iam/iam_permissions_populate.sql plus the Member grant in iam_roles_populate.sql. Missing the first shows up late and obscurely: the create phase passes (PL/pgSQL does not resolve the call until it runs), and the failure surfaces as 'function ores_refdata_validate_<table>_fn(uuid, text) does not exist' from the first populate script that inserts a row into a table whose trigger validates against the new one. Missing the populate include instead leaves the table empty, and the validation function's bootstrap pass-through hides it until the first real ingest. The codegen could emit the manifest lines, or at least fail a check when a modelled table has no include.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-12-04
+#+updated: 2026-12-04
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

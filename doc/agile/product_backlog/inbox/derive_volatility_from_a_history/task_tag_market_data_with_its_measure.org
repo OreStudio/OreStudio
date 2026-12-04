@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :marketdata:modelling:volatility:risk_premium:derive_volatility_from_a_history:inbox:product_backlog:
 #+owner: marco
-#+branch: feature/tag-market-data-with-its-measure
+#+branch: feature/put-the-probability-measure-on-a-series
 #+pr: 5430
 #+blocked_on: none
 #+blocked_since:
@@ -37,9 +37,9 @@ say.
 |--------------+-------|
 | State        | STARTED |
 | Parent story | [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] |
-| Now          | The grain is settled — the series, not the observation — and the record is defined. |
+| Now          | The closed set, the series column and the rule column are modelled and regenerated, and the ingest stamps every series it creates. |
 | Waiting on   | Nothing. The modelling org is hand-authored, and the emitter already stamps the kind and the configuration. |
-| Next         | Add the closed set and the series column to the modelling org, then regenerate. |
+| Next         | State the measure in the export, then close the task. |
 | Last touched | 2026-12-04 |
 
 * Acceptance
@@ -113,10 +113,15 @@ keeps its source and its version and the measure is read from the series.
 
 The plan asked for the case this leaves to a convention. It leaves none: the case the plan
 anticipated — a series whose feed states no measure — is a creation the store refuses, because the
-column is required where the series is created. A feed states the measure where it states its other
-choices, in the configuration row it already carries, and a path that cannot state one does not
-create the series. That is the plan's convention case moved from the read to the creation, where it
-costs one write instead of every query.
+column is required where the series is created.
+
+The statement is not the feed's, and the model now says so. A measure is a property of the identity,
+not of the supplier: two providers can ingest the same URI family, and a currency pair does not
+change measure because a different one quotes it. So the row that already names a series' subclass
+and asset classes names its measure too, in
+[[id:78CCF7BC-7D0A-437C-9E4B-395DB3CB03E9][the series classification rule]], and the classifier
+hands it down to every write. A feed whose identity has no rule creates no series, so the refusal
+lands where the series is created rather than at the read.
 
 ** The record, settled 2026-12-04
 
@@ -135,6 +140,38 @@ is =probability_measure=, and the series joins it by code as =series_subclass= a
 generated layers follow the modelling org — the domain type, the table, the protocol and the record
 routes — and the hand-written parts are the series' creation path, which requires the measure, and
 the export that states it.
+
+** The wire from the rule to the series, settled 2026-12-04
+
+The rule states the measure, the classifier carries it, and the one path that creates a series writes
+it, so no read looks it up:
+
+- =series_classification= gains =probability_measure= beside =series_subclass=, so a caller that holds
+  a classification holds both codes and cannot pass one without the other.
+- =make_feed_series= takes the classification rather than a bare subclass string, for the same reason:
+  the two halves of a series' taxonomy arrive together or not at all.
+- The classifier refuses a rule that names no measure when it reads the table, so a malformed rule
+  fails where it is read rather than at the first write that depends on it.
+
+** Every path that creates a series states it, settled 2026-12-04
+
+The column is required, so the database finds every path that forgets it: the create
+phase passes, because PL/pgSQL resolves a function call only when it runs, and the
+first script that inserts a series fails naming the trigger and the column.
+
+Three paths create one, and two were not visible from the model:
+
+- the classifier, for the C++ ingest, which carries the rule's measure through
+  =series_classification= into the write;
+- the SQL publishers, which mint series for a curve, for a surface and for a
+  published DQ dataset — three hand-written create scripts that insert into
+  =market_series= and cannot call the classifier;
+- the seed scripts, which plant a series per row and must say which measure it is in.
+
+Only the first is the rule speaking. The other two restate a measure the rule already
+decides, because a row written from SQL runs where the classifier cannot: the
+duplication is the price of the write path, not a second source of truth, and a
+changed rule has to be carried into them by hand.
 
 * Result
 

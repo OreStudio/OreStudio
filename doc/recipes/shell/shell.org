@@ -2361,3 +2361,7 @@ tangled into the runnable script library
 * Account Signup Requests
 
 - [[id:699C30AD-9669-5434-B22D-4EDB5E2F7D2E][How do I run the account_signup_requests commands from the shell?]]
+
+* Probability Measure Codes
+
+- [[id:01823F78-5D7D-564F-825F-2CCEEE6A7277][How do I run the probability_measure_codes commands from the shell?]]

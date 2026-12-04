@@ -66,3 +66,5 @@ process, and its delivery is an ingest.
 * See also
 
 - [[id:BC5069D0-90D0-4241-A3CC-EE6E038AA879][Task: Publish a party's interest rate surfaces at provisioning]]
+- [[id:1E2EC51E-2A22-43F0-B6E1-3C540B79782A][Task: Give a party the quotes its surface calibrates from]],
+  the task that now owns the decision between the two shapes.

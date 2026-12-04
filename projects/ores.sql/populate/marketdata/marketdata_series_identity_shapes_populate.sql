@@ -65,6 +65,9 @@ values
      0, current_user, current_user, 'system.initial_load', 'Initial population of series identity shapes'),
     (ores_utility_system_tenant_id_fn(), 'fx.volatility', 'fx', 'volatility', '',
      'A volatility quote of a currency pair, which an FX volatility surface is built from.',
+     0, current_user, current_user, 'system.initial_load', 'Initial population of series identity shapes'),
+    (ores_utility_system_tenant_id_fn(), 'security.index_fixing.cmb', 'security', 'index_fixing', 'cmb',
+     'A fixing of a security issuer''s constant maturity par yield curve, such as the US Treasury''s: one rate of one curve at one tenor, named by the curve and by the tenor.',
      0, current_user, current_user, 'system.initial_load', 'Initial population of series identity shapes')
 on conflict (tenant_id, code)
 where valid_to = ores_utility_infinity_timestamp_fn()

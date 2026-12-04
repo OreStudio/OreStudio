@@ -158,6 +158,13 @@ The format the US Treasury's par yield curve is read in, =csv= reading the
 yearly export. A publisher changes the shape of what it serves without asking
 its readers, so the shape is chosen here rather than compiled in.
 
+** fred_url
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The address of the Federal Reserve's economic data service, which serves the daily Treasury constant maturity rates.
+
 ** sources
 :PROPERTIES:
 :cpp_type: std::vector<domain::hosted_source>

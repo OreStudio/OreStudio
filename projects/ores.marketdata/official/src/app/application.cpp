@@ -29,6 +29,7 @@
 #include "ores.marketdata.official/domain/cnb.hpp"
 #include "ores.marketdata.official/domain/ecb.hpp"
 #include "ores.marketdata.official/domain/frankfurter.hpp"
+#include "ores.marketdata.official/domain/fred.hpp"
 #include "ores.marketdata.official/domain/mas.hpp"
 #include "ores.marketdata.official/domain/norges_bank.hpp"
 #include "ores.marketdata.official/domain/nyfed.hpp"
@@ -133,6 +134,7 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
     ORES_LOG_SEV(lg(), info) << "CNB         : " << cfg.cnb_url;
     ORES_LOG_SEV(lg(), info) << "MAS         : " << cfg.mas_url;
     ORES_LOG_SEV(lg(), info) << "Treasury    : " << cfg.treasury_url;
+    ORES_LOG_SEV(lg(), info) << "FRED        : " << cfg.fred_url;
     ORES_LOG_SEV(lg(), info) << "Sources     : " << cfg.sources.size();
     ORES_LOG_SEV(lg(), info) << "Backfill    : " << cfg.backfill_days << " days";
     ORES_LOG_SEV(lg(), info) << "Poll        : every " << cfg.poll_minutes << " minutes";
@@ -174,6 +176,7 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
     domain::cnb_fetcher cnb(transport, cfg.cnb_url);
     domain::mas_fetcher mas(transport, cfg.mas_url);
     domain::treasury_fetcher treasury(transport, cfg.treasury_url, cfg.treasury_format);
+    domain::fred_cmt_fetcher fred_cmt(transport, cfg.fred_url);
     adapter_timing timing;
     timing.poll_interval = std::chrono::minutes(cfg.poll_minutes);
     official_adapter adapter(nats,
@@ -193,7 +196,8 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
                               &bcch,
                               &cnb,
                               &mas,
-                              &treasury},
+                              &treasury,
+                              &fred_cmt},
                              static_cast<int>(cfg.backfill_days),
                              timing);
 

@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :marketdata:volatility:documentation:risk_premium:derive_volatility_from_a_history:inbox:product_backlog:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/align-the-volatility-documents-with-the-shared-method
+#+pr: 5423
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-03
@@ -36,11 +36,11 @@ rest.
 
 | Field        | Value |
 |--------------+-------|
-| State        | BACKLOG |
+| State        | DONE |
 | Parent story | [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] |
-| Now          | Not yet started. |
-| Waiting on   | Nothing. The shared method is written and every page it governs is in the tree. |
-| Next         | Fix the two contradictions, then work down the list. |
+| Now          | Nothing. |
+| Waiting on   | Nothing. [[https://github.com/OreStudio/OreStudio/pull/5421][PR #5421]] merged on 2026-12-03, and the branch carries its text. |
+| Next         | Nothing. [[https://github.com/OreStudio/OreStudio/pull/5423][PR #5423]] is open for review. |
 | Last touched | 2026-12-03 |
 
 * Acceptance
@@ -87,6 +87,12 @@ arc pages comes last, so the argument is settled before the words are changed.
 5. *The remaining arc pages.* Replace "authored multiplier", "stated premium" and every other local
    name with the same λ, and link the method from each page. This is the mechanical half.
 
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5423][#5423]] | [knowledge] Align the volatility documents with the shared method |
+
 * Notes
 
 ** Vocabulary, settled 2026-12-03
@@ -112,4 +118,75 @@ describing the same arithmetic it describes today, with the premium named and it
 
 * Result
 
-Not yet started.
+Eight documents now describe one arithmetic. The two that asserted something
+false were fixed first, because a reader can act on them:
+
+- [[id:BB2B7C4C-FD4E-4DCA-BF1D-00F929622B87][Synthetic market data generation: approach]]
+  no longer says a generated surface "needs no conversion" from P while its own
+  starting quotes are realised moments scaled by a premium. It now says what those
+  quotes say: the state processes need no conversion of their own, and the crossing
+  happens once, in the starting quotes, at λ.
+- The same page no longer tells a reader to treat a GMM-generated ATM vol as "the
+  market-observed" one. The generated level is carried to Q with λ and called an
+  assumed Q value, never an observation.
+
+The duplicated table went. The swaption note
+([[id:8F2A6C41-9D3B-4E57-A1C8-6B4D2E0F5A73][Deriving realistic swaption quotes
+from a rate history]]) dropped its four-quantity table, links the shared method in
+its place, and states the premium as λ rather than as an implied-to-realised
+variance ratio. Its RiskMetrics decay factor lost its own λ, so the note has one.
+
+The two FX pages and the two investigations each gained the statement they were
+missing:
+[[id:5B513D53-5DF7-4540-99C0-60D909678873][FX Volatility Surface]] says its implied
+kinds are Q prices and its historic kinds P measurements, and the premium between
+them is λ; [[id:0C37CE80-6795-4DEB-A318-975C53A21A0C][Volatility surface driving]]
+says its two historic spread methods cross measures;
+[[id:F1E7B79A-A96D-47C0-AFFD-330ABF7B9513][What each asset class needs from a
+derivation]] and [[id:259D09B0-F37F-4ADC-9C71-148634FB2773][What the surface path
+assumes about FX]] each say the premium is not a class's own affair, marked as
+written after the survey because both are point-in-time records.
+
+The mechanical half converted the last local names: the "authored multiplier" on
+[[id:3F9D6EAE-9FB8-4A0D-9BAF-1EA3EA93AB4F][Free public sources for synthetic price
+calibration]] and on
+[[id:5B513D53-5DF7-4540-99C0-60D909678873][the FX surface]]'s paper entry is now λ,
+with the method linked from every page. No page in the arc sets out a premium of its own: each states the one line it needs, and the name
+has a home in the glossary.
+
+The local gate passed on the ten changed files: the changed pages built, and the
+corpus, audience and generated-file checks are green.
+
+** The wait before the PR
+
+[[https://github.com/OreStudio/OreStudio/pull/5421][PR #5421]] (jolly knuth) rewrites this arc's synthetic
+document, which is the one file this task shares with that branch. It reworks the
+same P/Q section and adds an argument of its own: a generated surface's parameters
+are authored fixtures, not estimated from data, so no measure conversion enters
+for the generator.
+
+Two things follow, and neither removes this task's work. The branch leaves Route
+2's "stated premium" and "multiplier" in place, so the document still names the
+premium locally and still says a realised measure is scaled into an implied one.
+And its new argument meets this task's at the same point: the surface's own
+dynamics need no conversion, while the starting quotes are derived from history
+and are where λ enters.
+
+The PR is therefore raised after #5421 merges, and this task's synthetic-document
+edits are re-applied on top of the merged text rather than merged against the old
+one. The other nine files in this task touch nothing that branch touches.
+
+** What the merge did
+
+#5421 merged on 2026-12-03 21:57 as =8f7fa678da=, and main took it in cleanly but for
+one file: the synthetic document's measure sections. The resolution keeps that
+branch's account - the provenance reading of the labels, SSVI as a shape to emit,
+and the two-way quotes to come - and puts this task's λ where the two accounts
+meet: the crossing is in the starting quotes the surface is fitted to, not in its
+dynamics. Two phrases were narrowed because the merged page would otherwise
+contradict its own starting-state section: "the surface is not estimated from
+history" now applies to the dynamics, and "calibrated to nothing" became "fitted
+to derived quotes rather than to any traded price".
+
+This task's own name changes had merged without a conflict, so Route 2's λ and
+the swaption step's λ are in place beside their new argument.

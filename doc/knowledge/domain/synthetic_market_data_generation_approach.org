@@ -101,11 +101,12 @@ arbitrage by construction, and the surface moves through shocks of its own that
 are correlated with, but not driven by, the shocks of spot.  The method is set
 out in [[#option-vol-surfaces][option vol surfaces]].
 
-The surface neither estimates a distribution from history nor calibrates to a
-market, so no measure conversion enters it.  Its parameters are generated, and
-arbitrage-freedom is what the parameter bounds guarantee rather than what a
-calibration earns.  [[#measure-bridge][The measure bridge]] sets out why the
-question does not arise for a generator that reads no market-observed quote.
+The surface's dynamics neither estimate a distribution from history nor
+calibrate to a market, so no measure conversion enters them.  Its parameters are
+generated, and arbitrage-freedom is what the parameter bounds guarantee rather
+than what a calibration earns.  The one place a measure is crossed is the
+starting state, where the processes are fitted to quotes derived from history;
+[[#measure-bridge][The measure bridge]] sets out both.
 
 * Generation method per asset class
 :PROPERTIES:
@@ -373,13 +374,16 @@ parameters cannot be fitted to option prices.  Three public routes exist.
   use proprietary data, mostly equity index options, and report pooled or
   illustrative values, not one per pair.  A value taken from them cannot be
   checked against data the project holds.
-- *Route 2: the spot model's own distribution plus a stated premium.*  Read each
-  expiry's smile from the distribution of the spot return over that expiry,
-  through the Gram-Charlier smile of
+- *Route 2: the spot model's own distribution plus the volatility risk premium
+  λ.*  Read each expiry's smile from the distribution of the spot return over
+  that expiry, through the Gram-Charlier smile of
   [[id:DCB34BC0-8125-43A1-B99F-074BC280975D][Backus, Foresi, Li and Wu]]:
-  skewness tilts it and excess kurtosis bends it.  A stated premium per pair
-  scales the result, as the multiplier already scales the ATM level.  The
-  derived source does this today for each day of a pair's history
+  skewness tilts it and excess kurtosis bends it.  λ per pair scales the result,
+  as the same λ already scales the ATM level; it is the change of measure the
+  method states once for every class
+  ([[id:42C57F61-9B73-42F4-BB39-448803DE8F5D][Estimating implied volatility from
+  realised volatility]]).  The derived source does this today for each day of a
+  pair's history
   ([[id:099697A6-8526-48E0-A63D-DB3932C06468][Derivation of FX volatility quotes from historical fixings]]).
 - *Route 3: prices regulators publish.*  US swap data repositories disseminate
   swap trades under CFTC Part 43, and FX options are reportable swaps.  Whether
@@ -412,11 +416,11 @@ Route 2 has these limits.
 
 1. *Real-world, not risk-neutral.*  Risk-neutral kurtosis exceeds physical
    kurtosis (Bakshi, Kapadia and Madan, 2003), and currencies carry a volatility
-   risk premium (Della Corte, Ramadorai and Sarno, 2016).  Without a premium the
-   butterflies are biased low, and no public data calibrates the premium: it is
-   an assumption, not a measurement.
+   risk premium (Della Corte, Ramadorai and Sarno, 2016).  Without λ the
+   butterflies are biased low, and no public data calibrates it: λ is an
+   assumption, not a measurement.
 2. *No anticipation.*  An option market prices an election or a central bank
-   meeting before it happens; a model of past returns and a constant premium
+   meeting before it happens; a model of past returns and a constant λ
    cannot.  Event bumps in the term structure of curvature are absent.
 3. *The term structure until the first step is built.*  The butterfly falls as
    $1/t$, so smiles beyond a few weeks are nearly flat, which is what the
@@ -609,13 +613,22 @@ parameters never leave the region where Corollary 4.1 of Gatheral and Jacquier
 holds, and every strike is solved against the forward of the same generated
 scenario.  The method is in [[#option-vol-surfaces][option vol surfaces]].
 
-** Why the measure question does not arise for this generator
+The crossing is in the starting state, and it happens once.  The processes start
+from a surface fitted to quotes the derived source produces from a pair's
+fixings, so a starting level is a realised measure carried to a risk-neutral one
+by the volatility risk premium λ
+([[id:42C57F61-9B73-42F4-BB39-448803DE8F5D][Estimating implied volatility from
+realised volatility]]).  The crossing is in those quotes and not in the dynamics:
+a surface that starts from them and moves under authored processes adds no second
+conversion, and its level is an assumed Q value rather than a measured one.
+
+** Why the measure question does not arise for the generator's dynamics
 
 A P-to-Q bridge answers one question: how a distribution estimated from history
-becomes one consistent with prices traded today.  The surface asks neither side
-of it.  A surface is not estimated from history and not calibrated to a market:
-its state processes are authored, and no market-observed quote is read at any
-point.
+becomes one consistent with prices traded today.  The surface's dynamics ask
+neither side of it.  Its state processes are authored, and no market-observed
+quote is read at any point.  The one place history enters is the starting state,
+through the derived quotes and their λ.
 
 SSVI is used here as a /shape to emit/, not as a model to fit.  The parameters
 are generated and they evolve, and each surface leaves the generator free of
@@ -624,10 +637,11 @@ surface.  It is not evidence of one: a surface can admit no calendar-spread and
 no butterfly arbitrage and still differ from the market by any amount, because
 no traded price entered it.
 
-The surfaces are therefore fixtures.  They are coherent by construction and
-calibrated to nothing, which is what suits their purpose: exercising the platform
-end to end with plausible numbers.  The measure of a generated surface is not the
-interesting question.  What the surface is for is.
+The surfaces are therefore fixtures: coherent by construction, and fitted to
+derived quotes rather than to any traded price, which is what suits their
+purpose: exercising the platform end to end with plausible numbers.  The measure
+of a generated surface is not the interesting question.  What the surface is for
+is.
 
 ** A measure label states provenance
 
@@ -677,9 +691,11 @@ and cap/floor surfaces is:
    pre-processing) generates pillar ATM vols.  These are P-measure statistics
    (what ATM vols have looked like historically).
 
-2. *SABR calibration step (Q-measure calibration):* Treat the GMM-generated
-   ATM vol as the market-observed ATM vol for each (expiry, tenor) pillar.
-   Fit a SABR model to the ATM vol plus the smile shape (sampled from a
+2. *SABR calibration step (Q-measure calibration):* Carry the GMM-generated ATM
+   vol to Q with λ, the volatility risk premium the method states, and treat the
+   result as the assumed ATM level for each (expiry, tenor) pillar.  It is an
+   assumed Q value and never a market observation: no quote was read to make it.
+   Fit a SABR model to that level plus the smile shape (sampled from a
    separate GMM on SABR parameters α, ρ, ν).  The SABR calibration enforces
    the no-arbitrage constraints implicit in the SABR model for each pillar
    smile.
@@ -692,7 +708,7 @@ and cap/floor surfaces is:
    frozen pool and write the ATM vol directly to =SWAPTION/RATE_NVOL= keys
    without smile or cross-expiry arbitrage enforcement.
 
-Treating a generated ATM vol as market-observed is a simulation device, not an
+Carrying a generated ATM vol to Q with λ is a simulation device, not an
 observation: it gives the SABR fit a consistent input and lets the pillar smiles
 be built from one model.  It does not make the result a calibration to any
 traded price, for the reason the SSVI surfaces are not one either — no

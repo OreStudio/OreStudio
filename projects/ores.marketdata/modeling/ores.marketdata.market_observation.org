@@ -158,6 +158,13 @@ ctx.generate_uuid()
 
 The import names a series by its ORE market data key and datum URI, where the store holds a series id and a party. It carries the observation date, the source's URL and the retrieval time. Publishing resolves the series and writes the party.
 
+Neither staged address carries a grammar check of its own. The publish resolves
+=oresmd_uri= into a series: it refuses an authority it does not classify, with
+=Unclassified series identity=, and otherwise writes the series through
+=ores_marketdata_market_series_tbl=, whose insert trigger checks the address.
+The =datum_uri= becomes the live observation's own address, and the live table's
+exception is stated at its =oresmd_uri= column.
+
 ** version
 :PROPERTIES:
 :type: integer
@@ -269,13 +276,6 @@ the most recent observations whenever a series exceeds the page limit
 — exactly the "most recent N" behaviour the hand-written override this
 facet replaces used to provide, and the =observations_series_datetime=
 index below exists specifically to serve this ordering.
-
-* Insert trigger
-** Validations
-
-| column          | validation_function                           |
-|-----------------+------------------------------------------------|
-| oresmd_uri      | ores_marketdata_validate_oresmd_uri_fn        |
 
 * C++
 

@@ -26,12 +26,16 @@
  * convention staged in the other form closes the form it held, so it never
  * carries both at once.
  *
+ * The staging table holds a dataset as delivered, so a row may carry an address
+ * the codec cannot read. Publishing that dataset is refused by the live table,
+ * which is the layer that guards the address.
+ *
  * Run with: pg_prove -d <database> test/refdata_conventions_publish_test.sql
  */
 
 begin;
 
-select plan(11);
+select plan(13);
 
 select set_config('app.current_tenant_id', ores_utility_system_tenant_id_fn()::text, true);
 
@@ -213,6 +217,40 @@ select is(
     (select count(*)::int from t_central),
     1,
     'the form change leaves one central row, not two');
+
+-- =============================================================================
+-- The dataset is staged as delivered, and the store refuses a bad address
+-- =============================================================================
+
+-- A staged row may name a series the target party does not hold yet, so the
+-- staging table holds the address as the dataset carries it. This one names no
+-- oresmd address at all.
+insert into ores_dq_ois_conventions_artefact_tbl (
+    dataset_id, tenant_id, id, version, party_id, spot_lag, index,
+    fixed_day_count_fraction, fixed_calendar, payment_lag, end_of_month,
+    fixed_frequency, fixed_convention, fixed_payment_convention, rule,
+    payment_calendar, rate_cutoff, oresmd_uri)
+select dataset_id, ores_utility_system_tenant_id_fn(),
+    'PGTAP-OIS-UNREADABLE', 1, party_id, '1', 'USD-SOFR', 'ACT/365.FIXED',
+    null, '2', 'false', 'Annual', 'Following', 'Following', 'Backward',
+    null, null, 'the address no codec can spell'
+from t_ctx;
+
+select is(
+    (select oresmd_uri from ores_dq_ois_conventions_artefact_tbl
+     where dataset_id = (select dataset_id from t_ctx)
+       and id = 'PGTAP-OIS-UNREADABLE'),
+    'the address no codec can spell',
+    'the staging table holds a dataset as delivered, unreadable address and all');
+
+select throws_like(
+    $$select * from ores_refdata_publish_conventions_from_dq_fn(
+        (select dataset_id from t_ctx),
+        ores_utility_system_tenant_id_fn(),
+        'upsert',
+        jsonb_build_object('party_id', (select party_id::text from t_ctx)))$$,
+    '%Invalid oresmd URI%',
+    'publishing it is refused by the live table, so the address cannot reach the store');
 
 select * from finish();
 rollback;

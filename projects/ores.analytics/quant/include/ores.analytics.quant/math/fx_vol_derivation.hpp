@@ -39,26 +39,6 @@ struct fx_expiry final {
     fx_market market{.spot = 1.0, .domestic_discount = 1.0, .foreign_discount = 1.0};
 };
 
-/// The authored choices of a derivation.
-struct fx_derivation_settings final {
-    shape_prior prior{.shape = {.skewness = 0.0, .excess_kurtosis = 1.0}, .weight = 500.0};
-    /// Scales the realised level, for the volatility risk premium no free source publishes.
-    double level_multiplier = 1.0;
-    double trading_days_per_year = 252.0;
-    /// The shortest window the level is read over, in returns.
-    int minimum_window = 21;
-};
-
-/**
- * @brief The FX derivation's settings, in the measurement engine's terms.
- *
- * The transform is the log return, which is what makes a pair's quotes a volatility. The mapping
- * is public because the synthetic layer reports a pair's reach with the engine's window rule, and
- * the reach and the level must not disagree.
- */
-[[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT measurement_settings
-measurement_of(const fx_derivation_settings& settings);
-
 /**
  * @brief The returns an expiry's level is read over: its length in trading days, and never
  * fewer than the settings' minimum window, or than the two a sample variance needs.
@@ -67,7 +47,7 @@ measurement_of(const fx_derivation_settings& settings);
  * window its quotes are read over cannot disagree.
  */
 [[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT int
-fx_derivation_window(double years, const fx_derivation_settings& settings);
+fx_derivation_window(double years, const measurement_settings& settings);
 
 /// What an expiry's quotes were derived from, beside the quotes.
 struct derived_fx_expiry final {
@@ -109,7 +89,7 @@ struct fx_derived_cell final {
 [[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT std::expected<void, std::string>
 derive_grid(std::span<const double> returns,
             std::span<const fx_expiry> expiries,
-            const fx_derivation_settings& settings,
+            const measurement_settings& settings,
             std::span<fx_derived_cell> out);
 
 /**
@@ -126,7 +106,7 @@ derive_grid(std::span<const double> returns,
 ORES_ANALYTICS_QUANT_EXPORT std::expected<fx_derivation, std::string>
 derive_fx_quotes(std::span<const double> daily_log_returns,
                  std::span<const fx_expiry> expiries,
-                 const fx_derivation_settings& settings);
+                 const measurement_settings& settings);
 
 }
 

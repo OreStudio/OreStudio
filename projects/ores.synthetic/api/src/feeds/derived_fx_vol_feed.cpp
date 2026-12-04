@@ -60,7 +60,7 @@ bool in_notation(const mm::vendor_id& id) {
 derived_fx_vol_feed::derived_fx_vol_feed(std::string source_name,
                                          std::string provider_code,
                                          derived_fx_readers readers,
-                                         qm::fx_derivation_settings settings,
+                                         qm::measurement_settings settings,
                                          std::optional<derived_fx_store> store)
     : source_name_(std::move(source_name))
     , provider_code_(std::move(provider_code))

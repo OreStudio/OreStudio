@@ -173,9 +173,9 @@ TEST_CASE("a derivation reads each expiry's level over its own window and its sh
         {.label = "1W", .years = 7.0 / 365.0, .convention = derivation_convention()},
         {.label = "3M", .years = 0.25, .convention = derivation_convention()},
         {.label = "1Y", .years = 1.0, .convention = derivation_convention()}};
-    const fx_derivation_settings settings{
+    const measurement_settings settings{
         .prior = {.shape = {.skewness = 0.0, .excess_kurtosis = 1.0}, .weight = 500.0},
-        .level_multiplier = 1.1};
+        .risk_premium = 1.1};
     const auto d = derive_fx_quotes(returns, expiries, settings);
     REQUIRE(d);
     REQUIRE(d->expiries.size() == 3);
@@ -239,7 +239,7 @@ TEST_CASE("an expiry longer than the history is refused alone, naming itself",
     const auto far_quotes = derive_fx_quotes(returns, absurd, {});
     REQUIRE(far_quotes);
     CHECK_FALSE(far_quotes->expiries[0].has_value());
-    CHECK_FALSE(derive_fx_quotes(returns, expiries, {.trading_days_per_year = 0.0}));
+    CHECK_FALSE(derive_fx_quotes(returns, expiries, {.periods_per_year = 0.0}));
 }
 
 TEST_CASE("the grid a pass fills is the grid a day at a time fills", "[fx_vol_derivation]") {
@@ -308,5 +308,5 @@ TEST_CASE("the grid refuses a cell count that is not one per day and expiry",
         {.label = "1W", .years = 7.0 / 365.0, .convention = derivation_convention()}};
     std::vector<fx_derived_cell> too_small(29);
     CHECK_FALSE(derive_grid(returns, expiries, {}, too_small));
-    CHECK_FALSE(derive_grid(returns, expiries, {.trading_days_per_year = 0.0}, too_small));
+    CHECK_FALSE(derive_grid(returns, expiries, {.periods_per_year = 0.0}, too_small));
 }

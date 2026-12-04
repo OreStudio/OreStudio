@@ -106,8 +106,10 @@ return_of(double value, double previous, volatility_transform transform) noexcep
 /// states and nothing reads is a setting that lies about what it looked at.
 struct measurement_settings final {
     shape_prior prior{.shape = {.skewness = 0.0, .excess_kurtosis = 1.0}, .weight = 500.0};
-    /// Scales the measured level, for the volatility risk premium no free source publishes.
-    double level_multiplier = 1.0;
+    /// λ, the volatility risk premium: the ratio between the risk-neutral level and the
+    /// physical one, σ_Q / σ_P. A ratio of two levels has no unit, and 1.0 is neutral: the
+    /// value is the physical forecast, unchanged.
+    double risk_premium = 1.0;
     /// The returns a year holds, for the annualisation and for a pillar's length.
     double periods_per_year = 252.0;
     /// The shortest window a level is read over, in returns.
@@ -130,13 +132,28 @@ validate_settings(const measurement_settings& settings);
 
 /**
  * @brief The level a sample variance states: its root over the periods in a year, times the
- * settings' multiplier.
+ * settings' risk premium λ.
  *
  * The one rule that turns a variance into a level, so the window a batch reads from the sums of a
  * series and the window the engine reads from the sample itself cannot disagree.
  */
 [[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT double
 level_of_variance(double variance, const measurement_settings& settings) noexcept;
+
+/**
+ * @brief The risk-neutral level: the physical one carried by λ.
+ *
+ * The one place the change of measure is applied. Every level the platform quotes
+ * in the risk-neutral measure passes through here; a caller that scales its own
+ * level has invented a second parameter with the same name, and the value it writes
+ * cannot say which one made it.
+ *
+ * It is separate from level_of_variance so that a class already holding an
+ * annualised level -- the FX grid reads one per day -- crosses the measure at the
+ * same point as a class that measures through level_of_variance.
+ */
+[[nodiscard]] ORES_ANALYTICS_QUANT_EXPORT double
+risk_neutral_level(double physical_level, const measurement_settings& settings) noexcept;
 
 /// What a series says about its own shape, once, however many pillars are measured from it.
 struct series_measurement final {

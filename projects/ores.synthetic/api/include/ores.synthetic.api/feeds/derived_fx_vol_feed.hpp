@@ -83,7 +83,7 @@ public:
     derived_fx_vol_feed(std::string source_name,
                         std::string provider_code,
                         derived_fx_readers readers,
-                        analytics::quant::math::fx_derivation_settings settings = {},
+                        analytics::quant::math::measurement_settings settings = {},
                         std::optional<derived_fx_store> store = {});
 
     /// Takes the catalogue's vendor ids; an id outside the derived notation is left out.
@@ -152,7 +152,7 @@ private:
     std::string source_name_;
     std::string provider_code_;
     derived_fx_readers readers_;
-    analytics::quant::math::fx_derivation_settings settings_;
+    analytics::quant::math::measurement_settings settings_;
     std::set<std::string> universe_;
     std::set<std::string> demanded_;
     /** The day each vendor id was last sent for, so an id demanded later is sent at once. */

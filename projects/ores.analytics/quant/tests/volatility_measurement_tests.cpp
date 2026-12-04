@@ -21,6 +21,7 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <cmath>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -105,16 +106,43 @@ TEST_CASE("a pillar's level is the annualised spread of its window, scaled",
     for (int i = 1; i < 400; ++i)
         rates.push_back(rates.back() + (i % 2 == 0 ? 0.0001 : -0.0001));
     const auto returns = returns_of(levels_of(rates), volatility_transform::difference);
-    const auto measured = measure_pillar(returns.returns, 1.0, {.level_multiplier = 1.0});
+    const auto measured = measure_pillar(returns.returns, 1.0, {.risk_premium = 1.0});
     REQUIRE(measured);
     CHECK(measured->window == 252);
     // 252 alternating changes of one basis point: a mean of zero, so the sample stdev is
     // sqrt(252 * (1e-4)^2 / 251), and the annualised level multiplies it by sqrt(252).
     CHECK(measured->level == Catch::Approx(0.001590609895806464).epsilon(1e-12));
 
-    const auto scaled = measure_pillar(returns.returns, 1.0, {.level_multiplier = 1.5});
+    const auto scaled = measure_pillar(returns.returns, 1.0, {.risk_premium = 1.5});
     REQUIRE(scaled);
     CHECK(scaled->level == Catch::Approx(1.5 * 0.001590609895806464).epsilon(1e-12));
+}
+
+TEST_CASE("the risk premium is one ratio: neutral leaves the level, a larger one raises it",
+          "[volatility_measurement]") {
+    std::vector<double> rates{0.04};
+    for (int i = 1; i < 400; ++i)
+        rates.push_back(rates.back() + (i % 2 == 0 ? 0.0001 : -0.0001));
+    const auto returns = returns_of(levels_of(rates), volatility_transform::difference);
+
+    // A ratio of one is neutral: the level is the physical forecast, and it is left alone.
+    const auto physical = measure_pillar(returns.returns, 1.0, {.risk_premium = 1.0});
+    REQUIRE(physical);
+    CHECK(physical->level == Catch::Approx(0.001590609895806464).epsilon(1e-12));
+    CHECK(risk_neutral_level(physical->level, {}) == physical->level);
+
+    // A ratio states how far the risk-neutral level stands from the physical one.
+    const auto carried = risk_neutral_level(physical->level, {.risk_premium = 1.25});
+    CHECK(carried == Catch::Approx(1.25 * physical->level).epsilon(1e-12));
+    CHECK(risk_neutral_level(physical->level, {.risk_premium = 2.0}) > carried);
+}
+
+TEST_CASE("a ratio that is not positive and finite is refused", "[volatility_measurement]") {
+    CHECK(validate_settings({}));
+    CHECK_FALSE(validate_settings({.risk_premium = 0.0}));
+    CHECK_FALSE(validate_settings({.risk_premium = -1.0}));
+    CHECK_FALSE(validate_settings({.risk_premium = std::numeric_limits<double>::quiet_NaN()}));
+    CHECK_FALSE(validate_settings({.risk_premium = std::numeric_limits<double>::infinity()}));
 }
 
 TEST_CASE("a pillar the sample does not cover is refused, and one past the maximum with it",

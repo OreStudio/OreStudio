@@ -109,7 +109,7 @@ struct derived_fx_reach final {
 ORES_SYNTHETIC_API_EXPORT derived_fx_reach
 derived_fx_reach_of(std::span<const derived_fx_expiry> ladder,
                     std::size_t returns,
-                    const analytics::quant::math::fx_derivation_settings& settings);
+                    const analytics::quant::math::measurement_settings& settings);
 
 /// One line that names where a pair's reach stops and what each expiry past it needs, such as
 /// "USDCLP reaches 7Y with 2345 returns; 10Y needs 2520".
@@ -227,7 +227,7 @@ derive_missing_days(const derived_fx_pair& pair,
                     const pair_returns& returns,
                     const refdata::domain::fx_option_convention& convention,
                     const std::set<std::chrono::year_month_day>& stored,
-                    const analytics::quant::math::fx_derivation_settings& settings,
+                    const analytics::quant::math::measurement_settings& settings,
                     int minimum_returns,
                     std::size_t newest_days = 0);
 

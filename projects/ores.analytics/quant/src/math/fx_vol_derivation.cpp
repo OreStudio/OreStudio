@@ -28,37 +28,30 @@
 
 namespace ores::analytics::quant::math {
 
-measurement_settings measurement_of(const fx_derivation_settings& settings) {
-    return {.prior = settings.prior,
-            .level_multiplier = settings.level_multiplier,
-            .periods_per_year = settings.trading_days_per_year,
-            .minimum_window = settings.minimum_window};
-}
-
-int fx_derivation_window(double years, const fx_derivation_settings& settings) {
-    return measurement_window(years, measurement_of(settings));
+int fx_derivation_window(double years, const measurement_settings& settings) {
+    return measurement_window(years, settings);
 }
 
 std::expected<fx_derivation, std::string>
 derive_fx_quotes(std::span<const double> daily_log_returns,
                  std::span<const fx_expiry> expiries,
-                 const fx_derivation_settings& settings) {
-    if (!(settings.trading_days_per_year > 0.0) || !std::isfinite(settings.trading_days_per_year))
-        return std::unexpected("the trading days in a year must be positive and finite");
-    const auto measurement = measurement_of(settings);
-    const auto series = measure_series(daily_log_returns, measurement);
+                 const measurement_settings& settings) {
+    const auto valid = validate_settings(settings);
+    if (!valid)
+        return std::unexpected(valid.error());
+    const auto series = measure_series(daily_log_returns, settings);
     if (!series)
         return std::unexpected(series.error());
     fx_derivation out{.moments = series->moments, .shape = series->shape, .expiries = {}};
     out.expiries.reserve(expiries.size());
     for (const auto& expiry : expiries) {
-        const auto pillar = measure_pillar(daily_log_returns, expiry.years, measurement);
+        const auto pillar = measure_pillar(daily_log_returns, expiry.years, settings);
         if (!pillar) {
             out.expiries.emplace_back(std::unexpect, expiry.label + ": " + pillar.error());
             continue;
         }
         const auto shape = hold_in_gram_charlier_region(
-            over_days(out.shape, expiry.years * settings.trading_days_per_year));
+            over_days(out.shape, expiry.years * settings.periods_per_year));
         const gram_charlier_smile smile{.sigma = pillar->level,
                                         .skewness = shape.skewness,
                                         .excess_kurtosis = shape.excess_kurtosis,
@@ -76,10 +69,11 @@ derive_fx_quotes(std::span<const double> daily_log_returns,
 
 std::expected<void, std::string> derive_grid(std::span<const double> returns,
                                              std::span<const fx_expiry> expiries,
-                                             const fx_derivation_settings& settings,
+                                             const measurement_settings& settings,
                                              std::span<fx_derived_cell> out) {
-    if (!(settings.trading_days_per_year > 0.0) || !std::isfinite(settings.trading_days_per_year))
-        return std::unexpected("the trading days in a year must be positive and finite");
+    const auto valid = validate_settings(settings);
+    if (!valid)
+        return std::unexpected(valid.error());
     if (out.size() != returns.size() * expiries.size())
         return std::unexpected(
             std::format("the grid holds {} cell(s) for {} day(s) and {} expiry(ies)",
@@ -98,7 +92,7 @@ std::expected<void, std::string> derive_grid(std::span<const double> returns,
     std::vector<window> windows;
     windows.reserve(expiries.size());
     for (const auto& expiry : expiries) {
-        const auto days = expiry.years * settings.trading_days_per_year;
+        const auto days = expiry.years * settings.periods_per_year;
         const auto count = fx_derivation_window(expiry.years, settings);
         windows.push_back({.returns = static_cast<std::size_t>(count),
                            .days = days,
@@ -135,7 +129,7 @@ std::expected<void, std::string> derive_grid(std::span<const double> returns,
         if (!sample)
             continue;
         const auto shape = shrink(*sample, settings.prior);
-        const double root = std::sqrt(settings.trading_days_per_year);
+        const double root = std::sqrt(settings.periods_per_year);
         for (std::size_t e = 0; e < expiries.size(); ++e) {
             if (!windows[e].usable || windows[e].returns > count)
                 continue;
@@ -144,7 +138,7 @@ std::expected<void, std::string> derive_grid(std::span<const double> returns,
                 continue;
             const auto held = hold_in_gram_charlier_region(over_days(shape, windows[e].days));
             const gram_charlier_smile smile{.sigma =
-                                                level->stdev * root * settings.level_multiplier,
+                                                risk_neutral_level(level->stdev * root, settings),
                                             .skewness = held.skewness,
                                             .excess_kurtosis = held.excess_kurtosis,
                                             .years = expiries[e].years};

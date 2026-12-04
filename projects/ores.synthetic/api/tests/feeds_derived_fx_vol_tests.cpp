@@ -171,7 +171,7 @@ TEST_CASE("a_ladder_is_the_tenors_its_labels_name_shortest_first", derived_tags)
 
 TEST_CASE("a_pair_reaches_the_expiries_its_returns_cover_and_names_the_rest", derived_tags) {
     // 400 returns cover 18M, whose window is 378, and not 2Y, whose window is 504.
-    const qm::fx_derivation_settings settings{};
+    const qm::measurement_settings settings{};
     const auto reach = derived_fx_reach_of(test_ladder, 400, settings);
     REQUIRE_FALSE(reach.reached.empty());
     CHECK(reach.reached.back().label == "18M");
@@ -192,7 +192,7 @@ TEST_CASE("a_pair_reaches_the_expiries_its_returns_cover_and_names_the_rest", de
 }
 
 TEST_CASE("a_pair_whose_sample_doubles_never_reaches_less", derived_tags) {
-    const qm::fx_derivation_settings settings{};
+    const qm::measurement_settings settings{};
     for (std::size_t n = 0; n <= 3000; n += 7) {
         const auto once = derived_fx_reach_of(test_ladder, n, settings);
         const auto twice = derived_fx_reach_of(test_ladder, 2 * n, settings);
@@ -240,7 +240,7 @@ TEST_CASE("a_derivation_becomes_one_tick_per_label_of_each_quoted_expiry", deriv
         d->expiries.begin());
     REQUIRE(quoted > 0);
     REQUIRE(quoted < test_ladder.size());
-    const double trading_days = qm::fx_derivation_settings{}.trading_days_per_year;
+    const double trading_days = qm::measurement_settings{}.periods_per_year;
     CHECK(test_ladder[quoted - 1].years * trading_days <=
           static_cast<double>(returns.returns.size()));
     CHECK(test_ladder[quoted].years * trading_days > static_cast<double>(returns.returns.size()));

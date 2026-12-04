@@ -56,13 +56,13 @@ std::vector<derived_fx_expiry> derived_fx_ladder(const std::set<std::string>& la
 
 derived_fx_reach derived_fx_reach_of(std::span<const derived_fx_expiry> ladder,
                                      std::size_t returns,
-                                     const qm::fx_derivation_settings& settings) {
+                                     const qm::measurement_settings& settings) {
     std::vector<double> years;
     years.reserve(ladder.size());
     for (const auto& expiry : ladder)
         years.push_back(expiry.years);
 
-    const auto reach = qm::reach_of(years, returns, qm::measurement_of(settings));
+    const auto reach = qm::reach_of(years, returns, settings);
     derived_fx_reach out;
     out.reached.reserve(reach.reached.size());
     for (const auto place : reach.reached)
@@ -198,7 +198,7 @@ derive_missing_days(const derived_fx_pair& pair,
                     const pair_returns& returns,
                     const refdata::domain::fx_option_convention& convention,
                     const std::set<std::chrono::year_month_day>& stored,
-                    const qm::fx_derivation_settings& settings,
+                    const qm::measurement_settings& settings,
                     int minimum_returns,
                     std::size_t newest_days) {
     std::vector<qm::fx_expiry> expiries;

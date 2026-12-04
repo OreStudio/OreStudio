@@ -55,11 +55,17 @@ dated_returns returns_of(std::span<const dated_level> levels, volatility_transfo
 std::expected<void, std::string> validate_settings(const measurement_settings& settings) {
     if (!(settings.periods_per_year > 0.0) || !std::isfinite(settings.periods_per_year))
         return std::unexpected("the periods in a year must be positive and finite");
+    if (!(settings.risk_premium > 0.0) || !std::isfinite(settings.risk_premium))
+        return std::unexpected("the volatility risk premium must be positive and finite");
     return {};
 }
 
 double level_of_variance(double variance, const measurement_settings& settings) noexcept {
-    return std::sqrt(variance * settings.periods_per_year) * settings.level_multiplier;
+    return risk_neutral_level(std::sqrt(variance * settings.periods_per_year), settings);
+}
+
+double risk_neutral_level(double physical_level, const measurement_settings& settings) noexcept {
+    return physical_level * settings.risk_premium;
 }
 
 int measurement_window(double years, const measurement_settings& settings) {

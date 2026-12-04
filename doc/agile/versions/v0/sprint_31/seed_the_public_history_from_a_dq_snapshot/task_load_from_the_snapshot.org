@@ -8,11 +8,11 @@
 #+filetags: :seed_the_public_history_from_a_dq_snapshot:sprint_31:v0:
 #+owner: marco
 #+branch: feature/load-the-snapshot-before-the-first-fetch
-#+pr:
-#+blocked_on: 8C931D34-21A9-49A0-A6A1-54724D4F7F6F
-#+blocked_since: 2026-12-03
+#+pr: 5433
+#+blocked_on:
+#+blocked_since:
 #+created: 2026-12-01
-#+updated: 2026-12-03
+#+updated: 2026-12-04
 #+environment: merry_newton
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -29,12 +29,12 @@ when the store holds the history.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BLOCKED                              |
+| State        | STARTED                              |
 | Parent story | [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] |
-| Now          | Waiting on the named install. |
-| Waiting on   | [[id:8C931D34-21A9-49A0-A6A1-54724D4F7F6F][Install one named dataset out of its bundle]]: the operation this task calls, and the licence refusal it inherits. |
-| Next         | Read how the adapter starts a session, then place the install before the first window. |
-| Last touched | 2026-12-03                               |
+| Now          | Planned: the adapter needs an identity before it can call the install. |
+| Waiting on   | Nothing. |
+| Next         | Give the adapter a service account and a tenant in the deployment model, then wire the tenant session. |
+| Last touched | 2026-12-04                               |
 
 * Acceptance
 
@@ -45,9 +45,38 @@ when the store holds the history.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+1. Give the adapter an identity before it can ask anything. Every verb that
+   installs a dataset declares =requires_session = true=, and the adapter holds
+   no credentials, so it cannot call one. The house path is
+   =make_service_token_provider= for a service token, then a =nats_client=
+   holding it, then =make_tenant_session_provider= for the tenant the install
+   writes into. The market data service and synthetic do this
+   (=ores.marketdata.service/src/app/application.cpp:162-164=,
+   =ores.marketdata.service/include/ores.marketdata.service/messaging/provisioning_step_handler.hpp:902-908=).
+   The adapter's registry entry states it reaches nothing but the bus, so the
+   deployment model has to give it a service account and a tenant before this
+   step can be built.
+2. Call the install for the tenant, before the first window is computed, and
+   wait on the answer. =dq.v1.ops.publish_datasets= names one dataset by
+   =dataset_code= and answers an =instance_id=, because the install is a
+   workflow; "waits for the answer" means waiting on that instance rather than
+   on the reply. A repeat is a no-op because the install upserts.
+3. Make a refused install state its reason. The refusal that names the licence,
+   its terms page and the code to accept exists and its tests pass, but no path
+   calls it, so an install is not refused for licences today. This task's fourth
+   acceptance bullet cannot be met until a caller exists, so the caller is part
+   of this work: the per-dataset step the install workflow already runs is where
+   it belongs, because that step is shared by the bundle install and the
+   single-dataset one. Record the decision on this task before wiring it. Wiring
+   it changes what the fleet does, because an install is then refused wherever
+   the terms were not accepted, and each deployment records that acceptance
+   before the cache can land.
+4. Refuse where the publisher's series does not exist. The fixings publish
+   resolves a URI that names a series, and a series is created by the first tick
+   that lands in it, so the install either creates the series or names the one it
+   could not find.
+5. Report a refused or unanswered install. It must leave a line, and it must not
+   fall back to reading the whole backfill window without stating it.
 
 * Measurements
 
@@ -61,9 +90,36 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| The local gate on this branch, after the review corrections | 5 of 5 passed, classes =docs= | =./compass.sh check= | a89fa42272 |
 
 * Notes
+
+** What the tree states, measured at 85937c7547 on 2026-12-04
+
+- The install verb exists and is asynchronous.
+  =dq.v1.ops.publish_datasets=
+  (=ores.dq.api/.../publish_datasets_protocol.hpp:45-97=) takes =dataset_code=,
+  =mode= and =published_by= at :56-72, and answers =success=, =message=,
+  =instance_id= and =datasets_dispatched= at :85-97; the handler starts
+  =bundle_publish_workflow= and returns the instance id
+  (=publish_handler.hpp:213-224=).
+- The adapter cannot call it. =get_dataset_request= and =publish_datasets_request=
+  both declare =requires_session = true=, and the adapter's whole DQ contact is
+  a =request_sync= with empty headers (=official_adapter.cpp:159-172=).
+- The house path for a tenant session is =make_service_token_provider= then
+  =make_tenant_session_provider=, held by a =nats_client= and sent with
+  =authenticated_request= (=service_token_provider.hpp:49-81=,
+  =nats_client.hpp:245-248=). The market data service wires it at
+  =ores.marketdata.service/src/app/application.cpp:162-164= and
+  =ores.marketdata.service/include/ores.marketdata.service/messaging/provisioning_step_handler.hpp:902-908=.
+- No service options struct declares a tenant, and nothing reads one: the tenant
+  arrives per request. The adapter has no such request, so it needs one stated.
+- The licence refusal =ores_dq_refuse_unaccepted_licences_fn= exists and names
+  the licence, the terms page and the accept code
+  (=dq_licence_refusal_create.sql:34-65=), and no caller reaches it: only its
+  pgTAP tests do, =dq_licence_refusal_test.sql= and
+  =marketdata_public_history_licences_test.sql=. A production caller existed
+  only on the in-process publish path, which the named install removed.
 
 ** This task was split on 2026-12-03
 
@@ -87,6 +143,20 @@ work moved to three tasks:
 
 Nothing was delivered by this task before the split, so it starts at BACKLOG
 work in its own right.
+
+** The install it calls exists now
+
+=dq.v1.ops.publish_datasets= takes a =dataset_code= as an alternative to
+=dataset_ids= and installs that one dataset, so the adapter names the history it
+needs and never reads the roster to turn a code into an id. The reply states the
+workflow instance it dispatched: the adapter waits on that instance and reads the
+run's own publication rows for what the run wrote.
+
+A cache dataset is refused only where its bundle writes into the system tenant,
+which the cache's bundle does not. It inherits no licence refusal, because that
+check runs on no path: the install removed the only caller it had. The cache must
+not be installed before that caller is restored, which the story states and the
+plan carries as step 3.
 
 ** Why the install comes first
 
@@ -118,12 +188,16 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5433][#5433]] | [agile] Close the install task, and plan the load |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The tree survey cites lines that name the subject and =requires_session= rather than the fields it lists, and two paths are bare file names that three components each own | this task, Notes | Applied | The citations now give =:56-72= for the request and =:85-97= for the reply, and both paths are stated in full. |
+| 2 | The survey is dated but names no commit, against this file's own measurement rule | this task, Notes | Applied | It now states the tree it was measured at. |
+| 3 | The licence half of the fourth acceptance bullet is deferred without a decision, and contradicts the story's own lines | this task, Plan | Applied | Step 3 now owns the caller as part of this work, names the shared per-dataset step as its home, and says what wiring it costs. |
+| 4 | Prose that is not plain: "the established path is", "slip in with the call", "keep the fetch honest on failure" | this task, Plan | Applied | Rewritten in the house voice: the house path, record the decision, report a refused install. |
+| 5 | The new correction sits before an older bullet, so the section is not newest-last | the story | Declined | Both 2026-12-04 corrections are adjacent, and the section already carries an older bullet after a newer one; reordering would hide the sequence the corrections describe. |
 
 * Result

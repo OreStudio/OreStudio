@@ -54,6 +54,26 @@ The system party's series hold points because the derived source writes them its
 =marketdata.v1.ops.put_observations=, as a process stating what it derived. A party is not a
 process, and its delivery is an ingest.
 
+* Resolved: the calibration reads the ticks
+
+The first shape is the one the code takes, and it took it before this capture was
+written. =read_as_of_records=, and the =read_as_of= and =read_as_of_all= that call it,
+have merged the observation table with the latest tick of each coordinate since
+2026-10-21, the observation winning a tie because it carries its own source. Both
+calibrations read through them, so a party whose series holds no observation of its
+own still answers with the ticks of its stream.
+
+Measured on 2026-12-04 against =solid_dirac=, on a tenant provisioned from the
+=smokehouse= profile with no hand work. The party's USD swaption source series holds
+0 observation rows, and its stream holds 180 coordinates and 180 ticks, which are the
+180 quotes its blueprint names. The provisioning published 2 of 2 surfaces, and the
+points it wrote to the party's output series are its only observations: the inputs
+came from the tick table and the outputs were stated.
+
+What remains of the finding is the rule, which did not say that an as-of read is not
+a list. [[id:E4736D88-03B2-4A40-B7F4-01B06B9B9FD7][Market series and observations]]
+says it now.
+
 * References
 
 - =projects/ores.marketdata/service/src/app/fx_vol_surface_calibration_service.cpp=

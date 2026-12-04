@@ -60,7 +60,7 @@ calibrates and publishes its USD surface with no hand work.
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
 | [[id:60B96F8A-3157-4687-82B6-A9D1C4FB8CB3][Read the USD par yield curve from the Federal Reserve]] | DONE | 2026-12-03 | 2026-12-03 | Nothing supplies a USD term fixing: the Treasury retired its CSV export and its new archive keeps three years. Read the Fed's daily constant-maturity series, map them onto the item addresses the catalogue already states, and backfill to 1990. |
-| [[id:1E2EC51E-2A22-43F0-B6E1-3C540B79782A][Give a party the quotes its surface calibrates from]] | BACKLOG | | | A party's series of the derived quotes holds ticks while the calibration reads observations, so a fresh party fits nothing for either kind. Decide the shape, implement it, and prove a party's USD surface calibrates and publishes without hand work. |
+| [[id:1E2EC51E-2A22-43F0-B6E1-3C540B79782A][Give a party the quotes its surface calibrates from]] | STARTED | 2026-12-04 | | A party's series of the derived quotes holds ticks while the calibration reads observations, so a fresh party fits nothing for either kind. Decide the shape, implement it, and prove a party's USD surface calibrates and publishes without hand work. |
 | [[id:13F13DDF-5F60-4144-A11F-9F06BF26FCD3][Prove the USD swaption path on a fresh tenant]] | BACKLOG | | | The 180 quotes and a party's published surface are this story's evidence. Prove them end to end on a database built from nothing, with the smoke check naming the feed as ticking. |
 
 * Decisions
@@ -83,6 +83,16 @@ calibrates and publishes its USD surface with no hand work.
   index compounded from its overnight curve. Either fallback would mix two
   publishers' last fixing days in one surface, and neither is needed once the
   Fed answers.
+
+- *A party's quotes are read from the tick stream, not stated as observations.*
+  The as-of read behind both calibrations merges the observation table with the
+  latest tick of each coordinate, the observation winning a tie, so a party whose
+  series holds no observation of its own still fits from the ticks its delivery
+  wrote. Measured 2026-12-04 on a tenant provisioned from the =smokehouse=
+  profile: the party's USD swaption source series held 0 observation rows and its
+  stream held 180 coordinates and 180 ticks, and the provisioning published 2 of
+  2 surfaces. Stating a subscription's quotes as observations was the alternative,
+  and it would have contradicted the store's rule for no gain.
 
 * Out of scope
 

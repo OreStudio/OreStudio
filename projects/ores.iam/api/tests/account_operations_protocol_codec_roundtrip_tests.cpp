@@ -241,6 +241,14 @@ TEST_CASE("ores::iam::messaging::waiting_accounts_response", "[codec][roundtrip]
     ores::testing::check_wire_roundtrip<ores::iam::messaging::waiting_accounts_response>();
 }
 
+TEST_CASE("ores::iam::messaging::sign_up_account_request", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::iam::messaging::sign_up_account_request>();
+}
+
+TEST_CASE("ores::iam::messaging::sign_up_account_response", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::iam::messaging::sign_up_account_response>();
+}
+
 TEST_CASE("ores::iam::messaging::decide_sign_up_request", "[codec][roundtrip][protocol]") {
     ores::testing::check_wire_roundtrip<ores::iam::messaging::decide_sign_up_request>();
 }

@@ -26,6 +26,7 @@ import { CurvePublishExtras } from './CurvePublishExtras.js';
 import { CutAuthorisationExtras } from './CutAuthorisationExtras.js';
 import { AgentWriteExtras } from './AgentWriteExtras.js';
 import { RoleRequestExtras } from './RoleRequestExtras.js';
+import { AccountSignUpExtras } from './AccountSignUpExtras.js';
 import { kindLabel } from './words.js';
 import { Tag } from '../ui/Primitives.js';
 
@@ -135,6 +136,7 @@ const SIGN_UP: KindDescriptor = {
     subjectRoute: () => null,
     fieldLabel: fieldLabelUnder('iam.account_signup'),
     drawsDelta: false,
+    Extras: AccountSignUpExtras,
 };
 
 /**

@@ -20,6 +20,7 @@
 #include "ores.iam.core/service/account_operations_service.hpp"
 #include "ores.dq.api/domain/change_reason_constants.hpp"
 #include "ores.iam.core/repository/account_party_repository.hpp"
+#include "ores.iam.core/repository/account_signup_request_repository.hpp"
 #include "ores.iam.core/repository/auth_event_log.hpp"
 #include "ores.iam.core/repository/external_identity_repository.hpp"
 #include "ores.iam.core/repository/identity_provider_repository.hpp"
@@ -1390,6 +1391,16 @@ account_operations_service::get_reporting_tree(const messaging::get_reporting_tr
     return response;
 }
 
+
+std::optional<boost::uuids::uuid>
+account_operations_service::sign_up_account(const boost::uuids::uuid& request_id) {
+    ORES_LOG_SEV(lg(), debug) << "Reading the account an approval request is about";
+    repository::account_signup_request_repository rows;
+    const auto found = rows.read_latest(ctx_, boost::uuids::to_string(request_id));
+    if (found.empty())
+        return std::nullopt;
+    return found.front().account_id;
+}
 
 std::vector<account_operations_service::waiting_account>
 account_operations_service::list_waiting_accounts(std::uint32_t offset,

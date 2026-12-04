@@ -526,6 +526,11 @@ export const en: SourceCatalogue = {
             raise: 'Raise the request',
             write: 'Save',
         },
+        signUp: {
+            title: 'Who this request is about',
+            lead: 'The decision is taken on their page, where the parties and the roles are chosen.',
+            open: 'Open {username}',
+        },
         request: {
             title: 'Asks for {role}',
             about: 'About',

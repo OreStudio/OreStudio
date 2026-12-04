@@ -1023,6 +1023,38 @@ struct waiting_accounts_response {
 };
 
 /**
+ * @brief The account an approval request is about.
+ *
+ * The inbox raises a sign-up request and cannot name the account it is about:
+ * that pair is IAM's own detail row, and no join reaches it from the inbox. A
+ * decider who holds the request asks here, so the screen can offer the person
+ * whose account the request would finish.
+ */
+struct sign_up_account_request {
+    using response_type = struct sign_up_account_response;
+    static constexpr std::string_view nats_subject = "iam.v1.ops.sign_up_account";
+    /**
+     * @brief Whether the caller must have established a session first.
+     *
+     * An operation that produces the session cannot present one, so a client
+     * reads this rather than assuming every call carries a token.
+     */
+    static constexpr bool requires_session = true;
+    boost::uuids::uuid request_id;
+
+    friend bool operator==(const sign_up_account_request&,
+                           const sign_up_account_request&) = default;
+};
+
+struct sign_up_account_response {
+    ores::utility::domain::result result;
+    boost::uuids::uuid account_id;
+
+    friend bool operator==(const sign_up_account_response&,
+                           const sign_up_account_response&) = default;
+};
+
+/**
  * @brief Finishes a waiting account, or refuses it, in one act.
  *
  * Approval attaches the parties the person works for, gives the roles, and makes
@@ -1890,6 +1922,35 @@ wire_fields(std::type_identity<get_my_account_contact_information_response>) {
 }
 
 /**
+ * @brief The members of sign_up_account_request, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<sign_up_account_request>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"request_id", &sign_up_account_request::request_id},
+    };
+}
+
+/**
+ * @brief The members of sign_up_account_response, named as the wire names them and in the order
+ * the type declares them.
+ *
+ * This is the one statement of the message's shape. The carriers find it by
+ * argument-dependent lookup, so no caller passes a list, and a message that
+ * holds another message or a domain type encodes it as its own object.
+ */
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<sign_up_account_response>) {
+    return ::ores::utility::codec::field_list{
+        ::ores::utility::codec::field{"result", &sign_up_account_response::result},
+        ::ores::utility::codec::field{"account_id", &sign_up_account_response::account_id},
+    };
+}
+
+/**
  * @brief The members of decide_sign_up_request, named as the wire names them and in the order
  * the type declares them.
  *
@@ -2437,6 +2498,26 @@ struct ORES_IAM_API_EXPORT wire_traits<ores::iam::messaging::waiting_accounts_re
     static ores::iam::messaging::waiting_accounts_response read_json(std::string_view text);
     static std::string write_msgpack(const ores::iam::messaging::waiting_accounts_response& v);
     static ores::iam::messaging::waiting_accounts_response
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_IAM_API_EXPORT wire_traits<ores::iam::messaging::sign_up_account_request> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::iam::messaging::sign_up_account_request& v);
+    static ores::iam::messaging::sign_up_account_request read_json(std::string_view text);
+    static std::string write_msgpack(const ores::iam::messaging::sign_up_account_request& v);
+    static ores::iam::messaging::sign_up_account_request
+    read_msgpack(std::span<const std::byte> data);
+};
+template <>
+struct ORES_IAM_API_EXPORT wire_traits<ores::iam::messaging::sign_up_account_response> {
+    static constexpr bool is_generated = true;
+
+    static std::string write_json(const ores::iam::messaging::sign_up_account_response& v);
+    static ores::iam::messaging::sign_up_account_response read_json(std::string_view text);
+    static std::string write_msgpack(const ores::iam::messaging::sign_up_account_response& v);
+    static ores::iam::messaging::sign_up_account_response
     read_msgpack(std::span<const std::byte> data);
 };
 template <>

@@ -508,6 +508,55 @@ public:
         reply(nats_, msg, resp);
     }
 
+    void sign_up_account(ores::nats::message msg) {
+        [[maybe_unused]] const auto correlation_id = log_handler_entry(account_handler_lg(), msg);
+        auto req = decode<sign_up_account_request>(msg);
+        if (!req) {
+            ORES_LOG_SEV(account_handler_lg(), warn) << "Failed to decode: " << msg.subject;
+            reply(nats_,
+                  msg,
+                  sign_up_account_response{
+                      .result = {.outcome = ores::utility::domain::outcome::invalid,
+                                 .code = "invalid_request",
+                                 .message = "The request could not be read."}});
+            return;
+        }
+        sign_up_account_response resp;
+        auto ctx_expected = ores::service::service::make_request_context(
+            ctx_, msg, std::optional<ores::security::jwt::jwt_authenticator>{signer_});
+        if (!ctx_expected) {
+            error_reply(nats_, msg, ctx_expected.error());
+            return;
+        }
+        const auto& ctx = *ctx_expected;
+        if (!has_permission(ctx, "iam::accounts:read")) {
+            error_reply(nats_, msg, ores::service::error_code::forbidden);
+            return;
+        }
+        try {
+            service::account_operations_service svc(ctx);
+            const auto account = svc.sign_up_account(req->request_id);
+            if (!account) {
+                /*
+                 * A request that holds no account is answered rather than refused:
+                 * a caller asking about one that has been decided is asking a fair
+                 * question, and the answer is that there is nothing to open.
+                 */
+                resp.result.outcome = ores::utility::domain::outcome::missing;
+                resp.result.code = "no_sign_up_account";
+                resp.result.message = "That request is about no waiting account.";
+            } else {
+                resp.account_id = *account;
+            }
+        } catch (const std::exception& e) {
+            ORES_LOG_SEV(account_handler_lg(), error) << msg.subject << " failed: " << e.what();
+            resp.result.outcome = ores::utility::domain::outcome::failed;
+            resp.result.message = e.what();
+        }
+        ORES_LOG_SEV(account_handler_lg(), debug) << "Completed " << msg.subject;
+        reply(nats_, msg, resp);
+    }
+
     void decide_sign_up(ores::nats::message msg) {
         [[maybe_unused]] const auto correlation_id = log_handler_entry(account_handler_lg(), msg);
         auto req = decode<decide_sign_up_request>(msg);

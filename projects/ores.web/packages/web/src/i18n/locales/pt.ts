@@ -526,6 +526,11 @@ const pt: SourceCatalogue = {
             raise: 'Submeter o pedido',
             write: 'Guardar',
         },
+        signUp: {
+            title: 'Sobre quem é este pedido',
+            lead: 'A decisão é tomada na página da pessoa, onde as entidades e as funções se escolhem.',
+            open: 'Abrir {username}',
+        },
         request: {
             about: 'Sobre',
             atVersion: ' na versão {version}',

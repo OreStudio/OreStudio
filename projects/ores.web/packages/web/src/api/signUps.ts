@@ -138,6 +138,23 @@ export const signUps = {
             if (rows.length < page) return undefined;
         }
     },
+    /**
+     * The account a sign-up request is about, or nothing when there is none.
+     *
+     * The inbox raises the request and cannot name the account: the pair is
+     * IAM's own detail row. A request that holds no account, or one the caller
+     * may not read, answers nothing, which the screen reads as no link rather
+     * than as a failure.
+     */
+    async requestAccount(requestId: string): Promise<string | undefined> {
+        const reply = z.object({ ...envelope, account_id: z.string() }).parse(
+            await request('/api/v1/iam/ops/sign_up_account', {
+                method: 'POST',
+                body: JSON.stringify({ request_id: requestId }),
+            }),
+        );
+        return reply.result.outcome === 'ok' ? reply.account_id : undefined;
+    },
     /** Approves or refuses one waiting account, and answers the state it reached. */
     async decide(decision: SignUpDecision): Promise<string> {
         const reply = await post(

@@ -525,6 +525,11 @@ const fr: SourceCatalogue = {
             raise: 'Soumettre la demande',
             write: 'Enregistrer',
         },
+        signUp: {
+            title: 'Qui concerne cette demande',
+            lead: 'La décision se prend sur sa page, où les entités et les rôles se choisissent.',
+            open: 'Ouvrir {username}',
+        },
         request: {
             about: 'À propos de',
             atVersion: ' à la version {version}',

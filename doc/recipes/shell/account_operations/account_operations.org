@@ -474,6 +474,27 @@ It is addressed at =iam.v1.ops.waiting_accounts=.
 account_operations waiting-accounts
 #+end_src
 
+** =sign-up-account=
+:PROPERTIES:
+:ID: 923DB8AC-3E2E-5496-B9CC-BB99C6BD97AD
+:END:
+
+Sends =sign_up_account_request= and prints =sign_up_account_response=, so the shape is the protocol's and the meaning is the service's. It reads =request_id=, in that order. The caller must have established a session first.
+
+
+The command is shaped like this:
+
+#+begin_example
+account_operations sign-up-account <request_id>
+#+end_example
+
+It is addressed at =iam.v1.ops.sign_up_account=.
+
+#+name: account_operations-sign-up-account
+#+begin_src ores-shell :tangle account_operations-sign-up-account.ores :exports none
+account_operations sign-up-account 00000000-0000-0000-0000-000000000000
+#+end_src
+
 ** =decide-sign-up=
 :PROPERTIES:
 :ID: E500B4B9-1C96-5AF7-9277-18110CE3CDB9

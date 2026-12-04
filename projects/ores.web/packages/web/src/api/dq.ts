@@ -29,6 +29,8 @@ import type {
     BundlePublishPlanResponse,
 } from '@ores/wire-protocol/generated/dq/protocol/bundle_publish_plan_protocol';
 import type { PublishBundleResponse } from '@ores/wire-protocol/generated/dq/protocol/publish_bundle_protocol';
+import type { PublishDatasetsResponse } from '@ores/wire-protocol/generated/dq/protocol/publish_datasets_protocol';
+import type { ArtefactType } from '@ores/wire-protocol/generated/dq/domain/artefact_type';
 import type { PublicationRunsResponse } from '@ores/wire-protocol/generated/dq/protocol/publication_runs_protocol';
 import { workflowProgressSchema, type WorkflowProgress } from '@ores/wire-protocol/browser';
 import type { DatasetProfileResponse } from '@ores/wire-protocol/generated/dq/protocol/dataset_profile_protocol';
@@ -201,6 +203,9 @@ export async function readBundlePublishPlan(
 /** The modes a publish states, in the order the options step offers them. */
 export type PublishMode = 'upsert' | 'insert_only' | 'replace_all';
 
+/** The same three modes as a list, because a union states no order for a control to draw. */
+export const PUBLISH_MODES: readonly PublishMode[] = ['upsert', 'insert_only', 'replace_all'];
+
 /** What a person chose before asking for the run. */
 export interface PublishBundleInput {
     readonly bundleCode: string;
@@ -240,6 +245,50 @@ export async function publishBundle(input: PublishBundleInput): Promise<PublishB
                 }),
             }),
         ) as PublishBundleResponse;
+}
+
+/** What a person chose before publishing one dataset from its own page. */
+export interface PublishDatasetInput {
+    readonly datasetCode: string;
+    readonly mode: PublishMode;
+    readonly publishedBy: string;
+    /**
+     * Whether the datasets this one depends on are published with it.
+     *
+     * The screen states one dataset's destination, so it leaves the closure out:
+     * a run that also wrote other datasets would write where this screen does
+     * not say, and the bundle rail is the door for a run that carries a closure.
+     */
+    readonly resolveDependencies: boolean;
+}
+
+/**
+ * Publishes one dataset, and answers what the service answered.
+ *
+ * A refusal is an answer and not an exception, as with the bundle verb: the level
+ * that does not admit the caller is stated beside the button that asked, in the
+ * service's own words. Only a transport failure throws.
+ */
+export async function publishDataset(input: PublishDatasetInput): Promise<PublishDatasetsResponse> {
+    return z
+        .object({
+            success: z.boolean(),
+            message: z.string(),
+            instance_id: z.string(),
+            datasets_dispatched: z.number(),
+        })
+        .parse(
+            await request(`${CPP}/api/v1/dq/publish_datasets`, {
+                method: 'POST',
+                headers: JSON_HEADERS,
+                body: JSON.stringify({
+                    dataset_code: input.datasetCode,
+                    mode: input.mode,
+                    published_by: input.publishedBy,
+                    resolve_dependencies: input.resolveDependencies,
+                }),
+            }),
+        ) as PublishDatasetsResponse;
 }
 
 /**
@@ -505,6 +554,52 @@ const datasetProfileSchema = z.object({
         implementation_details: z.string(),
     }),
 });
+
+/**
+ * One artefact type's tables, by the code a dataset names.
+ *
+ * The preview states the dataset's staging table and its target subject, and it
+ * does not state the target tables: those belong to the artefact type, which is
+ * a record of its own. The type names one table or a family of them as a
+ * comma-separated list, so the destination is read here rather than inferred
+ * from the staging table.
+ */
+export async function readArtefactType(code: string): Promise<ArtefactType | null> {
+    const answer = z
+        .object({
+            result: z.object({
+                outcome: z.enum([
+                    'ok',
+                    'invalid',
+                    'denied',
+                    'missing',
+                    'conflict',
+                    'unavailable',
+                    'failed',
+                ]),
+                code: z.string(),
+                message: z.string(),
+                fields: z.array(z.looseObject({})),
+            }),
+            artefact_type: z
+                .looseObject({
+                    code: z.string(),
+                    artefact_table: z.string().nullable(),
+                    target_table: z.string().nullable(),
+                    target_subject: z.string().nullable(),
+                })
+                .nullable(),
+        })
+        .parse(
+            await request(`${CPP}/api/v1/dq/artefact_types/${encodeURIComponent(code)}`, {
+                method: 'GET',
+            }),
+        );
+    if (answer.result.outcome !== 'ok') {
+        throw new Error(answer.result.message);
+    }
+    return answer.artefact_type as unknown as ArtefactType | null;
+}
 
 /**
  * What publishing one dataset would do, and whether this caller may start it.

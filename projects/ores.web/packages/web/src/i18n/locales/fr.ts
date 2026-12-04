@@ -9049,6 +9049,44 @@ const fr: SourceCatalogue = {
                 provenance: 'Provenance',
                 publications: 'Publications',
                 contents: 'Contenu',
+                publish: 'Publier',
+            },
+            publish: {
+                title: 'Publier ce jeu de données',
+                lead: 'La destination est lue et jamais choisie : le type d’artefact nomme les tables et le sujet, et le niveau du lot qui porte le jeu de données nomme le locataire. Vous ne choisissez que la façon dont l’exécution écrit.',
+                steps: {
+                    destination: 'Le jeu de données et sa destination',
+                    mode: 'Le mode',
+                    run: 'L’exécution',
+                    receipt: 'Le reçu',
+                },
+                targetTables: 'Tables cibles',
+                targetTablesHint:
+                    'Les tables que le type d’artefact nomme. Une publication écrit les lignes en attente dans chacune d’elles ; aucun écran ne saisit un nom de table.',
+                targetTablesNone: 'Le type d’artefact ne nomme aucune table cible.',
+                levelFrom: 'niveau {level}, du lot {bundle}',
+                levelHint:
+                    'Un jeu de données peut se trouver dans plusieurs lots, et c’est le niveau le plus restrictif qui décide du locataire. Le lot nommé est celui que le registre indique pour ce jeu de données.',
+                tenantUndecided: 'Indécis : aucun lot ne porte ce jeu de données',
+                tenantOwn: 'Le locataire dans lequel vous travaillez',
+                noBundle:
+                    'Aucun lot ne porte ce jeu de données, donc rien n’indique quel locataire reçoit les lignes. Aucune exécution n’est proposée : une publication écrirait dans le locataire que l’appelant détient.',
+                noStagedRows:
+                    'Ce jeu de données n’a aucune ligne en attente, donc une publication n’écrirait rien. Aucune exécution n’est proposée.',
+                noPermission:
+                    'Publier demande la permission dq::datasets:write, que vous ne détenez pas. Aucune exécution n’est proposée.',
+                noAdmission:
+                    'Ce jeu de données publie à un niveau qui ne vous admet pas, donc aucune exécution n’est proposée.',
+                notReady: '{reason}. {owner}. Aucune exécution n’est proposée.',
+                mode: {
+                    title: 'Comment l’exécution écrit',
+                    lead: 'Le mode décide ce qui arrive à une ligne déjà présente dans la table cible. C’est le seul choix que cet écran propose : la destination appartient au jeu de données.',
+                    hint: 'Une publication est idempotente : une seconde exécution du même mode écrit les mêmes lignes au lieu de les dupliquer.',
+                },
+                receiptLead:
+                    'L’exécution la plus récente que le journal détient pour ce jeu de données, et ce qu’elle a écrit.',
+                unchanged:
+                    'Rien n’a changé : les {count} lignes ont toutes été ignorées, donc le catalogue est déjà d’accord. Cette exécution est une réussite.',
             },
             contentsTitle: 'Contenu',
             contentsLead:

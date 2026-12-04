@@ -432,6 +432,18 @@ public:
                               bool resolve_dependencies);
 
     /**
+     * @brief Refuses @p dataset_code where a licence it names has not been accepted.
+     *
+     * The store holds no acceptance of its own: the rule reads the record provisioning
+     * leaves and raises with the licence, its terms page and the code to accept, so a
+     * caller learns why rather than watching a run fail later. A dataset under no licence
+     * passes, because there is nothing to accept.
+     *
+     * @return The refusal's reason, or nothing where every licence is accepted.
+     */
+    std::expected<void, std::string> refuse_unaccepted_licences(const std::string& dataset_code);
+
+    /**
      * @brief Resolves the publication order for datasets.
      *
      * Reads the datasets and their dependencies and orders them with

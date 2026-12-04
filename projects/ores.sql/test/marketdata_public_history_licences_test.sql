@@ -30,7 +30,7 @@
 
 begin;
 
-select plan(10);
+select plan(8);
 
 select set_config('app.current_tenant_id', ores_utility_system_tenant_id_fn()::text, true);
 
@@ -85,18 +85,6 @@ select throws_like(
     '%(ecb)%',
     'the cache install is refused while its publisher has not accepted');
 
--- The install step carries a dataset id, not a code, so the refusal is read the
--- way the step reads it: through the dataset row the id names.
-select throws_like(
-    $q$select ores_dq_refuse_unaccepted_licences_fn(d.code)
-from ores_dq_datasets_tbl d
-where d.id = (select id from ores_dq_datasets_tbl
-              where code = 'marketdata.public_history_ecb'
-                and valid_to = ores_utility_infinity_timestamp_fn())
-  and d.valid_to = ores_utility_infinity_timestamp_fn()$q$,
-    '%(ecb)%',
-    'the install step refuses by dataset id, which is what the workflow carries');
-
 -- The publisher accepts, and the same install is then allowed through. The
 -- row is written the way the service writes it, so the check reads what the
 -- service would have left behind.
@@ -120,15 +108,6 @@ where p.code = 'ecb' and p.valid_to = ores_utility_infinity_timestamp_fn();
 select lives_ok(
     $$select ores_dq_refuse_unaccepted_licences_fn('marketdata.public_history_ecb')$$,
     'the cache install proceeds once its publisher has accepted');
-
-select lives_ok(
-    $q$select ores_dq_refuse_unaccepted_licences_fn(d.code)
-from ores_dq_datasets_tbl d
-where d.id = (select id from ores_dq_datasets_tbl
-              where code = 'marketdata.public_history_ecb'
-                and valid_to = ores_utility_infinity_timestamp_fn())
-  and d.valid_to = ores_utility_infinity_timestamp_fn()$q$,
-    'the install step proceeds by dataset id once its publisher has accepted');
 
 select * from finish();
 

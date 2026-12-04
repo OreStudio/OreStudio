@@ -198,6 +198,15 @@ public:
                 return;
             }
 
+            if (auto refusal = refusal_of(svc, entries)) {
+                ORES_LOG_SEV(publish_handler_lg(), warn) << "Refused dataset publish: " << *refusal;
+                publish_datasets_response resp;
+                resp.success = false;
+                resp.message = *refusal;
+                reply(nats_, msg, resp);
+                return;
+            }
+
             if (entries.empty()) {
                 publish_datasets_response resp;
                 resp.success = false;
@@ -336,6 +345,16 @@ public:
             ORES_LOG_SEV(publish_handler_lg(), debug)
                 << "optional-member filter applied: " << entries.size() << " datasets retained";
 
+            if (auto refusal = refusal_of(svc, entries)) {
+                ORES_LOG_SEV(publish_handler_lg(), warn)
+                    << "Refused bundle publish: bundle=" << req->bundle_code << " " << *refusal;
+                publish_bundle_response resp;
+                resp.success = false;
+                resp.error_message = *refusal;
+                reply(nats_, msg, resp);
+                return;
+            }
+
             if (entries.empty()) {
                 publish_bundle_response resp;
                 resp.success = false;
@@ -371,6 +390,22 @@ public:
     }
 
 private:
+    /**
+     * @brief The first entry whose licences are not accepted, or nothing where all are.
+     *
+     * Both verbs resolve their own set and dispatch it, so the check lives here rather than
+     * in each loop: a dataset is installed only where the terms of every licence it names
+     * have been accepted.
+     */
+    std::optional<std::string>
+    refusal_of(service::publish_service& svc,
+               const std::vector<service::bundle_publishable_dataset>& entries) {
+        for (const auto& entry : entries)
+            if (auto accepted = svc.refuse_unaccepted_licences(entry.dataset_code); !accepted)
+                return accepted.error();
+        return std::nullopt;
+    }
+
     /**
      * @brief Starts the bundle-publish workflow for resolved datasets.
      *

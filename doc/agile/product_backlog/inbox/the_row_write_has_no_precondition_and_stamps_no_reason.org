@@ -66,7 +66,3 @@ them; this page is where they stay until a task takes them.
 
 - [[id:A0F0F5E1-A4A1-4AB6-8257-98F229F0F130][The ticks smoke accepts a publisher's terms, and the next pgTAP run fails]] —
   found in the same sitting.
-
-* See also
-
--

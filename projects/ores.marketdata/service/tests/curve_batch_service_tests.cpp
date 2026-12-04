@@ -21,6 +21,7 @@
 #include "ores.marketdata.core/repository/market_observation_repository.hpp"
 #include "ores.marketdata.service/app/curve_batch_service.hpp"
 #include "ores.marketdata.service/app/publication_kind.hpp"
+#include "ores.marketdata.service/app/publication_lifecycle.hpp"
 #include "ores.refdata.core/repository/ir_curve_bootstrap_config_repository.hpp"
 #include <boost/uuid/uuid_io.hpp>
 #include <algorithm>
@@ -168,16 +169,13 @@ TEST_CASE("a_batch_fails_a_projection_its_funding_curve_cannot_span", curve_batc
 TEST_CASE("an_apply_writes_the_curve_a_firing_built_instead_of_building_it_again",
           curve_batch_tags) {
     curve_fixture f;
+    ores::marketdata::service::tests::zero_approval_kind zeroed(f.h);
+    const auto maker = ores::marketdata::service::tests::seed_person(f.h);
     const auto configs = configs_of(*f.party, {f.config_id});
     const auto built = curve_batch_service::build(*f.party, configs, as_of);
     REQUIRE_FALSE(built.refusal.has_value());
     REQUIRE(built.outcomes.size() == 1);
     REQUIRE(built.outcomes[0].status == curve_batch_status::solved);
-
-    const auto& kind = ores::marketdata::service::app::publication_kind_of(
-        ores::marketdata::service::app::derived_kind::curve);
-    const auto subject =
-        kind.resolve_subject(*f.party, {}, boost::uuids::to_string(f.config_id), as_of);
 
     // A factor no market behind the fixture can produce. The apply writes it only
     // if it writes what the firing stated; a rebuild would write its own solved
@@ -191,11 +189,23 @@ TEST_CASE("an_apply_writes_the_curve_a_firing_built_instead_of_building_it_again
     prepared.source_series_ids = built.outcomes[0].source_series_ids;
     prepared.points.front().discount_factor = planted;
 
-    const auto deferral = kind.prepare_with(*f.party, subject, &prepared);
-    CHECK_FALSE(deferral.has_value());
+    const auto ctx =
+        f.h.context().with_party(f.h.tenant_id(), f.party_id, {f.party_id}, maker.account.username);
+    const auto answered = ores::marketdata::service::app::answer_publication(
+        ctx,
+        ores::marketdata::service::app::derived_kind::curve,
+        boost::uuids::to_string(f.config_id),
+        as_of,
+        {},
+        "A curve a firing built",
+        {},
+        {},
+        "manual",
+        &prepared);
+    REQUIRE(answered.outcome == ores::marketdata::service::app::publication_outcome::published);
 
     ores::marketdata::repository::market_observation_repository repo;
-    const auto written = repo.read_latest_for_series(*f.party, f.output_series_id);
+    const auto written = repo.read_latest_for_series(ctx, f.output_series_id);
     CHECK(written.size() == prepared.points.size());
     const auto holds_planted = std::ranges::any_of(
         written, [](const auto& observation) { return observation.value == "0.5"; });

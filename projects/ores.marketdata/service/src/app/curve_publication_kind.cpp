@@ -411,16 +411,11 @@ public:
     }
 
     /**
-     * @brief Writes the set a firing already built, rather than building it again.
+     * @brief Decides what the apply does with the set a firing already built.
      *
      * A firing solves every curve of its set in one pass and states each result
-     * here. The build is the expensive half -- the pillars, the reference data and
-     * one as-of snapshot of the market -- so writing the points it produced is the
-     * whole of the apply.
-     *
-     * A curve the firing could not solve is answered in the words the firing used,
-     * so the sweep, the log and the refusal a person reads say the same thing. A
-     * broken curve is thrown, which is how every other fault reaches the caller.
+     * here, so the apply builds nothing: a solved curve is reported ready, a
+     * waiting one in the firing's own words, and a broken one as the fault it is.
      */
     std::optional<std::string> prepare_with(const ores::database::context& ctx,
                                             const publication_subject& subject,
@@ -442,12 +437,29 @@ public:
             case prepared_state::failed:
                 throw std::runtime_error(prepared->reason);
             case prepared_state::solved:
-                break;
+                return std::nullopt;
         }
-
-        curve_republish_service::write_points(
-            ctx, prepared->config, prepared->points, prepared->source_series_ids, subject.as_of);
         return std::nullopt;
+    }
+
+    /**
+     * @brief Writes the points a firing built, and then the set that publishes them.
+     *
+     * Both go in the apply's transaction, so a candidate and the record that
+     * publishes it are one act: a fault leaves neither behind, and a firing that
+     * writes many curves commits them together.
+     */
+    publication_facts publish_with(const ores::database::context& tx,
+                                   publication_facts set,
+                                   const prepared_curve* prepared) const override {
+        if (prepared && prepared->state == prepared_state::solved &&
+            prepared->config.id == set.subject.subject_id)
+            curve_republish_service::write_points(tx,
+                                                  prepared->config,
+                                                  prepared->points,
+                                                  prepared->source_series_ids,
+                                                  set.subject.as_of);
+        return publish(tx, set);
     }
 
     publication_facts publish(const ores::database::context& tx,

@@ -211,7 +211,10 @@ publication_result apply_publication(const ores::database::context& ctx,
             ores::marketdata::repository::publication_repository{}.write(tx, act);
             facts.publication_id = act.id;
         }
-        facts = kind_act.publish(tx, facts);
+        // A kind that was handed what a firing built writes its values here, in
+        // this transaction, so a candidate and the record that publishes it are
+        // one act: a fault leaves neither.
+        facts = kind_act.publish_with(tx, facts, prepared);
         // The notice is a row written in the transaction that publishes the set,
         // so a publish that rolled back never told its readers of a move that did
         // not happen, and one commit carries both. Telling is still never the

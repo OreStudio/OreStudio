@@ -199,6 +199,21 @@ public:
                                       publication_facts set) const = 0;
 
     /**
+     * @brief Publishes the set, writing what a caller already built for it.
+     *
+     * A kind that was handed a built set writes its values and its record in this
+     * transaction, so the candidate and the record that publishes it are one act
+     * and a fault leaves neither. The default ignores the payload and publishes,
+     * which is what a kind with nothing to build must do.
+     */
+    virtual publication_facts publish_with(const ores::database::context& tx,
+                                           publication_facts set,
+                                           const prepared_curve* prepared) const {
+        (void)prepared;
+        return publish(tx, set);
+    }
+
+    /**
      * @brief Tells the readers that the set moved, in the transaction that moved it.
      *
      * The notice is written with the publish or not at all: a publish that

@@ -7,12 +7,12 @@
 #+level: s1
 #+filetags: :marketdata:publication:ir:calibration:derive_and_publish_usd_swaptions_from_a_public_par_yield_series:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/give-a-party-the-quotes-its-surface-calibrates-from
 #+pr:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-03
-#+updated: 2026-12-03
+#+updated: 2026-12-04
 #+environment: solid_dirac
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -26,12 +26,12 @@ A party that subscribes to a derived feed receives its own series and no point i
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:07CB07DE-B418-4D62-8F93-D0F00BE8B94A][Derive and publish USD swaptions from a public par yield series]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-12-03                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-04                               |
 
 * Acceptance
 
@@ -41,9 +41,21 @@ A party that subscribes to a derived feed receives its own series and no point i
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The store already answers the question, so the first thing to do is read it rather
+than build a second delivery. =read_as_of_records= merges the observation table with
+the latest tick of each coordinate, =read_as_of= calls it, and =read_as_of_all= states
+the same merge in a statement of its own, so =read_party_quotes= and
+=read_ir_vol_quotes= already read the tick table. That
+settles the decision in favour of the first shape the capture states: the calibration
+reads the tick store for the quotes it fits, and the observation table keeps only what
+a person or a process states.
+
+So the work is three. Prove a party provisioned from the default starting point fits
+and publishes without hand work, and measure where its quotes actually live. Keep the
+party's source series as the one the blueprint names, so the read resolves the party's
+own stream rather than another party's. And say in the rule what an as-of read does,
+because the rule stated that the history read was the only door to a tick, which the
+calibration contradicts.
 
 * Measurements
 
@@ -57,7 +69,13 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| The party's USD swaption source series | 0 observation rows | =select count(*) from ores_marketdata_market_observations_tbl where series_id = (select source_series_id from ores_refdata_ir_vol_surface_blueprints_tbl where name = 'USD-SWAPTION' and valid_to = ores_utility_infinity_timestamp_fn()) | 987f9ad615 |
+| The stream that series resolves to | 180 coordinates, 180 ticks | =uuid5('7d41c936-5ba0-4e28-9f13-e60b7285d41a', '8:orestudio' + uri)= in python, then =select count(*) from ores_marketdata_ticks_tbl where stream_id = <id>= | 987f9ad615 |
+| Surfaces the provisioning published | 2 of 2 | =provision tenant --profile smokehouse=, step =publish_party_surfaces= | 987f9ad615 |
+| The party's USD swaption output series | 180 observation rows | =select count(*) from ores_marketdata_market_observations_tbl where series_id = (select output_series_id from ores_refdata_ir_vol_surface_blueprints_tbl where name = 'USD-SWAPTION' and valid_to = ores_utility_infinity_timestamp_fn()) | 987f9ad615 |
+| The blueprint waiting for its quotes | 29 notices, 10s apart | the same provisioning log, step =give_party_surface_blueprints= | 987f9ad615 |
+| The waits the quote backoff states | 1s, 2s, 4s, 8s, 16s, 30s, 30s, 30s | the parameters the steps state, =exponential_backoff{1s, 30s}=, read against the platform case =a_backoff_doubles_its_wait_and_stops_at_its_ceiling=, which proves the doubling and the ceiling | e5b6c38216 |
+| The asks those waits allow in fifteen minutes | 34, the last of them sleeping a second past the deadline | =python3 -c "import math; print(5 + math.ceil((900 - 31) / 30))"= | e5b6c38216 |
 
 * Notes
 
@@ -75,6 +93,43 @@ subscription's quotes as observations. Whichever is chosen, the rule in
 [[id:E4736D88-03B2-4A40-B7F4-01B06B9B9FD7][Market series and observations]]
 must say what the code does, because today it says an ingest writes no
 observation and the calibration reads nothing else.
+
+* The shapes, decided
+
+The first shape holds. =read_as_of_records= has merged the observation table with the
+latest tick of each coordinate since 2026-10-21, =read_as_of= calls it, and
+=read_as_of_all= states the same merge itself, so the calibration already reads the
+ticks. The capture's second shape
+would have stated a subscription's quotes as observations and contradicted the rule
+for no gain, because the read it would serve is the one that already merges them.
+
+The two parties fill the same blueprint from opposite stores, which is what makes the
+point. The system party's source series holds 495 observations, written by the derived
+source as a process stating what it derived, and its output series holds none. The
+Smokehouse party's source series holds none, its stream holds the 180 ticks, and its
+output series holds the 180 points the fit wrote.
+
+* The wait
+
+The blueprint asked for its quotes 29 times, ten seconds apart, before the fit ran, and
+the curves 12 times. Nothing was wrong with the read: the derived source publishes on
+its own loop, so a provisioning that reaches the surface step before the next derived
+point waits for it. What was wrong was the asking. All three waits slept a fixed ten
+seconds, so the surface step's fifteen minutes of patience could ask ninety times and
+write ninety lines into the run's record.
+
+They now back off, through the platform's =exponential_backoff= rather than a rule of their
+own: the first wait is a second, each later wait doubles, and none grows past thirty, so the
+same fifteen minutes asks 34 times rather than ninety, and a quote that arrives during a long
+wait is seen within half a minute. The policy is a value and not a loop, so the platform's
+suite already reads the whole sequence without sleeping, and the steps state only the first
+wait and the ceiling.
+
+The better answer is not to wait at all. A market observation event and its subject
+exist in the protocol, but nothing publishes it: no writer of an observation raises
+one. A step that woke on that event would ask once and then wait for the point that
+answers it. That is the change to make when the delivery must be exact, and it needs
+the write path to publish the event first.
 
 * Test Scenarios
 
@@ -100,3 +155,29 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The calibration already reads a party's quotes. The decision the capture asked for was
+taken in the store on 2026-10-21: an as-of read merges the observation table with the
+latest tick of each coordinate, and both surface calibrations read through it. So the
+delivery needed no change, and none was made.
+
+A tenant provisioned from the =smokehouse= profile, with no hand work, fitted and
+published both of its surfaces. Its USD swaption source series holds no observation
+row, and the stream that series resolves to holds 180 coordinates and 180 ticks, which
+are the 180 quotes the blueprint names. The 180 points on its output series are the fit
+writing what it derived. The system party fills the same blueprint from the other
+store, 495 observations and no ticks, so the two parties reach the fit by different
+doors and both arrive. The profile measured is =smokehouse=; the smoke check provisions
+=acme_demo= by default, and this task did not measure that profile's party surfaces.
+
+The rule now states what an as-of read does and which right each of the two doors
+takes, because it said the history read was the only door to a tick. The decision
+itself changed no code, so no reader of the store breaks. The wait did change code,
+and none of it changes what a read returns: only how often a step asks again.
+
+Two things are recorded and not fixed. The system party is served by observations while
+a party is served by ticks for the same quotes; making the derived source deliver to the
+system party the way it delivers to every other party is a delivery question, not this
+task's. And the wait for quotes still asks rather than listens: the observation event
+exists in the protocol and nothing publishes it, so the waits now back off instead of
+waking on the point that answers them.

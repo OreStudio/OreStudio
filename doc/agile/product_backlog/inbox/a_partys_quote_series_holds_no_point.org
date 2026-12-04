@@ -57,9 +57,10 @@ process, and its delivery is an ingest.
 * Resolved: the calibration reads the ticks
 
 The first shape is the one the code takes, and it took it before this capture was
-written. =read_as_of_records=, and the =read_as_of= and =read_as_of_all= that call it,
-have merged the observation table with the latest tick of each coordinate since
-2026-10-21, the observation winning a tie because it carries its own source. Both
+written. =read_as_of_records=, and the =read_as_of= that calls it, have merged the
+observation table with the latest tick of each coordinate since 2026-10-21, the
+observation winning a tie because it carries the source and its own id;
+=read_as_of_all= states the same merge in a statement of its own. Both
 calibrations read through them, so a party whose series holds no observation of its
 own still answers with the ticks of its stream.
 

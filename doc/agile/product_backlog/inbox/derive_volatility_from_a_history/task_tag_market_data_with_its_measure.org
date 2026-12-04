@@ -140,7 +140,7 @@ the export that states it.
 
 Not yet closed. This branch records the decision the plan asks for first, the grain above all, so the
 regeneration that follows has an agreed design behind it. The model change that implements it
-follows on this branch, and this section is written when the task closes.
+follows in the next pull request, and this section is written when the task closes.
 
 * PRs
 

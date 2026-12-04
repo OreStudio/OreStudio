@@ -12,7 +12,7 @@
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-01
-#+updated: 2026-12-03
+#+updated: 2026-12-04
 #+environment: merry_newton
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -31,7 +31,7 @@ A caller installs one dataset by code and gets that dataset alone, while a whole
 | Now          | Nothing. |
 | Waiting on   | Nothing.                               |
 | Next         | Nothing. |
-| Last touched | 2026-12-03                               |
+| Last touched | 2026-12-04                               |
 
 * Acceptance
 
@@ -75,12 +75,13 @@ task and name that file in the Command column.
 ** What waits on it
 
 [[id:980B665E-8E1F-4F7F-B7D3-D943594DFC41][Load the snapshot into the tenant before the first fetch]]
-calls this operation before a fetch computes its window. It is blocked until
-this task lands, because there is nothing for an adapter to call until then.
-Its acceptance states the licence line the refusal writes and the series the
-fixings publish has to resolve, so this operation must inherit both: it runs
-one publication through the DQ publish service, which already refuses an
-install whose licences are not accepted.
+calls this operation before a fetch computes its window. It waited on this task
+because there was nothing for an adapter to call until it landed. Its acceptance
+states the licence line the refusal writes and the series the fixings publish
+has to resolve, so this operation must inherit both. It inherits the second, and
+it does not inherit the first: the DQ publish service does not read the licence
+refusal, because the path that named the refusal was the in-process one this
+task removed.
 
 * Test Scenarios
 
@@ -138,3 +139,23 @@ The suite proves what the verb decides before it dispatches, because a dispatch
 needs a workflow service the suite does not run: the code resolves to one
 dataset, the three refusals answer in words, and the nearest-code rule holds on
 its own.
+
+** What the dispatch does not prove, and the caller this task took with it
+
+Two acceptance bullets ride on the dispatch rather than on a decision: that the
+answer states the run it dispatched and how many datasets that run carries, and
+that a whole-bundle install is those steps run per member. Both hold by
+construction, because the reply carries =instance_id= and =datasets_dispatched=
+and the by-code and by-id verbs call the same =start_publish_workflow= per
+dataset. No test proves either: a dispatch needs the workflow service, and the
+suite runs none.
+
+The licence refusal is the same shape of gap, and this task caused it. Deleting
+the in-process publish path removed the only caller of
+=ores_dq_refuse_unaccepted_licences_fn=. The function remains and its pgTAP
+tests pass, but no install reaches it, so a dataset installs whether or not its
+terms were accepted. That is a regression against
+[[id:091D8AD3-5408-40C1-BE6D-08E3CD0DE33A][A DQ dataset installs only under
+accepted terms]], and it is recorded as
+[[id:54A81098-9F52-4A56-BEED-693CDD0E4C53][The licence refusal runs on no
+install]].

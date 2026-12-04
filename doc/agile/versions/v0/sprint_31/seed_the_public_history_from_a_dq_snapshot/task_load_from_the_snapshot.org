@@ -47,29 +47,36 @@ when the store holds the history.
 
 1. Give the adapter an identity before it can ask anything. Every verb that
    installs a dataset declares =requires_session = true=, and the adapter holds
-   no credentials, so it cannot call one. The established path is
-   =make_service_token_provider=, a =nats_client= holding that token, and
-   =make_tenant_session_provider= for the tenant the install writes into: the
-   market data service, synthetic and inbox all do this. The adapter's registry
-   entry states it reaches nothing but the bus, so the deployment model has to
-   give it a service account and a tenant before this step can be built.
+   no credentials, so it cannot call one. The house path is
+   =make_service_token_provider= for a service token, then a =nats_client=
+   holding it, then =make_tenant_session_provider= for the tenant the install
+   writes into. The market data service and synthetic do this
+   (=ores.marketdata.service/src/app/application.cpp:162-164=,
+   =ores.marketdata.service/include/ores.marketdata.service/messaging/provisioning_step_handler.hpp:902-908=).
+   The adapter's registry entry states it reaches nothing but the bus, so the
+   deployment model has to give it a service account and a tenant before this
+   step can be built.
 2. Call the install for the tenant, before the first window is computed, and
    wait on the answer. =dq.v1.ops.publish_datasets= names one dataset by
    =dataset_code= and answers an =instance_id=, because the install is a
    workflow; "waits for the answer" means waiting on that instance rather than
    on the reply. A repeat is a no-op because the install upserts.
 3. Make a refused install state its reason. The refusal that names the licence,
-   its terms page and the code to accept exists, but nothing calls it, so no
-   install is refused for licences today. Wiring it in changes what the fleet
-   does: an install is then refused wherever the terms were not accepted, so the
-   acceptance has to be recorded in each deployment first. That is a decision
-   this task must state, not something to slip in with the call.
+   its terms page and the code to accept exists and its tests pass, but no path
+   calls it, so an install is not refused for licences today. This task's fourth
+   acceptance bullet cannot be met until a caller exists, so the caller is part
+   of this work: the per-dataset step the install workflow already runs is where
+   it belongs, because that step is shared by the bundle install and the
+   single-dataset one. Record the decision on this task before wiring it. Wiring
+   it changes what the fleet does, because an install is then refused wherever
+   the terms were not accepted, and each deployment records that acceptance
+   before the cache can land.
 4. Refuse where the publisher's series does not exist. The fixings publish
    resolves a URI that names a series, and a series is created by the first tick
    that lands in it, so the install either creates the series or names the one it
    could not find.
-5. Keep the fetch honest on failure. A refused or unanswered install must leave a
-   line and must not fall back to reading the whole backfill window in silence.
+5. Report a refused or unanswered install. It must leave a line, and it must not
+   fall back to reading the whole backfill window without stating it.
 
 * Measurements
 
@@ -87,13 +94,15 @@ task and name that file in the Command column.
 
 * Notes
 
-** What the tree states, measured on 2026-12-04
+** What the tree states, measured at 85937c7547 on 2026-12-04
 
-- The install verb exists and is asynchronous. =dq.v1.ops.publish_datasets=
-  (=publish_datasets_protocol.hpp:45,52=) takes =dataset_code=, =mode= and
-  =published_by=, and answers =success=, =message=, =instance_id= and
-  =datasets_dispatched=; the handler starts =bundle_publish_workflow= and
-  returns the instance id (=publish_handler.hpp:213-224=).
+- The install verb exists and is asynchronous.
+  =dq.v1.ops.publish_datasets=
+  (=ores.dq.api/.../publish_datasets_protocol.hpp:45-97=) takes =dataset_code=,
+  =mode= and =published_by= at :56-72, and answers =success=, =message=,
+  =instance_id= and =datasets_dispatched= at :85-97; the handler starts
+  =bundle_publish_workflow= and returns the instance id
+  (=publish_handler.hpp:213-224=).
 - The adapter cannot call it. =get_dataset_request= and =publish_datasets_request=
   both declare =requires_session = true=, and the adapter's whole DQ contact is
   a =request_sync= with empty headers (=official_adapter.cpp:159-172=).
@@ -101,13 +110,16 @@ task and name that file in the Command column.
   =make_tenant_session_provider=, held by a =nats_client= and sent with
   =authenticated_request= (=service_token_provider.hpp:49-81=,
   =nats_client.hpp:245-248=). The market data service wires it at
-  =application.cpp:162-164= and =provisioning_step_handler.hpp:902-907=.
+  =ores.marketdata.service/src/app/application.cpp:162-164= and
+  =ores.marketdata.service/include/ores.marketdata.service/messaging/provisioning_step_handler.hpp:902-908=.
 - No service options struct declares a tenant, and nothing reads one: the tenant
   arrives per request. The adapter has no such request, so it needs one stated.
 - The licence refusal =ores_dq_refuse_unaccepted_licences_fn= exists and names
   the licence, the terms page and the accept code
   (=dq_licence_refusal_create.sql:34-65=), and no caller reaches it: only its
-  pgTAP test does.
+  pgTAP tests do, =dq_licence_refusal_test.sql= and
+  =marketdata_public_history_licences_test.sql=. A production caller existed
+  only on the in-process publish path, which the named install removed.
 
 ** This task was split on 2026-12-03
 
@@ -142,7 +154,9 @@ run's own publication rows for what the run wrote.
 
 A cache dataset is refused only where its bundle writes into the system tenant,
 which the cache's bundle does not. It inherits no licence refusal, because that
-check still runs on no path at all.
+check runs on no path: the install removed the only caller it had. The cache must
+not be installed before that caller is restored, which the story states and the
+plan carries as step 3.
 
 ** Why the install comes first
 

@@ -8,7 +8,7 @@
 #+level: s2
 #+filetags: :sprint_31:v0:
 #+created: 2026-12-01
-#+updated: 2026-12-01
+#+updated: 2026-12-04
 #+environment: merry_newton
 #+todo: BACKLOG STARTED | DONE ABANDONED
 
@@ -24,10 +24,10 @@ Every environment reaches the same years of daily public history without asking 
 |---------------+----------------------------------------|
 | State         | STARTED                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | The inventory, the staging shape, the artefact flags, the transform, the moving horizon and the licences are done. The install and the adapter's window remain. |
-| Waiting on    | The load waits on [[id:8C931D34-21A9-49A0-A6A1-54724D4F7F6F][the named install]], which lives in the sibling story. |
-| Next          | Read the cache's horizon in the fetch window, then load the snapshot before the first fetch. |
-| Last touched  | 2026-12-03                               |
+| Now           | The inventory, the staging shape, the artefact flags, the transform, the moving horizon, the licences, the adapter's window and the named install are done. The load is started and needs the adapter's identity. |
+| Waiting on    | The load needs a caller for the licence refusal, because the install took the last one with it. |
+| Next          | Give the adapter a service account and a tenant, then load the snapshot before the first fetch. |
+| Last touched  | 2026-12-04                               |
 
 * Acceptance
 
@@ -79,7 +79,16 @@ Every environment reaches the same years of daily public history without asking 
   therefore closed. What remains is the identity it needs to read at all: the
   adapter holds no credentials, so a deployment that enforces a session answers
   nothing and the horizon is never seen. The load task owns that half.
-- The load was one task until 2026-12-03, and it was three deliveries wearing one badge: the named install, the adapter's window, and the adapter's call to the install. Only the third depends on the other two. The install is [[id:8C931D34-21A9-49A0-A6A1-54724D4F7F6F][its own task]] in [[id:CB9ABBD0-826B-4F80-A9F6-B7CE58086823][A DQ dataset installs on its own out of its bundle]], where the request and the command are already stated, so this story names it rather than repeating it; the window is [[id:86D97BFD-1CE7-41B6-8C35-91F642CA32AA][a task of this story]]; and the load keeps the call and its refusal, blocked on the install. The window ships first because a cache already in the store carries a horizon a fetch can start after, with no install to wait for.
+- Correction, measured on 2026-12-04: the condition above is not met. The refusal
+  =ores_dq_refuse_unaccepted_licences_fn= exists and its tests pass, but no path
+  calls it. The in-process publish path named it, and
+  [[id:8C931D34-21A9-49A0-A6A1-54724D4F7F6F][the named install]] removed that
+  path; the workflow path never named it. A dataset therefore installs today
+  whether or not its terms were accepted, so the cache must not be installed
+  before a caller is restored on the workflow path. Recorded as
+  [[id:54A81098-9F52-4A56-BEED-693CDD0E4C53][The licence refusal runs on no
+  install]].
+- The load was one task until 2026-12-03, and it was three deliveries wearing one badge: the named install, the adapter's window, and the adapter's call to the install. Only the third depends on the other two. The install is [[id:8C931D34-21A9-49A0-A6A1-54724D4F7F6F][its own task]] in [[id:CB9ABBD0-826B-4F80-A9F6-B7CE58086823][A DQ dataset installs on its own out of its bundle]], where the request and the command are already stated, so this story names it rather than repeating it; the window is [[id:86D97BFD-1CE7-41B6-8C35-91F642CA32AA][a task of this story]]; and the load keeps the call and its refusal. The window shipped first, because a cache already in the store carries a horizon a fetch can start after, and the install has landed since, so the load has something to call.
 
 * Documents
 

@@ -46,9 +46,9 @@ using ores::testing::database_helper;
 /// volatility or correlation is a price in the risk-neutral measure, and a
 /// published level is a physical observation.
 std::string measure_of(const std::string& subclass) {
-    return subclass == "volatility" || subclass == "capfloor" || subclass == "correlation"
-               ? "risk_neutral"
-               : "physical";
+    return subclass == "volatility" || subclass == "capfloor" || subclass == "correlation" ?
+               "risk_neutral" :
+               "physical";
 }
 
 /// Inserts a series the way the data quality publish does: in SQL, which cannot run the
@@ -71,7 +71,11 @@ std::string insert_without_identity(const ores::database::context& ctx,
         "    current_user, current_user, 'system.external_data_import',"
         "    'inserted in SQL by a backfill test')"
         " returning id::text",
-        {ctx.tenant_id().to_string(), id, boost::uuids::to_string(party), uri, subclass,
+        {ctx.tenant_id().to_string(),
+         id,
+         boost::uuids::to_string(party),
+         uri,
+         subclass,
          measure_of(subclass)},
         lg,
         "Inserting a series without its identity row");

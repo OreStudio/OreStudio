@@ -66,8 +66,7 @@ domain::market_series create_feed_series(const ores::database::context& tenant_c
                                          const core::series_classification& classification,
                                          const std::string& service_account,
                                          const std::optional<series_derivation>& derivation) {
-    auto series =
-        make_feed_series(owner, id, series_uri, classification, service_account);
+    auto series = make_feed_series(owner, id, series_uri, classification, service_account);
     if (derivation) {
         series.derivation_kind = derivation->kind;
         series.derivation_config_id = derivation->config_id;

@@ -47,6 +47,7 @@ using db_timestamp = ores::database::repository::db_timestamp;
  * whose type the layer has no codec for keeps its text, and the mapper converts
  * it.
  */
+// compass:except(wide_types/over_ceiling) expires=2027-05-18 approver=marco reason=the series is one item of one provider held by one party and the row carries the identity URI beside the taxonomy it was classified into and the measure its values are in and the derivation stamp that says how it was made and the audit tail the tenant holds
 struct market_series_entity {
     constexpr static const char* schema = "public";
     constexpr static const char* tablename = "ores_marketdata_market_series_tbl";

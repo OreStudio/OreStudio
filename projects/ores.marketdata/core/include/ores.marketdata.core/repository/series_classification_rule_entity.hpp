@@ -46,6 +46,7 @@ using db_timestamp = ores::database::repository::db_timestamp;
  * whose type the layer has no codec for keeps its text, and the mapper converts
  * it.
  */
+// compass:except(wide_types/over_ceiling) expires=2027-05-18 approver=marco reason=the rule names the identity instrument and quote and kind and assigns the asset class and the subclass and the measure in the same row beside the description that says why it reads that way and the audit tail
 struct series_classification_rule_entity {
     constexpr static const char* schema = "public";
     constexpr static const char* tablename = "ores_marketdata_series_classification_rules_tbl";

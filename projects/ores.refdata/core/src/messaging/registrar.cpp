@@ -135,6 +135,7 @@
 #include "ores.refdata.core/messaging/rounding_type_registrar.hpp"
 #include "ores.refdata.core/messaging/sandbox_member_registrar.hpp"
 #include "ores.refdata.core/messaging/sandbox_registrar.hpp"
+#include "ores.refdata.core/messaging/probability_measure_code_registrar.hpp"
 #include "ores.refdata.core/messaging/series_subclass_code_registrar.hpp"
 #include "ores.refdata.core/messaging/source_kind_registrar.hpp"
 #include "ores.refdata.core/messaging/swap_convention_registrar.hpp"
@@ -416,6 +417,7 @@
 #include "ores.refdata.core/messaging/rounding_type_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/sandbox_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/sandbox_member_history_provider_registrar.hpp"
+#include "ores.refdata.core/messaging/probability_measure_code_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/series_subclass_code_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/source_kind_history_provider_registrar.hpp"
 #include "ores.refdata.core/messaging/sub_periods_coupon_type_history_provider_registrar.hpp"
@@ -593,6 +595,7 @@ registrar::register_handlers(ores::nats::service::client& nats,
     append(register_purpose_type_handlers(nats, ctx, verifier));
     append(register_regulatory_book_type_handlers(nats, ctx, verifier));
     append(register_rounding_type_handlers(nats, ctx, verifier));
+    append(register_probability_measure_code_handlers(nats, ctx, verifier));
     append(register_series_subclass_code_handlers(nats, ctx, verifier));
     append(register_supervisory_body_handlers(nats, ctx, verifier));
     append(register_swap_convention_handlers(nats, ctx, verifier));
@@ -838,6 +841,7 @@ registrar::register_handlers(ores::nats::service::client& nats,
         register_purpose_type_history_provider(hist_registry);
         register_regulatory_book_type_history_provider(hist_registry);
         register_rounding_type_history_provider(hist_registry);
+        register_probability_measure_code_history_provider(hist_registry);
         register_series_subclass_code_history_provider(hist_registry);
         register_swap_convention_history_provider(hist_registry);
         register_tenor_history_provider(hist_registry);

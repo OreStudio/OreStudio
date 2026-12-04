@@ -218,7 +218,8 @@ series_classifier::try_classify(const classification_key& key) const {
     const auto& row = rule->second;
     if (row.asset_class_source == k_correlation_operands_source)
         return series_classification{correlation_asset_classes(key.operands),
-                                     row.series_subclass_code, row.probability_measure_code};
+                                     row.series_subclass_code,
+                                     row.probability_measure_code};
 
     if (row.asset_class_source == k_index_authority_source) {
         // The index reads its class from its own schema row: the family's asset
@@ -228,15 +229,19 @@ series_classifier::try_classify(const classification_key& key) const {
         // series.
         const auto family = datum::index_family_named(key.instrument);
         if (!family)
-            return series_classification{{}, row.series_subclass_code, row.probability_measure_code};
+            return series_classification{
+                {}, row.series_subclass_code, row.probability_measure_code};
         const auto code =
             domain::asset_class_for_authority(datum::name_of(datum::index_row_of(*family).asset));
         if (!code)
-            return series_classification{{}, row.series_subclass_code, row.probability_measure_code};
-        return series_classification{{std::string(*code)}, row.series_subclass_code, row.probability_measure_code};
+            return series_classification{
+                {}, row.series_subclass_code, row.probability_measure_code};
+        return series_classification{
+            {std::string(*code)}, row.series_subclass_code, row.probability_measure_code};
     }
 
-    return series_classification{{*row.asset_class_code}, row.series_subclass_code, row.probability_measure_code};
+    return series_classification{
+        {*row.asset_class_code}, row.series_subclass_code, row.probability_measure_code};
 }
 
 std::vector<std::string> series_classifier::known_instruments(key_kind kind) const {

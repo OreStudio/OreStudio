@@ -223,6 +223,7 @@
 #include "ores.refdata.service/messaging/rounding_type_event_registrar.hpp"
 #include "ores.refdata.service/messaging/sandbox_event_registrar.hpp"
 #include "ores.refdata.service/messaging/sandbox_member_event_registrar.hpp"
+#include "ores.refdata.service/messaging/probability_measure_code_event_registrar.hpp"
 #include "ores.refdata.service/messaging/series_subclass_code_event_registrar.hpp"
 #include "ores.refdata.service/messaging/source_kind_event_registrar.hpp"
 #include "ores.refdata.service/messaging/sub_periods_coupon_type_event_registrar.hpp"
@@ -339,6 +340,7 @@ std::vector<ores::eventing::service::subscription> event_registrar::register_eve
         register_regulatory_corporate_sector_event_mapping(event_source, event_bus, nats));
     subs.push_back(register_reporting_regime_event_mapping(event_source, event_bus, nats));
     subs.push_back(register_rounding_type_event_mapping(event_source, event_bus, nats));
+    subs.push_back(register_probability_measure_code_event_mapping(event_source, event_bus, nats));
     subs.push_back(register_series_subclass_code_event_mapping(event_source, event_bus, nats));
     subs.push_back(register_supervisory_body_event_mapping(event_source, event_bus, nats));
     subs.push_back(register_tenor_event_mapping(event_source, event_bus, nats));

@@ -318,6 +318,18 @@ begin
     raise notice 'Seeded system settings for tenant: %', p_code;
 
     -- =========================================================================
+    -- The tenant receives registrations
+    -- =========================================================================
+    -- A person who signs up with no address naming a tenant joins the tenant
+    -- somebody has just provisioned, not the platform: the platform tenant owns
+    -- registers and service accounts, and the people of an installation work in
+    -- a tenant of their own. The nomination takes the mark from whichever tenant
+    -- held it, because the store admits one marked row.
+    perform ores_iam_tenants_nominate_registration_default_fn(tenant_id);
+
+    raise notice 'Tenant % receives the registrations this deployment admits', p_code;
+
+    -- =========================================================================
     -- Provisioning complete
     -- =========================================================================
     -- NOTE: Reference data (currencies, countries, etc.) is NOT copied here.

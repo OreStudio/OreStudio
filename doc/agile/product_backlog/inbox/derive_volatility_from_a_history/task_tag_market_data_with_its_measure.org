@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :marketdata:modelling:volatility:risk_premium:derive_volatility_from_a_history:inbox:product_backlog:
 #+owner: marco
-#+branch:
+#+branch: feature/tag-market-data-with-its-measure
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -35,7 +35,7 @@ store a value that will not say.
 
 | Field        | Value |
 |--------------+-------|
-| State        | BACKLOG |
+| State        | STARTED |
 | Parent story | [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] |
 | Now          | Not yet started. |
 | Waiting on   | Nothing. The modelling org is hand-authored and the derivation already stamps its values. |
@@ -98,6 +98,46 @@ says so.
 
 It does not price or value anything, and it does not decide which measure a new feed's series is in:
 that is the feed's statement to make, and the model only refuses to store the silence.
+
+** The grain, decided: the series
+
+A series is one item of one provider held by one party, and a measure is a property
+of the series rather than of each observation. Once a series that would hold two
+measures is refused at the write, the observation's measure is the series's by
+construction; storing it on every tick would duplicate one fact across billions of
+rows and let the two disagree after a correction. The observation keeps its source
+and its version; the measure is read from the series that holds it.
+
+That is the decision the plan asked for before any field was added, and it settles
+the case the plan named: a cross against the observation is refused, and the
+convention the plan left open - which measure a series carries when its feed states
+none - is closed the same way, by refusing the write.
+
+** What the record is
+
+The series gains a measure from a closed set, and a derived series gains the stamp
+that says how it came to be in it: the premium λ and the derivation's method and
+version, which the emitter already writes for the kind and the configuration.
+Together they answer the debugging question - which series is a physical estimate,
+which a risk-neutral price, and what carried it across - without opening a page.
+
+The closed set is reference data, not an enumerator: a code table with a validate
+function, patterned on =ores.refdata.series_subclass_code= (simple-lookup), so a new
+measure is a row and not a release. The series column joins it by code, as
+=series_subclass= already does, and the generated layers follow the modelling org:
+the domain type, the table, the protocol and the record routes. The hand-written
+parts are the derived series' creation path, which sets the measure and the stamp,
+and the export that states it.
+
+- The set names physical and risk-neutral at least, and no free text: a typo would
+  be a third measure the store cannot tell from the two it knows.
+- A series cannot hold observations of two measures, refused at the write.
+- The closed set populates like reference data, one row per measure.
+
+** What this does not do
+
+It does not decide which measure a new feed's series is in: that is the feed's
+statement to make, and the model only refuses to store the silence.
 
 * Result
 

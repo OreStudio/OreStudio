@@ -28,10 +28,10 @@ One read, one in-memory solve in the plan's order, and one write for all of a pa
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] |
-| Now          | Not yet started.                       |
+| Now          | The batch reads once and solves every curve in the plan's levels; it does not write yet. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-12-01                               |
+| Next         | Hand the solved points to the write path, so the sweep stops computing per curve. |
+| Last touched | 2026-12-04                               |
 
 * Acceptance
 
@@ -133,8 +133,38 @@ task and name that file in the Command column.
 | Pillars per curve | 7.0 | =psql ... -c "select count(*)/count(*) from pillars/configs"= | =da2c2f04ce= |
 | Reads one firing issues today | 837 | counted from the read calls: 1 for the configs, then per curve 8 fixed reads (config, pillars, output series, conventions, tenors, resolutions, diary events, discount-curve observations) and 2 per pillar (series and observations) — 1 + 38 x (8 + 2 x 7) | =da2c2f04ce= |
 | Reads a firing should issue | 3 | configs, pillars of the tenant, one as-of bucket of observations | =da2c2f04ce= |
+| Reads the compute path issues for a 7-pillar curve, before the snapshot lift | 19 | counted from the read calls: 1 config, 1 pillar list, 3 reference tables, then 2 per pillar for its series and its observations | =da2c2f04ce= |
+| The same, after the snapshot lift | 7 | 1 config, 1 pillar list, 3 reference tables, 1 series read and 1 observation read, whatever the number of pillars | =2df846beb7= |
+| Reads a batch issues for its inputs | 6 | pillars, tenors, conventions, resolutions, series, observations; one more when a convention walks an event schedule | =33029f2a98= |
 
 * Notes
+
+** 2026-12-04 — the batch solves a firing's curves; it does not yet publish them
+
+Slice 1 is in. =curve_batch_service= reads the tenant's pillars, its reference
+data and one as-of snapshot of its market, plans the curves by the inputs they
+declare, and solves them in the plan's levels. A projection reads its funding
+curve out of the pass, so a firing states one instant for every curve it builds
+instead of letting a later curve read the set an earlier firing published.
+
+The reads were lifted rather than added beside them. =curve_pillar_reader= now
+reads a market snapshot and a reference-data snapshot, and the per-curve readers
+delegate to them, which is why a curve read on its own also issues fewer reads
+than it did: a seven-pillar curve went from nineteen reads to seven. The batch
+issues six for its inputs whatever the number of curves, so the count stops
+growing with the set.
+
+What is not done, and why the sweep is untouched: the batch computes and does
+not write, and the sweep reaches the write through =prepare()= per curve, so
+wiring the batch in now would compute every curve twice. It pays only when the
+write path consumes the solved points, which is the transaction slice.
+
+Found while planning the count assertion: there is no seam at which a test can
+count the statements a read issues. =statement_counters= lives on each
+=fixed_statement= object and is not reachable from a =context=, so the count has
+to come either from a counter added to the database layer or from a counting
+reader the batch is given. Neither exists, which is why the assertion is still
+the third slice.
 
 * Test Scenarios
 

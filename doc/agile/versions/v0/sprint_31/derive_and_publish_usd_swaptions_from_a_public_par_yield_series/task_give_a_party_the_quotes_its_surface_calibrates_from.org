@@ -8,7 +8,7 @@
 #+filetags: :marketdata:publication:ir:calibration:derive_and_publish_usd_swaptions_from_a_public_par_yield_series:sprint_31:v0:
 #+owner: marco
 #+branch: feature/give-a-party-the-quotes-its-surface-calibrates-from
-#+pr:
+#+pr: 5435
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-03
@@ -146,7 +146,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5435][#5435]] | [marketdata,knowledge] Back off the wait for a party's quotes |
 
 * Review
 

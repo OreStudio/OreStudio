@@ -235,6 +235,14 @@ before the flow could be exercised at all. And no automated test covers the
 raise, the close or the nomination: the suite proves the schema and that nothing
 else broke, and the three rest on the hand run recorded above.
 
+*A test the nomination found.*
+=marketdata_catalogue_read_permissions_test.sql= joined the role table by name to
+count the five reads the Viewer role holds, and every other predicate in that
+query asked for the live row but that join did not. A role written again is a new
+version, so the join met the closed version beside the live one and counted ten.
+The nomination is the first write that versions a seeded role, which is why the
+suite had never met the shape; the join asks for the live row now.
+
 *The door, and the wait behind it.* The sign-in screen drew its doors under a
 quiet heading below the password, which reads as a footnote rather than as a way
 in, and said nothing about what a first sign-in does. The doors now stand above

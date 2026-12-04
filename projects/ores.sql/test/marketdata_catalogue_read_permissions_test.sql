@@ -50,6 +50,7 @@ select is(
      join ores_iam_permissions_tbl p on p.id = rp.permission_id
      where r.tenant_id = ores_utility_system_tenant_id_fn()
        and r.name = 'Viewer'
+       and r.valid_to = ores_utility_infinity_timestamp_fn()
        and p.code in (
            'marketdata::providers:read',
            'marketdata::suppliers:read',

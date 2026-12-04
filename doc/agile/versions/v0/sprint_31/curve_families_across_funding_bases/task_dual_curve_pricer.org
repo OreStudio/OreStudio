@@ -135,11 +135,21 @@ factor is found by bisection, safe because the gap between the legs is monotone 
 it. With no anchor supplied the engine keeps its closed form, which is why every
 existing test passes unchanged.
 
+Two faults the unit tests could not see, and the database-backed suite could:
+
+- A swap's fixed-leg schedule may carry a payment date on the start date. It
+  accrues nothing, so the single-curve path added zero and never noticed, while
+  the dual-curve legs reject a non-positive accrual. The ladder now holds only the
+  payments after the start.
+- The bisection assumed the root lay below P(start), which holds for positive
+  forwards. A quote implying a negative forward puts it above, so the bracket now
+  expands until the gap changes sign.
+
 Verified: the quant suite passes 814 cases, including a projection bootstrapped off
-a differently-rated funding curve and recovered to 1e-9; the full local gate passes,
-including the 116 database-backed suites, with the marketdata service stopped for
-the run. The engine's header no longer calls dual-curve discounting out of scope,
-and the page that documented the gap states what the engine now does.
+a differently-rated funding curve and recovered to 1e-9, and the marketdata service
+suite passes against a live database, with the marketdata service stopped for the
+run. The engine's header no longer calls dual-curve discounting out of scope, and
+the page that documented the gap states what the engine now does.
 
 Nothing was deferred for this to land, so there is no separate dual-curve capture to
 close.

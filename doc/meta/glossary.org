@@ -55,7 +55,7 @@ retirement notice.
 | The rule that expires an object-store key                     | lifecycle rule            | —                                    |
 | Several identical copies reduced to one addressable copy      | deduplication             | dedupe, single instance              |
 | The practice of applying retention to every store             | housekeeping              | cleanup, purge, GC, pruning          |
-| The measure change from a physical measurement to a price     | volatility risk premium λ | premium, multiplier, ratio           |
+| The ratio from a physical level to a risk-neutral one         | volatility risk premium λ | premium, multiplier, ratio           |
 
 Two terms admit a misreading, and both are worth stating negatively.
 
@@ -248,11 +248,11 @@ entitled to it.
 :ID: 74E8C9F1-ED8F-4970-9392-1A09811451FC
 :END:
 
-The measure change from a physical measurement to a price, written λ. A realised
-volatility is measured in the physical (P) measure and an implied one is a price
-in the risk-neutral (Q) measure; λ is the one scalar per asset class - per tenor
-bucket where the class's evidence supports it - that carries the first into the
-second ([[id:42C57F61-9B73-42F4-BB39-448803DE8F5D][Estimating implied volatility
+The ratio between the risk-neutral level and the physical one, σ_Q / σ_P, written
+λ. A realised volatility is measured in the physical (P) measure and an implied one
+is a price in the risk-neutral (Q) measure; λ is the one ratio per asset class - per
+tenor bucket where the class's evidence supports it - that carries the first into
+the second ([[id:42C57F61-9B73-42F4-BB39-448803DE8F5D][Estimating implied volatility
 from realised volatility]]). It is estimated where quotes exist and assumed where
 they do not, and with no quotes it is identified only up to the value assumed.
 

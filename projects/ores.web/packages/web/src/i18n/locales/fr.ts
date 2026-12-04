@@ -188,6 +188,25 @@ const fr: SourceCatalogue = {
             takeTitle: 'Retirer {role} à {name} ?',
             takeKept:
                 'L’attribution est close, pas supprimée : qui avait le rôle et quand reste consigné.',
+            waiting: {
+                title: 'Ce compte attend une décision',
+                lead: 'Une première connexion l’a enregistré, et il ne peut pas se connecter avant que quelqu’un le termine.',
+                provider: 'Fournisseur',
+                address: 'Adresse',
+                verified: 'vérifiée',
+                unverified: 'non vérifiée',
+                linked: 'Lié',
+                parties: 'Entités',
+                partiesHint:
+                    'Les entités où la personne travaille. Au moins une, car un compte actif sans aucune ne peut pas se connecter.',
+                searchParties: 'Chercher les entités',
+                roles: 'Rôles',
+                reason: 'Motif',
+                note: 'Note',
+                partyRequired: 'Choisissez au moins une entité avant d’approuver.',
+                approve: 'Approuver et activer',
+                refuse: 'Refuser',
+            },
         },
         roles: {
             search: 'Chercher un rôle',

@@ -192,6 +192,25 @@ const pt: SourceCatalogue = {
             takeTitle: 'Retirar {role} a {name}?',
             takeKept:
                 'A atribuição é fechada, não apagada, por isso fica registado quem teve o papel e quando.',
+            waiting: {
+                title: 'Esta conta aguarda uma decisão',
+                lead: 'Uma primeira entrada registou-a, e não pode entrar até alguém a terminar.',
+                provider: 'Fornecedor',
+                address: 'Endereço',
+                verified: 'verificado',
+                unverified: 'não verificado',
+                linked: 'Ligado',
+                parties: 'Entidades',
+                partiesHint:
+                    'As entidades onde a pessoa trabalha. Pelo menos uma, porque uma conta ativa sem nenhuma não pode entrar.',
+                searchParties: 'Procurar as entidades',
+                roles: 'Funções',
+                reason: 'Motivo',
+                note: 'Nota',
+                partyRequired: 'Escolha pelo menos uma entidade antes de aprovar.',
+                approve: 'Aprovar e ativar',
+                refuse: 'Recusar',
+            },
         },
         roles: {
             search: 'Procurar uma função',

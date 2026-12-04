@@ -192,6 +192,25 @@ export const en: SourceCatalogue = {
             takeTitle: 'Take {role} away from {name}?',
             takeKept:
                 'The grant is closed, not deleted, so who held the role and when stays on record.',
+            waiting: {
+                title: 'This account waits for a decision',
+                lead: 'A first sign-in registered it, and it cannot sign in until somebody finishes it.',
+                provider: 'Provider',
+                address: 'Address',
+                verified: 'verified',
+                unverified: 'not verified',
+                linked: 'Linked',
+                parties: 'Parties',
+                partiesHint:
+                    'The parties the person works in. At least one, because an active account with none cannot sign in.',
+                searchParties: 'Search the parties',
+                roles: 'Roles',
+                reason: 'Why',
+                note: 'Note',
+                partyRequired: 'Choose at least one party before approving.',
+                approve: 'Approve and activate',
+                refuse: 'Refuse',
+            },
         },
         roles: {
             search: 'Find a role',

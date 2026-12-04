@@ -27,6 +27,7 @@ import { useTranslation } from '../i18n/Provider.js';
 import { PATHS } from '../shell/paths.js';
 import { formatDateTime } from '../ui/Time.js';
 import { api } from '../api/client.js';
+import { decisionRefusal, signUps } from '../api/signUps.js';
 import { AccountPicture, Avatar, imageUrl } from '../ui/Images.js';
 import { Button, Dialog, Field, Input, Notice, Select } from '../ui/Primitives.js';
 import { CanIPanel, RolesAllow } from './Allowances.js';
@@ -224,6 +225,9 @@ function Person({
                 }
             />
             {bar}
+            {account.accountStatus === 'pending' && (
+                <WaitingPanel account={account} onDone={refreshPage} />
+            )}
             {tab === 'details' && (
                 <IdentityTab username={account.username} me={self} fallbackEmail={account.email} />
             )}
@@ -452,6 +456,190 @@ function Person({
                     onDone={() => setTaking(null)}
                 />
             )}
+        </div>
+    );
+}
+
+/**
+ * What a waiting account is, and the one act that finishes it.
+ *
+ * A registration writes an account that cannot sign in, so the page that owns
+ * the person says what waits and what the decision would write. The parties are
+ * the part the requester could not propose, which is why the decision is taken
+ * here and not in the inbox that raised the request: the inbox routes, and this
+ * page writes.
+ *
+ * An approval that names no party is refused before it is sent, because an
+ * active account without one is the state the sign-in answers with
+ * no_party_assignment, and a person who reached that state would have been told
+ * their account works when it does not.
+ */
+function WaitingPanel({
+    account,
+    onDone,
+}: {
+    readonly account: Account;
+    readonly onDone: () => void;
+}): ReactNode {
+    const { t, language } = useTranslation();
+    const [partyIds, setPartyIds] = useState<readonly string[]>([]);
+    const [roleIds, setRoleIds] = useState<readonly string[]>([]);
+    const [search, setSearch] = useState('');
+    const [reasonCode, setReasonCode] = useState('access.access_review');
+    const [note, setNote] = useState('');
+    const [failure, setFailure] = useState<string | undefined>(undefined);
+
+    const evidence = useQuery({
+        queryKey: ['waiting-account', account.id],
+        queryFn: () => signUps.waitingFor(account.id),
+    });
+    const parties = useQuery({
+        queryKey: ['parties', 'sign-up', search],
+        queryFn: () => api.parties({ offset: 0, limit: 50, search }),
+    });
+    const roles = useQuery({ queryKey: ['roles'], queryFn: api.roles });
+    const reasons = useQuery({ queryKey: ['access-reasons'], queryFn: api.accessReasons });
+
+    const decide = useMutation({
+        mutationFn: (approve: boolean) =>
+            signUps.decide({
+                accountId: account.id,
+                approve,
+                partyIds,
+                roleIds,
+                reasonCode,
+                note,
+            }),
+        onSuccess: () => {
+            setFailure(undefined);
+            onDone();
+        },
+        onError: (error: unknown) =>
+            setFailure(error instanceof Error ? error.message : String(error)),
+    });
+
+    const toggle = (
+        ids: readonly string[],
+        id: string,
+        set: (next: readonly string[]) => void,
+    ): void => {
+        set(ids.includes(id) ? ids.filter((held) => held !== id) : [...ids, id]);
+    };
+    const offered = (roles.data ?? []).filter((role) => !role.service);
+    const refusal = decisionRefusal({ approve: true, partyIds, note });
+    const mayApprove = refusal === undefined;
+    const mayRefuse = decisionRefusal({ approve: false, partyIds, note }) === undefined;
+    const link = evidence.data;
+
+    return (
+        <div className="card space-y-4 p-4">
+            <div>
+                <h2 className="text-sm font-semibold text-ink">
+                    {t('access.person.waiting.title')}
+                </h2>
+                <p className="mt-1 text-sm text-ink-muted">{t('access.person.waiting.lead')}</p>
+            </div>
+            {link !== undefined && (
+                <dl className="grid gap-2 text-sm sm:grid-cols-2">
+                    <dt className="text-ink-faint">{t('access.person.waiting.provider')}</dt>
+                    <dd>{link.provider_display_name}</dd>
+                    <dt className="text-ink-faint">{t('access.person.waiting.address')}</dt>
+                    <dd>
+                        {link.email}{' '}
+                        <span className="text-xs text-ink-muted">
+                            {link.email_verified
+                                ? t('access.person.waiting.verified')
+                                : t('access.person.waiting.unverified')}
+                        </span>
+                    </dd>
+                    <dt className="text-ink-faint">{t('access.person.waiting.linked')}</dt>
+                    <dd>{formatDateTime(link.linked_at, language)}</dd>
+                </dl>
+            )}
+            <div>
+                <span className="text-sm font-medium">{t('access.person.waiting.parties')}</span>
+                <p className="text-xs text-ink-muted">{t('access.person.waiting.partiesHint')}</p>
+                <div className="mt-2">
+                    <Input
+                        value={search}
+                        placeholder={t('access.person.waiting.searchParties')}
+                        onChange={(event) => setSearch(event.target.value)}
+                    />
+                </div>
+                <div className="mt-2 max-h-48 space-y-1 overflow-y-auto">
+                    {(parties.data?.parties ?? []).map((party) => (
+                        <label
+                            key={party.id}
+                            className="flex cursor-pointer items-center gap-2 rounded-md border border-line px-2 py-1.5 text-sm hover:border-line-strong"
+                        >
+                            <input
+                                type="checkbox"
+                                checked={partyIds.includes(party.id)}
+                                onChange={() => toggle(partyIds, party.id, setPartyIds)}
+                            />
+                            <span>
+                                <span className="block font-medium">{party.name}</span>
+                                <span className="block text-xs text-ink-muted">{party.code}</span>
+                            </span>
+                        </label>
+                    ))}
+                </div>
+            </div>
+            <div>
+                <span className="text-sm font-medium">{t('access.person.waiting.roles')}</span>
+                <div className="mt-2 max-h-40 space-y-1 overflow-y-auto">
+                    {offered.map((role) => (
+                        <label
+                            key={role.id}
+                            className="flex cursor-pointer items-center gap-2 rounded-md border border-line px-2 py-1.5 text-sm hover:border-line-strong"
+                        >
+                            <input
+                                type="checkbox"
+                                checked={roleIds.includes(role.id)}
+                                onChange={() => toggle(roleIds, role.id, setRoleIds)}
+                            />
+                            {roleLabel(t, role.name)}
+                        </label>
+                    ))}
+                </div>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+                <Field label={t('access.person.waiting.reason')}>
+                    <Select
+                        value={reasonCode}
+                        onChange={(event) => setReasonCode(event.target.value)}
+                    >
+                        {(reasons.data ?? []).map((reason) => (
+                            <option key={reason.code} value={reason.code}>
+                                {reason.code}
+                            </option>
+                        ))}
+                    </Select>
+                </Field>
+                <Field label={t('access.person.waiting.note')}>
+                    <Input value={note} onChange={(event) => setNote(event.target.value)} />
+                </Field>
+            </div>
+            {failure !== undefined && <Notice tone="error">{failure}</Notice>}
+            {refusal === 'no_party' && (
+                <p className="text-xs text-ink-muted">{t('access.person.waiting.partyRequired')}</p>
+            )}
+            <div className="flex items-center gap-2">
+                <Button
+                    variant="primary"
+                    disabled={!mayApprove || decide.isPending}
+                    onClick={() => decide.mutate(true)}
+                >
+                    {t('access.person.waiting.approve')}
+                </Button>
+                <Button
+                    variant="ghost"
+                    disabled={!mayRefuse || decide.isPending}
+                    onClick={() => decide.mutate(false)}
+                >
+                    {t('access.person.waiting.refuse')}
+                </Button>
+            </div>
         </div>
     );
 }

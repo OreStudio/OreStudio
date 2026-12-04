@@ -1,0 +1,131 @@
+:PROPERTIES:
+:ID: 4B8B8784-4B3E-4CEC-AA4B-D26EA360AC7F
+:END:
+#+title: Task: Let the memcheck stop wait for its answer
+#+description: The synthetic suite's stop requests time out under memcheck, so the Linux debug nightly fails on a bound the instrumented run cannot keep.
+#+type: task
+#+level: s1
+#+filetags: :green_the_three_platforms:sprint_31:v0:
+#+owner: marco
+#+branch: fix/let-the-memcheck-stop-wait-for-its-answer
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-04
+#+updated: 2026-12-04
+#+environment: eager_maxwell
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:B5DD6A6E-A836-4FF8-A07B-01247D5157E8][Green the three platforms at once]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Make the synthetic suite's stop cases pass under memcheck, so the Linux debug nightly stops failing on them.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                                 |
+| Parent story | [[id:B5DD6A6E-A836-4FF8-A07B-01247D5157E8][Green the three platforms at once]] |
+| Now          | The synthetic suite waits its own time for a stop under memcheck. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing: the case fails only on a stop that truly hangs. |
+| Last touched | 2026-12-04                               |
+
+* Acceptance
+
+- The suite waits longer than the deployment default when, and only when, it runs under memcheck.
+- Every request the suite sends through its helper or directly waits the same, so a refusal and a stop are equally covered.
+- The wait is proved to be in force under valgrind and absent without it.
+- The suite passes normally and under valgrind.
+
+* Plan
+
+Reproduce the stop under memcheck before changing anything, so the fix answers a
+measurement rather than a guess. The failing case, run under valgrind with the
+environment the nightly uses, answers inside a second: the scheduler applied the
+stop at once and no waiting command exceeded half a second. The exceedance is
+therefore the instrumented run's cost on a contended box and not a stall in the
+mathematics.
+
+So the bound moves, in one place, and only under memcheck: the suite's request
+helper states a wait of ten minutes when =running_under_valgrind()= says the
+process is instrumented, and the deployment's thirty second default otherwise.
+The eleven requests the suite sends pass the same wait, helper or not, so a
+refusal read from a header is covered as a stop is.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| The stop case under valgrind | 39 assertions pass, 2m06s | =valgrind --tool=memcheck ./ores.synthetic.service.tests "feed_config_start_stops_and_lists_both_kinds_by_config_id"= | 27bd1d6ebf |
+| The folder stop case under valgrind | 42 assertions pass, 1m48s | =valgrind --tool=memcheck ./ores.synthetic.service.tests "folder_cascade_starts_and_stops_both_kinds_with_per_kind_counts"= | 27bd1d6ebf |
+| The whole suite, uninstrumented | 1 suite passes, 15.74s | =ctest -R ores.synthetic.service= | 27bd1d6ebf |
+| The wait is live under valgrind | case fails at a 1ms wait, passes outside it | the same case with the wait set to one millisecond | 27bd1d6ebf |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+The Linux debug nightly failed on a synthetic stop twice, a night apart, and on a
+different case each time: =feed_config_handler_tests.cpp= one night and
+=folder_feed_control_handler_tests.cpp= the next. Both raised
+=NATS request timed out: no reply ... within 30000=, so both were the client
+giving up on a stop the service had not yet answered.
+
+The stop is answered only after the run's scheduler applies it, which is why the
+answer inherits the loop's cost. Measured under valgrind with the nightly's own
+environment, though, the loop is not the problem: the stop is applied inside a
+second and no waiting command exceeded half a second. The thirty second bound was
+simply the wrong bound for a debug build under memcheck on a runner sharing four
+cores with three other instrumented suites.
+
+The suite now states its own wait -- ten minutes under memcheck, the deployment's
+thirty seconds otherwise -- in one helper that all eleven of its requests use, so
+a refusal read from a header and a stop are covered alike.
+
+Evidence: the two cases that failed pass under valgrind, 39 and 42 assertions in
+2m06s and 1m48s; the whole suite passes uninstrumented in 15.74s; and the wait was
+shown to be live rather than inert by setting it to one millisecond, which fails
+the case under valgrind and passes it outside.
+
+What this does not do: it bounds the wait, not the latency. A stop still waits on
+the scheduler loop, and a tick body still publishes with the loop's lock released,
+so a body that stalls delays every command behind it. Nothing here is excused
+beyond the instrumented run; a deployment keeps the thirty second default. If a
+stop ever exceeds the new bound, the fix belongs in the scheduler -- it fires
+every tick due at an instant before it drains commands, so a catch-up burst delays
+a command by as long as the burst takes -- and would be bounded by draining
+commands between batches of ticks.

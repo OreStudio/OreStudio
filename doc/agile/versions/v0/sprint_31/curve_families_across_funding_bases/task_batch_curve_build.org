@@ -251,6 +251,18 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The "one transaction" acceptance line is unmet, and the note that says why is wrong: the verdict does not rebind the tenant, only the raise does | task, publication_lifecycle.cpp | fixed | =apply_publication_in= takes the caller's transaction; the sweep authorises each curve, then writes the set in one transaction. The note records the corrected reading and says the earlier one was wrong |
+| 2 | An anonymous =lg()= collides with another app file's in the unity build, which compass-ng refuses | curve_batch_service.cpp | fixed | named =curve_batch_lg()= for its file, as the component's other app files do |
+| 3 | The Measurements table states two read models as one, and two Command cells are not commands | task | fixed | one model throughout; the retired 837 is named as a different model; the counts are =compass sql= invocations; a read is distinguished from a statement |
+| 4 | A catch-all reports every fault as a failed curve, and the batch's doc says a failure is a market disagreement | curve_batch_service.cpp | noted | left as it is: the sweep reports a broken curve and raises no request for it, and a lost connection is not this task's to classify. The doc says any build fault is reported as failed |
+| 5 | =publish_with= silently skips the values on a mismatched payload while its doc says such a payload is refused | curve_publication_kind.cpp | fixed | it throws the same =invalid_argument= =prepare_with= does |
+| 6 | A branch for a curve no level holds can never run, because every edge names a curve of the batch | curve_batch_service.cpp | fixed | deleted, with the rule it relied on stated where the edges are declared |
+| 7 | The Doxygen for =@param= sits on the class, two enums document another type's fields, and the snapshot overloads drop their =@throws= | curve_batch_service.hpp, prepared_curve.hpp, curve_pillar_reader.hpp | fixed | moved to =build=, reworded, and the two overloads now say which they are and what they throw |
+| 8 | The single-curve path now reads the whole tenant's market, where it read each pillar's own series | curve_pillar_reader.cpp | noted | a volume cost, not a correctness one; the scoped snapshot is the next step |
+| 9 | =curve_batch_status= and =prepared_state=, and =curve_batch_outcome= and =prepared_curve=, are one shape stated twice, with =prepared_of= translating between them | curve_batch_service.hpp, prepared_curve.hpp | deferred | a real duplication, and merging them is a change to the batch's answer as well as the payload. Left for the slice that adds the count assertion, so one review reads both |
+| 10 | Nothing asserts the statements a firing issues, so the fixed-read property can regress unseen | task | deferred | the seam does not exist: the statement counters live on each statement object and are not reachable from a context |
+| 11 | A deferred curve still raises a request the firing never reuses | publish_due_curves_handler.hpp | noted | pre-existing; a deferral is the market's answer for now and the request records why the set was asked for |
+| 12 | The =#+updated= and =#+blocked_on= frontmatter did not match the Status rows | task | fixed | =2026-12-05= and =none= |
+| 13 | The tests assert an outcome order the batch's doc did not promise | curve_batch_service_tests.cpp | fixed | the result's doc now states that outcomes are in the plan's order and why a caller depends on it |
 
 * Result

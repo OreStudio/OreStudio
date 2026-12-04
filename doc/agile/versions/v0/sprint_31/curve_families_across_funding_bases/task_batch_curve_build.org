@@ -28,9 +28,9 @@ One read, one in-memory solve in the plan's order, and one write for all of a pa
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] |
-| Now          | The sweep builds its set in one pass and the apply writes what was built; the write is still one transaction per curve. |
-| Waiting on   | Nothing.                               |
-| Next         | Move the build into the apply's transaction, so a firing commits as one act. |
+| Now          | The sweep builds its set in one pass and writes each candidate in one act; the firing is not yet one transaction. |
+| Waiting on   | The inbox: its reads rebind the tenant, which a transaction refuses. |
+| Next         | Ask the inbox for reads that do not rebind, then share one transaction across the firing. |
 | Last touched | 2026-12-04                               |
 
 * Acceptance
@@ -191,6 +191,46 @@ That is the remaining slice, and it is a change to the lifecycle rather than to
 the sweep: the build has to move inside the apply's transaction for every kind,
 not only this one, and the points then travel from the build to the write as one
 act.
+
+** 2026-12-04 — one act per candidate, and why the firing is not one transaction
+
+The observation write moved from the curve's build into the apply's transaction,
+so a candidate and the record that publishes it are written together: a fault
+between them leaves neither. Before this, a build wrote its observations in a
+transaction of its own and the apply then opened a second one for the record, so
+the two could disagree.
+
+Sharing one transaction across the whole firing was attempted and abandoned, for
+a reason that is not this task's to fix. The inbox's =approval_lifecycle= rebinds
+the tenant on nearly every read it makes -- =ctx_.with_tenant(...)= at
+=approval_lifecycle.cpp:181=, =:236=, =:266=, =:593= and =:965= among others --
+and a context bound to a transaction refuses that, in words the store states
+itself: "A context bound to a transaction cannot change its tenant or party ...
+Make the read before the unit of work opens."
+
+Both halves of a publish read through the inbox, so both are refused inside a
+shared transaction:
+
+- the raise, which reads the kind, the asker and the policy and then closes the
+  request;
+- the verdict, whose =local_verdict= reads the request to see whether it is
+  approved and names this curve.
+
+The sweep therefore cannot hand one transaction to =apply_publication= while the
+verdict is still taken inside it. Two ways out, and neither is a change to the
+sweep:
+
+1. The inbox reads without rebinding, or takes the context each read needs as a
+   parameter, so a caller can pass one bound to its transaction.
+2. The lifecycle states two phases -- an authorisation, which raises and takes
+   the verdict outside any transaction, and a write, which takes the caller's
+   transaction -- and both callers, the person's publish and the firing, sequence
+   the same two phases so they cannot drift apart.
+
+The second is available without touching the inbox, and it is what the next
+attempt should do. It was not done here because it moves the sequencing out of
+=answer_publication=, and getting that wrong is how a person's publish and a
+schedule's publish start to differ.
 
 * Test Scenarios
 

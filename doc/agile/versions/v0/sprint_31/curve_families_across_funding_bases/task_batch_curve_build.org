@@ -13,7 +13,7 @@
 #+blocked_since:
 #+created: 2026-12-01
 #+updated: 2026-12-01
-#+environment:
+#+environment: jolly_knuth
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,7 +26,7 @@ One read, one in-memory solve in the plan's order, and one write for all of a pa
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
@@ -42,9 +42,80 @@ One read, one in-memory solve in the plan's order, and one write for all of a pa
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+What the sweep does today, and what each acceptance line costs.
+
+** What is already true
+
+Three of the four acceptance lines are closer than the task's wording suggests.
+
+- The configs are read once per firing already, and the planner's levels already
+  order the work, so a funding curve is solved before the projections that name it.
+- The *act* is already shared: one firing passes one publication id to every curve
+  it publishes, and a test asserts that both sets of a firing name the same act.
+  What is not shared is the transaction.
+- The deferral vocabulary exists and is already used: a curve with no quote at the
+  as-of returns =curve_deferral=, and a curve whose anchor is outside the firing is
+  reported as unbuildable with the input named.
+
+The gap is the reads and the writes.
+
+** The reads, and why they need no new SQL
+
+Both bulk reads exist.
+
+- Pillars: =ir_curve_bootstrap_pillar_repository::read_latest(ctx)= for the whole
+  tenant, and =read_latest(ctx, ids)= for a set of configs.
+- Observations: =market_observation_repository::read_as_of_all(ctx, as_of)= and
+  =read_as_of_buckets(ctx, series_ids, as_of)=, which bucket by series in one read.
+
+So a firing can be served by three queries: configs, pillars, observations. What
+stands in the way is shape, not SQL: =curve_republish_service::compute_curve= reads
+its own pillars, its own observations and its own refdata context per curve, so the
+batch has to lift those reads out of it rather than add new ones.
+
+** The write, and the one real design change
+
+=publication_lifecycle::apply_publication= opens its own =unit_of_work= and writes
+the act and the publish row inside it. A firing that shares one transaction needs
+that scope to be supplied rather than opened, which means an overload taking the
+unit of work the batch owns.
+
+That is the only part of this task that changes an existing contract, and it is the
+part to be most careful with: the act is written in the transaction that publishes
+its first set, so a shared scope has to preserve that property while letting the
+later sets join it.
+
+** Slices, each verifiable on its own
+
+1. Lift the reads. A batch entry point takes the configs, the pillars of the
+   tenant and one as-of bucket of observations, and solves in the plan's levels
+   with the funding curve already solved in memory. The per-curve service stays for
+   the single-curve callers, so nothing that calls it changes.
+2. Share the transaction. An =apply_publication= that takes the batch's unit of
+   work, so a firing's sets commit together and a failure rolls the firing back.
+3. Assert the shape. A test that counts the queries a firing issues, so the
+   property the acceptance asks for cannot quietly regress, and a test that a
+   member whose anchor failed is deferred with the anchor named.
+4. Retire the per-curve path from the sweep, leaving it for the single-curve
+   callers, and record what the sweep now costs.
+
+** What to measure before and after
+
+The count of queries a firing with N curves issues, and the firing's duration, both
+recorded on this task's measurements table. The number to move is the query count,
+which should stop growing with N; the duration is the number the desk will notice.
+
+** Risks
+
+- The engine's dual-curve solve needs the funding curve's points, so a batch must
+  solve level by level and cannot parallelise within a level for a projection that
+  reads a member of the same level. The planner already forbids that shape, so the
+  batch inherits the guarantee rather than re-deriving it.
+- The approval path writes the act in the transaction of its first set. Batching
+  changes when the act becomes visible, which is worth a test of its own.
+- A firing that fails part way currently leaves the curves it already published.
+  One transaction changes that to all-or-nothing, which is the point, but a deferral
+  must still commit the curves that did build.
 
 * Measurements
 

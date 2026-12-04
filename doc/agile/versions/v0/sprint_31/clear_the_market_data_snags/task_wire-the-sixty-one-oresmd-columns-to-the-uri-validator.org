@@ -30,9 +30,9 @@ cannot be stored.
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] |
-| Now          | The grammar validator is written and the market data component's nine columns are done: eight wired and proved, one with its reason stated. |
+| Now          | The grammar validator is written, and two components are done: the market data nine (eight wired, one with its reason) and the reference data 23. |
 | Waiting on   | Nothing.                               |
-| Next         | Reference data's 23 columns, then the DQ artefacts' 24, synthetic's 3 and reporting's 2. |
+| Next         | The DQ artefacts' 24 columns, then synthetic's 3 and reporting's 2. |
 | Last touched | 2026-12-04                               |
 
 * Acceptance
@@ -141,7 +141,10 @@ task and name that file in the Command column.
 | URI forms the validator accepts | 3, a quote, a series and a fixing | the pgTAP file's acceptance case | 448c609b1a |
 | Seeded series URIs the validator accepts | every one: the db gate recreates the database from the seed and passes | =compass check --only db= | 448c609b1a |
 | pgTAP cases the slice adds | 15, all passing: 8 for the wiring, 1 for the absent check, 1 acceptance, 5 for the refusals | =run_tests.sh marketdata_oresmd_uri_grammar_test.sql= | 448c609b1a |
-| Columns left | 52 of 61: reference data 23, DQ artefacts 24, synthetic 3, reporting 2 | the inventory above | 448c609b1a |
+| Reference data columns wired | 23 of 23; the seed's reference URIs are all accepted, the db gate passing | =compass check --only db= | cda2c12f35 |
+| pgTAP cases the reference data slice adds | 23, one per column, all passing | =run_tests.sh refdata_oresmd_uri_grammar_test.sql= | cda2c12f35 |
+| Models that hold an oresmd field but no column | 1, =convention_payload_field_group=: a codegen field group, not a table | its own model, which has no SQL section | cda2c12f35 |
+| Columns left | 29 of 61: DQ artefacts 24, synthetic 3, reporting 2 | the inventory above | cda2c12f35 |
 
 * Notes
 

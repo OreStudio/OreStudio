@@ -31,6 +31,7 @@
 #include "ores.dq.api/messaging/dataset_preview_protocol.hpp"
 #include "ores.dq.api/messaging/dataset_profile_protocol.hpp"
 #include "ores.dq.api/messaging/dataset_publications_protocol.hpp"
+#include "ores.dq.api/messaging/dataset_row_protocol.hpp"
 #include "ores.dq.api/messaging/publication_runs_protocol.hpp"
 #include "ores.dq.core/export.hpp"
 #include "ores.dq.core/repository/artefact_type_repository.hpp"
@@ -342,6 +343,46 @@ public:
                                                                const std::string& table_name,
                                                                int limit,
                                                                int offset);
+
+    /**
+     * @brief Reads one staged row, by the identity a page read hands out.
+     *
+     * The row is answered whole: its values, its version and the provenance its
+     * last correction stamped. A page read drops the last two because a page
+     * answers values, and a record page exists to state them.
+     *
+     * @param dataset_code The dataset whose row to read.
+     * @param table_name The table the row is staged in.
+     * @param row_id The row's identity, as the contents read answered it.
+     * @return The table's columns and the row as JSON. =success= is false with
+     *         the reason when the dataset, the table or the row is not there.
+     */
+    messaging::dataset_row_response read_dataset_row(const std::string& dataset_code,
+                                                     const std::string& table_name,
+                                                     const std::string& row_id);
+
+    /**
+     * @brief Corrects one staged row, stamping who changed it, when and why.
+     *
+     * The store decides what a correction may not touch and what it must state;
+     * this passes the body through and answers whatever the store wrote, so a
+     * caller reads the row as it now stands and not as it was asked for.
+     *
+     * @param dataset_code The dataset whose row to correct.
+     * @param table_name The table the row is staged in.
+     * @param row_id The row's identity.
+     * @param changes The columns to change, as a JSON object.
+     * @param change_reason_code The store's reason for the change.
+     * @param change_commentary The commentary the reason may require.
+     * @return The corrected row as JSON. =success= is false with the store's
+     *         refusal when it refuses the body.
+     */
+    messaging::dataset_row_response update_dataset_row(const std::string& dataset_code,
+                                                       const std::string& table_name,
+                                                       const std::string& row_id,
+                                                       const std::string& changes,
+                                                       const std::string& change_reason_code,
+                                                       const std::string& change_commentary);
 
     /**
      * @brief Reads one dataset's own row and the methodology its values are

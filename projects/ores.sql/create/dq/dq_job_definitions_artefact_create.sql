@@ -30,6 +30,7 @@
 create table if not exists "ores_dq_job_definitions_artefact_tbl" (
     "dataset_id" uuid not null,
     "tenant_id" uuid not null,
+    "row_id" uuid not null default gen_random_uuid(),
     "job_name" text not null,
     "description" text not null,
     "command" text not null default '',
@@ -37,6 +38,11 @@ create table if not exists "ores_dq_job_definitions_artefact_tbl" (
     "action_type" text not null default 'execute_sql',
     "action_payload" jsonb not null default '{}'::jsonb,
     "is_active" boolean not null default true
+    ,"change_reason_code" text
+    ,"change_commentary" text
+    ,"modified_by" text
+    ,"recorded_at" timestamp with time zone
+    ,primary key ("row_id")
 );
 
 create index if not exists dq_job_definitions_artefact_dataset_idx

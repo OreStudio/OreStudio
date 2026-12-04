@@ -1,0 +1,227 @@
+:PROPERTIES:
+:ID: 60A44BC1-C611-4064-B80E-A6FD35695096
+:ores.cpp.wire-codec.enabled: true
+:END:
+#+title: ores.dq.dataset_row
+#+description: Codegen operation model for the dq dataset row verbs, rendered to C++ and TypeScript from one source.
+#+type: ores.codegen.operation
+#+component: dq
+#+subcomponent: api
+#+entity_singular: dataset_row
+#+namespace: ores::dq::messaging
+#+brief: Reads one staged artefact row, or corrects it with the reason it was changed.
+#+filetags: :model:operation:dq:
+#+created: 2026-12-03
+#+updated: 2026-12-03
+
+The dataset row verbs: one request that reads a staged row by its identity, and
+one that corrects it. They are operations rather than entity verbs because the
+answer is not a row of a table DQ models: an artefact table is generated from the
+entity it stages, so its columns differ from family to family and the row travels
+as JSON beside the columns that describe it.
+
+A staged row's identity is the =row_id= the schema template gives every artefact
+table, and no verb here accepts any other. The two acts are two subjects rather
+than one subject with an optional body, because they are two permissions: a
+reader holds =dq::datasets:read= and a corrector holds =dq::datasets:write=, and a
+subject that answered both would have to decide from its payload which permission
+to check.
+
+The corrections travel as JSON for the same reason the rows do. No message can
+state a family's columns, and the write refuses a body that names one of the
+columns every family shares --- the dataset, the tenant, the identity or the
+version --- so the store, and not this model, is where that list lives.
+
+* Includes
+
+#+begin_src cpp :name includes
+#include <string>
+#include <string_view>
+#+end_src
+
+* Messages
+
+** dataset_row_request
+:PROPERTIES:
+:subject:  dq.v1.ops.dataset_row
+:response: dataset_row_response
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Asks for one staged row, by the identity a page read hands out.
+ */
+#+end_src
+
+*** dataset_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The dataset whose row to read.
+ */
+#+end_src
+
+*** table_name
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The table the row is staged in, as the contents read named it.
+ */
+#+end_src
+
+*** row_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The row's identity, as the contents read answered it.
+ */
+#+end_src
+
+** dataset_row_update_request
+:PROPERTIES:
+:subject:  dq.v1.ops.dataset_row_update
+:response: dataset_row_response
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Corrects one staged row, stating why it changed.
+ *
+ * The answer is the row as it now stands, so a caller reads back what the store
+ * wrote rather than what it asked for.
+ */
+#+end_src
+
+*** dataset_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The dataset whose row to correct.
+ */
+#+end_src
+
+*** table_name
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The table the row is staged in.
+ */
+#+end_src
+
+*** row_id
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The row's identity.
+ */
+#+end_src
+
+*** changes
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The columns to change and their new values, as a JSON object.
+ *
+ * An image column travels as the image's code, because that is how the contents
+ * read answers it and how a screen draws it.
+ */
+#+end_src
+
+*** change_reason_code
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The change reason the store's vocabulary holds for this correction.
+ */
+#+end_src
+
+*** change_commentary
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The commentary the correction carries, which its reason may require.
+ */
+#+end_src
+
+** dataset_row_response
+:PROPERTIES:
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Reports one staged row, or why it could not be read or written.
+ */
+#+end_src
+
+*** success
+:PROPERTIES:
+:cpp_type: bool
+:default:  false
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Whether the row was read or written.
+ */
+#+end_src
+
+*** error_message
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief Why it could not be, when it could not.
+ */
+#+end_src
+
+*** columns
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The table's own columns, as JSON: each one's name, type and kind.
+ */
+#+end_src
+
+*** row
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The row as JSON: its values, its identity, its version, and the
+ * provenance its last correction stamped.
+ */
+#+end_src

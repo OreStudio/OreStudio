@@ -152,7 +152,7 @@ from a screen.
 * Related knowledge
 
 - [[id:F05B779F-769B-49D5-B369-D2AAC029B36D][DQ Bundle Publication Pipeline]] — what a republish does, and what it records.
-- [[id:F19A6B98-1CAD-4206-913B-A4EAAED2DEAF][From an entity model to a published row]] — the artefact table's shape, and why it has no keys.
+- [[id:F19A6B98-1CAD-4206-913B-A4EAAED2DEAF][From an entity model to a published row]] — the artefact table's shape, and the identity a staged row carries.
 - [[id:2BF7F03F-6BF4-45FF-8E26-4D3B4E2D943D][Record screen standard]] — the shape the row's page takes.
 
 * See also

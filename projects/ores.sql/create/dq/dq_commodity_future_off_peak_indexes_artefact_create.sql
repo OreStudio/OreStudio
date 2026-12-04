@@ -30,12 +30,18 @@
 create table if not exists "ores_dq_commodity_future_off_peak_indexes_artefact_tbl" (
     "dataset_id" uuid not null,
     "tenant_id" uuid not null,
+    "row_id" uuid not null default gen_random_uuid(),
     "convention_name" text not null,
     "kind_code" text not null,
     "off_peak_index" text not null,
     "peak_index" text not null,
     "off_peak_hours" double precision not null,
     "peak_calendar" text not null
+    ,"change_reason_code" text
+    ,"change_commentary" text
+    ,"modified_by" text
+    ,"recorded_at" timestamp with time zone
+    ,primary key ("row_id")
 );
 
 create index if not exists dq_commodity_future_off_peak_indexes_artefact_dataset_idx

@@ -30,12 +30,18 @@
 create table if not exists "ores_dq_overnight_index_conventions_artefact_tbl" (
     "dataset_id" uuid not null,
     "tenant_id" uuid not null,
+    "row_id" uuid not null default gen_random_uuid(),
     "id" text not null,
     "version" integer not null,
     "fixing_calendar" text not null,
     "day_count_fraction" text not null,
     "settlement_days" integer not null,
     "oresmd_uri" text null
+    ,"change_reason_code" text
+    ,"change_commentary" text
+    ,"modified_by" text
+    ,"recorded_at" timestamp with time zone
+    ,primary key ("row_id")
 );
 
 create index if not exists dq_overnight_index_conventions_artefact_dataset_idx

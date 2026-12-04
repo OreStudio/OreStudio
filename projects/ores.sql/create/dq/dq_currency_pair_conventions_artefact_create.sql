@@ -30,6 +30,7 @@
 create table if not exists "ores_dq_currency_pair_conventions_artefact_tbl" (
     "dataset_id" uuid not null,
     "tenant_id" uuid not null,
+    "row_id" uuid not null default gen_random_uuid(),
     "pair_code" text not null,
     "version" integer not null,
     "pip_factor" double precision not null,
@@ -39,6 +40,11 @@ create table if not exists "ores_dq_currency_pair_conventions_artefact_tbl" (
     "business_day_convention" text null,
     "spot_relative" boolean null,
     "end_of_month" boolean null
+    ,"change_reason_code" text
+    ,"change_commentary" text
+    ,"modified_by" text
+    ,"recorded_at" timestamp with time zone
+    ,primary key ("row_id")
 );
 
 create index if not exists dq_currency_pair_conventions_artefact_dataset_idx

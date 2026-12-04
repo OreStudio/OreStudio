@@ -36,11 +36,13 @@
  * Reading a trigger's body is not enough to prove a column is guarded: the body
  * can name the validator and pass it the wrong arguments, and the table then
  * refuses every write. The coordinate table holds no tenant, which gives its
- * call a shape of its own, so its two cases insert a row rather than read it.
+ * call a shape of its own, so its two cases insert a row rather than read it,
+ * and one case reads every trigger in the store to assert that each rendered
+ * call names a signature that exists.
  */
 
 begin;
-select plan(17);
+select plan(19);
 
 -- 1 to 8. Every column whose table validates it names the validator in its trigger.
 select ok(
@@ -137,9 +139,8 @@ select throws_like(
     'a repeated key is refused');
 
 -- 16 and 17. The coordinate table holds no tenant, so its trigger calls the
--- one-argument form. Reading a trigger's body says nothing about whether that
--- call resolves, and a wiring case that only read the body passed while every
--- tick coordinate insert failed. These two exercise the call.
+-- one-argument form. A body that names the validator says nothing about whether
+-- the call resolves, so these two exercise it.
 insert into ores_marketdata_tick_coords_tbl (stream_id, coord, oresmd_uri)
 values ('00000000-0000-0000-0000-00000000c0de'::uuid, 1,
         'oresmd://fx/USD?type=quote&instrument=fx_spot&quote=rate&ccy=PLN');
@@ -155,6 +156,32 @@ select throws_like(
       values ('00000000-0000-0000-0000-00000000c0df'::uuid, 1, 'not-a-uri')$$,
     '%Invalid oresmd URI%',
     'the same trigger refuses an address the codec cannot spell');
+
+-- 18 and 19. A rendered call has to resolve. This is the shape of the defect
+-- that shipped a one-argument call against a two-argument function, and it
+-- covers every table that calls the grammar rather than one at a time.
+select is(
+    (select count(*)::int from pg_proc
+      where proname = 'ores_marketdata_validate_oresmd_uri_fn'
+        and pronargs in (1, 2)),
+    2,
+    'the grammar answers both call shapes the templates render');
+
+select is(
+    (select count(*)::int
+       from pg_trigger t
+      where pg_get_functiondef(t.tgfoid) like '%ores_marketdata_validate_oresmd_uri_fn(%'
+        and not (
+            (pg_get_functiondef(t.tgfoid) like '%ores_marketdata_validate_oresmd_uri_fn(NEW.tenant_id, NEW.oresmd_uri)%'
+             and exists (select 1 from pg_proc f
+                          where f.proname = 'ores_marketdata_validate_oresmd_uri_fn'
+                            and f.pronargs = 2))
+         or (pg_get_functiondef(t.tgfoid) like '%ores_marketdata_validate_oresmd_uri_fn(NEW.oresmd_uri)%'
+             and exists (select 1 from pg_proc f
+                          where f.proname = 'ores_marketdata_validate_oresmd_uri_fn'
+                            and f.pronargs = 1)))),
+    0,
+    'every rendered call names a signature that exists, so no table refuses every write');
 
 select * from finish();
 rollback;

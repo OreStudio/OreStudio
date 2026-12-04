@@ -52,6 +52,9 @@ create or replace function ores_marketdata_validate_oresmd_uri_fn(
     p_value text
 ) returns text as $$
 declare
+    v_assets text[] := array['ir', 'fx', 'credit', 'equity', 'commodity',
+                             'inflation', 'security', 'correlation', 'rating',
+                             'shape_profile', 'generic'];
     v_asset text;
     v_subject text;
     v_query text;
@@ -67,13 +70,12 @@ begin
     end if;
 
     if p_value !~ '^oresmd://[a-z_]+/[^?]+[?]' then
-        raise exception 'Invalid oresmd URI: %. An oresmd URI reads oresmd://<asset>/<subject>?<key>=<value> and so on, with the asset one of ir, fx, credit, equity, commodity, inflation, security, correlation, rating, shape_profile or generic.', p_value
+        raise exception 'Invalid oresmd URI: %. An oresmd URI reads oresmd://<asset>/<subject>?<key>=<value> and so on, with the asset one of %.', p_value, array_to_string(v_assets, ', ')
             using errcode = '23514';
     end if;
 
     v_asset := substring(p_value from '^oresmd://([a-z_]+)/');
-    if v_asset not in ('ir', 'fx', 'credit', 'equity', 'commodity', 'inflation',
-                       'security', 'correlation', 'rating', 'shape_profile', 'generic') then
+    if not (v_asset = any(v_assets)) then
         raise exception 'Invalid oresmd URI: %. The asset class % is not one the codec writes.', p_value, v_asset
             using errcode = '23514';
     end if;

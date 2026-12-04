@@ -8,7 +8,7 @@
 #+filetags: :clear_the_market_data_snags:sprint_31:v0:
 #+owner: marco
 #+branch: feature/let-a-party-state-the-fixing-the-platform-did-not
-#+pr:
+#+pr: 5426
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-28
@@ -170,7 +170,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5426][#5426]] | [marketdata] Let a party state the fixing the platform did not |
 
 * Review
 

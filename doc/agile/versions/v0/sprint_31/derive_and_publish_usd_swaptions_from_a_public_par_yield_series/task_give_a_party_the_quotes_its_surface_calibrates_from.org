@@ -150,9 +150,28 @@ via its "Verifies task" field.
 
 * Review
 
+Two axes were read against the branch: the standards the repository documents, and
+the spec this task states. Every finding and its decision is below.
+
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The as-of ordering is stated backwards: the instant ranks the two stores, and an observation wins only a tie | market_series_and_observations.org | Applied | Reworded; a newer tick now beats an older observation, as the ORDER BY states |
+| 2 | The tie-break is quoted as "its own source" where the code says "the source and its own id" | market_series_and_observations.org | Applied | Quoted as the code states it |
+| 3 | The manual point overlay is left out of the as-of rule | market_series_and_observations.org | Applied | Stated as standing over both stores while current |
+| 4 | A measurement cites a platform case that builds =exponential_backoff{5s, 15min}=, not the steps' policy | task, Measurements | Applied | The row names the steps' parameters and what the case proves |
+| 5 | The ask count's Command is a sum, not a command | task, Measurements | Applied | Replaced with a one-liner that prints 34 |
+| 6 | =read_as_of_all= does not call =read_as_of_records=; it repeats the merge in its own statement | task Plan, shapes, capture | Applied | Prose corrected in both; the duplication filed as a capture |
+| 7 | The memory page puts an unlabelled paragraph between =*Why:*= and =*How to apply:*= | a_new_source_can_break_a_neighbour_in_the_unity_build.org | Applied | Folded into =*Why:*=; the description names three shapes |
+| 8 | =waited= holds seconds, not a wait | provisioning_step_handler.hpp | Applied | Renamed =wait_seconds= |
+| 9 | The policy comment contrasts with prior code ("rather than each inventing one") | provisioning_step_handler.hpp | Applied | States the policy in the present |
+| 10 | The backoff commit says "about twenty times", which 34 contradicts | commit e5b6c38216 | Applied | Reworded |
+| 11 | The backoff commit says the platform suite reads this policy's sequence; it reads a different policy | commit e5b6c38216 | Applied | Now says the suite reads the doubling and the ceiling of the rule |
+| 12 | The acceptance names the default starting point, and the measurement used =smokehouse= | task, Result | Applied | The Result names the profile measured and the default it did not measure |
+| 13 | The three ask-loops repeat the wait, format, log and sleep shape | provisioning_step_handler.hpp | Declined | Pre-existing shape of three steps, each with its own progress and log line; joining them is a refactor of the handler, not of the wait |
+| 14 | Three other retries in the same file still hand-roll =200ms x attempt= | provisioning_step_handler.hpp | Declined | They retry a store that refused a write, not a quote that has not arrived; the wrapper owns that retry, and the waits here are the task's |
+| 15 | Eight core service headers still write =messaging::= unqualified | projects/ores.marketdata/core/include | Declined | The memory records the rule for edits; qualifying the folder is a sweep that reshuffles chunks this branch does not touch |
+| 16 | The snapshot reader qualification fixes a hazard whose trigger left the branch | series_snapshot_reader.hpp | Declined | Kept: the hazard is latent in the chunk order, the memory records it, and the file reads correctly either way |
+| 17 | The PR record commit carries no =Co-Authored-By:= | commit 3a10da4c66 | Declined | Tool-generated; 11 of the last 40 commits on main lack it, so it is house practice |
 
 * Result
 

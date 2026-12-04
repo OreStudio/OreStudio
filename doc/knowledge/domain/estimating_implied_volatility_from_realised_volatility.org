@@ -19,13 +19,17 @@ A realised volatility is a statistic; an implied volatility is a price. The stat
 physical, real-world measure — the *P*-measure — and the price lives in the risk-neutral one, the
 *Q*-measure; [[id:A3F7C2E1-84B9-4D56-9E2A-1F6D05B38C47][Probability measures: P (real-world) and
 Q (risk-neutral)]] states what changes between them and why a price needs the second. The distance between them is
-not an error to be corrected but a premium the market charges, and it can be crossed honestly in one
-of two ways: by *estimating* it where quotes exist, or by *assuming* it where they do not. Both are
-respectable. What is not respectable is crossing it silently, because then the result cannot say
-which of the two it did.
+not an error to be corrected but a charge the market makes for bearing it, the volatility risk
+premium λ, and it can be crossed honestly in one of two ways: by *estimating* it where quotes
+exist, or by *assuming* it where they do not. Both are respectable. What is not respectable is
+crossing it silently, because then the result cannot say which of the two it did.
 
-Where this platform derives volatilities it has no quotes — that is why it derives them — so the
-premium is assumed. The literature supplies the machinery for the assumption: a change of measure
+The glossary names it and fixes the usage: spelled out on first use, λ afterwards, and "premium"
+alone kept for the option premium ([[id:74E8C9F1-ED8F-4970-9392-1A09811451FC][volatility risk
+premium]]).
+
+Where this platform derives volatilities it has no quotes — that is why it derives them — so λ is
+assumed. The literature supplies the machinery for the assumption: a change of measure
 that costs one scalar per asset class, applied to a forecast the data does support. This page states
 that machinery, what transfers across classes and what must not.
 
@@ -33,12 +37,12 @@ that machinery, what transfers across classes and what must not.
 
 Keep these apart or the arithmetic lies:
 
-| Quantity  | What it is | Where it comes from |
-|-----------+------------+---------------------|
-| Realised  | Dispersion of the underlying's changes over a window | measured |
-| Projected | What that implies for one instrument's tenor and maturity | model |
-| Premium   | The change of measure, from physical to risk-neutral | assumed, or estimated where quotes exist |
-| Quoted    | The number a pricing surface shows | projected, under the changed measure |
+| Quantity                  | What it is                                                | Where it comes from                      |
+|---------------------------+-----------------------------------------------------------+------------------------------------------|
+| Realised                  | Dispersion of the underlying's changes over a window      | measured                                 |
+| Projected                 | What that implies for one instrument's tenor and maturity | model                                    |
+| Volatility risk premium λ | The change of measure, from physical to risk-neutral      | assumed, or estimated where quotes exist |
+| Quoted                    | The number a pricing surface shows                        | projected, under the changed measure     |
 
 Only the first is data in the ordinary sense. The second is arithmetic. The third is a judgement
 written as a number. The fourth is the only one a person may quote, and the only one whose name
@@ -77,19 +81,20 @@ Steps 1, 2, 4 and 5 exist in this platform in one form or another. Step 3 is mis
 * Why the continuous-time alternative is not the shared choice
 
 Calibrating Heston (1993) or a Bates-style model to a *time series* is possible but weakly
-identified: (κ, θ, ξ, ρ) are hard to pin from the underlying alone, and Eraker (2004) shows the
-premium is best read as the gap between physical and risk-neutral mean reversion of variance, which
+identified: (κ, θ, ξ, ρ) are hard to pin from the underlying alone, and Eraker (2004) shows λ
+is best read as the gap between physical and risk-neutral mean reversion of variance, which
+
 needs one of the two measures to be observed. The joint-estimation literature — Chernov and Ghysels
 (2000), Pan (2002), Aït-Sahalia and Kimmel (2007), Bollerslev, Gibson and Zhou (2011) — is the right
 answer when option data exists, and it is not available here.
 
 Duan's device is preferred for this platform because it costs one number, degrades gracefully (λ = 0
-returns the physical forecast), and is auditable: the premium is a line in configuration rather than
+returns the physical forecast), and is auditable: λ is a line in configuration rather than
 a hidden consequence of a fit.
 
 * What transfers, and what does not
 
-The pipeline transfers. The premium does not:
+The pipeline transfers. λ does not:
 
 | Class | Evidence | What it means for λ |
 |-------+----------+---------------------|
@@ -98,9 +103,9 @@ The pipeline transfers. The premium does not:
 | Rates | Choi, Mueller and Vedolin (2017); Byun and Chang (2015) | Negative and smaller than equity, with its own term structure |
 | Commodities | Prokopczuk, Symeonidis and Wese Simen (2017) | Large, with a commodity-specific term structure |
 
-No study I could find estimates one premium parameterisation across classes and validates it out of
+No study I could find estimates one λ parameterisation across classes and validates it out of
 sample. Busch, Christensen and Nielsen (2011) come closest and test *forecast content* in FX, equity
-and bonds, not the transfer of a premium; Szakmary, Ors, Kim and Davidson (2003) show across
+and bonds, not the transfer of λ; Szakmary, Ors, Kim and Davidson (2003) show across
 thirty-five futures markets that the implied-to-realised relation is nearly unbiased in some and
 biased in others. The safe reading: the sign is common, the magnitude and its term structure are
 not, so λ is per class and, where the evidence allows, per tenor bucket.
@@ -115,7 +120,7 @@ and never a constant. Poon and Granger (2003) review the forecasting comparison 
 
 * The identification limit, stated
 
-With no quotes, a premium is not identified by any data this platform holds. The surface produced is
+With no quotes, λ is not identified by any data this platform holds. The surface produced is
 therefore identified only *up to* λ: for any λ there is a coherent surface, and nothing internal to
 the construction chooses between them. That is not a defect to hide — it is the honest description
 of what the number is, and it is why λ must appear on every derived value and in the configuration a

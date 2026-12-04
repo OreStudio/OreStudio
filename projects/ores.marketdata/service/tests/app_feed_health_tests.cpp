@@ -29,14 +29,15 @@ namespace {
 const auto watched_from = std::chrono::system_clock::time_point{1000h};
 
 /// @p offset after the watch started.
-std::chrono::system_clock::time_point at(std::chrono::milliseconds offset) {
+std::chrono::system_clock::time_point watched_at(std::chrono::milliseconds offset) {
     return watched_from + offset;
 }
 
 }
 
 TEST_CASE("an_end_of_day_source_silent_for_five_days_is_not_working", "[app][feed_health]") {
-    const auto silent = silence_of("end_of_day", at(1h), watched_from, at(1h + 6 * 24h));
+    const auto silent =
+        silence_of("end_of_day", watched_at(1h), watched_from, watched_at(1h + 6 * 24h));
 
     CHECK(silent.judged);
     CHECK(silent.allowed == 5 * 24h);
@@ -45,14 +46,15 @@ TEST_CASE("an_end_of_day_source_silent_for_five_days_is_not_working", "[app][fee
 
 TEST_CASE("an_end_of_day_source_within_its_weekend_is_working", "[app][feed_health]") {
     // Thursday's close is still current on Tuesday morning, nearly five days later.
-    const auto working = silence_of("end_of_day", at(1h), watched_from, at(1h + 4 * 24h));
+    const auto working =
+        silence_of("end_of_day", watched_at(1h), watched_from, watched_at(1h + 4 * 24h));
 
     CHECK(working.judged);
     CHECK_FALSE(working.silent);
 }
 
 TEST_CASE("a_live_source_silent_for_seconds_is_not_working", "[app][feed_health]") {
-    const auto silent = silence_of("real_time", at(1s), watched_from, at(7s));
+    const auto silent = silence_of("real_time", watched_at(1s), watched_from, watched_at(7s));
 
     CHECK(silent.judged);
     CHECK(silent.allowed == 5s);
@@ -60,15 +62,16 @@ TEST_CASE("a_live_source_silent_for_seconds_is_not_working", "[app][feed_health]
 }
 
 TEST_CASE("a_service_that_states_no_cadence_is_not_judged", "[app][feed_health]") {
-    const auto reference = silence_of("reference", std::nullopt, watched_from, at(30 * 24h));
+    const auto reference =
+        silence_of("reference", std::nullopt, watched_from, watched_at(30 * 24h));
 
     CHECK_FALSE(reference.judged);
     CHECK_FALSE(reference.silent);
 }
 
 TEST_CASE("a_source_that_never_sent_is_judged_from_the_start_of_the_watch", "[app][feed_health]") {
-    const auto early = silence_of("end_of_day", std::nullopt, watched_from, at(1 * 24h));
-    const auto late = silence_of("end_of_day", std::nullopt, watched_from, at(6 * 24h));
+    const auto early = silence_of("end_of_day", std::nullopt, watched_from, watched_at(1 * 24h));
+    const auto late = silence_of("end_of_day", std::nullopt, watched_from, watched_at(6 * 24h));
 
     CHECK_FALSE(early.silent);
     CHECK(late.silent);
@@ -76,7 +79,8 @@ TEST_CASE("a_source_that_never_sent_is_judged_from_the_start_of_the_watch", "[ap
 }
 
 TEST_CASE("the_silence_of_a_source_is_how_long_it_has_been_quiet", "[app][feed_health]") {
-    const auto silence = silence_of("end_of_day", at(1000h), watched_from, at(1002h));
+    const auto silence =
+        silence_of("end_of_day", watched_at(1000h), watched_from, watched_at(1002h));
 
     CHECK(silence.quiet_for == 2h);
 }
@@ -105,7 +109,7 @@ TEST_CASE("a_fault_is_told_when_it_starts_and_when_it_ends", "[app][feed_health]
 }
 
 TEST_CASE("the_cause_names_the_terms_before_the_silence_they_cause", "[app][feed_health]") {
-    const auto silent = silence_of("end_of_day", std::nullopt, watched_from, at(30 * 24h));
+    const auto silent = silence_of("end_of_day", std::nullopt, watched_from, watched_at(30 * 24h));
     REQUIRE(silent.silent);
 
     // A provider whose terms are not accepted is never read, so its silence says nothing.
@@ -113,8 +117,10 @@ TEST_CASE("the_cause_names_the_terms_before_the_silence_they_cause", "[app][feed
     // A refused id is the catalogue disagreeing with the adapter, not a quiet source.
     CHECK(cause_of(false, 3, 1, silent) == feed_cause::ids_refused);
     CHECK(cause_of(false, 3, 3, silent) == feed_cause::quiet_source);
-    CHECK(cause_of(false, 3, 3, silence_of("end_of_day", at(1h), watched_from, at(2h))) ==
-          feed_cause::delivering);
+    CHECK(
+        cause_of(
+            false, 3, 3, silence_of("end_of_day", watched_at(1h), watched_from, watched_at(2h))) ==
+        feed_cause::delivering);
 }
 
 TEST_CASE("the_cause_is_spelled_the_same_wherever_it_is_read", "[app][feed_health]") {

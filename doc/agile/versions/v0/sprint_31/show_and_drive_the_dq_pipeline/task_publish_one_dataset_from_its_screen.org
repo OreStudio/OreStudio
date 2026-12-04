@@ -36,11 +36,11 @@ one draws the door.
 
 | Field        | Value                                                                                   |
 |--------------+-----------------------------------------------------------------------------------------|
-| State        | STARTED                                                                                 |
+| State        | DONE                                                                                 |
 | Parent story | [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] |
-| Now          | Built on 2026-12-04: the route, the Publish tab and the receipt, with the light checks green. |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                                                                                |
-| Next         | The PR, which runs the heavy checks this branch has not run: database, ctest, pgtap.    |
+| Next         | Nothing. |
 | Last touched | 2026-12-04                                                                              |
 
 * Acceptance
@@ -131,7 +131,9 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The preview answers the caller's admission from the level alone, so a shared dataset refuses the system tenant, which is the one caller that may publish it | publish_service.cpp | fixed | The verdict is read with the level, and the verb asks the same struct |
+| 2 | The preview states the most restrictive level but names the lowest carrier by code, so the page attributes a level to a bundle that publishes at another | publish_service.cpp | fixed | The level query returns the carrier its own ordering picked the level from |
+| 3 | The record header states the roster carrier's level, so the page reads "tenant" above a tab that reads "platform" | DatasetPage.tsx | fixed | The header states the level the preview answered |
 
 * Result
 

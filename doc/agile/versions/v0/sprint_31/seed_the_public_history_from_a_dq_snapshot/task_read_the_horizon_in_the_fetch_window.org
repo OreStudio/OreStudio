@@ -75,6 +75,8 @@ task and name that file in the Command column.
 | The official adapter suite | 156 cases, 659 assertions, all pass | =./compass.sh build test_ores.marketdata.official.tests= | 3b0b8f972e |
 | Cases this task adds | 5, driving the feed with a horizon and with none | the same suite | 3b0b8f972e |
 | The horizon the read refuses | one day after today | the same suite | 3b0b8f972e |
+| After the review round | 170 cases, 706 assertions, all pass | =./compass.sh build test_ores.marketdata.official.tests= | this commit |
+| Cases the round adds | 2: a cached source names its dataset, and a source sharing a cached publisher has none | the same suite | this commit |
 
 * Notes
 
@@ -114,7 +116,15 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | A shared publisher code names another source's cache: the ECB's ESTR series and the Boc's Corra carry the codes of the cached FX sources, and would have started their window after a cache that holds none of their history | =source_feed.cpp= | Applied | The four datasets the cache holds are now a table matching the dataset to the fetcher that reads it, so a source outside it has no horizon. A case proves the ECB ESTR source has none. |
+| 2 | A refused or empty horizon read is silent, so a failed read looks exactly like a store with no cache | =official_adapter.cpp= | Applied | =throw_if_refused= runs on the reply, and a refusal, a missing dataset and an unreadable answer are each warned by name. The refusal is stated every refresh because it lasts until the deployment changes. |
+| 3 | The horizon is stored apart from the dataset it came from, so every message re-derives the name | =source_feed.hpp= | Applied | =cache_horizon= carries the dataset and its =as_of= date, and the refusal and the read line name the dataset from it. |
+| 4 | An exported =cache_dataset_code= whose only caller is =cache_dataset()=, and a =horizon()= getter no one reads | =source_feed.hpp= | Applied | The free function is file-local now, and the getter is gone. |
+| 5 | The comments state the horizon rule three times, and =text_of='s comment claims the log uses it | =official_adapter.cpp=, =source_feed.cpp= | Applied | The rule stays in =refresh=; the adapter keeps one line naming what its two statements do, and =text_of='s comment states only the refusal. |
+| 6 | A horizon of today asks for the horizon day, not the day after, because the window is capped at today | =source_feed.cpp= | Declined | The cap keeps a read of today, which cannot lose a fixing the cache may lack, where returning nothing could. The next day's read starts the day after the horizon, so no day is lost. |
+| 7 | =refresh= should take the horizon as a parameter rather than reading state set a line before | =source_feed.hpp= | Declined | The horizon is state that changes once per refresh and is read by two methods; a parameter would add an argument to every caller and test without removing the adapter's need to state it. |
+| 8 | The guard =from > today= cannot fire, because =from= is capped at today by construction | =source_feed.cpp= | Declined | Kept as the invariant's guard: it is pre-existing, and removing it would make a later change read a window that ends before it starts. |
+| 9 | Five window cases live in =domain_frankfurter_tests.cpp= | =domain_frankfurter_tests.cpp= | Declined | That file already holds every =source_feed= case; moving five of them would split one suite across two files for no gain to a reader. |
 
 * Result
 
@@ -129,9 +139,22 @@ the window it asked for and the horizon it used, so a reader can tell a gap fetc
 from a backfill.
 
 The adapter reads the horizon from the dataset its source caches, at
-=dq.v1.datasets.get=, and the mapping is stated once:
-=marketdata.public_history_= and the provider code in lower case. A store that
-answers no dataset leaves the horizon unset, and the read carries on.
+=dq.v1.datasets.get=. Which dataset caches which source is stated once, as the
+four datasets the cache holds beside the fetcher that reads each, because a
+publisher code alone would give the ECB's ESTR series the FX cache's horizon and
+hide its own history. A source outside that table, and a store that answers no
+dataset, leave the horizon unset and the read carries on.
+
+** What the review round changed
+
+The round found two defects and a design fault. The first was the shared
+publisher code above, which would have skipped years of history for two sources
+the cache does not hold. The second was a silent failure: a refused or empty read
+looked exactly like a store with no cache, so an operator could not tell a
+backfill from a broken read. The design fault was that the horizon travelled
+apart from the dataset it came from, so every message re-derived the name; the two
+now travel together. Six findings were applied and four declined, each for a
+stated reason, in the table above.
 
 ** The read is unauthenticated, and that is where this stops
 

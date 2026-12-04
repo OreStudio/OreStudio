@@ -138,6 +138,7 @@ task and name that file in the Command column.
 | The suites the gate's ctest failed | 2 of 116, at a fleet load average of 79.9: =ores.refdata.core.tests= and =ores.marketdata.service.tests= | =ctest --preset linux-clang-release-ninja -j 4= inside =compass check= | fc247472aa |
 | The same cases run alone | =ores.refdata.core.tests= passes 567 cases and 6,277 assertions; =[curve_republish]= passes 7 cases and 50 assertions; =[feed_ingest_loop]= passes 16 of 17 with a different case failing on each run | the test binaries, with the fleet's load average between 75 and 80 | fc247472aa |
 | The fixing code those failures reach | none: the failing cases tap the observations' writer and never call =fixing_store::store= | reading =app_feed_ingest_loop_tests.cpp= at 1185, 1378 and 1384 | fc247472aa |
+| ctest on the tree rebased onto main | 116 of 116 suites pass, on a machine at load average 25 | =ctest --preset linux-clang-release-ninja -j 4= inside =compass check= | origin/main 33eb884450 plus this branch |
 
 * Notes
 
@@ -149,6 +150,10 @@ different case failing on each run. The two ingest cases wait 150 to 300
 milliseconds for a thread to reach a stage, and neither they nor the curve case
 call the code this branch changes. The number is recorded rather than excused,
 because a timed test on a machine at load 80 says nothing about the tree.
+
+The same gate, run on the tree rebased onto main once the fleet had quietened,
+passed all 116 suites, so the failures above describe that machine at that hour
+and not this branch.
 
 * Test Scenarios
 

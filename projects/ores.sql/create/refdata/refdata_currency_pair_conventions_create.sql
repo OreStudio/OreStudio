@@ -84,6 +84,11 @@ begin
     -- Validate tenant_id
     NEW.tenant_id := ores_iam_validate_tenant_fn(NEW.tenant_id);
 
+    -- Validate oresmd_uri (optional field -- skip validation when null)
+    if NEW.oresmd_uri is not null then
+        NEW.oresmd_uri := ores_marketdata_validate_oresmd_uri_fn(NEW.tenant_id, NEW.oresmd_uri);
+    end if;
+
     -- Validate pair_code
     NEW.pair_code := ores_refdata_validate_currency_pair_fn(NEW.tenant_id, NEW.pair_code);
 

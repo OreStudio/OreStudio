@@ -252,6 +252,13 @@ name does not change under a database that already carries it.
 | jsonb_array_length("source_weights") in (0, jsonb_array_length("source_series_ids")) |
 | "point_source_kind" in ('derived', 'manual') |
 
+* Insert trigger
+** Validations
+
+| column          | validation_function                           |
+|-----------------+------------------------------------------------|
+| oresmd_uri      | ores_marketdata_validate_oresmd_uri_fn        |
+
 * C++
 
 ** Flags

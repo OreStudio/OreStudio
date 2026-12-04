@@ -105,6 +105,13 @@ It is the row's only identity. The ORE key is not stored: =ore_key_codec=
 writes it from the datum this URI names, so a row cannot hold two identities
 that disagree.
 
+This is the one oresmd column of the store that names no grammar check. The
+table is the ticks hypertable, a row arrives for every tick of every feed, and
+the check would run on that path for an address the ingest composes in process
+through the codec's own writer; a row here cannot carry an address the writer
+did not produce. The other eight market data columns are checked, and
+=marketdata_oresmd_uri_grammar_test.sql= proves both halves.
+
 ** value
 :PROPERTIES:
 :type:     text
@@ -150,6 +157,13 @@ ctx.generate_uuid()
 :END:
 
 The import names a series by its ORE market data key and datum URI, where the store holds a series id and a party. It carries the observation date, the source's URL and the retrieval time. Publishing resolves the series and writes the party.
+
+Neither staged address carries a grammar check of its own. The publish resolves
+=oresmd_uri= into a series: it refuses an authority it does not classify, with
+=Unclassified series identity=, and otherwise writes the series through
+=ores_marketdata_market_series_tbl=, whose insert trigger checks the address.
+The =datum_uri= becomes the live observation's own address, and the live table's
+exception is stated at its =oresmd_uri= column.
 
 ** version
 :PROPERTIES:

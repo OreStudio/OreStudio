@@ -92,6 +92,13 @@ The key finds a number from its stream and URI. The unique index keeps one
 number for each datum of a stream, so the ingest cannot add a second one while
 another writer adds the first.
 
+* Insert trigger
+** Validations
+
+| column          | validation_function                           |
+|-----------------+------------------------------------------------|
+| oresmd_uri      | ores_marketdata_validate_oresmd_uri_fn        |
+
 * Physical space
 
 No facet beyond the SQL schema renders: the model states =:sql_only: true=.

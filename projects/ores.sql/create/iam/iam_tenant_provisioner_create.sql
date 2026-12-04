@@ -318,6 +318,36 @@ begin
     raise notice 'Seeded system settings for tenant: %', p_code;
 
     -- =========================================================================
+    -- An evaluation tenant admits the people who come to try it
+    -- =========================================================================
+    -- The demo and development tenants exist to be tried, so registration is
+    -- open there, and a new account waits for the tenant's administrator before
+    -- it can sign in: open registration that admitted anybody immediately would
+    -- be a door with no lock. A production tenant keeps the closed default the
+    -- system tenant seeded it with, and an operator opens it deliberately.
+    if p_type = 'evaluation' then
+        perform ores_variability_system_settings_set_fn(
+            v_tenant_id,
+            'system.user_signups',
+            'true',
+            'boolean',
+            'Controls whether user self-registration is allowed.',
+            v_actor,
+            'system.update',
+            'Opened registration for an evaluation tenant');
+        perform ores_variability_system_settings_set_fn(
+            v_tenant_id,
+            'system.signup_requires_authorization',
+            'true',
+            'boolean',
+            'Controls whether a new sign-up waits for an administrator: when enabled, a registration that needs a decision leaves the account pending and raises an approval request, and the account cannot sign in until somebody decides it.',
+            v_actor,
+            'system.update',
+            'Opened registration for an evaluation tenant');
+        raise notice 'Opened registration for tenant: %', p_code;
+    end if;
+
+    -- =========================================================================
     -- The tenant receives registrations
     -- =========================================================================
     -- A person who signs up with no address naming a tenant joins the tenant

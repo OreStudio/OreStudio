@@ -199,8 +199,11 @@ curve_bootstrap_engine::bootstrap(std::chrono::year_month_day value_date,
                 // curve cannot break that dependency, because it is the curve
                 // being solved. The funding curve has no such restriction: it is
                 // read, never solved.
+                // A payment falling on the start date accrues nothing and
+                // contributes nothing to either leg, so the ladder that follows
+                // is the payment dates strictly after it.
+                std::vector<std::chrono::year_month_day> payment_dates;
                 std::vector<double> accruals;
-                accruals.reserve(p.fixed_leg_dates.size());
                 {
                     auto previous = p.start_date;
                     for (std::size_t i = 0; i < p.fixed_leg_dates.size(); ++i) {
@@ -219,11 +222,19 @@ curve_bootstrap_engine::bootstrap(std::chrono::year_month_day value_date,
                                 "-- intermediate fixed-leg dates must align with the curve's own "
                                 "tenor grid; resolving an unaligned intermediate date requires "
                                 "iterative root-finding, not yet implemented");
-                        accruals.push_back(
-                            day_count_calculator::year_fraction(previous, d, day_count_convention));
+                        const double accrual =
+                            day_count_calculator::year_fraction(previous, d, day_count_convention);
                         previous = d;
+                        if (accrual <= 0.0)
+                            continue;
+                        payment_dates.push_back(d);
+                        accruals.push_back(accrual);
                     }
                 }
+                if (payment_dates.empty())
+                    throw std::invalid_argument("curve_bootstrap_engine: SWAP pillar '" +
+                                                p.point_id +
+                                                "' has no accrual period after its start date");
 
                 if (!discount_curve) {
                     // Self-discounting, so the floating leg telescopes and the
@@ -231,8 +242,8 @@ curve_bootstrap_engine::bootstrap(std::chrono::year_month_day value_date,
                     //   S = (df_start - df_end) / (partial + last*df_end)
                     //   => df_end = (df_start - S*partial) / (1 + S*last)
                     double partial_annuity = 0.0;
-                    for (std::size_t i = 0; i + 1 < p.fixed_leg_dates.size(); ++i)
-                        partial_annuity += accruals[i] * get_df(p.fixed_leg_dates[i]);
+                    for (std::size_t i = 0; i + 1 < payment_dates.size(); ++i)
+                        partial_annuity += accruals[i] * get_df(payment_dates[i]);
                     const double last_accrual = accruals.back();
                     df_end = (df_start - p.observed_rate * partial_annuity) /
                              (1.0 + p.observed_rate * last_accrual);
@@ -244,15 +255,15 @@ curve_bootstrap_engine::bootstrap(std::chrono::year_month_day value_date,
                     // monotonically as that factor rises, which makes bisection
                     // both safe and cheap.
                     std::vector<double> discount_factors;
-                    discount_factors.reserve(p.fixed_leg_dates.size());
-                    for (const auto& d : p.fixed_leg_dates)
+                    discount_factors.reserve(payment_dates.size());
+                    for (const auto& d : payment_dates)
                         discount_factors.push_back(
                             interpolate_discount_factor(*discount_curve, d, interpolation_method));
 
                     std::vector<double> known_projection;
-                    known_projection.reserve(p.fixed_leg_dates.size());
-                    for (std::size_t i = 0; i + 1 < p.fixed_leg_dates.size(); ++i)
-                        known_projection.push_back(get_df(p.fixed_leg_dates[i]));
+                    known_projection.reserve(payment_dates.size());
+                    for (std::size_t i = 0; i + 1 < payment_dates.size(); ++i)
+                        known_projection.push_back(get_df(payment_dates[i]));
 
                     const double annuity =
                         curve_instrument_pricer::swap_fixed_leg_annuity(discount_factors, accruals);
@@ -268,13 +279,24 @@ curve_bootstrap_engine::bootstrap(std::chrono::year_month_day value_date,
                                p.observed_rate * annuity;
                     };
 
+                    // The root is normally below P(start), because a positive
+                    // forward drives the factor down. A quote that implies a
+                    // negative forward puts it above, which is legitimate, so the
+                    // bracket expands until the gap changes sign rather than
+                    // assuming the upper bound.
                     double lo = 1e-12;
                     double hi = df_start;
-                    if (gap(lo) <= 0.0 || gap(hi) >= 0.0)
+                    if (gap(lo) <= 0.0)
                         throw std::invalid_argument(
                             "curve_bootstrap_engine: SWAP pillar '" + p.point_id +
-                            "' has no discount factor below P(start) that reprices it against the "
-                            "supplied funding curve");
+                            "' cannot be repriced against the supplied funding curve at any "
+                            "positive maturity factor");
+                    for (int expansion = 0; gap(hi) > 0.0 && expansion < 60; ++expansion)
+                        hi *= 2.0;
+                    if (gap(hi) > 0.0)
+                        throw std::invalid_argument(
+                            "curve_bootstrap_engine: SWAP pillar '" + p.point_id +
+                            "' cannot be repriced against the supplied funding curve");
                     for (int iteration = 0; iteration < 200; ++iteration) {
                         const double mid = 0.5 * (lo + hi);
                         if (gap(mid) > 0.0)

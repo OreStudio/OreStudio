@@ -31,6 +31,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <chrono>
 #include <stdexcept>
+#include <string>
 
 constexpr const char* curve_republish_tags = "[curve_republish]";
 
@@ -95,6 +96,10 @@ TEST_CASE("one_firing_builds_the_funding_curve_and_the_projection_that_reads_it"
         f.h.context().with_party(f.h.tenant_id(), f.party_id, {f.party_id}, maker.account.username);
     const auto resp = publish_due_curves_handler::publish_all(ctx);
 
+    std::string detail = "firing message: " + resp.message;
+    for (const auto& curve : resp.curves)
+        detail += " | " + curve.bootstrap_config_id + ": " + curve.status + ", " + curve.message;
+    INFO(detail);
     REQUIRE(resp.success);
     REQUIRE(resp.curves.size() == 2);
     CHECK(resp.message.contains("published 2 of 2"));

@@ -30,9 +30,9 @@ cannot be stored.
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] |
-| Now          | The grammar validator is written and three components are done: the market data nine (eight wired, one with its reason), the reference data 23, and the DQ artefacts' 25 columns across 24 tables, which state why a dataset's address is checked where the row is published rather than where the dataset is staged. |
+| Now          | Done. All five components are decided: 36 tables call the grammar from their insert trigger, the ticks hypertable states why it carries none, and the DQ artefacts' 25 columns state why a dataset's address is checked where the row is published rather than where the dataset is staged. |
 | Waiting on   | Nothing.                               |
-| Next         | Synthetic's 3 columns, then reporting's 2. |
+| Next         | Nothing.                               |
 | Last touched | 2026-12-04                               |
 
 * Acceptance
@@ -100,6 +100,16 @@ The fix for the first is the one-argument form of the validator, because the
 tenant was never consulted: a grammar is not a lookup. Two pgTAP cases now
 insert into the coordinate table rather than read the trigger, so the next call
 shape that stops resolving fails on the suite rather than in the smoke run.
+
+** The guard that judged the wrong thing
+
+The store-wide case that checks a rendered call resolves matched the column name
+rather than the call: it looked for =NEW.oresmd_uri=, so the two columns that
+name an address differently -- =spot_oresmd_uri= and =fixing_uri= -- were
+reported as unresolved while they resolved. Wiring the last five columns is what
+surfaced it. It now matches any column and reads the argument count, which was
+always the subject, and it still reports the coordinate trigger when the
+one-argument form is dropped.
 
 * Plan
 ** What the wiring looks like
@@ -176,6 +186,10 @@ task and name that file in the Command column.
 | pgTAP suite after the fixes | 133 files, 1271 tests, one failure: =marketdata_public_history_licences_test= test 7, which fails on main too | =compass check --only pgtap= | c02acb4d64 |
 | pgTAP suite on a database the db check rebuilt | 133 files, 1273 tests, all passing: the licence case above passes once the smoke run's state is gone, so that red was state rather than a base defect | =compass check --only pgtap= | fff83de6cb |
 | Rendered calls that do not resolve | 0; dropping the one-argument form of the grammar makes the new case report the coordinate trigger | =run_tests.sh marketdata_oresmd_uri_grammar_test.sql=, 19 cases | fff83de6cb |
+| Tables calling the grammar, at the close | 36: 8 market data, 23 reference data, 3 synthetic, 2 reporting | =grep -l= on =projects/ores.sql/create/*/*.sql= | dbac16cc95 |
+| The inventory, at the close | 62 columns: 37 in entity tables, of which 36 are wired and one states its reason, plus 25 artefact columns that state why the check runs at publish | =grep= on the create scripts, artefact tables counted separately | dbac16cc95 |
+| pgTAP cases the last five add | 5, one per column, all passing | =run_tests.sh synthetic_reporting_oresmd_uri_grammar_test.sql= | dbac16cc95 |
+| pgTAP suite at the close | 134 files, 1278 tests, all passing | =compass check --only pgtap= | dbac16cc95 |
 | Ticks the smoke run stores | 39,608 points in its last batch over 6 feeds, its store layer green | =compass check --only ticks-smoke= | c02acb4d64 |
 
 * Notes
@@ -212,12 +226,10 @@ via its "Verifies task" field.
 
 * Result
 
-Three of the five components are done. The grammar validator exists and the
-market data nine, the reference data 23 and the DQ artefacts' 25 columns are
-each decided: 31 of the store's tables call the grammar from their insert
-trigger, one column states why it carries none, and the 25 artefact columns
-state why the check runs where a dataset is published rather than where it is
-staged.
+All five components are done. The grammar validator exists and every one of the
+62 columns is decided: 36 tables call it from their insert trigger, the ticks
+hypertable states why it carries none, and the DQ artefacts' 25 columns state
+why the check runs where a dataset is published rather than where it is staged.
 
 What proves each part:
 
@@ -264,7 +276,8 @@ The ticks smoke run still fails, on the reason it failed on before this task
 started: the derived feed =derived-ir-vol= carries 180 items and holds no
 point. Its layers below that reason are green, including the store.
 
-Left: synthetic's 3 columns and reporting's 2.
+Left: nothing. The five columns of the synthetic and reporting stores were the
+last, and they close the inventory the task opened with.
 
 * References
 

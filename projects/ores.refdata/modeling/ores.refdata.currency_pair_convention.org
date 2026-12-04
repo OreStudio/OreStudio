@@ -255,12 +255,9 @@ trigger's DQ validation (see below) remains the production guard, and
 * Insert trigger
 ** Validations
 
-| column          | validation_function                           |
-|-----------------+------------------------------------------------|
-| oresmd_uri      | ores_marketdata_validate_oresmd_uri_fn        |
-
 | column                   | validation_function                            |
 |--------------------------+--------------------------------------------------|
+| oresmd_uri               | ores_marketdata_validate_oresmd_uri_fn         |
 | pair_code                | ores_refdata_validate_currency_pair_fn         |
 | business_day_convention  | ores_refdata_validate_business_day_convention_type_fn |
 | change_reason_code       | ores_dq_validate_change_reason_fn              |

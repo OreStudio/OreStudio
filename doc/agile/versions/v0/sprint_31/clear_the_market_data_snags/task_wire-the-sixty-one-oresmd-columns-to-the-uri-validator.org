@@ -174,6 +174,8 @@ task and name that file in the Command column.
 | Models declaring insert-trigger validations | 246, naming 73 functions, many of them lookups against another table | =grep= over =projects/*/modeling/*.org= | 1b55d764d2 |
 | Where the DQ address is checked | the live table's insert trigger, reached because the flat publisher copies every live column; a staged unreadable address is refused at publish with =Invalid oresmd URI= | =run_tests.sh test/refdata_conventions_publish_test.sql=, 13 cases | 1b55d764d2 |
 | pgTAP suite after the fixes | 133 files, 1271 tests, one failure: =marketdata_public_history_licences_test= test 7, which fails on main too | =compass check --only pgtap= | c02acb4d64 |
+| pgTAP suite on a database the db check rebuilt | 133 files, 1273 tests, all passing: the licence case above passes once the smoke run's state is gone, so that red was state rather than a base defect | =compass check --only pgtap= | fff83de6cb |
+| Rendered calls that do not resolve | 0; dropping the one-argument form of the grammar makes the new case report the coordinate trigger | =run_tests.sh marketdata_oresmd_uri_grammar_test.sql=, 19 cases | fff83de6cb |
 | Ticks the smoke run stores | 39,608 points in its last batch over 6 feeds, its store layer green | =compass check --only ticks-smoke= | c02acb4d64 |
 
 * Notes
@@ -199,7 +201,14 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Two models got a second table under =** Validations=, and the template reads the first only, so five checks main carries were dropped from the generated triggers | =ores.refdata.currency_pair_convention.org=, =ores.refdata.tenor_convention.org= | Fixed | c87c073d82. Both state one table; the scripts differ from main by the added call alone, and the rebuilt database carries all five checks |
+| 2 | Acceptance asks for a refused write per column; 29 of the 31 assert instead that the trigger body names the validator, which is reading rather than exercising | =marketdata_oresmd_uri_grammar_test.sql=, =refdata_oresmd_uri_grammar_test.sql= | Recorded as a gap | An insert per column needs a partly-built row in most tables. The store-wide arity case now covers the failure mode that reached main, and capture E61FC2A8 proposes the codegen check |
+| 3 | The staging rationale says the live store refuses the address, but =datum_uri= lands in the observations hypertable, which carries no check, and =spot_oresmd_uri= reaches a table whose guard is a shape expression | =publication_pipeline.org= | Fixed | The paragraph now says the refusal is the target's own, and that a column whose live table states an exception keeps it |
+| 4 | The generated Doxygen block for =oresmd_uri= breaks its = * = prefixes and leaves =type=quote= markup in the comment | =market_observation.hpp= | Not fixed, by design | The template does this to the paragraph above it too, which this branch did not write; =badge_mapping.hpp= shows the same. Patching generated output by hand is what the standard forbids |
+| 5 | A test comment narrates the change rather than stating the rule | =marketdata_oresmd_uri_grammar_test.sql= | Fixed | fff83de6cb |
+| 6 | The 31 wiring cases are one block repeated, differing only by table name | both grammar suites | Declined | The acceptance asks for a case per column, and a failing case should name its table rather than an index into a list |
+| 7 | The asset classes are written twice, in the message and in the guard | =marketdata_validate_oresmd_uri_fn_create.sql= | Fixed | fff83de6cb, one array read by both |
+| 8 | =p_tenant_id= is unread, the one-argument form only delegates, and =oresmd_uri= stays bare text | the validator | Declined | The tenant is the template's argument, not the grammar's: every table that has one passes it. A domain type for the address is a store-wide change and not this task's |
 
 * Result
 
@@ -214,13 +223,38 @@ What proves each part:
 
 - The =db= gate recreates the database from the seed with every wired trigger in
   place, so the validator accepts every address the seeds and the codec write.
-- =marketdata_oresmd_uri_grammar_test.sql= proves the grammar rule by rule and
-  proves the wiring per column, and now also inserts through the one table
-  whose call shape differs.
-- =refdata_oresmd_uri_grammar_test.sql= proves the 23 convention columns.
+- =marketdata_oresmd_uri_grammar_test.sql= proves the grammar rule by rule, the
+  wiring per column, and that every rendered call names a signature that
+  exists; it inserts through the one table whose call shape differs.
+- =refdata_oresmd_uri_grammar_test.sql= proves that each of the 23 convention
+  tables calls the validator from its insert trigger.
+- The whole pgTAP suite passes on a database the =db= gate rebuilt: 133 files,
+  1273 tests.
 - =refdata_conventions_publish_test.sql= proves the funnel the artefact columns
   rely on: a dataset may carry an unreadable address, and publishing it is
   refused.
+
+** What is not proven
+
+Acceptance asks for a refused write per column, and only two columns have one:
+the coordinate insert and the OIS publish. The other 29 assert that the trigger
+body names the validator, which is reading, not exercising — and that is the
+reading that let the tick coordinate call ship with the wrong argument count.
+Closing it means either an insert per column, most of whose tables need a
+partly-built row, or a codegen check that resolves each rendered call against
+the function's signature; [[id:E61FC2A8-53D8-4E3A-8274-04E792A44FCE][the capture
+this task filed]] proposes the second.
+
+** Review found a regression, now mended
+
+In =ores.refdata.currency_pair_convention= and =ores.refdata.tenor_convention=
+the =oresmd_uri= row went into a second table under =** Validations= instead of
+the one already there. The template reads the first table only, so five checks
+that main carries — =pair_code= and =business_day_convention=, and
+=measured_from=, =resolution_algorithm= and =business_day_convention_type= —
+were dropped from the generated scripts. Both models now state one table, and
+the regenerated scripts differ from main by the added =oresmd_uri= call and
+nothing else. No other model in the change has two tables under =** Validations=.
 
 Two corrections to the inventory the task opened with. The tree holds 62
 oresmd columns, not 61: the observations artefact carries two addresses. And

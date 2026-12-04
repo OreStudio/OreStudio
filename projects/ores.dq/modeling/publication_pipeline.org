@@ -63,11 +63,13 @@ The artefact table is the artefact's own store: the entity's columns, the
 because a staged row may be incomplete or may name a party the target service
 does not hold yet. For the same reason the table checks a column's shape and
 never its referent: a staged =oresmd_uri= is held as the dataset carries it and
-is resolved when the dataset is published, and the live store it is published
-into refuses an address no codec can read, through the table it lands in or the
-table it resolves against. A grammar check here would refuse a dataset for
-naming something that arrives later, which is the state staging exists to
-hold. It is generated from the model of the entity it stages, in
+is resolved when the dataset is published. The refusal, where there is one, is
+the target's own -- a live table that carries the grammar check refuses the
+address at publish, and a column whose live table states an exception keeps
+that exception rather than gaining a second one here. A grammar check at
+staging would refuse a dataset for naming something that arrives later, which
+is the state staging exists to hold. It is generated from the model of the
+entity it stages, in
 the component that owns the published rows. Every artefact table in the tree is
 generated: 192 files match =projects/ores.sql/create/*/*_artefact_create.sql= and
 all 192 carry the generated marker.

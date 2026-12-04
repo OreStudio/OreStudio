@@ -1394,6 +1394,82 @@ export interface ClearManualPointResponse {
 }
 
 /**
+ * @brief States one day of a fixing item for the caller's party.
+ *
+ * The item must be a fixing item, and the day must be one the item's series
+ * does not already hold from its own source. The value is checked as a number
+ * and stored as the caller wrote it.
+ */
+export interface StateFixingRequest {
+    /**
+     * @brief The item, as its oresmd fixing URI.
+     */
+    item: string;
+    /**
+     * @brief The provider to state the day under, or empty for the one that carries
+     * the item.
+     *
+     * An item that more than one provider carries is refused as ambiguous unless
+     * the request names one.
+     */
+    provider_code: string;
+    /**
+     * @brief The day the party states.
+     */
+    fixing_date: string;
+    /**
+     * @brief The value the party states, as a number written in text.
+     */
+    value: string;
+    /**
+     * @brief The reason code that says why the day is stated.
+     */
+    change_reason_code: string;
+    /**
+     * @brief The free-text explanation the record keeps.
+     */
+    change_commentary: string;
+}
+
+export interface StateFixingResponse {
+    success: boolean;
+    /**
+     * @brief Why the day was refused, when it was.
+     */
+    message: string;
+}
+
+/**
+ * @brief Releases a stated day of a fixing item for the caller's party.
+ *
+ * A day the party did not state is refused, which is also how a day the
+ * platform observed is kept from this call's reach.
+ */
+export interface ClearStatedFixingRequest {
+    /**
+     * @brief The item, as its oresmd fixing URI.
+     */
+    item: string;
+    /**
+     * @brief The provider the day was stated under, or empty for the one that
+     * carries the item.
+     */
+    provider_code: string;
+    /**
+     * @brief The day to release.
+     */
+    fixing_date: string;
+}
+
+export interface ClearStatedFixingResponse {
+    success: boolean;
+    /**
+     * @brief Why the day was refused, when it was.
+     */
+    message: string;
+}
+
+/**
  * @brief Request to write the tenant's market data back out as ORE text.
  *
  * The export is the whole tenant's, because that is the scope the files have.
@@ -1648,6 +1724,8 @@ export const subjects = {
     backfill_series_identity_request: 'marketdata.v1.ops.backfill_series_identity',
     key_manual_point_request: 'marketdata.v1.ops.key_manual_point',
     clear_manual_point_request: 'marketdata.v1.ops.clear_manual_point',
+    state_fixing_request: 'marketdata.v1.ops.state_fixing',
+    clear_stated_fixing_request: 'marketdata.v1.ops.clear_stated_fixing',
     export_market_data_request: 'marketdata.v1.ops.export_market_data',
     market_tick: 'marketdata.v1.ops.market_tick',
     get_series_ticks_request: 'marketdata.v1.ops.get_series_ticks',
@@ -1686,6 +1764,8 @@ export const requiresSession = {
     backfill_series_identity_request: true,
     key_manual_point_request: true,
     clear_manual_point_request: true,
+    state_fixing_request: true,
+    clear_stated_fixing_request: true,
     export_market_data_request: true,
     market_tick: false,
     get_series_ticks_request: true,

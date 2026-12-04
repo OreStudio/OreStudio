@@ -18,6 +18,7 @@
  *
  */
 #include "ores.marketdata.core/service/series_shape_writer.hpp"
+#include "ores.database/domain/context.hpp"
 #include "ores.logging/logger.hpp"
 #include "ores.marketdata.api/datum/oresmd_uri_codec.hpp"
 #include "ores.marketdata.api/domain/series_axis.hpp"

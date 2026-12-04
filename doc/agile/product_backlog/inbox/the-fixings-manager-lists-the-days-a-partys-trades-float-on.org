@@ -1,0 +1,49 @@
+:PROPERTIES:
+:ID: 098BCAE8-0BE4-44D6-956F-DFCA231FDD92
+:END:
+#+title: The fixings manager lists the days a party's trades float on
+#+description: A party states a day from the item's own page today, because nothing joins a trade's fixing schedule to the item's series and no party fixing exists: nothing lists the days the trades float on, marks the ones no series holds, or authorises a stated value.
+#+type: capture
+#+level: cross
+#+filetags: :fixing:operations:
+#+created: 2026-12-03
+#+updated: 2026-12-03
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+A party's fixings manager: the days a party's trades fix on, the ones no series
+holds marked, and the value, the reason code and the explanation for each day
+the party states, with the authorisation the party's own operations give.
+
+* Why
+
+The party can state a day today, and the day reads beside the published ones,
+but the operator names it from the item's own page and must know which day is
+missing. Nothing lists the days a party's live trades float on, because nothing
+joins a trade's schedule to the series of the item it fixes on: the schedule
+itself is stored, in =ores_trading_instrument_schedules_tbl=, whose role column
+names a floating leg's fixing and reset schedules among the four a leg states,
+so the gap is the join and not the schedule. The party fixing — the party, the
+observation, the value used, its origin, its status, the trades an override
+applies to, the reason, the author and the version — does not exist at all.
+
+Without the join the screen cannot mark the hole the task closed, and
+without the party fixing it cannot offer authorise, override, unauthorise and
+undo, which are controls over a party's books and not over an observation. The
+statement that exists needs none of them, because it supplies a day no source
+supplied rather than adopting or correcting one.
+
+The work therefore starts at the join from a leg's fixing schedule to the item,
+and reaches this screen only once a party fixing exists.
+
+* References
+
+- [[id:C822BF43-8561-44B1-A877-61F39644C19C][Task: Let a party state the fixing the platform did not]] — what exists now, and what it deliberately leaves out.
+- [[id:2400E0FE-AEF0-4F9A-8392-F7D2E0E2A1E2][A data model for fixings]] — the entities, and which of them the store does not hold.
+- [[id:B5CA0D8F-D9C5-4F09-ABD7-7ED6F0FEF1A5][Fixing management and its controls]] — the manager this capture would build.
+
+* See also
+
+- [[id:FA5C96A3-1F8E-4F9B-8973-40D92055D7DD][System-level fixing observations and party-level fixings]] — the two levels the manager joins.

@@ -80,11 +80,31 @@ is converted, the original stays visible and is marked as replaced.
 
 ** In ORE Studio
 
-ORE Studio has neither view yet. The task
-[[id:DC6F4D69-5E3E-4562-9503-88C74329FF1E][Show the FX and IR fixings on a fixings screen]]
-builds the system-level view: a read-only list of the stored observations for
-the super administrator. The party's fixings manager, with authorisation and
-the control reports, comes after the party fixing exists.
+ORE Studio holds the system-level view: a read-only list of the stored
+observations, with the publisher and the value of each series' latest day, and
+a page per item that states every day the store holds; see
+[[id:DC6F4D69-5E3E-4562-9503-88C74329FF1E][Show the FX and IR fixings on a fixings screen]].
+
+The party's own statement of a day exists beside it. A day the source never
+stated is the party's to state, with a value, a reason and an explanation, and
+to release again; the day then reads beside the published days under a source
+of its own, so no reader takes it for one the run computed.
+
+That statement carries no authorisation, and the difference from the process
+above is the gap this page records rather than a design it endorses. The walk
+of this page asks that an entry a second person has not authorised does not fix
+a trade; the shipped row is written straight to the store, and the read a
+valuation takes selects no approval, so a stated day fixes a trade as soon as
+its writer can write one. The writer is the party's own operations, which now
+holds the fixing write permission; nothing else stands between the two.
+
+The manager as this page describes it is not yet built. Authorising a fixing,
+keying over a published value, and the control reports all belong to the party
+fixing, which does not exist: the store holds one row per (party, index, day)
+and no status, no override and no record of trades. The listing of the days a
+party's trades float on waits on a join from a leg's fixing schedule, which the
+trading store already holds, to the series of the item it fixes on; today an
+operator names the day from the item's own page.
 
 * See also
 

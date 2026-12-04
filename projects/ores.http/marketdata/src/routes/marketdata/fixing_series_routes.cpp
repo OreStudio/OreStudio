@@ -29,6 +29,7 @@
 #include "ores.marketdata.api/messaging/fixing_read_operations_protocol.hpp"
 #include "ores.marketdata.api/messaging/market_fixing_protocol.hpp"
 #include "ores.marketdata.api/messaging/market_series_protocol.hpp"
+#include "ores.marketdata.api/messaging/operations_protocol.hpp"
 #include "ores.marketdata.api/messaging/provider_protocol.hpp"
 #include "ores.marketdata.api/messaging/session_protocol.hpp"
 #include "ores.marketdata.api/messaging/supplier_protocol.hpp"
@@ -43,6 +44,7 @@
 #include <set>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -76,10 +78,93 @@ std::string date_text(const std::chrono::year_month_day& date) {
     return ores::utility::codec::text_form<std::chrono::year_month_day>::to_text(date);
 }
 
-/// One fixing as the screen reads it: its date and its value, as the store wrote it.
+/// One fixing as the screen reads it: its date, its value and the source that stated it.
 std::string fixing_json(const marketdata_domain::market_fixing& fixing) {
     return "{\"date\":" + json::write(date_text(fixing.fixing_date)) +
-           ",\"value\":" + json::write(fixing.value) + "}";
+           ",\"value\":" + json::write(fixing.value) + ",\"source\":" + json::write(fixing.source) +
+           "}";
+}
+
+/// The stating unit's own bodies and helpers, named apart from the other units
+/// that build into one translation unit with it.
+namespace stating {
+
+/// The sentence the writes state when the body is not one they act on.
+constexpr std::string_view stated_fixing_malformed =
+    "A stated fixing is named by its item, its day, its value, the reason and the commentary.";
+
+/// A code the screen states: 1 to 100 characters once trimmed.
+std::string word_of(const std::string& raw) {
+    const auto text = rr::trimmed(raw);
+    if (text.empty() || rr::characters_of(text) > 100)
+        rr::invalid(std::string(stated_fixing_malformed));
+    return text;
+}
+
+/// The explanation the screen states: 1 to 2000 characters once trimmed.
+std::string note_of(const std::string& raw) {
+    const auto text = rr::trimmed(raw);
+    if (text.empty() || rr::characters_of(text) > 2000)
+        rr::invalid(std::string(stated_fixing_malformed));
+    return text;
+}
+
+/// The day the screen states, as the wire writes a date.
+std::chrono::year_month_day day_of(const std::string& raw) {
+    std::chrono::year_month_day day;
+    try {
+        day = ores::utility::codec::text_form<std::chrono::year_month_day>::from_text(
+            rr::trimmed(raw));
+    } catch (const std::exception&) {
+        rr::invalid(std::string(stated_fixing_malformed));
+    }
+    if (!day.ok())
+        rr::invalid(std::string(stated_fixing_malformed));
+    return day;
+}
+
+/// The answer a stated fixing writes: the day, and what the write did to it.
+http_response stated_answer(const std::string& day, std::string_view done) {
+    return http_response::json("{\"day\":" + json::write(day) +
+                               ",\"done\":" + json::write(std::string(done)) + "}");
+}
+
+/// The body that states one day of a fixing item.
+struct state_fixing_body {
+    std::string item;
+    std::string provider_code;
+    std::string fixing_date;
+    std::string value;
+    std::string change_reason_code;
+    std::string change_commentary;
+};
+
+/// The body that releases a stated day, naming it as the statement named it.
+struct clear_stated_fixing_body {
+    std::string item;
+    std::string provider_code;
+    std::string fixing_date;
+};
+
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<state_fixing_body>) {
+    using ores::utility::codec::field;
+    return ores::utility::codec::field_list{
+        field{"item", &state_fixing_body::item},
+        field{"provider_code", &state_fixing_body::provider_code},
+        field{"fixing_date", &state_fixing_body::fixing_date},
+        field{"value", &state_fixing_body::value},
+        field{"change_reason_code", &state_fixing_body::change_reason_code},
+        field{"change_commentary", &state_fixing_body::change_commentary}};
+}
+
+[[nodiscard]] constexpr auto wire_fields(std::type_identity<clear_stated_fixing_body>) {
+    using ores::utility::codec::field;
+    return ores::utility::codec::field_list{
+        field{"item", &clear_stated_fixing_body::item},
+        field{"provider_code", &clear_stated_fixing_body::provider_code},
+        field{"fixing_date", &clear_stated_fixing_body::fixing_date}};
+}
+
 }
 
 }
@@ -97,6 +182,7 @@ void fixing_series_routes::register_routes(
     std::shared_ptr<ores::http::openapi::endpoint_registry> registry,
     nats_client& session) {
     using forwarding::guarded;
+    using namespace stating;
     const auto built =
         router->get("/api/marketdata/fixing-series")
             .catalogue("web_get_marketdata_fixing_series", "market-data", "fixing_series", false)
@@ -297,6 +383,85 @@ void fixing_series_routes::register_routes(
             .build();
     router->add_route(listed);
     registry->register_route(listed);
+
+    const auto stated =
+        router->post("/api/marketdata/fixings")
+            .catalogue("web_post_marketdata_fixings", "market-data", "fixings", true)
+            .body<state_fixing_body>()
+            .summary("State a fixing day the platform did not")
+            .description("A party states the value of one day of a fixing item, with the reason "
+                         "for it and an explanation. The day then reads beside the days the "
+                         "source published and the days a derivation computed, under a source of "
+                         "its own, so no reader mistakes it for one the platform stated. A day "
+                         "the series already holds is refused and says which. The answer names "
+                         "the day and what the write did to it.")
+            .tags({"marketdata"})
+            .auth_required()
+            .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
+                co_return guarded<marketdata_messaging::state_fixing_request>([&] {
+                    const auto body =
+                        rr::body_of<state_fixing_body>(req,
+                                                       {"item",
+                                                        "provider_code",
+                                                        "fixing_date",
+                                                        "value",
+                                                        "change_reason_code",
+                                                        "change_commentary"},
+                                                       std::string(stated_fixing_malformed));
+                    marketdata_messaging::state_fixing_request msg;
+                    msg.item = word_of(body.item);
+                    msg.provider_code = rr::trimmed(body.provider_code);
+                    msg.fixing_date = day_of(body.fixing_date);
+                    const auto value = rr::trimmed(body.value);
+                    if (value.empty() || rr::characters_of(value) > 40)
+                        rr::invalid(std::string(stated_fixing_malformed));
+                    msg.value = value;
+                    msg.change_reason_code = word_of(body.change_reason_code);
+                    msg.change_commentary = note_of(body.change_commentary);
+
+                    const auto reply = forwarding::forward(req, session, msg);
+                    if (!reply.success)
+                        rr::refuse(
+                            http_status::unprocessable_content, "invalid-request", reply.message);
+                    return stated_answer(date_text(msg.fixing_date), "stated");
+                });
+            })
+            .build();
+    router->add_route(stated);
+    registry->register_route(stated);
+
+    const auto released =
+        router->post("/api/marketdata/fixings/clear")
+            .catalogue("web_post_marketdata_fixings_clear", "market-data", "fixings_clear", true)
+            .body<clear_stated_fixing_body>()
+            .summary("Release a fixing day the party stated")
+            .description("The day stops being the party's, and the source's value shows again if "
+                         "it holds one. The history keeps the value the statement replaced. A day "
+                         "the party did not state is refused rather than removed, which is how a "
+                         "day the platform observed is kept from this call's reach.")
+            .tags({"marketdata"})
+            .auth_required()
+            .handler([&session](const http_request& req) -> boost::asio::awaitable<http_response> {
+                co_return guarded<marketdata_messaging::clear_stated_fixing_request>([&] {
+                    const auto body = rr::body_of<clear_stated_fixing_body>(
+                        req,
+                        {"item", "provider_code", "fixing_date"},
+                        std::string(stated_fixing_malformed));
+                    marketdata_messaging::clear_stated_fixing_request msg;
+                    msg.item = word_of(body.item);
+                    msg.provider_code = rr::trimmed(body.provider_code);
+                    msg.fixing_date = day_of(body.fixing_date);
+
+                    const auto reply = forwarding::forward(req, session, msg);
+                    if (!reply.success)
+                        rr::refuse(
+                            http_status::unprocessable_content, "invalid-request", reply.message);
+                    return stated_answer(date_text(msg.fixing_date), "released");
+                });
+            })
+            .build();
+    router->add_route(released);
+    registry->register_route(released);
 }
 
 }

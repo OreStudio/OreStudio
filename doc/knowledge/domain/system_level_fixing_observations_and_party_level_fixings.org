@@ -75,6 +75,32 @@ A party with no trades that fix has nothing to manage, and its fixings manager
 is empty rather than a view of the system's observations. The surfaces themselves, and which of them may act, are set out in
 [[id:5D2A8C41-6E3B-47F0-9A28-1C4B7E9D3F62][The fixing screens and what each one is for]].
 
+** The day a party states
+
+The two levels meet where the observation is missing. A source that never
+stated a day leaves a hole in the observation series, and the hole is not
+filled by repeating the last value: a repeated value asserts something about a
+day nobody observed. The party closes the hole itself, on the item's own page,
+by stating the day with a value, a reason and an explanation. The row is the
+party's, under a source of its own, so every read of the item's fixings answers
+the day beside the published ones and no reader takes it for one the platform
+stated; the source's later values do not replace it, and releasing it lets them
+show again.
+
+#+caption: A day the party states: one transaction writes the fixing and the annex that says who stated it and why, every fixing read answers it beside the published days, a feed's write for the same day is dropped, and a release closes both rows so the source shows again.
+[[proj:doc/knowledge/domain/a_day_a_party_states.png]]
+
+Source: [[./a_day_a_party_states.puml][=a_day_a_party_states.puml=]]. Regenerate with
+=plantuml -tpng doc/knowledge/domain/a_day_a_party_states.puml=.
+
+A statement is therefore not an override, which is why it carries no
+authorisation: an override adopts or corrects a value the source published,
+while a statement supplies a day no source supplied. That the controls over a
+party's books do not yet reach it is recorded where the manager is described,
+not here. The party fixing, with
+the status, the overrides and the approvals this page separates from the
+observation, remains unbuilt.
+
 ** Storage
 
 The observation lives in the fixing series of its index under the system

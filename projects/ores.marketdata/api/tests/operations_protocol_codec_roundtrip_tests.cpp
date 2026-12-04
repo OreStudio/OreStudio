@@ -373,6 +373,25 @@ TEST_CASE("ores::marketdata::messaging::clear_manual_point_response",
     ores::testing::check_wire_roundtrip<ores::marketdata::messaging::clear_manual_point_response>();
 }
 
+TEST_CASE("ores::marketdata::messaging::state_fixing_request", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::marketdata::messaging::state_fixing_request>();
+}
+
+TEST_CASE("ores::marketdata::messaging::state_fixing_response", "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::marketdata::messaging::state_fixing_response>();
+}
+
+TEST_CASE("ores::marketdata::messaging::clear_stated_fixing_request",
+          "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<ores::marketdata::messaging::clear_stated_fixing_request>();
+}
+
+TEST_CASE("ores::marketdata::messaging::clear_stated_fixing_response",
+          "[codec][roundtrip][protocol]") {
+    ores::testing::check_wire_roundtrip<
+        ores::marketdata::messaging::clear_stated_fixing_response>();
+}
+
 TEST_CASE("ores::marketdata::messaging::export_market_data_request",
           "[codec][roundtrip][protocol]") {
     ores::testing::check_wire_roundtrip<ores::marketdata::messaging::export_market_data_request>();

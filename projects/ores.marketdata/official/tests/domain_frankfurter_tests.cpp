@@ -305,7 +305,7 @@ TEST_CASE("a_cache_horizon_starts_the_window_the_day_after_it", "[domain][source
     const auto none = [](const ores::marketdata::messaging::adapter_tick&) {
     };
 
-    sut.set_horizon(d(21));
+    sut.set_horizon(cache_horizon{"marketdata.public_history_ecb", d(21)});
 
     REQUIRE(sut.refresh(d(24), none).value() == 0);
     REQUIRE(fetcher.asked.size() == 1);
@@ -343,7 +343,7 @@ TEST_CASE("a_cache_horizon_ahead_of_today_is_refused_and_fetches_nothing",
     source_feed sut({"ecb-series", "ecb", "series", "PUB"}, fetcher, 5);
     REQUIRE(sut.load_universe().has_value());
     sut.demand({{{"series_code", "RATE_ON", "value"}}});
-    sut.set_horizon(d(25));
+    sut.set_horizon(cache_horizon{"marketdata.public_history_ecb", d(25)});
 
     std::vector<ores::marketdata::messaging::adapter_tick> sent;
     const auto refused =
@@ -365,7 +365,7 @@ TEST_CASE("the_read_states_the_window_and_the_cache_horizon_it_used", "[domain][
     REQUIRE(sut.load_universe().has_value());
     sut.demand({{{"series_code", "RATE_ON", "value"}}});
 
-    sut.set_horizon(d(21));
+    sut.set_horizon(cache_horizon{"marketdata.public_history_ecb", d(21)});
     CHECK(sut.read_statement(d(22), d(24)) ==
           "Reading 'ecb-series', key PUB, from 2026-10-22 to 2026-10-24, for 1 id(s), after the "
           "cache horizon 2026-10-21 of marketdata.public_history_ecb");
@@ -378,7 +378,25 @@ TEST_CASE("the_read_states_the_window_and_the_cache_horizon_it_used", "[domain][
 
 TEST_CASE("a_source_names_its_cache_dataset_after_its_provider", "[domain][source_feed]") {
     series_fetcher fetcher;
-    source_feed sut({"ecb-series", "ECB", "series", "PUB"}, fetcher, 5);
+    source_feed sut({"ecb-series", "ECB", "frankfurter", "PUB"}, fetcher, 5);
 
-    CHECK(sut.cache_dataset() == "marketdata.public_history_ecb");
+    REQUIRE(sut.cache_dataset().has_value());
+    CHECK(*sut.cache_dataset() == "marketdata.public_history_ecb");
+}
+
+TEST_CASE("a_source_of_a_cached_publisher_that_the_cache_holds_no_history_of_has_none",
+          "[domain][source_feed]") {
+    // The ECB's ESTR series carries the code of the cached FX source, so its publisher alone
+    // would name the FX cache and hide the years the cache does not hold.
+    series_fetcher fetcher;
+    source_feed sut({"ecb-estr", "ecb", "ecb_portal", "EST.B.EU000A2X2A25.WT"}, fetcher, 5);
+    CHECK_FALSE(sut.cache_dataset().has_value());
+}
+
+TEST_CASE("a_source_the_cache_holds_reads_its_horizon_from_the_dataset_it_names",
+          "[domain][source_feed]") {
+    series_fetcher fetcher;
+    source_feed sut({"boc-fx", "boc", "boc_valet_fx", "FXEURCAD"}, fetcher, 5);
+    REQUIRE(sut.cache_dataset().has_value());
+    CHECK(*sut.cache_dataset() == "marketdata.public_history_boc");
 }

@@ -70,15 +70,16 @@ static_assert(::ores::utility::codec::names_every_member<hosted_source>(),
               "hosted_source has a member its wire shape does not name");
 
 /**
- * @brief The dataset a source's cache lives in: the provider code, lower-cased, under
- * marketdata.public_history_.
+ * @brief The horizon of the dataset that caches a source's history: the dataset, and the date
+ * its history reaches.
  *
- * The cache names one dataset per publisher, and this function is where that naming is
- * stated. A provider the cache holds no dataset for has no horizon, and reads its backfill
- * window instead.
+ * The two travel together because every statement about a horizon names the dataset it came
+ * from, and a date alone cannot say which cache a read fell short of.
  */
-[[nodiscard]] ORES_MARKETDATA_OFFICIAL_EXPORT std::string
-cache_dataset_code(std::string_view provider_code);
+struct cache_horizon final {
+    std::string dataset;
+    std::chrono::year_month_day as_of;
+};
 
 /**
  * @brief What one source serves, and what it has sent.
@@ -104,22 +105,18 @@ public:
         return reader_;
     }
 
-    /// The cache dataset this source's history lives in, by the convention cache_dataset_code
-    /// states.
-    [[nodiscard]] std::string cache_dataset() const;
-
     /**
-     * @brief Sets the date the window starts after, which is the horizon of the cache dataset
-     * the source holds.
+     * @brief The dataset that caches this source's history, or nothing when the cache holds
+     * none.
      *
-     * A source with no horizon starts its window at today minus its backfill days. A store
-     * that answers nothing leaves the horizon unset, and the read does not fail.
+     * The cache holds the public FX history of four publishers, so a source of another kind
+     * has no cache even where it shares one of their codes.
      */
-    void set_horizon(std::optional<std::chrono::year_month_day> horizon);
+    [[nodiscard]] std::optional<std::string> cache_dataset() const;
 
-    [[nodiscard]] std::optional<std::chrono::year_month_day> horizon() const {
-        return horizon_;
-    }
+    /// Sets the horizon the window starts after, which is the horizon of the dataset that
+    /// caches this source. Unset, the window starts at today minus the backfill days.
+    void set_horizon(std::optional<cache_horizon> horizon);
 
     /**
      * @brief The line a read writes: the window it asks for, and the cache horizon it started
@@ -159,7 +156,7 @@ private:
     hosted_source source_;
     fetcher& reader_;
     int backfill_days_{};
-    std::optional<std::chrono::year_month_day> horizon_;
+    std::optional<cache_horizon> horizon_;
     std::set<std::string> universe_;
     std::set<std::string> demanded_;
     std::map<std::string, std::chrono::year_month_day> last_sent_;

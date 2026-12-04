@@ -20,6 +20,7 @@
 #include "ores.marketdata.official/domain/source_feed.hpp"
 #include "ores.logging/logger.hpp"
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <chrono>
 #include <sstream>
@@ -35,20 +36,45 @@ auto& source_feed_lg() {
     return instance;
 }
 
-/// A date as the log and the refusal state it, as the calendar writes it.
+/// A date as the refusal states it, as the calendar writes it.
 std::string text_of(std::chrono::year_month_day date) {
     std::ostringstream text;
     text << date;
     return text.str();
 }
 
-}
-
+/// The dataset the cache holds a publisher's history in: the provider code under
+/// marketdata.public_history_.
 std::string cache_dataset_code(std::string_view provider_code) {
     std::string code{"marketdata.public_history_"};
     for (const auto letter : provider_code)
         code += static_cast<char>(std::tolower(static_cast<unsigned char>(letter)));
     return code;
+}
+
+/// One source the cache holds a snapshot of, named by the pair that identifies it: the dataset
+/// its history is cached in, and the fetcher that reads the publisher.
+struct cached_source final {
+    std::string_view dataset;
+    std::string_view adapter_code;
+};
+
+/**
+ * @brief The sources the cache holds: the public FX history of four publishers, one dataset
+ * each.
+ *
+ * The publisher alone does not name a cache, because two sources share one: the ECB's ESTR
+ * series and the Boc's Corra carry the codes of the cached FX sources but are read by their own
+ * portals, and they hold no history the cache carries. A source missing from this table has no
+ * horizon, so it reads its backfill window rather than skipping years no cache holds.
+ */
+constexpr std::array<cached_source, 4> cached_sources{{
+    {"marketdata.public_history_ecb", "frankfurter"},
+    {"marketdata.public_history_imf", "frankfurter"},
+    {"marketdata.public_history_boc", "boc_valet_fx"},
+    {"marketdata.public_history_tcmb", "frankfurter"},
+}};
+
 }
 
 source_feed::source_feed(hosted_source source, fetcher& reader, int backfill_days)
@@ -97,12 +123,16 @@ source_feed::demand(const messaging::adapter_demand_request& request) {
     return response;
 }
 
-std::string source_feed::cache_dataset() const {
-    return cache_dataset_code(source_.provider_code);
+std::optional<std::string> source_feed::cache_dataset() const {
+    auto dataset = cache_dataset_code(source_.provider_code);
+    for (const auto& cached : cached_sources)
+        if (cached.dataset == dataset && cached.adapter_code == source_.adapter_code)
+            return dataset;
+    return std::nullopt;
 }
 
-void source_feed::set_horizon(std::optional<std::chrono::year_month_day> horizon) {
-    horizon_ = horizon;
+void source_feed::set_horizon(std::optional<cache_horizon> horizon) {
+    horizon_ = std::move(horizon);
 }
 
 std::string source_feed::read_statement(std::chrono::year_month_day from,
@@ -111,7 +141,7 @@ std::string source_feed::read_statement(std::chrono::year_month_day from,
     line << "Reading '" << source_.source_name << "', key " << source_.key << ", from " << from
          << " to " << today << ", for " << demanded_.size() << " id(s), ";
     if (horizon_)
-        line << "after the cache horizon " << *horizon_ << " of " << cache_dataset();
+        line << "after the cache horizon " << horizon_->as_of << " of " << horizon_->dataset;
     else
         line << "with no cache horizon, so a backfill of " << backfill_days_ << " day(s)";
     return line.str();
@@ -124,15 +154,15 @@ std::expected<std::size_t, std::string> source_feed::refresh(std::chrono::year_m
     if (demanded_.empty())
         return 0;
     // The cache holds this source's history up to its horizon, so the window starts the day
-    // after it and asks the publisher for the gap rather than for years the cache holds. A
-    // horizon ahead of today describes a store the publishers cannot fill yet, so the read is
-    // refused rather than asked for a window with no days in it.
-    if (horizon_ && *horizon_ > today)
-        return std::unexpected("The cache horizon " + text_of(*horizon_) + " of dataset '" +
-                               cache_dataset() + "' is ahead of today, " + text_of(today) +
+    // after it: a source with a horizon asks the publisher for the gap, not for the years the
+    // cache holds. A horizon ahead of today describes a store the publishers cannot fill yet,
+    // so the read is refused rather than asked for a window with no days in it.
+    if (horizon_ && horizon_->as_of > today)
+        return std::unexpected("The cache horizon " + text_of(horizon_->as_of) + " of dataset '" +
+                               horizon_->dataset + "' is ahead of today, " + text_of(today) +
                                ", so no window of '" + source_.source_name + "' is fetched");
     const auto window_start =
-        horizon_ ? std::chrono::year_month_day{sys_days{*horizon_} + days{1}} :
+        horizon_ ? std::chrono::year_month_day{sys_days{horizon_->as_of} + days{1}} :
                    std::chrono::year_month_day{sys_days{today} - days{backfill_days_}};
     // An id starts after the later of the last day it sent and the last day it was read
     // through, so one that publishes nothing costs a read of a day, not of the window.

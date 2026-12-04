@@ -29,12 +29,15 @@
 #include "ores.iam.core/domain/token_settings.hpp"
 #include "ores.iam.core/messaging/principal.hpp"
 #include "ores.iam.core/repository/account_party_repository.hpp"
+#include "ores.iam.core/repository/account_repository.hpp"
 #include "ores.iam.core/repository/auth_event_log.hpp"
 #include "ores.iam.core/repository/tenant_lookups.hpp"
 #include "ores.iam.core/service/account_operations_service.hpp"
 #include "ores.iam.core/service/account_setup_service.hpp"
 #include "ores.iam.core/service/authorization_service.hpp"
 #include "ores.iam.core/service/cache/party_cache.hpp"
+#include "ores.iam.core/service/nats_signup_request_channel.hpp"
+#include "ores.iam.core/service/signup_approval.hpp"
 #include "ores.logging/logger.hpp"
 #include "ores.nats/domain/message.hpp"
 #include "ores.nats/service/client.hpp"
@@ -531,14 +534,25 @@ public:
             return;
         }
         try {
-            service::account_operations_service svc(ctx);
             boost::uuids::string_generator sg;
-            const auto answer = svc.decide_sign_up(sg(req->account_id),
-                                                   req->decision,
-                                                   req->party_ids,
-                                                   req->role_ids,
-                                                   req->change_reason_code,
-                                                   req->change_commentary);
+            const auto account_id = sg(req->account_id);
+
+            /*
+             * The decision is the use case's: it asks the rule the write
+             * applies, closes the request that asks about the account, and
+             * writes the account after it. IAM cannot hold the request in the
+             * transaction, so the two commits are ordered rather than shared.
+             */
+            service::nats_signup_request_channel channel(nats_);
+            service::signup_approval approval(channel, ctx_, signer_);
+            const auto answer = approval.decide(ctx,
+                                                ores::service::messaging::caller_token(msg),
+                                                account_id,
+                                                req->decision,
+                                                req->party_ids,
+                                                req->role_ids,
+                                                req->change_reason_code,
+                                                req->change_commentary);
             resp.result.outcome = answer.outcome;
             resp.result.code = answer.code;
             resp.result.message = answer.message;

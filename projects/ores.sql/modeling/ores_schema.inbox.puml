@@ -39,6 +39,7 @@ end note
 
 note as OtherGroups
 Keys this group states reach into:
+- ores_iam_account_signup_requests_tbl (iam)
 - ores_iam_accounts_tbl (iam)
 - ores_iam_permissions_tbl (iam)
 - ores_iam_role_grant_requests_tbl (iam)

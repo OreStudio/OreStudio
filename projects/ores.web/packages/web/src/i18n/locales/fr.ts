@@ -305,6 +305,7 @@ const fr: SourceCatalogue = {
         },
         kind: {
             'iam.role_grant': 'Demande de rôle',
+            'iam.account_signup': 'Demande d’inscription',
             'iam.write_by_agent': 'Écriture d’un agent LLM',
             'refdata.book_change': 'Modification de livre',
             'marketdata.curve_publish': 'Publication de courbe',
@@ -927,6 +928,16 @@ const fr: SourceCatalogue = {
         sessionEnded:
             'Votre session a pris fin et vous avez été déconnecté. Connectez-vous de nouveau pour continuer.',
         partyCategory: 'Catégorie',
+        providerButton: 'Se connecter avec {provider}',
+        passwordInstead: 'ou avec vos identifiants',
+        providersUnreadable:
+            'Ce déploiement n’a pas pu indiquer les fournisseurs qu’il propose. Connectez-vous avec un mot de passe ou rechargez la page.',
+        awaitingTitle: 'Compte en attente d’approbation',
+        awaitingLead:
+            'Votre inscription attend qu’un administrateur l’approuve. Reconnectez-vous une fois qu’elle est approuvée.',
+        awaitingBack: 'Retour à la connexion',
+        providerRefused:
+            'Cette connexion n’a pas abouti. Réessayez ou demandez à un administrateur.',
         server: 'Serveur',
         serverCpp: 'serveur C++',
         serverBff: 'BFF',

@@ -1,0 +1,69 @@
+:PROPERTIES:
+:ID: CAEFB9E0-0FE5-4004-803E-C35771705C2A
+:END:
+#+title: Inbox core links IAM core where it should ask it over NATS
+#+description: ores.inbox.core links ores.iam.core privately, under an accepted core_link_edges exception, to read account rows directly: approval_lifecycle resolves the actor's account and the system's service account, and notification_center resolves the accounts that hold a permission. The edge is a cycle in the making, because IAM cannot link the inbox back, so IAM raises and decides approvals over NATS with no transaction shared. The inbox should ask IAM for these ids over NATS, or receive them in the message it already carries.
+#+type: capture
+#+level: cross
+#+filetags: :inbox:iam:architecture:
+#+created: 2026-12-03
+#+updated: 2026-12-03
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+=ores.inbox.core= links =ores.iam.core= privately, under an accepted
+=core_link_edges/forbidden_edge= exception, and reads IAM's account rows
+directly. Two files use it:
+
+- =approval_lifecycle.cpp=, where =actor_account_id()= reads the account of the
+  context's actor and =system_actor_account_id()= reads the deployment's service
+  account.
+- =notification_center.cpp=, which reads the accounts that hold a permission so
+  it can write a notice for each.
+
+The rule it excepts says a core links another component's api contract and not
+its core. The exception records the edge. It does not record what the edge
+prevents.
+
+* Why
+
+The edge is one direction of a cycle. The inbox already links IAM, so IAM cannot
+link the inbox back, and therefore IAM cannot raise or close an approval in the
+transaction that has to hold it. It asks the inbox over NATS, in a second
+transaction, and the two halves of the act commit apart.
+
+The sign-up approval shows the cost. A registration writes the waiting account
+and the request that asks about it, and the design says they are one act: a
+request without an account, or an account without a request, is the two halves
+disagreeing. IAM cannot write them together, because the request belongs to the
+inbox. So it writes the account, asks the inbox for the request, then writes the
+detail row that names the account, and compensates by withdrawing the request
+when that last write fails.
+
+The three uses are one question: which account does this name belong to? Two
+names are a person's and one is the service's. The answer is IAM's data, and it
+can be asked the way every other answer is asked:
+
+- The actor's account id is in the session the caller holds, so the message can
+  carry it and the resolve step can go.
+- The service account id is a lookup that does not change while a service runs,
+  so a service can read it once at start.
+- The accounts that hold a permission are the set IAM already computes for its
+  own authorisation checks.
+
+* References
+
+- [[id:A1D08435-9DCB-4B63-A33F-2E1A87DA62A2][Check inventory]] — the
+  =core_link_edges= entry and =forbidden_edge=, its rule.
+- =projects/ores.inbox/core/modeling/component_overview.org= — the exception the
+  edge is taken under.
+- =projects/ores.inbox/core/src/service/approval_lifecycle.cpp= and
+  =projects/ores.inbox/core/src/service/notification_center.cpp= — the files that
+  use it.
+
+* See also
+
+- [[id:8AFCD56E-FFA6-4ADC-BB47-A2BE3B6128F0][Offer a waiting sign-up as an
+  approval]] — the task that found this, and that pays the cost while it stands.

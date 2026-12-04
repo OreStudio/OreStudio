@@ -1680,6 +1680,16 @@ export type CurveMarketPillar = z.infer<typeof curveMarketPillarSchema>;
 export type CurveBootstrappedPoint = z.infer<typeof curveBootstrappedPointSchema>;
 export type CurveAnalytics = z.infer<typeof curveAnalyticsSchema>;
 
+/** A way into the deployment other than the password: its name and the code its route carries. */
+const signInProviderSchema = z.object({
+    code: z.string(),
+    display_name: z.string(),
+});
+
+export type SignInProvider = z.infer<typeof signInProviderSchema>;
+
+const signInProvidersSchema = z.object({ providers: z.array(signInProviderSchema) });
+
 export const api = {
     /**
      * Whether the deployment still needs its first administrator.
@@ -1746,6 +1756,18 @@ export const api = {
      */
     async tenantSetupRun(): Promise<TenantSetupRun> {
         return tenantSetupRunSchema.parse(await request('/api/tenant-setup', { method: 'GET' }));
+    },
+
+    /**
+     * The identity providers this deployment offers beside the password.
+     *
+     * An empty list is the answer when the deployment enables none, and the
+     * screen then draws nothing for it. A refusal is the screen's to survive:
+     * the password form still stands when this cannot be read.
+     */
+    async signInProviders(): Promise<readonly SignInProvider[]> {
+        return signInProvidersSchema.parse(await request('/api/auth/providers', { method: 'GET' }))
+            .providers;
     },
 
     async login(credentials: Credentials): Promise<LoginResult> {

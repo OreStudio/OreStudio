@@ -119,6 +119,12 @@
 \ir ./iam_role_grant_request_roles_notify_trigger_create.sql
 \ir ./iam_role_grant_request_functions_create.sql
 
+-- Sign-up requests: the IAM detail of an iam.account_signup approval request.
+-- Their checks and the read into the inbox resolve when they run, so they need
+-- only the accounts and the inbox tables to exist by then, not now.
+\ir ./iam_account_signup_requests_create.sql
+\ir ./iam_account_signup_requests_notify_trigger_create.sql
+
 -- Publish-from-DQ functions (must follow accounts, account contact
 -- informations, roles, and account-party association)
 \ir ./iam_publish_from_dq_create.sql

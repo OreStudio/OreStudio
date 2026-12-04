@@ -766,6 +766,64 @@ end;
 $$ language plpgsql;
 
 /**
+ * Nominate the role a registration receives.
+ *
+ * A tenant that nominates no role refuses every sign-up, because an account
+ * that holds nothing is not an account somebody can use. The nomination is the
+ * tenant's decision, so a tenant that already nominates a role keeps it, and
+ * the seed supplies only the default a deployment starts from.
+ *
+ * The write states the version it read, so the store closes the row it replaces
+ * and the audit trail keeps the closed version.
+ */
+-- compass:except(entity_writes/sql_writer) expires=2027-05-18 approver=marco reason=a seed helper nominating a flag the repository writer does not expose, and it states the version it read so the store records the replacement
+create or replace function ores_iam_roles_nominate_default_fn(
+    p_tenant_id uuid,
+    p_name text
+) returns void as $$
+declare
+    v_role ores_iam_roles_tbl%rowtype;
+begin
+    perform ores_seed_validate_not_empty_fn(p_name, 'Role name');
+
+    if exists (
+        select 1 from ores_iam_roles_tbl
+        where tenant_id = p_tenant_id
+          and is_registration_default
+          and valid_to = ores_utility_infinity_timestamp_fn()
+    ) then
+        raise debug 'Tenant already nominates a registration default role';
+        return;
+    end if;
+
+    select * into v_role
+    from ores_iam_roles_tbl
+    where tenant_id = p_tenant_id
+      and name = p_name
+      and valid_to = ores_utility_infinity_timestamp_fn();
+
+    if not found then
+        raise warning 'No role named %, so no registration default was nominated', p_name;
+        return;
+    end if;
+
+    insert into ores_iam_roles_tbl (
+        tenant_id, id, version, name, description, is_registration_default,
+        is_requestable, modified_by, performed_by, change_reason_code,
+        change_commentary
+    ) values (
+        v_role.tenant_id, v_role.id, v_role.version, v_role.name,
+        v_role.description, true, v_role.is_requestable,
+        coalesce(ores_iam_current_actor_fn(), current_user), current_user,
+        'system.update',
+        'Nominated the role a registration receives'
+    );
+
+    raise debug 'Nominated role % as the registration default', p_name;
+end;
+$$ language plpgsql;
+
+/**
  * Upsert a service account (non-human account for services, algorithms, LLMs).
  *
  * Service accounts:

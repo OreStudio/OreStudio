@@ -32,7 +32,7 @@ skinparam ranksep 20
 
 note as GroupNote
 Group: iam
-Tables: 32
+Tables: 33
 Index and the other groups: ores_schema.puml
 Table naming: <component>_<entity>_tbl
 end note
@@ -207,6 +207,41 @@ package "iam" #E8F4FD {
     several roles and a role can be held by several accounts. A role taken
     away closes the row and deletes nothing, so the history of an account's
     roles includes the ones it no longer holds.
+    end note
+
+    entity ores_iam_account_signup_requests_tbl <<junction>> #ECECEC {
+        * tenant_id : uuid <<PK, FK>>
+        * request_id : uuid <<PK, FK>>
+        * valid_from : timestamptz <<PK>>
+        --
+        * version : integer
+        * account_id : uuid <<FK>>
+        * modified_by : text
+        * performed_by : text
+        * acting_agent : text
+        * change_reason_code : text <<FK>>
+        * change_commentary : text
+        * valid_to : timestamptz
+    }
+
+    note right of ores_iam_account_signup_requests_tbl
+    AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+    Template: sql_schema_domain_entity_create.mustache
+    To modify, update the template and regenerate.
+    Account Signup Request Table
+    The IAM detail of an iam.account_signup approval request. The request itself,
+    who asked, when, why and where it stands, is the inbox's record; this row names
+    the account that waits, keyed by the request it details.
+    The request carries no subject of its own, so the component that raises one keeps
+    the subject beside it. This is that row. IAM writes it once the inbox has answered
+    that the request stands, in IAM's own transaction: the request lives in the
+    inbox's schema and IAM asks for it over NATS, so the two rows cannot share a
+    transaction. The decision reads this row to find the request its own write
+    answers.
+    The row outlives the account when a decision refuses it: a refusal deletes the
+    account and its links, and the request stays as the record of what was asked and
+    answered. What the row names is then an account that was, which is the fact the
+    record is for.
     end note
 
     entity ores_iam_account_statuses_tbl <<temporal>> #C6F0D8 {
@@ -1312,6 +1347,7 @@ ores_iam_accounts_tbl ||--o{ ores_iam_account_credentials_tbl : "has"
 ores_iam_accounts_tbl ||--o{ ores_iam_account_parties_tbl : "has"
 ores_iam_accounts_tbl ||--o{ ores_iam_account_roles_tbl : "assigned"
 ores_iam_roles_tbl ||--o{ ores_iam_account_roles_tbl : "granted to"
+ores_iam_accounts_tbl ||--o{ ores_iam_account_signup_requests_tbl : "has"
 ores_iam_roles_tbl ||--o{ ores_iam_agent_grants_tbl : "has"
 ores_iam_accounts_tbl ||--o{ ores_iam_agent_grants_tbl : "has"
 ores_iam_agent_grants_tbl ||--o{ ores_iam_agent_keys_tbl : "has"

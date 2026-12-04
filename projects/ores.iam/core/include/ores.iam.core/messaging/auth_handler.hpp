@@ -51,7 +51,9 @@
 #include "ores.iam.core/service/account_setup_service.hpp"
 #include "ores.iam.core/service/authorization_service.hpp"
 #include "ores.iam.core/service/cache/party_cache.hpp"
+#include "ores.iam.core/service/nats_signup_request_channel.hpp"
 #include "ores.iam.core/service/service_session_service.hpp"
+#include "ores.iam.core/service/signup_approval.hpp"
 #include "ores.iam.core/service/signup_service.hpp"
 #include "ores.logging/boost_severity.hpp"
 #include "ores.logging/logger.hpp"
@@ -459,6 +461,25 @@ auth_registration_destination(const ores::database::context& tenant_ctx) {
     if (auto r = role_repo.read_registration_default(tenant_ctx))
         destination.role_id = r->id;
     return destination;
+}
+
+/**
+ * @brief Why a waiting sign-up asks: the door it came through and the address
+ * it gave.
+ *
+ * A decider reads the reason before anything else, so it names the provider
+ * the person used and the address ORE recorded for them, which is what tells
+ * two waiting people apart.
+ */
+inline std::string signup_approval_reason(const domain::identity_provider& provider,
+                                          const std::string& email) {
+    const auto& door = provider.display_name.empty() ? provider.issuer : provider.display_name;
+    std::string reason = "A first sign-in through " + door;
+    if (door != provider.issuer)
+        reason += " (" + provider.issuer + ")";
+    reason += " for " + (email.empty() ? std::string("an address the provider stated") : email) +
+              " asks to join.";
+    return reason;
 }
 
 } // namespace
@@ -1156,7 +1177,14 @@ public:
         try {
             flags->refresh();
             signups_enabled = flags->is_user_signups_enabled();
-            waits_for_approval = flags->is_signup_requires_authorization_enabled();
+            /*
+             * An account waits only when the deployment asks for an
+             * authorization and the installation enforces approvals. A
+             * deployment that approves its own registrations finishes the
+             * account at the door and raises nothing, so the two answers are
+             * asked together and before the transaction opens.
+             */
+            waits_for_approval = signup_needs_a_decision(login_ctx, *flags);
         } catch (const std::exception& e) {
             /*
              * A deployment that cannot say whether it accepts registrations does
@@ -1215,8 +1243,10 @@ public:
                     << "The pair could not be read after the refusal (" << e.what()
                     << "): " << again.what();
             }
-            if (raced)
+            if (raced) {
+                ensure_signup_approval(login_ctx, *raced, provider, email);
                 return *raced;
+            }
             throw;
         }
         if (!result.success)
@@ -1225,6 +1255,29 @@ public:
         ORES_LOG_SEV(auth_handler_lg(), info)
             << "Registered an account for a first sign-in through " << provider.issuer << " in "
             << result.account_status;
+        /*
+         * The account is committed, so a request never names one that does not
+         * exist. The request is asked for over NATS and the detail row follows,
+         * which is two transactions and not one: a detail row that cannot be
+         * written withdraws the request rather than leave it naming nothing.
+         */
+        if (waits_for_approval) {
+            try {
+                service::nats_signup_request_channel channel(nats_);
+                service::signup_approval approval(channel, ctx_, signer_);
+                approval.raise(
+                    login_ctx, result.account_id, signup_approval_reason(provider, email));
+            } catch (const std::exception& e) {
+                /*
+                 * The account waits either way, so the sign-in still answers
+                 * with the state it reached. The retry a person makes raises
+                 * the request it could not raise now.
+                 */
+                ORES_LOG_SEV(auth_handler_lg(), error) << "The approval for the waiting account "
+                                                       << boost::uuids::to_string(result.account_id)
+                                                       << " was not raised: " << e.what();
+            }
+        }
         repository::account_repository accounts;
         const auto rows =
             accounts.read_latest(login_ctx, boost::uuids::to_string(result.account_id));
@@ -1232,6 +1285,53 @@ public:
             throw service::login_error(ores::utility::serialization::error_code::database_error,
                                        "The account that registered could not be read back.");
         return rows.front();
+    }
+
+    /**
+     * @brief Whether a registration must be decided by a person.
+     *
+     * Two answers together: the deployment asks for an authorization, and the
+     * installation enforces approvals. A deployment that approves its own
+     * registrations finishes the account at the door, so nothing is raised for
+     * it. The caller reads the flags, because the door needs them too, and the
+     * mode is asked of the inbox, which owns it.
+     */
+    bool signup_needs_a_decision(const ores::database::context& tenant_ctx,
+                                 variability::service::system_settings_service& flags) {
+        if (!flags.is_signup_requires_authorization_enabled())
+            return false;
+        service::nats_signup_request_channel channel(nats_);
+        service::signup_approval approval(channel, ctx_, signer_);
+        return approval.approvals_enforced(tenant_ctx);
+    }
+
+    /**
+     * @brief Asks for the approval a waiting account needs, when none was asked.
+     *
+     * A sign-in that retries after a raise failed finds the account still
+     * waiting, and a waiting account nobody asked about cannot be decided. The
+     * ask names an account that has no request, so a retry raises nothing new.
+     */
+    void ensure_signup_approval(const ores::database::context& login_ctx,
+                                const domain::account& account,
+                                const domain::identity_provider& provider,
+                                const std::string& email) {
+        if (account.account_status != "pending")
+            return;
+        try {
+            auto flags = std::make_shared<variability::service::system_settings_service>(
+                ctx_, database::service::tenant_context::system_tenant_id);
+            flags->refresh();
+            if (!signup_needs_a_decision(login_ctx, *flags))
+                return;
+            service::nats_signup_request_channel channel(nats_);
+            service::signup_approval approval(channel, ctx_, signer_);
+            approval.raise(login_ctx, account.id, signup_approval_reason(provider, email));
+        } catch (const std::exception& e) {
+            ORES_LOG_SEV(auth_handler_lg(), warn)
+                << "The waiting account " << boost::uuids::to_string(account.id)
+                << " was not asked about: " << e.what();
+        }
     }
 
     void login(ores::nats::message msg) {
@@ -1294,12 +1394,13 @@ public:
                  * registers, and in what state.
                  */
                 const auto provider = enabled_provider(login_ctx, *req->provider_issuer);
+                const auto email = req->provider_email.value_or(std::string{});
                 const auto linked =
                     external_identity_account(login_ctx, provider.issuer, *req->provider_subject);
                 if (linked) {
                     acct = *linked;
+                    ensure_signup_approval(login_ctx, acct, provider, email);
                 } else {
-                    const auto email = req->provider_email.value_or(std::string{});
                     if (email.empty())
                         throw service::login_error(
                             ores::utility::serialization::error_code::invalid_request,

@@ -307,6 +307,7 @@ export const en: SourceCatalogue = {
         },
         kind: {
             'iam.role_grant': 'Role request',
+            'iam.account_signup': 'Sign-up request',
             'iam.write_by_agent': 'Write by an LLM agent',
             'refdata.book_change': 'Book change',
             'marketdata.curve_publish': 'Curve publish',
@@ -925,6 +926,15 @@ export const en: SourceCatalogue = {
         sessionEnded:
             'Your session has ended, so you have been signed out. Sign in again to continue.',
         partyCategory: 'Category',
+        providerButton: 'Sign in with {provider}',
+        passwordInstead: 'or with credentials',
+        providersUnreadable:
+            'This deployment could not say which providers it offers. Sign in with a password, or reload the page.',
+        awaitingTitle: 'Account waiting for approval',
+        awaitingLead:
+            'Your sign-up waits for an administrator to approve it. Sign in again once it is approved.',
+        awaitingBack: 'Back to sign in',
+        providerRefused: 'That sign-in did not finish. Try again, or ask an administrator.',
         server: 'Server',
         serverCpp: 'C++ server',
         serverBff: 'BFF',

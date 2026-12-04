@@ -1,0 +1,6 @@
+# =get-many=
+#
+# GENERATED from doc/recipes/shell/account_signup_requests/account_signup_request.org — do not edit by hand.
+# Regenerate with: ./compass.sh build --direct tangle_shell_scripts
+#
+account_signup_requests get-many 00000000-0000-0000-0000-000000000000

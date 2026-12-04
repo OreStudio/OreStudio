@@ -307,6 +307,7 @@ const pt: SourceCatalogue = {
         },
         kind: {
             'iam.role_grant': 'Pedido de papel',
+            'iam.account_signup': 'Pedido de inscrição',
             'iam.write_by_agent': 'Escrita de um agente LLM',
             'refdata.book_change': 'Alteração de livro',
             'marketdata.curve_publish': 'Publicação de curva',
@@ -928,6 +929,16 @@ const pt: SourceCatalogue = {
         sessionEnded:
             'A sua sessão terminou e foi desligado. Inicie a sessão novamente para continuar.',
         partyCategory: 'Categoria',
+        providerButton: 'Iniciar sessão com {provider}',
+        passwordInstead: 'ou com credenciais',
+        providersUnreadable:
+            'Esta instalação não conseguiu indicar os fornecedores que oferece. Inicie sessão com uma palavra-passe ou recarregue a página.',
+        awaitingTitle: 'Conta à espera de aprovação',
+        awaitingLead:
+            'O seu registo aguarda a aprovação de um administrador. Inicie sessão novamente depois de estar aprovado.',
+        awaitingBack: 'Voltar à entrada',
+        providerRefused:
+            'Essa entrada não foi concluída. Tente novamente ou fale com um administrador.',
         server: 'Servidor',
         serverCpp: 'servidor C++',
         serverBff: 'BFF',

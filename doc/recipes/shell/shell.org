@@ -2357,3 +2357,7 @@ tangled into the runnable script library
 * Licences
 
 - [[id:E270C0E6-3B36-54CF-BBEE-26BD8F88DB15][How do I run the licences commands from the shell?]]
+
+* Account Signup Requests
+
+- [[id:699C30AD-9669-5434-B22D-4EDB5E2F7D2E][How do I run the account_signup_requests commands from the shell?]]

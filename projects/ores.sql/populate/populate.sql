@@ -569,3 +569,9 @@ from ores_analytics_sensitivity_asset_classes_tbl where valid_to = ores_utility_
 order by entity;
 
 commit;
+
+-- -----------------------------------------------------------------------------
+-- Identity providers, last, because they are one row per tenant that exists and
+-- a tenant created later in this script must get its door too.
+-- -----------------------------------------------------------------------------
+\ir iam/iam_identity_providers_populate.sql

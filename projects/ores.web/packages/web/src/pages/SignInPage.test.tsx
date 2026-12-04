@@ -20,12 +20,14 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router';
 import { ApiFailure } from '../api/transport.js';
 import type { page } from '../api/servers.js';
 import { TranslationProvider } from '../i18n/Provider.js';
 import { ServerSwitch } from '../shell/ServerSwitch.js';
-import { partyChoiceRefused } from './SignInPage.js';
+import { SIGN_IN_PROVIDERS_QUERY_KEY, SignInPage, partyChoiceRefused } from './SignInPage.js';
 
 const failure = (code: 'session-expired' | 'forbidden', message: string): ApiFailure =>
     new ApiFailure(code === 'session-expired' ? 401 : 403, { code, message } as never);
@@ -36,8 +38,14 @@ function at(port: string, path = '/signin'): page {
     return { protocol: 'http:', hostname: 'localhost', port, pathname: path, search: '', hash: '' };
 }
 
-function render(node: React.ReactNode): string {
-    return renderToStaticMarkup(<TranslationProvider>{node}</TranslationProvider>);
+function render(node: React.ReactNode, client = new QueryClient(), entry = '/'): string {
+    return renderToStaticMarkup(
+        <QueryClientProvider client={client}>
+            <TranslationProvider>
+                <MemoryRouter initialEntries={[entry]}>{node}</MemoryRouter>
+            </TranslationProvider>
+        </QueryClientProvider>,
+    );
 }
 
 describe('a refused choice of party', () => {
@@ -83,5 +91,87 @@ describe('the way to the other server, on the sign-in screen', () => {
 
     it('says nothing on a page that neither server serves', () => {
         expect(render(<ServerSwitch at={at('5173')} ports={PORTS} />)).toBe('');
+    });
+});
+
+/** The sign-in screen, as it reads the providers the deployment enables. */
+function signIn(seed?: (client: QueryClient) => void, entry = '/'): string {
+    const client = new QueryClient({
+        defaultOptions: { queries: { retry: false, retryOnMount: false } },
+    });
+    seed?.(client);
+    return render(
+        <SignInPage
+            onSignIn={async () => ({ outcome: 'active', passwordResetRequired: false })}
+            onChooseParty={async () => undefined}
+        />,
+        client,
+        entry,
+    );
+}
+
+/** A provider the deployment enables, as the gateway states it. */
+const GOOGLE = { code: 'google', display_name: 'Google' };
+
+function providersUnreadable(client: QueryClient): void {
+    client
+        .getQueryCache()
+        .build(client, { queryKey: SIGN_IN_PROVIDERS_QUERY_KEY })
+        .setState({
+            status: 'error',
+            error: new Error('The providers could not be read.'),
+            fetchStatus: 'idle',
+        });
+}
+
+describe('the doors the deployment offers beside the password', () => {
+    it('links each provider to the route that starts it', () => {
+        const html = signIn((client) => {
+            client.setQueryData(SIGN_IN_PROVIDERS_QUERY_KEY, [GOOGLE]);
+        });
+
+        expect(html).toContain('href="/api/auth/google/start"');
+        expect(html).toContain('Google');
+    });
+
+    it('draws no provider control when the deployment enables none', () => {
+        const html = signIn((client) => {
+            client.setQueryData(SIGN_IN_PROVIDERS_QUERY_KEY, []);
+        });
+
+        expect(html).not.toContain('/api/auth/');
+    });
+
+    it('keeps the password form when the list cannot be read', () => {
+        const html = signIn(providersUnreadable);
+
+        expect(html).toContain('type="password"');
+        expect(html).not.toContain('/api/auth/');
+    });
+});
+
+describe('the way back from a provider', () => {
+    it('states the wait in place of the form, for an account that registered', () => {
+        const html = signIn(undefined, '/login?auth=account_pending');
+
+        expect(html).toContain('Account waiting for approval');
+        expect(html).toContain(
+            'Your sign-up waits for an administrator to approve it. Sign in again once it is approved.',
+        );
+        expect(html).not.toContain('type="password"');
+    });
+
+    it('keeps the form and says so, for a door that did not answer', () => {
+        const html = signIn(undefined, '/login?auth=token-refused');
+
+        expect(html).toContain('That sign-in did not finish. Try again, or ask an administrator.');
+        expect(html).toContain('type="password"');
+    });
+
+    it('says nothing when the person arrived without a door', () => {
+        const html = signIn();
+
+        expect(html).not.toContain('That sign-in did not finish');
+        expect(html).not.toContain('Account waiting for approval');
     });
 });

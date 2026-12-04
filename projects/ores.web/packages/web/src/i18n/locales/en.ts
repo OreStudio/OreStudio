@@ -549,6 +549,8 @@ export const en: SourceCatalogue = {
             give: 'Give {role}',
             refuse: 'Refuse',
             hold: 'Hold',
+            approveElsewhere:
+                "The approval is taken on the person's page, where the parties are chosen. A refusal is answered here.",
             holdReason: 'Why it is held',
             holdReasonHint:
                 'Chosen from the lookup, so the held-over report groups by the reason. Needed to hold.',

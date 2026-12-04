@@ -77,6 +77,14 @@ export interface KindDescriptor {
     readonly drawsDelta: boolean;
     /** What this kind shows that no other does, drawn below the reason. */
     readonly Extras?: (props: { readonly request: InboxRequestView }) => ReactNode;
+    /**
+     * Whether the approval is written on another page, which the inbox routes to.
+     *
+     * A refusal assigns nothing and is answered here. An approval that supplies
+     * parties and roles is written where those live, so answering it here would
+     * close the request and leave the account waiting.
+     */
+    readonly approveElsewhere?: boolean;
 }
 
 /** A field's name through the kind's own words, or the name when it has none. */
@@ -137,6 +145,7 @@ const SIGN_UP: KindDescriptor = {
     fieldLabel: fieldLabelUnder('iam.account_signup'),
     drawsDelta: false,
     Extras: AccountSignUpExtras,
+    approveElsewhere: true,
 };
 
 /**

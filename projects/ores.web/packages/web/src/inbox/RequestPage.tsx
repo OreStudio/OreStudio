@@ -374,14 +374,16 @@ function Answer({
                 </Field>
             )}
             <div className="flex flex-wrap gap-2">
-                <Button
-                    variant="primary"
-                    disabled={cannotAnswer}
-                    pending={decide.isPending && decide.variables === 'approve'}
-                    onClick={() => decide.mutate('approve')}
-                >
-                    {descriptor.approveLabel(t, request)}
-                </Button>
+                {descriptor.approveElsewhere !== true && (
+                    <Button
+                        variant="primary"
+                        disabled={cannotAnswer}
+                        pending={decide.isPending && decide.variables === 'approve'}
+                        onClick={() => decide.mutate('approve')}
+                    >
+                        {descriptor.approveLabel(t, request)}
+                    </Button>
+                )}
                 <Button
                     variant="danger"
                     disabled={cannotAnswer || refusedWithoutReason}
@@ -400,6 +402,9 @@ function Answer({
                     </Button>
                 )}
             </div>
+            {descriptor.approveElsewhere === true && (
+                <p className="text-xs text-ink-muted">{t('inbox.request.approveElsewhere')}</p>
+            )}
         </section>
     );
 }

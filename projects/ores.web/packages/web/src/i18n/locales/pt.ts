@@ -550,6 +550,8 @@ const pt: SourceCatalogue = {
             give: 'Conceder {role}',
             refuse: 'Recusar',
             hold: 'Suspender',
+            approveElsewhere:
+                'A aprovação é tomada na página da pessoa, onde as entidades se escolhem. Uma recusa responde-se aqui.',
             holdReason: 'Motivo da suspensão',
             holdReasonHint:
                 'Escolhido na lista de referência, para que o relatório de pedidos suspensos seja agrupado por motivo. Necessário para suspender.',

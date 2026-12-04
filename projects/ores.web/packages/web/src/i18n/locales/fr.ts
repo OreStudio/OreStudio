@@ -550,6 +550,8 @@ const fr: SourceCatalogue = {
             give: 'Accorder {role}',
             refuse: 'Refuser',
             hold: 'Mettre en attente',
+            approveElsewhere:
+                'L’approbation se prend sur la page de la personne, où les entités se choisissent. Un refus se répond ici.',
             holdReason: 'Motif de la mise en attente',
             holdReasonHint:
                 'Choisi dans la liste de référence, afin que le rapport des demandes en attente soit groupé par motif. Requis pour mettre en attente.',

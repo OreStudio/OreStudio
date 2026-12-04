@@ -1049,6 +1049,7 @@ struct sign_up_account_request {
 struct sign_up_account_response {
     ores::utility::domain::result result;
     boost::uuids::uuid account_id;
+    std::string username;
 
     friend bool operator==(const sign_up_account_response&,
                            const sign_up_account_response&) = default;
@@ -1947,6 +1948,7 @@ wire_fields(std::type_identity<get_my_account_contact_information_response>) {
     return ::ores::utility::codec::field_list{
         ::ores::utility::codec::field{"result", &sign_up_account_response::result},
         ::ores::utility::codec::field{"account_id", &sign_up_account_response::account_id},
+        ::ores::utility::codec::field{"username", &sign_up_account_response::username},
     };
 }
 

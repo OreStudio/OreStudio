@@ -277,7 +277,7 @@ public:
      *
      * @param request_id The approval request the decider holds
      */
-    std::optional<boost::uuids::uuid> sign_up_account(const boost::uuids::uuid& request_id);
+    std::optional<domain::account> sign_up_account(const boost::uuids::uuid& request_id);
 
     /**
      * @brief Finishes a waiting account, or refuses it, in one act.

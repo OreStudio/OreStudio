@@ -1392,14 +1392,24 @@ account_operations_service::get_reporting_tree(const messaging::get_reporting_tr
 }
 
 
-std::optional<boost::uuids::uuid>
+std::optional<domain::account>
 account_operations_service::sign_up_account(const boost::uuids::uuid& request_id) {
     ORES_LOG_SEV(lg(), debug) << "Reading the account an approval request is about";
     repository::account_signup_request_repository rows;
     const auto found = rows.read_latest(ctx_, boost::uuids::to_string(request_id));
     if (found.empty())
         return std::nullopt;
-    return found.front().account_id;
+    /*
+     * The detail row names the account, and the screen needs the name the person
+     * is known by, so the account is read here rather than by a second call: the
+     * waiting read the screen used for it answers nothing, and the link must not
+     * depend on a query that does not answer.
+     */
+    const auto held =
+        account_repo_.read_latest(ctx_, boost::uuids::to_string(found.front().account_id));
+    if (held.empty())
+        return std::nullopt;
+    return held.front();
 }
 
 std::vector<account_operations_service::waiting_account>

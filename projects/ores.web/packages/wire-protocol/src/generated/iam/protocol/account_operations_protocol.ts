@@ -674,6 +674,7 @@ export interface SignUpAccountRequest {
 export interface SignUpAccountResponse {
     result: Result;
     account_id: string;
+    username: string;
 }
 
 /**

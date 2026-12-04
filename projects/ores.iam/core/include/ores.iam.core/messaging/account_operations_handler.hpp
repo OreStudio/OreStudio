@@ -546,7 +546,8 @@ public:
                 resp.result.code = "no_sign_up_account";
                 resp.result.message = "That request is about no waiting account.";
             } else {
-                resp.account_id = *account;
+                resp.account_id = account->id;
+                resp.username = account->username;
             }
         } catch (const std::exception& e) {
             ORES_LOG_SEV(account_handler_lg(), error) << msg.subject << " failed: " << e.what();

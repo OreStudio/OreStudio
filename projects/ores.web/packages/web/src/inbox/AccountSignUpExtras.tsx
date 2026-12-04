@@ -51,15 +51,21 @@ export function AccountSignUpExtras({
         queryFn: () => signUps.requestAccount(request.id),
         meta: { quiet: true },
     });
-    const account = subject.data;
+    /*
+     * The provider and the address are the person's evidence, and the read that
+     * joins an account to its link is the one that does not answer yet. The link
+     * is drawn from the pair IAM states, so a decider can always reach the page
+     * that decides, and the evidence is drawn only when the roster read does.
+     */
     const evidence = useQuery({
-        queryKey: ['waiting-account', account ?? 'none'],
-        queryFn: () => signUps.waitingFor(account ?? ''),
-        enabled: account !== undefined,
+        queryKey: ['waiting-account', subject.data?.accountId ?? 'none'],
+        queryFn: () => signUps.waitingFor(subject.data?.accountId ?? ''),
+        enabled: subject.data !== undefined,
         meta: { quiet: true },
     });
+    const person = subject.data;
+    if (person === undefined) return null;
     const waiting = evidence.data;
-    if (waiting === undefined) return null;
 
     return (
         <section className="space-y-3 rounded-md border border-line bg-surface-raised p-4">
@@ -67,18 +73,20 @@ export function AccountSignUpExtras({
                 <h2 className="text-sm font-semibold">{t('inbox.signUp.title')}</h2>
                 <p className="mt-1 text-sm text-ink-muted">{t('inbox.signUp.lead')}</p>
             </div>
-            <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <Detail
-                    label={t('access.person.waiting.provider')}
-                    value={waiting.provider_display_name}
-                />
-                <Detail label={t('access.person.waiting.address')} value={waiting.email} />
-            </dl>
+            {waiting !== undefined && (
+                <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <Detail
+                        label={t('access.person.waiting.provider')}
+                        value={waiting.provider_display_name}
+                    />
+                    <Detail label={t('access.person.waiting.address')} value={waiting.email} />
+                </dl>
+            )}
             <Link
-                to={personPath(waiting.username)}
+                to={personPath(person.username)}
                 className="inline-block font-medium text-accent-bright hover:underline"
             >
-                {t('inbox.signUp.open', { username: waiting.username })}
+                {t('inbox.signUp.open', { username: person.username })}
             </Link>
         </section>
     );

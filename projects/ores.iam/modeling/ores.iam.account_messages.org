@@ -1500,6 +1500,11 @@ from here is what the registrar subscribes with.
 :cpp_type: boost::uuids::uuid
 :END:
 
+*** username
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
 ** decide_sign_up_request
 :PROPERTIES:
 :subject: iam.v1.ops.decide_sign_up

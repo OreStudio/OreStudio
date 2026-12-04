@@ -58,9 +58,9 @@ namespace {
  * which is itself the assertion.
  */
 http_response publish_dataset_call(nats_client& session,
-                           http_method method,
-                           const std::string& pattern,
-                           const http_request& req) {
+                                   http_method method,
+                                   const std::string& pattern,
+                                   const http_request& req) {
     auto router = std::make_shared<ores::http::net::router>();
     publish_datasets_routes::register_routes(
         router, std::make_shared<ores::http::openapi::endpoint_registry>(), session);
@@ -86,15 +86,16 @@ TEST_CASE("the publish datasets route refuses a body that names no dataset", "[h
     // The route is registered where a screen expects it, and it answers the request
     // shape the model states.
     http_request empty;
-    CHECK(publish_dataset_call(session, http_method::post, "/api/v1/dq/publish_datasets", empty).status ==
-          http_status::bad_request);
+    CHECK(publish_dataset_call(session, http_method::post, "/api/v1/dq/publish_datasets", empty)
+              .status == http_status::bad_request);
 
     // A body that names a mode and a person but no dataset would dispatch nothing
     // while answering as though it had.
     http_request no_dataset;
     no_dataset.body = R"({"mode":"upsert","published_by":"tenant_admin"})";
-    CHECK(publish_dataset_call(session, http_method::post, "/api/v1/dq/publish_datasets", no_dataset)
-              .status == http_status::bad_request);
+    CHECK(
+        publish_dataset_call(session, http_method::post, "/api/v1/dq/publish_datasets", no_dataset)
+            .status == http_status::bad_request);
 
     // An empty list is the same absence as an empty code.
     http_request empty_ids;

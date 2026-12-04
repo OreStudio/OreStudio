@@ -44,9 +44,8 @@ boost::asio::awaitable<http_response> publish_datasets(const http_request& req,
                                                        nats_client& session) {
     std::optional<messaging::publish_datasets_request> parsed;
     try {
-        parsed =
-            ores::utility::codec::wire_traits<messaging::publish_datasets_request>::read_json(
-                req.body);
+        parsed = ores::utility::codec::wire_traits<messaging::publish_datasets_request>::read_json(
+            req.body);
     } catch (const std::exception&) {
         co_return no_dataset_named();
     }

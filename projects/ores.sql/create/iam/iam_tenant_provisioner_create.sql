@@ -78,6 +78,7 @@ declare
     v_actor            text;
     v_owner_id         uuid;
     v_boot             record;
+    v_flag             record;
 begin
     -- Resolve actor: use explicit parameter if provided, otherwise fall back to
     -- session GUC (ores_iam_current_actor_fn), then current_user.
@@ -321,30 +322,44 @@ begin
     -- An evaluation tenant admits the people who come to try it
     -- =========================================================================
     -- The demo and development tenants exist to be tried, so registration is
-    -- open there, and a new account waits for the tenant's administrator before
-    -- it can sign in: open registration that admitted anybody immediately would
-    -- be a door with no lock. A production tenant keeps the closed default the
-    -- system tenant seeded it with, and an operator opens it deliberately.
+    -- open, and a new account waits before it can sign in: registration that
+    -- admitted anybody at once would be a door with no lock.
+    --
+    -- The door is the deployment's, not the tenant's: the gate reads the flags
+    -- at system scope, so opening the tenant's own copy alone would leave it
+    -- shut. Both are written, because the tenant's settings screen states the
+    -- switch that decides it. A production tenant keeps the closed default.
     if p_type = 'evaluation' then
-        perform ores_variability_system_settings_set_fn(
-            v_tenant_id,
-            'system.user_signups',
-            'true',
-            'boolean',
-            'Controls whether user self-registration is allowed.',
-            v_actor,
-            'system.update',
-            'Opened registration for an evaluation tenant');
-        perform ores_variability_system_settings_set_fn(
-            v_tenant_id,
-            'system.signup_requires_authorization',
-            'true',
-            'boolean',
-            'Controls whether a new sign-up waits for an administrator: when enabled, a registration that needs a decision leaves the account pending and raises an approval request, and the account cannot sign in until somebody decides it.',
-            v_actor,
-            'system.update',
-            'Opened registration for an evaluation tenant');
-        raise notice 'Opened registration for tenant: %', p_code;
+        for v_flag in
+            select * from (values
+                ('system.user_signups',
+                 'Controls whether user self-registration is allowed.'),
+                ('system.signup_requires_authorization',
+                 'Controls whether a new sign-up waits for an administrator: when enabled, a '
+                 'registration that needs a decision leaves the account pending and raises an '
+                 'approval request, and the account cannot sign in until somebody decides it.'))
+                as f(name, description)
+        loop
+            perform ores_variability_system_settings_set_fn(
+                ores_utility_system_tenant_id_fn(),
+                v_flag.name,
+                'true',
+                'boolean',
+                v_flag.description,
+                v_actor,
+                'system.update',
+                'Opened registration for an evaluation tenant');
+            perform ores_variability_system_settings_set_fn(
+                v_tenant_id,
+                v_flag.name,
+                'true',
+                'boolean',
+                v_flag.description,
+                v_actor,
+                'system.update',
+                'Opened registration for an evaluation tenant');
+        end loop;
+        raise notice 'Opened registration for the deployment and tenant: %', p_code;
     end if;
 
     -- =========================================================================

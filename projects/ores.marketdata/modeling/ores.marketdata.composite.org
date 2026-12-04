@@ -144,6 +144,10 @@ One current composite produces an item, so the inputs of two composites never me
 * Insert trigger
 ** Validations
 
+| column          | validation_function                           |
+|-----------------+------------------------------------------------|
+| oresmd_uri      | ores_marketdata_validate_oresmd_uri_fn        |
+
 
 
 * C++

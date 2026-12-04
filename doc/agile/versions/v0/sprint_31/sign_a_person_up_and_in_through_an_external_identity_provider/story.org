@@ -37,10 +37,10 @@ reason.
 |---------------+----------------------------------------|
 | State         | STARTED                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | The provider and the link are modelled and built. |
+| Now           | The provider and the link are modelled and built, and the suite proves the relying party against a provider it runs itself. |
 | Waiting on    | Nothing.                               |
-| Next          | Serve the external sign-in and carry the session. |
-| Last touched  | 2026-11-25                               |
+| Next          | Prove the sign-in against a provider the fleet runs, and against Google by hand. |
+| Last touched  | 2026-12-04                               |
 
 * Acceptance
 
@@ -132,6 +132,7 @@ second consent record beside it.
 | [[id:AF2E93D4-2BA3-4380-8142-04163ADF4C31][Serve a test provider from the fleet]] | DONE | 2026-12-01 | 2026-12-01 | A unit the registry declares speaks OpenID Connect and is disabled unless an environment opts in, so a suite proves a sign-in with no Google account and no network. |
 | [[id:818B717B-A32F-4C92-85C1-16406055FF89][Approve a waiting account]] | DONE | 2026-12-02 | 2026-12-03 | A deployment that approves registrations by hand writes the account pending, and no decision exists that would ever make it active. |
 | [[id:8AFCD56E-FFA6-4ADC-BB47-A2BE3B6128F0][Offer a waiting sign-up as an approval]] | DONE | 2026-12-03 | 2026-12-03 | Add sign-up approval workflow |
+| [[id:81616399-78F1-4ED8-9552-ECD06A3E6762][Run the provider inside the suite]] | DONE | 2026-12-03 | 2026-12-04 | The suite that proves the relying party starts its own OpenID Connect provider, so it needs no fleet, no environment variable and cannot skip. |
 
 * Decisions
 

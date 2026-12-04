@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :clear_the_market_data_snags:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/wire-the-sixty-one-oresmd-columns-to-the-uri-validator
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -28,12 +28,12 @@ cannot be stored.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] |
-| Now          | Not yet started.                       |
+| Now          | The wiring's shape and the missing validator are measured; no row is written yet. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-30                               |
+| Next         | The grammar validator, then the market data nine. |
+| Last touched | 2026-12-04                               |
 
 * Acceptance
 
@@ -80,9 +80,47 @@ run before any per-column test is written.
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+** What the wiring looks like
+
+A model states its store checks in a =** Validations= table, one row per column,
+and the SQL template turns each row into the check the create script carries:
+
+#+begin_src org
+| column | validation_function |
+|--------+---------------------|
+| oresmd_uri | <the function that validates one> |
+#+end_src
+
+The tree already does this for other columns — =ores.refdata.counterparty_identifier_change=
+validates =id_scheme= with =ores_refdata_validate_party_id_scheme_fn=, and
+=ores.trading.swap_leg= validates two codes. So the 61 edits are one row each,
+in 61 models across the five components the inventory names, and the create
+scripts follow from =compass generate=.
+
+** The validator the rows name does not exist yet
+
+Measured before writing any row: the only market data validator in the tree is
+=ores_marketdata_validate_curve_series_fn=, and it is not this one. It takes a
+tenant and a value, looks the value up among the tenant's curve series and
+refuses a value that names none — a lookup, for the one column the trading bond
+issue carries. No function in =projects/ores.sql/create/= tests an oresmd URI's
+grammar.
+
+So the task begins with the grammar validator, one function that every column
+names. It tests what the codec writes and nothing more: the scheme, the asset
+class path, the query it requires, and the fields the family's row states. It
+must accept every form the codec produces — quote, series, fixing, observation
+and identity — because the seed writes thousands of them and the =db= gate
+recreates the database from that seed. That gate is therefore the first proof,
+and it runs before any per-column test is written.
+
+** Order
+
+One component at a time, each ending in a state that proves itself: market data
+(9 columns), then reference data (23), the DQ artefacts (24), synthetic (3) and
+reporting (2). The market data nine are the ones the seed exercises hardest, so
+they come first; a column whose URI the seed never writes gets its own test
+rather than the gate's coverage.
 
 * Measurements
 

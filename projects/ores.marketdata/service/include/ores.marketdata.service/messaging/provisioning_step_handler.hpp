@@ -72,6 +72,7 @@
 #include "ores.nats/domain/wire_codec.hpp"
 #include "ores.nats/service/client.hpp"
 #include "ores.nats/service/nats_client.hpp"
+#include "ores.platform/concurrency/backoff.hpp"
 #include "ores.platform/time/datetime.hpp"
 #include "ores.refdata.api/messaging/currency_pair_convention_protocol.hpp"
 #include "ores.refdata.api/messaging/fx_vol_surface_blueprint_protocol.hpp"
@@ -175,6 +176,17 @@ struct provision_step_result {
 
 static_assert(::ores::utility::codec::names_every_member<provision_step_result>(),
               "provision_step_result gained a member its wire_fields does not name.");
+
+/**
+ * @brief The wait between asks for a party's quotes.
+ *
+ * A quote that is moments late should cost moments, and one that is minutes late should not
+ * cost a hundred asks: a second doubling to thirty answers both, and stops a fifteen minute
+ * wait writing ninety lines into the run's record. The rule is the platform's, so this step
+ * and the retries elsewhere read the same policy.
+ */
+inline const ores::platform::concurrency::exponential_backoff quote_backoff{
+    std::chrono::seconds{1}, std::chrono::seconds{30}};
 
 /**
  * @brief The curve blueprints a step names, in the catalogue's own order.
@@ -862,7 +874,6 @@ private:
         // curve's own.
         constexpr auto quote_patience = std::chrono::minutes{3};
         constexpr auto curve_quote_patience = std::chrono::minutes{2};
-        constexpr auto retry_interval = std::chrono::seconds{10};
         constexpr std::string_view publish_reason =
             "Provisioning bootstraps the party's own funding curve from the quotes its "
             "subscriptions deliver.";
@@ -909,13 +920,16 @@ private:
             const auto party_ctx = context_for_party(service_ctx, party->id);
 
             const auto started = std::chrono::steady_clock::now();
+            std::size_t waits = 0;
             auto plan = ores::marketdata::messaging::plan_party_curves(
                 catalogue, read_party_curve_holdings(party_ctx, party->id));
             while (!plan.waiting.empty() &&
                    std::chrono::steady_clock::now() < started + quote_patience) {
+                const auto wait = quote_backoff.after(++waits);
+                const auto wait_seconds = std::chrono::duration_cast<std::chrono::seconds>(wait).count();
                 const auto line = party_name + ": " + std::to_string(plan.waiting.size()) +
                                   " curve(s) wait for their quotes, asking again in " +
-                                  std::to_string(retry_interval.count()) + "s";
+                                  std::to_string(wait_seconds) + "s";
                 ORES_LOG_SEV(lg(), ores::logging::info) << "publish_party_curves: " << line;
                 // The count ready moves only as quotes arrive, so waiting is
                 // seen to progress or to stand still.
@@ -925,7 +939,7 @@ private:
                 step_log.push_back({.level = ores::workflow::messaging::step_log_level::info,
                                     .message = line,
                                     .context = {}});
-                std::this_thread::sleep_for(retry_interval);
+                std::this_thread::sleep_for(wait);
                 plan = ores::marketdata::messaging::plan_party_curves(
                     catalogue, read_party_curve_holdings(party_ctx, party->id));
             }
@@ -990,18 +1004,22 @@ private:
                 // set and all, so the set raised is one reading of the market at
                 // one instant rather than a mixture of rounds.
                 const auto preview_started = std::chrono::steady_clock::now();
+                std::size_t preview_waits = 0;
                 while (!preview.left_out.empty() && !preview.members.empty() &&
                        std::chrono::steady_clock::now() < preview_started + curve_quote_patience) {
+                    const auto wait = quote_backoff.after(++preview_waits);
+                    const auto wait_seconds =
+                        std::chrono::duration_cast<std::chrono::seconds>(wait).count();
                     const auto waiting = std::to_string(preview.left_out.size()) +
                                          " curve(s) have no quotes yet, "
                                          "asking again in " +
-                                         std::to_string(retry_interval.count()) + "s";
+                                         std::to_string(wait_seconds) + "s";
                     ORES_LOG_SEV(lg(), ores::logging::info)
                         << "publish_party_curves: " << party_name << ": " << waiting;
                     step_log.push_back({.level = ores::workflow::messaging::step_log_level::info,
                                         .message = party_name + ": " + waiting,
                                         .context = {}});
-                    std::this_thread::sleep_for(retry_interval);
+                    std::this_thread::sleep_for(wait);
                     preview = preview_party_curves(wf, party_ctx, batch, party_name);
                 }
                 for (const auto& left_out : preview.left_out)
@@ -1461,7 +1479,6 @@ private:
         ores::service::messaging::workflow_step_context& wf,
         const ores::iam::workflow::provision_tenant_step_command& command) {
         constexpr auto quote_patience = std::chrono::minutes{15};
-        constexpr auto retry_interval = std::chrono::seconds{10};
 
         const auto arguments =
             ores::iam::workflow::parse_surface_blueprint_arguments(command.arguments_json);
@@ -1507,10 +1524,13 @@ private:
 
             auto plan = ores::marketdata::messaging::plan_party_surfaces(
                 catalogue, read_party_surface_holdings(party_ctx, party->id));
+            std::size_t waits = 0;
             while (!plan.waiting.empty() && std::chrono::steady_clock::now() < deadline) {
+                const auto wait = quote_backoff.after(++waits);
+                const auto wait_seconds = std::chrono::duration_cast<std::chrono::seconds>(wait).count();
                 const auto line = party_name + ": " + std::to_string(plan.waiting.size()) +
                                   " surface blueprint(s) wait for their quotes, asking again in " +
-                                  std::to_string(retry_interval.count()) + "s";
+                                  std::to_string(wait_seconds) + "s";
                 ORES_LOG_SEV(lg(), ores::logging::info)
                     << "give_party_surface_blueprints: " << line;
                 wf.progress(party_name + ": surface blueprints with their quotes",
@@ -1519,7 +1539,7 @@ private:
                 step_log.push_back({.level = ores::workflow::messaging::step_log_level::info,
                                     .message = line,
                                     .context = {}});
-                std::this_thread::sleep_for(retry_interval);
+                std::this_thread::sleep_for(wait);
                 plan = ores::marketdata::messaging::plan_party_surfaces(
                     catalogue, read_party_surface_holdings(party_ctx, party->id));
             }

@@ -166,6 +166,25 @@ function changedNothing(run: DatasetPublication | undefined): boolean {
     );
 }
 
+/**
+ * Whether the run wrote a correction and left the rest of the catalogue alone.
+ *
+ * This is the shape a corrected value makes: the row that changed is written, and
+ * every other row of the family is skipped because the store already agrees. The
+ * skipped count is the evidence that the correction did not disturb anything else,
+ * so a run that inserted rows is not this, however few it changed.
+ */
+function carriedCorrection(run: DatasetPublication | undefined): boolean {
+    return (
+        run !== undefined &&
+        run.outcome !== 'failed' &&
+        run.records_updated > 0 &&
+        run.records_inserted === 0 &&
+        run.records_deleted === 0 &&
+        run.records_skipped > 0
+    );
+}
+
 export function PublishDatasetTab({
     code,
     preview,
@@ -357,6 +376,14 @@ export function PublishDatasetTab({
                                 <Notice tone="success">
                                     {t('dq.dataset.publish.unchanged', {
                                         count: String(latest?.records_skipped ?? 0),
+                                    })}
+                                </Notice>
+                            ) : null}
+                            {carriedCorrection(latest) ? (
+                                <Notice tone="success">
+                                    {t('dq.dataset.publish.correctionCarried', {
+                                        updated: String(latest?.records_updated ?? 0),
+                                        skipped: String(latest?.records_skipped ?? 0),
                                     })}
                                 </Notice>
                             ) : null}

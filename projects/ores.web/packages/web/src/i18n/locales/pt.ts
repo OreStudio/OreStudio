@@ -9019,6 +9019,8 @@ const pt: SourceCatalogue = {
                     'A execução mais recente que o registo detém para este conjunto de dados, e o que escreveu.',
                 unchanged:
                     'Nada mudou: as {count} linhas foram todas ignoradas, por isso o catálogo já está de acordo. Esta execução é um sucesso.',
+                correctionCarried:
+                    'A correção passou: {updated} linha atualizada e {skipped} ignorada(s), pelo que o resto do catálogo não mudou.',
             },
             contentsTitle: 'Conteúdo',
             contentsLead:

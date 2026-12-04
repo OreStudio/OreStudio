@@ -894,6 +894,44 @@ describe('the dataset publish tab', () => {
         expect(html).not.toContain('Failed');
     });
 
+    it('states a correction as one row written and the rest skipped', () => {
+        const html = render(
+            WORLD,
+            '/data-quality/datasets/iso.currencies?tab=publish&step=receipt',
+            'iso.currencies',
+            [
+                {
+                    dataset_code: 'iso.currencies',
+                    instance_id: INSTANCE,
+                    published_at: '2026-12-01 10:00:07.825Z',
+                    published_by: 'tenant_admin',
+                    mode: 'upsert',
+                    target_table: 'ores_refdata_currencies_tbl',
+                    records_inserted: 0,
+                    records_updated: 1,
+                    records_skipped: 159,
+                    records_deleted: 0,
+                    outcome: 'published',
+                    messages: '[]',
+                },
+            ],
+            [],
+            null,
+            profile(),
+            preview({ caller_may_publish: true }),
+        );
+
+        // The skipped count is the evidence that the correction disturbed nothing
+        // else, so the receipt states the one row it wrote and the rest it left
+        // alone, in that order.
+        expect(html).toContain(
+            'The correction carried: 1 row updated and 159 skipped, so the rest of the ' +
+                'catalogue did not move.',
+        );
+        // A run that changed one row is not the run that changed nothing.
+        expect(html).not.toContain('Nothing changed: all');
+    });
+
     it("draws the receipt's counts, outcome, messages and who ran it", () => {
         const html = render(
             WORLD,

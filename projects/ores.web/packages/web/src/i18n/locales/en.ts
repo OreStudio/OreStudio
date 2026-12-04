@@ -8962,6 +8962,8 @@ export const en: SourceCatalogue = {
                 receiptLead: 'The newest run the log holds for this dataset, and what it wrote.',
                 unchanged:
                     'Nothing changed: all {count} rows were skipped, so the catalogue already agrees. This run is a success.',
+                correctionCarried:
+                    'The correction carried: {updated} row updated and {skipped} skipped, so the rest of the catalogue did not move.',
             },
             contentsTitle: 'Contents',
             contentsLead:

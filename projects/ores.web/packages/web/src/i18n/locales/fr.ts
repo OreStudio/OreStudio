@@ -9087,6 +9087,8 @@ const fr: SourceCatalogue = {
                     'L’exécution la plus récente que le journal détient pour ce jeu de données, et ce qu’elle a écrit.',
                 unchanged:
                     'Rien n’a changé : les {count} lignes ont toutes été ignorées, donc le catalogue est déjà d’accord. Cette exécution est une réussite.',
+                correctionCarried:
+                    'La correction est passée : {updated} ligne mise à jour et {skipped} ignorée(s), donc le reste du catalogue n’a pas bougé.',
             },
             contentsTitle: 'Contenu',
             contentsLead:

@@ -1055,6 +1055,7 @@ package "marketdata" #E3F2FD {
         * oresmd_uri : text
         * provider_code : text
         * series_subclass : text
+        * probability_measure : text
         * derivation_kind : text
         * derivation_config_id : uuid <<FK>>
         * derivation_config_version : integer
@@ -1373,6 +1374,7 @@ package "marketdata" #E3F2FD {
         * asset_class_source : text
           asset_class_code : text
         * series_subclass_code : text
+        * probability_measure_code : text
         * description : text
         * modified_by : text
         * performed_by : text

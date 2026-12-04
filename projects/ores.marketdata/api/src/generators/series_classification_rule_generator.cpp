@@ -76,6 +76,7 @@ generate_synthetic_series_classification_rule(utility::generation::generation_co
                                                           "index_fixing"};
         return std::string(subclasses[static_cast<std::size_t>(idx) % std::size(subclasses)]);
     }();
+    r.probability_measure_code = std::string("physical");
     r.description = std::string(faker::word::noun());
     r.modified_by = modified_by;
     r.performed_by = modified_by;

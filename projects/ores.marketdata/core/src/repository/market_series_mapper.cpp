@@ -48,6 +48,7 @@ domain::market_series market_series_mapper::map(const market_series_entity& v) {
     r.oresmd_uri = v.oresmd_uri;
     r.provider_code = v.provider_code;
     r.series_subclass = v.series_subclass;
+    r.probability_measure = v.probability_measure;
     r.derivation_kind = v.derivation_kind;
     r.derivation_config_id = v.derivation_config_id;
     r.derivation_config_version = v.derivation_config_version;
@@ -72,6 +73,7 @@ market_series_entity market_series_mapper::map(const domain::market_series& v) {
     r.oresmd_uri = v.oresmd_uri;
     r.provider_code = v.provider_code;
     r.series_subclass = v.series_subclass;
+    r.probability_measure = v.probability_measure;
     r.derivation_kind = v.derivation_kind;
     r.derivation_config_id = v.derivation_config_id;
     r.derivation_config_version = v.derivation_config_version;

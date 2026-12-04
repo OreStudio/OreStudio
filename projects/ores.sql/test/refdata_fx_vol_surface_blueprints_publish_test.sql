@@ -171,7 +171,7 @@ select is(
 -- The series function on two pairs no blueprint names, so the checks hold on a fresh and
 -- on a provisioned database alike: one series the derived feed wrote first, one missing.
 insert into ores_marketdata_market_series_tbl (
-    id, tenant_id, version, party_id, oresmd_uri, series_subclass, provider_code,
+    id, tenant_id, version, party_id, oresmd_uri, series_subclass, probability_measure, provider_code,
     derivation_kind, derivation_config_id, derivation_config_version,
     modified_by, performed_by, change_reason_code, change_commentary
 )

@@ -130,6 +130,24 @@ store keys its streams by the URI and keeps them between runs.
     std::string series_subclass;
 
     /**
+     * @brief The measure the series' values are in, as a code from refdata.probability_measure_code
+     * (referenced probability_measure_code.code). Validated by
+     * ores_refdata_validate_probability_measure_code_fn, the same cross-table reference mechanism
+     * series_subclass uses.
+     *
+     * A measure is a property of the series, not of each observation, so the column is required: a
+     * series that cannot say which measure it is in cannot be created, and its observations inherit
+     * the statement. One series therefore cannot mix a physical observation with a risk-neutral
+     * price, which is what makes the two distinguishable in a query rather than only in prose. See
+     * [[id:A3F7C2E1-84B9-4D56-9E2A-1F6D05B38C47][Probability measures: P (real-world) and Q
+     * (risk-neutral)]].
+     *
+     * The test-data generator writes physical, the measure of the observed index fixing its URI
+     * names.
+     */
+    std::string probability_measure;
+
+    /**
      * @brief References derivation_kind.code -- whether this series is directly observed (the
      * sentinel OBSERVED, the default) or derived by a named mechanism (IR_CURVE_BOOTSTRAP,
      * CRM_DERIVATION, ...). Paired with derivation_config_id/derivation_config_version: a row's own

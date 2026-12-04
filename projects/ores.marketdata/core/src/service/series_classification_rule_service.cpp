@@ -154,6 +154,7 @@ series_classification_rule_to_domain(const messaging::series_classification_rule
     v.asset_class_source = write.asset_class_source;
     v.asset_class_code = write.asset_class_code;
     v.series_subclass_code = write.series_subclass_code;
+    v.probability_measure_code = write.probability_measure_code;
     v.description = write.description;
     return v;
 }

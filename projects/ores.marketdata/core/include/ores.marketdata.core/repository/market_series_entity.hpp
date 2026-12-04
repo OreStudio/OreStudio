@@ -63,6 +63,7 @@ struct market_series_entity {
     std::string provider_code;
 
     std::string series_subclass;
+    std::string probability_measure;
     std::string derivation_kind = "OBSERVED";
     boost::uuids::uuid derivation_config_id;
     int derivation_config_version = 0;
@@ -86,6 +87,7 @@ struct market_series_entity {
                query_builder::bind("oresmd_uri", &e::oresmd_uri) |
                query_builder::bind("provider_code", &e::provider_code) |
                query_builder::bind("series_subclass", &e::series_subclass) |
+               query_builder::bind("probability_measure", &e::probability_measure) |
                query_builder::bind("derivation_kind", &e::derivation_kind) |
                query_builder::bind("derivation_config_id", &e::derivation_config_id) |
                query_builder::bind("derivation_config_version", &e::derivation_config_version) |

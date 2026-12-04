@@ -38,6 +38,7 @@ export interface MarketSeriesWrite {
     oresmd_uri: string;
     provider_code: string;
     series_subclass: string;
+    probability_measure: string;
     derivation_kind: string;
     derivation_config_id: string;
     derivation_config_version: number;
@@ -60,8 +61,10 @@ export interface MarketSeriesLookup {
 
 export interface MarketSeriesFilter {
     provider_code: string | null;
+    probability_measure: string | null;
     id_one_of: string[] | null;
     provider_code_one_of: string[] | null;
+    probability_measure_one_of: string[] | null;
 }
 
 export interface MarketSeriesEvent {

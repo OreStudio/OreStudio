@@ -173,6 +173,7 @@ select ores_utility_allow_version_replace_fn();
 \ir ../refdata/refdata_producer_kinds_populate.sql
 \ir ../refdata/refdata_source_kinds_populate.sql
 \ir ../refdata/refdata_series_subclass_codes_populate.sql
+\ir ../refdata/refdata_probability_measure_codes_populate.sql
 
 \ir ../refdata/refdata_business_unit_types_populate.sql
 \ir ../refdata/refdata_system_business_centre_populate.sql

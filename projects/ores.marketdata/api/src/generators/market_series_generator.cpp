@@ -53,6 +53,7 @@ generate_synthetic_market_series(utility::generation::generation_context& ctx) {
                    std::to_string(idx);
     r.provider_code = std::string("ore");
     r.series_subclass = std::string("index_fixing");
+    r.probability_measure = std::string("physical");
     r.derivation_kind = std::string("OBSERVED");
     r.derivation_config_id = boost::uuids::nil_uuid();
     r.derivation_config_version = 0;

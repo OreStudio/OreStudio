@@ -167,6 +167,11 @@
 \ir ./refdata_series_subclass_codes_create.sql
 \ir ./refdata_series_subclass_codes_notify_trigger_create.sql
 
+-- Probability measure codes: also before marketdata's market_series, whose
+-- insert trigger validates every series against them.
+\ir ./refdata_probability_measure_codes_create.sql
+\ir ./refdata_probability_measure_codes_notify_trigger_create.sql
+
 -- IR curve bootstrap recipe: config before pillars (FK); depends on
 -- day_count_fraction_types (validation function) and curve_roles (pillar validation).
 \ir ./refdata_ir_curve_bootstrap_configs_create.sql

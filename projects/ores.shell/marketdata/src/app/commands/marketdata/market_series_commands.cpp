@@ -139,16 +139,18 @@ void market_series_commands::register_commands(cli::Menu& root_menu, nats_client
         [&session](std::ostream& out, std::vector<std::string> args) {
             process_add(std::ref(out), std::ref(session), std::move(args));
         },
-        "add <party_id> <oresmd_uri> <provider_code> <series_subclass> <derivation_kind> "
-        "<derivation_config_id> <derivation_config_version> <reason> <commentary>");
+        "add <party_id> <oresmd_uri> <provider_code> <series_subclass> <probability_measure> "
+        "<derivation_kind> <derivation_config_id> <derivation_config_version> <reason> "
+        "<commentary>");
 
     menu->Insert(
         "set",
         [&session](std::ostream& out, std::vector<std::string> args) {
             process_set(std::ref(out), std::ref(session), std::move(args));
         },
-        "set <id> <party_id> <oresmd_uri> <provider_code> <series_subclass> <derivation_kind> "
-        "<derivation_config_id> <derivation_config_version> <reason> <commentary> [--version <n>]");
+        "set <id> <party_id> <oresmd_uri> <provider_code> <series_subclass> <probability_measure> "
+        "<derivation_kind> <derivation_config_id> <derivation_config_version> <reason> "
+        "<commentary> [--version <n>]");
 
     menu->Insert(
         "put-many",
@@ -156,8 +158,8 @@ void market_series_commands::register_commands(cli::Menu& root_menu, nats_client
             process_put_many(std::ref(out), std::ref(session), std::move(args));
         },
         "put-many --count <n> <id> <party_id> <oresmd_uri> <provider_code> <series_subclass> "
-        "<derivation_kind> <derivation_config_id> <derivation_config_version> <reason> "
-        "<commentary>");
+        "<probability_measure> <derivation_kind> <derivation_config_id> "
+        "<derivation_config_version> <reason> <commentary>");
 
     menu->Insert(
         "delete",
@@ -358,8 +360,8 @@ void market_series_commands::process_add(std::ostream& out,
     [[maybe_unused]] std::size_t next = 0;
     try {
 
-        if (parsed->positionals.size() != 7 + 2) {
-            fail(out) << "Expected " << (7 + 2) << " arguments, got " << parsed->positionals.size()
+        if (parsed->positionals.size() != 8 + 2) {
+            fail(out) << "Expected " << (8 + 2) << " arguments, got " << parsed->positionals.size()
                       << "." << std::endl;
             return;
         }
@@ -372,6 +374,9 @@ void market_series_commands::process_add(std::ostream& out,
             req.change.write.provider_code, parsed->positionals[next++], "provider_code");
         market_series_read_token(
             req.change.write.series_subclass, parsed->positionals[next++], "series_subclass");
+        market_series_read_token(req.change.write.probability_measure,
+                                 parsed->positionals[next++],
+                                 "probability_measure");
         market_series_read_token(
             req.change.write.derivation_kind, parsed->positionals[next++], "derivation_kind");
         market_series_read_token(req.change.write.derivation_config_id,
@@ -424,8 +429,8 @@ void market_series_commands::process_set(std::ostream& out,
     [[maybe_unused]] std::size_t next = 0;
     try {
 
-        if (parsed->positionals.size() != 8 + 2) {
-            fail(out) << "Expected " << (8 + 2) << " arguments, got " << parsed->positionals.size()
+        if (parsed->positionals.size() != 9 + 2) {
+            fail(out) << "Expected " << (9 + 2) << " arguments, got " << parsed->positionals.size()
                       << "." << std::endl;
             return;
         }
@@ -438,6 +443,9 @@ void market_series_commands::process_set(std::ostream& out,
             req.change.write.provider_code, parsed->positionals[next++], "provider_code");
         market_series_read_token(
             req.change.write.series_subclass, parsed->positionals[next++], "series_subclass");
+        market_series_read_token(req.change.write.probability_measure,
+                                 parsed->positionals[next++],
+                                 "probability_measure");
         market_series_read_token(
             req.change.write.derivation_kind, parsed->positionals[next++], "derivation_kind");
         market_series_read_token(req.change.write.derivation_config_id,
@@ -502,8 +510,8 @@ void market_series_commands::process_put_many(std::ostream& out,
             return;
         }
         const auto change_count = ores::shell::app::from_token<std::uint32_t>(count_raw, "count");
-        if (parsed->positionals.size() != change_count * 8 + 2) {
-            fail(out) << "Expected " << (change_count * 8 + 2) << " arguments, got "
+        if (parsed->positionals.size() != change_count * 9 + 2) {
+            fail(out) << "Expected " << (change_count * 9 + 2) << " arguments, got "
                       << parsed->positionals.size() << "." << std::endl;
             return;
         }
@@ -518,6 +526,9 @@ void market_series_commands::process_put_many(std::ostream& out,
                 change.write.provider_code, parsed->positionals[next++], "provider_code");
             market_series_read_token(
                 change.write.series_subclass, parsed->positionals[next++], "series_subclass");
+            market_series_read_token(change.write.probability_measure,
+                                     parsed->positionals[next++],
+                                     "probability_measure");
             market_series_read_token(
                 change.write.derivation_kind, parsed->positionals[next++], "derivation_kind");
             market_series_read_token(change.write.derivation_config_id,

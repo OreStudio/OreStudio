@@ -861,7 +861,8 @@ TEST_CASE("feed_config_start_requires_the_resolved_kind_permission",
                             ores::nats::default_wire_codec().encode(start_feed_request{
                                 .config_id = boost::uuids::to_string(seeds.ir_enabled_id)}),
                             {{std::string(ores::nats::headers::authorization),
-                              std::string(ores::nats::headers::bearer_prefix) + fx_only_token}});
+                              std::string(ores::nats::headers::bearer_prefix) + fx_only_token}},
+                            reply_timeout());
     REQUIRE(ir_reply.headers.contains(std::string(ores::nats::headers::x_error)));
     CHECK(ir_reply.headers.at(std::string(ores::nats::headers::x_error)) == "forbidden");
     CHECK(f.fleet.running_count() == 0);
@@ -874,7 +875,8 @@ TEST_CASE("feed_config_start_requires_the_resolved_kind_permission",
                             ores::nats::default_wire_codec().encode(start_feed_request{
                                 .config_id = boost::uuids::to_string(seeds.fx_enabled_id)}),
                             {{std::string(ores::nats::headers::authorization),
-                              std::string(ores::nats::headers::bearer_prefix) + ir_only_token}});
+                              std::string(ores::nats::headers::bearer_prefix) + ir_only_token}},
+                            reply_timeout());
     REQUIRE(fx_reply.headers.contains(std::string(ores::nats::headers::x_error)));
     CHECK(fx_reply.headers.at(std::string(ores::nats::headers::x_error)) == "forbidden");
     CHECK(f.fleet.running_count() == 0);
@@ -924,7 +926,8 @@ TEST_CASE("feed_config_list_requires_both_permissions", "[feed_config_handler][i
         f.nats.request_sync(test_list_subject,
                             ores::nats::default_wire_codec().encode(list_feeds_request{}),
                             {{std::string(ores::nats::headers::authorization),
-                              std::string(ores::nats::headers::bearer_prefix) + token}});
+                              std::string(ores::nats::headers::bearer_prefix) + token}},
+                            reply_timeout());
     REQUIRE(reply.headers.contains(std::string(ores::nats::headers::x_error)));
     CHECK(reply.headers.at(std::string(ores::nats::headers::x_error)) == "forbidden");
 }
@@ -940,7 +943,8 @@ TEST_CASE("feed_config_calibrate_writes_only_with_the_write_permissions",
                                    ores::nats::default_wire_codec().encode(calibrate_request{
                                        .asset_class_code = "fx", .config_id = {}, .apply = apply}),
                                    {{std::string(ores::nats::headers::authorization),
-                                     std::string(ores::nats::headers::bearer_prefix) + read_only}});
+                                     std::string(ores::nats::headers::bearer_prefix) + read_only}},
+                                   reply_timeout());
     };
 
     const auto applied = send(true);
@@ -961,7 +965,8 @@ TEST_CASE("feed_config_calibrate_writes_only_with_the_write_permissions",
                             ores::nats::default_wire_codec().encode(calibrate_request{
                                 .asset_class_code = "fx", .config_id = {}, .apply = true}),
                             {{std::string(ores::nats::headers::authorization),
-                              std::string(ores::nats::headers::bearer_prefix) + tenant_writer}});
+                              std::string(ores::nats::headers::bearer_prefix) + tenant_writer}},
+                            reply_timeout());
     REQUIRE(by_tenant.headers.contains(std::string(ores::nats::headers::x_error)));
     CHECK(by_tenant.headers.at(std::string(ores::nats::headers::x_error)) == "forbidden");
 }
@@ -977,7 +982,8 @@ TEST_CASE("feed_config_calibrate_refuses_a_class_with_no_fx_spot_feed",
                             ores::nats::default_wire_codec().encode(calibrate_request{
                                 .asset_class_code = "ir", .config_id = {}, .apply = false}),
                             {{std::string(ores::nats::headers::authorization),
-                              std::string(ores::nats::headers::bearer_prefix) + token}});
+                              std::string(ores::nats::headers::bearer_prefix) + token}},
+                            reply_timeout());
     REQUIRE_FALSE(reply.headers.contains(std::string(ores::nats::headers::x_error)));
     const auto resp = ores::nats::default_wire_codec().decode<calibrate_response>(reply.data);
     REQUIRE(resp);
@@ -998,7 +1004,8 @@ TEST_CASE("feed_config_calibrate_refuses_a_config_the_class_does_not_hold",
                             ores::nats::default_wire_codec().encode(calibrate_request{
                                 .asset_class_code = "fx", .config_id = missing, .apply = false}),
                             {{std::string(ores::nats::headers::authorization),
-                              std::string(ores::nats::headers::bearer_prefix) + token}});
+                              std::string(ores::nats::headers::bearer_prefix) + token}},
+                            reply_timeout());
     REQUIRE_FALSE(reply.headers.contains(std::string(ores::nats::headers::x_error)));
     const auto resp = ores::nats::default_wire_codec().decode<calibrate_response>(reply.data);
     REQUIRE(resp);

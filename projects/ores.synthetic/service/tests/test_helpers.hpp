@@ -19,10 +19,30 @@
 #ifndef ORES_SYNTHETIC_SERVICE_TESTS_TEST_HELPERS_HPP_
 #define ORES_SYNTHETIC_SERVICE_TESTS_TEST_HELPERS_HPP_
 
+#include "ores.nats/service/timeouts.hpp"
 #include "ores.refdata.core/repository/party_repository.hpp"
 #include "ores.synthetic.api/feeds/fx_spot_feed.hpp"
+#include "ores.testing/running_under_valgrind.hpp"
 #include "provider_seed.hpp"
 #include <catch2/catch_test_macros.hpp>
+#include <chrono>
+
+/**
+ * @brief How long this suite waits for a reply to the service.
+ *
+ * A stop is answered only once the run's scheduler has applied it, and that path
+ * costs many times more under memcheck, on a machine the nightly shares with
+ * three other instrumented suites. The thirty second default bounds a
+ * deployment's wait, not an instrumented run's: a stop that answers inside a
+ * second here answered in half a minute there, and the case failed on a bound
+ * that environment never promised. The wait is raised there rather than the case
+ * skipped, because what these cases prove is the stop, not how fast it answers.
+ */
+inline std::chrono::milliseconds reply_timeout() {
+    if (ores::testing::running_under_valgrind())
+        return std::chrono::minutes(10);
+    return ores::nats::service::default_request_timeout;
+}
 
 inline bool eventually(const std::function<bool()>& done) {
     for (int i = 0; i < 400; ++i) {
@@ -56,7 +76,8 @@ inline Resp send_request(ores::nats::service::client& nats,
     auto reply = nats.request_sync(subject,
                                    ores::nats::default_wire_codec().encode(req),
                                    {{std::string(ores::nats::headers::authorization),
-                                     std::string(ores::nats::headers::bearer_prefix) + token}});
+                                     std::string(ores::nats::headers::bearer_prefix) + token}},
+                                   reply_timeout());
     auto decoded = ores::nats::default_wire_codec().decode<Resp>(reply.data);
     REQUIRE(decoded);
     return *decoded;

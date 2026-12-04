@@ -23,10 +23,10 @@ Make continuous integration report a true state on Linux, macOS and Windows, so 
 |---------------+----------------------------------------|
 | State         | STARTED                                |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | The three fixes are in the working tree on hotfix/ci-green-all-platforms, and the suppressions are proved against a local reproduction. |
+| Now           | The three fixes are in the working tree on hotfix/ci-green-all-platforms, the suppressions are proved against a local reproduction, and the synthetic suite no longer fails its stop cases under memcheck. |
 | Waiting on    | The nightly runs, which the owner will start by hand. |
 | Next          | Commit the branch, then read what the nightlies report. |
-| Last touched  | 2026-11-25                               |
+| Last touched  | 2026-12-04                               |
 
 * Acceptance
 
@@ -41,6 +41,7 @@ Make continuous integration report a true state on Linux, macOS and Windows, so 
 | [[id:47474E4A-82F1-4695-9B48-5B8A297C12EC][Fix the builds that fail and suppress what libraries leak]] | STARTED | 2026-11-25 | | Three defects: the synthetic feed uses chrono without including it, the site workflow installs no compass, and four memcheck records come from boost and Catch2. |
 | [[id:8E006111-C660-42DD-8321-42A0CCAB3E7E][Hand the pooler and the unzip to the platform]] | STARTED | 2026-11-25 | | PgBouncer refuses to run as root and the Windows runner carries no unzip, so two jobs fail before they reach a test. |
 | [[id:7AD517ED-5743-40A5-B6E8-D50D95ADB669][Read the zone offset from the system's database]] | STARTED | 2026-11-25 | | libc++ carries no std::chrono time zone database, so locate_zone does not compile on macOS and the fixing feed never builds there. |
+| [[id:4B8B8784-4B3E-4CEC-AA4B-D26EA360AC7F][Let the memcheck stop wait for its answer]] | BACKLOG | | | The synthetic suite's stop requests time out under memcheck, so the Linux debug nightly fails on a bound the instrumented run cannot keep. |
 
 * Decisions
 

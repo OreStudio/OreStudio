@@ -32,10 +32,15 @@
  * hypertable, a row is written for every tick of every feed, and the check would
  * run on that hot path for an address the ingest composes in process from the
  * codec's own writer. Its rows cannot carry an address the codec did not write.
+ *
+ * Reading a trigger's body is not enough to prove a column is guarded: the body
+ * can name the validator and pass it the wrong arguments, and the table then
+ * refuses every write. The coordinate table holds no tenant, which gives its
+ * call a shape of its own, so its two cases insert a row rather than read it.
  */
 
 begin;
-select plan(15);
+select plan(17);
 
 -- 1 to 8. Every column whose table validates it names the validator in its trigger.
 select ok(
@@ -130,6 +135,26 @@ select throws_like(
     $$select ores_marketdata_validate_oresmd_uri_fn(ores_utility_system_tenant_id_fn(), 'oresmd://fx/EUR?type=quote&instrument=fx_spot&quote=rate&quote=rate')$$,
     '%repeats quote%',
     'a repeated key is refused');
+
+-- 16 and 17. The coordinate table holds no tenant, so its trigger calls the
+-- one-argument form. Reading a trigger's body says nothing about whether that
+-- call resolves, and a wiring case that only read the body passed while every
+-- tick coordinate insert failed. These two exercise the call.
+insert into ores_marketdata_tick_coords_tbl (stream_id, coord, oresmd_uri)
+values ('00000000-0000-0000-0000-00000000c0de'::uuid, 1,
+        'oresmd://fx/USD?type=quote&instrument=fx_spot&quote=rate&ccy=PLN');
+
+select is(
+    (select count(*)::int from ores_marketdata_tick_coords_tbl
+     where stream_id = '00000000-0000-0000-0000-00000000c0de'::uuid),
+    1,
+    'a coordinate of a table that holds no tenant is accepted, so its call resolves');
+
+select throws_like(
+    $$insert into ores_marketdata_tick_coords_tbl (stream_id, coord, oresmd_uri)
+      values ('00000000-0000-0000-0000-00000000c0df'::uuid, 1, 'not-a-uri')$$,
+    '%Invalid oresmd URI%',
+    'the same trigger refuses an address the codec cannot spell');
 
 select * from finish();
 rollback;

@@ -41,6 +41,11 @@
  * expiry and strike -- are the codec's schema and not this function's: they are
  * tested where a row is read, and repeating them here would put a second copy
  * of that schema in the store.
+ *
+ * The tenant is not consulted, because a grammar is not a lookup. It is taken
+ * because a generated insert trigger passes it for every table that holds one,
+ * and the tick stream's coordinate table holds no tenant at all: its trigger
+ * calls the one-argument form, which is the same grammar.
  */
 create or replace function ores_marketdata_validate_oresmd_uri_fn(
     p_tenant_id uuid,
@@ -132,5 +137,13 @@ begin
     end if;
 
     return p_value;
+end;
+$$ language plpgsql;
+
+create or replace function ores_marketdata_validate_oresmd_uri_fn(
+    p_value text
+) returns text as $$
+begin
+    return ores_marketdata_validate_oresmd_uri_fn(null::uuid, p_value);
 end;
 $$ language plpgsql;

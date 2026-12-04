@@ -8,7 +8,7 @@
 #+filetags: :curve_families_across_funding_bases:sprint_31:v0:
 #+owner: marco
 #+branch: feature/dual-curve-pricer
-#+pr: 5427
+#+pr: 5428
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-01
@@ -110,6 +110,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5428][#5428]] | [doc] Close the dual-curve pricer task |
 | [[https://github.com/OreStudio/OreStudio/pull/5427][#5427]] | [quant] Discount a projection off its funding curve |
 
 * Review

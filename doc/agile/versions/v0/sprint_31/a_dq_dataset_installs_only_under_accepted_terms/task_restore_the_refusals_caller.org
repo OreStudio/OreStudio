@@ -1,0 +1,135 @@
+:PROPERTIES:
+:ID: AC1B02BF-847C-46D8-B724-0B560338409A
+:END:
+#+title: Task: Restore the licence refusal's caller on the install path
+#+description: The refusal exists and its tests pass, but nothing calls it: deleting the in-process publish path took its only caller, so a dataset installs whether or not its terms were accepted.
+#+type: task
+#+level: s1
+#+filetags: :a_dq_dataset_installs_only_under_accepted_terms:sprint_31:v0:
+#+owner: marco
+#+branch: feature/restore-the-refusals-caller
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-04
+#+updated: 2026-12-04
+#+environment: merry_newton
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:091D8AD3-5408-40C1-BE6D-08E3CD0DE33A][A DQ dataset installs only under accepted terms]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+An install of a dataset whose licences are not accepted is refused before a row is written, naming the licence, its terms page and the code to accept. The refusal runs on the path both the single-dataset install and the bundle install take, so the two cannot drift.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | STARTED                              |
+| Parent story | [[id:091D8AD3-5408-40C1-BE6D-08E3CD0DE33A][A DQ dataset installs only under accepted terms]] |
+| Now          | The refusal runs on the install step, and pgTAP proves the statement it runs. |
+| Waiting on   | Nothing.                               |
+| Next         | Drive =publish_from_dq_handler::handle= in a test, which needs a NATS client, a delivery with workflow headers and a provisioned tenant. |
+| Last touched | 2026-12-04                               |
+
+* Acceptance
+
+- An install of a dataset whose licences are not accepted is refused, naming the licence, its terms page and the code to accept, and no rows are written.
+- A dataset whose licences are all accepted installs as it does today.
+- The refusal runs on the path shared by the single-dataset install and the bundle install, so neither can skip it.
+- A test drives the install path and asserts the refusal, not the function on its own.
+
+* Plan
+
+1. Refuse where both installs run. The per-dataset step is
+   =publish_from_dq_handler::handle=, which the bundle install and the
+   single-dataset install both go through, and it binds a tenant context before the
+   populate function runs. The refusal belongs at the top of that block, so neither
+   install can reach a write without passing it.
+2. Bridge the key the step carries and the key the refusal reads. The step carries
+   a =dataset_id=; the refusal keys on a =dataset_code=, because the licences hang
+   off the code. One statement resolves the one to the other and refuses in the
+   same query, so the function stays the only statement of the rule and the cost is
+   one round trip.
+3. Let the failure path carry the message. A raise lands in the handler's existing
+   catch, which records a failed publication row with the message and fails the
+   step. The refusal names the licence, its terms page and the code to accept, so
+   both the run and the log state what blocks the install without new plumbing.
+4. Do not invent a refusal for a dataset that is not there. A dataset the catalogue
+   does not hold yields no row, so there is no licence to read and nothing to
+   refuse; the publish fails on the same id and writes nothing.
+5. Prove the statement, then prove the path. pgTAP reads the same statement the
+   step runs, by dataset id, and asserts the refusal and then the pass. Driving the
+   handler itself needs a NATS client, a delivery with workflow headers and a
+   provisioned tenant, and that is the remaining step below.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+** What the tree states, measured at 02a550eb2a on 2026-12-04
+
+- The rule is one function, =ores_dq_refuse_unaccepted_licences_fn(p_dataset_code
+  text)= (=dq_licence_refusal_create.sql:34-65=), =security definer=, which walks
+  the dataset's licences, reads the acceptance provisioning records per provider
+  and raises =P0001= naming the licence, its =terms_url= and the accept code.
+- The step both installs share is =publish_from_dq_handler::handle=
+  (=publish_from_dq_handler.cpp:102=). It binds
+  =tenant_context::with_tenant(ctx_, wf->tenant_id)= at :135, then calls the
+  populate function at :145 and records the publication at :176.
+- The step's command carries =dataset_id=, =tenant_id=, =mode= and =params_json=
+  (=publish_from_dq_protocol.hpp:47-63=), and no code, so the statement bridges
+  the two keys.
+- The catch at :190-210 already records a failed publication with =e.what()= and
+  calls =wf->fail(e.what())=, so a raise reaches the run without new code.
+- The last production caller of the refusal was the in-process publish path,
+  deleted by PR #5418. Recorded as
+  [[id:54A81098-9F52-4A56-BEED-693CDD0E4C53][The licence refusal runs on no
+  install]].
+
+** What this delivery does not prove yet
+
+The refusal runs on the install path now, and pgTAP proves the statement it runs,
+but nothing drives =publish_from_dq_handler::handle= itself. Driving it needs a
+NATS client for the step events, a delivery carrying the workflow headers, and a
+tenant the fixture can write under, which is the shape
+=dataset_code_publish_tests.cpp= already uses for the publish verb. That test is
+the remaining work, and the task stays open until it exists.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

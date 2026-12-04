@@ -136,6 +136,19 @@ void publish_from_dq_handler::handle(ores::nats::delivery delivery) {
 
     try {
 
+        // A dataset names the licences its values come under, and the store holds no
+        // acceptance of its own: it reads the one provisioning records and raises before a row
+        // is written, naming the licence, its terms page and the code to accept. This is the
+        // step both the single-dataset install and the bundle install run, so neither can skip
+        // the check, and a dataset the catalogue does not hold has no licence to read.
+        ores::database::query_builder::execute_parameterized_multi_column_query(
+            tenant_ctx,
+            "SELECT ores_dq_refuse_unaccepted_licences_fn(d.code) FROM ores_dq_datasets_tbl d "
+            "WHERE d.id = $1::uuid AND d.valid_to = ores_utility_infinity_timestamp_fn()",
+            {cmd.dataset_id},
+            lg(),
+            "Refusing an install whose licences are not accepted");
+
         const auto sql = std::format(
             "SELECT action, record_count FROM {}($1::uuid, $2::uuid, $3::text, $4::jsonb)",
             fn_name);

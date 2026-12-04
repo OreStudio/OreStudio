@@ -81,15 +81,18 @@ export interface DatasetPreviewResponse {
      */
     is_publishable: boolean;
     /**
-     * @brief The bundle that carries the dataset, or empty when none does.
+     * @brief The bundle that states the level, or empty when none carries the dataset.
      *
      * A dataset is published through the bundle that carries it, and the bundle's
-     * level is what decides the tenant, so the preview cannot state a level for a
-     * dataset no bundle carries.
+     * level is what decides the tenant. A dataset may sit in more than one bundle and
+     * those bundles may disagree about the level, so this names a bundle that states
+     * the level the preview answers, and never the first carrier by code: naming one
+     * that states another level would attribute the level to the wrong bundle.
      */
     bundle_code: string;
     /**
-     * @brief The level the carrying bundle publishes at: platform, world or tenant.
+     * @brief The most restrictive level the carrying bundles state: platform, world
+     * or tenant.
      */
     level: string;
     /**
@@ -98,7 +101,8 @@ export interface DatasetPreviewResponse {
      * A tenant bundle writes where the caller works, and a platform or world bundle
      * writes into the system tenant once, so only the system tenant may publish it. A
      * screen that offered the publish and left the refusal to the verb would offer an
-     * operation that cannot happen.
+     * operation that cannot happen, and a screen that read the level alone would
+     * refuse the system tenant the publish it alone may run.
      */
     caller_may_publish: boolean;
 }

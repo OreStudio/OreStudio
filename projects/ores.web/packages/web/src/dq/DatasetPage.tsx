@@ -111,6 +111,16 @@ export function DatasetPage(): ReactNode {
      */
     const mayWrite = useHeld()(PERMISSION.dqDatasetsWrite);
     const mayPublish = mayWrite && preview.data?.caller_may_publish === true;
+    /*
+     * The level the page states is the one the preview answers: the most
+     * restrictive a carrying bundle states. The roster attaches its members to one
+     * bundle, and where two carriers disagree that bundle publishes at another
+     * level, so the roster answers only until the preview does.
+     */
+    const statedLevel =
+        preview.data !== undefined && preview.data.level !== ''
+            ? preview.data.level
+            : found?.bundle.level;
     const crumbs = [
         ...useAreaRoot('dq'),
         { label: t('dq.library.title'), to: PATHS.dataQualityCoverage },
@@ -156,11 +166,7 @@ export function DatasetPage(): ReactNode {
                         </LinkButton>
                     )
                 }
-                detail={
-                    found === undefined
-                        ? labelOfDataset(one, t('dq.dataset.noPlace'))
-                        : found.bundle.level
-                }
+                detail={statedLevel ?? labelOfDataset(one, t('dq.dataset.noPlace'))}
             />
             {bar}
             {/*
@@ -197,7 +203,11 @@ export function DatasetPage(): ReactNode {
                     code={code}
                     preview={preview.data}
                     previewFailure={preview.isError ? preview.error.message : ''}
-                    bundle={bundleAtLevel(roster.data, found?.bundle, preview.data?.level ?? '')}
+                    bundle={bundleNamed(
+                        roster.data,
+                        preview.data?.level ?? '',
+                        preview.data?.bundle_code ?? '',
+                    )}
                     runs={runs.data}
                     runsFailure={runs.isError ? runs.error.message : ''}
                     mayWrite={mayWrite}
@@ -251,27 +261,21 @@ function memberOf(
 }
 
 /**
- * The bundle whose level the preview states.
+ * The bundle the preview names as the one stating the level.
  *
- * A dataset may sit in more than one bundle, and the preview answers the most
- * restrictive of their levels, so the carrier the roster attached its members to
- * states the level only when its own level is that one. Where it is not, the
- * roster still states every bundle's level, and the one bundle at the level the
- * preview answered is the bundle the level came from.
+ * A dataset may sit in more than one bundle and those bundles may disagree about
+ * the level, so the roster cannot tell which one the preview's level came from. The
+ * preview names it, and the roster is read for that bundle's name.
  */
-function bundleAtLevel(
+function bundleNamed(
     bundles: readonly BundleRosterBundle[] | undefined,
-    carried: BundleRosterBundle | undefined,
     level: string,
+    code: string,
 ): BundleRosterBundle | undefined {
-    if (level === '') {
+    if (level === '' || code === '') {
         return undefined;
     }
-    if (carried !== undefined && carried.level === level) {
-        return carried;
-    }
-    const atLevel = (bundles ?? []).filter((one) => one.level === level);
-    return atLevel.length === 1 ? atLevel[0] : undefined;
+    return (bundles ?? []).find((one) => one.code === code);
 }
 
 /** What the lead line names when no bundle carries the dataset: where it sits. */

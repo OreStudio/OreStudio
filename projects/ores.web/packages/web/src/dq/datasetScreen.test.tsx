@@ -764,16 +764,22 @@ describe('the dataset publish tab', () => {
             profile(),
             preview({
                 level: 'world',
-                bundle_code: 'acme_corporation',
+                bundle_code: 'world',
                 caller_may_publish: true,
             }),
         );
 
         // The level is the most restrictive of the bundles that carry the
-        // dataset, so the page names the bundle that states it rather than the
-        // tenant bundle the roster happened to attach its members to.
+        // dataset, and the preview names a bundle that states it, so the page
+        // names that bundle rather than the tenant bundle the roster attached its
+        // members to.
         expect(html).toContain('world level, from bundle World reference data (world)');
         expect(html).not.toContain('from bundle Acme Corporation');
+
+        // The header states the level the preview answered too, so the page does
+        // not say tenant above a tab that says world.
+        expect(html).toContain('iso.currencies · world');
+        expect(html).not.toContain('iso.currencies · tenant');
     });
 
     it('refuses a dataset no bundle carries, and offers no run', () => {

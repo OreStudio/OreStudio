@@ -12,7 +12,7 @@
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-03
-#+updated: 2026-12-03
+#+updated: 2026-12-04
 #+environment: merry_newton
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -29,12 +29,12 @@ backfill window.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] |
-| Now          | The window starts after the cache's horizon, and the read cannot authenticate yet. |
+| Now          | The window starts the day after the horizon, and the horizon read needs a session the adapter does not hold. |
 | Waiting on   | Nothing.                               |
-| Next         | Give the adapter a session so the horizon read answers; the capture carries it. |
-| Last touched | 2026-12-03                               |
+| Next         | Give the official adapter a session so the horizon read answers; [[id:189CAC78-AB8F-438F-98B4-C3A6BAC220FA][the capture]] carries it. |
+| Last touched | 2026-12-04                               |
 
 * Acceptance
 

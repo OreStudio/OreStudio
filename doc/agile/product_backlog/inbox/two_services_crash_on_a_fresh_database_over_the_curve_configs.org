@@ -1,0 +1,217 @@
+:PROPERTIES:
+:ID: 4C0E6B2A-7F31-4C58-9A6D-2B5E8F1D3A70
+:END:
+#+title: Two services crashed on a fresh database over binaries that predated their library
+#+description: On a database recreated at 54342e16e1 the synthetic service segfaulted reading the curve configs and the marketdata service aborted on heap corruption freeing the same configs. The executables predated the protocol library they read; a full build and a restart cleared both, so no derived quote was lost and no code defect was found.
+#+type: capture
+#+level: cross
+#+filetags: :marketdata:ir:crash:
+#+created: 2026-12-03
+#+updated: 2026-12-03
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog, a pre-sprint idea, not yet pulled into a sprint as a story.
+
+*Withdrawn on 2026-12-03.* The crashes were the executables predating the protocol library they
+read, not a defect in the curve configuration, in the codec or in either service. A full build and
+a restart cleared both. [[file:../../../llm/memory/check_binary_ages_before_debugging_a_crash.org][The memory page]] records the lesson; what follows is the diagnosis as it
+was made, kept for the evidence rather than as an open item.
+
+* What
+
+Two services, both reading the interest rate curve configuration, crash on a database created from
+nothing at =54342e16e1=. Neither crash is a refusal or a logged error: the process dies.
+
+- =ores.synthetic.service= takes SIGSEGV at start-up, in
+  =feed_kind_registry::rows= called from the lambda =make_ir_curve_kind= builds. Core 104747,
+  2026-12-03 17:31:20, 6.9 MB.
+- =ores.marketdata.service= takes SIGABRT on heap corruption while destroying a
+  =std::vector<ores::refdata::domain::ir_curve_bootstrap_config>= in
+  =publish_due_curves_handler::publish_all=. Cores 100952 (17:45:12, 17.3 MB), 134537 (18:00:31,
+  27 MB) and 184092 (18:15:00, 34.8 MB). The unit restarts, so it reads as running.
+
+* Evidence
+
+The synthetic crash is in a three byte comparison, which is the width of a currency code:
+
+#+begin_example
+#0  __memcmp_avx2_movbe
+#1  make_ir_curve_kind()::$_0::_M_invoke
+#2  ores::synthetic::service::feed_kind_registry::rows
+#3  ores::synthetic::service::app::application::run
+rdi 0x1fec738999b01696   garbage, not a valid address
+rsi 0x55eb30703f68       a heap address
+rdx 0x3                  three bytes
+=> 0x7f3ea51713c0 <__memcmp_avx2_movbe+992>: movzwl (%rdi),%eax
+#+end_example
+
+The first string of the comparison holds a garbage data pointer, so the object it belongs to has
+already been overwritten. The marketdata core shows the same shape from the other end: glibc
+detects the corruption when it frees the configs, not where it was written.
+
+#+begin_example
+#6  ores::refdata::domain::ir_curve_bootstrap_config::~ir_curve_bootstrap_config
+#7  std::vector<ores::refdata::domain::ir_curve_bootstrap_config>::~vector
+#8  ores::marketdata::messaging::publish_due_curves_handler::publish_all
+#+end_example
+
+* Why it matters
+
+The derived interest rate source lives in =ores.synthetic.service=, so while that process dies the
+source never announces. The 180 USD swaption quotes the story needs cannot be derived, and
+=compass smoke ticks --fresh= cannot pass, so the local check gate cannot pass either.
+
+* What is ruled out
+
+- *The data in the config table.* =ores_refdata_ir_curve_bootstrap_configs_tbl= holds 38 rows and
+  none of them is null in =currency_code=, =day_count_convention=, =curve_family_role= or
+  =index_tenor=. =ores_synthetic_ir_curve_generation_configs_tbl= holds 70 rows, also with no null
+  in those columns.
+- *The mapper.* It binds by column name from the entity's own field list, so the select cannot
+  disagree with the struct through a positional read.
+- *The change that recreated the database.* It touched the US Treasury catalogue rows and the
+  supplier and adapter DQ artefacts only. Neither process reads those tables on this path.
+
+* What is not ruled out
+
+The two crashes read the same table through the same generated entity, so the likeliest cause is a
+struct layout or lifetime fault in that read path, introduced by a recent change to the curve
+configuration and only visible on a database seeded by the current tree. A build with debug
+information, or a bisect over the seeds of =ir_curve_bootstrap_configs=, would settle it in one
+pass.
+
+* Reproduction
+
+#+begin_example
+compass services stop
+compass db recreate -y -k
+compass vault provision
+compass services start
+# ores.synthetic.service: SIGSEGV in feed_kind_registry::rows
+# ores.marketdata.service: SIGABRT, heap corruption on the same configs
+coredumpctl list
+compass sql -- -c "select count(*), count(*) filter (where currency_code is null)
+                   from ores_refdata_ir_curve_bootstrap_configs_tbl
+                   where valid_to = ores_utility_infinity_timestamp_fn();"
+#+end_example
+
+* What the second pass added
+
+The two crashes are the same object seen twice. The synthetic service compares a string from
+=ores::refdata::domain::ir_curve_bootstrap_config= whose data pointer is already garbage, and the
+marketdata service dies freeing a vector of the same type. So the corruption belongs to the read of
+=ores_refdata_ir_curve_bootstrap_configs_tbl=, not to either caller.
+
+Checked on 2026-12-03 and found sound: the entity binds all twenty-two columns by name, one
+=bind= each, including =valid_to= and =valid_from=; the domain and the entity agree member for
+member; the mapper copies member to member; neither type holds a container, only strings, two
+uuids and one =std::optional<boost::uuids::uuid>=.
+
+That leaves the nullable column as the only member whose shape differs from a plain scalar, and
+the generated =bind= for =std::optional<boost::uuids::uuid>= as the first thing to read. The
+column is null in every seeded row, so the read exercises the empty case on every row.
+
+The next step is a build of =ores.refdata.core= and =ores.synthetic.service= with debug
+information, or a bisect over the seeds of that table. Neither is cheap against a contended build
+lock, so this capture records the state rather than a guess at the fix.
+
+* A one command reproduction, without the fleet
+
+The defect is not in the two services' use of the configs: a third process that only reads and
+prints them fails the same way.
+
+#+begin_example
+compass shell -u super_admin -p '<password>' --load <(echo ir_curve_bootstrap_configs list)
+✗ Request failed: std::bad_alloc
+#+end_example
+
+The shell links neither the synthetic nor the marketdata service, so the fault is in the shared
+read and serialise path for =ir_curve_bootstrap_config=: the repository read, the mapper, or the
+wire codec. A huge length read out of a cell, or a message framed with a bad size, produces the
+=bad_alloc= and, in the services, the garbage string pointer and the failed free.
+
+The stored values are ordinary: names such as =AUD-AONIA=, three letter currencies, tenors such as
+=1D=, timestamps of =9999-12-31 23:59:59+00= for =valid_to=, and a =discount_curve_config_id= that
+is null in most rows and a real uuid in at least one (=CHF-LIBOR-3M=). So the reader meets both
+states of the nullable member, and the data itself is well formed.
+
+That points at the codec for =std::optional<boost::uuids::uuid>=, or at the row reader's
+conversion of a null cell into that member, before it points anywhere else. A test that reads one
+of these configs through the repository would prove it in a few lines and needs no fleet.
+
+* The differential that names the culprit
+
+Two sibling entities share almost everything and disagree:
+
+#+begin_example
+ir_curve_bootstrap_pillars list   -> ok, 266 rows
+ir_curve_bootstrap_configs list   -> SIGSEGV (valgrind: invalid read of size 8 at 0x0)
+#+end_example
+
+Valgrind puts the fault in the encoder, before any request leaves the shell:
+
+#+begin_example
+Invalid read of size 8 at 0x0
+  memmove
+  ores::utility::codec::text_form<std::string>::to_text(std::string const&)
+  ores::utility::codec::msgpack_codec<std::string>::write
+  ores::utility::codec::detail::write_object<ir_curve_bootstrap_configs_filter, ...>
+  msgpack_codec<std::optional<ir_curve_bootstrap_configs_filter>>::write
+  write_object<list_ir_curve_bootstrap_configs_request, ...>
+#+end_example
+
+So the request's *filter* is written with a string whose pointer is null. The two entities differ in
+one structural way: the config has a nullable column, =discount_curve_config_id=, which the
+generated filter carries as =std::optional<std::optional<boost::uuids::uuid>>=. The pillar has no
+nullable column and its filter works.
+
+That is the first thing to fix: the generated filter's nested optional for a nullable column, and
+the way =write_object= passes an engaged outer optional to the codec of its inner type. The same
+shape explains the services: a filter (or a row) built through that codec yields the garbage
+pointer the synthetic service compared and the corrupted vector the marketdata service freed.
+
+A two-line test would prove it without a fleet: build an =ir_curve_bootstrap_configs_filter= with
+the nested optional left empty and encode it with the request's =wire_traits=.
+
+* Ruled out on the fourth pass
+
+- *Stale generation.* =compass index= refreshed the store the generator reads, and
+  =compass codegen generate= then wrote nothing: the wire code and the entity are in step with the
+  model.
+- *The list being special.* =ir_curve_bootstrap_pillars list= answers 266 rows from the same
+  service and the same shell, so the transport, the session and the response path are sound. The
+  fault is in building this request's filter, not in listing.
+
+What remains is one function: =text_form<std::string>= reached from
+=msgpack_codec<std::string>::write= while the filter is encoded. A string whose data pointer is null
+and whose size is not zero is written, which is what a moved-from or partly constructed string looks
+like. The next pass starts there and in the generated filter for a nullable column.
+
+* What it was, and what it was not
+
+It is not a code fault, and the earlier passes of this capture were wrong to look for one. The
+executables were older than the libraries they load:
+
+#+begin_example
+ores.shell                  built 00:13:57
+ores.refdata.service        built 00:13:51
+libores.refdata.api.so      built 16:27:50
+ir_curve_bootstrap_config_protocol.hpp   07:24:59
+#+end_example
+
+A change to that protocol landed at 07:24 and the executables were never relinked against it, while
+the shared library was rebuilt at 16:27. So the shell built a request with the sender's layout, and
+the library wrote it with the receiver's. The two disagree about where =filter= begins, so the bytes
+the shell placed in =order.field= are read by the library as an engaged =std::optional<std::string>=
+whose pointer is null. That is the read valgrind blamed, and it is why the sibling entity, whose
+protocol did not change, lists fine.
+
+The service crashes follow the same way: a process built at 00:13 reads rows through libraries built
+at 16:27 and reads a column at the wrong offset, which gives the garbage string pointer the synthetic
+service compared and the heap corruption the marketdata service hit when it freed the vector.
+
+The repair is a relink, not a change: a full build, then the services restarted. The lesson worth
+keeping is that =compass build <target>= relinks only that target's graph, so a tree that mixes a
+narrow build with a database recreated from a newer schema can run binaries that predate the schema.
+
+What this capture is *not* then: a defect in the curve configuration, in the codec, or in either
+service. The two-line test proposed above would pass, because there is nothing wrong with the filter.

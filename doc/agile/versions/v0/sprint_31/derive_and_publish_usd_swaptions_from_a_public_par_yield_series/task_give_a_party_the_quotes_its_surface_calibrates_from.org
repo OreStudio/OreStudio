@@ -1,0 +1,102 @@
+:PROPERTIES:
+:ID: 1E2EC51E-2A22-43F0-B6E1-3C540B79782A
+:END:
+#+title: Task: Give a party the quotes its surface calibrates from
+#+description: A party's series of the derived quotes holds ticks while the calibration reads observations, so a fresh party fits nothing for either kind. Decide the shape, implement it, and prove a party's USD surface calibrates and publishes without hand work.
+#+type: task
+#+level: s1
+#+filetags: :marketdata:publication:ir:calibration:derive_and_publish_usd_swaptions_from_a_public_par_yield_series:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-03
+#+updated: 2026-12-03
+#+environment: solid_dirac
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:07CB07DE-B418-4D62-8F93-D0F00BE8B94A][Derive and publish USD swaptions from a public par yield series]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+A party that subscribes to a derived feed receives its own series and no point in it. The quotes arrive as ticks, and every surface calibration reads observations, which nothing writes for a party. The system party's series hold points only because the derived source states them itself, as a process. So a store full of USD fixings still leaves a fresh party with nothing to fit. Settle where a subscription's quotes live for the reader that fits them, and prove a party's USD surface calibrates and publishes with no hand work.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:07CB07DE-B418-4D62-8F93-D0F00BE8B94A][Derive and publish USD swaptions from a public par yield series]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-03                               |
+
+* Acceptance
+
+- A party provisioned from the default starting point holds the quotes its blueprint names, in the store its calibration reads.
+- The USD surface calibrates and publishes on a fresh tenant with no hand work, for a party and not only for the system party.
+- The rule the store states for ticks and observations is updated to match the choice, and no other reader breaks.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+The break this task owns is captured in
+[[id:CD503A10-B85D-405C-8456-1E5A6B64CB7D][A party's quote series holds no
+point for its surface to calibrate from]], together with the measurement that
+made it visible: on the =bright_faraday= provisioning of 1 December the system
+party held 11,275 FX volatility points over 35 series, the Smokehouse party held
+0 over the same 35, and its USD swaption series held 0 against the system
+party's 180.
+
+The capture states the two shapes and leaves the decision open: the derivation
+reads the tick store for the quotes it fits, or the delivery states a
+subscription's quotes as observations. Whichever is chosen, the rule in
+[[id:E4736D88-03B2-4A40-B7F4-01B06B9B9FD7][Market series and observations]]
+must say what the code does, because today it says an ingest writes no
+observation and the calibration reads nothing else.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

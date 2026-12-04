@@ -774,7 +774,7 @@ thirty-year expiry needs thirty years and more.
 - --source bcch-camara:bcch:bcch_bde:F022.TIB.TIP.D001.NO.Z.D
 - --source cnb-czeonia:cnb:cnb_czeonia:CZEONIA
 - --source mas-sora:mas:mas_dir:SORA
-- --source ustreasury-par-yield:ustreasury:treasury_par_yield:PAR_YIELD:13515
+- --source ustreasury-par-yield:ustreasury:fred_cmt:CMT:13515
 
 * ores.compute.wrapper
 :PROPERTIES:

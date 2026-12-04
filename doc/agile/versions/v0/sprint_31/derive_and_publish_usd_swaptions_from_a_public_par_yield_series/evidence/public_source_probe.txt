@@ -1,0 +1,89 @@
+Public source probe, 2026-12-03, from a Linux host with curl and a desktop user
+agent. Every address below is reproduced verbatim, and the status is what curl
+printed. The tree is e10f9729b6, the commit the story was written at.
+
+1. The Treasury export the adapter builds
+
+   https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2026/all?type=daily_treasury_yield_curve&field_tdr_date_value=2026&page&_format=csv
+   -> 404, text/html, 57457 bytes. The body is the site's own Page Not Found,
+      not a cached edge error.
+
+2. The legacy XML page
+
+   https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value=2026
+   -> 404, text/html.
+
+3. The TextView page
+
+   https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve&field_tdr_date_value=2026
+   -> 200, text/html, 76411 bytes, and zero table rows: the page is rendered by
+      its script. Its markup names data-dfu-textview-api-base=/api/rates.
+
+4. The annual archive
+
+   https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-<year>.csv
+
+   1990 404   1995 404   2000 404   2005 404   2010 404   2015 404   2020 404
+   2023 404   2024 200   2025 200   2026 200 (18740 bytes)
+
+   The 2026 file's header and first row:
+
+   Date,"1 Mo","1.5 Month","2 Mo","3 Mo","4 Mo","6 Mo","1 Yr","2 Yr","3 Yr","5 Yr","7 Yr","10 Yr","20 Yr","30 Yr"
+   12/02/2026,4.29,4.31,4.30,4.33,4.45,4.52,4.72,4.86,4.88,4.91,4.98,5.07,5.46,5.42
+
+5. The current month
+
+   https://home.treasury.gov/resource-center/data-chart-center/interest-rates/current-month/par-yield-curve/csv/current-month.csv
+   -> 200, text/csv, 272 bytes, latest day 12/02/2026.
+
+6. The new API
+
+   https://home.treasury.gov/api/rates
+   https://home.treasury.gov/resource-center/data-chart-center/interest-rates/api/rates
+   .../interest-rates/api/rates?data=daily_treasury_yield_curve
+   -> 404 for all three.
+
+7. The Fed
+
+   https://fred.stlouisfed.org/graph/fredgraph.csv?id=<SERIES>
+   -> 200, text/csv, no key.
+
+   | Series | First day  | Last day   | Rows  |
+   |--------+------------+------------+-------|
+   | DGS2   | 1976-06-01 | 2026-12-01 | 13177 |
+   | DGS5   | 1962-01-02 | 2026-12-01 | 16937 |
+   | DGS10  | 1962-01-02 | 2026-12-01 | 16937 |
+   | DGS20  | 1962-01-02 | 2026-12-01 | 16937 |
+   | DGS30  | 1977-02-15 | 2026-12-01 | 12992 |
+
+   Overlap, 2026-12-01, percent per annum:
+
+   | Tenor | Treasury | Fed  |
+   |-------+----------+------|
+   | 2Y    | 4.84     | 4.84 |
+   | 5Y    | 4.89     | 4.89 |
+   | 10Y   | 5.06     | 5.06 |
+   | 20Y   | 5.46     | 5.46 |
+   | 30Y   | 5.41     | 5.41 |
+
+   The Fed's last row is 2026-12-01 while the Treasury's archive already states
+   12/02/2026. A missing latest day is a one business day lag, not a stopped
+   series.
+
+   The Fed states 30Y values where the Treasury's curve has none, because the
+   30Y was not issued from February 2002 to February 2006:
+
+   2003-06-02,4.64
+   2004-06-01,5.48
+   2005-06-01,4.27
+
+   A day a series does not state arrives as an empty value, not a dot:
+
+   1987-06-01,
+   1988-06-01,
+   1990-06-01,
+   1992-06-01,
+   1993-10-01,6.12
+
+   DGS1MO begins 2001-07-31. The terms the USD ladder reads are 2Y, 5Y, 10Y and
+   30Y, so the later start of the one-month series does not limit the derivation.

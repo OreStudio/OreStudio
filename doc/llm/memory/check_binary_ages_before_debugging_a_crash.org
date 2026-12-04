@@ -1,0 +1,17 @@
+:PROPERTIES:
+:ID: F8971212-EBE3-4FA0-8822-19F3A55B7267
+:END:
+#+title: Check binary ages before debugging a crash
+#+description: A narrow build can leave executables older than the libraries and headers they run against, and the resulting crashes look like code defects.
+#+type: memory
+#+memory_subtype: feedback
+#+level: cross
+#+filetags: :build:crash:memory:feedback:bearings:
+#+created: 2026-12-03
+#+updated: 2026-12-03
+
+A narrow build can leave a tree's executables older than the libraries and headers they run against, and the resulting crashes look like code defects.
+
+*Why:* On 2026-12-03 the shell and the refdata service were built at 00:13, libores.refdata.api.so at 16:27 and a protocol header changed at 07:24. The sender and the receiver disagreed about a request's layout, which produced a null string read in the shell, a garbage pointer in the synthetic service and heap corruption in the marketdata service. Four rounds went into looking for a code fault that did not exist.
+
+*How to apply:* When a service crashes on a database recreated from a newer schema, compare 'ls -l' on publish/bin and publish/lib before reading any code. A binary older than the library it loads is the answer, and the repair is a full build and a fleet restart, not an edit.

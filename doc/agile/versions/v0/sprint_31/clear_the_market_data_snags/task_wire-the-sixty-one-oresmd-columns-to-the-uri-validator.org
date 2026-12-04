@@ -28,11 +28,11 @@ cannot be stored.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] |
-| Now          | Done. All five components are decided: 36 tables call the grammar from their insert trigger, the ticks hypertable states why it carries none, and the DQ artefacts' 25 columns state why a dataset's address is checked where the row is published rather than where the dataset is staged. |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Nothing.                               |
+| Next         | Nothing. |
 | Last touched | 2026-12-04                               |
 
 * Acceptance

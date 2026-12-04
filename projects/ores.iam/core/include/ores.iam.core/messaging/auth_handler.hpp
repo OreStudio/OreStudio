@@ -341,18 +341,20 @@ auth_bootstrap_party_id(bool in_tenant_bootstrap,
  * Nothing when the door is open, and the code and the sentence when it is shut.
  * Split from the read so the decision can be tested without a database, and so
  * the handler asks in one place.
+ *
+ * A deployment that approves accounts by hand still opens the door: the person
+ * registers, the account waits, and the approval the destination raises decides
+ * it. The flag travel with the answer rather than refusing it, because the
+ * screen says what will happen to the account and the waiting state is the
+ * feature, not a reason to send somebody away.
  */
 inline std::optional<std::pair<std::string, std::string>>
 auth_registration_refusal(bool signups_enabled, bool authorization_required) {
+    (void)authorization_required;
     if (!signups_enabled) {
         return std::make_pair(std::string("signup_disabled"),
-                              std::string("User registration is currently disabled."));
-    }
-    if (authorization_required) {
-        return std::make_pair(
-            std::string("signup_requires_authorization"),
-            std::string("This deployment approves new accounts by hand, and the approval step "
-                        "does not exist yet. Ask an administrator to create your account."));
+                              std::string("This deployment does not accept new accounts. Ask an "
+                                          "administrator."));
     }
     return std::nullopt;
 }

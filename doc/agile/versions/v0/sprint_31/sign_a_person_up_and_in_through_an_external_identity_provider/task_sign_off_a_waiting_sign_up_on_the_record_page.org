@@ -1,0 +1,90 @@
+:PROPERTIES:
+:ID: FBDFCCFB-0DF1-4930-9E13-A529300FBF7F
+:END:
+#+title: Task: Sign off a waiting sign-up on the person's record page
+#+description: Task for: Sign a person up and in through an external identity provider
+#+type: task
+#+level: s1
+#+filetags: :sign_a_person_up_and_in_through_an_external_identity_provider:sprint_31:v0:
+#+owner: marco
+#+branch: feature/sign-off-a-waiting-sign-up-on-the-record-page
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-04
+#+updated: 2026-12-04
+#+environment:
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+An administrator takes a waiting account from the page that already owns the person: she attaches the parties it works in, confirms the roles it holds, activates it, and leaves a record of who decided and why. The inbox raises the request and routes an approval here rather than composing one itself, so one person's decision has one writer.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:0D2294A4-873A-47FE-908A-60BC21F7AAA9][Sign a person up and in through an external identity provider]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-04                               |
+
+* Acceptance
+
+- The person's record page shows what waits: the account's state, the parties to attach, the roles to confirm, and the provider and verified address that named the person.
+- One act assigns the parties and the roles and sets the account active through iam.v1.ops.decide_sign_up, and a failure between them leaves neither.
+- The decision records the actor, the change reason and the commentary, and it stays with the account's own version rather than on the request.
+- An approval answering an iam.account_signup request in the inbox reaches this page with the person and the request named, instead of closing the request and leaving the account waiting.
+- The approve control refuses to act with no party chosen, because an active account with none is the state the sign-in answers with no_party_assignment.
+- The roster states how many accounts wait and can be filtered to them, so an administrator finds who waits without a link from somewhere else.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

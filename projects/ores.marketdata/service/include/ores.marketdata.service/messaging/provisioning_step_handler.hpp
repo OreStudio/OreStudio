@@ -926,7 +926,8 @@ private:
             while (!plan.waiting.empty() &&
                    std::chrono::steady_clock::now() < started + quote_patience) {
                 const auto wait = quote_backoff.after(++waits);
-                const auto wait_seconds = std::chrono::duration_cast<std::chrono::seconds>(wait).count();
+                const auto wait_seconds =
+                    std::chrono::duration_cast<std::chrono::seconds>(wait).count();
                 const auto line = party_name + ": " + std::to_string(plan.waiting.size()) +
                                   " curve(s) wait for their quotes, asking again in " +
                                   std::to_string(wait_seconds) + "s";
@@ -1527,7 +1528,8 @@ private:
             std::size_t waits = 0;
             while (!plan.waiting.empty() && std::chrono::steady_clock::now() < deadline) {
                 const auto wait = quote_backoff.after(++waits);
-                const auto wait_seconds = std::chrono::duration_cast<std::chrono::seconds>(wait).count();
+                const auto wait_seconds =
+                    std::chrono::duration_cast<std::chrono::seconds>(wait).count();
                 const auto line = party_name + ": " + std::to_string(plan.waiting.size()) +
                                   " surface blueprint(s) wait for their quotes, asking again in " +
                                   std::to_string(wait_seconds) + "s";

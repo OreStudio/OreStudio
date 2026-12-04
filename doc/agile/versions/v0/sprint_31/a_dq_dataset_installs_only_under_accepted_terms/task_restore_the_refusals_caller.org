@@ -26,11 +26,11 @@ An install of a dataset whose licences are not accepted is refused before a row 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:091D8AD3-5408-40C1-BE6D-08E3CD0DE33A][A DQ dataset installs only under accepted terms]] |
-| Now          | The refusal runs on the install step, and pgTAP proves the statement it runs. |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Drive =publish_from_dq_handler::handle= in a test, which needs a NATS client, a delivery with workflow headers and a provisioned tenant. |
+| Next         | Nothing. |
 | Last touched | 2026-12-04                               |
 
 * Acceptance
@@ -42,27 +42,26 @@ An install of a dataset whose licences are not accepted is refused before a row 
 
 * Plan
 
-1. Refuse where both installs run. The per-dataset step is
-   =publish_from_dq_handler::handle=, which the bundle install and the
-   single-dataset install both go through, and it binds a tenant context before the
-   populate function runs. The refusal belongs at the top of that block, so neither
-   install can reach a write without passing it.
-2. Bridge the key the step carries and the key the refusal reads. The step carries
-   a =dataset_id=; the refusal keys on a =dataset_code=, because the licences hang
-   off the code. One statement resolves the one to the other and refuses in the
-   same query, so the function stays the only statement of the rule and the cost is
-   one round trip.
-3. Let the failure path carry the message. A raise lands in the handler's existing
-   catch, which records a failed publication row with the message and fails the
-   step. The refusal names the licence, its terms page and the code to accept, so
-   both the run and the log state what blocks the install without new plumbing.
-4. Do not invent a refusal for a dataset that is not there. A dataset the catalogue
-   does not hold yields no row, so there is no licence to read and nothing to
-   refuse; the publish fails on the same id and writes nothing.
-5. Prove the statement, then prove the path. pgTAP reads the same statement the
-   step runs, by dataset id, and asserts the refusal and then the pass. Driving the
-   handler itself needs a NATS client, a delivery with workflow headers and a
-   provisioned tenant, and that is the remaining step below.
+1. Refuse where both installs are resolved, not where a step happens to run. The
+   first shape put the check in the DQ service's per-dataset step, and the review
+   found it could not fire: that step serves six =dq.v1.ops.publish_*= subjects
+   whose entities carry no licences, while the four datasets that do carry licences
+   publish through the market data component's own copy of the step. The gate
+   belongs in =publish_service=, which both verbs call, over the entries they have
+   already resolved.
+2. Ask by code, so nothing has to be bridged. The entries carry =dataset_code=,
+   which is the key the licences hang off, so the service asks the one function
+   that states the rule and no id-to-code query, and no read of DQ's dataset table
+   from another component, is needed.
+3. Refuse before dispatch, for both verbs. A single dataset refuses before its run
+   starts; a bundle refuses before any member dispatches, so a bundle either
+   installs every member or names the licence that stopped it.
+4. Report the refusal as the verb's own answer. Both verbs already answer
+   =success=false= with a message, so the refusal's text, which names the licence,
+   its terms page and the code to accept, is what the caller reads.
+5. Drive the real path in a test. A case publishes a licenced dataset by code over
+   a subject of its own, as the system tenant the cache publishes into, and asserts
+   the refusal and that no run was dispatched.
 
 * Measurements
 
@@ -76,9 +75,9 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| The install statement refuses, then passes, by dataset id | the pgTAP suite passes with 2 assertions added, 10 in the file | =./compass.sh check --only pgtap= | bd56a33e8a |
-| The tree with the call in it | =ores.dq.core.lib= links | =./compass.sh build ores.dq.core.lib= | bd56a33e8a |
-| The changed C++ | clang-format clean | =./compass.sh check --only format= | bd56a33e8a |
+| The DQ core suite with the refusal and its case | 2001 assertions in 182 cases, all pass | =./compass.sh build test_ores.dq.core.tests= | 5422203c8a |
+| The tree and the SQL suite | build passes, pgTAP passes | =./compass.sh check --only build --only pgtap= | 5422203c8a |
+| The changed C++ | clang-format clean | =./compass.sh check --only format= | 5422203c8a |
 
 * Notes
 
@@ -102,14 +101,28 @@ task and name that file in the Command column.
   [[id:54A81098-9F52-4A56-BEED-693CDD0E4C53][The licence refusal runs on no
   install]].
 
-** What this delivery does not prove yet
+** Why the first shape could not work, measured on 2026-12-04
 
-The refusal runs on the install path now, and pgTAP proves the statement it runs,
-but nothing drives =publish_from_dq_handler::handle= itself. Driving it needs a
-NATS client for the step events, a delivery carrying the workflow headers, and a
-tenant the fixture can write under, which is the shape
-=dataset_code_publish_tests.cpp= already uses for the publish verb. That test is
-the remaining work, and the task stays open until it exists.
+The check was first written into
+=publish_from_dq_handler::handle=, the DQ service's per-dataset step. That step
+subscribes to six subjects (=registrar.cpp:583-590=) and admits six functions
+(=publish_from_dq_handler.cpp:85-91=), all =ores_dq_*=, and those entities carry
+no licences. The four datasets that do carry licences are
+=marketdata.public_history_*=, whose artefact type is =market_fixings=, and that
+type publishes through the market data component's own copy of the step
+(=projects/ores.marketdata/core/src/messaging/publish_from_dq_handler.cpp=). The
+call was therefore never reached for a licenced dataset: it was inert, which is
+the very fault this task exists to repair. The gate moved to =publish_service=,
+which both verbs in the DQ service call, and the step-level call and the two pgTAP
+assertions that proved its statement are gone.
+
+** What the review also found
+
+The =$q$= quoting in the pgTAP file was the only use of it in the repository,
+which the reverted assertions took with them. The remaining assertion style is
+unchanged. The suite proves the refusal and that no run is dispatched; it does not
+prove that an accepted dataset installs, which the pgTAP suite proves of the
+function itself.
 
 * Test Scenarios
 
@@ -132,6 +145,38 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The check is inert: the DQ step admits six =ores_dq_*= functions whose entities carry no licences, and the four licenced datasets publish through the market data component's copy of the step | =publish_from_dq_handler.cpp= | Applied | The gate moved to =publish_service=, which both verbs call before dispatch; the step-level call is gone. |
+| 2 | The step carries an id and the refusal keys on a code, so the first shape read another component's dataset table to bridge them | =publish_from_dq_handler.cpp= | Applied | Both verbs' entries already carry the code, so the bridge and the cross-component read are gone. |
+| 3 | The two pgTAP assertions re-proved the function through an id, and used =$q$= quoting that no other test file uses | =marketdata_public_history_licences_test.sql= | Applied | Both assertions are reverted with the statement they proved. |
+| 4 | The five-line comment above the call restates the callee's own documentation | =publish_from_dq_handler.cpp= | Applied | The call and its comment are gone; the service method's doc states what only the caller needs. |
+| 5 | A raw SQL writer needs a =compass:except= marker | =publish_service.cpp= | Declined | The marker governs SQL that writes an entity table; this statement selects a void function and writes nothing. |
+| 6 | The refusal should live in each generated =*_publish_fn= instead, so no component can skip it | =publish_service.cpp= | Declined | That is the better long-term home and a codegen change across every artefact type; it is recorded here as the follow-up rather than taken in a repair, and the two verbs this task names are covered. |
 
 * Result
+
+An install now reads the acceptance its licences require before a run is
+dispatched. The gate sits in =publish_service=, over the entries each publish verb
+has resolved, so one dataset named by code and a bundle's members all pass it, and
+a bundle refuses before any member dispatches. The refusal's own text reaches the
+caller as the verb's answer: it names the licence, its terms page and the code that
+accepts it, so a caller learns what blocks the install rather than watching a run
+fail later.
+
+The first shape was inert, and the review said so. It ran in the DQ service's
+per-dataset step, which admits six =ores_dq_*= functions whose entities carry no
+licences, while the four datasets that do carry licences publish through the market
+data component's own copy of that step. A check that cannot fire is not a check,
+which is the fault this task exists to repair, so the placement changed rather than
+the wording.
+
+A case drives the real path rather than the rule: it publishes a licenced dataset by
+code over a subject of its own, as the system tenant the cache publishes into, and
+asserts that the refusal names the licence and the code to accept and that no run is
+dispatched. It needs no fleet, because a refused install never reaches the workflow.
+
+What this does not cover, and where the rule should end up: a component whose
+artefact type publishes outside these two verbs could still reach a write without
+passing the gate. The durable home is the generated =*_publish_fn= itself, which
+every artefact type runs, and that is a codegen change recorded as the follow-up
+below rather than taken here.
+

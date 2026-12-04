@@ -260,6 +260,21 @@ bool flag_of(const std::vector<std::optional<std::string>>& row, std::size_t at)
 
 } // namespace
 
+std::expected<void, std::string>
+publish_service::refuse_unaccepted_licences(const std::string& dataset_code) {
+    try {
+        ores::database::query_builder::execute_parameterized_multi_column_query(
+            ctx_,
+            "SELECT ores_dq_refuse_unaccepted_licences_fn($1)",
+            {dataset_code},
+            lg(),
+            std::format("Refusing an install of {} whose licences are not accepted", dataset_code));
+        return {};
+    } catch (const std::exception& e) {
+        return std::unexpected(std::string(e.what()));
+    }
+}
+
 std::vector<messaging::bundle_roster_bundle> publish_service::list_bundle_roster() {
     const auto sql = "SELECT bundle_code, bundle_name, description, level, dataset_count, "
                      "caller_may_publish FROM ores_dq_bundles_list_fn()";

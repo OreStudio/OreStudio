@@ -30,9 +30,9 @@ cannot be stored.
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] |
-| Now          | The wiring's shape and the missing validator are measured; no row is written yet. |
+| Now          | The grammar validator is written and the market data component's nine columns are done: eight wired and proved, one with its reason stated. |
 | Waiting on   | Nothing.                               |
-| Next         | The grammar validator, then the market data nine. |
+| Next         | Reference data's 23 columns, then the DQ artefacts' 24, synthetic's 3 and reporting's 2. |
 | Last touched | 2026-12-04                               |
 
 * Acceptance
@@ -134,7 +134,14 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| oresmd columns the market data component holds | 9 | =grep -c 'oresmd_uri' on the nine models= | 00bced4b73 |
+| Of those, wired to the validator | 8 | =grep -c validate_oresmd_uri_fn= on the nine create scripts | 448c609b1a |
+| Of those, stating why they have none | 1, the ticks hypertable | the column's own description | 448c609b1a |
+| The grammar's rules | 7: the scheme, the asset class, one path segment, a non-empty query, a key with a value, no repeated key, and the type with the keys it cannot do without | =marketdata_validate_oresmd_uri_fn_create.sql= | 448c609b1a |
+| URI forms the validator accepts | 3, a quote, a series and a fixing | the pgTAP file's acceptance case | 448c609b1a |
+| Seeded series URIs the validator accepts | every one: the db gate recreates the database from the seed and passes | =compass check --only db= | 448c609b1a |
+| pgTAP cases the slice adds | 15, all passing: 8 for the wiring, 1 for the absent check, 1 acceptance, 5 for the refusals | =run_tests.sh marketdata_oresmd_uri_grammar_test.sql= | 448c609b1a |
+| Columns left | 52 of 61: reference data 23, DQ artefacts 24, synthetic 3, reporting 2 | the inventory above | 448c609b1a |
 
 * Notes
 

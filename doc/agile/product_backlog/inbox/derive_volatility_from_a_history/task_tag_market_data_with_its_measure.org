@@ -2,7 +2,7 @@
 :ID: A38CC9D1-9C9D-40B2-9CE9-395F474C7B39
 :END:
 #+title: Task: Tag market data with its measure
-#+description: Nothing in the data says whether a series is a physical observation or a risk-neutral price, so a derived P-measure volatility and a traded Q-measure quote are indistinguishable once stored. This gives a series, and the observations it holds, the measure they are in, so mixing them is a modelling impossibility rather than a documentation promise.
+#+description: Nothing in the data says whether a series is a physical observation or a risk-neutral price, so a derived P-measure volatility and a traded Q-measure quote are indistinguishable once stored. This gives a series the measure its observations are in, so mixing them is a modelling impossibility rather than a documentation promise.
 #+type: task
 #+level: s1
 #+filetags: :marketdata:modelling:volatility:risk_premium:derive_volatility_from_a_history:inbox:product_backlog:
@@ -12,7 +12,7 @@
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-03
-#+updated: 2026-12-03
+#+updated: 2026-12-04
 #+environment: bright_faraday
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -26,10 +26,10 @@ stored. The only statement of the difference is prose in
 [[id:42C57F61-9B73-42F4-BB39-448803DE8F5D][the shared method]], and prose does not stop a query
 from joining the two.
 
-This task gives a series, and the observations it holds, the measure they are in, so mixing them is
-a modelled impossibility rather than a documentation promise. It is the addendum that makes the
-document work enforceable: the method says which measure a value is in, and the model refuses to
-store a value that will not say.
+This task gives a series the measure its values are in, so mixing them is a modelled impossibility
+rather than a documentation promise. It is the addendum that makes the document work enforceable:
+the method says which measure a value is in, and the model refuses to store a value that will not
+say.
 
 * Status
 
@@ -37,18 +37,18 @@ store a value that will not say.
 |--------------+-------|
 | State        | STARTED |
 | Parent story | [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] |
-| Now          | Not yet started. |
+| Now          | The grain is decided — the series, not the observation — and the record is defined. |
 | Waiting on   | Nothing. The modelling org is hand-authored and the derivation already stamps its values. |
-| Next         | Decide the grain, write the decision down, then add the field and regenerate. |
-| Last touched | 2026-12-03 |
+| Next         | Add the closed set and the series column to the modelling org, then regenerate. |
+| Last touched | 2026-12-04 |
 
 * Acceptance
 
-- The model names the measure on the series and on the observation, from a closed set whose members
-  are named — physical and risk-neutral at least — with no free text. A typo would otherwise be a
-  third measure the store cannot tell from the two it knows.
-- A series cannot hold observations of two measures, so the mix is refused at the write rather than
-  found at the read.
+- The model names the measure on the series, from a closed set whose members are named — physical and
+  risk-neutral at least — with no free text. A typo would otherwise be a third measure the store
+  cannot tell from the two it knows.
+- A series cannot state two measures, so a set that would mix them is refused at the write rather
+  than found at the read.
 - A derived series states the measure its values are in and the premium that carried them there, so
   a derived value and a traded quote differ in the data and not only in the prose.
 - An exported market data set states the measure of every series it carries, because a report that
@@ -110,16 +110,16 @@ and its version; the measure is read from the series that holds it.
 
 That is the decision the plan asked for before any field was added, and it settles
 the case the plan named: a cross against the observation is refused, and the
-convention the plan left open - which measure a series carries when its feed states
-none - is closed the same way, by refusing the write.
+convention the plan left open — which measure a series carries when its feed states
+none — is closed the same way, by refusing the write.
 
 ** What the record is
 
 The series gains a measure from a closed set, and a derived series gains the stamp
 that says how it came to be in it: the premium λ and the derivation's method and
 version, which the emitter already writes for the kind and the configuration.
-Together they answer the debugging question - which series is a physical estimate,
-which a risk-neutral price, and what carried it across - without opening a page.
+Together they answer the debugging question — which series is a physical estimate,
+which a risk-neutral price, and what carried it across — without opening a page.
 
 The closed set is reference data, not an enumerator: a code table with a validate
 function, patterned on =ores.refdata.series_subclass_code= (simple-lookup), so a new
@@ -131,14 +131,12 @@ and the export that states it.
 
 - The set names physical and risk-neutral at least, and no free text: a typo would
   be a third measure the store cannot tell from the two it knows.
-- A series cannot hold observations of two measures, refused at the write.
+- A series states one measure, so a set that would mix two is refused at the write.
 - The closed set populates like reference data, one row per measure.
-
-** What this does not do
-
-It does not decide which measure a new feed's series is in: that is the feed's
-statement to make, and the model only refuses to store the silence.
 
 * Result
 
-Not yet started.
+Not yet complete. This branch lands the decision the plan asks for first — the grain is the series,
+and the record is the measure plus the stamp that carried the value into it — so the regeneration
+that follows has an approved design behind it. The model change lands on this branch, and the task
+closes when it is in.

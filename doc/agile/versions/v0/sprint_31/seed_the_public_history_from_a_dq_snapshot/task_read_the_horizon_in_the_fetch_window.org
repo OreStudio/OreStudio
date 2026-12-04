@@ -75,8 +75,8 @@ task and name that file in the Command column.
 | The official adapter suite | 156 cases, 659 assertions, all pass | =./compass.sh build test_ores.marketdata.official.tests= | 3b0b8f972e |
 | Cases this task adds | 5, driving the feed with a horizon and with none | the same suite | 3b0b8f972e |
 | The horizon the read refuses | one day after today | the same suite | 3b0b8f972e |
-| After the review round | 170 cases, 706 assertions, all pass | =./compass.sh build test_ores.marketdata.official.tests= | this commit |
-| Cases the round adds | 2: a cached source names its dataset, and a source sharing a cached publisher has none | the same suite | this commit |
+| After the review round | 170 cases, 706 assertions, all pass | =./compass.sh build test_ores.marketdata.official.tests= | 612e5eda0d |
+| Cases the round adds | 2: a cached source names its dataset, and a source sharing a cached publisher has none | the same suite | 612e5eda0d |
 
 * Notes
 

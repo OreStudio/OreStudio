@@ -8,7 +8,7 @@
 #+filetags: :green_the_three_platforms:sprint_31:v0:
 #+owner: marco
 #+branch: fix/let-the-memcheck-stop-wait-for-its-answer
-#+pr:
+#+pr: 5431
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-04
@@ -89,7 +89,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5431][#5431]] | [synthetic] Let the memcheck stop wait for its answer |
 
 * Review
 

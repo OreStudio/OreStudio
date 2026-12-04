@@ -129,7 +129,10 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Curves a firing builds for one seeded party | 38 | =psql ... -c "select count(*) from ores_refdata_ir_curve_bootstrap_configs_tbl"= | =da2c2f04ce= |
+| Pillars per curve | 7.0 | =psql ... -c "select count(*)/count(*) from pillars/configs"= | =da2c2f04ce= |
+| Reads one firing issues today | 837 | counted from the read calls: 1 for the configs, then per curve 8 fixed reads (config, pillars, output series, conventions, tenors, resolutions, diary events, discount-curve observations) and 2 per pillar (series and observations) — 1 + 38 x (8 + 2 x 7) | =da2c2f04ce= |
+| Reads a firing should issue | 3 | configs, pillars of the tenant, one as-of bucket of observations | =da2c2f04ce= |
 
 * Notes
 

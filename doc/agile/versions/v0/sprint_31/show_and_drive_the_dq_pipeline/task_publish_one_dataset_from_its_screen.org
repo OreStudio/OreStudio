@@ -7,12 +7,12 @@
 #+level: s1
 #+filetags: :dq:web:publishing:sprint_31:v0:show_and_drive_the_dq_pipeline:
 #+owner: marco
-#+branch:
-#+pr:
-#+blocked_on: the level on the dataset publish verb (F041B47F), and the published-count read (16FD5B35)
-#+blocked_since: 2026-11-29
+#+branch: feature/publish-one-dataset-from-its-screen
+#+pr: 5432
+#+blocked_on:
+#+blocked_since:
 #+created: 2026-11-25
-#+updated: 2026-11-29
+#+updated: 2026-12-04
 #+environment: swift_curie
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -36,12 +36,12 @@ one draws the door.
 
 | Field        | Value                                                                                   |
 |--------------+-----------------------------------------------------------------------------------------|
-| State        | BLOCKED                                                                                 |
+| State        | DONE                                                                                 |
 | Parent story | [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] |
-| Now          | Specified on 2026-11-29 against the signed-off prototype and the roster read.           |
-| Waiting on   | the level on the verb (F041B47F), and the count read (16FD5B35)                         |
-| Next         | Build the door once the verb can carry a level.                                         |
-| Last touched | 2026-11-29                                                                              |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                                                                                |
+| Next         | Nothing. |
+| Last touched | 2026-12-04                                                                              |
 
 * Acceptance
 
@@ -125,12 +125,82 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5432][#5432]] | [dq,web] Publish one dataset from its own page |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The preview answers the caller's admission from the level alone, so a shared dataset refuses the system tenant, which is the one caller that may publish it | publish_service.cpp | fixed | The verdict is read with the level, and the verb asks the same struct |
+| 2 | The preview states the most restrictive level but names the lowest carrier by code, so the page attributes a level to a bundle that publishes at another | publish_service.cpp | fixed | The level query returns the carrier its own ordering picked the level from |
+| 3 | The record header states the roster carrier's level, so the page reads "tenant" above a tab that reads "platform" | DatasetPage.tsx | fixed | The header states the level the preview answered |
 
 * Result
+
+A dataset is published from its own page, and the page reads what the run wrote.
+
+** The two premises that did not hold
+
+Recorded in the story's Decisions, because both were discovered while drawing and
+both change what the work is. The route the task says F041B47F adds did not exist,
+so this adds =POST /api/v1/dq/publish_datasets=; and the verb carries no level and
+must not, because the level is derived from the store, so the screen reads it from
+the preview and sends only the dataset and the mode.
+
+** The two corrections review found
+
+Both lived in the preview, and each made the screen state something the store does
+not say.
+
+The admission was read from the level alone, so a dataset whose level is shared
+refused every caller. The publish verb admits the system tenant to exactly those
+datasets, so the screen refused the one caller that may run the publish it offers,
+and the platform case — the reason the flow exists — could not be started from the
+page. The preview now answers the predicate the verb reaches, read in the same place
+the verb reads it, so a preview and a publish cannot disagree. The suite asserts the
+pair: a system tenant is admitted to a platform dataset and a tenant is refused.
+
+The level was the most restrictive a carrier states, but the bundle was the lowest
+carrier by code, so =refdata.conventions= answered "platform" and named
+=party_essentials=, a tenant bundle. The page states the level beside the bundle it
+came from, so that sentence attributed a platform level to a bundle that publishes
+at tenant. The preview now names a carrier that states the level it answers, read by
+the ordering that picks the level, so the two facts cannot be read from different
+bundles.
+
+** What was built
+
+- The route, on the bundle route's shape, refusing a body that names neither a code
+  nor an id and forwarding everything else to the service's own refusal.
+- =readArtefactType=, because the preview states the staging table and the subject
+  but not the target tables, which the artefact type owns.
+- =publishDataset=, on the pattern the bundle publish already used.
+- =PublishRail.tsx=: the rail moved out of the bundle page so both screens draw one
+  thing. The bundle page calls it.
+- =PublishDatasetTab.tsx=: the destination stated and never offered, every refusal
+  decided before the run, the three modes, and the receipt from the run's own log.
+- A run that changed nothing is drawn as the success it is, and the skipped count
+  says so.
+
+** What the checks show
+
+- =build=, =db=, =ctest=, =pgtap=, =step-consumers=, =answer-shapes=, =site-page=,
+  =codegen-tests=, =format=, =no-committed-credentials= and =subject-coverage= pass.
+- =web= passes: install, typecheck, =format:check= and the whole workspace test
+  run. The four stages take about 800 seconds together, so the check reports a
+  timeout when the machine is busy and passes when it is idle.
+- The dq core suite passes in full: 182 cases, 2007 assertions, including the pair
+  that pins the admission -- a system tenant is admitted to a platform dataset and
+  a tenant is refused.
+- The dq screen suites pass: 69 tests, including the header case that asserts the
+  page states the level the preview answered.
+- =compass-ng check --ratchet= reports 0 new diagnostics.
+- The new route test passes, 8 assertions.
+
+** What this does not do, and what is left
+
+- =ticks-smoke= fails on a gap this branch does not touch: the derived feed
+  =derived-ir-vol= carries 180 items, is named by 8 routes and holds no point. The
+  branch changes no marketdata or synthetic source, and no other check fails.
+- =resolve_dependencies= is sent false: the screen states one destination, and the
+  closure is the bundle rail's job.

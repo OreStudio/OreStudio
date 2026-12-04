@@ -207,18 +207,29 @@ public:
         bool has_dataset = false;
         /** The most restrictive level a carrying bundle states, or empty. */
         std::string level;
+        /** A bundle that states that level, or empty when none carries it. */
+        std::string bundle_code;
         /** Whether the dataset row lives in the system tenant. */
         bool in_system_tenant = false;
         /** Whether only the system tenant may publish it. */
         bool shared = false;
+        /** Whether the caller asking is the system tenant. */
+        bool caller_is_system_tenant = false;
+        /** Whether the caller may publish it, which is what a publish decides. */
+        bool caller_may_publish = false;
     };
 
     /**
-     * @brief Reads the level of one dataset, and whether its rows are shared.
+     * @brief Reads the level of one dataset, the bundle that states it, and
+     * whether the caller may publish it.
+     *
+     * The last answer is the one the publish verb reaches, read here so that a
+     * preview cannot promise a publish that the verb refuses, nor refuse one it
+     * would run.
      *
      * @param dataset_code The dataset whose level to read.
-     * @return The level and the shared flag; =has_dataset= false when nothing
-     *         names the code.
+     * @return The level, the bundle stating it and the admission; =has_dataset=
+     *         false when nothing names the code.
      */
     dataset_publish_level dataset_level(const std::string& dataset_code);
 

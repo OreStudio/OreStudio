@@ -41,6 +41,7 @@ import type { DatasetProfileResponse } from '@ores/wire-protocol/generated/dq/pr
 import type { DatasetTable } from '@ores/wire-protocol/generated/dq/protocol/dataset_contents_protocol';
 import { messagesOf } from './messages.js';
 import { outcomeLabel, outcomeTone } from './outcome.js';
+import { PublishDatasetTab } from './PublishDatasetTab.js';
 import { OWNER_KEY, REASON_KEY } from './readiness.js';
 import { useHeld } from '../access/holds.js';
 import { PERMISSION } from '../access/permissions.js';
@@ -62,7 +63,9 @@ import { CodedValue, useLabelCatalogue } from '../refdata/shared.js';
  * the title and the key as the lead. The Details tab states what the dataset is
  * and how it is classified, from its own row; Provenance states where that row
  * came from and the methodology its values are derived under; Publications
- * states what each run wrote and said; Contents states the tables it stages into.
+ * states what each run wrote and said; Contents states the tables it stages into;
+ * Publish states the destination a run would write to, the mode it would write
+ * with, and the receipt of the run it starts.
  *
  * The page reads two things: the dataset's own profile, which answers what the
  * dataset is, and the roster, which answers what a publish would do with it. The
@@ -95,7 +98,7 @@ export function DatasetPage(): ReactNode {
     });
     const { tab, bar } = useTabs({
         label: code,
-        tabs: ['details', 'provenance', 'publications', 'contents'],
+        tabs: ['details', 'provenance', 'publications', 'contents', 'publish'],
         titleOf: (one) => t(`dq.dataset.tabs.${one}`),
     });
 
@@ -106,8 +109,18 @@ export function DatasetPage(): ReactNode {
      * publishes at. The preview states the level, so the refusal is read before
      * the publish is offered rather than discovered at the end of it.
      */
-    const mayPublish =
-        useHeld()(PERMISSION.dqDatasetsWrite) && preview.data?.caller_may_publish === true;
+    const mayWrite = useHeld()(PERMISSION.dqDatasetsWrite);
+    const mayPublish = mayWrite && preview.data?.caller_may_publish === true;
+    /*
+     * The level the page states is the one the preview answers: the most
+     * restrictive a carrying bundle states. The roster attaches its members to one
+     * bundle, and where two carriers disagree that bundle publishes at another
+     * level, so the roster answers only until the preview does.
+     */
+    const statedLevel =
+        preview.data !== undefined && preview.data.level !== ''
+            ? preview.data.level
+            : found?.bundle.level;
     const crumbs = [
         ...useAreaRoot('dq'),
         { label: t('dq.library.title'), to: PATHS.dataQualityCoverage },
@@ -153,11 +166,7 @@ export function DatasetPage(): ReactNode {
                         </LinkButton>
                     )
                 }
-                detail={
-                    found === undefined
-                        ? labelOfDataset(one, t('dq.dataset.noPlace'))
-                        : found.bundle.level
-                }
+                detail={statedLevel ?? labelOfDataset(one, t('dq.dataset.noPlace'))}
             />
             {bar}
             {/*
@@ -165,9 +174,10 @@ export function DatasetPage(): ReactNode {
              * the level does not admit reads why before they read what the publish
              * would write, and not after they have asked for it. The sentence names
              * the level rather than the caller's tenant, because the tenant comes
-             * from the session and this page does not read one.
+             * from the session and this notice does not read one. The Publish tab
+             * states the same refusal itself, so the page states it once.
              */}
-            {preview.data?.caller_may_publish === false ? (
+            {preview.data?.caller_may_publish === false && tab !== 'publish' ? (
                 <Notice tone="warn">
                     {preview.data.level === ''
                         ? t('dq.dataset.notPublishableShared')
@@ -187,6 +197,20 @@ export function DatasetPage(): ReactNode {
                     runs={runs.data}
                     failed={runs.isError}
                     message={runs.error?.message}
+                />
+            ) : tab === 'publish' ? (
+                <PublishDatasetTab
+                    code={code}
+                    preview={preview.data}
+                    previewFailure={preview.isError ? preview.error.message : ''}
+                    bundle={bundleNamed(
+                        roster.data,
+                        preview.data?.level ?? '',
+                        preview.data?.bundle_code ?? '',
+                    )}
+                    runs={runs.data}
+                    runsFailure={runs.isError ? runs.error.message : ''}
+                    mayWrite={mayWrite}
                 />
             ) : (
                 <Contents code={code} artefactType={found?.member.artefact_type ?? ''} />
@@ -234,6 +258,24 @@ function memberOf(
         }
     }
     return undefined;
+}
+
+/**
+ * The bundle the preview names as the one stating the level.
+ *
+ * A dataset may sit in more than one bundle and those bundles may disagree about
+ * the level, so the roster cannot tell which one the preview's level came from. The
+ * preview names it, and the roster is read for that bundle's name.
+ */
+function bundleNamed(
+    bundles: readonly BundleRosterBundle[] | undefined,
+    level: string,
+    code: string,
+): BundleRosterBundle | undefined {
+    if (level === '' || code === '') {
+        return undefined;
+    }
+    return (bundles ?? []).find((one) => one.code === code);
 }
 
 /** What the lead line names when no bundle carries the dataset: where it sits. */

@@ -20,7 +20,14 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { BundleRosterMember } from '@ores/wire-protocol/generated/dq/protocol/bundle_roster_protocol';
-import { imageSrc, readBundleRoster, readDatasetProfile, readDatasetRows, reasonOf } from './dq.js';
+import {
+    imageSrc,
+    publishDataset,
+    readBundleRoster,
+    readDatasetProfile,
+    readDatasetRows,
+    reasonOf,
+} from './dq.js';
 
 /**
  * The DQ read, and the readiness the coverage screen draws from it.
@@ -277,5 +284,66 @@ describe('the dataset rows read', () => {
     it('points an image at the route that serves its bytes', () => {
         expect(imageSrc('gb').endsWith('/api/images/by-code/gb')).toBe(true);
         expect(imageSrc('a b').endsWith('/api/images/by-code/a%20b')).toBe(true);
+    });
+});
+
+describe('publishing one dataset', () => {
+    it('posts the dataset, the mode and the person, and answers the run', async () => {
+        const asked: { url: string; init: RequestInit }[] = [];
+        vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+            asked.push({ url, init });
+            return new Response(
+                JSON.stringify({
+                    success: true,
+                    message: '',
+                    instance_id: '7f3c-4a91-9d20',
+                    datasets_dispatched: 1,
+                }),
+                { status: 200 },
+            );
+        });
+
+        const answer = await publishDataset({
+            datasetCode: 'iso.currencies',
+            mode: 'insert_only',
+            publishedBy: 'priya',
+            resolveDependencies: false,
+        });
+
+        expect(asked[0]?.url).toContain('/api/v1/dq/publish_datasets');
+        expect(JSON.parse(String(asked[0]?.init.body))).toStrictEqual({
+            dataset_code: 'iso.currencies',
+            mode: 'insert_only',
+            published_by: 'priya',
+            resolve_dependencies: false,
+        });
+        expect(answer.success).toBe(true);
+        expect(answer.instance_id).toBe('7f3c-4a91-9d20');
+    });
+
+    it('answers a refusal in the service’s own words rather than throwing', async () => {
+        vi.stubGlobal(
+            'fetch',
+            async () =>
+                new Response(
+                    JSON.stringify({
+                        success: false,
+                        message: 'The level of bundle world does not admit this tenant.',
+                        instance_id: '',
+                        datasets_dispatched: 0,
+                    }),
+                    { status: 200 },
+                ),
+        );
+
+        const answer = await publishDataset({
+            datasetCode: 'iso.currencies',
+            mode: 'upsert',
+            publishedBy: 'priya',
+            resolveDependencies: false,
+        });
+
+        expect(answer.success).toBe(false);
+        expect(answer.message).toBe('The level of bundle world does not admit this tenant.');
     });
 });

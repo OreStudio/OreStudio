@@ -8981,6 +8981,44 @@ const pt: SourceCatalogue = {
                 provenance: 'Proveniência',
                 publications: 'Publicações',
                 contents: 'Conteúdo',
+                publish: 'Publicar',
+            },
+            publish: {
+                title: 'Publicar este conjunto de dados',
+                lead: 'O destino é lido e nunca escolhido: o tipo de artefacto nomeia as tabelas e o assunto, e o nível do lote que transporta o conjunto de dados nomeia o inquilino. Escolhe apenas como a execução escreve.',
+                steps: {
+                    destination: 'O conjunto de dados e o seu destino',
+                    mode: 'O modo',
+                    run: 'A execução',
+                    receipt: 'O recibo',
+                },
+                targetTables: 'Tabelas de destino',
+                targetTablesHint:
+                    'As tabelas que o tipo de artefacto nomeia. Uma publicação escreve as linhas em espera em cada uma delas; nenhum ecrã escreve o nome de uma tabela.',
+                targetTablesNone: 'O tipo de artefacto não nomeia nenhuma tabela de destino.',
+                levelFrom: 'nível {level}, do lote {bundle}',
+                levelHint:
+                    'Um conjunto de dados pode estar em mais do que um lote, e é o nível mais restritivo que decide o inquilino. O lote nomeado é o que o registo indica para este conjunto de dados.',
+                tenantUndecided: 'Indeciso: nenhum lote transporta este conjunto de dados',
+                tenantOwn: 'O inquilino em que está a trabalhar',
+                noBundle:
+                    'Nenhum lote transporta este conjunto de dados, por isso nada indica que inquilino recebe as linhas. Nenhuma execução é oferecida: uma publicação escreveria no inquilino que o chamador detém.',
+                noStagedRows:
+                    'Este conjunto de dados não tem linhas em espera, por isso uma publicação não escreveria nada. Nenhuma execução é oferecida.',
+                noPermission:
+                    'Publicar exige a permissão dq::datasets:write, que não detém. Nenhuma execução é oferecida.',
+                noAdmission:
+                    'Este conjunto de dados publica a um nível que não o admite, por isso nenhuma execução é oferecida.',
+                notReady: '{reason}. {owner}. Nenhuma execução é oferecida.',
+                mode: {
+                    title: 'Como a execução escreve',
+                    lead: 'O modo decide o que acontece a uma linha que já está na tabela de destino. É a única escolha que este ecrã oferece: o destino é do conjunto de dados.',
+                    hint: 'Uma publicação é idempotente, por isso uma segunda execução do mesmo modo escreve as mesmas linhas em vez de as duplicar.',
+                },
+                receiptLead:
+                    'A execução mais recente que o registo detém para este conjunto de dados, e o que escreveu.',
+                unchanged:
+                    'Nada mudou: as {count} linhas foram todas ignoradas, por isso o catálogo já está de acordo. Esta execução é um sucesso.',
             },
             contentsTitle: 'Conteúdo',
             contentsLead:

@@ -7,7 +7,7 @@
 #+level: s2
 #+filetags: :marketdata:volatility:derivation:lifecycle:backlog:inbox:product_backlog:
 #+created: 2026-11-28
-#+updated: 2026-11-28
+#+updated: 2026-12-04
 #+environment: bright_faraday
 #+todo: BACKLOG STARTED | DONE ABANDONED
 
@@ -45,10 +45,10 @@ is the second instance of both.
 |---------------+----------------------------------------|
 | State         | STARTED                              |
 | Parent sprint | [[id:1B2C3D4E-5F6A-7B8C-9D0E-1F2A3B4C5D6E][Product backlog — inbox]] |
-| Now           | The lift is merged. The two surveys are written, and the interest rate derivation is next. |
+| Now           | The document alignment is merged, and the measure tag is decided but not yet modelled. |
 | Waiting on    | Nothing.                               |
-| Next          | Give the derivation one shape for every class, so the emitter is written once. |
-| Last touched  | 2026-11-28                               |
+| Next          | Land the measure on the series, then the change of measure in the engine. |
+| Last touched  | 2026-12-04                               |
 
 * Acceptance
 
@@ -101,7 +101,7 @@ is the second instance of both.
 | [[id:32238DEC-8CB1-4BC0-A40F-59BBA4385245][Add the risk-neutral step to every derived volatility]] | BACKLOG | | | The derivation measures a volatility and projects it, and stops there: no asset class carries the change of measure that turns a physical forecast into an implied level. This adds one step, one parameter per class, to the engine every class already shares. |
 | [[id:592D40D1-43A0-489F-8224-90F59D884208][Align the volatility documents with the shared method]] | DONE | 2026-12-03 | 2026-12-03 | A new shared method page states that a realised volatility is P-measure and an implied volatility is a Q-measure price, and that crossing costs one scalar per asset class. Eight documents still contradict, duplicate or silently omit that. This task aligns them so no page defines the premium locally. |
 | [[id:AE7E2E1C-0827-4772-8091-E5E1319E4EFF][Pin the measure in the derivation's tests]] | BACKLOG | | | Once the derivation carries a change of measure, the only way to keep it honest is to assert the properties that make it auditable: a neutral premium changes nothing, a non-neutral one moves the level monotonically, and no emitted value names a market or implied volatility. |
-| [[id:A38CC9D1-9C9D-40B2-9CE9-395F474C7B39][Tag market data with its measure]] | STARTED | 2026-12-04 | | Nothing in the data says whether a series is a physical observation or a risk-neutral price, so a derived P-measure volatility and a traded Q-measure quote are indistinguishable once stored. This gives a series the measure its observations are in, so mixing them is a modelling impossibility rather than a documentation promise. |
+| [[id:A38CC9D1-9C9D-40B2-9CE9-395F474C7B39][Tag market data with its measure]] | STARTED | 2026-12-04 | | Nothing says which measure a series is in, so a physical estimate and a risk-neutral quote look alike once stored. |
 
 * Decisions
 

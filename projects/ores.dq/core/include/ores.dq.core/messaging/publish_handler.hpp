@@ -159,9 +159,10 @@ public:
             // from the bundle that carries each dataset and never from the
             // caller: a caller who could state their own level would publish the
             // system tenant's rows into their own tenant by claiming 'tenant'.
-            static const auto system_tenant = boost::uuids::string_generator{}(
-                ores::database::service::tenant_context::system_tenant_id);
-            const auto caller = ctx.tenant_id().to_uuid();
+            //
+            // The verdict comes from the level read rather than from a second
+            // comparison here, so the preview a screen reads and this refusal are
+            // the same decision and cannot drift apart.
             for (const auto& entry : entries) {
                 const auto level = svc.dataset_level(entry.dataset_code);
 
@@ -175,12 +176,13 @@ public:
                     reply(nats_, msg, resp);
                     return;
                 }
-                if (!level.shared || caller == system_tenant)
+                if (level.caller_may_publish)
                     continue;
                 ORES_LOG_SEV(publish_handler_lg(), warn)
                     << "Refused dataset publish: dataset=" << entry.dataset_code
-                    << " level=" << level.level << " system_tenant=" << level.in_system_tenant
-                    << " caller=" << caller;
+                    << " level=" << level.level
+                    << " caller_is_system_tenant=" << level.caller_is_system_tenant
+                    << " caller=" << ctx.tenant_id().to_string();
                 publish_datasets_response resp;
                 resp.success = false;
                 resp.message =

@@ -356,9 +356,15 @@ publish_service::dataset_level(const std::string& dataset_code) {
     // shared exactly when it lives in the system tenant. Stating that here rather
     // than skipping the dataset is what keeps a tenant from publishing the system
     // tenant's rows into itself through a dataset no bundle lists.
+    //
+    // The bundle the answer names is read by the same ordering that picks the
+    // level, so the two cannot disagree about which bundle decided it.
     const auto sql =
         "SELECT coalesce(string_agg(distinct b.level, ','), ''), "
-        "coalesce(bool_or(d.tenant_id = ores_utility_system_tenant_id_fn()), false) "
+        "coalesce(bool_or(d.tenant_id = ores_utility_system_tenant_id_fn()), false), "
+        "coalesce((array_agg(b.code ORDER BY CASE b.level "
+        "  WHEN 'platform' THEN 0 WHEN 'world' THEN 1 WHEN 'tenant' THEN 2 ELSE 3 END, "
+        "  b.code) FILTER (WHERE b.code IS NOT NULL))[1], '') "
         "FROM ores_dq_datasets_tbl d "
         "LEFT JOIN ores_dq_dataset_bundle_members_tbl m "
         "  ON m.dataset_code = d.code AND m.valid_to = ores_utility_infinity_timestamp_fn() "
@@ -379,6 +385,7 @@ publish_service::dataset_level(const std::string& dataset_code) {
 
     answer.has_dataset = true;
     answer.in_system_tenant = flag_of(rows.front(), 1);
+    answer.bundle_code = text_of(rows.front(), 2);
 
     const auto levels = text_of(rows.front(), 0);
     const auto has = [&](const std::string& one) {
@@ -397,6 +404,13 @@ publish_service::dataset_level(const std::string& dataset_code) {
     // else belongs to the tenant that asked.
     answer.shared =
         answer.in_system_tenant || answer.level == "platform" || answer.level == "world";
+
+    // The publish verb admits a caller to a shared dataset when that caller is the
+    // system tenant, and to anything else whoever asks. Answering the same
+    // question here is what keeps a screen from refusing a system tenant the one
+    // publish it alone may run.
+    answer.caller_is_system_tenant = ctx_.tenant_id().is_system();
+    answer.caller_may_publish = !answer.shared || answer.caller_is_system_tenant;
     return answer;
 }
 
@@ -482,13 +496,12 @@ publish_service::dataset_preview(const std::string& dataset_code) {
         return resp;
     }
     resp.level = level.level;
-    resp.caller_may_publish = !level.shared;
+    resp.caller_may_publish = level.caller_may_publish;
 
     // A dataset is published through the bundle that carries it, and that bundle
     // states the member facts. A dataset no bundle carries has none of them, so
     // its own row answers what it can.
-    const auto carrying = bundle_of_dataset(dataset_code);
-    if (!carrying) {
+    if (level.bundle_code.empty()) {
         const auto facts = read_dataset_facts(dataset_code);
         resp.dataset_name = facts.name;
         resp.artefact_type = facts.artefact_type;
@@ -501,12 +514,11 @@ publish_service::dataset_preview(const std::string& dataset_code) {
     }
 
     // One bundle's members, which is the read the roster and the plan use, so a
-    // preview states what the run would state. The bundle's code is the one the
-    // publish resolves, and the dataset is taken from it rather than from the
-    // first code that matches: one code may name two rows, and the plan states
-    // the one that can run.
-    resp.bundle_code = *carrying;
-    const auto members = list_bundle_members(*carrying);
+    // preview states what the run would state. The bundle is the one whose level
+    // the preview states, so the two facts the screen shows come from one bundle
+    // and cannot name a bundle that publishes at another level.
+    resp.bundle_code = level.bundle_code;
+    const auto members = list_bundle_members(level.bundle_code);
     const messaging::bundle_roster_member* chosen = nullptr;
     for (const auto& member : members) {
         if (member.dataset_code != dataset_code)

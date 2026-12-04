@@ -154,6 +154,7 @@ const fr: SourceCatalogue = {
             title: 'Personnel',
             lead: 'Qui peut se connecter à ce locataire, et les rôles de chacun.',
             leadNoRoles: 'Qui peut se connecter à ce locataire.',
+            waiting: 'Comptes en attente d’une décision : {count}.',
             leadParties:
                 'Les personnes qui travaillent dans les parties où vous travaillez, et toutes celles qui relèvent de vous.',
             findStaff: 'Chercher par nom, identifiant ou intitulé de poste',

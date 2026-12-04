@@ -107,12 +107,19 @@ export function decisionRefusal(decision: {
 export const signUps = {
     /** A page of the tenant's waiting accounts, with the link that named each. */
     async waiting(page: number, limit: number): Promise<WaitingAccount[]> {
+        return (await signUps.waitingPage(page, limit)).rows;
+    },
+    /** The same page with the total the server states, for a screen that counts. */
+    async waitingPage(
+        page: number,
+        limit: number,
+    ): Promise<{ readonly rows: WaitingAccount[]; readonly total: number }> {
         const reply = await post(
             '/api/v1/iam/ops/waiting_accounts',
             { offset: (page - 1) * limit, limit },
             z.object({ ...envelope, rows: z.array(waitingRowSchema), total: z.number() }),
         );
-        return reply.rows;
+        return { rows: reply.rows, total: reply.total };
     },
     /**
      * The evidence for one waiting account, or nothing when it is not waiting.

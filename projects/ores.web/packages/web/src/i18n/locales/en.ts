@@ -158,6 +158,7 @@ export const en: SourceCatalogue = {
             title: 'Staff',
             lead: 'Who can sign in to this tenant, and the roles each one holds.',
             leadNoRoles: 'Who can sign in to this tenant.',
+            waiting: 'Accounts waiting for a decision: {count}.',
             leadParties:
                 'The people who work in the parties you work in, and everyone who reports to you.',
             findStaff: 'Search by name, username or job title',

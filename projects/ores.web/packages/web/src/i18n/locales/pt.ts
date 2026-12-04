@@ -158,6 +158,7 @@ const pt: SourceCatalogue = {
             title: 'Pessoal',
             lead: 'Quem pode iniciar sessão neste inquilino, e os papéis de cada um.',
             leadNoRoles: 'Quem pode iniciar sessão neste inquilino.',
+            waiting: 'Contas à espera de uma decisão: {count}.',
             leadParties:
                 'As pessoas que trabalham nas partes em que trabalha e todas as que reportam a si.',
             findStaff: 'Pesquisar por nome, utilizador ou cargo',

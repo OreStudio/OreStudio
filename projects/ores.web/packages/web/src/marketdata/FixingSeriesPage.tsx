@@ -152,25 +152,35 @@ function StateDay({ uri }: { readonly uri: string }): ReactNode {
     );
 }
 
-/** Releases one day the party stated, so the source's value shows again. */
+/**
+ * Releases one day the party stated, so the source's value shows again.
+ *
+ * A release is a write like the statement, so a person who may not write a fixing
+ * is not offered it; the server refuses the call either way.
+ */
 function ReleaseDay({ uri, day }: { readonly uri: string; readonly day: string }): ReactNode {
     const { t } = useTranslation();
     const queries = useQueryClient();
+    const mayWrite = useHolds()(PERMISSION.fixingsWrite);
     const release = useMutation({
         mutationFn: () => api.clearStatedFixing(uri, day),
         onSettled: () => {
             void queries.invalidateQueries({ queryKey: ['fixing-series', uri] });
         },
     });
+    if (!mayWrite) return null;
     return (
-        <Button
-            size="sm"
-            variant="ghost"
-            pending={release.isPending}
-            onClick={() => release.mutate()}
-        >
-            {t('marketdata.fixingSeries.release')}
-        </Button>
+        <>
+            <Button
+                size="sm"
+                variant="ghost"
+                pending={release.isPending}
+                onClick={() => release.mutate()}
+            >
+                {t('marketdata.fixingSeries.release')}
+            </Button>
+            {release.error !== null && <Notice tone="error">{release.error.message}</Notice>}
+        </>
     );
 }
 

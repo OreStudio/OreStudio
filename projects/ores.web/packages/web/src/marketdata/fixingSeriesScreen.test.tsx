@@ -129,6 +129,7 @@ describe('the fixing series screen', () => {
     it('marks a day a party stated and offers to release it', () => {
         const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
         client.setQueryData(['fixing-series', URI], SERIES_WITH_STATED);
+        client.setQueryData(['my-access'], ACCESS);
         const at = `/market-data/fixings?uri=${encodeURIComponent(URI)}`;
         const html = renderToStaticMarkup(
             <QueryClientProvider client={client}>
@@ -169,10 +170,24 @@ describe('the fixing series screen', () => {
         expect(html.match(/<select/g)).toHaveLength(1);
     });
 
-    it('offers no form to a person who may not write a fixing', () => {
-        const html = render(URI);
+    it('offers neither the form nor a release to a person who may not write a fixing', () => {
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+        client.setQueryData(['fixing-series', URI], SERIES_WITH_STATED);
+        const at = `/market-data/fixings?uri=${encodeURIComponent(URI)}`;
+        const html = renderToStaticMarkup(
+            <QueryClientProvider client={client}>
+                <TranslationProvider>
+                    <MemoryRouter initialEntries={[at]}>
+                        <FixingSeriesPage />
+                    </MemoryRouter>
+                </TranslationProvider>
+            </QueryClientProvider>,
+        );
 
+        // The day still reads as stated, so nobody mistakes it for the source's.
+        expect(html).toContain('Stated by the party');
         expect(html).not.toContain('State a day the platform did not');
+        expect(html).not.toContain('Release');
     });
 
     it('names the item by its address when the address carried no name', () => {

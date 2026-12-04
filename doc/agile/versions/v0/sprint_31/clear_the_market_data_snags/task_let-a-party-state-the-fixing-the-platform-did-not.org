@@ -176,7 +176,19 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The release control is offered to a person who may not write a fixing, though the commit and the Result say they see neither it nor the form | =FixingSeriesPage.tsx= | Fixed | =ReleaseDay= asks the permission and renders nothing without it; its failure is shown; the screen case asserts that a non-writer sees the stated mark and neither the control |
+| 2 | The capture and the Result claim the system holds no trade fixing schedule, and the schedule is stored | capture, task Result | Fixed | =ores_trading_instrument_schedules_tbl= names a floating leg's fixing and reset schedules among its four roles, so the gap is the join to the item's series, not the schedule; both texts now say so |
+| 3 | The Operations role holds only the fixing read permission, so the actor the capture names cannot state a day, and the screen test invented a role with the write | =iam_roles_populate.sql= | Fixed | Operations gains =marketdata::market_fixings:write=, which is the role that keys and authorises a party's fixings in the domain walk |
+| 4 | The knowledge page asserts the statement needs no authorisation as settled design, where the capture asks for one | =fixing_management_and_its_controls.org= | Fixed | The page now records the difference as a gap: the shipped row fixes a trade with no approval, and the controls belong to the party fixing |
+| 5 | A lifecycle is described with no diagram | =system_level_fixing_observations_and_party_level_fixings.org= | Fixed | A sequence diagram drawn, rendered and captioned |
+| 6 | =manual_fixing_guard= repeats the shape of =manual_point_guard= | =manual_fixing_guard.cpp= | Deferred | One rule, two implementations, because one drops observations and the other fixings; a shared guard would have to know both tables. Judgement call of the smell baseline, recorded not answered |
+| 7 | The service repeats a =refuse= lambda and the locate-and-own prelude | =manual_fixing_service.cpp= | Deferred | Three lines each, twice, in one file that reads top to bottom; extracting them for two callers would be the speculative abstraction the same baseline warns against |
+| 8 | The length check on the value is stated in the route beside =word_of= and =note_of= | =fixing_series_routes.cpp= | Deferred | The value has its own bound, 40 characters, and names its own refusal; folding it into =word_of= would hide two different limits behind one name |
+| 9 | The client sends no provider, so an item two series carry cannot be stated from the page | =client.ts= | Deferred | The refusal names the ambiguity; offering a provider picker needs the list of providers that carry the item, which the page does not read. Captured with the manager |
+| 10 | =unstated= returns the rows that are not stated, so the name says the inverse | =manual_fixing_guard.hpp= | Deferred | The name reads as the rule the caller applies to a batch; renaming costs a cycle for a word |
+| 11 | Acceptance 2 does not hold on the BFF deployment, whose fixing-series route answers date and value only and offers no write | =bff/src/fixing-series.ts= | Accepted | The BFF is being retired; the gateway is the surface that carries the mark, and the difference is what the answer-shape exception records |
+| 12 | The image-map answer-shape exception and the flag capture are unrelated to this task | =answer_shapes_exceptions.json= | Accepted | The exception was needed to keep the gate green after the database was rebuilt, and the snag is captured in its own right rather than carried silently |
+| 13 | The commit =compass pr record= writes carries no =Co-Authored-By:= trailer, where the other eleven do | task doc | Accepted | The commit is the tool's own bookkeeping, written after the branch was pushed; amending it would force-push a branch under review for a trailer, which the review runbook forbids |
 
 * Result
 
@@ -241,9 +253,11 @@ corrects a value one did, and that is why the first needs no authorisation.
 
 The rest of the manager is captured rather than built: the days a party's
 trades float on, the holes marked, and the authorise, override, unauthorise and
-undo controls all need the trade fixing schedule, which the trades own, and the
-party fixing, which does not exist. Building either here would have meant
-inventing a schedule from nothing.
+undo controls need a join from a leg's fixing schedule to the series of the item
+it fixes on, and a party fixing. The schedule itself is stored — a leg's fixing
+and reset schedules are two of the four roles =ores_trading_instrument_schedules_tbl=
+names — so the gap is the join and the party fixing, and building either here
+would have meant inventing one.
 
 * Promoted from capture
 

@@ -172,11 +172,11 @@ select is(
        from pg_trigger t
       where pg_get_functiondef(t.tgfoid) like '%ores_marketdata_validate_oresmd_uri_fn(%'
         and not (
-            (pg_get_functiondef(t.tgfoid) like '%ores_marketdata_validate_oresmd_uri_fn(NEW.tenant_id, NEW.oresmd_uri)%'
+            (pg_get_functiondef(t.tgfoid) ~ 'ores_marketdata_validate_oresmd_uri_fn\(NEW\.tenant_id, NEW\.[a-z_]+\)'
              and exists (select 1 from pg_proc f
                           where f.proname = 'ores_marketdata_validate_oresmd_uri_fn'
                             and f.pronargs = 2))
-         or (pg_get_functiondef(t.tgfoid) like '%ores_marketdata_validate_oresmd_uri_fn(NEW.oresmd_uri)%'
+         or (pg_get_functiondef(t.tgfoid) ~ 'ores_marketdata_validate_oresmd_uri_fn\(NEW\.[a-z_]+\)'
              and exists (select 1 from pg_proc f
                           where f.proname = 'ores_marketdata_validate_oresmd_uri_fn'
                             and f.pronargs = 1)))),

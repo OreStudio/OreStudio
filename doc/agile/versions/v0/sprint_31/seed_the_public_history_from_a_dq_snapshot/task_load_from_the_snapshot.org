@@ -90,7 +90,7 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| The local gate on this branch, after the review corrections | 5 of 5 passed, classes =docs= | =./compass.sh check= | a89fa42272 |
 
 * Notes
 
@@ -194,6 +194,10 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | The tree survey cites lines that name the subject and =requires_session= rather than the fields it lists, and two paths are bare file names that three components each own | this task, Notes | Applied | The citations now give =:56-72= for the request and =:85-97= for the reply, and both paths are stated in full. |
+| 2 | The survey is dated but names no commit, against this file's own measurement rule | this task, Notes | Applied | It now states the tree it was measured at. |
+| 3 | The licence half of the fourth acceptance bullet is deferred without a decision, and contradicts the story's own lines | this task, Plan | Applied | Step 3 now owns the caller as part of this work, names the shared per-dataset step as its home, and says what wiring it costs. |
+| 4 | Prose that is not plain: "the established path is", "slip in with the call", "keep the fetch honest on failure" | this task, Plan | Applied | Rewritten in the house voice: the house path, record the decision, report a refused install. |
+| 5 | The new correction sits before an older bullet, so the section is not newest-last | the story | Declined | Both 2026-12-04 corrections are adjacent, and the section already carries an older bullet after a newer one; reordering would hide the sequence the corrections describe. |
 
 * Result

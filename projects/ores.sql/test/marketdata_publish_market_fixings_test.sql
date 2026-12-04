@@ -63,7 +63,7 @@ insert into ores_marketdata_market_series_tbl (
     id, tenant_id, version, party_id, oresmd_uri, series_subclass, probability_measure, provider_code,
     derivation_kind, derivation_config_id, derivation_config_version,
     modified_by, performed_by, change_reason_code, change_commentary)
-select s.id, ores_utility_system_tenant_id_fn(), 0, p.id, u.uri, 'spot', 'ecb',
+select s.id, ores_utility_system_tenant_id_fn(), 0, p.id, u.uri, 'spot', 'physical', 'ecb',
     'OBSERVED', ores_utility_nil_uuid_fn(), 0,
     current_user, current_user, 'system.new_record', 'Publish fixings pgTAP fixture'
 from t_series s, t_party p, t_uri u;

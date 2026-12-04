@@ -108,3 +108,10 @@ address grain states why.
 
 A run is its party's own, so a tenant reads only its own rows and a party only
 the gaps of the trades it priced.
+
+* Insert trigger
+** Validations
+
+| column     | validation_function                     |
+|------------+-----------------------------------------|
+| oresmd_uri | ores_marketdata_validate_oresmd_uri_fn |

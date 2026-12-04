@@ -7,12 +7,10 @@
 #+level: s1
 #+filetags: :dq:web:publishing:sprint_31:v0:show_and_drive_the_dq_pipeline:
 #+owner: marco
-#+branch:
+#+branch: feature/correct-one-artefact-and-republish-its-dataset
 #+pr:
-#+blocked_on: the identity of a staged row (88F9E5B4), and the level on the publish verb (F041B47F)
-#+blocked_since: 2026-11-29
 #+created: 2026-11-25
-#+updated: 2026-11-29
+#+updated: 2026-12-04
 #+environment: swift_curie
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -34,12 +32,12 @@ this screen's shape follows it rather than assuming it.
 
 | Field        | Value                                                                                   |
 |--------------+-----------------------------------------------------------------------------------------|
-| State        | BLOCKED                                                                                 |
+| State        | STARTED                                                                                 |
 | Parent story | [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] |
-| Now          | Specified on 2026-11-29, waiting on the identity a staged row would have.               |
-| Waiting on   | the row's identity (88F9E5B4), and the level on the verb (F041B47F)                     |
-| Next         | Build once the identity is decided. Nothing else is missing.                            |
-| Last touched | 2026-11-29                                                                              |
+| Now          | Started 2026-12-04. Both blockers are done: a staged row is named by its surrogate =row_id=, and the publish verb carries no level. |
+| Waiting on   | nothing                                                                                 |
+| Next         | The screen: the row read and saved by =row_id= with its reason and commentary, then the dataset republished, with the skipped count as the evidence. |
+| Last touched | 2026-12-04                                                                              |
 
 * Acceptance
 

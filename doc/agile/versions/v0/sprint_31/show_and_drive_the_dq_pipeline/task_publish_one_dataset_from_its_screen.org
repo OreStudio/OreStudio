@@ -7,10 +7,10 @@
 #+level: s1
 #+filetags: :dq:web:publishing:sprint_31:v0:show_and_drive_the_dq_pipeline:
 #+owner: marco
-#+branch:
+#+branch: feature/publish-one-dataset-from-its-screen
 #+pr:
-#+blocked_on: the level on the dataset publish verb (F041B47F), and the published-count read (16FD5B35)
-#+blocked_since: 2026-11-29
+#+blocked_on:
+#+blocked_since:
 #+created: 2026-11-25
 #+updated: 2026-11-29
 #+environment: swift_curie
@@ -36,12 +36,12 @@ one draws the door.
 
 | Field        | Value                                                                                   |
 |--------------+-----------------------------------------------------------------------------------------|
-| State        | BLOCKED                                                                                 |
+| State        | STARTED                                                                                 |
 | Parent story | [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] |
-| Now          | Specified on 2026-11-29 against the signed-off prototype and the roster read.           |
-| Waiting on   | the level on the verb (F041B47F), and the count read (16FD5B35)                         |
-| Next         | Build the door once the verb can carry a level.                                         |
-| Last touched | 2026-11-29                                                                              |
+| Now          | Unblocked on 2026-12-04: both blockers are DONE, and the screen is being built.          |
+| Waiting on   | Nothing.                                                                                |
+| Next         | The route, then the tab: the destination, the mode, the run and the receipt.            |
+| Last touched | 2026-12-04                                                                              |
 
 * Acceptance
 

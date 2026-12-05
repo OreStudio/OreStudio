@@ -8,7 +8,7 @@
 #+filetags: :dq:web:publishing:sprint_31:v0:show_and_drive_the_dq_pipeline:
 #+owner: marco
 #+branch: feature/correct-one-artefact-and-republish-its-dataset
-#+pr:
+#+pr: 5444
 #+created: 2026-11-25
 #+updated: 2026-12-04
 #+environment: swift_curie
@@ -140,7 +140,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5444][#5444]] | [dq,web] Correct one staged row and republish its dataset |
 
 * Review
 

@@ -82,7 +82,7 @@ TEST_CASE("a_curve_document_row_is_read_by_the_column_it_states", "[curve_docume
     CHECK(text_of(document.header(), "name") == "ACME curves");
     CHECK(text_of(document.header(), "description") == "The curves the desk trades");
     CHECK(number_of(document.header(), "version") == 3);
-    CHECK(text_of(document.header(), "recorded_at") == "1970-01-01 00:00:00.000000Z");
+    CHECK(text_of(document.header(), "recorded_at") == "1970-01-01T00:00:00.000000Z");
 
     const auto* definitions = document.find("definitions");
     REQUIRE(definitions != nullptr);

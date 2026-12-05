@@ -589,12 +589,12 @@ marketdata_commands::parse_span_bound(std::string_view text) {
     std::string wire(text);
     // A date is ten characters, and it means midnight UTC.
     if (wire.size() == 10)
-        wire += " 00:00:00Z";
+        wire += "T00:00:00Z";
     try {
         return ores::platform::time::datetime::from_iso8601_utc(wire);
     } catch (const std::exception&) {
         return std::unexpected(std::format("'{}' is neither a date (YYYY-MM-DD) nor an instant "
-                                           "(YYYY-MM-DD HH:MM:SS[.ffffff]Z).",
+                                           "(YYYY-MM-DDTHH:MM:SS[.ffffff]Z).",
                                            text));
     }
 }

@@ -24,6 +24,7 @@
 #include "ores.http.api/openapi/endpoint_registry.hpp"
 #include "ores.http.nats/forwarding.hpp"
 #include "ores.logging/logger.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include "ores.scheduler.api/messaging/retention_policy_protocol.hpp"
 #include "ores.scheduler.api/messaging/scheduling_operations_protocol.hpp"
 #include "ores.utility/codec/struct_codec.hpp"
@@ -154,11 +155,6 @@ struct store_bound_answer {
 }
 static_assert(ores::utility::codec::names_every_member<store_bound_answer>());
 
-std::string now_on_the_wire() {
-    return ores::utility::codec::text_form<std::chrono::system_clock::time_point>::to_text(
-        std::chrono::system_clock::now());
-}
-
 std::string store_code_of(const http_request& req) {
     return req.get_path_param("code");
 }
@@ -281,8 +277,9 @@ boost::asio::awaitable<http_response> housekeeping_routes::handle_stores(const h
         if (!reply.success) {
             co_return http_response::error(http_status::bad_gateway, reply.message);
         }
-        co_return http_response::json(ores::utility::codec::object::write_json(
-            store_bounds_body{now_on_the_wire(), reply.stores}));
+        co_return http_response::json(ores::utility::codec::object::write_json(store_bounds_body{
+            ores::platform::time::datetime::to_iso8601_utc(std::chrono::system_clock::now()),
+            reply.stores}));
     } catch (const ores::http::net::record_routes::refusal& r) {
         co_return ores::http::net::record_routes::answer(r);
     } catch (const std::exception& e) {

@@ -54,19 +54,19 @@ domain::job_instance job_instance_mapper::map(const job_instance_entity& e) {
         inst.status = status_from_string(*e.status);
     if (e.triggered_at) {
         try {
-            inst.triggered_at = ores::platform::time::datetime::from_iso8601_utc(*e.triggered_at);
+            inst.triggered_at = ores::platform::time::datetime::from_db_string(*e.triggered_at);
         } catch (...) {
         }
     }
     if (e.started_at) {
         try {
-            inst.started_at = ores::platform::time::datetime::from_iso8601_utc(*e.started_at);
+            inst.started_at = ores::platform::time::datetime::from_db_string(*e.started_at);
         } catch (...) {
         }
     }
     if (e.completed_at) {
         try {
-            inst.completed_at = ores::platform::time::datetime::from_iso8601_utc(*e.completed_at);
+            inst.completed_at = ores::platform::time::datetime::from_db_string(*e.completed_at);
         } catch (...) {
         }
     }

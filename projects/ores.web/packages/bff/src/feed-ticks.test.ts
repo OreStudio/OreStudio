@@ -38,7 +38,7 @@ function subscriber(): {
         },
         open: () => [...listeners.keys()],
         publish: (subject, value) =>
-            listeners.get(subject)?.({ value, observation_time: '2026-10-11 09:00:00Z' }),
+            listeners.get(subject)?.({ value, observation_time: '2026-10-11T09:00:00Z' }),
     };
 }
 

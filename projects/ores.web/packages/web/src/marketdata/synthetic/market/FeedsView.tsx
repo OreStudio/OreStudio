@@ -18,6 +18,7 @@
  *
  */
 
+import { wireMillis } from '@ores/wire-protocol/browser';
 import { useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import type { FeedRaster, MarketTrace, TraceEvent, TraceFeed } from '../../../api/client.js';
@@ -87,7 +88,7 @@ export function meanPaceOf(events: readonly TraceEvent[]): number {
     if (first === undefined || last === undefined) {
         return 1;
     }
-    const wall = (Date.parse(last.at) - Date.parse(first.at)) / 1000;
+    const wall = (wireMillis(last.at) - wireMillis(first.at)) / 1000;
     return wall > 0 ? (last.tau - first.tau) / wall : 1;
 }
 
@@ -104,7 +105,7 @@ export function coveredSeconds(
     let oldest = now;
     for (const feed of feeds) {
         for (const tick of feed.ticks) {
-            const at = Date.parse(tick);
+            const at = wireMillis(tick);
             if (Number.isFinite(at) && at < oldest && now - at <= seconds * 1000) {
                 oldest = at;
             }

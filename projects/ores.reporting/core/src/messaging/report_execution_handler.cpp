@@ -278,8 +278,8 @@ void report_execution_handler::resolve_market_readiness(ores::nats::delivery del
 
         const auto as_of_date = service::valuation_date_of(
             *config,
-            std::format("{:%F}",
-                        std::chrono::floor<std::chrono::days>(std::chrono::system_clock::now())));
+            ores::platform::time::datetime::to_iso8601_date(std::chrono::year_month_day{
+                std::chrono::floor<std::chrono::days>(std::chrono::system_clock::now())}));
         const auto as_of = std::chrono::system_clock::time_point(
             std::chrono::sys_days(ores::platform::time::datetime::from_iso8601_date(as_of_date)));
 
@@ -507,8 +507,8 @@ void report_execution_handler::gather_market_data(ores::nats::delivery delivery)
         }
         md_req.valuation_date = service::valuation_date_of(
             *config,
-            std::format("{:%F}",
-                        std::chrono::floor<std::chrono::days>(std::chrono::system_clock::now())));
+            ores::platform::time::datetime::to_iso8601_date(std::chrono::year_month_day{
+                std::chrono::floor<std::chrono::days>(std::chrono::system_clock::now())}));
         md_req.storage_bucket = std::string(ores::storage::api::object_keys::ores_bucket);
         md_req.storage_key = key;
         md_req.fixings_storage_key = service::fixings_storage_key(req.report_instance_id);
@@ -1219,7 +1219,8 @@ void report_execution_handler::post_process_results(ores::nats::delivery deliver
             state.party_id = boost::uuids::to_string(instance->party_id);
             state.report_instance_id = req.report_instance_id;
             state.report_definition_id = boost::uuids::to_string(instance->definition_id);
-            state.as_of = std::format("{:%F}", std::chrono::floor<std::chrono::days>(as_of));
+            state.as_of = ores::platform::time::datetime::to_iso8601_date(
+                std::chrono::year_month_day{std::chrono::floor<std::chrono::days>(as_of)});
             state.storage_token = run_token_value;
             state.manifest_uris = manifest_uris;
             state.skipped_families = families.skipped;

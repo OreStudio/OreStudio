@@ -17,6 +17,7 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
+import { toWireDate, wireInstantOf } from '@ores/wire-protocol/browser';
 import { useOptionalSession } from '../session/SessionProvider.js';
 
 /**
@@ -30,12 +31,12 @@ import { useOptionalSession } from '../session/SessionProvider.js';
 
 /** The address an as-of date travels as: the whole day, as the server reads it. */
 export function asOfInstant(date: string): string {
-    return `${date} 23:59:59Z`;
+    return wireInstantOf(date, '23:59:59');
 }
 
 /** Today, as an address holds it. */
 export function todayIso(now: Date = new Date()): string {
-    return now.toISOString().slice(0, 10);
+    return toWireDate(now);
 }
 
 /** One of an allowed set, or the fallback when the address states something else. */

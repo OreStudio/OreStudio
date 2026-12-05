@@ -19,6 +19,7 @@
  */
 #include "ores.marketdata.official/domain/boc.hpp"
 #include "ores.marketdata.official/domain/published_text.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include <boost/json/parse.hpp>
 #include <boost/json/value.hpp>
 #include <algorithm>
@@ -194,8 +195,8 @@ std::expected<std::vector<published_fixing>, std::string> boc_fetcher::fixings(
                           std::format("{}/valet/observations/{}/json?start_date={}&end_date={}",
                                       base_url_,
                                       key,
-                                      iso(from),
-                                      iso(to)));
+                                      ores::platform::time::datetime::to_iso8601_date(from),
+                                      ores::platform::time::datetime::to_iso8601_date(to)));
     if (!body)
         return std::unexpected(body.error());
     auto read = parse_valet_observations(*body, key);
@@ -258,8 +259,8 @@ std::expected<std::vector<published_fixing>, std::string> boc_fx_fetcher::fixing
                           std::format("{}/valet/observations/{}/json?start_date={}&end_date={}",
                                       base_url_,
                                       key,
-                                      iso(from),
-                                      iso(to)));
+                                      ores::platform::time::datetime::to_iso8601_date(from),
+                                      ores::platform::time::datetime::to_iso8601_date(to)));
     if (!body)
         return std::unexpected(body.error());
     auto read = parse_valet_series_text(*body, *series);

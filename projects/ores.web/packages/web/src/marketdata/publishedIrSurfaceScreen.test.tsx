@@ -31,7 +31,7 @@ import { irSurfaceStateKey } from './PublishedIrSurfacesPage.js';
 import { cubeOf } from './irSurfacePlot.js';
 
 const blueprint = '0c9f8a71-2d3e-4b6a-8f10-5e2b7c4d9a01';
-const asOf = '2026-12-01 23:46:23Z';
+const asOf = '2026-12-01T23:46:23Z';
 
 const EXPIRIES = ['1Y', '5Y', '10Y'];
 const TERMS = ['2Y', '30Y'];
@@ -44,7 +44,7 @@ const surface: PublishedIrSurfaceGrid = {
     publish_request_id: '4b7a1d20-6f3c-4c88-9a51-2d0e7f6b8c34',
     as_of: asOf,
     series_id: 'e9c02e6b-ed19-56e7-99c8-1d0193b2d30a',
-    published_at: '2026-12-01 23:46:24Z',
+    published_at: '2026-12-01T23:46:24Z',
     published_by: 'ores_bright_faraday_marketdata_service',
     superseded_at: null,
     expiries: EXPIRIES,

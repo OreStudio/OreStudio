@@ -73,7 +73,7 @@ function counterpartyRow(): Counterparty {
         performed_by: 'a.tanaka',
         change_reason_code: 'system.new_record',
         change_commentary: '',
-        recorded_at: '2026-10-06 09:14:00Z',
+        recorded_at: '2026-10-06T09:14:00Z',
     };
 }
 

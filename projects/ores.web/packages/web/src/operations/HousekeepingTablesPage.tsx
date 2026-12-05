@@ -34,6 +34,7 @@
  * series that answers "what grew" is the capacity panel's.
  */
 
+import { wireMillis } from '@ores/wire-protocol/browser';
 import { useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
@@ -231,8 +232,8 @@ export function HousekeepingTablesPage(): ReactNode {
                                         : Math.max(
                                               1,
                                               Math.round(
-                                                  (Date.parse(view.to_at.replace(' ', 'T')) -
-                                                      Date.parse(view.from_at.replace(' ', 'T'))) /
+                                                  (wireMillis(view.to_at) -
+                                                      wireMillis(view.from_at)) /
                                                       86_400_000,
                                               ),
                                           ),

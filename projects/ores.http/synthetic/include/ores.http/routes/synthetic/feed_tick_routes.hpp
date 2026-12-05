@@ -24,7 +24,6 @@
 #include "ores.http.api/openapi/endpoint_registry.hpp"
 #include "ores.http/routes/synthetic/feed_tick_buffers.hpp"
 #include "ores.nats/service/nats_client.hpp"
-#include <chrono>
 #include <memory>
 #include <string>
 
@@ -54,11 +53,6 @@ public:
                                 std::shared_ptr<ores::http::openapi::endpoint_registry> registry,
                                 ores::nats::service::nats_client& session,
                                 std::shared_ptr<feed_tick_buffers> buffers);
-
-    /**
-     * @brief An instant as the browser's clock writes it: UTC to the millisecond.
-     */
-    [[nodiscard]] static std::string instant_text(std::chrono::system_clock::time_point at);
 };
 
 }

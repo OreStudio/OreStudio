@@ -23,8 +23,8 @@ import { describe, expect, it } from 'vitest';
 import { runFeeds } from './feedRuns.js';
 import { bandWidth, halfLifeMinutes, PROFILES, processTypeOf, profileOf } from './processHelp.js';
 import { describedAs } from './mixture.js';
-import { wireTimestamp } from '@ores/wire-protocol/browser';
-import { emaOf, instantOf, statsOf, ticksCsv } from './ticks.js';
+import { wireMillis, wireTimestamp } from '@ores/wire-protocol/browser';
+import { emaOf, statsOf, ticksCsv } from './ticks.js';
 
 describe('the quant help', () => {
     it('gives the half-life in minutes at the feed rate, and none when κ does not revert', () => {
@@ -64,7 +64,7 @@ describe('the quant help', () => {
     });
 
     it('reads a wire timestamp as an instant', () => {
-        expect(instantOf(wireTimestamp('2026-10-11 09:00:00Z'))).toBe(
+        expect(wireMillis(wireTimestamp('2026-10-11T09:00:00Z'))).toBe(
             Date.UTC(2026, 9, 11, 9, 0, 0),
         );
     });
@@ -76,9 +76,9 @@ const C = '33333333-3333-4333-8333-333333333333';
 
 describe('the ticks', () => {
     const ticks = [
-        { at: wireTimestamp('2026-10-11 09:00:00Z'), value: 1.1 },
-        { at: wireTimestamp('2026-10-11 09:01:00Z'), value: 1.3 },
-        { at: wireTimestamp('2026-10-11 09:02:00Z'), value: 1.2 },
+        { at: wireTimestamp('2026-10-11T09:00:00Z'), value: 1.1 },
+        { at: wireTimestamp('2026-10-11T09:01:00Z'), value: 1.3 },
+        { at: wireTimestamp('2026-10-11T09:02:00Z'), value: 1.2 },
     ];
 
     it('says the last tick, the move from the first, and the high and low', () => {
@@ -100,8 +100,8 @@ describe('the ticks', () => {
         expect(ticksCsv('synthetic.eurusd', ticks.slice(0, 2))).toBe(
             [
                 'source_name,observation_time,value',
-                'synthetic.eurusd,2026-10-11 09:00:00Z,1.1',
-                'synthetic.eurusd,2026-10-11 09:01:00Z,1.3',
+                'synthetic.eurusd,2026-10-11T09:00:00Z,1.1',
+                'synthetic.eurusd,2026-10-11T09:01:00Z,1.3',
             ].join('\n'),
         );
     });

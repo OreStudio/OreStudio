@@ -89,12 +89,13 @@ YYYY-MM-DDTHH:MM:SS[.ffffff]Z
 #+end_example
 
 - An ISO 8601 =T= separates the date from the time, which is the spelling
-  RFC 3339 states and every other tool that meets the value already reads. The
-  reader also accepts a space, because the writer stated one for as long as the
-  shape was inherited from the database's text form and a caller may still send
-  one; the tolerance is a transition with a story behind it
+  RFC 3339 states and every other tool that meets the value already reads. Both
+  readers require it: a value that states a space is not a wire timestamp, and
+  the wire reader refuses it. The server's column reader still takes a space,
+  because PostgreSQL renders a timestamp that way in the text a column returns,
+  but that is the database's spelling and never the wire's
   ([[id:0F62322B-D2F6-417A-8BBD-167270547563][State every instant through one
-  writer on each side]]), and it is not a second shape.
+  writer on each side]]).
 - The =Z= UTC designator is always present.
 - The decimal fraction is optional and carries one to six digits of
   microseconds. The server's writer (=to_iso8601_utc=) always states six
@@ -169,6 +170,35 @@ The writer and the reader of *The Wire Shape*. The reader accepts the wire
 shape and the same text with the =+00= or =+00:00= designator that PostgreSQL
 states, and throws on a missing UTC designator, an empty string or an invalid
 date. It never returns the epoch in place of a failure.
+
+** =datetime::to_iso8601_date= and =datetime::to_iso8601_time=
+
+The writers of a calendar date, =YYYY-MM-DD=, and of a time of day,
+=HH:MM:SS=. A date is not an instant: it names a day and carries no zone. Every
+date and time of day the server states goes through these two, including the
+digest canonicaliser, whose bytes are a hash input and are pinned by a suite
+of their own. ORE's basic form, =YYYYMMDD=, is a different shape that ORE's quote
+keys require; it is not written through them.
+
+** The browser's functions
+
+=time.ts= is the browser's only owner of the shape. =toWireTimestamp= writes an
+instant, =toWireDate= the day an instant falls in, and =wireInstantOf= is the one
+place a day and a time of day become an instant. =fromWireTimestamp= reads an
+instant into a =Date=; =wireMillis= reads it as milliseconds, and states =NaN= for
+any other spelling, so a screen cannot place a value the server would refuse;
+=wireMicros= keeps the server's six digits where a =Date= would lose three.
+
+** How the rule is kept
+
+Two checks fail on a second spelling rather than leaving it to review. On the
+server, the =time-writers= local check searches every C++ source outside the
+platform time module for a chrono format string that writes a date, a time of
+day or an instant. In the browser, a suite in =wire-protocol= reads the sources
+of every package and fails on a reader that admits the space, a =Date.parse= of
+an instant, a date sliced from =toISOString=, or an instant built by hand.
+Both search for spellings already met, so a new spelling that matches none of
+them passes until it is added to the check that should have caught it.
 
 ** =datetime::to_db_string=
 

@@ -656,7 +656,7 @@ TEST_CASE("a text statement fills an entity's text fields", "[pq]") {
     const fixed_statement read{"pq_text_read",
                                "select id, n, big, flag, at, note from pq_text where n = $1"};
     const std::string id = "3f2504e0-4f89-11d3-9a0c-0305e82c3301";
-    const auto at = ores::platform::time::datetime::from_iso8601_utc("2026-10-27 18:30:00+00");
+    const auto at = ores::platform::time::datetime::from_iso8601_utc("2026-10-27T18:30:00+00");
     const auto rows = transact(p, ctx, [&](transaction& tx) {
         tx.run(create, {});
         const std::vector<param> values{to_text(id),

@@ -152,8 +152,8 @@ describe('the series picker helpers', () => {
 
 describe('the day edges', () => {
     it('writes a day as the first and the last second it holds', () => {
-        expect(startOfDay('2026-10-01')).toBe('2026-10-01 00:00:00Z');
-        expect(endOfDay('2026-10-01')).toBe('2026-10-01 23:59:59Z');
+        expect(startOfDay('2026-10-01')).toBe('2026-10-01T00:00:00.000000Z');
+        expect(endOfDay('2026-10-01')).toBe('2026-10-01T23:59:59.000000Z');
     });
 });
 
@@ -161,7 +161,7 @@ describe('rangeOf', () => {
     it('opens on the first second of the first day and closes on the last of the last', () => {
         expect(rangeOf('2026-10-01', '2026-10-09')).toEqual({
             ok: true,
-            range: { from: '2026-10-01 00:00:00Z', to: '2026-10-09 23:59:59Z' },
+            range: { from: '2026-10-01T00:00:00.000000Z', to: '2026-10-09T23:59:59.000000Z' },
         });
     });
 
@@ -189,8 +189,8 @@ describe('matrixOf', () => {
             { coordinates: ['2Y', 'ATM'], status: 'never_quoted' },
         ],
         instants: [
-            { as_of: wireTimestamp('2026-10-01 00:00:00Z'), values: ['0.080', '', ''] },
-            { as_of: wireTimestamp('2026-10-02 00:00:00Z'), values: ['0.081', '0.011', ''] },
+            { as_of: wireTimestamp('2026-10-01T00:00:00Z'), values: ['0.080', '', ''] },
+            { as_of: wireTimestamp('2026-10-02T00:00:00Z'), values: ['0.081', '0.011', ''] },
         ],
     };
 
@@ -219,7 +219,7 @@ describe('matrixOf', () => {
                 { coordinates: ['SPOT'], status: 'persistent' },
             ],
             instants: [
-                { as_of: wireTimestamp('2026-10-01 00:00:00Z'), values: ['d', 'b', 'c', 'a'] },
+                { as_of: wireTimestamp('2026-10-01T00:00:00Z'), values: ['d', 'b', 'c', 'a'] },
             ],
         });
         expect(matrix.columns.map((column) => column.label)).toEqual(['SPOT', '3M', '1Y', '10Y']);
@@ -229,7 +229,7 @@ describe('matrixOf', () => {
     it('leaves a missing value as a hole and never as zero', () => {
         const short = matrixOf({
             ...evolution,
-            instants: [{ as_of: wireTimestamp('2026-10-01 00:00:00Z'), values: ['0.080'] }],
+            instants: [{ as_of: wireTimestamp('2026-10-01T00:00:00Z'), values: ['0.080'] }],
         });
         expect(short.rows[0]?.cells).toEqual(['0.080', '', '']);
     });
@@ -336,9 +336,9 @@ describe('shapeOf', () => {
             { coordinates: ['1Y'], status: 'persistent' },
         ],
         instants: [
-            { as_of: wireTimestamp('2026-10-01 00:00:00Z'), values: ['a0', 'b0'] },
-            { as_of: wireTimestamp('2026-10-02 00:00:00Z'), values: ['a1', 'b1'] },
-            { as_of: wireTimestamp('2026-10-03 00:00:00Z'), values: ['a2', 'b2'] },
+            { as_of: wireTimestamp('2026-10-01T00:00:00Z'), values: ['a0', 'b0'] },
+            { as_of: wireTimestamp('2026-10-02T00:00:00Z'), values: ['a1', 'b1'] },
+            { as_of: wireTimestamp('2026-10-03T00:00:00Z'), values: ['a2', 'b2'] },
         ],
     });
 
@@ -346,8 +346,8 @@ describe('shapeOf', () => {
         const shape = shapeOf(matrix, 2);
         expect(shape.categories).toEqual(['1Y', '2Y']);
         expect(shape.curves.map((curve) => curve.as_of)).toEqual([
-            '2026-10-02 00:00:00Z',
-            '2026-10-03 00:00:00Z',
+            '2026-10-02T00:00:00Z',
+            '2026-10-03T00:00:00Z',
         ]);
     });
 
@@ -362,7 +362,7 @@ describe('shapeOf', () => {
                 { coordinates: ['1Y'], status: '' },
                 { coordinates: ['2Y'], status: '' },
             ],
-            instants: [{ as_of: wireTimestamp('2026-10-01 00:00:00Z'), values: ['0.1', ''] }],
+            instants: [{ as_of: wireTimestamp('2026-10-01T00:00:00Z'), values: ['0.1', ''] }],
         });
         expect(shapeOf(holed, 5).curves[0]?.points).toEqual([0.1, null]);
     });
@@ -377,7 +377,7 @@ describe('nodeLabel', () => {
 
 describe('nowRowsOf', () => {
     const snapshot: CurveSnapshot = {
-        as_of: wireTimestamp('2026-10-10 12:00:00Z'),
+        as_of: wireTimestamp('2026-10-10T12:00:00Z'),
         coordinate_fields: ['expiry', 'strike_label'],
         nodes: [
             { coordinates: ['1Y', 'ATM'], status: '' },
@@ -386,9 +386,9 @@ describe('nowRowsOf', () => {
         ],
         values: ['0.080', '0.011', ''],
         recorded_at: [
-            wireTimestamp('2026-10-10 09:00:00Z'),
-            wireTimestamp('1970-01-01 00:00:00Z'),
-            wireTimestamp('1970-01-01 00:00:00Z'),
+            wireTimestamp('2026-10-10T09:00:00Z'),
+            wireTimestamp('1970-01-01T00:00:00Z'),
+            wireTimestamp('1970-01-01T00:00:00Z'),
         ],
         provenance: [],
         oldest_age_seconds: 10800,
@@ -424,10 +424,10 @@ describe('nowRowsOf', () => {
                     modified_by: 'trader',
                     change_reason_code: 'common.correction',
                     change_commentary: '',
-                    recorded_at: wireTimestamp('2026-10-10 09:00:00Z'),
+                    recorded_at: wireTimestamp('2026-10-10T09:00:00Z'),
                     derivation_config_id: '',
                     derivation_config_version: 0,
-                    source_as_of: wireTimestamp('1970-01-01 00:00:00Z'),
+                    source_as_of: wireTimestamp('1970-01-01T00:00:00Z'),
                 },
             ],
         });
@@ -441,10 +441,10 @@ describe('nowRowsOf', () => {
             modified_by: '',
             change_reason_code: '',
             change_commentary: '',
-            recorded_at: wireTimestamp('1970-01-01 00:00:00Z'),
+            recorded_at: wireTimestamp('1970-01-01T00:00:00Z'),
             derivation_config_id: '',
             derivation_config_version: 0,
-            source_as_of: wireTimestamp('1970-01-01 00:00:00Z'),
+            source_as_of: wireTimestamp('1970-01-01T00:00:00Z'),
             ...overrides,
         });
         const rows = nowRowsOf({

@@ -18,6 +18,7 @@
  *
  */
 
+import { toWireTimestamp, wireMillis } from '@ores/wire-protocol/browser';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useRef, useState, type ReactNode } from 'react';
 import { quotes, type QuotedVol, type VolFit } from '../api/quotes.js';
@@ -31,7 +32,6 @@ import {
     CONSENSUS,
     differenceOf,
     differenceText,
-    instantOf,
     isOutlier,
     isStale,
     newestOf,
@@ -75,7 +75,7 @@ const SCROLL = 'max-h-[36rem] overflow-auto rounded-md border border-line';
 const HISTORY_MS = 5000;
 
 function age(at: string, now: number): string {
-    const seconds = Math.max(0, (now - instantOf(at)) / 1000);
+    const seconds = Math.max(0, (now - wireMillis(at)) / 1000);
     return seconds < 60 ? `${seconds.toFixed(0)}s` : `${Math.round(seconds / 60)}m`;
 }
 
@@ -204,7 +204,7 @@ export function AllQuotes({
         queries: drawn.map((v) => ({
             queryKey: ['quote-history', v.provider, point.uri, from] as const,
             queryFn: () =>
-                quotes.history(v.provider, series.key, point.uri, new Date(from).toISOString()),
+                quotes.history(v.provider, series.key, point.uri, toWireTimestamp(new Date(from))),
             retry: false,
             refetchInterval: HISTORY_MS,
         })),
@@ -214,8 +214,8 @@ export function AllQuotes({
         const reference = agreement.reference ?? Number(q.value);
         const past = (histories[i]?.data?.ticks ?? [])
             .filter((tick) => !isOutlier(series.kind, tick.value, reference))
-            .map((tick) => ({ at: instantOf(tick.at), value: tick.value }));
-        return [...past, { at: instantOf(q.at), value: Number(q.value) }];
+            .map((tick) => ({ at: wireMillis(tick.at), value: tick.value }));
+        return [...past, { at: wireMillis(q.at), value: Number(q.value) }];
     });
     // The axis starts at the oldest tick held, so a short history fills the width.
     const earliest = Math.min(watch.now, ...ticks.flatMap((one) => one.map((tick) => tick.at)));
@@ -415,7 +415,7 @@ export function QuoteBoard({
                                     >
                                         {newest === 0
                                             ? '—'
-                                            : age(new Date(newest).toISOString(), watch.now)}
+                                            : age(toWireTimestamp(new Date(newest)), watch.now)}
                                     </td>
                                 </tr>
                             );
@@ -630,7 +630,7 @@ function lastOf(point: Point, watch: Watch): number | null {
     let newest: { at: number; value: number } | null = null;
     for (const [vendor, q] of point.quotes) {
         if (!watch.shown.has(vendor)) continue;
-        const at = instantOf(q.at);
+        const at = wireMillis(q.at);
         if (newest === null || at > newest.at) newest = { at, value: Number(q.value) };
     }
     return newest?.value ?? null;
@@ -1316,7 +1316,7 @@ export function GridBoard({
                             >
                                 {newest === 0
                                     ? '—'
-                                    : age(new Date(newest).toISOString(), watch.now)}
+                                    : age(toWireTimestamp(new Date(newest)), watch.now)}
                             </span>
                         </button>
                     );

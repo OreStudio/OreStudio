@@ -71,7 +71,7 @@ TEST_CASE("series_state_their_observations_oldest_first", "[series]") {
     const auto answer = series_routes::observations_json(
         {observation_of(15, "1.2", "bloomberg"), observation_of(14, "1.1", "")}, 42);
 
-    CHECK(series_holds(answer, R"({"at":"2026-03-14 00:00:00.000000Z")"));
+    CHECK(series_holds(answer, R"({"at":"2026-03-14T00:00:00.000000Z")"));
     CHECK(series_holds(answer, R"("value":"1.1")"));
     CHECK(series_holds(answer, R"("source":"")"));
     CHECK(series_holds(answer, R"("total":42)"));

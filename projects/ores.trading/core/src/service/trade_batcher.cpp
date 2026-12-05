@@ -18,6 +18,7 @@
  *
  */
 #include "ores.trading.core/service/trade_batcher.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include <algorithm>
 #include <cstddef>
 #include <format>
@@ -29,19 +30,6 @@
 namespace ores::trading::service {
 
 namespace {
-
-/**
- * @brief The date as the batch key spells it.
- *
- * Spelled field by field rather than through the chrono formatter, so the key
- * depends on nothing but integer formatting.
- */
-std::string iso_date(std::chrono::year_month_day as_of) {
-    return std::format("{:04}-{:02}-{:02}",
-                       static_cast<int>(as_of.year()),
-                       static_cast<unsigned>(as_of.month()),
-                       static_cast<unsigned>(as_of.day()));
-}
 
 /**
  * @brief The set the strategies start from: the whole population, under the
@@ -74,7 +62,8 @@ const std::string& book_of_trade(const std::unordered_map<std::string, std::stri
 std::string batch_key(const std::string& report_name,
                       const std::string& book_id,
                       std::chrono::year_month_day as_of) {
-    return std::format("{}:{}:{}", report_name, book_id, iso_date(as_of));
+    return std::format(
+        "{}:{}:{}", report_name, book_id, ores::platform::time::datetime::to_iso8601_date(as_of));
 }
 
 std::vector<trade_set> batch_by_book::split(const trade_population& population,

@@ -69,9 +69,6 @@ namespace ores::marketdata::official::domain {
 [[nodiscard]] ORES_MARKETDATA_OFFICIAL_EXPORT std::expected<std::string, std::string>
 decimal_of_percent(std::string_view text);
 
-/// The ISO text of @p date, such as =2026-10-29=.
-[[nodiscard]] ORES_MARKETDATA_OFFICIAL_EXPORT std::string iso(std::chrono::year_month_day date);
-
 /// The body of a GET of @p url, or why there is none. An answer other than 200 is an error.
 [[nodiscard]] ORES_MARKETDATA_OFFICIAL_EXPORT std::expected<std::string, std::string>
 read_body(http::client::net::transport& transport, const std::string& url);

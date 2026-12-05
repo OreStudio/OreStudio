@@ -24,6 +24,7 @@
  * an oresmd link opens; the publisher and the feeds are provenance, not the item.
  */
 
+import { toWireDate } from '@ores/wire-protocol/browser';
 import { useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -289,7 +290,7 @@ export function FixingSeriesPage(): ReactNode {
                                     xs={(data.values?.rows ?? []).map((row) =>
                                         Date.parse(`${row.date}T12:00:00Z`),
                                     )}
-                                    xFormat={(epoch) => new Date(epoch).toISOString().slice(0, 10)}
+                                    xFormat={(epoch) => toWireDate(new Date(epoch))}
                                     format={(value) =>
                                         Math.abs(value) >= 100
                                             ? value.toFixed(2)

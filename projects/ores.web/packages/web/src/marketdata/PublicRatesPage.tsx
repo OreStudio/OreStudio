@@ -18,6 +18,7 @@
  *
  */
 
+import { toWireDate } from '@ores/wire-protocol/browser';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router';
@@ -66,12 +67,12 @@ function FreshnessTag({ state }: { readonly state: Freshness }): ReactNode {
 }
 
 function today(): string {
-    return new Date().toISOString().slice(0, 10);
+    return toWireDate(new Date());
 }
 
 function daysBefore(date: string, days: number): string {
     const at = Date.parse(`${date}T12:00:00Z`) - days * 86_400_000;
-    return new Date(at).toISOString().slice(0, 10);
+    return toWireDate(new Date(at));
 }
 
 /** The last fixing a publisher holds, across every series it fills. */

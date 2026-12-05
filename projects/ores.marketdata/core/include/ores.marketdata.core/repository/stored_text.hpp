@@ -28,14 +28,6 @@
 
 namespace ores::marketdata::repository {
 
-/// A date as the ISO text a read passes as a parameter.
-[[nodiscard]] inline std::string date_text(std::chrono::year_month_day d) {
-    return std::format("{:04}-{:02}-{:02}",
-                       static_cast<int>(d.year()),
-                       static_cast<unsigned>(d.month()),
-                       static_cast<unsigned>(d.day()));
-}
-
 /**
  * @brief An instant read back as whole microseconds since the epoch.
  *

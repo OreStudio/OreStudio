@@ -139,7 +139,7 @@ describe('access routes', () => {
                         role: wireRole(TRADING, 'Trading'),
                         permission_codes: ['refdata::currencies:read'],
                         assigned_by: 'priya',
-                        assigned_at: '2026-10-04 09:00:00Z',
+                        assigned_at: '2026-10-04T09:00:00Z',
                         change_reason_code: 'access.new_joiner',
                         change_commentary: 'Desk start',
                     },
@@ -159,7 +159,7 @@ describe('access routes', () => {
                     description: 'Trading role',
                     permissionCodes: ['refdata::currencies:read'],
                     givenBy: 'priya',
-                    givenAt: '2026-10-04 09:00:00Z',
+                    givenAt: '2026-10-04T09:00:00Z',
                     reasonCode: 'access.new_joiner',
                     commentary: 'Desk start',
                 },
@@ -615,7 +615,7 @@ describe('access routes', () => {
                 change_reason_code: 'system.new_record',
                 change_commentary: '',
                 performed_by: 'priya',
-                recorded_at: '2026-10-04 09:00:00Z',
+                recorded_at: '2026-10-04T09:00:00Z',
             },
         });
         const withPicture = buildTestServer({

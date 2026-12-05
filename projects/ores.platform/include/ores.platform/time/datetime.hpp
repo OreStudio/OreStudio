@@ -61,10 +61,10 @@ public:
     /**
      * @brief Parses the project's wire shape to a time point.
      *
-     * It also tolerates the ISO 8601 'T' separator and the '+00' and '+00:00'
-     * designators PostgreSQL states. Throws std::invalid_argument if the
-     * designator is absent or the offset is non-zero — callers must not pass
-     * ambiguous local-time strings.
+     * It requires the ISO 8601 'T' separator, so a space is refused, and it
+     * also reads the '+00' and '+00:00' designators PostgreSQL states. Throws
+     * std::invalid_argument if either is absent or the offset is non-zero —
+     * callers must not pass ambiguous local-time strings.
      *
      * @param str String to parse. Must include a UTC designator.
      * @return Parsed time point.
@@ -76,10 +76,15 @@ public:
     /**
      * @brief Formats a time point as a UTC database timestamp string.
      *
-     * Output format: "YYYY-MM-DD HH:MM:SS" (no timezone suffix).
-     * Use this for embedding timestamps directly in raw SQL statements.
-     * Produces the same format as PostgreSQL returns for TIMESTAMPTZ columns
-     * when the session timezone is UTC.
+     * Output format: "YYYY-MM-DDTHH:MM:SS.ffffff", the wire writer's output
+     * without its designator. Use this for a text parameter of a hand-written
+     * statement; PostgreSQL reads the T.
+     *
+     * Precondition: the session's TimeZone is UTC, because PostgreSQL reads a
+     * value with no designator in that zone. Every transaction sets it
+     * (ores.database's pq/transaction.cpp), and the listener sets it on its
+     * own connection; a connection that sets neither reads this value in the
+     * server's default zone.
      *
      * @param tp Time point to format (treated as UTC per C++20 definition).
      * @return UTC timestamp string without timezone designator.

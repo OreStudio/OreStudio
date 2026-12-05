@@ -25,6 +25,7 @@
 #include "ores.http/routes/synthetic/feed_tick_routes.hpp"
 #include "ores.logging/logger.hpp"
 #include "ores.nats/service/nats_client.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include "test_suite.hpp"
 #include <boost/asio/co_spawn.hpp>
 #include <boost/asio/detached.hpp>
@@ -233,7 +234,11 @@ TEST_CASE("feed_tick_buffers_answer_arrivals_from_an_instant", "[feed_ticks]") {
     const auto last_two = buffers.arrival_times("EURUSD", noon, 2);
     REQUIRE(last_two.size() == 2);
     CHECK(last_two.front() == noon + 3s);
-    CHECK(feed_tick_routes::instant_text(noon + 1500ms) == "2026-11-11T12:00:01.500Z");
+    // The route states each tick's instant through the platform writer, which
+    // always writes six digits of microseconds. A module that formats its own
+    // instant states fewer, so this literal is the shape the wire carries.
+    CHECK(ores::platform::time::datetime::to_iso8601_utc(noon + 1500ms) ==
+          "2026-11-11T12:00:01.500000Z");
 }
 
 TEST_CASE("feed_tick_buffers_stop_listening_to_sources_no_longer_named", "[feed_ticks]") {

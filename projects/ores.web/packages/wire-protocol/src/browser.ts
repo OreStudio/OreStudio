@@ -37,11 +37,15 @@ export {
     fromWireTimestamp,
     isWireTimestamp,
     nullableWireTimestampSchema,
+    toWireDate,
     toWireTimestamp,
+    wireInstantOf,
+    wireMicros,
+    wireMillis,
     wireTimestamp,
     wireTimestampSchema,
 } from './time.js';
-export type { WireTimestamp } from './time.js';
+export type { WireDate, WireTimestamp } from './time.js';
 
 export {
     ACCOUNT_TYPES,

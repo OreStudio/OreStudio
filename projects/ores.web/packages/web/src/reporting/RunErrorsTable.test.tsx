@@ -51,7 +51,7 @@ const error = (over: Partial<ReportRunErrorView>): ReportRunErrorView => ({
     subject: 'trade',
     subject_id: TRADE,
     cause: null,
-    time: '2026-10-25 09:51:53.527119Z',
+    time: '2026-10-25T09:51:53.527119Z',
     location: null,
     filename: 'log.txt',
     ...over,

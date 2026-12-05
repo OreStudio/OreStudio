@@ -44,7 +44,7 @@ function render(permissionCodes: readonly string[], page: 'area' | 'menu'): stri
                 description: '',
                 permissionCodes: [...permissionCodes],
                 givenBy: 'system',
-                givenAt: '2026-10-05 09:30:00Z',
+                givenAt: '2026-10-05T09:30:00Z',
                 reasonCode: 'access.initial',
                 commentary: '',
             },

@@ -22,6 +22,7 @@
 import { z } from 'zod';
 import type { AuthenticatedCaller } from './account-operations.js';
 import { OperationFailedError } from './errors.js';
+import { toWireTimestamp } from './time.js';
 import type { InboxRequestView } from './inbox.js';
 import { resultEnvelopeSchema } from './operations.js';
 import {
@@ -431,7 +432,7 @@ function wireLine(
         performed_by: '',
         change_reason_code: 'system.update',
         change_commentary: '',
-        recorded_at: '1970-01-01 00:00:00Z',
+        recorded_at: toWireTimestamp(new Date(0)),
     };
 }
 

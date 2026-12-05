@@ -141,7 +141,7 @@ describe('the coverage screen', () => {
                     member('currencies', {
                         last_run: {
                             has_run: true,
-                            published_at: '2026-11-29 21:06:45.838Z',
+                            published_at: '2026-11-29T21:06:45.838Z',
                             published_by: 'tenant_admin@acme_corporation',
                             outcome: 'published',
                             inserted: 155,

@@ -26,6 +26,8 @@ import {
     isWireTimestamp,
     nullableWireTimestampSchema,
     toWireTimestamp,
+    wireMicros,
+    wireMillis,
     wireTimestamp,
     wireTimestampSchema,
 } from './time.js';
@@ -50,8 +52,8 @@ describe('the wire timestamp the server writes', () => {
         expect(isWireTimestamp('2026-04-08T10:30:45.Z')).toBe(false);
     });
 
-    it('still reads the space separator, which a caller may state', () => {
-        expect(isWireTimestamp('2026-09-18 15:50:44Z')).toBe(true);
+    it('refuses the space separator, which is the database spelling and not the wire', () => {
+        expect(isWireTimestamp('2026-09-18 15:50:44Z')).toBe(false);
     });
 
     it('rejects a value with no UTC marker', () => {
@@ -60,14 +62,14 @@ describe('the wire timestamp the server writes', () => {
     });
 
     it('rejects an impossible calendar date', () => {
-        expect(isWireTimestamp('2026-02-30 00:00:00Z')).toBe(false);
-        expect(isWireTimestamp('2025-02-29 00:00:00Z')).toBe(false);
-        expect(isWireTimestamp('2024-02-29 00:00:00Z')).toBe(true);
+        expect(isWireTimestamp('2026-02-30T00:00:00Z')).toBe(false);
+        expect(isWireTimestamp('2025-02-29T00:00:00Z')).toBe(false);
+        expect(isWireTimestamp('2024-02-29T00:00:00Z')).toBe(true);
     });
 
     it('rejects an out-of-range time', () => {
-        expect(isWireTimestamp('2026-02-01 24:00:00Z')).toBe(false);
-        expect(isWireTimestamp('2026-02-01 23:60:00Z')).toBe(false);
+        expect(isWireTimestamp('2026-02-01T24:00:00Z')).toBe(false);
+        expect(isWireTimestamp('2026-02-01T23:60:00Z')).toBe(false);
     });
 
     it('rejects a malformed value', () => {
@@ -81,9 +83,8 @@ describe('the wire timestamp the server writes', () => {
 
     it('brands only a well-formed value', () => {
         expect(() => wireTimestamp('2026-04-08T10:30:45.652076Z')).not.toThrow();
-        // The space is tolerated while a caller still states it, not because it
-        // is the shape.
-        expect(() => wireTimestamp('2026-04-08 10:30:45.652076Z')).not.toThrow();
+        // The space is PostgreSQL's rendering of an instant, never the wire's.
+        expect(() => wireTimestamp('2026-04-08 10:30:45.652076Z')).toThrow(TypeError);
         expect(() => wireTimestamp('2026-04-08T10:30:45.652076')).toThrow(TypeError);
         expect(() => wireTimestamp('2026-02-30T10:30:45.652076Z')).toThrow(TypeError);
     });
@@ -99,8 +100,8 @@ describe('the wire timestamp the server writes', () => {
 
 describe('the wire timestamp schema', () => {
     it('parses a value into the brand', () => {
-        expect(wireTimestampSchema.parse('2026-04-08 10:30:45.652076Z')).toBe(
-            '2026-04-08 10:30:45.652076Z',
+        expect(wireTimestampSchema.parse('2026-04-08T10:30:45.652076Z')).toBe(
+            '2026-04-08T10:30:45.652076Z',
         );
     });
 
@@ -110,8 +111,8 @@ describe('the wire timestamp schema', () => {
 
     it('treats an absent instant as null, and refuses the empty string', () => {
         expect(nullableWireTimestampSchema.parse(null)).toBeNull();
-        expect(nullableWireTimestampSchema.parse('2026-04-08 10:30:45.652076Z')).toBe(
-            '2026-04-08 10:30:45.652076Z',
+        expect(nullableWireTimestampSchema.parse('2026-04-08T10:30:45.652076Z')).toBe(
+            '2026-04-08T10:30:45.652076Z',
         );
         expect(nullableWireTimestampSchema.safeParse('').success).toBe(false);
     });
@@ -124,7 +125,7 @@ describe('converting a wire timestamp and a Date', () => {
     });
 
     it('keeps the millisecond a Date can hold when parsing back', () => {
-        const value = wireTimestamp('2026-04-08 10:30:45.652076Z');
+        const value = wireTimestamp('2026-04-08T10:30:45.652076Z');
         expect(fromWireTimestamp(value).toISOString()).toBe('2026-04-08T10:30:45.652Z');
     });
 
@@ -133,6 +134,29 @@ describe('converting a wire timestamp and a Date', () => {
         expect(fromWireTimestamp(toWireTimestamp(instant)).toISOString()).toBe(
             instant.toISOString(),
         );
+    });
+});
+
+describe('reading a wire timestamp as a number', () => {
+    it('states the milliseconds of a wire timestamp', () => {
+        expect(wireMillis('2026-09-18T15:50:44.512000Z')).toBe(
+            Date.UTC(2026, 8, 18, 15, 50, 44, 512),
+        );
+    });
+
+    it('refuses the space PostgreSQL renders, so no screen places it', () => {
+        expect(wireMillis('2026-09-18 15:50:44.512000Z')).toBeNaN();
+        expect(wireMillis('')).toBeNaN();
+    });
+
+    it('keeps the six digits of microseconds the server states', () => {
+        const value = wireTimestamp('2026-04-08T10:30:45.652076Z');
+        expect(wireMicros(value)).toBe(Date.UTC(2026, 3, 8, 10, 30, 45) * 1000 + 652_076);
+    });
+
+    it('reads an absent fraction as zero microseconds', () => {
+        const value = wireTimestamp('2026-04-08T10:30:45Z');
+        expect(wireMicros(value)).toBe(Date.UTC(2026, 3, 8, 10, 30, 45) * 1000);
     });
 });
 
@@ -155,7 +179,7 @@ function bytesIn(timezone: string): string {
 
 function instantIn(timezone: string): string {
     const script =
-        "import('./time.ts').then((m) => process.stdout.write(m.fromWireTimestamp(m.wireTimestamp('2026-10-17 13:00:09.512000Z')).toISOString()))";
+        "import('./time.ts').then((m) => process.stdout.write(m.fromWireTimestamp(m.wireTimestamp('2026-10-17T13:00:09.512000Z')).toISOString()))";
     return execFileSync(process.execPath, ['--import', 'tsx', '-e', script], {
         cwd: import.meta.dirname,
         env: { ...process.env, TZ: timezone },

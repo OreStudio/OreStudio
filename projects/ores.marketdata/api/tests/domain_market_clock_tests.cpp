@@ -33,7 +33,6 @@ TEST_CASE("a fixed clock gives the same date at every call", "[market_clock]") {
 
     CHECK(clock.today() == std::chrono::sys_days{2026y / 10 / 23});
     CHECK(clock.today() == clock.today());
-    CHECK(clock.today_text() == "2026-10-23");
 }
 
 TEST_CASE("the system clock gives the date of the host in UTC", "[market_clock]") {
@@ -45,5 +44,4 @@ TEST_CASE("the system clock gives the date of the host in UTC", "[market_clock]"
     const auto after = std::chrono::floor<std::chrono::days>(std::chrono::system_clock::now());
     CHECK(today >= before);
     CHECK(today <= after);
-    CHECK(clock.today_text().size() == 10);
 }

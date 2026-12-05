@@ -20,6 +20,7 @@
 #include "ores.marketdata.official/domain/fred.hpp"
 #include "ores.logging/logger.hpp"
 #include "ores.marketdata.official/domain/published_text.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include <array>
 #include <format>
 #include <utility>
@@ -132,8 +133,11 @@ std::expected<std::vector<published_fixing>, std::string> fred_cmt_fetcher::fixi
     // again and loses nothing.
     std::vector<published_fixing> out;
     for (const auto series : fred_cmt_series()) {
-        const auto url = std::format(
-            "{}/graph/fredgraph.csv?id={}&cosd={}&coed={}", base_url_, series, iso(from), iso(to));
+        const auto url = std::format("{}/graph/fredgraph.csv?id={}&cosd={}&coed={}",
+                                     base_url_,
+                                     series,
+                                     ores::platform::time::datetime::to_iso8601_date(from),
+                                     ores::platform::time::datetime::to_iso8601_date(to));
         auto body = read_body_or_absent(transport_, url);
         if (!body)
             return std::unexpected(body.error());

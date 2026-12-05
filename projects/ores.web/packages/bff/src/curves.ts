@@ -21,7 +21,7 @@
 
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { isWireTimestamp } from '@ores/wire-protocol';
+import { isWireTimestamp, toWireTimestamp } from '@ores/wire-protocol';
 import { subjects } from '@ores/wire-protocol/generated/marketdata/protocol/operations_protocol';
 import { subjects as publishedCurves } from '@ores/wire-protocol/generated/marketdata/protocol/published_curves_operations_protocol';
 import { subjects as fxForwards } from '@ores/wire-protocol/generated/marketdata/protocol/fx_forward_operation_protocol';
@@ -54,7 +54,7 @@ import type { LiveSession } from './sessions.js';
  * replaces the range. So this value reaches the server only where the server
  * ignores it. The evolution tests pin that.
  */
-const NO_INSTANT = '1970-01-01 00:00:00Z';
+const NO_INSTANT = toWireTimestamp(new Date(0));
 
 /** The most instants a caller may state, so a request cannot ask for an unbounded matrix. */
 export const MAX_STATED_INSTANTS = 500;

@@ -73,7 +73,7 @@ const blueprint: RecordRow = {
     performed_by: 'tenant_admin',
     change_reason_code: 'system.initial_load',
     change_commentary: '',
-    recorded_at: '2026-10-28 15:26:42.000000Z',
+    recorded_at: '2026-10-28T15:26:42.000000Z',
 };
 
 function pillar(end: string, role: string, sequence: number): RecordRow {
@@ -91,7 +91,7 @@ function pillar(end: string, role: string, sequence: number): RecordRow {
         performed_by: 'tenant_admin',
         change_reason_code: 'system.initial_load',
         change_commentary: '',
-        recorded_at: '2026-10-28 15:26:42.000000Z',
+        recorded_at: '2026-10-28T15:26:42.000000Z',
     };
 }
 

@@ -70,7 +70,7 @@ function coverage(over: Partial<IrCurveCoverageInput> = {}): IrCurveCoverageRow[
         runs: [runOf()],
         generationConfigs: [USD_CONFIG],
         bootstrapConfigs: [USD_BOOTSTRAP],
-        publishedBySeries: new Map([[SERIES, publish('2026-11-13 11:30:00Z')]]),
+        publishedBySeries: new Map([[SERIES, publish('2026-11-13T11:30:00Z')]]),
         now: NOW,
         ...over,
     });
@@ -86,7 +86,7 @@ describe('the IR curve coverage', () => {
                 provider_code: 'bloomberg',
                 bootstrap_config_id: BOOTSTRAP,
                 bootstrap_config_name: 'USD-SOFR',
-                published_as_of: '2026-11-13 11:30:00Z',
+                published_as_of: '2026-11-13T11:30:00Z',
                 published_state: 'published',
                 gap: '',
                 gap_reason: '',
@@ -104,7 +104,7 @@ describe('the IR curve coverage', () => {
                 provider_code: '',
                 bootstrap_config_id: BOOTSTRAP,
                 bootstrap_config_name: 'USD-SOFR',
-                published_as_of: '2026-11-13 11:30:00Z',
+                published_as_of: '2026-11-13T11:30:00Z',
                 published_state: 'published',
                 gap: 'no_feed',
                 gap_reason: 'No synthetic feed holds this currency.',
@@ -125,7 +125,7 @@ describe('the IR curve coverage', () => {
                 provider_code: '',
                 bootstrap_config_id: BOOTSTRAP,
                 bootstrap_config_name: 'USD-SOFR',
-                published_as_of: '2026-11-13 11:30:00Z',
+                published_as_of: '2026-11-13T11:30:00Z',
                 published_state: 'published',
                 gap: 'no_source',
                 gap_reason: note,
@@ -207,7 +207,7 @@ describe('the IR curve coverage', () => {
     it('states not_live for a latest set that is no longer in use', () => {
         const rows = coverage({
             publishedBySeries: new Map([
-                [SERIES, { as_of: '2026-11-13 11:55:00Z', state_code: 'withdrawn' }],
+                [SERIES, { as_of: '2026-11-13T11:55:00Z', state_code: 'withdrawn' }],
             ]),
         });
         expect(rows[0]).toMatchObject({
@@ -219,7 +219,7 @@ describe('the IR curve coverage', () => {
     it('states stale_publish for a curve older than thirty minutes', () => {
         expect(
             coverage({
-                publishedBySeries: new Map([[SERIES, publish('2026-11-13 11:29:00Z')]]),
+                publishedBySeries: new Map([[SERIES, publish('2026-11-13T11:29:00Z')]]),
             }),
         ).toEqual([
             {
@@ -229,7 +229,7 @@ describe('the IR curve coverage', () => {
                 provider_code: 'bloomberg',
                 bootstrap_config_id: BOOTSTRAP,
                 bootstrap_config_name: 'USD-SOFR',
-                published_as_of: '2026-11-13 11:29:00Z',
+                published_as_of: '2026-11-13T11:29:00Z',
                 published_state: 'published',
                 gap: 'stale_publish',
                 gap_reason: 'The latest curve was published more than 30 minutes ago.',
@@ -240,7 +240,7 @@ describe('the IR curve coverage', () => {
 
     it('covers a curve published exactly thirty minutes ago', () => {
         const rows = coverage({
-            publishedBySeries: new Map([[SERIES, publish('2026-11-13 11:30:00Z')]]),
+            publishedBySeries: new Map([[SERIES, publish('2026-11-13T11:30:00Z')]]),
         });
         expect(rows[0]).toMatchObject({ gap: '', gap_reason: '' });
     });
@@ -287,8 +287,8 @@ describe('the IR curve coverage', () => {
             generationConfigs: [USD_CONFIG, eurConfig],
             bootstrapConfigs: [USD_BOOTSTRAP, eurBootstrap],
             publishedBySeries: new Map([
-                [SERIES, publish('2026-11-13 11:30:00Z')],
-                [eurBootstrap.output_series_id, publish('2026-11-13 11:30:00Z')],
+                [SERIES, publish('2026-11-13T11:30:00Z')],
+                [eurBootstrap.output_series_id, publish('2026-11-13T11:30:00Z')],
             ]),
         });
         expect(rows.map((row) => row.currency_code)).toEqual(['EUR', 'USD']);
@@ -310,8 +310,8 @@ describe('the IR curve coverage', () => {
         const [row] = coverage({
             bootstrapConfigs: [LIBOR_3M, SOFR],
             publishedBySeries: new Map([
-                [SERIES, publish('2026-11-13 11:30:00Z')],
-                [LIBOR_3M.output_series_id, publish('2026-11-13 11:45:00Z')],
+                [SERIES, publish('2026-11-13T11:30:00Z')],
+                [LIBOR_3M.output_series_id, publish('2026-11-13T11:45:00Z')],
             ]),
         });
         expect(row?.curves).toEqual([
@@ -321,7 +321,7 @@ describe('the IR curve coverage', () => {
                 role: 'FUNDING',
                 index_tenor: '',
                 discount_curve_name: '',
-                published_as_of: '2026-11-13 11:30:00Z',
+                published_as_of: '2026-11-13T11:30:00Z',
                 published_state: 'published',
                 gap: '',
                 gap_reason: '',
@@ -332,7 +332,7 @@ describe('the IR curve coverage', () => {
                 role: 'PROJECTION',
                 index_tenor: '3M',
                 discount_curve_name: 'USD-SOFR',
-                published_as_of: '2026-11-13 11:45:00Z',
+                published_as_of: '2026-11-13T11:45:00Z',
                 published_state: 'published',
                 gap: '',
                 gap_reason: '',
@@ -343,7 +343,7 @@ describe('the IR curve coverage', () => {
     it('states each curve by its own publish, so a live funding curve shows beside a stale projection', () => {
         const [row] = coverage({
             bootstrapConfigs: [LIBOR_3M, SOFR],
-            publishedBySeries: new Map([[SERIES, publish('2026-11-13 11:45:00Z')]]),
+            publishedBySeries: new Map([[SERIES, publish('2026-11-13T11:45:00Z')]]),
         });
         expect(row?.curves.map((curve) => [curve.name, curve.gap])).toEqual([
             ['USD-SOFR', ''],
@@ -356,8 +356,8 @@ describe('the IR curve coverage', () => {
         const [row] = coverage({
             bootstrapConfigs: [LIBOR_3M, SOFR],
             publishedBySeries: new Map([
-                [SERIES, publish('2026-11-13 10:00:00Z')],
-                [LIBOR_3M.output_series_id, publish('2026-11-13 11:45:00Z')],
+                [SERIES, publish('2026-11-13T10:00:00Z')],
+                [LIBOR_3M.output_series_id, publish('2026-11-13T11:45:00Z')],
             ]),
         });
         expect(row?.bootstrap_config_name).toBe('USD-SOFR');

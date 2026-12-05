@@ -98,13 +98,13 @@ function profile(extra: Record<string, unknown> = {}): DatasetProfileResponse {
             coding_scheme: 'ISO 4217',
             upstream_dataset_code: '',
             lineage_depth: 0,
-            as_of_date: '2026-10-19 00:00:00.000Z',
-            ingestion_timestamp: '2026-10-19 09:12:00.000Z',
+            as_of_date: '2026-10-19T00:00:00.000Z',
+            ingestion_timestamp: '2026-10-19T09:12:00.000Z',
         },
         audit: {
             version: 2,
             modified_by: 'system',
-            recorded_at: '2026-10-19 09:12:00.000Z',
+            recorded_at: '2026-10-19T09:12:00.000Z',
             change_reason_code: 'system.new_record',
             change_commentary: 'Seeded from the ISO list.',
         },
@@ -345,7 +345,7 @@ describe('the dataset page', () => {
                         member('iso.currencies', {
                             last_run: {
                                 has_run: true,
-                                published_at: '2026-11-29 21:06:45.838Z',
+                                published_at: '2026-11-29T21:06:45.838Z',
                                 published_by: 'tenant_admin@acme_corporation',
                                 outcome: 'published',
                                 inserted: 158,
@@ -417,7 +417,7 @@ describe('the dataset page', () => {
             'iso.currencies',
             [
                 {
-                    published_at: '2026-11-27 15:49:00.000Z',
+                    published_at: '2026-11-27T15:49:00.000Z',
                     published_by: 'tenant_admin',
                     mode: 'upsert',
                     target_table: 'dq_currencies_artefact_tbl',
@@ -448,7 +448,7 @@ describe('the dataset page', () => {
                 {
                     dataset_code: 'iso.currencies',
                     instance_id: instance,
-                    published_at: '2026-12-01 10:00:07.825Z',
+                    published_at: '2026-12-01T10:00:07.825Z',
                     published_by: 'tenant_admin',
                     mode: 'upsert',
                     target_table: 'dq_currencies_artefact_tbl',
@@ -462,7 +462,7 @@ describe('the dataset page', () => {
                 {
                     dataset_code: 'iso.currencies',
                     instance_id: '',
-                    published_at: '2026-11-27 15:49:00.000Z',
+                    published_at: '2026-11-27T15:49:00.000Z',
                     published_by: 'tenant_admin',
                     mode: 'upsert',
                     target_table: 'dq_currencies_artefact_tbl',
@@ -868,7 +868,7 @@ describe('the dataset publish tab', () => {
                 {
                     dataset_code: 'iso.currencies',
                     instance_id: INSTANCE,
-                    published_at: '2026-12-01 10:00:07.825Z',
+                    published_at: '2026-12-01T10:00:07.825Z',
                     published_by: 'tenant_admin',
                     mode: 'upsert',
                     target_table: 'ores_refdata_currencies_tbl',
@@ -903,7 +903,7 @@ describe('the dataset publish tab', () => {
                 {
                     dataset_code: 'iso.currencies',
                     instance_id: INSTANCE,
-                    published_at: '2026-12-01 10:00:07.825Z',
+                    published_at: '2026-12-01T10:00:07.825Z',
                     published_by: 'tenant_admin',
                     mode: 'upsert',
                     target_table: 'ores_refdata_currencies_tbl',
@@ -941,7 +941,7 @@ describe('the dataset publish tab', () => {
                 {
                     dataset_code: 'iso.currencies',
                     instance_id: INSTANCE,
-                    published_at: '2026-12-01 10:00:07.825Z',
+                    published_at: '2026-12-01T10:00:07.825Z',
                     published_by: 'tenant_admin',
                     mode: 'upsert',
                     target_table: 'ores_refdata_currencies_tbl',
@@ -967,7 +967,7 @@ describe('the dataset publish tab', () => {
         expect(html).toContain('>5</td>');
         expect(html).toContain('>1</td>');
         expect(html).toContain('The catalogue was rewritten.');
-        expect(html).toContain('Run by tenant_admin, at 2026-12-01 10:00:07.825Z.');
+        expect(html).toContain('Run by tenant_admin, at 2026-12-01T10:00:07.825Z.');
         expect(html).toContain(`/data-quality/publications/${INSTANCE}`);
         expect(html).not.toContain('Nothing changed');
     });

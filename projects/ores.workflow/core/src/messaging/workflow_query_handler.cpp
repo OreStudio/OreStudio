@@ -40,6 +40,7 @@ namespace ores::workflow::messaging {
 
 using namespace ores::logging;
 using namespace ores::service::messaging;
+using ores::platform::time::datetime;
 
 workflow_query_handler::workflow_query_handler(
     ores::nats::service::client& nats,
@@ -67,21 +68,6 @@ std::string workflow_query_handler::state_name(const boost::uuids::uuid& id) con
         return it->second;
     return "unknown";
 }
-
-namespace {
-
-std::string fmt_tp(const std::chrono::system_clock::time_point& tp) {
-    return ores::platform::time::datetime::to_iso8601_utc(tp);
-}
-
-std::optional<std::string>
-fmt_opt_tp(const std::optional<std::chrono::system_clock::time_point>& opt) {
-    if (!opt)
-        return std::nullopt;
-    return fmt_tp(*opt);
-}
-
-} // namespace
 
 void workflow_query_handler::list_instances(ores::nats::message msg) {
     ORES_LOG_SEV(lg(), debug) << "list_instances request received";
@@ -185,9 +171,13 @@ void workflow_query_handler::list_instances(ores::nats::message msg) {
         s.step_count = inst.step_count;
         s.correlation_id = inst.correlation_id;
         s.created_by = inst.created_by;
-        s.created_at = fmt_tp(inst.recorded_at);
-        s.completed_at = fmt_opt_tp(inst.completed_at);
-        s.last_event_at = fmt_opt_tp(inst.last_event_at);
+        s.created_at = datetime::to_iso8601_utc(inst.recorded_at);
+        s.completed_at = inst.completed_at ?
+                             std::optional(datetime::to_iso8601_utc(*inst.completed_at)) :
+                             std::nullopt;
+        s.last_event_at = inst.last_event_at ?
+                              std::optional(datetime::to_iso8601_utc(*inst.last_event_at)) :
+                              std::nullopt;
         s.error = inst.error;
         s.target_kind = inst.target_kind;
         s.target_id = inst.target_id == boost::uuids::uuid{} ?
@@ -306,9 +296,12 @@ void workflow_query_handler::get_steps(ores::nats::message msg) {
         }
         ws.status = state_name(s.state_id);
         ws.step_index = s.step_index;
-        ws.created_at = fmt_tp(s.recorded_at);
-        ws.started_at = fmt_opt_tp(s.started_at);
-        ws.completed_at = fmt_opt_tp(s.completed_at);
+        ws.created_at = datetime::to_iso8601_utc(s.recorded_at);
+        ws.started_at =
+            s.started_at ? std::optional(datetime::to_iso8601_utc(*s.started_at)) : std::nullopt;
+        ws.completed_at = s.completed_at ?
+                              std::optional(datetime::to_iso8601_utc(*s.completed_at)) :
+                              std::nullopt;
         ws.error = s.error;
         ws.result_json = s.response_json;
         /*

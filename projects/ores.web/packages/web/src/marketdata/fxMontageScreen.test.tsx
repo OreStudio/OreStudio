@@ -42,8 +42,8 @@ const ADDRESS = `/market-data/fx-montage?base=EUR&asof=${AS_OF}`;
 
 const montage: FxMontage = {
     base_currency: 'EUR',
-    as_of: '2026-11-13 23:59:59Z',
-    change_since: '2026-11-13 00:00:00Z',
+    as_of: '2026-11-13T23:59:59Z',
+    change_since: '2026-11-13T00:00:00Z',
     pairs: [
         {
             pair_name: 'EUR/USD',
@@ -53,7 +53,7 @@ const montage: FxMontage = {
                 {
                     provider_code: 'derived',
                     value: 1.0848,
-                    as_of: '2026-11-13 10:00:00Z',
+                    as_of: '2026-11-13T10:00:00Z',
                     age_seconds: 120,
                     stale: false,
                     series_id: 's-2',
@@ -61,7 +61,7 @@ const montage: FxMontage = {
                 {
                     provider_code: 'ore',
                     value: 1.0852,
-                    as_of: '2026-11-13 10:00:00Z',
+                    as_of: '2026-11-13T10:00:00Z',
                     age_seconds: 60,
                     stale: false,
                     series_id: 's-1',
@@ -80,7 +80,7 @@ const montage: FxMontage = {
                 {
                     provider_code: 'ore',
                     value: 0.8421,
-                    as_of: '2026-11-13 10:00:00Z',
+                    as_of: '2026-11-13T10:00:00Z',
                     age_seconds: 60,
                     stale: false,
                     series_id: 's-3',
@@ -97,17 +97,17 @@ const montage: FxMontage = {
 /** The observations each series answers with, in the wire's own spelling. */
 const observations: Readonly<Record<string, readonly [string, string][]>> = {
     's-1': [
-        ['2026-11-13 09:00:00Z', '1.0820'],
-        ['2026-11-13 12:00:00Z', '1.0860'],
-        ['2026-11-13 15:00:00Z', '1.0850'],
+        ['2026-11-13T09:00:00Z', '1.0820'],
+        ['2026-11-13T12:00:00Z', '1.0860'],
+        ['2026-11-13T15:00:00Z', '1.0850'],
     ],
     's-2': [
-        ['2026-11-13 09:00:00Z', '1.0840'],
-        ['2026-11-13 15:00:00Z', '1.0848'],
+        ['2026-11-13T09:00:00Z', '1.0840'],
+        ['2026-11-13T15:00:00Z', '1.0848'],
     ],
     's-3': [
-        ['2026-11-13 09:00:00Z', '0.8410'],
-        ['2026-11-13 15:00:00Z', '0.8421'],
+        ['2026-11-13T09:00:00Z', '0.8410'],
+        ['2026-11-13T15:00:00Z', '0.8421'],
     ],
 };
 
@@ -249,7 +249,7 @@ describe('the FX montage page', () => {
     it('states a dash for a pair whose day holds one observation', async () => {
         const page = await drawnPage(ADDRESS, montage, {
             ...observations,
-            's-3': [['2026-11-13 09:00:00Z', '0.8410']],
+            's-3': [['2026-11-13T09:00:00Z', '0.8410']],
         });
         expect(page).not.toContain('aria-label="EUR/GBP day shape"');
         expect(page).toContain('aria-label="EUR/USD day shape"');
@@ -258,7 +258,7 @@ describe('the FX montage page', () => {
     it('states one value without drawing a line from it', async () => {
         const page = await drawnPage(ADDRESS, montage, {
             ...observations,
-            's-1': [['2026-11-13 09:00:00Z', '1.0820']],
+            's-1': [['2026-11-13T09:00:00Z', '1.0820']],
         });
         expect(page).toContain('The EUR/USD day, from ore');
         expect(page).toContain('1 value, oldest first.');
@@ -309,7 +309,7 @@ describe('the FX montage page', () => {
         draw(client);
 
         expect(asked).toContain(
-            '/api/series/s-1/observations?limit=500&window=day&as_of=2026-11-13+23%3A59%3A59Z',
+            '/api/series/s-1/observations?limit=500&window=day&as_of=2026-11-13T23%3A59%3A59.000000Z',
         );
     });
 

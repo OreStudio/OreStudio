@@ -42,7 +42,7 @@ import {
  */
 
 const NIL = '00000000-0000-0000-0000-000000000000';
-const EPOCH = '1970-01-01 00:00:00.000000Z';
+const EPOCH = '1970-01-01T00:00:00.000000Z';
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const PARTY = '99999999-9999-4999-8999-999999999999';
 const BATCH = '22222222-2222-4222-8222-222222222222';
@@ -58,7 +58,7 @@ const audit = {
     performed_by: 'compute_service',
     change_reason_code: 'new',
     change_commentary: '',
-    recorded_at: '2026-10-13 02:27:27.000000Z',
+    recorded_at: '2026-10-13T02:27:27.000000Z',
 };
 
 function wireBatch(overrides: Record<string, unknown> = {}): Record<string, unknown> {
@@ -99,7 +99,7 @@ function wireResult(overrides: Record<string, unknown> = {}): Record<string, unk
         outcome: 1,
         output_uri: '/storage/output/a.tar.gz',
         error_message: '',
-        received_at: '2026-10-13 02:27:53.000000Z',
+        received_at: '2026-10-13T02:27:53.000000Z',
         ...overrides,
     };
 }
@@ -308,7 +308,7 @@ describe('the views', () => {
             'compute.v1.results.get': {
                 result: OK,
                 result_value: wireResult({
-                    started_at: '2026-10-13 02:27:40.000000Z',
+                    started_at: '2026-10-13T02:27:40.000000Z',
                     duration_ms: 9500,
                 }),
             },
@@ -316,7 +316,7 @@ describe('the views', () => {
         const result = await readResult(caller, RESULT);
 
         expect(toResultView(result!, true)).toMatchObject({
-            started_at: '2026-10-13 02:27:40.000000Z',
+            started_at: '2026-10-13T02:27:40.000000Z',
             duration_ms: 9500,
         });
     });

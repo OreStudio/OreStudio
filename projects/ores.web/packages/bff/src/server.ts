@@ -2994,7 +2994,7 @@ export function buildServer(dependencies: ServerDependencies): FastifyInstance {
             reply.raw.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
         };
 
-        send('connected', { at: new Date().toISOString() });
+        send('connected', { at: toWireTimestamp(new Date()) });
         events.attach(session.id, (change) => send('entity-changed', change));
 
         // A person who navigates away, closes the tab or loses the network is a

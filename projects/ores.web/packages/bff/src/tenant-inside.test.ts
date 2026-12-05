@@ -86,7 +86,7 @@ function wireTenant(id: string, code: string) {
         performed_by: 'system',
         change_reason_code: 'new',
         change_commentary: '',
-        recorded_at: '2026-10-01 09:00:00Z',
+        recorded_at: '2026-10-01T09:00:00Z',
     };
 }
 
@@ -123,7 +123,7 @@ const acmePerson = {
     change_reason_code: 'new',
     change_commentary: '',
     performed_by: 'system',
-    recorded_at: '2026-10-01 09:00:00Z',
+    recorded_at: '2026-10-01T09:00:00Z',
 };
 
 function buildTestServer(
@@ -161,7 +161,7 @@ function buildTestServer(
                     last_attempt_ip: '203.0.113.44',
                     failed_logins: 2,
                     locked: false,
-                    last_login: '2026-10-04 09:00:00Z',
+                    last_login: '2026-10-04T09:00:00Z',
                     online: true,
                     password_reset_required: false,
                 },
@@ -180,7 +180,7 @@ function buildTestServer(
                         tenant_id: ACME,
                         id: '77777777-0000-0000-0000-000000000001',
                         account_id: acmePerson.id,
-                        start_time: '2026-10-04 09:00:00Z',
+                        start_time: '2026-10-04T09:00:00Z',
                         end_time: null,
                         client_ip: '203.0.113.44',
                         client_identifier: 'ores.web',

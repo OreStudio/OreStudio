@@ -119,7 +119,7 @@ const gbpusd: CalibratedFeed = {
 };
 
 /** A published instant, as the store states it. */
-const AS_OF = '2026-11-01 10:00:00.000000Z';
+const AS_OF = '2026-11-01T10:00:00.000000Z';
 
 const usdCurve: IrCurveCoverageRow = {
     currency_code: 'USD',
@@ -318,7 +318,7 @@ describe('the interest rates coverage', () => {
         expect(html).toContain('synthetic.rates.usd.sofr');
         expect(html).toContain('fred');
         expect(html).toContain('USD SOFR curve');
-        expect(html).toContain('title="2026-11-01 10:00:00.000000Z"');
+        expect(html).toContain('title="2026-11-01T10:00:00.000000Z"');
         expect(html).not.toContain('Window (days)');
     });
 

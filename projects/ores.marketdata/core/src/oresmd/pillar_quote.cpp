@@ -18,6 +18,7 @@
  *
  */
 #include "ores.marketdata.core/oresmd/pillar_quote.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include <format>
 #include <stdexcept>
 #include <vector>
@@ -76,10 +77,9 @@ std::string pillar_term_text(const std::string& start_tenor_code,
         const auto days = std::chrono::sys_days{end_date} - std::chrono::sys_days{start_date};
         if (days.count() <= 0)
             throw std::invalid_argument(std::format(
-                "pillar quote: a spot pillar must end after spot, but {:%Y-%m-%d} is not after "
-                "{:%Y-%m-%d}",
-                std::chrono::sys_days{end_date},
-                std::chrono::sys_days{start_date}));
+                "pillar quote: a spot pillar must end after spot, but {} is not after {}",
+                ores::platform::time::datetime::to_iso8601_date(end_date),
+                ores::platform::time::datetime::to_iso8601_date(start_date)));
         return std::format("{}D", days.count());
     }
     if (named_as_a_period(start_tenor_code) && named_as_a_period(end_tenor_code))

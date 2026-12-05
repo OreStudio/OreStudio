@@ -166,14 +166,14 @@ describe("the run page's Left out tab", () => {
         health,
         output_message: '',
         output_storage_key: '',
-        started_at: '2026-10-23 07:00:00.000000Z',
-        completed_at: '2026-10-23 07:05:00.000000Z',
+        started_at: '2026-10-23T07:00:00.000000Z',
+        completed_at: '2026-10-23T07:05:00.000000Z',
         duration_ms: 300000,
-        priced_at: '2026-05-05 00:00:00.000000Z',
+        priced_at: '2026-05-05T00:00:00.000000Z',
         price_note: '',
         batch_id: null,
         modified_by: 'scheduler',
-        recorded_at: '2026-10-23 07:00:00.000000Z',
+        recorded_at: '2026-10-23T07:00:00.000000Z',
     });
 
     /**

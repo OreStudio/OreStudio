@@ -46,10 +46,6 @@ namespace {
     return instance;
 }
 
-[[nodiscard]] std::string instant_of(const std::chrono::system_clock::time_point& at) {
-    return ores::platform::time::datetime::to_iso8601_utc(at);
-}
-
 /**
  * @brief Why the set cannot leave use, or nothing when it can.
  *
@@ -66,8 +62,9 @@ refusal_to_withdraw(const Record& record, const std::string& reason, std::string
                " has not been published, and a candidate is not in use.";
     }
     if (record.change_reason_code == reason) {
-        return "That " + std::string(what) + " was withdrawn at " + instant_of(record.recorded_at) +
-               " by " + record.modified_by + ".";
+        return "That " + std::string(what) + " was withdrawn at " +
+               ores::platform::time::datetime::to_iso8601_utc(record.recorded_at) + " by " +
+               record.modified_by + ".";
     }
     return {};
 }
@@ -287,7 +284,7 @@ set_withdrawal_result withdraw_set(const ores::database::context& ctx,
         << publish_id << " as " << reason_code << " by " << actor;
 
     result.success = true;
-    result.withdrawn_at = instant_of(now);
+    result.withdrawn_at = ores::platform::time::datetime::to_iso8601_utc(now);
     result.withdrawn_by = actor;
     return result;
 }

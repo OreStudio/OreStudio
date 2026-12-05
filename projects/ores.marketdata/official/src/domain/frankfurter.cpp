@@ -19,6 +19,7 @@
  */
 #include "ores.marketdata.official/domain/frankfurter.hpp"
 #include "ores.marketdata.official/domain/published_text.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include <boost/json/parse.hpp>
 #include <boost/json/value.hpp>
 #include <algorithm>
@@ -165,8 +166,8 @@ frankfurter_fetcher::rates(std::string_view key,
     auto body = read(std::format("{}/v2/providers/{}/rates?from={}&to={}&base={}",
                                  base_url_,
                                  lower(key),
-                                 iso(from),
-                                 iso(to),
+                                 ores::platform::time::datetime::to_iso8601_date(from),
+                                 ores::platform::time::datetime::to_iso8601_date(to),
                                  pivot));
     if (!body)
         return std::unexpected(body.error());

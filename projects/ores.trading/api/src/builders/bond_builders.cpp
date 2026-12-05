@@ -18,6 +18,7 @@
  *
  */
 #include "ores.trading.api/builders/bond_builders.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include "refusals.hpp"
 #include <boost/uuid/nil_generator.hpp>
 #include <algorithm>
@@ -82,10 +83,6 @@ domain::bond_product product_of(std::string_view trade_type, const bond_holding&
 
 /// The price a TRS states its initial price at: par, per hundred.
 constexpr double par_price = 100.0;
-
-std::string iso(ymd date) {
-    return std::format("{:%F}", std::chrono::sys_days{date});
-}
 
 /*
  * One of the trade's own legs, under the role the reader joins it back by:
@@ -300,8 +297,10 @@ bond_result forward_bond_builder::build() const {
     domain::bond_forward forward{};
     // ORE reads LongInForward as a boolean.
     forward.long_in_forward = terms_.long_in_forward.get() ? "true" : "false";
-    forward.forward_maturity_date = iso(terms_.forward_maturity.get());
-    forward.forward_settlement_date = iso(terms_.settlement.get());
+    forward.forward_maturity_date =
+        ores::platform::time::datetime::to_iso8601_date(terms_.forward_maturity.get());
+    forward.forward_settlement_date =
+        ores::platform::time::datetime::to_iso8601_date(terms_.settlement.get());
     forward.settlement = "Cash";
     // ORE states a forward by its lock rate or its amount, not both.
     forward.lock_rate = terms_.lock_rate.get();

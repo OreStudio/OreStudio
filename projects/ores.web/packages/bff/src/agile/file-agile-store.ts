@@ -19,6 +19,7 @@
  *
  */
 
+import { toWireDate } from '@ores/wire-protocol';
 import { constants } from 'node:fs';
 import { open, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -124,7 +125,7 @@ export class FileAgileStore implements AgileStore {
             path: found.path,
             sprint: sprintText,
             stories,
-            today: this.now().toISOString().slice(0, 10),
+            today: toWireDate(this.now()),
         });
     }
 
@@ -150,7 +151,7 @@ export class FileAgileStore implements AgileStore {
             sprint: sprintText,
             stories: await this.stories(found.version, found.name),
             velocity,
-            today: this.now().toISOString().slice(0, 10),
+            today: toWireDate(this.now()),
         });
     }
 

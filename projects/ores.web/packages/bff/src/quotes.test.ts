@@ -64,7 +64,7 @@ function tick(uri: string, value: string): QuoteTick {
     return {
         oresmd_uri: uri,
         value,
-        observation_time: '2026-11-19 12:00:00.000000Z',
+        observation_time: '2026-11-19T12:00:00.000000Z',
         source: 'bloomberg-a',
     };
 }

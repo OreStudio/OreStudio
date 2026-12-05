@@ -31,7 +31,7 @@ function event(over: Partial<TimelineEvent>): TimelineEvent {
         entityType: 'ores.iam.account',
         entityId: '7c1f0e5a-0000-0000-0000-000000000000',
         kind: 'changed',
-        at: '2026-10-04 10:00:00Z',
+        at: '2026-10-04T10:00:00Z',
         actor: 'pyra.natarajan',
         version: 2,
         reasonCode: '',
@@ -243,8 +243,8 @@ describe('the timeline', () => {
             subject: 'person',
             id: 'ana',
             events: [
-                event({ at: '2026-10-04 10:00:00Z', version: 2 }),
-                event({ at: '2026-10-02 10:00:00Z', version: 1, kind: 'raised' }),
+                event({ at: '2026-10-04T10:00:00Z', version: 2 }),
+                event({ at: '2026-10-02T10:00:00Z', version: 1, kind: 'raised' }),
             ],
             gaps: EMPTY_GAPS,
         });
@@ -332,7 +332,7 @@ describe('what a bulk import looks like', () => {
             entityType: 'ores.refdata.party_currency',
             entityId: `p/C${String(i)}`,
             kind: 'raised',
-            at: `2026-10-04 10:00:0${String(9 - i)}Z`,
+            at: `2026-10-04T10:00:0${String(9 - i)}Z`,
             actor: 'ores_refdata_service',
             version: 1,
             reasonCode: 'system.external_data_import',

@@ -8,7 +8,7 @@
 #+filetags: :seed_the_public_history_from_a_dq_snapshot:sprint_31:v0:
 #+owner: marco
 #+branch: feature/load-the-snapshot-before-the-first-fetch
-#+pr: 5433
+#+pr: 5453
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-01
@@ -358,6 +358,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5453][#5453]] | [marketdata] Install the public history from the snapshot, and read only the gap |
 | [[https://github.com/OreStudio/OreStudio/pull/5433][#5433]] | [agile] Close the install task, and plan the load |
 
 * Review

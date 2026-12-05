@@ -235,13 +235,39 @@ def test_the_report_says_when_nothing_is_wrong():
     assert "every feed of the tenant is doing what its kind states" in text
 
 
-def test_a_derived_source_states_why_it_kept_nothing():
+def test_a_derived_source_states_every_reason_it_kept_nothing():
     text = ("The derived interest rate source 'derived-ir-vol': kept nothing in 0.0s, over "
-            "0 day(s) already held, leaving out 1 (the first: USD: the store holds no term "
-            "fixing of USD); read 0 series, 0 point(s)\n")
+            "0 day(s) already held, leaving out 1: USD: the store holds no term fixing of USD; "
+            "read 0 series, 0 point(s)\n")
 
     assert compass_smoke.source_reasons(text) == {
-        "derived-ir-vol": "USD: the store holds no term fixing of USD"}
+        "derived-ir-vol": ["USD: the store holds no term fixing of USD"]}
+
+
+def test_the_parse_reads_every_reason_the_source_states():
+    text = ("The derived interest rate source 'derived-ir-vol': kept nothing in 0.1s, over "
+            "0 day(s) already held, leaving out 2: USD: the store holds no term fixing of USD | "
+            "GBP: the term 1Y holds no history; read 4 series, 0 point(s)\n")
+
+    assert compass_smoke.source_reasons(text) == {
+        "derived-ir-vol": ["USD: the store holds no term fixing of USD",
+                           "GBP: the term 1Y holds no history"]}
+
+
+def test_a_line_whose_count_does_not_match_its_reasons_excuses_nothing():
+    """A line the check cannot account for is a silence nobody explained."""
+    text = ("The derived interest rate source 'derived-ir-vol': kept nothing in 0.1s, over "
+            "0 day(s) already held, leaving out 3: USD: the store holds no term fixing of USD; "
+            "read 4 series, 0 point(s)\n")
+
+    assert compass_smoke.source_reasons(text) == {"derived-ir-vol": []}
+
+
+def test_a_line_with_no_count_is_not_read_as_a_reason():
+    text = ("The derived interest rate source 'derived-ir-vol': kept nothing in 0.1s, over "
+            "0 day(s) already held; read 4 series, 0 point(s)\n")
+
+    assert compass_smoke.source_reasons(text) == {}
 
 
 def test_a_silent_feed_carries_the_reason_its_source_states():
@@ -297,32 +323,74 @@ def test_the_log_of_another_service_is_not_read(tmp_path, monkeypatch):
     assert parse_demand(text) == []
 
 
-def test_a_feed_waiting_on_an_absent_input_is_reported_and_not_failed():
+def waiting_note():
+    return "USD: the store holds no term fixing of USD"
+
+
+def test_a_feed_waiting_on_an_absent_input_passes_the_gate_and_says_so():
     """The derived feed that waits for a fixing is attributed, not fatal.
 
     Every environment's gate was red for one absent external series. The source
-    said why, the check read the sentence, and then failed on it anyway.
+    said why, the check read the sentence, and then failed on it anyway. The gate
+    now passes, and the report states what the feed is waiting for.
     """
     rep = healthy()
-    rep.feeds = [feed(name="derived-ir-vol", provider="orestudio",
+    rep.feeds = [ticking(), latent(routes=0),
+                 feed(name="derived-ir-vol", provider="orestudio",
                       session="derived-local", items=180, routes=8, ticks=0,
-                      note="USD: the store holds no term fixing of USD")]
+                      note=waiting_note(), failures=[waiting_note()])]
 
-    reasons = evaluate(rep)
-
-    assert not any("derived-ir-vol" in reason for reason in reasons)
+    assert evaluate(rep) == []
     assert [row.name for row in rep.blocked_on_an_input()] == ["derived-ir-vol"]
+    assert rep.must_tick() == []
+
+    text = render(rep)
+    assert "WAITING ON AN INPUT" in text
+    assert "the store holds no term fixing of USD" in text
 
 
 def test_a_feed_silent_for_a_reason_that_is_not_an_input_still_fails():
     """An explanation the check does not recognise is not an excuse."""
     rep = healthy()
-    rep.feeds = [feed(name="derived-ir-vol", provider="orestudio",
+    rep.feeds = [ticking(), latent(routes=0),
+                 feed(name="derived-ir-vol", provider="orestudio",
                       session="derived-local", items=180, routes=8, ticks=0,
-                      note="the calibration diverged")]
+                      note="the calibration diverged", failures=["the calibration diverged"])]
 
     reasons = evaluate(rep)
 
     assert any("derived-ir-vol" in reason and "holds no point" in reason
                for reason in reasons)
+    assert rep.blocked_on_an_input() == []
+    assert "WAITING ON AN INPUT" not in render(rep)
+
+
+def test_one_absent_input_beside_one_fault_still_fails():
+    """The excuse covers every reason a source states, or none of them.
+
+    A feed silent because its input is missing and silent again because a read
+    failed is a broken feed. Reading only the first reason would hide the fault
+    behind the excuse.
+    """
+    absent, fault = waiting_note(), "GBP: the fixings of GBP cannot be read: timed out"
+    rep = healthy()
+    rep.feeds = [ticking(), latent(routes=0),
+                 feed(name="derived-ir-vol", provider="orestudio",
+                      session="derived-local", items=180, routes=8, ticks=0,
+                      note=f"{absent}; {fault}", failures=[absent, fault])]
+
+    reasons = evaluate(rep)
+
+    assert any("derived-ir-vol" in reason and "holds no point" in reason
+               for reason in reasons)
+    assert rep.blocked_on_an_input() == []
+
+
+def test_a_feed_that_states_no_reason_is_not_waiting_on_an_input():
+    rep = healthy()
+    rep.feeds = [ticking(), latent(routes=0),
+                 feed(name="derived-ir-vol", provider="orestudio",
+                      session="derived-local", items=180, routes=8, ticks=0)]
+
+    assert any("derived-ir-vol" in reason for reason in evaluate(rep))
     assert rep.blocked_on_an_input() == []

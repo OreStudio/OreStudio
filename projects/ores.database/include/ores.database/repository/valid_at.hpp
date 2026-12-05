@@ -53,9 +53,10 @@ inline bool is_date_form(std::string_view text) {
 /**
  * @brief The instant a list request states, if it is one the database reads.
  *
- * The form is the wire shape, which from_iso8601_utc reads. The text is
- * returned as the caller wrote it, so a fraction of a second is kept; the parse
- * only proves the date and time exist.
+ * The form is the wire shape, which from_iso8601_utc reads and refuses
+ * anything else, so text that reaches the statement is that shape and an
+ * instant that exists. The text is returned as the caller wrote it, so a
+ * fraction of a second is kept.
  */
 inline std::optional<std::string> parse_as_of(const std::string& text) {
     try {

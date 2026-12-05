@@ -78,6 +78,23 @@ TEST_CASE("from_iso8601_utc_refuses_the_space_separator", "[time][datetime]") {
     CHECK_THROWS_AS(datetime::from_iso8601_utc("2026-04-08 10:30:00+00"), std::invalid_argument);
 }
 
+TEST_CASE("from_iso8601_utc_refuses_text_outside_the_wire_shape", "[time][datetime]") {
+    CHECK_THROWS_AS(datetime::from_iso8601_utc("2026-04-08T10:30:00xyZ"), std::invalid_argument);
+    CHECK_THROWS_AS(datetime::from_iso8601_utc("2026-4-8T1:2:3Z"), std::invalid_argument);
+    CHECK_THROWS_AS(datetime::from_iso8601_utc("2026-04-08T10:30:00.1234567Z"),
+                    std::invalid_argument);
+    CHECK_THROWS_AS(datetime::from_iso8601_utc("2026-04-08T10:30:00 +00"), std::invalid_argument);
+    CHECK_THROWS_AS(datetime::from_iso8601_utc("2026-04-08T10:30:00Z "), std::invalid_argument);
+    CHECK(datetime::from_iso8601_utc("2026-04-08T10:30:00.1Z") ==
+          make_utc(2026, 4, 8, 10, 30, 0) + std::chrono::microseconds{100000});
+}
+
+TEST_CASE("from_db_string_refuses_text_outside_the_column_shape", "[time][datetime]") {
+    CHECK_THROWS_AS(datetime::from_db_string("2026-04-08 10:30:00xy+00"), std::invalid_argument);
+    CHECK_THROWS_AS(datetime::from_db_string("2026-4-8 1:2:3+00"), std::invalid_argument);
+    CHECK(datetime::from_db_string("2026-04-08 10:30:00 +00") == make_utc(2026, 4, 8, 10, 30, 0));
+}
+
 TEST_CASE("from_iso8601_utc_accepts_plus_00_00_suffix", "[time][datetime]") {
     const auto expected = make_utc(2026, 4, 8, 10, 30, 0);
     CHECK(datetime::from_iso8601_utc("2026-04-08T10:30:00+00:00") == expected);

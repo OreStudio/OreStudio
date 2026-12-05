@@ -2,12 +2,12 @@
 :ID: 81B32983-07B3-45B9-A206-A497DDD3B016
 :END:
 #+title: The ticks smoke provisioned the demo tenant, not the one built for it
-#+description: The gate's slowest check spent 25 of its 38 minutes provisioning ACME, though a smokehouse tenant built for this provisions in about five.
+#+description: The gate's slowest check spends 18 of its 32 minutes provisioning a demo tenant; the one built for it provisions in five.
 #+type: capture
 #+level: cross
 #+filetags: :build:local_checks:compass:smoke:performance:
 #+created: 2026-12-04
-#+updated: 2026-12-04
+#+updated: 2026-12-05
 
 This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
 
@@ -16,7 +16,7 @@ This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbo
 =compass smoke ticks= provisioned =acme_corporation= on the =acme_demo=
 profile. That tenant pays for four legal entities, forty-five staff, seventy-two
 subscriptions, eleven hundred trades and a photograph per person, and its
-starting point runs eighteen steps, three of which the check has no use for:
+starting point runs a step list of which three are of no use to the check:
 =set_staff_passwords=, =attach_photos= and =schedule_reports=.
 
 The tenant built for exactly this is =smokehouse=, added by
@@ -32,8 +32,8 @@ Measured on 2026-12-04, the whole check on the demo tenant took 32m06s, of which
 the check was redesigned around was never the bulk; it is capped at 420s and
 returns as soon as a point lands.
 
-The check now provisions =smokehouse=. Its full profile was timed at 327s on
-2026-11-26, so the walk should fall from about eighteen minutes to about five.
+The =smokehouse= profile was timed at 327s on 2026-11-26, so the walk would fall
+from about eighteen minutes to about five.
 
 * Why
 

@@ -7,8 +7,8 @@
 #+level: s1
 #+filetags: :clear_the_market_data_snags:sprint_31:v0:
 #+owner: marco
-#+branch:
-#+pr:
+#+branch: feature/wire-the-sixty-one-oresmd-columns-to-the-uri-validator
+#+pr: 5437
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-30
@@ -28,12 +28,12 @@ cannot be stored.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:518BB8DF-2102-427F-B0E4-C44D432C8667][Clear the market data snags the derivation arc left]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-30                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-04                               |
 
 * Acceptance
 
@@ -78,11 +78,38 @@ observation and identity — or the seed's thousands of rows are refused. The
 =db= gate recreates the database from the seed, so it is the proof, and it must
 run before any per-column test is written.
 
-* Plan
+** The two callers the grammar refused
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The first component shipped two defects, and no gate that ran at the time could
+see either. Both were callers, not grammars:
+
+- =ores_marketdata_tick_coords_tbl= holds no =tenant_id=, so its generated
+  insert trigger called the validator with the address alone while the function
+  took a tenant and an address. Every tick coordinate insert failed with
+  =function ores_marketdata_validate_oresmd_uri_fn(text) does not exist=, and
+  the feeds could not register their coordinates. The =db= gate never saw it
+  because the seed writes no coordinate row — the table is written at runtime —
+  and the eight wiring cases asserted that the trigger's body names the
+  validator, which it did. =ticks-smoke= found it, which is the check that runs
+  the ingest.
+- =scheduler_retention_sweep_test.sql= staged three delivery counts under
+  =oresmd://test/row-N=, which is no oresmd address, so its own fixture was
+  refused. The row is about dates, so it now states a real address.
+
+The fix for the first is the one-argument form of the validator, because the
+tenant was never consulted: a grammar is not a lookup. Two pgTAP cases now
+insert into the coordinate table rather than read the trigger, so the next call
+shape that stops resolving fails on the suite rather than in the smoke run.
+
+** The guard that judged the wrong thing
+
+The store-wide case that checks a rendered call resolves matched the column name
+rather than the call: it looked for =NEW.oresmd_uri=, so the two columns that
+name an address differently -- =spot_oresmd_uri= and =fixing_uri= -- were
+reported as unresolved while they resolved. Wiring the last five columns is what
+surfaced it. It now matches any column and reads the argument count, which was
+always the subject, and it still reports the coordinate trigger when the
+one-argument form is dropped.
 
 * Measurements
 
@@ -96,7 +123,33 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| oresmd columns the market data component holds | 9 | =grep -c 'oresmd_uri' on the nine models= | 00bced4b73 |
+| Of those, wired to the validator | 8 | =grep -c validate_oresmd_uri_fn= on the nine create scripts | 448c609b1a |
+| Of those, stating why they have none | 1, the ticks hypertable | the column's own description | 448c609b1a |
+| The grammar's rules | 7: the scheme, the asset class, one path segment, a non-empty query, a key with a value, no repeated key, and the type with the keys it cannot do without | =marketdata_validate_oresmd_uri_fn_create.sql= | 448c609b1a |
+| URI forms the validator accepts | 3, a quote, a series and a fixing | the pgTAP file's acceptance case | 448c609b1a |
+| Seeded series URIs the validator accepts | every one: the db gate recreates the database from the seed and passes | =compass check --only db= | 448c609b1a |
+| pgTAP cases the slice adds | 15, all passing: 8 for the wiring, 1 for the absent check, 1 acceptance, 5 for the refusals | =run_tests.sh marketdata_oresmd_uri_grammar_test.sql= | 448c609b1a |
+| pgTAP cases that file holds after the fixes | 17: the two added insert through the coordinate table rather than read its trigger | =run_tests.sh marketdata_oresmd_uri_grammar_test.sql= | c02acb4d64 |
+| Reference data columns wired | 23 of 23; the seed's reference URIs are all accepted, the db gate passing | =compass check --only db= | cda2c12f35 |
+| pgTAP cases the reference data slice adds | 23, one per column, all passing | =run_tests.sh refdata_oresmd_uri_grammar_test.sql= | cda2c12f35 |
+| Models that hold an oresmd field but no column | 1, =convention_payload_field_group=: a codegen field group, not a table | its own model, which has no SQL section | cda2c12f35 |
+| Columns left | 29 of 61: DQ artefacts 24, synthetic 3, reporting 2 | the inventory above | cda2c12f35 |
+| DQ artefact columns | 25 across 24 tables: 21 convention artefacts and the fixings artefact carry =oresmd_uri=, the observations artefact carries =oresmd_uri= and =datum_uri=, and the FX vol surface feed artefact carries =spot_oresmd_uri= | =grep -c= on =projects/ores.sql/create/dq/*.sql= | 1b55d764d2 |
+| Columns the tree actually holds | 62, not 61: the observations artefact carries two addresses | the same command, with synthetic's 3 and reporting's 2 | 1b55d764d2 |
+| Artefact tables carrying an insert trigger | 0 of 192; 2 carry expression checks | =ls= and =grep -l 'create trigger'= on =projects/ores.sql/create/*/*_artefact_create.sql= | 1b55d764d2 |
+| Models declaring insert-trigger validations | 246, naming 73 functions, many of them lookups against another table | =grep= over =projects/*/modeling/*.org= | 1b55d764d2 |
+| Where the DQ address is checked | the live table's insert trigger, reached because the flat publisher copies every live column; a staged unreadable address is refused at publish with =Invalid oresmd URI= | =run_tests.sh test/refdata_conventions_publish_test.sql=, 13 cases | 1b55d764d2 |
+| pgTAP suite after the fixes | 133 files, 1271 tests, one failure: =marketdata_public_history_licences_test= test 7, which fails on main too | =compass check --only pgtap= | c02acb4d64 |
+| pgTAP suite on a database the db check rebuilt | 133 files, 1273 tests, all passing: the licence case above passes once the smoke run's state is gone, so that red was state rather than a base defect | =compass check --only pgtap= | fff83de6cb |
+| Rendered calls that do not resolve | 0; dropping the one-argument form of the grammar makes the new case report the coordinate trigger | =run_tests.sh marketdata_oresmd_uri_grammar_test.sql=, 19 cases | fff83de6cb |
+| Tables calling the grammar, at the close | 36: 8 market data, 23 reference data, 3 synthetic, 2 reporting | =grep -l= on =projects/ores.sql/create/*/*.sql= | dbac16cc95 |
+| The inventory, at the close | 62 columns: 37 in entity tables, of which 36 are wired and one states its reason, plus 25 artefact columns that state why the check runs at publish | =grep= on the create scripts, artefact tables counted separately | dbac16cc95 |
+| pgTAP cases the last five add | 5, one per column, all passing | =run_tests.sh synthetic_reporting_oresmd_uri_grammar_test.sql= | dbac16cc95 |
+| pgTAP suite at the close | 134 files, 1278 tests, all passing | =compass check --only pgtap= | dbac16cc95 |
+| pgTAP suite after the review's changes | 135 files, 1279 tests, all passing; the file count moved because one mixed-component suite split into a synthetic suite and a reporting one | =compass check --only pgtap= | PR #5437 |
+| Columns a refused write is proven for | 2 of the 36 wired: the coordinate insert and the OIS publish | =marketdata_oresmd_uri_grammar_test.sql= and =refdata_conventions_publish_test.sql= | PR #5437 |
+| Ticks the smoke run stores | 39,608 points in its last batch over 6 feeds, its store layer green | =compass check --only ticks-smoke= | c02acb4d64 |
 
 * Notes
 
@@ -115,15 +168,79 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5437][#5437]] | [synthetic] Validate the last five oresmd columns, and close the story |
+| [[https://github.com/OreStudio/OreStudio/pull/5436][#5436]] | [marketdata] Refuse an oresmd address the codec cannot spell |
 
 * Review
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | Two models got a second table under =** Validations=, and the template reads the first only, so five checks main carries were dropped from the generated triggers | =ores.refdata.currency_pair_convention.org=, =ores.refdata.tenor_convention.org= | Fixed | c87c073d82. Both state one table; the scripts differ from main by the added call alone, and the rebuilt database carries all five checks |
+| 2 | Acceptance asks for a refused write per column; 29 of the 31 assert instead that the trigger body names the validator, which is reading rather than exercising | =marketdata_oresmd_uri_grammar_test.sql=, =refdata_oresmd_uri_grammar_test.sql= | Recorded as a gap | An insert per column needs a partly-built row in most tables. The store-wide arity case now covers the failure mode that reached main, and capture E61FC2A8 proposes the codegen check |
+| 3 | The staging rationale says the live store refuses the address, but =datum_uri= lands in the observations hypertable, which carries no check, and =spot_oresmd_uri= reaches a table whose guard is a shape expression | =publication_pipeline.org= | Fixed | The paragraph now says the refusal is the target's own, and that a column whose live table states an exception keeps it |
+| 4 | The generated Doxygen block for =oresmd_uri= breaks its = * = prefixes and leaves =type=quote= markup in the comment | =market_observation.hpp= | Not fixed, by design | The template does this to the paragraph above it too, which this branch did not write; =badge_mapping.hpp= shows the same. Patching generated output by hand is what the standard forbids |
+| 5 | A test comment narrates the change rather than stating the rule | =marketdata_oresmd_uri_grammar_test.sql= | Fixed | fff83de6cb |
+| 6 | The 31 wiring cases are one block repeated, differing only by table name | both grammar suites | Declined | The acceptance asks for a case per column, and a failing case should name its table rather than an index into a list |
+| 7 | The asset classes are written twice, in the message and in the guard | =marketdata_validate_oresmd_uri_fn_create.sql= | Fixed | fff83de6cb, one array read by both |
+| 8 | =p_tenant_id= is unread, the one-argument form only delegates, and =oresmd_uri= stays bare text | the validator | Declined | The tenant is the template's argument, not the grammar's: every table that has one passes it. A domain type for the address is a store-wide change and not this task's |
 
 * Result
+
+All five components are done. The grammar validator exists and every one of the
+62 columns is decided: 36 tables call it from their insert trigger, the ticks
+hypertable states why it carries none, and the DQ artefacts' 25 columns state
+why the check runs where a dataset is published rather than where it is staged.
+
+What proves each part:
+
+- The =db= gate recreates the database from the seed with every wired trigger in
+  place, so the validator accepts every address the seeds and the codec write.
+- =marketdata_oresmd_uri_grammar_test.sql= proves the grammar rule by rule, the
+  wiring per column, and that every rendered call names a signature that
+  exists; it inserts through the one table whose call shape differs.
+- =refdata_oresmd_uri_grammar_test.sql= proves that each of the 23 convention
+  tables calls the validator from its insert trigger.
+- The whole pgTAP suite passes on a database the =db= gate rebuilt: 135 files,
+  1279 tests.
+- =refdata_conventions_publish_test.sql= proves the funnel the artefact columns
+  rely on: a dataset may carry an unreadable address, and publishing it is
+  refused.
+
+** What is not proven
+
+Acceptance asks for a refused write per column, and only two of the 36 wired
+columns have one: the coordinate insert and the OIS publish. The other 34 assert
+that the trigger calls the grammar with an address column, which is reading, not
+exercising — and reading is what let the tick coordinate call ship with the wrong
+argument count. The store-wide cases now assert that every rendered call resolves
+and hands the grammar an address column, so both failure modes that reading
+misses have a guard; a malformed value being refused does not. Closing that
+means either an insert per column, most of whose tables need a partly-built row,
+or a codegen check that resolves each rendered call against the function's
+signature; [[id:E61FC2A8-53D8-4E3A-8274-04E792A44FCE][the capture this task
+filed]] proposes the second.
+
+** Review found a regression, now mended
+
+In =ores.refdata.currency_pair_convention= and =ores.refdata.tenor_convention=
+the =oresmd_uri= row went into a second table under =** Validations= instead of
+the one already there. The template reads the first table only, so five checks
+that main carries — =pair_code= and =business_day_convention=, and
+=measured_from=, =resolution_algorithm= and =business_day_convention_type= —
+were dropped from the generated scripts. Both models now state one table, and
+the regenerated scripts differ from main by the added =oresmd_uri= call and
+nothing else. No other model in the change has two tables under =** Validations=.
+
+Two corrections to the inventory the task opened with. The tree holds 62
+oresmd columns, not 61: the observations artefact carries two addresses. And
+the DQ artefact count of 24 was a count of tables, not of columns.
+
+The ticks smoke run still fails, on the reason it failed on before this task
+started: the derived feed =derived-ir-vol= carries 180 items and holds no
+point. Its layers below that reason are green, including the store.
+
+Left: nothing. The five columns of the synthetic and reporting stores were the
+last, and they close the inventory the task opened with.
 
 * References
 

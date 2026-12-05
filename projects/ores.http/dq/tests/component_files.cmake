@@ -30,4 +30,5 @@ set(files
     "main.cpp"
     "publication_run_routes_tests.cpp"
     "publish_bundle_routes_tests.cpp"
+    "publish_datasets_routes_tests.cpp"
 )

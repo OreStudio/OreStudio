@@ -61,10 +61,18 @@ and [[id:6D8510CF-B977-4126-9051-5BFA9DE929B3][ores.dq.artefact_type]] among the
 The artefact table is the artefact's own store: the entity's columns, the
 =dataset_id= and =tenant_id= that provenance needs, and no key or foreign key,
 because a staged row may be incomplete or may name a party the target service
-does not hold yet. It is generated from the model of the entity it stages, in
+does not hold yet. For the same reason the table checks a column's shape and
+never its referent: a staged =oresmd_uri= is held as the dataset carries it and
+is resolved when the dataset is published. The refusal, where there is one, is
+the target's own -- a live table that carries the grammar check refuses the
+address at publish, and a column whose live table states an exception keeps
+that exception rather than gaining a second one here. A grammar check at
+staging would refuse a dataset for naming something that arrives later, which
+is the state staging exists to hold. It is generated from the model of the
+entity it stages, in
 the component that owns the published rows. Every artefact table in the tree is
-generated: 186 files match =projects/ores.sql/create/*/*_artefact_create.sql= and
-all 186 carry the generated marker.
+generated: 192 files match =projects/ores.sql/create/*/*_artefact_create.sql= and
+all 192 carry the generated marker.
 [[id:F19A6B98-1CAD-4206-913B-A4EAAED2DEAF][From an entity model to a published
 row]] states the one way, and the patterns it replaced.
 

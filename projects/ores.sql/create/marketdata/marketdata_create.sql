@@ -24,6 +24,8 @@
 \ir ./marketdata_market_series_notify_trigger_create.sql
 \ir ./marketdata_market_series_asset_class_create.sql
 \ir ./marketdata_market_series_identity_create.sql
+-- The grammar of an oresmd address, which every column that holds one names.
+\ir ./marketdata_validate_oresmd_uri_fn_create.sql
 -- The curve identity a trade's reference curve names; it reads the series
 -- table, which precedes it here.
 \ir ./marketdata_validate_curve_series_fn_create.sql

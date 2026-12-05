@@ -58,7 +58,7 @@ from the shared parts rather than from the prototype markup.
 | [[id:16FD5B35-83E7-4F85-9578-8AD20D33667E][Count the rows a dataset published]] | DONE | 2026-11-30 | 2026-11-30 | A published-row count per dataset, read from the provenance the publish writes, so the coverage screen's published column becomes a number and a run that wrote nothing stays visible. |
 | [[id:F041B47F-5F26-4231-9DC2-6D7975334679][Preview one dataset and refuse a publish that names no level]] | DONE | 2026-12-02 | 2026-12-02 | A per-dataset preview over the bus, and a level on the dataset publish verb, so one catalogue can be published deliberately and a tenant cannot publish a world dataset into itself. |
 | [[id:88F9E5B4-20FF-4EEC-B8A0-97B35970E120][Read and write an artefact row over the bus]] | DONE | 2026-12-03 | 2026-12-03 | The artefact table reads and writes over the bus, so a staged row can be seen and corrected from a screen instead of from psql. |
-| [[id:6EE40AA2-927D-41FB-8119-21932B3DC6A5][Publish one dataset from its screen]] | BLOCKED | | | The publish-a-dataset prototype as a screen: the destination read from the artefact type and the level, the preview, the run and the four counts it returns. |
+| [[id:6EE40AA2-927D-41FB-8119-21932B3DC6A5][Publish one dataset from its screen]] | DONE | 2026-12-04 | 2026-12-04 | The publish-a-dataset prototype as a screen: the destination read from the artefact type and the level, the preview, the run and the four counts it returns. |
 | [[id:BE40AF90-534D-4A6A-B103-6AF9056E8E06][Publish a bundle as a run a person reads]] | DONE | 2026-11-30 | 2026-12-02 | The publish-a-bundle prototype as a screen: the members in the closure's order, the optional ones, the mode, the readiness the server can answer, the run, and the receipt the run left in the publication log. |
 | [[id:23FB17A7-814C-4985-8381-910F124C3502][Correct one artefact and republish its dataset]] | BLOCKED | | | The correct-one-artefact prototype as a screen: one staged row read, changed and written, then its dataset republished, with what the correction wrote. |
 | [[id:B6239647-6FC1-43CB-9F04-538FDA1F6314][Trace a published value to the dataset that wrote it]] | BACKLOG | | | The trace prototype as a screen: a published value to the dataset and artefact that wrote it, with the used-by question stated as the trading change it needs. |
@@ -126,6 +126,28 @@ from the shared parts rather than from the prototype markup.
   table, the acceptance asks the row to carry who changed it and why before it
   is republished, and a staging table's history has no reader, because the next
   seed replaces the table.
+
+- *The publish screen's two premises did not survive their dependencies*
+  (2026-12-04, marco, on the task's own spec). The task was written to draw a door
+  on an assumption the tasks it waited for did not build. Neither premise holds, so
+  this records what is true instead of rediscovering it while drawing.
+
+  First, it states that "the route is the one task F041B47F adds; this task does
+  not duplicate it". That task added the preview route and the level gate, and no
+  dataset publish route: =POST /api/v1/dq/publish_bundle= serves a whole bundle and
+  nothing serves one dataset. The screen cannot forward a verb with no door, so
+  this task adds =POST /api/v1/dq/publish_datasets=, on the bundle route's shape and
+  under the write the verb already checks.
+
+  Second, it states that the publish carries "the dataset's id, the mode and the
+  level". The verb carries no level and must not: F041B47F derives the level from
+  the store, because a level the caller states is a level a tenant can state about
+  a platform dataset, which is the hazard the whole gate exists to close. So the
+  screen reads the level from the preview and never sends one; what it sends is the
+  dataset's id and the mode, which is the only decision left for a person. The
+  preview answers that level and the admission the verb would reach for the caller
+  asking, both from one read: a screen that read the level alone would refuse the
+  system tenant the only publish it may run.
 
 * Out of scope
 

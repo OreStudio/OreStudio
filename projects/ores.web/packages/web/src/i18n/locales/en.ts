@@ -8925,6 +8925,43 @@ export const en: SourceCatalogue = {
                 provenance: 'Provenance',
                 publications: 'Publications',
                 contents: 'Contents',
+                publish: 'Publish',
+            },
+            publish: {
+                title: 'Publish this dataset',
+                lead: 'The destination is read and never chosen: the artefact type names the tables and the subject, and the level of the bundle that carries the dataset names the tenant. You choose only how the run writes.',
+                steps: {
+                    destination: 'The dataset and its destination',
+                    mode: 'The mode',
+                    run: 'The run',
+                    receipt: 'The receipt',
+                },
+                targetTables: 'Target tables',
+                targetTablesHint:
+                    'The tables the artefact type names. A publish writes the staged rows into every one of them; no screen types a table name.',
+                targetTablesNone: 'The artefact type names no target table.',
+                levelFrom: '{level} level, from bundle {bundle}',
+                levelHint:
+                    'A dataset may sit in more than one bundle, and the most restrictive level decides the tenant. The bundle named is the one the roster states for this dataset.',
+                tenantUndecided: 'Undecided: no bundle carries this dataset',
+                tenantOwn: 'The tenant you are working in',
+                noBundle:
+                    'No bundle carries this dataset, so nothing states which tenant receives the rows. No run is offered: a publish here would write into whichever tenant the caller holds.',
+                noStagedRows:
+                    'This dataset has no staged rows, so a publish would write nothing. No run is offered.',
+                noPermission:
+                    'Publishing needs the dq::datasets:write permission, which you do not hold. No run is offered.',
+                noAdmission:
+                    'This dataset publishes at a level that does not admit you, so no run is offered.',
+                notReady: '{reason}. {owner}. No run is offered.',
+                mode: {
+                    title: 'How the run writes',
+                    lead: 'The mode decides what happens to a row that is already in the target table. It is the only choice this screen offers: the destination is the dataset’s.',
+                    hint: 'A publish is idempotent, so a second run of the same mode writes the same rows rather than duplicating them.',
+                },
+                receiptLead: 'The newest run the log holds for this dataset, and what it wrote.',
+                unchanged:
+                    'Nothing changed: all {count} rows were skipped, so the catalogue already agrees. This run is a success.',
             },
             contentsTitle: 'Contents',
             contentsLead:

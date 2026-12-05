@@ -21,10 +21,11 @@
  * The dataset preview verb, driven through the handler.
  *
  * A preview answers the four facts that decide whether one dataset can publish,
- * and the level that decides the tenant. Three facts pin it: the facts are the
- * ones the roster states for a member, the level comes from the bundle that
- * carries the dataset, and a code that names nothing is refused by name rather
- * than answered with an empty preview.
+ * and the level that decides the tenant. Four facts pin it: the facts are the
+ * ones the roster states for a member, the level is the most restrictive a carrier
+ * states and the bundle named is one that states it, the admission is the one the
+ * publish verb reaches for that caller, and a code that names nothing is refused
+ * by name rather than answered with an empty preview.
  */
 #include "ores.dq.api/messaging/dataset_preview_protocol.hpp"
 #include "ores.dq.core/messaging/preview_handler.hpp"
@@ -67,11 +68,19 @@ struct dataset_preview_fixture {
             }));
     }
 
-    /** Asks what publishing @p dataset_code would do, as a caller who may read. */
-    ores::dq::messaging::dataset_preview_response preview(const std::string& dataset_code,
-                                                          std::vector<std::string> permissions = {
-                                                              "dq::datasets:read"}) {
-        const auto token = keys.token_without_party(db.tenant_id().to_string(), permissions);
+    /**
+     * @brief Asks what publishing @p dataset_code would do, as a caller who may
+     * read.
+     *
+     * A caller belongs to a tenant, and the tenant is what the level admits or
+     * refuses, so the token states which tenant asks.
+     */
+    ores::dq::messaging::dataset_preview_response
+    preview(const std::string& dataset_code,
+            std::vector<std::string> permissions = {"dq::datasets:read"},
+            std::optional<ores::utility::uuid::tenant_id> tenant = std::nullopt) {
+        const auto caller = tenant.value_or(db.tenant_id());
+        const auto token = keys.token_without_party(caller.to_string(), permissions);
         ores::dq::messaging::dataset_preview_request req;
         req.dataset_code = dataset_code;
         const auto reply =
@@ -171,10 +180,41 @@ TEST_CASE("a dataset carried at two levels answers the more restrictive one",
     CHECK(level.level == "platform");
     CHECK(level.shared);
 
+    // The bundle the level is attributed to is one that states it. Naming the
+    // first carrier by code would name the tenant bundle, and a screen that shows
+    // "platform, from <bundle>" would then name a bundle that publishes at tenant.
+    CHECK(level.bundle_code == "system_core");
+
     const auto resp = f.preview("refdata.conventions");
     REQUIRE(resp.success);
     CHECK(resp.level == "platform");
+    CHECK(resp.bundle_code == "system_core");
     CHECK_FALSE(resp.caller_may_publish);
+
+    // The level and the bundle are read together, so the bundle the preview names
+    // states the level the preview states.
+    const auto named = svc.bundle_level(resp.bundle_code);
+    REQUIRE(named);
+    CHECK(*named == resp.level);
+}
+
+TEST_CASE("the preview admits the system tenant to a dataset only it may publish",
+          "[messaging][preview]") {
+    dataset_preview_fixture f;
+
+    // A platform dataset is published by the system tenant alone, so the screen
+    // that refuses everybody refuses the one caller the verb would admit. The two
+    // callers are asked the same question and the answers must differ, which is
+    // the pair a level-only answer cannot give.
+    const auto as_system = f.preview(
+        "refdata.conventions", {"dq::datasets:read"}, ores::utility::uuid::tenant_id::system());
+    REQUIRE(as_system.success);
+    CHECK(as_system.level == "platform");
+    CHECK(as_system.caller_may_publish);
+
+    const auto as_tenant = f.preview("refdata.conventions");
+    REQUIRE(as_tenant.success);
+    CHECK_FALSE(as_tenant.caller_may_publish);
 }
 
 TEST_CASE("a dataset no bundle carries is shared when the system tenant holds it",

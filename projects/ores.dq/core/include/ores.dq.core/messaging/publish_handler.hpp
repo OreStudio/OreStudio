@@ -159,9 +159,10 @@ public:
             // from the bundle that carries each dataset and never from the
             // caller: a caller who could state their own level would publish the
             // system tenant's rows into their own tenant by claiming 'tenant'.
-            static const auto system_tenant = boost::uuids::string_generator{}(
-                ores::database::service::tenant_context::system_tenant_id);
-            const auto caller = ctx.tenant_id().to_uuid();
+            //
+            // The verdict comes from the level read rather than from a second
+            // comparison here, so the preview a screen reads and this refusal are
+            // the same decision and cannot drift apart.
             for (const auto& entry : entries) {
                 const auto level = svc.dataset_level(entry.dataset_code);
 
@@ -175,12 +176,13 @@ public:
                     reply(nats_, msg, resp);
                     return;
                 }
-                if (!level.shared || caller == system_tenant)
+                if (level.caller_may_publish)
                     continue;
                 ORES_LOG_SEV(publish_handler_lg(), warn)
                     << "Refused dataset publish: dataset=" << entry.dataset_code
-                    << " level=" << level.level << " system_tenant=" << level.in_system_tenant
-                    << " caller=" << caller;
+                    << " level=" << level.level
+                    << " caller_is_system_tenant=" << level.caller_is_system_tenant
+                    << " caller=" << ctx.tenant_id().to_string();
                 publish_datasets_response resp;
                 resp.success = false;
                 resp.message =
@@ -194,6 +196,15 @@ public:
                                     "where they lie.",
                                     entry.dataset_code,
                                     level.level);
+                reply(nats_, msg, resp);
+                return;
+            }
+
+            if (auto refusal = refusal_of(svc, entries)) {
+                ORES_LOG_SEV(publish_handler_lg(), warn) << "Refused dataset publish: " << *refusal;
+                publish_datasets_response resp;
+                resp.success = false;
+                resp.message = *refusal;
                 reply(nats_, msg, resp);
                 return;
             }
@@ -336,6 +347,16 @@ public:
             ORES_LOG_SEV(publish_handler_lg(), debug)
                 << "optional-member filter applied: " << entries.size() << " datasets retained";
 
+            if (auto refusal = refusal_of(svc, entries)) {
+                ORES_LOG_SEV(publish_handler_lg(), warn)
+                    << "Refused bundle publish: bundle=" << req->bundle_code << " " << *refusal;
+                publish_bundle_response resp;
+                resp.success = false;
+                resp.error_message = *refusal;
+                reply(nats_, msg, resp);
+                return;
+            }
+
             if (entries.empty()) {
                 publish_bundle_response resp;
                 resp.success = false;
@@ -371,6 +392,22 @@ public:
     }
 
 private:
+    /**
+     * @brief The first entry whose licences are not accepted, or nothing where all are.
+     *
+     * Both verbs resolve their own set and dispatch it, so the check lives here rather than
+     * in each loop: a dataset is installed only where the terms of every licence it names
+     * have been accepted.
+     */
+    std::optional<std::string>
+    refusal_of(service::publish_service& svc,
+               const std::vector<service::bundle_publishable_dataset>& entries) {
+        for (const auto& entry : entries)
+            if (auto accepted = svc.refuse_unaccepted_licences(entry.dataset_code); !accepted)
+                return accepted.error();
+        return std::nullopt;
+    }
+
     /**
      * @brief Starts the bundle-publish workflow for resolved datasets.
      *

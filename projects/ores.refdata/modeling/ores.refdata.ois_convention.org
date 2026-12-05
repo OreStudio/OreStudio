@@ -247,6 +247,13 @@ std::nullopt
 :rls_party_isolation: true
 :END:
 
+* Insert trigger
+** Validations
+
+| column          | validation_function                           |
+|-----------------+------------------------------------------------|
+| oresmd_uri      | ores_marketdata_validate_oresmd_uri_fn        |
+
 * C++
 
 ** Flags

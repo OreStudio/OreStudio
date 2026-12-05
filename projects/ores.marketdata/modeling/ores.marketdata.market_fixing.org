@@ -115,6 +115,13 @@ systems where a series uuid cannot, and carries the fixing date, the value and
 the source. Publishing resolves the URI against the catalogue of the tenant and
 party it writes.
 
+The staged address carries no grammar check of its own. A dataset may name a
+series the target party does not hold yet, so the staging table holds the
+address as delivered and the publish refuses one it cannot resolve, with
+=Series not found for the party=. The live table holds a series id rather than
+an address, so it is the resolution, not a grammar check, that guards this
+column; =marketdata_publish_market_fixings_test.sql= proves the refusal.
+
 | expression          |
 |---------------------|
 | "oresmd_uri" <> ''  |

@@ -167,6 +167,9 @@ begin
     -- Validate spot_provider_code
     NEW.spot_provider_code := ores_marketdata_validate_provider_fn(NEW.tenant_id, NEW.spot_provider_code);
 
+    -- Validate spot_oresmd_uri
+    NEW.spot_oresmd_uri := ores_marketdata_validate_oresmd_uri_fn(NEW.tenant_id, NEW.spot_oresmd_uri);
+
     -- Validate change_reason_code
     NEW.change_reason_code := ores_dq_validate_change_reason_fn(NEW.tenant_id, NEW.change_reason_code);
 

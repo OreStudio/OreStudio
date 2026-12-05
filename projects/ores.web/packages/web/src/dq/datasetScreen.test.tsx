@@ -26,6 +26,7 @@ import type { AccountAccess } from '@ores/wire-protocol/browser';
 import type { BundleRosterBundle } from '@ores/wire-protocol/generated/dq/protocol/bundle_roster_protocol';
 import type { DatasetProfileResponse } from '@ores/wire-protocol/generated/dq/protocol/dataset_profile_protocol';
 import { TranslationProvider } from '../i18n/Provider.js';
+import { SessionProvider } from '../session/SessionProvider.js';
 import { DEFAULT_PAGE_SIZE } from '../ui/Pager.js';
 import { DatasetPage } from './DatasetPage.js';
 
@@ -172,6 +173,25 @@ const CATALOGUE = {
 
 const TABLE = 'dq_currencies_artefact_tbl';
 
+const INSTANCE = '0f5d3d2c-1f6a-4b9e-8a3d-2c1f0e9b8a71';
+
+/**
+ * The artefact type's own row.
+ *
+ * The publish tab states the target tables, and the preview does not carry them:
+ * they are the artefact type's, which names one or a family of them as a
+ * comma-separated list.
+ */
+const ARTEFACT_TYPE = {
+    code: 'currencies',
+    name: 'Currencies',
+    description: '',
+    artefact_table: TABLE,
+    target_table: 'ores_refdata_currencies_tbl,ores_refdata_currency_aliases_tbl',
+    target_subject: 'refdata.v1.ops.publish_currencies_from_dq',
+    display_order: 1,
+};
+
 function access(codes: string[]): AccountAccess {
     return {
         roles: [
@@ -232,6 +252,7 @@ function render(
     client.setQueryData(['labels'], CATALOGUE);
     client.setQueryData(['dq-roster', 'dataset', code], roster);
     client.setQueryData(['dq-publications', code], runs);
+    client.setQueryData(['dq-artefact-type', 'currencies'], ARTEFACT_TYPE);
     if (tables.length > 0) {
         client.setQueryData(['dq-tables', code], tables);
     }
@@ -241,11 +262,13 @@ function render(
     return renderToStaticMarkup(
         <QueryClientProvider client={client}>
             <TranslationProvider>
-                <MemoryRouter initialEntries={[path]}>
-                    <Routes>
-                        <Route path="/data-quality/datasets/:code" element={<DatasetPage />} />
-                    </Routes>
-                </MemoryRouter>
+                <SessionProvider>
+                    <MemoryRouter initialEntries={[path]}>
+                        <Routes>
+                            <Route path="/data-quality/datasets/:code" element={<DatasetPage />} />
+                        </Routes>
+                    </MemoryRouter>
+                </SessionProvider>
             </TranslationProvider>
         </QueryClientProvider>,
     );
@@ -646,5 +669,267 @@ describe('the dataset page', () => {
 
         expect(html).toContain('/data-quality/publish/');
         expect(html).not.toContain('Only the system tenant may publish it');
+    });
+});
+
+/** The same dataset in a tenant bundle, whose level decides the caller's tenant. */
+const TENANT: readonly BundleRosterBundle[] = [
+    {
+        code: 'acme_corporation',
+        name: 'Acme Corporation',
+        description: '',
+        level: 'tenant',
+        dataset_count: 1,
+        members: [member('iso.currencies')],
+    },
+];
+
+/**
+ * The same dataset in a tenant bundle and a world one.
+ *
+ * The roster attaches its members to one carrier, which is the lowest bundle
+ * code, while the preview answers the most restrictive of their levels. The
+ * carrier the page reads first is therefore not always the bundle the level
+ * came from.
+ */
+const CROSSED: readonly BundleRosterBundle[] = [
+    {
+        code: 'acme_corporation',
+        name: 'Acme Corporation',
+        description: '',
+        level: 'tenant',
+        dataset_count: 1,
+        members: [member('iso.currencies')],
+    },
+    {
+        code: 'world',
+        name: 'World reference data',
+        description: '',
+        level: 'world',
+        dataset_count: 1,
+        members: [],
+    },
+];
+
+describe('the dataset publish tab', () => {
+    it('states the destination of a world dataset and the bundle its level comes from', () => {
+        const html = render(WORLD, '/data-quality/datasets/iso.currencies?tab=publish');
+
+        // The tab is the page's own, and its first step states the destination
+        // rather than offering it: the staging table, the tables the artefact
+        // type names, the subject, and the tenant the level decides.
+        expect(html).toContain('Publish</button>');
+        expect(html).toContain('Artefact table');
+        expect(html).toContain(TABLE);
+        expect(html).toContain('Target tables');
+        expect(html).toContain('ores_refdata_currencies_tbl');
+        expect(html).toContain('ores_refdata_currency_aliases_tbl');
+        expect(html).toContain('refdata.v1.ops.publish_currencies_from_dq');
+        expect(html).toContain('world level, from bundle World reference data (world)');
+        expect(html).toContain('The system tenant');
+        expect(html).not.toContain('The tenant you are working in');
+    });
+
+    it('states the destination of a tenant dataset as the tenant that asked', () => {
+        const html = render(
+            TENANT,
+            '/data-quality/datasets/iso.currencies?tab=publish',
+            'iso.currencies',
+            [],
+            [],
+            null,
+            profile(),
+            preview({
+                level: 'tenant',
+                bundle_code: 'acme_corporation',
+                caller_may_publish: true,
+            }),
+        );
+
+        // The level is the bundle's, so the page names the bundle it came from
+        // and the tenant that level decides, which is the caller's own.
+        expect(html).toContain('tenant level, from bundle Acme Corporation (acme_corporation)');
+        expect(html).toContain('The tenant you are working in');
+        expect(html).not.toContain('The system tenant');
+    });
+
+    it('names the bundle that states the level, not the carrier it read first', () => {
+        const html = render(
+            CROSSED,
+            '/data-quality/datasets/iso.currencies?tab=publish',
+            'iso.currencies',
+            [],
+            [],
+            null,
+            profile(),
+            preview({
+                level: 'world',
+                bundle_code: 'world',
+                caller_may_publish: true,
+            }),
+        );
+
+        // The level is the most restrictive of the bundles that carry the
+        // dataset, and the preview names a bundle that states it, so the page
+        // names that bundle rather than the tenant bundle the roster attached its
+        // members to.
+        expect(html).toContain('world level, from bundle World reference data (world)');
+        expect(html).not.toContain('from bundle Acme Corporation');
+
+        // The header states the level the preview answered too, so the page does
+        // not say tenant above a tab that says world.
+        expect(html).toContain('iso.currencies · world');
+        expect(html).not.toContain('iso.currencies · tenant');
+    });
+
+    it('refuses a dataset no bundle carries, and offers no run', () => {
+        const html = render(
+            [],
+            '/data-quality/datasets/iso.currencies?tab=publish',
+            'iso.currencies',
+            [],
+            [],
+            null,
+            profile(),
+            preview({ bundle_code: '', level: '', caller_may_publish: true }),
+        );
+
+        // With no bundle there is no level, and with no level nothing states
+        // where a run writes, so the screen states the gap and offers no run.
+        expect(html).toContain('Undecided: no bundle carries this dataset');
+        expect(html).toContain(
+            'No bundle carries this dataset, so nothing states which tenant receives the rows.',
+        );
+        expect(html).not.toContain('Insert only');
+        expect(html).not.toContain('/data-quality/publish/');
+    });
+
+    it('refuses a dataset with no staged rows before the run', () => {
+        const html = render(
+            WORLD,
+            '/data-quality/datasets/iso.currencies?tab=publish',
+            'iso.currencies',
+            [],
+            [],
+            null,
+            profile(),
+            preview({ staged_count: 0, caller_may_publish: true }),
+        );
+
+        expect(html).toContain(
+            'This dataset has no staged rows, so a publish would write nothing. No run is offered.',
+        );
+        expect(html).not.toContain('Insert only');
+    });
+
+    it('draws the refusal of a caller the level does not admit, and offers no run', () => {
+        const html = render(
+            WORLD,
+            '/data-quality/datasets/iso.currencies?tab=publish',
+            'iso.currencies',
+            [],
+            [],
+            null,
+            profile(),
+            preview({ caller_may_publish: false }),
+        );
+
+        expect(html).toContain('This dataset belongs to a world bundle');
+        expect(html).toContain('Only the system tenant may publish it');
+        expect(html).not.toContain('Insert only');
+    });
+
+    it('offers the three modes as the only choice the screen makes', () => {
+        const html = render(
+            WORLD,
+            '/data-quality/datasets/iso.currencies?tab=publish&step=mode',
+            'iso.currencies',
+            [],
+            [],
+            null,
+            profile(),
+            preview({ caller_may_publish: true }),
+        );
+
+        expect(html).toContain('Upsert');
+        expect(html).toContain('Insert only');
+        expect(html).toContain('Replace all');
+        expect(html).toContain('How the run writes');
+        expect((html.match(/aria-checked="true"/g) ?? []).length).toBe(1);
+    });
+
+    it('draws a run that changed nothing as a success, with the skipped count', () => {
+        const html = render(
+            WORLD,
+            '/data-quality/datasets/iso.currencies?tab=publish&step=receipt',
+            'iso.currencies',
+            [
+                {
+                    dataset_code: 'iso.currencies',
+                    instance_id: INSTANCE,
+                    published_at: '2026-12-01 10:00:07.825Z',
+                    published_by: 'tenant_admin',
+                    mode: 'upsert',
+                    target_table: 'ores_refdata_currencies_tbl',
+                    records_inserted: 0,
+                    records_updated: 0,
+                    records_skipped: 160,
+                    records_deleted: 0,
+                    outcome: 'published',
+                    messages: '[]',
+                },
+            ],
+            [],
+            null,
+            profile(),
+            preview({ caller_may_publish: true }),
+        );
+
+        // A run that wrote nothing is the catalogue agreeing, not a failure: the
+        // skipped count is what says so, and the screen states it as a success.
+        expect(html).toContain('Nothing changed: all 160 rows were skipped');
+        expect(html).toContain('border-up');
+        expect(html).toContain('Published');
+        expect(html).not.toContain('Failed');
+    });
+
+    it("draws the receipt's counts, outcome, messages and who ran it", () => {
+        const html = render(
+            WORLD,
+            '/data-quality/datasets/iso.currencies?tab=publish&step=receipt',
+            'iso.currencies',
+            [
+                {
+                    dataset_code: 'iso.currencies',
+                    instance_id: INSTANCE,
+                    published_at: '2026-12-01 10:00:07.825Z',
+                    published_by: 'tenant_admin',
+                    mode: 'upsert',
+                    target_table: 'ores_refdata_currencies_tbl',
+                    records_inserted: 155,
+                    records_updated: 5,
+                    records_skipped: 0,
+                    records_deleted: 1,
+                    outcome: 'published',
+                    messages: '[{"severity":"info","text":"The catalogue was rewritten."}]',
+                },
+            ],
+            [],
+            null,
+            profile(),
+            preview({ caller_may_publish: true }),
+        );
+
+        expect(html).toContain('Inserted');
+        expect(html).toContain('Updated');
+        expect(html).toContain('Skipped');
+        expect(html).toContain('Deleted');
+        expect(html).toContain('>155</td>');
+        expect(html).toContain('>5</td>');
+        expect(html).toContain('>1</td>');
+        expect(html).toContain('The catalogue was rewritten.');
+        expect(html).toContain('Run by tenant_admin, at 2026-12-01 10:00:07.825Z.');
+        expect(html).toContain(`/data-quality/publications/${INSTANCE}`);
+        expect(html).not.toContain('Nothing changed');
     });
 });

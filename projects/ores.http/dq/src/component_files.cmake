@@ -33,6 +33,7 @@ set(files
     "routes/dq/dq_routes.cpp"
     "routes/dq/publication_run_routes.cpp"
     "routes/dq/publish_bundle_routes.cpp"
+    "routes/dq/publish_datasets_routes.cpp"
 )
 
 # The headers are listed for the install and IDE targets.
@@ -51,4 +52,5 @@ set(HEADERS
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http/routes/dq/dq_routes.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http/routes/dq/publication_run_routes.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http/routes/dq/publish_bundle_routes.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include/ores.http/routes/dq/publish_datasets_routes.hpp"
 )

@@ -59,6 +59,9 @@ create or replace function ores_marketdata_tick_coords_insert_fn()
 returns trigger as $$
 declare
 begin
+    -- Validate oresmd_uri
+    NEW.oresmd_uri := ores_marketdata_validate_oresmd_uri_fn(NEW.oresmd_uri);
+
 
 
     return NEW;

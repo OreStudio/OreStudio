@@ -78,18 +78,20 @@ values
 delete from ores_scheduler_retention_runs_tbl;
 
 -- The delivery counts are the store the story names as the row delete's proof.
--- The rows are the test's own: two outside the month and one inside it.
+-- The rows are the test's own: two outside the month and one inside it. The
+-- address is a real one because the store checks its grammar, and the test
+-- states that no row is here about the address but the dates.
 insert into ores_marketdata_delivery_counts_tbl (
     party_id, provider_code, feed_id, oresmd_uri, period_start, tenant_id, id,
     flushed_at, deliveries)
 values
-    (gen_random_uuid(), 'test', gen_random_uuid(), 'oresmd://test/row-1',
+    (gen_random_uuid(), 'test', gen_random_uuid(), 'oresmd://fx/TST?type=quote&instrument=fx_spot&quote=rate&row=1',
      now() - interval '40 days', ores_utility_system_tenant_id_fn(),
      gen_random_uuid(), now(), 10),
-    (gen_random_uuid(), 'test', gen_random_uuid(), 'oresmd://test/row-2',
+    (gen_random_uuid(), 'test', gen_random_uuid(), 'oresmd://fx/TST?type=quote&instrument=fx_spot&quote=rate&row=2',
      now() - interval '35 days', ores_utility_system_tenant_id_fn(),
      gen_random_uuid(), now(), 20),
-    (gen_random_uuid(), 'test', gen_random_uuid(), 'oresmd://test/row-3',
+    (gen_random_uuid(), 'test', gen_random_uuid(), 'oresmd://fx/TST?type=quote&instrument=fx_spot&quote=rate&row=3',
      now() - interval '2 days', ores_utility_system_tenant_id_fn(),
      gen_random_uuid(), now(), 30);
 
@@ -103,7 +105,7 @@ select is(
 
 select is(
     (select count(*) from ores_marketdata_delivery_counts_tbl
-     where oresmd_uri like 'oresmd://test/row-%'),
+     where oresmd_uri like 'oresmd://fx/TST?type=quote&instrument=fx_spot&quote=rate&row=%'),
     1::bigint,
     'the row delete keeps what is inside the period');
 

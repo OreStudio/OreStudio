@@ -2,7 +2,7 @@
 :ID: F94CAEC2-3140-4D10-978A-C0E116771780
 :END:
 #+title: Investigation: Why the public history cache is not being reused
-#+description: A fresh tenant still fetches 13,515 days of US Treasury history from the network, and no source reads the DQ snapshot. The four cached datasets answer unauthorized because the adapter sends no session, the snapshot's rows have no automated producer, the horizon belongs to datasets whose staging tables are empty, and the Fed is excluded by a decision the inventory contradicts.
+#+description: A fresh tenant still fetches 13,515 days of US Treasury history from the network, and no source reads the DQ snapshot. The snapshot's rows have no automated producer, the install verb has no caller, the horizon belongs to datasets whose staging rows are empty, and the Fed is excluded by a decision the inventory contradicts. The adapter's missing session was closed in PR #5441 while this page was written, which makes the empty rows the live danger.
 #+type: investigation
 #+level: s1
 #+filetags: :seed_the_public_history_from_a_dq_snapshot:sprint_31:v0:
@@ -40,6 +40,11 @@ Reproduced with one command on a database built from nothing, at =dd29bf7878=:
 #+begin_src sh
 ./compass.sh smoke ticks --fresh
 #+end_src
+
+The measurements below are from =dd29bf7878=. One thing moved after them: the adapter
+was given a session of its own in PR #5441, merged at =909a582700= on 2026-12-05, so the
+identity fault this page describes was closed while the page was being written. Where
+that matters, the section says so.
 
 Read, in the run's own logs under
 =build/output/linux-clang-release-ninja/publish/log/=:
@@ -91,16 +96,16 @@ The cache dataset 'marketdata.public_history_ecb' was refused:
   the server refused 'dq.v1.datasets.get': unauthorized
 #+end_example
 
-** Why they are refused: the adapter carries no identity
+** Why they were refused: the adapter carried no identity
 
-=read_horizon= issues the request like this (=official_adapter.cpp=):
+At =dd29bf7878=, =read_horizon= issued the request like this (=official_adapter.cpp=):
 
 #+begin_src cpp
 const auto reply = nats_.request_sync(
     subject, std::span<const std::byte>(bytes), {}, timing_.reply_timeout);
 #+end_src
 
-The third argument is the header list, and it is empty. The NATS client's own
+The third argument is the header list, and it was empty. The NATS client's own
 documentation shows what belongs there (=ores.nats/service/client.hpp=):
 
 #+begin_src cpp
@@ -111,15 +116,28 @@ auto reply = nats.request_sync(
 
 =ores.dq.api/messaging/dataset_protocol.hpp= declares =requires_session = true=
 for =get_dataset_request=, and a missing token answers =error_code::unauthorized=.
-So the call cannot succeed as written, whatever the deployment does.
+So the call could not succeed as written, whatever the deployment did.
 
-The house path for this exists and is documented: =market_data_client= takes a
-=nats_client= "backed by a valid token provider (e.g. a service-token provider for
-service-to-service calls)" (=market_data_client.hpp=). The adapter uses a raw
-=nats::client= for this one call and bypasses it.
+This was the market data side's own defect, not the DQ side's. The house path exists and
+is documented on =market_data_client=, which takes a =nats_client= "backed by a valid
+token provider (e.g. a service-token provider for service-to-service calls)", and the
+adapter used a raw =nats::client= for this one call.
 
-This is the market data side's own defect, not the DQ side's. It is recorded here
-because it is half of why the cache is unused.
+*It has since been closed.* The DQ story created [[id:42CE0B3C-7FFD-47B7-ABC0-2F59B5EE2744][Give
+the official adapter an account of its own]], and PR #5441 merged at =909a582700=, hours
+after these measurements. The code now holds a session and asks with it:
+
+#+begin_src cpp
+const auto ask = [&]() {
+    const auto body = std::span<const std::byte>(bytes);
+    if (session_)
+        return session_->authenticated_request(subject, body, timing_.reply_timeout);
+    return nats_.request_sync(subject, body, {}, timing_.reply_timeout);
+};
+#+end_src
+
+Which turns the rest of this page from a diagnosis into a warning. The horizon is now
+readable, and the rows behind it are not there.
 
 ** The install exists, and has no caller
 
@@ -220,32 +238,36 @@ real identity, can read a real dataset. The gate is green while the path is dead
 
 * Conclusions
 
-The design is coherent on paper. It failed because it was built as two halves that
-were each verified alone, and the seam between them was never anyone's.
+The design is coherent on paper. It failed because it was built as halves that were each
+verified alone, and the seam between them was never anyone's.
 
-1. *Identity.* The adapter has no service account, so it cannot call either DQ verb
-   it needs. This is the blocker the DQ story already names.
-2. *Install.* The install verb exists and is registered, but the adapter never
-   calls it. The story's task says the adapter should call it before its first
-   window; no code does.
-3. *Data.* Even with identity and install, a fresh environment has nothing to
-   install: the snapshot's rows come from a manual transform that no automated path
-   runs, and the staging table is empty by design.
-4. *Scope.* The one source the USD swaptions arc depends on is deliberately outside
+1. *Identity. Closed.* At the measurement the adapter had no session, so it could call
+   neither DQ verb. PR #5441 gave it an account, merged at =909a582700=. Of the four,
+   this is the one that has been fixed.
+2. *Install. Open.* The install verb exists and is registered, but the adapter never
+   calls it. The story's task says the adapter should call it before its first window;
+   no code does.
+3. *Data. Open, and now the critical one.* Even with identity and install, a fresh
+   environment has nothing to install: the snapshot's rows come from a manual transform
+   that no automated path runs, and the staging table is empty.
+4. *Scope. Open.* The one source the USD swaptions arc depends on is deliberately outside
    the cache, and the inventory states both that it ships and that it does not.
 
-The most dangerous finding is not the wasted network cost. It is that the horizon
-is a claim the store cannot honour. Four datasets state =as_of_date = 2026-12-02=
-while the staging rows behind them are empty. Today that is harmless only because
-the read is refused and the code falls back to a full window. Give the adapter an
-identity today, change nothing else, and the FX sources will stop backfilling
-before 2026-12-03 and the store will be short by years, silently. Fixing the
-session alone turns a performance gap into missing data.
+The most dangerous finding is not the wasted network cost. It is that the horizon is a
+claim the store cannot honour, and the identity fix has just made that claim reachable.
+Four datasets state =as_of_date = 2026-12-02= while the staging rows behind them are
+empty. Until #5441 the read was refused and the code fell back to a full window, which
+was wasteful but safe. Now the read can succeed, so the FX sources will start the day
+after 2026-12-02 and the store will be short by years, silently. Fixing the session
+without the rows turns a performance gap into missing data.
+
+That makes the row producer the next thing to land, not the last.
 
 * Recommendations
 
-- Land identity and data together, and refuse a horizon that no rows stand behind.
-  A cache that is not installed must not be able to shorten a window.
+- Land the snapshot's rows before, or with, the horizon. The identity has landed and the
+  horizon is now readable, so a horizon with no rows behind it must refuse rather than
+  shorten a window. That one guard would have prevented the state this page describes.
 - Make the snapshot's producer part of the build or the release, so a database
   built from nothing can hold the cache. A cache that depends on a person running a
   tool is not a cache for every environment.
@@ -266,6 +288,8 @@ session alone turns a performance gap into missing data.
 - [[id:980B665E-8E1F-4F7F-B7D3-D943594DFC41][Load the snapshot into the tenant
   before the first fetch]] — the install task, and its own statement of the
   identity gap.
+- [[id:42CE0B3C-7FFD-47B7-ABC0-2F59B5EE2744][Give the official adapter an account of
+  its own]] — the identity half, closed in PR #5441 at =909a582700=.
 - [[id:86D97BFD-1CE7-41B6-8C35-91F642CA32AA][Read the cache's horizon as the
   fetch window's start]] — the read half.
 - =investigation_inventory_the_public_history.org= — the inventory whose table and

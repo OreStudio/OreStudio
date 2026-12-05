@@ -34,10 +34,10 @@ from the shared parts rather than from the prototype markup.
 |---------------+----------------------------------------|
 | State         | STARTED                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | ores.http serves the DQ reads, the area holds three cards, and the publish-a-bundle rail writes a run a person can read and revisit. |
+| Now           | The gateway answers reads a screen sends together and stops calling a client's close a fault, so the screens ask ores.http alone and carry no workaround. |
 | Waiting on    | Nothing.                               |
-| Next          | The per-dataset preview and the level gate on the dataset publish verb, then the dataset publish screen. |
-| Last touched  | 2026-12-02                               |
+| Next          | Trace a published value to the dataset that wrote it, the backlog's next screen. |
+| Last touched  | 2026-12-05                             |
 
 * Acceptance
 
@@ -148,6 +148,16 @@ from the shared parts rather than from the prototype markup.
   preview answers that level and the admission the verb would reach for the caller
   asking, both from one read: a screen that read the level alone would refuse the
   system tenant the only publish it may run.
+
+- *A client that finishes with a kept-alive connection ends the conversation, and
+  that is not a fault* (2026-12-05, marco). =beast::http::error::end_of_stream= is
+  what the parser reports when the read for the next request finds no bytes, so the
+  session now names it beside =asio::error::eof=, =not_connected= and
+  =operation_aborted=. Before that, every closed browser connection wrote a
+  warning: 91 in one working session, and none over 1581 lines of traffic once the
+  code was named. A log that calls a normal end a fault spends the one signal a
+  reader would use to find a real one, which is why the classification is decided
+  here rather than filtered at the reader.
 
 * Out of scope
 

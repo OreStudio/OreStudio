@@ -111,49 +111,6 @@ surfaced it. It now matches any column and reads the argument count, which was
 always the subject, and it still reports the coordinate trigger when the
 one-argument form is dropped.
 
-* Plan
-** What the wiring looks like
-
-A model states its store checks in a =** Validations= table, one row per column,
-and the SQL template turns each row into the check the create script carries:
-
-#+begin_src org
-| column | validation_function |
-|--------+---------------------|
-| oresmd_uri | <the function that validates one> |
-#+end_src
-
-The tree already does this for other columns — =ores.refdata.counterparty_identifier_change=
-validates =id_scheme= with =ores_refdata_validate_party_id_scheme_fn=, and
-=ores.trading.swap_leg= validates two codes. So the 61 edits are one row each,
-in 61 models across the five components the inventory names, and the create
-scripts follow from =compass generate=.
-
-** The validator the rows name does not exist yet
-
-Measured before writing any row: the only market data validator in the tree is
-=ores_marketdata_validate_curve_series_fn=, and it is not this one. It takes a
-tenant and a value, looks the value up among the tenant's curve series and
-refuses a value that names none — a lookup, for the one column the trading bond
-issue carries. No function in =projects/ores.sql/create/= tests an oresmd URI's
-grammar.
-
-So the task begins with the grammar validator, one function that every column
-names. It tests what the codec writes and nothing more: the scheme, the asset
-class path, the query it requires, and the fields the family's row states. It
-must accept every form the codec produces — quote, series, fixing, observation
-and identity — because the seed writes thousands of them and the =db= gate
-recreates the database from that seed. That gate is therefore the first proof,
-and it runs before any per-column test is written.
-
-** Order
-
-One component at a time, each ending in a state that proves itself: market data
-(9 columns), then reference data (23), the DQ artefacts (24), synthetic (3) and
-reporting (2). The market data nine are the ones the seed exercises hardest, so
-they come first; a column whose URI the seed never writes gets its own test
-rather than the gate's coverage.
-
 * Measurements
 
 Every number this task claims about a tree, with the command that produced it
@@ -190,6 +147,8 @@ task and name that file in the Command column.
 | The inventory, at the close | 62 columns: 37 in entity tables, of which 36 are wired and one states its reason, plus 25 artefact columns that state why the check runs at publish | =grep= on the create scripts, artefact tables counted separately | dbac16cc95 |
 | pgTAP cases the last five add | 5, one per column, all passing | =run_tests.sh synthetic_reporting_oresmd_uri_grammar_test.sql= | dbac16cc95 |
 | pgTAP suite at the close | 134 files, 1278 tests, all passing | =compass check --only pgtap= | dbac16cc95 |
+| pgTAP suite after the review's changes | 135 files, 1279 tests, all passing; the file count moved because one mixed-component suite split into a synthetic suite and a reporting one | =compass check --only pgtap= | PR #5437 |
+| Columns a refused write is proven for | 2 of the 36 wired: the coordinate insert and the OIS publish | =marketdata_oresmd_uri_grammar_test.sql= and =refdata_conventions_publish_test.sql= | PR #5437 |
 | Ticks the smoke run stores | 39,608 points in its last batch over 6 feeds, its store layer green | =compass check --only ticks-smoke= | c02acb4d64 |
 
 * Notes
@@ -241,22 +200,25 @@ What proves each part:
   exists; it inserts through the one table whose call shape differs.
 - =refdata_oresmd_uri_grammar_test.sql= proves that each of the 23 convention
   tables calls the validator from its insert trigger.
-- The whole pgTAP suite passes on a database the =db= gate rebuilt: 133 files,
-  1273 tests.
+- The whole pgTAP suite passes on a database the =db= gate rebuilt: 135 files,
+  1279 tests.
 - =refdata_conventions_publish_test.sql= proves the funnel the artefact columns
   rely on: a dataset may carry an unreadable address, and publishing it is
   refused.
 
 ** What is not proven
 
-Acceptance asks for a refused write per column, and only two columns have one:
-the coordinate insert and the OIS publish. The other 29 assert that the trigger
-body names the validator, which is reading, not exercising — and that is the
-reading that let the tick coordinate call ship with the wrong argument count.
-Closing it means either an insert per column, most of whose tables need a
-partly-built row, or a codegen check that resolves each rendered call against
-the function's signature; [[id:E61FC2A8-53D8-4E3A-8274-04E792A44FCE][the capture
-this task filed]] proposes the second.
+Acceptance asks for a refused write per column, and only two of the 36 wired
+columns have one: the coordinate insert and the OIS publish. The other 34 assert
+that the trigger calls the grammar with an address column, which is reading, not
+exercising — and reading is what let the tick coordinate call ship with the wrong
+argument count. The store-wide cases now assert that every rendered call resolves
+and hands the grammar an address column, so both failure modes that reading
+misses have a guard; a malformed value being refused does not. Closing that
+means either an insert per column, most of whose tables need a partly-built row,
+or a codegen check that resolves each rendered call against the function's
+signature; [[id:E61FC2A8-53D8-4E3A-8274-04E792A44FCE][the capture this task
+filed]] proposes the second.
 
 ** Review found a regression, now mended
 

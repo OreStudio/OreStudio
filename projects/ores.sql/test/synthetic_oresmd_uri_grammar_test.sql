@@ -19,51 +19,42 @@
  */
 
 /**
- * pgTAP tests for the oresmd columns of the synthetic and reporting stores.
+ * pgTAP tests for the oresmd columns of the synthetic store.
  *
- * A synthetic feed states the item it produces or reads by an oresmd URI, and a
- * reporting row states the item it could not read. The five columns name the
- * grammar validator in their models' Validations tables, and this file holds a
- * case per column: the check reaches the column only when the table's insert
- * trigger calls the function, so an unwired column is what these cases catch.
+ * A synthetic feed states the item it produces or reads by an oresmd URI. Three
+ * columns hold one, and each names the grammar validator in its model's
+ * Validations table. A case asserts the call its table's insert trigger makes,
+ * including the column, so an unwired table and a trigger that names the
+ * validator while passing it the wrong column are both caught.
  *
  * The grammar itself is proved once, in marketdata_oresmd_uri_grammar_test.sql,
  * which also asserts that every rendered call in the store resolves to a
- * signature that exists.
+ * signature that exists and hands the grammar an address column.
  */
 
 begin;
-select plan(5);
+select plan(3);
 
 select ok(
     exists (select 1 from pg_trigger t
             where t.tgname = 'ores_synthetic_fx_spot_generation_configs_insert_trg'
-              and pg_get_functiondef(t.tgfoid) like '%ores_marketdata_validate_oresmd_uri_fn%'),
+              and pg_get_functiondef(t.tgfoid) ~
+                  'ores_marketdata_validate_oresmd_uri_fn\(NEW\.tenant_id, NEW\.oresmd_uri\)'),
     'the fx spot generation config insert trigger validates oresmd_uri');
 
 select ok(
     exists (select 1 from pg_trigger t
             where t.tgname = 'ores_synthetic_fx_vol_surface_feeds_insert_trg'
-              and pg_get_functiondef(t.tgfoid) like '%ores_marketdata_validate_oresmd_uri_fn%'),
+              and pg_get_functiondef(t.tgfoid) ~
+                  'ores_marketdata_validate_oresmd_uri_fn\(NEW\.tenant_id, NEW\.spot_oresmd_uri\)'),
     'the fx vol surface feed insert trigger validates spot_oresmd_uri');
 
 select ok(
     exists (select 1 from pg_trigger t
             where t.tgname = 'ores_synthetic_variance_calibration_inputs_insert_trg'
-              and pg_get_functiondef(t.tgfoid) like '%ores_marketdata_validate_oresmd_uri_fn%'),
+              and pg_get_functiondef(t.tgfoid) ~
+                  'ores_marketdata_validate_oresmd_uri_fn\(NEW\.tenant_id, NEW\.fixing_uri\)'),
     'the variance calibration input insert trigger validates fixing_uri');
-
-select ok(
-    exists (select 1 from pg_trigger t
-            where t.tgname = 'ores_reporting_report_address_market_readinesses_insert_trg'
-              and pg_get_functiondef(t.tgfoid) like '%ores_marketdata_validate_oresmd_uri_fn%'),
-    'the address market readiness insert trigger validates oresmd_uri');
-
-select ok(
-    exists (select 1 from pg_trigger t
-            where t.tgname = 'ores_reporting_report_trade_market_gaps_insert_trg'
-              and pg_get_functiondef(t.tgfoid) like '%ores_marketdata_validate_oresmd_uri_fn%'),
-    'the trade market gap insert trigger validates oresmd_uri');
 
 select * from finish();
 rollback;

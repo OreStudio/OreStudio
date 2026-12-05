@@ -26,9 +26,9 @@ why the system's behaviour is right.
 |---------------+----------------------------------------|
 | State         | DONE                                 |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | All eleven tasks are done. The last one decided every column that holds an oresmd URI: one grammar validator, 36 tables that call it from their insert trigger, the ticks hypertable that states why it carries none, and the 25 DQ artefact columns that state why a dataset's address is checked where the row is published rather than where the dataset is staged. The tree holds 62 such columns, not the 61 the task opened with. |
+| Now           | Nothing. |
 | Waiting on    | Nothing.                               |
-| Next          | Nothing.                               |
+| Next          | Nothing. |
 | Last touched  | 2026-12-04                               |
 
 * Acceptance
@@ -95,6 +95,19 @@ why the system's behaviour is right.
   because a fetch failed. Liveness is the adapter's heartbeat and productivity is what the ingest reads; the
   run this task proved could not tell a stopped feed from a publisher with nothing to say, so the ingest now
   reports a silent source once per transition.
+- **One grammar validator serves every column that holds an oresmd URI.** The check is the codec's grammar
+  and not a lookup, so an address is well formed when the writer could have produced it, whatever the store
+  holds. One function states it and 36 tables call it from their insert trigger. The per-field requirements a
+  family adds — a swap's tenor, a surface's expiry — stay where a row is read, because repeating them in the
+  store would put a second copy of that schema in SQL.
+- **A dataset's address is checked where the row becomes live, not where the dataset is staged.** The
+  artefact table holds a published dataset as it arrives, and a staged row may name a party or a series the
+  target does not hold yet, so the staging layer checks a column's shape and never its referent. The refusal
+  is the target's own: the flat publisher copies every live column, so a malformed address is refused by the
+  live table's trigger at publish.
+- **The observations hypertable carries no grammar check, and pays none.** A row arrives at tick-level volume
+  and the address is composed in process by the codec's own writer, so a row cannot carry an address the
+  writer did not produce. That is the one column of the 62 that states why it has no check.
 
 * Out of scope
 
@@ -105,3 +118,25 @@ why the system's behaviour is right.
   behaviour of the derived surfaces, and belong to bright_faraday's story.
 - The vault provisioner that writes no consumer after a recreate, which the
   story that keeps the secrets owns.
+
+* Result
+
+Eleven snags, each closed with the fix and, for every one of them but the last,
+a test that holds it. The last is the oresmd sweep, and what it leaves behind is
+one grammar rather than eleven copies of it: 36 tables refuse an address no
+codec can spell from their insert trigger, the observations hypertable states why
+it carries none, and the 25 DQ artefact columns state why a dataset's address is
+checked where the row is published rather than where it is staged.
+
+** What the sweep does not prove
+
+The task's second acceptance bullet asks for a refused write per column. Two of
+the 36 columns have one. The rest read their table's insert trigger and assert it
+calls the grammar with an address column, which is reading rather than
+exercising: reading is what let a coordinate call ship with the wrong argument
+count, and only the ticks smoke run caught it. The store-wide cases now assert
+that every rendered call resolves and hands the grammar an address column, so
+both failure modes have a guard, but a malformed value being refused is proven
+for two columns and asserted for the other 34. [[id:E61FC2A8-53D8-4E3A-8274-04E792A44FCE][A
+model's Validations row can name a check that never runs]] carries the proposal
+that would close it from the generator rather than from 36 cases.

@@ -63,7 +63,7 @@ an API publishes no area, so it is counted under =(none)=.
 
 | Area | Owner components | Routes | Kinds |
 |------+------------------+--------+-------|
-|  | api, fixing-observations, housekeeping, iam, marketdata, refdata, scheduler, series-identity-shapes, synthetic, vault | 55 | unclassified 55 |
+|  | api, fixing-observations, housekeeping, iam, marketdata, refdata, scheduler, series-identity-shapes, synthetic, vault | 56 | unclassified 56 |
 | access | iam, server | 109 | composed view 2, resource 107 |
 | agile | agile-routes | 6 | composed view 2, resource 4 |
 | analytics | analytics, sensitivity-templates | 12 | resource 12 |
@@ -522,7 +522,7 @@ against the answer the BFF gives.
 
 * The inventory
 
-1582 routes: 350 answered by the BFF and 1232 by ores.http.
+1583 routes: 350 answered by the BFF and 1233 by ores.http.
 
 | Kind | Area | Method | Path | Server | Where | Note |
 |------+------+--------+------+--------+-------+------|
@@ -1724,16 +1724,16 @@ against the answer the BFF gives.
 | resource | dq | get | =/api/v1/dq/publication_runs= | ores.http | projects/ores.http/dq/src/routes/dq/publication_run_routes.cpp:92 | A generated DQ collection: the datasets, the dataset bundles and their members, and the artefact types, each with its list, one row by key or by one of its lookups, and the bulk get. These are the reads the DQ screens make. |
 | resource | dq | post | =/api/v1/dq/publish_bundle= | ores.http | projects/ores.http/dq/src/routes/dq/publish_bundle_routes.cpp:88 | A generated write of a DQ collection: create, replace, remove, or one of the bulk put and delete calls. The screens read; publishing is a workflow and not a write to these tables. |
 | resource | dq | post | =/api/v1/dq/publish_datasets= | ores.http | projects/ores.http/dq/src/routes/dq/publish_datasets_routes.cpp:70 | A generated write of a DQ collection: create, replace, remove, or one of the bulk put and delete calls. The screens read; publishing is a workflow and not a write to these tables. |
-| resource | access | post | =/api/v1/iam/accounts/delete= | ores.http | projects/ores.http/iam/src/routes/iam/account_operations_routes.cpp:252 | An account write answered by a domain operation rather than by the generated collection, still addressed under the component until the operation routes move. |
-| resource | access | post | =/api/v1/iam/accounts/put= | ores.http | projects/ores.http/iam/src/routes/iam/account_operations_routes.cpp:220 | An account write answered by a domain operation rather than by the generated collection, still addressed under the component until the operation routes move. |
+| resource | access | post | =/api/v1/iam/accounts/delete= | ores.http | projects/ores.http/iam/src/routes/iam/account_operations_routes.cpp:267 | An account write answered by a domain operation rather than by the generated collection, still addressed under the component until the operation routes move. |
+| resource | access | post | =/api/v1/iam/accounts/put= | ores.http | projects/ores.http/iam/src/routes/iam/account_operations_routes.cpp:235 | An account write answered by a domain operation rather than by the generated collection, still addressed under the component until the operation routes move. |
 |  |  | post | =/api/v1/iam/agent_grants/put= | ores.http | projects/ores.http/iam/src/routes/iam/agent_grant_operations_routes.cpp:189 |  |
 | resource | auth | post | =/api/v1/iam/auth_events/list= | ores.http | projects/ores.http/iam/src/routes/iam/auth_event_operations_routes.cpp:87 | The tenant's authentication events, read through one POST that carries the filter. |
 | resource | access | post | =/api/v1/iam/ops/assign_role= | ores.http | projects/ores.http/iam/src/routes/iam/authorization_routes.cpp:145 | The roles one account holds and the permissions one role grants, read or written through an RPC-shaped verb. |
 | resource | tenancy | post | =/api/v1/iam/ops/bootstrap_status= | ores.http | projects/ores.http/iam/src/routes/iam/bootstrap_routes.cpp:96 | The deployment's first-run state and the first administrator it creates, the pair that closes bootstrap mode. |
-| resource | auth | post | =/api/v1/iam/ops/change_password= | ores.http | projects/ores.http/iam/src/routes/iam/account_operations_routes.cpp:331 | An RPC-shaped write to one credential or account: the caller's password or email, an administrator's reset, or the account a stranger registers. |
+| resource | auth | post | =/api/v1/iam/ops/change_password= | ores.http | projects/ores.http/iam/src/routes/iam/account_operations_routes.cpp:346 | An RPC-shaped write to one credential or account: the caller's password or email, an administrator's reset, or the account a stranger registers. |
 |  |  | post | =/api/v1/iam/ops/create_agent_key= | ores.http | projects/ores.http/iam/src/routes/iam/agent_grant_operations_routes.cpp:205 |  |
 | resource | tenancy | post | =/api/v1/iam/ops/create_initial_admin= | ores.http | projects/ores.http/iam/src/routes/iam/bootstrap_routes.cpp:112 | The deployment's first-run state and the first administrator it creates, the pair that closes bootstrap mode. |
-|  |  | post | =/api/v1/iam/ops/decide_sign_up= | ores.http | projects/ores.http/iam/src/routes/iam/account_operations_routes.cpp:363 |  |
+|  |  | post | =/api/v1/iam/ops/decide_sign_up= | ores.http | projects/ores.http/iam/src/routes/iam/account_operations_routes.cpp:394 |  |
 | resource | auth | post | =/api/v1/iam/ops/end_session= | ores.http | projects/ores.http/iam/src/routes/iam/session_operations_routes.cpp:112 | An RPC-shaped write that ends one session, the caller's or the identifier's. |
 | resource | access | post | =/api/v1/iam/ops/get_account_roles= | ores.http | projects/ores.http/iam/src/routes/iam/authorization_routes.cpp:176 | The roles one account holds and the permissions one role grants, read or written through an RPC-shaped verb. |
 | resource | auth | post | =/api/v1/iam/ops/get_active_sessions= | ores.http | projects/ores.http/iam/src/routes/iam/session_operations_routes.cpp:97 | An RPC-shaped read of the session store: the sessions with no end time, or the per-day per-account roll-up of them. |
@@ -1743,19 +1743,20 @@ against the answer the BFF gives.
 |  |  | post | =/api/v1/iam/ops/list_every_agent_grant= | ores.http | projects/ores.http/iam/src/routes/iam/agent_grant_operations_routes.cpp:269 |  |
 |  |  | post | =/api/v1/iam/ops/list_own_agent_activity= | ores.http | projects/ores.http/iam/src/routes/iam/agent_grant_operations_routes.cpp:285 |  |
 |  |  | post | =/api/v1/iam/ops/list_own_agent_grants= | ores.http | projects/ores.http/iam/src/routes/iam/agent_grant_operations_routes.cpp:253 |  |
-| resource | access | post | =/api/v1/iam/ops/lock_account= | ores.http | projects/ores.http/iam/src/routes/iam/account_operations_routes.cpp:267 | An RPC-shaped write to one account: its fields, or the lock that refuses the next sign-in and leaves the open sessions alone. |
+| resource | access | post | =/api/v1/iam/ops/lock_account= | ores.http | projects/ores.http/iam/src/routes/iam/account_operations_routes.cpp:282 | An RPC-shaped write to one account: its fields, or the lock that refuses the next sign-in and leaves the open sessions alone. |
 | resource | auth | post | =/api/v1/iam/ops/login= | ores.http | projects/ores.http/iam/src/routes/iam/login_routes.cpp:95 | An RPC-shaped write that mints one session: the object is the session, and the verb in the path names the write. |
 | resource | auth | post | =/api/v1/iam/ops/logout= | ores.http | projects/ores.http/iam/src/routes/iam/login_routes.cpp:110 | An RPC-shaped write that ends one session, the caller's or the identifier's. |
 | resource | auth | post | =/api/v1/iam/ops/lookup_country= | ores.http | projects/ores.http/iam/src/routes/iam/geo_operations_routes.cpp:86 | Resolves one address to a country against the tenant's published ranges, the read the sign-in audit uses to say where a session came from. |
-| resource | auth | post | =/api/v1/iam/ops/reset_password= | ores.http | projects/ores.http/iam/src/routes/iam/account_operations_routes.cpp:299 | An RPC-shaped write to one credential or account: the caller's password or email, an administrator's reset, or the account a stranger registers. |
+| resource | auth | post | =/api/v1/iam/ops/reset_password= | ores.http | projects/ores.http/iam/src/routes/iam/account_operations_routes.cpp:314 | An RPC-shaped write to one credential or account: the caller's password or email, an administrator's reset, or the account a stranger registers. |
 |  |  | post | =/api/v1/iam/ops/revoke_agent_grant= | ores.http | projects/ores.http/iam/src/routes/iam/agent_grant_operations_routes.cpp:221 |  |
 |  |  | post | =/api/v1/iam/ops/revoke_agent_key= | ores.http | projects/ores.http/iam/src/routes/iam/agent_grant_operations_routes.cpp:237 |  |
 | resource | access | post | =/api/v1/iam/ops/revoke_role= | ores.http | projects/ores.http/iam/src/routes/iam/authorization_routes.cpp:160 | The roles one account holds and the permissions one role grants, read or written through an RPC-shaped verb. |
+|  |  | post | =/api/v1/iam/ops/sign_up_account= | ores.http | projects/ores.http/iam/src/routes/iam/account_operations_routes.cpp:378 |  |
 | resource | auth | post | =/api/v1/iam/ops/signup= | ores.http | projects/ores.http/iam/src/routes/iam/signup_routes.cpp:86 | An RPC-shaped write to one credential or account: the caller's password or email, an administrator's reset, or the account a stranger registers. |
-| resource | access | post | =/api/v1/iam/ops/unlock_account= | ores.http | projects/ores.http/iam/src/routes/iam/account_operations_routes.cpp:283 | An RPC-shaped write to one account: its fields, or the lock that refuses the next sign-in and leaves the open sessions alone. |
-| resource | access | post | =/api/v1/iam/ops/update_account= | ores.http | projects/ores.http/iam/src/routes/iam/account_operations_routes.cpp:236 | An RPC-shaped write to one account: its fields, or the lock that refuses the next sign-in and leaves the open sessions alone. |
-| resource | auth | post | =/api/v1/iam/ops/update_my_email= | ores.http | projects/ores.http/iam/src/routes/iam/account_operations_routes.cpp:315 | An RPC-shaped write to one credential or account: the caller's password or email, an administrator's reset, or the account a stranger registers. |
-|  |  | post | =/api/v1/iam/ops/waiting_accounts= | ores.http | projects/ores.http/iam/src/routes/iam/account_operations_routes.cpp:347 |  |
+| resource | access | post | =/api/v1/iam/ops/unlock_account= | ores.http | projects/ores.http/iam/src/routes/iam/account_operations_routes.cpp:298 | An RPC-shaped write to one account: its fields, or the lock that refuses the next sign-in and leaves the open sessions alone. |
+| resource | access | post | =/api/v1/iam/ops/update_account= | ores.http | projects/ores.http/iam/src/routes/iam/account_operations_routes.cpp:251 | An RPC-shaped write to one account: its fields, or the lock that refuses the next sign-in and leaves the open sessions alone. |
+| resource | auth | post | =/api/v1/iam/ops/update_my_email= | ores.http | projects/ores.http/iam/src/routes/iam/account_operations_routes.cpp:330 | An RPC-shaped write to one credential or account: the caller's password or email, an administrator's reset, or the account a stranger registers. |
+|  |  | post | =/api/v1/iam/ops/waiting_accounts= | ores.http | projects/ores.http/iam/src/routes/iam/account_operations_routes.cpp:362 |  |
 | resource | access | post | =/api/v1/iam/roles_permissions/put= | ores.http | projects/ores.http/iam/src/routes/iam/authorization_routes.cpp:208 | Replaces the permissions one role grants with exactly the set sent. |
 | transport capability | (none) | get | =/api/v1/info= | ores.http | projects/ores.http/server/src/app/application.cpp:183 | The name, version and running state the API states about itself, the readiness answer beside the metrics. |
 | resource | market-data | get | =/api/v1/market-data/series_identity_shape_entries= | ores.http | projects/ores.http/marketdata/src/routes/marketdata/series_identity_shape_entry_routes.cpp:378 | A generated market data collection, answering under the published market data area: the list, one row by key, its versions, and the bulk get. |

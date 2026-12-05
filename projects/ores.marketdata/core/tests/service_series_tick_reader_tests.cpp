@@ -158,7 +158,8 @@ void insert_many_ticks(const owned_series& o,
 TEST_CASE("a_span_returns_every_tick_in_one_reply_with_the_gaps_between_them", "[service][ticks]") {
     database_helper h;
     const auto o = make_series(h);
-    const auto other = "oresmd://test/" + boost::uuids::to_string(o.series.id) + "/1Y";
+    const auto other = "oresmd://fx/" + boost::uuids::to_string(o.series.id) +
+                       "?type=quote&instrument=fx_spot&quote=rate&coord=1Y";
     const auto other_number = tick_coords_repository{}.resolve(o.owner, o.stream, other);
 
     const auto t0 = now_second();
@@ -209,7 +210,8 @@ TEST_CASE("a_span_with_no_end_reads_up_to_now", "[service][ticks]") {
 TEST_CASE("a_coordinate_filter_reads_that_coordinate_only", "[service][ticks]") {
     database_helper h;
     const auto o = make_series(h);
-    const auto other = "oresmd://test/" + boost::uuids::to_string(o.series.id) + "/1Y";
+    const auto other = "oresmd://fx/" + boost::uuids::to_string(o.series.id) +
+                       "?type=quote&instrument=fx_spot&quote=rate&coord=1Y";
     const auto other_number = tick_coords_repository{}.resolve(o.owner, o.stream, other);
     const auto t0 = now_second();
     insert_tick(o.owner, o.stream, o.number, t0, 1.0);
@@ -313,7 +315,8 @@ TEST_CASE("a_span_at_the_ceiling_is_answered_and_a_span_over_it_is_refused_namin
 TEST_CASE("ticks_of_one_instant_come_in_the_order_of_their_coordinates", "[service][ticks]") {
     database_helper h;
     const auto o = make_series(h);
-    const auto other = "oresmd://test/" + boost::uuids::to_string(o.series.id) + "/1Y";
+    const auto other = "oresmd://fx/" + boost::uuids::to_string(o.series.id) +
+                       "?type=quote&instrument=fx_spot&quote=rate&coord=1Y";
     const auto other_number = tick_coords_repository{}.resolve(o.owner, o.stream, other);
     const auto t0 = now_second();
     insert_tick(o.owner, o.stream, other_number, t0, 2.0);

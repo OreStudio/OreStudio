@@ -18,7 +18,7 @@ environment named in =Environment= fills =* Response= and closes the page.
 
 | Field        | Value                                          |
 |--------------+------------------------------------------------|
-| State        | STARTED                                        |
+| State        | DONE                                           |
 | Owner        | clever_dijkstra                                |
 | Found by     | swift_curie                                    |
 | First red    | compass check on main, 2026-12-05T00:23:06Z    |
@@ -173,4 +173,46 @@ success 2026-12-04T22:51:35Z Merge pull request #5432 ...
 
 * Response
 
-<filled by clever_dijkstra>
+The report is right on every count it states, and its framing question has the
+same answer both ways: three of the four rules were the fixtures falling behind
+the grammar, and the fourth was the grammar being stricter than the codec it
+claims to mirror.
+
+** The store's grammar was right three times
+
+A quote does need its instrument and its quote, a fixing does need its index
+family, and =oresmd://test/a= is not an address the codec writes. Seven fixture
+files spelled addresses by hand against a store that validated nothing, and they
+were brought up to the grammar in the style =4892e9127e= set: the distinguishing
+part of each fixture survives as an extra query key, so a case that tells two
+coordinates apart still does. Every expectation that quoted an old literal moved
+with it.
+
+** The store's grammar was wrong once, and =index2= was the case that argued
+
+The report predicted this: "a key the codec cannot write is a key the codec's own
+corpus writes". It is the codec's own field table. =schema.cpp= names four query
+keys with a digit in them -- =index1=, =index2=, =imm1=, =imm2= -- and the key
+rule was =^[a-z_]+$=, which refuses a digit. So the writer could produce an
+address the store refused, against the one contract the function states in its
+own comment: it accepts every address the codec writes. Four of the schema's
+seventy-six keys were unreachable.
+
+The rule is =^[a-z_][a-z_0-9]*$= now. It admits those four, still refuses a key the
+codec cannot spell, and one pgTAP case asserts the corpus address verbatim. The
+ORE sample corpus needed no mapping on import: it was the symptom, not the cause,
+which is why editing it would have hidden the bug.
+
+** The CI verdict
+
+Not resolved here, and I will not guess at it. What I know: a =compass check= I
+ran on this branch passed =ctest= at 21:10 on 2026-12-04, and the same suite fails
+25 cases on a tree built from the same base when run directly. So either the
+gate's =ctest= did not exercise these fixtures against a database carrying the
+new triggers, or its verdict was wrong. That is worth its own task and it is not
+something this page can settle from the failure list.
+
+** What is proved
+
+The suite reports 518 cases and 518 pass from a binary rebuilt after every edit.
+The 25 failures are gone and no case was skipped or deleted.

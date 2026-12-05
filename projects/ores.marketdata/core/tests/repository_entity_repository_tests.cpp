@@ -43,7 +43,8 @@ TEST_CASE("observation_lineage_reads_back_by_id_until_removed", "[repository]") 
     auto ctx = ores::testing::make_generation_context(h);
     observation_lineage_repository repo;
 
-    const auto l = generate_synthetic_observation_lineage(ctx);
+    auto l = generate_synthetic_observation_lineage(ctx);
+    l.oresmd_uri = "oresmd://ir/usd?type=quote&instrument=ir_swap&quote=rate&maturity=spot-1m";
     repo.write(h.context(), l);
     const auto id = boost::uuids::to_string(l.id);
 

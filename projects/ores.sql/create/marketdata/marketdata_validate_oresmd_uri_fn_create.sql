@@ -33,6 +33,11 @@
  * that type cannot do without. A quote or a series needs its instrument and its
  * quote; a fixing is an index, and needs its index family.
  *
+ * A key is a name the codec writes, which is lower case with underscores and
+ * may end in a digit: the schema names the two sides of a spread index1 and
+ * index2, and the two IMM dates imm1 and imm2, so a rule that refused a digit
+ * would refuse four addresses the writer produces.
+ *
  * An empty value is admitted, because a column may state a default of empty
  * where no address is known yet, and the checks that refuse an empty address
  * are the columns' own.
@@ -100,7 +105,7 @@ begin
         end if;
         v_key := left(v_pair, v_equals - 1);
         v_val := substr(v_pair, v_equals + 1);
-        if v_key !~ '^[a-z_]+$' then
+        if v_key !~ '^[a-z_][a-z_0-9]*$' then
             raise exception 'Invalid oresmd URI: %. The key % is not a field the codec writes.', p_value, v_key
                 using errcode = '23514';
         end if;

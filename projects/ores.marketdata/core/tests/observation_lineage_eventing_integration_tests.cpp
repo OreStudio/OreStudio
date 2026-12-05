@@ -136,6 +136,7 @@ TEST_CASE("write_observation_lineage_publishes_an_event", "[eventing][integratio
     // 3. Write -- triggers the entity's notify trigger -> pg_notify ->
     // the chain wired above -> NATS.
     auto v = generate_synthetic_observation_lineage(ctx);
+    v.oresmd_uri = "oresmd://ir/usd?type=quote&instrument=ir_swap&quote=rate&maturity=spot-1m";
     v.change_reason_code = "system.test";
     v.party_id = *party_ctx.party_id();
     const auto id_str = boost::uuids::to_string(v.id);

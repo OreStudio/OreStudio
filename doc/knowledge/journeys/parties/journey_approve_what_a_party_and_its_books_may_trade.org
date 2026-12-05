@@ -97,7 +97,7 @@ signed off by the owner the same day.
 | 3 | The switch between the two states | Standard: RS-WRITE-01 draws a classification as a select, and this is a select of two labels |
 | 4 | A links panel with /Add/ under it, and a picker dialog | Standard: RS-RELATED-01 to RS-RELATED-03, RS-RELATED-06 |
 | 5 | /Save/ at the right of the panel header, the refusal under the panel | Standard: RS-PAGE-03, RS-WRITE-05, RS-FEEDBACK-01 |
-| 6 | A panel on the book record, read only until edited | Standard: the parts and links panels draw both; reading the party's set inside the book's panel is new |
+| 6 | A panel under the book's facts: the book page has no tab bar, so the set is its first editable part | Standard: the links panel draws it (RS-RELATED-01 to -03); that the book's page gains a write path at all is new |
 | 7 | The party's set drawn beside the book's, with each type marked | No rule draws a two set comparison: the design note defines it for the standard to take |
 | 8 | The refusal naming the party's set | No rule draws it, and the server does not carry the words: see /What is missing/ |
 
@@ -121,14 +121,14 @@ beside this file, with =plantuml -tpng <file>.puml=.
 
 * Prototype
 
-The prototype goes under =doc/prototypes/parties/approval_matrix/=, and it must
-settle four placements the standard does not:
+[[id:9A0591A2-416E-4EC0-8EC3-36EF5924AF87][The approval matrix prototype]] is
+[[file:../../prototypes/parties/approval-matrix/index.html][=doc/prototypes/parties/approval-matrix/=]], and it settles the four
+placements the standard does not:
 
-- *P1 Where the set lives.* A tab of the party with a panel on the book, or a
-  screen of its own that both record pages link to. The tab and the panel keep
-  the person on the record they are changing, which is the standard's habit; a
-  screen of its own is the alternative the prototype draws, to be refused or
-  accepted.
+- *P1 Where the set lives.* A tab of the party and a panel under the book's
+  facts, or a screen of its own that both record pages link to. The two records
+  keep the person where they are changing the set; the book has no tab bar, so
+  the panel sits under its facts rather than behind a tab.
 - *P2 How the two sets are read together.* On the book, the party's set is the
   background and the book's the marks, or the two are two columns of one table.
   A type the party permits and the book does not carry must read as clearly as
@@ -139,10 +139,12 @@ settle four placements the standard does not:
 - *P4 Where a refusal stands.* Under the panel, in the words of the operation,
   or in a dialog the person must dismiss.
 
-The states the prototype draws, each at its own address: a party that permits
-everything; a party that permits an empty list; a party that permits a list; a
-party save refused because a book carries the type; a book that follows its
-party; a book that narrows it; a book save refused from a stale page.
+The states the prototype draws, each at its own address: =?state=party-unrestricted=,
+=?state=party-empty=, =?state=party-list=, =?state=party-refused=,
+=?state=unit-inherits=, =?state=unit-narrows=, =?state=unit-refused=,
+=?state=book-inherits=, =?state=book-narrows= and =?state=book-refused-stale=. All
+ten were rendered with Playwright and read back. The owner signed the prototype
+off on 2026-11-25, with the desk added as the middle level of the chain.
 
 * Entities composed
 
@@ -159,8 +161,8 @@ party; a book that narrows it; a book save refused from a stale page.
 | Step | Operation | Subject | Status |
 |------+-----------+---------+--------|
 | 1 | Read the party | =refdata.v1.parties.get= | exists |
-| 2, 9 | Read the party's set | =refdata.v1.party_product_types.list_by_party_id= | exists on the branch that adds it |
-| 3, 5 | Write the party's flag and set | =refdata.v1.parties.put=, =refdata.v1.party_product_types.put_many= | exists on the branch that adds it |
+| 2, 9 | Read the party's set | =refdata.v1.party_product_types.list_by_party_id= | exists |
+| 3, 5 | Write the party's flag and set | =refdata.v1.parties.put=, =refdata.v1.party_product_types.put_many= | exists |
 | 4 | Search the catalogue | =trading.v1.product_types.list= | exists |
 | 6 | Read the book | =refdata.v1.books.get= | exists |
 | 6, 7 | Read the book's set | =refdata.v1.book_product_types.list_by_book_id= | exists |
@@ -169,8 +171,15 @@ party; a book that narrows it; a book save refused from a stale page.
 | 9 | Read the books of the party | =refdata.v1.books.list_by_parent_portfolio_id= | exists |
 
 Every subject above was read from the generated protocol headers of its
-component. The two that name the approval matrix are on the branch that adds
-it, and this journey is written before that branch merges.
+component. All three levels of the chain are served: where the table names the
+party's set the desk's answers the same nine subjects under
+=refdata.v1.business_unit_product_types=, and the book's under
+=refdata.v1.book_product_types=.
+
+Each subject is answered by both surfaces while the BFF is being retired: the
+BFF serves the screen today and =ores.http= is growing the same route beside it.
+[[id:34CB899A-D114-4B54-9A0E-E3BEE5FF49F2][The route inventory]] counts the pair, so a resource the screens need is
+not done until both answer it.
 
 * What is missing
 
@@ -204,6 +213,10 @@ it, and this journey is written before that branch merges.
   population a run may value follows what the books are approved to carry.
 - [[id:2BF7F03F-6BF4-45FF-8E26-4D3B4E2D943D][Record screen standard]] — the rules the judgement table cites.
 - [[id:6743F6E3-578C-4E4B-9DD6-D5A0DF6734C8][UI design principles]] — the reason the two sets stay on the record pages.
+- [[id:A08424B7-E6D7-4993-955C-53AEC241ABA5][Books and portfolios]] — why the
+  portfolio tree is not a level of the matrix: it aggregates and it decides who
+  may see a book, and a book moves between portfolios without changing what it
+  may trade.
 
 * See also
 

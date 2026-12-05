@@ -44,6 +44,40 @@
 
 \echo '--- Identity Providers ---'
 
+-- A row that states no client id is one nothing configured: the seed states the
+-- deployment's, as a new version of the row it finds. The write carries the id
+-- and the version it read, so the store closes the row it replaces. A row that
+-- already states a client id is left alone below, because a seed must never
+-- overwrite a deployment's credential.
+insert into ores_iam_identity_providers_tbl (
+    id, tenant_id, version, code, display_name, issuer, client_id,
+    client_secret_ref, scopes, allowed_email_domains, is_enabled,
+    modified_by, performed_by, change_reason_code, change_commentary,
+    valid_from, valid_to
+)
+select
+    p.id,
+    p.tenant_id,
+    p.version,
+    p.code,
+    p.display_name,
+    p.issuer,
+    '601861538933-veheugcvopleogpaqrd5un3p97bnm3tl.apps.googleusercontent.com',
+    p.client_secret_ref,
+    p.scopes,
+    p.allowed_email_domains,
+    true,
+    current_user,
+    current_user,
+    'system.initial_load',
+    'Stated the deployment client id the provider row was missing',
+    current_timestamp,
+    ores_utility_infinity_timestamp_fn()
+from ores_iam_identity_providers_tbl p
+where p.code = 'google'
+  and p.valid_to = ores_utility_infinity_timestamp_fn()
+  and coalesce(p.client_id, '') = '';
+
 insert into ores_iam_identity_providers_tbl (
     id, tenant_id, version, code, display_name, issuer, client_id,
     client_secret_ref, scopes, allowed_email_domains, is_enabled,
@@ -57,11 +91,11 @@ select
     'google',
     'Google',
     'https://accounts.google.com',
-    '',
+    '601861538933-veheugcvopleogpaqrd5un3p97bnm3tl.apps.googleusercontent.com',
     'identity_providers/google',
     'openid email profile',
     null,
-    false,
+    true,
     current_user,
     current_user,
     'system.initial_load',

@@ -363,16 +363,55 @@ begin
     end if;
 
     -- =========================================================================
+    -- The door this tenant signs people in with
+    -- =========================================================================
+    -- The populate runs before this tenant exists, so it states a door only for
+    -- the tenants the database is built with. A provisioned tenant states its
+    -- own, and it states the deployment's: Google is configured once, for the
+    -- installation, and every tenant the installation provisions inherits that
+    -- configuration, so a person can sign in at the tenant's own address
+    -- without anybody editing the database afterwards.
+    --
+    -- A deployment that states no client id gets the shape and no door. A door
+    -- that cannot complete a sign-in is worse than a password alone.
+    insert into ores_iam_identity_providers_tbl (
+        id, tenant_id, version, code, display_name, issuer, client_id,
+        client_secret_ref, scopes, allowed_email_domains, is_enabled,
+        modified_by, performed_by, change_reason_code, change_commentary
+    )
+    select gen_random_uuid(), v_tenant_id, 0, p.code, p.display_name, p.issuer,
+           p.client_id, p.client_secret_ref, p.scopes, p.allowed_email_domains,
+           (coalesce(p.client_id, '') <> ''), v_actor, v_actor, 'system.initial_load',
+           'The door this tenant signs people in with'
+    from ores_iam_identity_providers_tbl p
+    where p.tenant_id = v_system_tenant_id
+      and p.code = 'google'
+      and p.valid_to = ores_utility_infinity_timestamp_fn()
+    on conflict do nothing;
+
+    raise notice 'Stated the door for tenant: %', p_code;
+
+    -- =========================================================================
     -- The tenant receives registrations
     -- =========================================================================
-    -- A person who signs up with no address naming a tenant joins the tenant
-    -- somebody has just provisioned, not the platform: the platform tenant owns
+    -- A person who signs up at a deployment address joins the tenant that
+    -- receives registrations, not the platform: the platform tenant owns
     -- registers and service accounts, and the people of an installation work in
-    -- a tenant of their own. The nomination takes the mark from whichever tenant
-    -- held it, because the store admits one marked row.
-    perform ores_iam_tenants_nominate_registration_default_fn(tenant_id);
-
-    raise notice 'Tenant % receives the registrations this deployment admits', p_code;
+    -- a tenant of their own.
+    --
+    -- The mark is taken only while nobody holds it. Provisioning a tenant is a
+    -- routine act, and a routine act that quietly moved the deployment's
+    -- registrations from the tenant that serves people to one that serves
+    -- nothing would be a surprise nobody asked for. An operator moves the mark
+    -- deliberately, on the tenant itself.
+    if not exists (
+        select 1 from ores_iam_tenants_tbl
+        where is_registration_default
+          and valid_to = ores_utility_infinity_timestamp_fn()
+    ) then
+        perform ores_iam_tenants_nominate_registration_default_fn(tenant_id);
+        raise notice 'Tenant % receives the registrations this deployment admits', p_code;
+    end if;
 
     -- =========================================================================
     -- Provisioning complete

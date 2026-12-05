@@ -819,17 +819,36 @@ public:
                 reply(nats_, msg, resp);
                 return;
             }
-            const auto tid = ores::utility::uuid::tenant_id::from_uuid(tenant->id);
-            if (!tid) {
-                resp.message = "The tenant this address names could not be read.";
-                resp.error_code = "no_tenant";
-                reply(nats_, msg, resp);
-                return;
+
+            const auto doors_of = [this](const boost::uuids::uuid& tenant_id) {
+                std::vector<domain::identity_provider> rows;
+                const auto tid = ores::utility::uuid::tenant_id::from_uuid(tenant_id);
+                if (!tid)
+                    return rows;
+                repository::identity_provider_repository providers;
+                rows = providers.read_latest(ctx_.with_tenant(*tid, ""));
+                return rows;
+            };
+
+            /*
+             * The door belongs to the tenant that receives the person, because a
+             * door that leads to another tenant's destination lies about where
+             * the person will end up. At a deployment address that names the
+             * platform tenant, that tenant is the one flagged for registrations.
+             * A tenant that states no door of its own keeps the address's, which
+             * is what an installation provisioned before this rule relies on.
+             */
+            auto door = *tenant;
+            auto rows = doors_of(door.id);
+            if (const auto receiving = auth_registration_tenant(ctx_, hostname);
+                receiving && receiving->id != tenant->id) {
+                if (auto held = doors_of(receiving->id); !held.empty()) {
+                    door = *receiving;
+                    rows = std::move(held);
+                }
             }
 
-            const auto tenant_ctx = ctx_.with_tenant(*tid, "");
-            repository::identity_provider_repository providers;
-            for (auto& provider : providers.read_latest(tenant_ctx))
+            for (auto& provider : rows)
                 if (provider.is_enabled)
                     resp.providers.push_back(std::move(provider));
 

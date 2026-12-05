@@ -481,7 +481,7 @@ function partyQueries(id: string): readonly (readonly string[])[] {
         ['records', 'party-countries', id],
         ['records', 'party-currencies', id],
         ['records', 'party-counterparties', id],
-        ['records', APPROVALS, id],
+        ['records', APPROVALS],
         ['product-types'],
         ['timeline', 'party', id],
     ];
@@ -675,7 +675,8 @@ function ApprovalsTab({
     const queries = useQueryClient();
     const mayWriteParty = useRecordPermissions(PARTIES).write;
     const mayWriteSet = useRecordPermissions(APPROVALS).write;
-    const rows = useRecords(APPROVALS, partyId);
+    const sets = useRecords(APPROVALS);
+    const rows = (sets.data ?? []).filter((row) => show(row['party_id']) === partyId);
     const catalogue = useQuery({
         queryKey: ['product-types'],
         queryFn: productApprovals.productTypes,
@@ -692,8 +693,8 @@ function ApprovalsTab({
     if (catalogue.isError) {
         return <Notice tone="error">{catalogue.error.message}</Notice>;
     }
-    if (rows.isError) {
-        return <Notice tone="error">{rows.error.message}</Notice>;
+    if (sets.isError) {
+        return <Notice tone="error">{sets.error.message}</Notice>;
     }
 
     return (
@@ -701,7 +702,7 @@ function ApprovalsTab({
             title={t('refdata.parties.approvals.title')}
             lead={t('refdata.parties.approvals.lead')}
             catalogue={catalogue.data}
-            rows={rows.data ?? []}
+            rows={rows}
             childField="product_type_code"
             restricts={restricts}
             mayWrite={mayWriteParty && mayWriteSet}
@@ -730,7 +731,7 @@ function ApprovalsTab({
                     },
                 });
                 markStale(queries, [
-                    ['records', APPROVALS, partyId],
+                    ['records', APPROVALS],
                     ['records', PARTIES, 'key', partyId],
                 ]);
             }}

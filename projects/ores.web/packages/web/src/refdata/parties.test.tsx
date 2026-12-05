@@ -591,7 +591,7 @@ describe('the market approvals tab', () => {
                     restricts_product_types: options.restricts,
                 });
                 client.setQueryData(
-                    ['records', 'party-product-types', ID],
+                    ['records', 'party-product-types'],
                     (options.set ?? []).map((code) => ({
                         version: 1,
                         party_id: ID,

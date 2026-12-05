@@ -28,9 +28,9 @@ A person reads and changes both sets on the running web, in English, French and 
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:F77263EF-6F2D-4129-BA60-CA6C2F2D6153][Manage the product approval matrix]] |
-| Now          | Both screens are live and both servers answer the sets. The harness has a check for each rule the build relies on, and its run waits on the database. |
-| Waiting on   | The environment: the restored database's schema is not this checkout's, so the harness cannot run until it is recreated. |
-| Next         | Recreate the database, run the harness and the sign off sheet, then the gate. |
+| Now          | Both screens are live. The harness runs: seven of its ten checks pass and three are refused by a server gap, not by a screen. |
+| Waiting on   | The refdata service does not register the request handlers of the three approval junctions, so every read of a set answers 502. Capture: [[id:0F80E055-8BA3-4D6F-8B25-F6A83823A46D][Register the approval junctions' request handlers]]. |
+| Next         | Register the handlers, then run the harness and the sign off sheet. |
 | Last touched | 2026-12-05                               |
 
 * Acceptance
@@ -148,8 +148,33 @@ trigger's comment says what it does, and this build does not change it. It is
 worth a capture, because the words a person reads in that case name a book and
 not the widening they asked for.
 
-Still to do: the harness run and its sign off sheet, which wait on the
-database, and the gate.
+** 2026-12-05 -- the harness ran, and the server refused three of its checks
+
+The database was rebuilt from this checkout and the tenant provisioned from the
+=acme_demo= starting point. The screens were published into the served bundle.
+The harness then ran ten checks: seven pass, three answer 502.
+
+The three are not screen failures. The refdata service registers no request
+handler for the three approval junctions: their handler and registrar units are
+generated and present, and the generated aggregator
+=(projects/ores.refdata/core/src/messaging/registrar.cpp)= never calls them. So
+=party_product_types.list=, =book_product_types.list= and their =list_by_*=
+subjects answer nothing. Capture:
+[[id:0F80E055-8BA3-4D6F-8B25-F6A83823A46D][Register the approval junctions' request handlers]].
+
+What the seven prove is the screen side: the tab is a tab of the party and its
+address opens it, /Change/ draws the state as a select of two labels, the book's
+page draws the set under its facts and keeps no history of it, and a book that
+states no set draws its parent's set as carried.
+
+The provisioning warned three times, all of it the public sources this
+environment lacks: 35 surface blueprints waited for quotes that never came, 140
+were not given, and no surface was published. The trades were still generated
+from the sets that could be read, and the books' approval matrices refused the
+product types the screens are about, so the data a person needs is there.
+
+Still to do: register the handlers, re-run the harness, and record the sign off
+sheet.
 
 * Test Scenarios
 

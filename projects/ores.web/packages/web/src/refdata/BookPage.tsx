@@ -33,7 +33,7 @@ import { ScreenFrame } from '../shell/ScreenFrame.js';
 import { useAreaParts } from '../shell/AreaTrail.js';
 import { PATHS } from '../shell/paths.js';
 import { ProductSubsetPanel, writeProductSet } from './ProductSetPanel.js';
-import { markStale, useRecordPermissions, useRecords } from './records.js';
+import { markStale, show, useRecordPermissions, useRecords } from './records.js';
 import { useRecordStore } from './store.js';
 import { Fact, Notice, Tag } from '../ui/Primitives.js';
 
@@ -54,7 +54,8 @@ function BookProductTypes({ book }: { readonly book: Book }): ReactNode {
     const queries = useQueryClient();
     const mayWriteSet = useRecordPermissions('book-product-types').write;
     const mayWriteBook = useHolds()(PERMISSION.booksWrite);
-    const rows = useRecords('book-product-types', book.id);
+    const sets = useRecords('book-product-types');
+    const rows = (sets.data ?? []).filter((row) => show(row['book_id']) === book.id);
     const catalogue = useQuery({
         queryKey: ['product-types'],
         queryFn: productApprovals.productTypes,
@@ -96,7 +97,7 @@ function BookProductTypes({ book }: { readonly book: Book }): ReactNode {
             title={t('refdata.books.productTypes.title')}
             lead={t('refdata.books.productTypes.lead')}
             catalogue={catalogue.data}
-            rows={rows.data ?? []}
+            rows={rows}
             childField="product_type_code"
             restricts={book.restricts_product_types}
             permitted={permitted.data}
@@ -134,7 +135,7 @@ function BookProductTypes({ book }: { readonly book: Book }): ReactNode {
                     },
                 });
                 markStale(queries, [
-                    ['records', 'book-product-types', book.id],
+                    ['records', 'book-product-types'],
                     ['books', book.id],
                     ['books', book.id, 'product-approvals'],
                 ]);

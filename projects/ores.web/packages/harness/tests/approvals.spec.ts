@@ -66,15 +66,22 @@ async function tenantOf(page: Page): Promise<{
     };
 }
 
-/** The rows of one party's set, as the panel draws them. */
+/**
+ * The rows of one party's set, as the panel draws them.
+ *
+ * The set is read whole and filtered here, as the panel reads it: the service
+ * declares the list-by-parent subject but registers no handler for it, so a
+ * read by parent answer 502.
+ */
 async function setOf(page: Page, party: Party): Promise<readonly string[]> {
-    const answer = await page.request.get(
-        `/api/refdata/party-product-types/by/${encodeURIComponent(party.id)}`,
-    );
+    const answer = await page.request.get('/api/refdata/party-product-types');
     expect(answer.status(), 'the set is readable').toBe(200);
-    return ((await answer.json()) as { rows: { product_type_code: string }[] }).rows.map(
-        (row) => row.product_type_code,
-    );
+    const rows = (
+        (await answer.json()) as {
+            rows: { party_id: string; product_type_code: string }[];
+        }
+    ).rows;
+    return rows.filter((row) => row.party_id === party.id).map((row) => row.product_type_code);
 }
 
 /** Opens one party's market approvals tab. */

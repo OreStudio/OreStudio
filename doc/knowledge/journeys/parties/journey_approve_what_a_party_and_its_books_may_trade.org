@@ -161,7 +161,7 @@ off on 2026-11-25, with the desk added as the middle level of the chain.
 | Step | Operation | Subject | Status |
 |------+-----------+---------+--------|
 | 1 | Read the party | =refdata.v1.parties.get= | exists |
-| 2, 9 | Read the party's set | =refdata.v1.party_product_types.list_by_party_id= | exists |
+| 2, 9 | Read the party's set | =refdata.v1.party_product_types.list= | declared, no handler: see /What is missing/ |
 | 3, 5 | Write the party's flag and set | =refdata.v1.parties.put=, =refdata.v1.party_product_types.put_many= | exists |
 | 4 | Search the catalogue | =trading.v1.product_types.list= | exists |
 | 6 | Read the book | =refdata.v1.books.get= | exists |
@@ -171,10 +171,13 @@ off on 2026-11-25, with the desk added as the middle level of the chain.
 | 9 | Read the books of the party | =refdata.v1.books.list_by_parent_portfolio_id= | exists |
 
 Every subject above was read from the generated protocol headers of its
-component. All three levels of the chain are served: where the table names the
-party's set the desk's answers the same nine subjects under
+component, and a header declares a subject without proving that a service
+answers it. All three levels of the chain have the same nine subjects declared:
+where the table names the party's set the desk's answers under
 =refdata.v1.business_unit_product_types=, and the book's under
-=refdata.v1.book_product_types=.
+=refdata.v1.book_product_types=. The three junctions' reads are declared and
+unserved, which the harness found and the first bullet under /What is missing/
+records.
 
 Each subject is answered by both surfaces while the BFF is being retired: the
 BFF serves the screen today and =ores.http= is growing the same route beside it.
@@ -183,6 +186,12 @@ not done until both answer it.
 
 * What is missing
 
+- *The three sets are declared and unserved.* The refdata service registers no
+  request handler for =party_product_types=, =business_unit_product_types= or
+  =book_product_types=, so the list and list-by-parent subjects answer nothing
+  and the gateway answers 502. The handlers are generated and the generated
+  aggregator never calls them. Capture: [[id:0F80E055-8BA3-4D6F-8B25-F6A83823A46D][Register the approval junctions'
+  request handlers]].
 - *No operation answers the set a book may carry.* The database resolves it,
   from both sets and both flags, but nothing carries the answer over the wire,
   so the book's panel would read two junctions and apply the rule itself. That

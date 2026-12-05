@@ -7,12 +7,12 @@
 #+level: s1
 #+filetags: :dq:sql:codegen:sprint_31:v0:show_and_drive_the_dq_pipeline:
 #+owner: marco
-#+branch:
+#+branch: feature/read-a-bundle-junctions-rows-across-tenants
 #+pr:
-#+blocked_on:
-#+blocked_since:
+#+blocked_on: the junction C++ repository archetype, which lives in the compass-ng binary and not in this tree
+#+blocked_since: 2026-12-05
 #+created: 2026-11-26
-#+updated: 2026-11-26
+#+updated: 2026-12-05
 #+environment: swift_curie
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -30,12 +30,12 @@ dataset" for every shared bundle it holds.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | BLOCKED                              |
 | Parent story | [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-26                               |
+| Now          | Investigated 2026-12-05: the premise holds, and the archetype that must change is in the compass-ng binary, not in this tree. |
+| Waiting on   | a compass-ng change, or a decision to serve the read from the service instead. |
+| Next         | Decide which of the two remedies to take; see Notes. |
+| Last touched | 2026-12-05                               |
 
 * Acceptance
 
@@ -92,6 +92,39 @@ not read that property: setting it on the =* Repository= drawer and on the
 generated repository unchanged. So the fix is in the generator: a junction
 model must honour =:tenant_read_scope:= the way a domain entity does, and
 =ores.dq.dataset_bundle_member_junction.org= then declares =shared=.
+
+* Notes
+
+** The archetype this task names is not in this repository
+
+The premise holds and is worse than the page says. The generated junction
+repository carries the predicate thirteen times, where a declared =shared= domain
+entity carries it twice and only in its two deletes. So =:tenant_read_scope:= is
+implemented for domain entities and not for junctions, exactly as the task states.
+
+But the junction's C++ repository is not generated from anything in this tree.
+There is no junction repository template under =projects/ores.codegen/library/templates=
+and no junction C++ repository page under =projects/ores.codegen/modeling= — the
+modeling folder holds =junction_meta_model_protocol.org= only, and the templates
+hold the two SQL junction archetypes and the doc one. The engine's Python sources
+are not here either: =projects/ores.codegen/src/codegen/= carries bytecode alone,
+and =compass-ng= is an installed binary at =~/.local/opt/compass/bin/compass=.
+
+So the widening the acceptance asks for is a change to that tool, which this
+repository does not contain. Written here rather than discovered again later.
+
+** What could be done in this tree instead
+
+The roster already proves the outcome is reachable without the generator: its
+member list is hand-written SQL with no tenant predicate, and it answers a shared
+bundle's members to a tenant today. The bus verb could read the same way, which
+would make =dq.v1.dataset_bundle_members.list= answer what the roster answers.
+
+That satisfies the second and third acceptance bullets and not the first: the
+generated repository would still filter, so the fix would live in the handler and
+the next junction would inherit the defect. It is a different task with a smaller
+claim, and amending this acceptance to match it is a decision worth stating out
+loud rather than taking while nobody is looking.
 
 * Test Scenarios
 

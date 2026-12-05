@@ -77,6 +77,11 @@ BEGIN
     -- schedule a report, and only if they hold every permission in it; a run
     -- token carries it, narrowed to what the grantor still holds.
     PERFORM ores_iam_roles_upsert_fn(ores_utility_system_tenant_id_fn(), 'ReportRun', 'Report run - what a scheduled report run reads and writes in its party');
+    -- The role the official rates adapter signs in with. The adapter holds no
+    -- database and reads public publishers, so its role reaches the two
+    -- dataset verbs it calls and nothing else: it asks for a cache install and
+    -- reads the horizon the next fetch starts after.
+    PERFORM ores_iam_roles_upsert_fn(ores_utility_system_tenant_id_fn(), 'MarketdataOfficial', 'Marketdata official rates adapter - installs a public-history cache and reads its horizon');
 
     -- ReportRun: the run document, the file types it names every file from, and
     -- the owners' configuration documents it reads, the trades and market data
@@ -1033,6 +1038,14 @@ BEGIN
     -- Write access for publishing datasets and bundles
     PERFORM ores_iam_role_permissions_assign_fn(ores_utility_system_tenant_id_fn(), 'DataPublisher', 'dq::datasets:write');
     PERFORM ores_iam_role_permissions_assign_fn(ores_utility_system_tenant_id_fn(), 'DataPublisher', 'dq::dataset_bundles:write');
+
+    -- Assign permissions to the MarketdataOfficial role
+    -- The adapter reads the horizon of a cache dataset before it fetches, and
+    -- asks the service to install the cache a new machine holds no history for.
+    -- A dataset the level forbids it to publish is refused by the handler, not
+    -- by this role, so the role states no level of its own.
+    PERFORM ores_iam_role_permissions_assign_fn(ores_utility_system_tenant_id_fn(), 'MarketdataOfficial', 'dq::datasets:read');
+    PERFORM ores_iam_role_permissions_assign_fn(ores_utility_system_tenant_id_fn(), 'MarketdataOfficial', 'dq::datasets:write');
 
     -- Assign permissions to the Controller role
     -- The first part of a book change, and the part that answers first, so the

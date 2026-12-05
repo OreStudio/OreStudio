@@ -174,14 +174,18 @@ def build_document(services, keys_dir: Path, placed_dir: Path, announce,
     vault, the role and the IAM credential disagreeing if one of them failed, and
     the next run is what repairs any of them.
 
-    A unit that holds no database gets no password and no role, and still gets a
-    consumer: the adapter that reads the public publishers opens a key sealed to
-    the account it acts for, and the vault answers a consumer, never a name.
+    A unit that holds no database gets no role, and still gets a consumer: the
+    adapter that reads the public publishers opens a key sealed to the account it
+    acts for, and the vault answers a consumer, never a name. A unit that states
+    a password secret but holds no database also gets a password, because it
+    signs in to IAM: the password is stored under the name the unit states, and
+    only the hash IAM compares is set, since there is no role to rotate.
 
-    A secret is named by a short path: services/<psql_var>_password, one folder
-    and the key under it, because a screen walks a folder at a time and a
-    namespace three levels deep turns a list into a walk. The labels say what the
-    secret is, and never repeat the path.
+    A secret is named by a short path: services/<psql_var>_password for a unit
+    that holds a database, because a screen walks a folder at a time and a
+    namespace three levels deep turns a list into a walk. A unit that holds none
+    states the name its password lives under. The labels say what the secret is,
+    and never repeat the path.
 
     A unit that reads a public publisher declares the keys it needs, and each one
     is stored from the file a person placed under =publishers/<name>= in the
@@ -190,7 +194,9 @@ def build_document(services, keys_dir: Path, placed_dir: Path, announce,
     are the only secrets a run stores that it did not make.
 
     The second list is what the caller needs to set the same values on the
-    database roles, which is the half this module cannot do itself.
+    database roles, which is the half this module cannot do itself. An entry
+    whose unit holds no database leaves its psql_var empty, and then only the IAM
+    credential is set.
     """
     consumers: list[dict] = []
     secrets: list[dict] = []
@@ -223,6 +229,38 @@ def build_document(services, keys_dir: Path, placed_dir: Path, announce,
                 # deployment places credentials, by the name the runner looks
                 # for.
                 continue
+
+        # A unit that holds no database still signs in to IAM, and states the
+        # name its password lives under. Nothing is derived from a role here,
+        # because there is no role: the account stands on its own.
+        password_secret = service.get("password_secret", "")
+        if not holds_database and password_secret:
+            account_var = service.get("account_var", "")
+            if not account_var:
+                # The name the account signs in with is the one the deployment
+                # states, and without that name there is no account to set a
+                # credential on.
+                announce(f"  secret  {password_secret}: the unit states no account_var, so "
+                         f"no account owns it and no credential is set")
+            else:
+                password = invent_password()
+                # The environment states a unit's account in the variable named
+                # from its psql variable, so account_var is the psql name and the
+                # file spells the environment name out of it.
+                env_name = f"ORES_DB_{account_var.upper()}"
+                roles.append({
+                    "name": account,
+                    "psql_var": "",
+                    "user": f"{{{env_name}}}",
+                    "username": f"{{{env_name}}}",
+                    "value": password,
+                })
+                secrets.append({
+                    "name": password_secret,
+                    "owner": account,
+                    "value": password,
+                    "labels": {"kind": "service_password", "environment": environment},
+                })
 
         # The adapter that reads a public publisher holds no database and still
         # needs a key pair: the publisher's key is sealed to the account the
@@ -346,10 +384,14 @@ def apply_roles(env: dict, roles: list[dict]) -> None:
         if not user:
             continue
         value = role["value"].replace("'", "''")
-        statements.append(f"ALTER ROLE \"{user}\" WITH PASSWORD '{value}';")
+        if role["psql_var"]:
+            statements.append(f"ALTER ROLE \"{user}\" WITH PASSWORD '{value}';")
         if user in accounts:
             statements.append(
                 f"select ores_iam_service_account_credential_set_fn('{user}', '{value}');")
+        elif not role["psql_var"]:
+            print(f"  account {user}: the database holds no such account, so no credential is "
+                  f"set", file=sys.stderr)
     if statements:
         psql("-q", "-c", "\n".join(statements))
     print(f"  roles   {len(statements)} statement(s) applied")

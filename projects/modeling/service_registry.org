@@ -715,7 +715,9 @@ hold the permission.
 :description: Official rates adapter. Reads the daily rates that central banks and public bodies publish, through Frankfurter, and sends them to the market data service as fixings. It has no database.
 :display_name: Official Rates Adapter
 :summary:     Reads the daily rates central banks publish and sends them to the market data service as fixings.
-:email:       marketdata_service@system.ores
+:email:       marketdata_official@system.ores
+:account_var: marketdata_official_user
+:password_secret: services/marketdata_official_password
 :vault_consumer: marketdata_official
 :publisher_keys: banxico_api_key, bcch_user, bcch_password, riksbank_api_key
 :replicas:    1
@@ -723,12 +725,22 @@ hold the permission.
 :depends_on:  ores.marketdata.service
 :END:
 
-It carries no =psql_var= and no =account_var=: it reaches nothing but the bus and
-the public publishers, and the market data service maps and stores what it sends.
-It carries an =email= and a =vault_consumer= because some of the publishers it
-reads seal a key to the account it acts for, and a unit that asks the vault says
-which consumer it proves itself to be, and =publisher_keys= names the keys it
-reads, which a deployment stores from the files a person drops.
+It carries no =psql_var=: it holds no database, and the market data service maps
+and stores what it sends. It carries an =account_var=, an =email= and a
+=password_secret= because it signs in to IAM on an account of its own. Two verbs
+demand that session: the install of a public-history cache, and the read of the
+horizon its next fetch starts after.
+
+Its role, =MarketdataOfficial=, holds =dq::datasets:read= and
+=dq::datasets:write= and nothing else. The account and the role are seeded by
+=projects/ores.sql/populate/iam/iam_infrastructure_accounts_populate.sql= and
+=iam_roles_populate.sql=, because the generated account script is built from the
+registry entries that hold a database, and this unit holds none.
+
+It carries a =vault_consumer= because the publishers it reads seal a key to the
+account it acts for. A unit that asks the vault says which consumer it proves
+itself to be, and =publisher_keys= names the keys it reads, which a deployment
+stores from the files a person drops.
 
 Each =--source= is a feed of the official rates catalogue,
 =projects/ores.sql/populate/marketdata/marketdata_official_catalogue_populate.sql=,

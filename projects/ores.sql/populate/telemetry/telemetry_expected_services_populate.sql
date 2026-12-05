@@ -225,7 +225,7 @@ on conflict (service_name) do update set
 insert into ores_telemetry_expected_services_tbl
     (service_name, replicas, display_name, description, service_account)
 values ('ores.marketdata.official', 1, 'Official Rates Adapter', 'Reads the daily rates central banks publish and sends them to the market data service as fixings.',
-        null)
+        :'marketdata_official_user')
 on conflict (service_name) do update set
     replicas = excluded.replicas,
     display_name = excluded.display_name,

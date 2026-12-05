@@ -19,6 +19,7 @@
  */
 #include "ores.marketdata.official/app/application.hpp"
 #include "ores.http.client/net/transport.hpp"
+#include "ores.iam.client/client/service_token_provider.hpp"
 #include "ores.marketdata.official/app/official_adapter.hpp"
 #include "ores.marketdata.official/domain/banxico.hpp"
 #include "ores.marketdata.official/domain/bcb.hpp"
@@ -45,6 +46,7 @@
 #include "ores.vault.client/client/service_password.hpp"
 #include <boost/asio/co_spawn.hpp>
 #include <boost/asio/detached.hpp>
+#include <cstdlib>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -100,6 +102,19 @@ vault_from_placed_key(const ores::nats::config::nats_options& nats) {
     };
 }
 
+/**
+ * The account the deployment states for this unit.
+ *
+ * The environment file carries the account the adapter signs in as, and the
+ * unit's EnvironmentFile hands the whole file to the process. A hand-stated
+ * environment may name none, and then the adapter reads the store without a
+ * session.
+ */
+std::string deployment_account() {
+    const auto* name = std::getenv("ORES_DB_MARKETDATA_OFFICIAL_USER");
+    return name ? name : "";
+}
+
 /// The account the BCCH adapter signs in with.
 std::expected<domain::bcch_account, std::string>
 read_bcch_account(const domain::vault_lookup& vault) {
@@ -141,6 +156,41 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
 
     ores::nats::service::client nats(cfg.nats);
     nats.connect();
+
+    // The store's two verbs demand a session, and the deployment places this
+    // unit's password as a secret its own account owns. Without a placed key pair
+    // there is no session to build: the adapter says so once and every source
+    // fetches its backfill window.
+    const auto account = cfg.account.empty() ? deployment_account() : cfg.account;
+    std::optional<ores::nats::service::nats_client> session;
+    constexpr std::string_view no_session =
+        "so the cache horizon is read without a session and every source fetches its backfill "
+        "window.";
+    if (account.empty()) {
+        ORES_LOG_SEV(lg(), warn) << "The environment states no account, " << no_session;
+    } else if (const auto placed = ores::vault::client::placed_credential_from_environment()) {
+        if (const auto password = ores::vault::client::resolve_placed_password(cfg.nats, *placed)) {
+            try {
+                session.emplace(
+                    nats, ores::iam::client::make_service_token_provider(nats, account, *password));
+            } catch (const std::exception& e) {
+                // A deployment that placed a key pair expects this unit to ask
+                // the store, so a refused sign-in names what it tried and stops
+                // rather than reading without a session.
+                ORES_LOG_SEV(lg(), error)
+                    << "Signing in as " << account << ", proving itself to be " << placed->consumer
+                    << " with the password in " << placed->secret << ", was refused: " << e.what();
+                throw;
+            }
+            ORES_LOG_SEV(lg(), info)
+                << "Signs in as " << account << ", proving itself to be " << placed->consumer;
+        } else {
+            ORES_LOG_SEV(lg(), warn)
+                << "No key pair is placed for " << placed->consumer << ", " << no_session;
+        }
+    } else {
+        ORES_LOG_SEV(lg(), warn) << "The deployment states no consumer, " << no_session;
+    }
 
     // The keys a public publisher asks for live in the vault, sealed to the
     // account this unit acts for. The keys go to the fetchers and never to the
@@ -199,7 +249,8 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
                               &treasury,
                               &fred_cmt},
                              static_cast<int>(cfg.backfill_days),
-                             timing);
+                             timing,
+                             session ? &*session : nullptr);
 
     // Bound before the await, so no lambda of the call lives in this frame; see run().
     auto service_run = ores::service::service::run(

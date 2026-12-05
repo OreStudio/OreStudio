@@ -21,6 +21,7 @@
 #include "ores.dq.api/messaging/dataset_protocol.hpp"
 #include "ores.marketdata.api/domain/adapter_subjects.hpp"
 #include "ores.nats/domain/wire_codec.hpp"
+#include "ores.nats/service/nats_client.hpp"
 #include "ores.nats/service/refusal.hpp"
 #include "ores.platform/concurrency/backoff.hpp"
 #include "ores.service/messaging/handler_helpers.hpp"
@@ -41,8 +42,10 @@ official_adapter::official_adapter(ores::nats::service::client& nats,
                                    std::vector<domain::hosted_source> sources,
                                    const std::vector<domain::fetcher*>& fetchers,
                                    int backfill_days,
-                                   adapter_timing timing)
+                                   adapter_timing timing,
+                                   ores::nats::service::nats_client* session)
     : nats_(nats)
+    , session_(session)
     , timing_(timing) {
     for (auto it = fetchers.begin(); it != fetchers.end(); ++it) {
         const auto code = (*it)->adapter_code();
@@ -166,8 +169,15 @@ std::optional<domain::cache_horizon> official_adapter::read_horizon(const std::s
     try {
         const auto codec = ores::nats::default_wire_codec();
         const auto bytes = codec.encode(request);
-        const auto reply = nats_.request_sync(
-            subject, std::span<const std::byte>(bytes), {}, timing_.reply_timeout);
+        // A signed-in client sends the request with the session it holds; a
+        // checkout holds none, and asks the store with the bare connection.
+        const auto ask = [&]() {
+            const auto body = std::span<const std::byte>(bytes);
+            if (session_)
+                return session_->authenticated_request(subject, body, timing_.reply_timeout);
+            return nats_.request_sync(subject, body, {}, timing_.reply_timeout);
+        };
+        const auto reply = ask();
         ores::nats::service::throw_if_refused(reply, subject);
         const auto response = codec.decode<get_dataset_response>(reply.data);
         if (!response) {

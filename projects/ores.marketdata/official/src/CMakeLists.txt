@@ -63,6 +63,9 @@ target_link_libraries(${lib_target_name}
         # A publisher's key is sealed to the account this unit acts for, and the
         # exchange that opens it is the client's, not this component's.
         ores.vault.client.lib
+        # The store's verbs demand a session, and the adapter signs in on the
+        # account its deployment states.
+        ores.iam.client.lib
         Boost::json
         Boost::program_options)
 

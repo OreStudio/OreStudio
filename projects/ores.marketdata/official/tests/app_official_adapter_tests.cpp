@@ -65,8 +65,9 @@ TEST_CASE("a_source_whose_adapter_is_not_hosted_is_refused", "[app][official_ada
     ores::nats::service::client nats(ores::nats::config::nats_options{});
     named_fetcher frankfurter("frankfurter");
 
-    CHECK_THROWS_AS(app::official_adapter(nats, one_source("nyfed"), {&frankfurter}, 1, {}),
-                    std::invalid_argument);
+    CHECK_THROWS_AS(
+        app::official_adapter(nats, one_source("nyfed"), {&frankfurter}, 1, {}, nullptr),
+        std::invalid_argument);
 }
 
 TEST_CASE("a_source_is_hosted_by_the_fetcher_of_its_adapter", "[app][official_adapter]") {
@@ -74,7 +75,8 @@ TEST_CASE("a_source_is_hosted_by_the_fetcher_of_its_adapter", "[app][official_ad
     named_fetcher frankfurter("frankfurter");
     named_fetcher nyfed("nyfed");
 
-    CHECK_NOTHROW(app::official_adapter(nats, one_source("nyfed"), {&frankfurter, &nyfed}, 1, {}));
+    CHECK_NOTHROW(
+        app::official_adapter(nats, one_source("nyfed"), {&frankfurter, &nyfed}, 1, {}, nullptr));
 }
 
 TEST_CASE("two_fetchers_of_one_adapter_are_refused", "[app][official_adapter]") {
@@ -82,6 +84,7 @@ TEST_CASE("two_fetchers_of_one_adapter_are_refused", "[app][official_adapter]") 
     named_fetcher first("nyfed");
     named_fetcher second("nyfed");
 
-    CHECK_THROWS_AS(app::official_adapter(nats, one_source("nyfed"), {&first, &second}, 1, {}),
-                    std::invalid_argument);
+    CHECK_THROWS_AS(
+        app::official_adapter(nats, one_source("nyfed"), {&first, &second}, 1, {}, nullptr),
+        std::invalid_argument);
 }

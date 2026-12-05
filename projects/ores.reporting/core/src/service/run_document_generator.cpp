@@ -108,7 +108,7 @@ std::string previous_weekday(const std::string& iso_date) {
         day -= std::chrono::days{1};
     } while (std::chrono::weekday{day} == std::chrono::Saturday ||
              std::chrono::weekday{day} == std::chrono::Sunday);
-    return std::format("{:%F}", day);
+    return ores::platform::time::datetime::to_iso8601_date(std::chrono::year_month_day{day});
 }
 
 }

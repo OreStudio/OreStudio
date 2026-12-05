@@ -19,6 +19,7 @@
  */
 #include "ores.reporting.core/service/run_document_service.hpp"
 #include "ores.database/repository/document_operations.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include "ores.reporting.core/repository/configuration_analytic_parameter_repository.hpp"
 #include "ores.reporting.core/repository/configuration_analytic_repository.hpp"
 #include "ores.reporting.core/repository/configuration_market_binding_repository.hpp"
@@ -349,8 +350,8 @@ run_document_service::get(const boost::uuids::uuid& report_definition_id) {
 
     run_document_inputs in;
     in.risk = risk.front();
-    in.run_date = std::format(
-        "{:%F}", std::chrono::floor<std::chrono::days>(std::chrono::system_clock::now()));
+    in.run_date = ores::platform::time::datetime::to_iso8601_date(std::chrono::year_month_day{
+        std::chrono::floor<std::chrono::days>(std::chrono::system_clock::now())});
     in.analytics = analytics_of(ctx_, analytic_parameters_, configuration_id);
     if (const auto engine = bindings_of_type(report_definition_id, engine_settings_type);
         !engine.empty())

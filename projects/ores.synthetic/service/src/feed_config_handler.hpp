@@ -33,6 +33,7 @@
 #include "ores.nats/domain/message.hpp"
 #include "ores.nats/service/client.hpp"
 #include "ores.nats/service/nats_client.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include "ores.security/jwt/jwt_authenticator.hpp"
 #include "ores.service/messaging/handler_helpers.hpp"
 #include "ores.service/service/request_context.hpp"
@@ -758,11 +759,13 @@ private:
             stored_stdevs.push_back(c.stdev);
         const auto change = feed::change_of(
             in.config.gmm_initial_price, stored_stdevs, resolved.level, resolved.stdevs);
-        const auto fixing = std::format("the {} fixing of {}{}",
-                                        src.provider_code,
-                                        src.fixing_date ? std::format("{:%F}", *src.fixing_date) :
-                                                          std::string("an unknown date"),
-                                        src.inverted ? ", inverted" : "");
+        const auto fixing =
+            std::format("the {} fixing of {}{}",
+                        src.provider_code,
+                        src.fixing_date ? ores::platform::time::datetime::to_iso8601_date(
+                                              std::chrono::year_month_day{*src.fixing_date}) :
+                                          std::string("an unknown date"),
+                        src.inverted ? ", inverted" : "");
         if (change.empty()) {
             one.outcome = "unchanged";
             one.outcome_message = "The level and the mixture already match " + fixing + ".";
@@ -870,7 +873,9 @@ private:
                                        .provider_code = src.provider_code,
                                        .inverted = src.inverted,
                                        .window_days = policy.variance_window_days,
-                                       .window_end = std::format("{:%F}", *src.fixing_date)};
+                                       .window_end =
+                                           ores::platform::time::datetime::to_iso8601_date(
+                                               std::chrono::year_month_day{*src.fixing_date})};
         auto delegated = auth_nats_.with_delegation({});
         const auto window =
             ores::marketdata::client::market_data_client(delegated).get_fixing_window(
@@ -1021,11 +1026,12 @@ private:
                       std::chrono::year_month_day window_end,
                       double p_minus) {
         const boost::uuids::name_generator_sha1 name(variance_calibration_namespace());
-        const auto input = name(std::format("input|{}|{}|{:%F}|{}",
-                                            boost::uuids::to_string(cfg.party_id),
-                                            item,
-                                            window_end,
-                                            window_days));
+        const auto input =
+            name(std::format("input|{}|{}|{}|{}",
+                             boost::uuids::to_string(cfg.party_id),
+                             item,
+                             ores::platform::time::datetime::to_iso8601_date(window_end),
+                             window_days));
         const auto calibration =
             name(std::format("calibration|{}|gjr_garch_qmle|{}|{:.12f}",
                              boost::uuids::to_string(input),
@@ -1060,7 +1066,8 @@ private:
                 v.provider_code = in.provider_code;
                 v.inverted = in.inverted;
                 v.window_days = in.window_days;
-                v.window_end = std::format("{:%F}", in.window_end);
+                v.window_end = ores::platform::time::datetime::to_iso8601_date(
+                    std::chrono::year_month_day{in.window_end});
                 v.point_count = in.point_count;
                 v.used_count = in.used_count;
             }
@@ -1133,19 +1140,21 @@ private:
         const auto input_id = ids.input;
         const auto calibration_id = ids.calibration;
         const auto point_id = [&](std::chrono::year_month_day date) {
-            return name(std::format("point|{}|{:%F}", boost::uuids::to_string(input_id), date));
+            return name(std::format("point|{}|{}",
+                                    boost::uuids::to_string(input_id),
+                                    ores::platform::time::datetime::to_iso8601_date(date)));
         };
         const precondition absent{.kind = precondition_kind::must_not_exist};
         const ores::utility::domain::change_intent intent{
             .reason_code = "system.calibration",
             .commentary = std::format(
-                "Captured {} {} fixing(s) of {} over {} day(s) to {:%F}, {} usable as returns, "
+                "Captured {} {} fixing(s) of {} over {} day(s) to {}, {} usable as returns, "
                 "for the GJR-GARCH fit of {}.",
                 v.point_count,
                 v.provider_code,
                 v.item,
                 policy.variance_window_days,
-                window_end,
+                ores::platform::time::datetime::to_iso8601_date(window_end),
                 v.used_count,
                 cfg.source_name)};
         const ores::utility::domain::change_intent calibration_intent{

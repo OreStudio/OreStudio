@@ -28,7 +28,6 @@
 #include "ores.platform/time/datetime.hpp"
 #include "ores.refdata.api/domain/calendar_event.hpp"
 #include <boost/uuid/uuid_io.hpp>
-#include <format>
 #include <string>
 #include <vector>
 
@@ -41,7 +40,8 @@ render_calendar_event_fields(const domain::calendar_event& v) {
 
     fields.push_back({.name = "ID", .value = boost::uuids::to_string(v.id)});
     fields.push_back({.name = "Calendar Code", .value = v.calendar_code});
-    fields.push_back({.name = "Event Date", .value = std::format("{:%Y-%m-%d}", v.event_date)});
+    fields.push_back({.name = "Event Date",
+                      .value = ores::platform::time::datetime::to_iso8601_date(v.event_date)});
     fields.push_back({.name = "Diary Entry Type", .value = v.diary_entry_type});
     fields.push_back({.name = "Name", .value = v.name});
     fields.push_back({.name = "Description", .value = v.description.value_or(std::string{})});

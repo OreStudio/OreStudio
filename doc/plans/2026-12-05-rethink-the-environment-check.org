@@ -116,6 +116,38 @@ push.
   speedup and the 404 backfill defect become ordinary work instead of
   prerequisites, because neither blocks a push any more.
 
+* The propagation this platform already has, and does not use
+
+The requirement is that one absent input -- USD constant maturity par yields,
+say -- breaks everything that depends on it with a visible "missing fixing",
+so the cause is read once and chased once. Most of that machinery is here:
+
+- =ores.marketdata.core/domain/market_gap.hpp= states the vocabulary:
+  =answered=, =no_series= ("nothing holds it: no series of the party's, and no
+  fixing of the system tenant's"), =no_point= and =stale=. That is exactly the
+  cause a missing fixing should carry.
+- Every market requirement is answered per address with a =gap_cause=, persisted
+  as =report_address_market_readiness=.
+- A trade's gaps are recorded per address, and =market_readiness= aggregates them
+  into breaks counted in addresses, trades and books per =(cause, remedy)=, which
+  is the "one error, many dependents" view a person debugs from.
+
+What is missing is not the vocabulary but the feed into it. A derived source that
+cannot compute logs "the store holds no term fixing of USD" and produces nothing;
+no requirement is ever answered, so no address is marked, so nothing breaks
+visibly and nothing aggregates. The chain stops one step short of the surfaces
+that depend on it.
+
+So the propagation is a read-side change, not a new concept: the requirements
+that need the missing series must be answered =no_series= or =no_point= with that
+series named, and the term structure, the volatility surface and the trades that
+price off them inherit the cause through the aggregate they already compute.
+Then "missing fixing: USD par yields -> N addresses, M trades, K books" is one
+line a person acts on, and it exists whether or not any check ran.
+
+The check's job then reduces to reading that aggregate: a break whose cause is an
+absent system input is a data gap to report, not an environment fault to fail.
+
 * Order of work
 
 1. The verdict algebra: =blocked(reason, owner)=, so an explained silence stops

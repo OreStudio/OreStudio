@@ -183,7 +183,7 @@ export function registerBookRoutes(
             { book_ids: [id] },
             z.looseObject({
                 result: resultSchema,
-                book_product_approvals: z
+                approvals: z
                     .array(
                         z.looseObject({
                             book_id: idSchema,
@@ -196,7 +196,7 @@ export function registerBookRoutes(
         if (reply.result.outcome !== 'ok') {
             throw refusal(reply.result);
         }
-        const found = reply.book_product_approvals.find((a) => a.book_id === id);
+        const found = reply.approvals.find((a) => a.book_id === id);
         if (found === undefined) {
             throw notFound('The book names no approval.');
         }

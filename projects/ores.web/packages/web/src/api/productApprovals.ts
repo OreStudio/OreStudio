@@ -40,13 +40,11 @@ export const productApprovals = {
      * none. The two are different facts and the screen says which.
      */
     async allowedProductTypes(bookId: string): Promise<readonly string[] | null> {
-        const answer = z
-            .object({ allowed_product_types: z.array(z.string()).nullable() })
-            .parse(
-                await request(`/api/books/${encodeURIComponent(bookId)}/product-approvals`, {
-                    method: 'GET',
-                }),
-            );
+        const answer = z.object({ allowed_product_types: z.array(z.string()).nullable() }).parse(
+            await request(`/api/books/${encodeURIComponent(bookId)}/product-approvals`, {
+                method: 'GET',
+            }),
+        );
         return answer.allowed_product_types;
     },
 

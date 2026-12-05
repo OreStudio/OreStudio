@@ -155,9 +155,7 @@ describe('book structure routes', () => {
         const { server, sessionId, calls } = buildTestServer({
             'refdata.v1.ops.get_book_product_approvals': {
                 result: ok,
-                book_product_approvals: [
-                    { book_id: PARTY, allowed_product_types: ['Swap', 'Swaption'] },
-                ],
+                approvals: [{ book_id: PARTY, allowed_product_types: ['Swap', 'Swaption'] }],
             },
         });
         const response = await send(
@@ -176,7 +174,7 @@ describe('book structure routes', () => {
         const { server, sessionId } = buildTestServer({
             'refdata.v1.ops.get_book_product_approvals': {
                 result: ok,
-                book_product_approvals: [{ book_id: PARTY, allowed_product_types: null }],
+                approvals: [{ book_id: PARTY, allowed_product_types: null }],
             },
         });
         const response = await send(
@@ -212,7 +210,7 @@ describe('book structure routes', () => {
         const { server, sessionId } = buildTestServer({
             'refdata.v1.ops.get_book_product_approvals': {
                 result: ok,
-                book_product_approvals: [],
+                approvals: [],
             },
         });
         const response = await send(

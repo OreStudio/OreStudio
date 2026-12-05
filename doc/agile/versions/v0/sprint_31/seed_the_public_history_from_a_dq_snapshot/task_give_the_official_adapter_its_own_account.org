@@ -8,7 +8,7 @@
 #+filetags: :seed_the_public_history_from_a_dq_snapshot:sprint_31:v0:
 #+owner: marco
 #+branch: feature/give-the-official-adapter-its-own-account
-#+pr:
+#+pr: 5441
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-04
@@ -165,7 +165,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5441][#5441]] | [marketdata] Sign the official adapter in on its own account |
 
 * Review
 

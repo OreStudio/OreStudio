@@ -28,10 +28,10 @@ The arc before this story closed its interest rate half on a store seeded by han
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:07CB07DE-B418-4D62-8F93-D0F00BE8B94A][Derive and publish USD swaptions from a public par yield series]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-12-03                               |
+| Now          | The path is measured and it stops before the derivation: the Fed reads 97,929 fixings, the store holds no point for its feed or the derived one, and the derived source states that the store holds no term fixing of USD. |
+| Waiting on   | The cache decision: the history can be fetched from the publisher, which needs the derived source to wait for a 33 second backfill, or installed from the DQ snapshot, which needs four missing links closed. |
+| Next         | Decide that, then take the derived feed to a stored point and re-run the smoke. |
+| Last touched | 2026-12-05                               |
 
 * Acceptance
 

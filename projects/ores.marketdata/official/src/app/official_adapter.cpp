@@ -307,8 +307,16 @@ bool official_adapter::serve(served& s, clock::time_point now, bool may_refresh)
     // install exists to spare. One install is enough, because the store upserts.
     if (const auto dataset = s.feed->cache_dataset()) {
         if (!s.cache_installed) {
-            if (!install_cache(*dataset))
+            if (!install_cache(*dataset)) {
+                // A refusal is tried again on the backoff a failed read gets: terms
+                // can be accepted later, and asking every few seconds would read as
+                // abuse of a store that has already said why.
+                ++s.failed_reads;
+                const ores::platform::concurrency::exponential_backoff backoff{
+                    timing_.retry_interval, timing_.failure_backoff_ceiling};
+                s.next_refresh = now + backoff.after(s.failed_reads);
                 return false;
+            }
             s.cache_installed = true;
         }
         s.feed->set_horizon(read_horizon(*dataset));

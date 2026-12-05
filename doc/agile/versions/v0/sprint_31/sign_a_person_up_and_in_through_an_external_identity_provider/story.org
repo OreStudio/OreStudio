@@ -133,6 +133,7 @@ second consent record beside it.
 | [[id:818B717B-A32F-4C92-85C1-16406055FF89][Approve a waiting account]] | DONE | 2026-12-02 | 2026-12-03 | A deployment that approves registrations by hand writes the account pending, and no decision exists that would ever make it active. |
 | [[id:8AFCD56E-FFA6-4ADC-BB47-A2BE3B6128F0][Offer a waiting sign-up as an approval]] | DONE | 2026-12-03 | 2026-12-03 | Add sign-up approval workflow |
 | [[id:81616399-78F1-4ED8-9552-ECD06A3E6762][Run the provider inside the suite]] | DONE | 2026-12-03 | 2026-12-04 | The suite that proves the relying party starts its own OpenID Connect provider, so it needs no fleet, no environment variable and cannot skip. |
+| [[id:FBDFCCFB-0DF1-4930-9E13-A529300FBF7F][Sign off a waiting sign-up on the person's record page]] | STARTED | 2026-12-04 | | Task for: Sign a person up and in through an external identity provider |
 
 * Decisions
 

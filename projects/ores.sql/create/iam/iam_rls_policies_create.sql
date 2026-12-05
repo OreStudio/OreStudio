@@ -156,6 +156,13 @@ begin
 end;
 $$ language plpgsql stable security definer set search_path = public, pg_temp;
 
+-- A sign-up leaves an account that holds no party, because the decision that
+-- admits the person is the act that gives them their parties. For as long as it
+-- waits, the party rule hides it from every person of the tenant, and the screen
+-- that takes the decision has nothing to show. So the person who may decide
+-- accounts sees such an account, and nobody else does: it holds no party to
+-- share and it names no colleague, so it tells a decider about a request and
+-- tells anyone else nothing.
 drop policy if exists accounts_party_visibility_policy
     on ores_iam_accounts_tbl;
 
@@ -181,6 +188,17 @@ for select using (
           and ap.account_id = ores_iam_accounts_tbl.id
           and ap.valid_to = ores_utility_infinity_timestamp_fn()
           and ap.party_id = any((select ores_iam_actor_party_ids_fn())::uuid[])
+    )
+    or (
+        account_status = 'pending'
+        and not exists (
+            select 1
+            from ores_iam_account_parties_tbl np
+            where np.tenant_id = ores_iam_accounts_tbl.tenant_id
+              and np.account_id = ores_iam_accounts_tbl.id
+              and np.valid_to = ores_utility_infinity_timestamp_fn()
+        )
+        and ores_iam_actor_covers_fn('iam::accounts:update')
     )
 );
 

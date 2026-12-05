@@ -244,7 +244,7 @@ describe('the series observations route', () => {
             server,
             sessionId,
             'GET',
-            `/api/series/${SERIES}/observations?as_of=2026-11-13T23:59:59Z`,
+            `/api/series/${SERIES}/observations?as_of=2026-11-13`,
         );
         expect(response.statusCode).toBe(400);
         expect(calls).toEqual([]);

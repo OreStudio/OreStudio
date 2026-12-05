@@ -113,11 +113,16 @@ signup_result signup_service::register_user(const std::string& username,
         return result;
     }
 
-    // Check if authorization is required (not yet implemented)
+    /*
+     * A deployment that approves accounts by hand raises the approval on the
+     * provider door, where the account it creates waits and the inbox decides
+     * it. The form does not raise one, so it refuses rather than create an
+     * account that nobody was asked about.
+     */
     if (system_flags_->is_signup_requires_authorization_enabled()) {
-        ORES_LOG_SEV(lg(), warn) << "Signup rejected: authorization workflow not implemented";
-        result.error_message = "Signup authorization workflow is not yet "
-                               "implemented. Please contact an administrator to create an account.";
+        ORES_LOG_SEV(lg(), warn) << "Signup rejected: the form does not raise an approval";
+        result.error_message = "This deployment approves new accounts by hand. Sign in with a "
+                               "provider to ask for one, or ask an administrator to create it.";
         result.error_code = error_code::signup_requires_authorization;
         return result;
     }

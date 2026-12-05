@@ -1,0 +1,46 @@
+' -*- mode: plantuml; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*-
+'
+' Copyright (C) 2026 Marco Craveiro <marco.craveiro@gmail.com>
+'
+' This program is free software; you can redistribute it and/or modify it under
+' the terms of the GNU General Public License as published by the Free Software
+' Foundation; either version 3 of the License, or (at your option) any later
+' version.
+'
+' This program is distributed in the hope that it will be useful, but WITHOUT
+' ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+' FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+'
+' You should have received a copy of the GNU General Public License along with
+' this program; if not, write to the Free Software Foundation, Inc., 51 Franklin
+' Street, Fifth Floor, Boston, MA 02110-1301, USA.
+'
+@startuml
+
+title Authorisation of an externally identified person
+
+participant "Person" as person
+participant "ores.http" as http
+participant "ores.iam" as iam
+participant "ores.inbox" as inbox
+participant "Decider" as decider
+
+person -> http : signs in with a provider the tenant enables
+http -> iam : asserts the issuer and the subject
+iam -> iam : no link names them, so registration writes the account and the link
+iam -> inbox : raises the account sign-up request, with the kind's deadline
+iam --> http : a session for an account that holds nothing
+http --> person : the session, and the fact of the wait
+person -> http : asks what it may do
+http --> person : its own state: waiting since, and until when
+decider -> iam : approves, naming a party, roles and a reason
+iam -> inbox : closes the request
+iam --> person : the account now holds what the approval wrote
+
+note over person, iam
+  The provider establishes the identity and says nothing
+  about the tenant's parties and roles. The account exists
+  from the first sign-in; the authorisation does not.
+end note
+
+@enduml

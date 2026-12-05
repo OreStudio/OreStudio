@@ -78,6 +78,7 @@ declare
     v_actor            text;
     v_owner_id         uuid;
     v_boot             record;
+    v_flag             record;
 begin
     -- Resolve actor: use explicit parameter if provided, otherwise fall back to
     -- session GUC (ores_iam_current_actor_fn), then current_user.
@@ -316,6 +317,101 @@ begin
     perform ores_variability_seed_tenant_system_settings_fn(v_tenant_id);
 
     raise notice 'Seeded system settings for tenant: %', p_code;
+
+    -- =========================================================================
+    -- An evaluation tenant admits the people who come to try it
+    -- =========================================================================
+    -- The demo and development tenants exist to be tried, so registration is
+    -- open, and a new account waits before it can sign in: registration that
+    -- admitted anybody at once would be a door with no lock.
+    --
+    -- The door is the deployment's, not the tenant's: the gate reads the flags
+    -- at system scope, so opening the tenant's own copy alone would leave it
+    -- shut. Both are written, because the tenant's settings screen states the
+    -- switch that decides it. A production tenant keeps the closed default.
+    if p_type = 'evaluation' then
+        for v_flag in
+            select * from (values
+                ('system.user_signups',
+                 'Controls whether user self-registration is allowed.'),
+                ('system.signup_requires_authorization',
+                 'Controls whether a new sign-up waits for an administrator: when enabled, a '
+                 'registration that needs a decision leaves the account pending and raises an '
+                 'approval request, and the account cannot sign in until somebody decides it.'))
+                as f(name, description)
+        loop
+            perform ores_variability_system_settings_set_fn(
+                ores_utility_system_tenant_id_fn(),
+                v_flag.name,
+                'true',
+                'boolean',
+                v_flag.description,
+                v_actor,
+                'system.update',
+                'Opened registration for an evaluation tenant');
+            perform ores_variability_system_settings_set_fn(
+                v_tenant_id,
+                v_flag.name,
+                'true',
+                'boolean',
+                v_flag.description,
+                v_actor,
+                'system.update',
+                'Opened registration for an evaluation tenant');
+        end loop;
+        raise notice 'Opened registration for the deployment and tenant: %', p_code;
+    end if;
+
+    -- =========================================================================
+    -- The door this tenant signs people in with
+    -- =========================================================================
+    -- The populate runs before this tenant exists, so it states a door only for
+    -- the tenants the database is built with. A provisioned tenant states its
+    -- own, and it states the deployment's: Google is configured once, for the
+    -- installation, and every tenant the installation provisions inherits that
+    -- configuration, so a person can sign in at the tenant's own address
+    -- without anybody editing the database afterwards.
+    --
+    -- A deployment that states no client id gets the shape and no door. A door
+    -- that cannot complete a sign-in is worse than a password alone.
+    insert into ores_iam_identity_providers_tbl (
+        id, tenant_id, version, code, display_name, issuer, client_id,
+        client_secret_ref, scopes, allowed_email_domains, is_enabled,
+        modified_by, performed_by, change_reason_code, change_commentary
+    )
+    select gen_random_uuid(), v_tenant_id, 0, p.code, p.display_name, p.issuer,
+           p.client_id, p.client_secret_ref, p.scopes, p.allowed_email_domains,
+           (coalesce(p.client_id, '') <> ''), v_actor, v_actor, 'system.initial_load',
+           'The door this tenant signs people in with'
+    from ores_iam_identity_providers_tbl p
+    where p.tenant_id = v_system_tenant_id
+      and p.code = 'google'
+      and p.valid_to = ores_utility_infinity_timestamp_fn()
+    on conflict do nothing;
+
+    raise notice 'Stated the door for tenant: %', p_code;
+
+    -- =========================================================================
+    -- The tenant receives registrations
+    -- =========================================================================
+    -- A person who signs up at a deployment address joins the tenant that
+    -- receives registrations, not the platform: the platform tenant owns
+    -- registers and service accounts, and the people of an installation work in
+    -- a tenant of their own.
+    --
+    -- The mark is taken only while nobody holds it. Provisioning a tenant is a
+    -- routine act, and a routine act that quietly moved the deployment's
+    -- registrations from the tenant that serves people to one that serves
+    -- nothing would be a surprise nobody asked for. An operator moves the mark
+    -- deliberately, on the tenant itself.
+    if not exists (
+        select 1 from ores_iam_tenants_tbl
+        where is_registration_default
+          and valid_to = ores_utility_infinity_timestamp_fn()
+    ) then
+        perform ores_iam_tenants_nominate_registration_default_fn(tenant_id);
+        raise notice 'Tenant % receives the registrations this deployment admits', p_code;
+    end if;
 
     -- =========================================================================
     -- Provisioning complete

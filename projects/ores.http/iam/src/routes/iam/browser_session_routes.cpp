@@ -22,6 +22,7 @@
 #include "ores.http.api/net/record_routes.hpp"
 #include "ores.http.nats/forwarding.hpp"
 #include "ores.http/routes/iam/access_screen_shapes.hpp"
+#include "ores.http/routes/iam/bootstrap_screen_routes.hpp"
 #include "ores.http/routes/iam/tenant_parties.hpp"
 #include "ores.iam.api/messaging/account_operations_protocol.hpp"
 #include "ores.iam.api/messaging/bootstrap_protocol.hpp"
@@ -122,7 +123,23 @@ http_response browser_session_routes::sign_in(const http_request& req) {
         messaging::login_request login_msg;
         login_msg.principal = body->username;
         login_msg.password = body->password;
-        const auto login = ores::http::forwarding::forward(req, session_, login_msg);
+        auto login = ores::http::forwarding::forward(req, session_, login_msg);
+        /*
+         * A person types the name they know, and the address they reached is
+         * where their account is. A bare name is looked up in the platform
+         * tenant alone, so a person of another tenant is refused however right
+         * their password is. The same sign-in is asked again inside the tenant
+         * this address names, and only when the first answer refused: a name the
+         * platform tenant holds is answered there and never asked twice.
+         */
+        if ((!login.success || login.token.empty()) &&
+            login_msg.principal.find('@') == std::string::npos) {
+            const auto host = bootstrap_screen_routes::hostname_of(req.get_header("host"));
+            if (!host.empty()) {
+                login_msg.principal += "@" + host;
+                login = ores::http::forwarding::forward(req, session_, login_msg);
+            }
+        }
         if (!login.success || login.token.empty()) {
             const auto& words = !login.error_message.empty() ? login.error_message : login.message;
             return rr::refused(http_status::unauthorized,

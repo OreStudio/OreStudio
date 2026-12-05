@@ -163,6 +163,10 @@ tools/.fed_h10_cache/
 # Emacs lock files
 .\#*
 
+# LibreOffice lock files. A document that somebody has open writes one beside
+# itself, and it says who holds it and where, so it is never source.
+.~lock.*#
+
 # Scratch output from a web build or test run, never source.
 projects/ores.web/tmp/
 build/tmp/

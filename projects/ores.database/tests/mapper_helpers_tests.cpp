@@ -33,11 +33,11 @@ TEST_CASE("a_row_that_is_current_has_no_validity_end", "[repository][mapper_help
 }
 
 TEST_CASE("a_row_that_ended_has_the_instant_it_ended", "[repository][mapper_helpers]") {
-    const auto ended = timestamp_to_timepoint("2026-10-11 16:52:50+00");
+    const auto ended = timestamp_to_timepoint("2026-10-11T16:52:50+00");
 
     const auto end = validity_end(ended);
     REQUIRE(end.has_value());
-    CHECK(ores::platform::time::datetime::to_iso8601_utc(*end) == "2026-10-11 16:52:50.000000Z");
+    CHECK(ores::platform::time::datetime::to_iso8601_utc(*end) == "2026-10-11T16:52:50.000000Z");
 }
 
 TEST_CASE("the instant before never is an instant and not the sentinel",

@@ -1,0 +1,86 @@
+:PROPERTIES:
+:ID: 0F62322B-D2F6-417A-8BBD-167270547563
+:END:
+#+title: Story: State every instant through one writer on each side
+#+description: Review every date, time and timestamp in the code base, and route them through one writer per platform.
+#+type: story
+#+level: s2
+#+filetags: :agile:story:time:technical_debt:sprint_31:v0:
+#+created: 2026-12-05
+#+updated: 2026-12-05
+#+environment: brave_hopper
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+One writer per platform states every instant, and no module restates the shape.
+
+The C++ side owns the writer `ores::platform::time::datetime::to_iso8601_utc`, and
+the browser side owns the writer `toWireTimestamp` in
+`projects/ores.web/packages/wire-protocol/src/time.ts`. Everything else that
+writes an instant calls one of them. Today several modules keep a copy of their own. Two format
+the instant themselves — the SSE change frames and the synthetic feed, both with
+`{:%FT%T}` at millisecond precision — and several more wrap the platform writer in
+a local name rather than calling it. On the other side, two client modules
+manufacture the space the shape used to carry: the BFF's quotes read and the
+curve blueprint's default instant.
+
+The shape itself is settled and recorded in
+[[id:4AAD3581-CFA7-4B44-A2DD-0236784E939F][Time and Timestamps: Architecture and Conventions]]: ISO 8601 with a
+`T`, six digits of microseconds, and the `Z` designator.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | BACKLOG                              |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | Not yet started. The writer states ISO; the copies remain. |
+| Waiting on    | Nothing.                               |
+| Next          | Break the story into tasks.            |
+| Last touched  | 2026-12-05                               |
+
+* Acceptance
+
+- Every instant that C++ writes goes through `datetime::to_iso8601_utc`. No
+  translation unit keeps its own formatter, and a search for a date-time format
+  string outside the platform's time module finds none.
+- Every instant that the browser writes goes through `toWireTimestamp`. No call
+  to `toISOString` reaches the wire.
+- A date and a time of day, as distinct from an instant, have one writer each on
+  each side, and the two agree on the forms a document and a form field accept.
+- The readers accept the one shape. The tolerance that also admits a space is
+  removed once no caller states one, and the removal is a change to the reader
+  and to the page that defines it, in one commit.
+- A test on each side names the writer, so a module that invents a second
+  spelling fails a suite rather than a screen.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| Sweep the C++ formatters | BACKLOG | | | Find every private date-time formatter, replace it with the platform writer, and delete it. |
+| Sweep the browser formatters | BACKLOG | | | The same for `ores.web`, including the BFF's own reads. |
+| Retire the space tolerance | BACKLOG | | | Once no caller states a space, narrow both readers, and state it on the time page. |
+
+* Decisions
+
+- The wire shape is ISO 8601 with a `T`. The space was a convention inherited
+  from the database's text form, and it was never argued for; three modules had
+  already abandoned it, and two client modules still manufactured it. A shape that
+  half the fleet ignores is not a shape.
+- The server's reader keeps accepting a space until the sweep is done, because a
+  reader that refuses what a caller sends is how a screen breaks. The tolerance
+  is a transition, and it is named as one in the code and on the page.
+
+* Out of scope
+
+- Display. A screen shows an instant in the reader's own zone through
+  `formatDateTime`, and this story does not change how it reads.
+- PostgreSQL's own text form, as a column states it. `to_db_string` derives from
+  the wire writer, so a parameter now carries the `T` as well, which PostgreSQL
+  reads; the values PostgreSQL returns are another spelling and the conversion
+  layer absorbs them. Making the two agree is part of the sweep, not this story's
+  premise.

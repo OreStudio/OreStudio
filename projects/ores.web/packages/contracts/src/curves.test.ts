@@ -44,12 +44,15 @@ describe('a curve instant', () => {
         expect(parsed.as_of).toBe('2026-10-10 09:00:00.652076Z');
     });
 
-    it('refuses the T separator and any other spelling', () => {
+    it('reads the ISO separator, and refuses any other spelling', () => {
         expect(
             curveInstantSchema.safeParse({ as_of: '2026-10-10T09:00:00Z', values: [] }).success,
-        ).toBe(false);
+        ).toBe(true);
         expect(
             curveInstantSchema.safeParse({ as_of: '2026-10-10 09:00:00+00', values: [] }).success,
+        ).toBe(false);
+        expect(
+            curveInstantSchema.safeParse({ as_of: '2026-10-10 09:00:00', values: [] }).success,
         ).toBe(false);
         expect(curveInstantSchema.safeParse({ as_of: '', values: [] }).success).toBe(false);
     });

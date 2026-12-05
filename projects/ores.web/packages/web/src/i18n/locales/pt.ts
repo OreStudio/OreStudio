@@ -139,7 +139,10 @@ const pt: SourceCatalogue = {
         },
         lets: {
             everything: 'Permite fazer tudo',
-            count: 'Permite {count} ações',
+            count: {
+                one: 'Permite {count} ação',
+                other: 'Permite {count} ações',
+            },
         },
         mine: {
             title: 'O meu acesso',
@@ -158,6 +161,7 @@ const pt: SourceCatalogue = {
             title: 'Pessoal',
             lead: 'Quem pode iniciar sessão neste inquilino, e os papéis de cada um.',
             leadNoRoles: 'Quem pode iniciar sessão neste inquilino.',
+            waiting: 'Contas à espera de uma decisão: {count}.',
             leadParties:
                 'As pessoas que trabalham nas partes em que trabalha e todas as que reportam a si.',
             findStaff: 'Pesquisar por nome, utilizador ou cargo',
@@ -192,6 +196,47 @@ const pt: SourceCatalogue = {
             takeTitle: 'Retirar {role} a {name}?',
             takeKept:
                 'A atribuição é fechada, não apagada, por isso fica registado quem teve o papel e quando.',
+            waiting: {
+                badge: 'Pendente',
+                banner: 'A pessoa não pode entrar até decidir esta inscrição.',
+                review: 'Rever',
+                dialogTitle: 'Validar {name}',
+                evidence: 'Como se inscreveu',
+                provider: 'Fornecedor',
+                address: 'Endereço de entrada',
+                verified: 'verificado',
+                unverified: 'não verificado',
+                linked: 'Ligado',
+                access: 'Com o que a conta começa',
+                accessHint:
+                    'Uma entidade é onde a pessoa trabalha. Uma função é o que pode fazer. A conta precisa de pelo menos uma entidade.',
+                parties: 'Entidades',
+                chosen: '{count} escolhida(s)',
+                searchParties: 'Procurar as entidades',
+                noParty: 'Nenhuma entidade corresponde a esta procura.',
+                roles: 'Funções',
+                rolesHint:
+                    'As funções que a pessoa tem desde o primeiro dia. Nenhuma é uma resposta válida.',
+                noRole: 'Não há funções disponíveis.',
+                record: 'O que o registo guarda',
+                reason: 'Motivo',
+                note: 'Nota',
+                noteHint: 'O registo guarda-a.',
+                partyRequired: 'Escolha pelo menos uma entidade antes de aprovar.',
+                reasonRequired: 'Escolha o motivo desta decisão.',
+                noteRequired:
+                    'Dê uma nota antes de decidir. O registo guarda-a depois de a conta desaparecer.',
+                whatWrites: 'O que aprovar escreve',
+                writeAccount: 'Conta',
+                writeAccountValue: 'Fica ativa. A pessoa pode entrar.',
+                summaryParties: 'Entidades',
+                summaryRoles: 'Funções',
+                summaryNone: 'Nenhum',
+                approve: 'Aprovar',
+                approving: 'A aprovar…',
+                refuse: 'Recusar',
+                refusing: 'A recusar…',
+            },
         },
         roles: {
             search: 'Procurar uma função',
@@ -506,6 +551,11 @@ const pt: SourceCatalogue = {
             raise: 'Submeter o pedido',
             write: 'Guardar',
         },
+        signUp: {
+            title: 'Sobre quem é este pedido',
+            lead: 'A decisão é tomada na página da pessoa, onde as entidades e as funções se escolhem.',
+            open: 'Abrir {username}',
+        },
         request: {
             about: 'Sobre',
             atVersion: ' na versão {version}',
@@ -525,6 +575,8 @@ const pt: SourceCatalogue = {
             give: 'Conceder {role}',
             refuse: 'Recusar',
             hold: 'Suspender',
+            decidedElsewhere:
+                'As duas decisões são tomadas na página da pessoa, onde estão a conta e as suas entidades. Esta fila encaminha o pedido e não escreve nenhuma delas.',
             holdReason: 'Motivo da suspensão',
             holdReasonHint:
                 'Escolhido na lista de referência, para que o relatório de pedidos suspensos seja agrupado por motivo. Necessário para suspender.',

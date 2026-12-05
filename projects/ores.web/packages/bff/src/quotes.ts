@@ -350,11 +350,6 @@ async function watchable(
     return answer.feeds;
 }
 
-/** An instant as the wire writes it, with a space between the date and the time. */
-function wireInstant(text: string): string {
-    return text.replace('T', ' ');
-}
-
 /** The instant a server writes as text, as the microseconds since the epoch. */
 function microsOf(text: string): number {
     const iso = text.replace(' ', 'T');
@@ -467,7 +462,7 @@ export function registerQuoteRoutes(
             fitSubjects.fit_fx_vol_quotes_request,
             {
                 pair_code: body.data.pair_code,
-                as_of: wireInstant(new Date().toISOString()),
+                as_of: new Date().toISOString(),
                 sources: body.data.sources,
             },
             fitReplySchema,
@@ -497,8 +492,8 @@ export function registerQuoteRoutes(
             {
                 provider_code: provider,
                 series_uri: series,
-                from_instant: wireInstant(from),
-                to_instant: to === undefined ? null : wireInstant(to),
+                from_instant: from,
+                to_instant: to === undefined ? null : to,
                 coordinates: point === undefined || point === '' ? [] : [point],
                 for_display: true,
             },

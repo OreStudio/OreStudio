@@ -374,22 +374,26 @@ function Answer({
                 </Field>
             )}
             <div className="flex flex-wrap gap-2">
-                <Button
-                    variant="primary"
-                    disabled={cannotAnswer}
-                    pending={decide.isPending && decide.variables === 'approve'}
-                    onClick={() => decide.mutate('approve')}
-                >
-                    {descriptor.approveLabel(t, request)}
-                </Button>
-                <Button
-                    variant="danger"
-                    disabled={cannotAnswer || refusedWithoutReason}
-                    pending={decide.isPending && decide.variables === 'refuse'}
-                    onClick={() => decide.mutate('refuse')}
-                >
-                    {t('inbox.request.refuse')}
-                </Button>
+                {descriptor.decidedElsewhere !== true && (
+                    <Button
+                        variant="primary"
+                        disabled={cannotAnswer}
+                        pending={decide.isPending && decide.variables === 'approve'}
+                        onClick={() => decide.mutate('approve')}
+                    >
+                        {descriptor.approveLabel(t, request)}
+                    </Button>
+                )}
+                {descriptor.decidedElsewhere !== true && (
+                    <Button
+                        variant="danger"
+                        disabled={cannotAnswer || refusedWithoutReason}
+                        pending={decide.isPending && decide.variables === 'refuse'}
+                        onClick={() => decide.mutate('refuse')}
+                    >
+                        {t('inbox.request.refuse')}
+                    </Button>
+                )}
                 {allowsHold && (
                     <Button
                         disabled={cannotAnswer || holdWithoutReason}
@@ -400,6 +404,9 @@ function Answer({
                     </Button>
                 )}
             </div>
+            {descriptor.decidedElsewhere === true && (
+                <p className="text-xs text-ink-muted">{t('inbox.request.decidedElsewhere')}</p>
+            )}
         </section>
     );
 }

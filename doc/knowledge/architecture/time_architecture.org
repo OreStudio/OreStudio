@@ -85,11 +85,16 @@ There is no local-time arithmetic anywhere in the codebase.
 Every instant that crosses the wire is written in exactly one shape:
 
 #+begin_example
-YYYY-MM-DD HH:MM:SS[.ffffff]Z
+YYYY-MM-DDTHH:MM:SS[.ffffff]Z
 #+end_example
 
-- A space separates the date from the time. A =T= is not the wire shape,
-  even though ISO 8601 permits it.
+- An ISO 8601 =T= separates the date from the time, which is the spelling
+  RFC 3339 states and every other tool that meets the value already reads. The
+  reader also accepts a space, because the writer stated one for as long as the
+  shape was inherited from the database's text form and a caller may still send
+  one; the tolerance is a transition with a story behind it
+  ([[id:0F62322B-D2F6-417A-8BBD-167270547563][State every instant through one
+  writer on each side]]), and it is not a second shape.
 - The =Z= UTC designator is always present.
 - The decimal fraction is optional and carries one to six digits of
   microseconds. The server's writer (=to_iso8601_utc=) always states six
@@ -104,7 +109,8 @@ NATS. The TypeScript client mirrors it in
 =projects/ores.web/packages/wire-protocol/src/time.ts=. Neither reference
 restates the grammar. Where a client and this page disagree, this page and
 the server are right, and the client is the bug; a pattern widened to admit
-whatever happens to arrive is the same drift with a later alarm.
+whatever happens to arrive is the same drift with a later alarm. A tolerance is
+named here before it is admitted, and removed here before the reader narrows.
 
 * Time Types at Each Layer
 
@@ -166,9 +172,9 @@ date. It never returns the epoch in place of a failure.
 
 ** =datetime::to_db_string=
 
-Formats a =time_point= as ="YYYY-MM-DD HH:MM:SS.ffffff"=, six digits of
+Formats a =time_point= as ="YYYY-MM-DDTHH:MM:SS.ffffff"=, six digits of
 microseconds and no designator, for a text parameter of a hand-written
-statement. The transaction's =TimeZone = UTC= makes PostgreSQL read it as UTC.
+statement. PostgreSQL reads the =T= as the separator it is. The transaction's =TimeZone = UTC= makes PostgreSQL read it as UTC.
 
 ** NATS / JSON protocol
 

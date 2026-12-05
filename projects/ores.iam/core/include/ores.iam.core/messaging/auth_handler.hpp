@@ -47,6 +47,7 @@
 #include "ores.iam.core/repository/role_repository.hpp"
 #include "ores.iam.core/repository/session_repository.hpp"
 #include "ores.iam.core/repository/tenant_lookups.hpp"
+#include "ores.iam.core/repository/tenant_repository.hpp"
 #include "ores.iam.core/service/account_operations_service.hpp"
 #include "ores.iam.core/service/account_setup_service.hpp"
 #include "ores.iam.core/service/authorization_service.hpp"
@@ -248,6 +249,36 @@ auth_lookup_tenant_by_hostname(const ores::database::context& ctx, const std::st
     return std::nullopt;
 }
 
+/**
+ * @brief The tenant a sign-in's qualified name names, by address or by code.
+ *
+ * A person writes the tenant they belong to as =username@tenant=, and the name
+ * they know is the one the deployment calls the tenant by: the code its
+ * administrator chose. The address is what routes a request to a tenant, and on
+ * a deployment that gives each tenant its own address the two are the same, so
+ * the address is asked first and the code second. A code names a tenant the
+ * deployment holds and no other, and the account is then looked up inside it, so
+ * neither form reaches past the tenant it names.
+ */
+inline std::optional<ores::iam::domain::tenant>
+auth_lookup_tenant_by_name_or_host(const ores::database::context& ctx, const std::string& name) {
+    if (name.empty())
+        return std::nullopt;
+    if (auto tenant = auth_lookup_tenant_by_hostname(ctx, name))
+        return tenant;
+    try {
+        repository::tenant_repository tenants;
+        const auto found = tenants.read_latest_by_code(ctx, name);
+        for (const auto& tenant : found)
+            if (tenant.status == "active")
+                return tenant;
+    } catch (const std::exception& e) {
+        using namespace ores::logging;
+        ORES_LOG_SEV(auth_handler_lg(), warn) << "Failed to look up tenant by code: " << e.what();
+    }
+    return std::nullopt;
+}
+
 inline bool auth_is_tenant_bootstrap_mode(const ores::database::context& ctx,
                                           const std::string& tenant_id_str) {
     try {
@@ -341,18 +372,20 @@ auth_bootstrap_party_id(bool in_tenant_bootstrap,
  * Nothing when the door is open, and the code and the sentence when it is shut.
  * Split from the read so the decision can be tested without a database, and so
  * the handler asks in one place.
+ *
+ * A deployment that approves accounts by hand still opens the door: the person
+ * registers, the account waits, and the approval the destination raises decides
+ * it. The flag travel with the answer rather than refusing it, because the
+ * screen says what will happen to the account and the waiting state is the
+ * feature, not a reason to send somebody away.
  */
 inline std::optional<std::pair<std::string, std::string>>
 auth_registration_refusal(bool signups_enabled, bool authorization_required) {
+    (void)authorization_required;
     if (!signups_enabled) {
         return std::make_pair(std::string("signup_disabled"),
-                              std::string("User registration is currently disabled."));
-    }
-    if (authorization_required) {
-        return std::make_pair(
-            std::string("signup_requires_authorization"),
-            std::string("This deployment approves new accounts by hand, and the approval step "
-                        "does not exist yet. Ask an administrator to create your account."));
+                              std::string("This deployment does not accept new accounts. Ask an "
+                                          "administrator."));
     }
     return std::nullopt;
 }
@@ -410,16 +443,23 @@ auth_registration_destination_refusal(bool has_tenant, bool has_role) {
 /**
  * @brief The tenant a registration lands in, given the address it arrived at.
  *
- * The address names a tenant first, which is the multi-tenant case and needs
- * no configuration at all. When it names none, the tenant flagged
- * =is_registration_default= is used. When neither exists there is no
- * destination, and the caller refuses rather than placing the registration in
- * the system tenant by omission.
+ * The address names a tenant, which is the multi-tenant case and needs no
+ * configuration at all, and that tenant receives its own people. The platform
+ * tenant is the exception: it owns the installation's registers and its service
+ * accounts, nobody works in it, and its address is the deployment's own. So an
+ * address that names it means "this deployment", and the tenant flagged
+ * =is_registration_default= receives the person — which is the only way a
+ * deployment that serves one address can admit anybody at all.
+ *
+ * When neither names a tenant there is no destination, and the caller refuses
+ * rather than placing the registration in the platform tenant by omission.
  */
 inline std::optional<domain::tenant> auth_registration_tenant(const ores::database::context& ctx,
                                                               const std::string& hostname) {
+    static const std::string platform(database::service::tenant_context::system_tenant_id);
     if (!hostname.empty()) {
-        if (auto t = auth_lookup_tenant_by_hostname(ctx, hostname))
+        if (auto t = auth_lookup_tenant_by_hostname(ctx, hostname);
+            t && boost::uuids::to_string(t->id) != platform)
             return t;
     }
     const auto defaults = repository::read_registration_default_tenant(ctx);
@@ -779,17 +819,36 @@ public:
                 reply(nats_, msg, resp);
                 return;
             }
-            const auto tid = ores::utility::uuid::tenant_id::from_uuid(tenant->id);
-            if (!tid) {
-                resp.message = "The tenant this address names could not be read.";
-                resp.error_code = "no_tenant";
-                reply(nats_, msg, resp);
-                return;
+
+            const auto doors_of = [this](const boost::uuids::uuid& tenant_id) {
+                std::vector<domain::identity_provider> rows;
+                const auto tid = ores::utility::uuid::tenant_id::from_uuid(tenant_id);
+                if (!tid)
+                    return rows;
+                repository::identity_provider_repository providers;
+                rows = providers.read_latest(ctx_.with_tenant(*tid, ""));
+                return rows;
+            };
+
+            /*
+             * The door belongs to the tenant that receives the person, because a
+             * door that leads to another tenant's destination lies about where
+             * the person will end up. At a deployment address that names the
+             * platform tenant, that tenant is the one flagged for registrations.
+             * A tenant that states no door of its own keeps the address's, which
+             * is what an installation provisioned before this rule relies on.
+             */
+            auto door = *tenant;
+            auto rows = doors_of(door.id);
+            if (const auto receiving = auth_registration_tenant(ctx_, hostname);
+                receiving && receiving->id != tenant->id) {
+                if (auto held = doors_of(receiving->id); !held.empty()) {
+                    door = *receiving;
+                    rows = std::move(held);
+                }
             }
 
-            const auto tenant_ctx = ctx_.with_tenant(*tid, "");
-            repository::identity_provider_repository providers;
-            for (auto& provider : providers.read_latest(tenant_ctx))
+            for (auto& provider : rows)
                 if (provider.is_enabled)
                     resp.providers.push_back(std::move(provider));
 
@@ -1368,10 +1427,30 @@ public:
         const auto& username = principal.username;
         ores::database::context login_ctx = ctx_;
         if (principal.has_hostname) {
-            if (auto t = auth_lookup_tenant_by_hostname(ctx_, principal.hostname)) {
+            if (auto t = auth_lookup_tenant_by_name_or_host(ctx_, principal.hostname)) {
                 auto tid_result = ores::utility::uuid::tenant_id::from_uuid(t->id);
                 if (tid_result)
                     login_ctx = ctx_.with_tenant(*tid_result, "");
+            }
+        } else {
+            /*
+             * A bare name is the platform tenant's first, which is where the
+             * administrator the installation creates lives. A deployment that
+             * receives its people at the tenant flagged for registrations has
+             * them there and not in the platform tenant, so a name the platform
+             * tenant does not hold is looked for in that tenant -- the same
+             * exception the registration itself makes, stated here so a person
+             * who types the name they know is not refused for it.
+             */
+            repository::account_repository accounts;
+            if (accounts.read_latest_by_username(ctx_, principal.username).empty()) {
+                const auto defaults = repository::read_registration_default_tenant(ctx_);
+                if (!defaults.empty()) {
+                    auto tid_result =
+                        ores::utility::uuid::tenant_id::from_uuid(defaults.front().id);
+                    if (tid_result)
+                        login_ctx = ctx_.with_tenant(*tid_result, "");
+                }
             }
         }
         try {

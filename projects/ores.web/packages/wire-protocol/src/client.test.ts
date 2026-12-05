@@ -1226,13 +1226,13 @@ describe('listening to published events', () => {
             () => undefined,
         );
         const payload = new WireCodec('msgpack').encode({
-            occurred_at: '2026-10-10T12:00:03Z',
+            occurred_at: '2026-10-10 12:00:03',
             key: {},
         });
         const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
         try {
             expect(() => deliver?.(payload, { tenantId: 't1', partyId: undefined })).toThrow(
-                'Not a wire timestamp: "2026-10-10T12:00:03Z"',
+                'Not a wire timestamp: "2026-10-10 12:00:03"',
             );
             expect(logged).toHaveBeenCalledWith(
                 'ores.wire-protocol: a change event did not parse',
@@ -1241,6 +1241,41 @@ describe('listening to published events', () => {
         } finally {
             logged.mockRestore();
         }
+    });
+
+    it('delivers a change whose instant states the ISO separator', () => {
+        // A stream that states the shape as ISO 8601 is the ordinary case, and an
+        // event it sends must reach the screen rather than break it.
+        let deliver: ((payload: Uint8Array, envelope: MessageEnvelope) => void) | undefined;
+        const heard: unknown[] = [];
+        const transport = {
+            async request(): Promise<Reply> {
+                throw new Error('not used');
+            },
+            async close(): Promise<void> {
+                return undefined;
+            },
+            subscribe(
+                _relative: string,
+                onMessage: (payload: Uint8Array, envelope: MessageEnvelope) => void,
+            ) {
+                deliver = onMessage;
+                return () => undefined;
+            },
+        } as unknown as Transport;
+        new OresClient({ transport }).subscribeToEvents('iam.v1.accounts_events.>', (change) => {
+            heard.push(change);
+        });
+        const payload = new WireCodec('msgpack').encode({
+            occurred_at: '2026-10-10T12:00:03Z',
+            key: {},
+        });
+
+        deliver?.(payload, { tenantId: 't1', partyId: undefined });
+
+        expect(heard).toEqual([
+            { at: '2026-10-10T12:00:03Z', tenantId: 't1', partyId: undefined, key: {} },
+        ]);
     });
 
     it('hands over the key of the record an event is about, as text', () => {

@@ -26,6 +26,7 @@ import { CurvePublishExtras } from './CurvePublishExtras.js';
 import { CutAuthorisationExtras } from './CutAuthorisationExtras.js';
 import { AgentWriteExtras } from './AgentWriteExtras.js';
 import { RoleRequestExtras } from './RoleRequestExtras.js';
+import { AccountSignUpExtras } from './AccountSignUpExtras.js';
 import { kindLabel } from './words.js';
 import { Tag } from '../ui/Primitives.js';
 
@@ -76,6 +77,15 @@ export interface KindDescriptor {
     readonly drawsDelta: boolean;
     /** What this kind shows that no other does, drawn below the reason. */
     readonly Extras?: (props: { readonly request: InboxRequestView }) => ReactNode;
+    /**
+     * Whether the decision is written on another page, which the inbox routes to.
+     *
+     * An approval supplies parties and roles, and a refusal deletes the account
+     * and its link: both are written where the account lives. Answering either
+     * here would close the request and leave the account undecidable, because a
+     * decision refuses an account whose request is no longer open.
+     */
+    readonly decidedElsewhere?: boolean;
 }
 
 /** A field's name through the kind's own words, or the name when it has none. */
@@ -135,6 +145,8 @@ const SIGN_UP: KindDescriptor = {
     subjectRoute: () => null,
     fieldLabel: fieldLabelUnder('iam.account_signup'),
     drawsDelta: false,
+    Extras: AccountSignUpExtras,
+    decidedElsewhere: true,
 };
 
 /**

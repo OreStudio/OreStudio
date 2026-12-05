@@ -135,7 +135,10 @@ const fr: SourceCatalogue = {
         },
         lets: {
             everything: 'Permet de tout faire',
-            count: 'Permet {count} actions',
+            count: {
+                one: 'Permet {count} action',
+                other: 'Permet {count} actions',
+            },
         },
         mine: {
             title: 'Mes accès',
@@ -154,6 +157,7 @@ const fr: SourceCatalogue = {
             title: 'Personnel',
             lead: 'Qui peut se connecter à ce locataire, et les rôles de chacun.',
             leadNoRoles: 'Qui peut se connecter à ce locataire.',
+            waiting: 'Comptes en attente d’une décision : {count}.',
             leadParties:
                 'Les personnes qui travaillent dans les parties où vous travaillez, et toutes celles qui relèvent de vous.',
             findStaff: 'Chercher par nom, identifiant ou intitulé de poste',
@@ -188,6 +192,47 @@ const fr: SourceCatalogue = {
             takeTitle: 'Retirer {role} à {name} ?',
             takeKept:
                 'L’attribution est close, pas supprimée : qui avait le rôle et quand reste consigné.',
+            waiting: {
+                badge: 'En attente',
+                banner: 'La personne ne peut pas se connecter tant que vous n\u2019avez pas décidé de cette inscription.',
+                review: 'Examiner',
+                dialogTitle: 'Valider {name}',
+                evidence: 'Comment la personne s\u2019est inscrite',
+                provider: 'Fournisseur',
+                address: 'Adresse de connexion',
+                verified: 'vérifiée',
+                unverified: 'non vérifiée',
+                linked: 'Lié',
+                access: 'Ce avec quoi le compte démarre',
+                accessHint:
+                    'Une entité est le lieu de travail de la personne. Un rôle est ce qu\u2019elle peut faire. Le compte a besoin d\u2019au moins une entité.',
+                parties: 'Entités',
+                chosen: '{count} choisie(s)',
+                searchParties: 'Chercher les entités',
+                noParty: 'Aucune entité ne correspond à cette recherche.',
+                roles: 'Rôles',
+                rolesHint:
+                    'Les rôles que la personne détient dès le premier jour. Aucun est une réponse valable.',
+                noRole: 'Aucun rôle n\u2019est disponible.',
+                record: 'Ce que le dossier garde',
+                reason: 'Motif',
+                note: 'Note',
+                noteHint: 'Le dossier la garde.',
+                partyRequired: 'Choisissez au moins une entité avant d\u2019approuver.',
+                reasonRequired: 'Choisissez le motif de cette décision.',
+                noteRequired:
+                    'Ajoutez une note avant de décider. Le dossier la garde après la suppression du compte.',
+                whatWrites: 'Ce qu\u2019approuver écrit',
+                writeAccount: 'Compte',
+                writeAccountValue: 'Devient actif. La personne peut se connecter.',
+                summaryParties: 'Entités',
+                summaryRoles: 'Rôles',
+                summaryNone: 'Aucun',
+                approve: 'Approuver',
+                approving: 'Approbation…',
+                refuse: 'Refuser',
+                refusing: 'Refus…',
+            },
         },
         roles: {
             search: 'Chercher un rôle',
@@ -505,6 +550,11 @@ const fr: SourceCatalogue = {
             raise: 'Soumettre la demande',
             write: 'Enregistrer',
         },
+        signUp: {
+            title: 'Qui concerne cette demande',
+            lead: 'La décision se prend sur sa page, où les entités et les rôles se choisissent.',
+            open: 'Ouvrir {username}',
+        },
         request: {
             about: 'À propos de',
             atVersion: ' à la version {version}',
@@ -525,6 +575,8 @@ const fr: SourceCatalogue = {
             give: 'Accorder {role}',
             refuse: 'Refuser',
             hold: 'Mettre en attente',
+            decidedElsewhere:
+                "Les deux décisions se prennent sur la page de la personne, où se trouvent le compte et ses entités. Cette file achemine la demande et n'écrit ni l'une ni l'autre.",
             holdReason: 'Motif de la mise en attente',
             holdReasonHint:
                 'Choisi dans la liste de référence, afin que le rapport des demandes en attente soit groupé par motif. Requis pour mettre en attente.',

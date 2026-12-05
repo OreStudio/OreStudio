@@ -660,6 +660,24 @@ export interface WaitingAccountsResponse {
 }
 
 /**
+ * @brief The account an approval request is about.
+ *
+ * The inbox raises a sign-up request and cannot name the account it is about:
+ * that pair is IAM's own detail row, and no join reaches it from the inbox. A
+ * decider who holds the request asks here, so the screen can offer the person
+ * whose account the request would finish.
+ */
+export interface SignUpAccountRequest {
+    request_id: string;
+}
+
+export interface SignUpAccountResponse {
+    result: Result;
+    account_id: string;
+    username: string;
+}
+
+/**
  * @brief Finishes a waiting account, or refuses it, in one act.
  *
  * Approval attaches the parties the person works for, gives the roles, and makes
@@ -710,6 +728,7 @@ export const subjects = {
     get_reporting_tree_request: 'iam.v1.ops.get_reporting_tree',
     attach_account_pictures_request: 'iam.v1.ops.attach_account_pictures',
     waiting_accounts_request: 'iam.v1.ops.waiting_accounts',
+    sign_up_account_request: 'iam.v1.ops.sign_up_account',
     decide_sign_up_request: 'iam.v1.ops.decide_sign_up',
 } as const;
 /**
@@ -741,5 +760,6 @@ export const requiresSession = {
     get_reporting_tree_request: true,
     attach_account_pictures_request: true,
     waiting_accounts_request: true,
+    sign_up_account_request: true,
     decide_sign_up_request: true,
 } as const;

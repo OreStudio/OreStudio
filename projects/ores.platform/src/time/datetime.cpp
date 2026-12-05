@@ -47,7 +47,7 @@ std::string datetime::to_iso8601_utc(const std::chrono::system_clock::time_point
         throw std::runtime_error("to_iso8601_utc: failed to convert time_t to UTC tm");
 
     std::ostringstream oss;
-    oss << std::put_time(&tm_buf, "%Y-%m-%d %H:%M:%S");
+    oss << std::put_time(&tm_buf, "%Y-%m-%dT%H:%M:%S");
     oss << '.' << std::setw(6) << std::setfill('0') << fraction.count();
     oss << 'Z';
     return oss.str();
@@ -82,10 +82,11 @@ std::chrono::system_clock::time_point parse_utc_format(const std::string& text,
  * Parses a UTC timestamp carrying either separator.
  *
  * The designator is the one thing the two forms differ on: the wire form always
- * states it, and a timestamp read back out of a text column never does, because
- * to_db_string writes the form PostgreSQL returns and that form has none. A
- * caller that must not accept an ambiguous local time requires it; a caller
- * reading a column cannot.
+ * states it, and the text written for a database parameter never does, because
+ * PostgreSQL reads such a parameter in the transaction's own zone and an offset
+ * would be a second statement of a fact the session already holds. A caller that
+ * must not accept an ambiguous local time requires it; a caller reading a
+ * column cannot.
  */
 std::chrono::system_clock::time_point
 parse_utc_timestamp(const std::string& str, const bool designator_required, const char* const who) {

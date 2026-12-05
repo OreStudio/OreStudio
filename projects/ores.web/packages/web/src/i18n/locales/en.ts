@@ -139,7 +139,10 @@ export const en: SourceCatalogue = {
         },
         lets: {
             everything: 'Lets people do everything',
-            count: 'Lets people do {count} things',
+            count: {
+                one: 'Lets people do {count} thing',
+                other: 'Lets people do {count} things',
+            },
         },
         mine: {
             title: 'My access',
@@ -158,6 +161,7 @@ export const en: SourceCatalogue = {
             title: 'Staff',
             lead: 'Who can sign in to this tenant, and the roles each one holds.',
             leadNoRoles: 'Who can sign in to this tenant.',
+            waiting: 'Accounts waiting for a decision: {count}.',
             leadParties:
                 'The people who work in the parties you work in, and everyone who reports to you.',
             findStaff: 'Search by name, username or job title',
@@ -192,6 +196,46 @@ export const en: SourceCatalogue = {
             takeTitle: 'Take {role} away from {name}?',
             takeKept:
                 'The grant is closed, not deleted, so who held the role and when stays on record.',
+            waiting: {
+                badge: 'Pending',
+                banner: 'The person cannot sign in until you decide this sign-up.',
+                review: 'Review',
+                dialogTitle: 'Sign off {name}',
+                evidence: 'How they registered',
+                provider: 'Provider',
+                address: 'Sign-in address',
+                verified: 'verified',
+                unverified: 'not verified',
+                linked: 'Linked',
+                access: 'What the account starts with',
+                accessHint:
+                    'A party is where the person works. A role is what they may do. The account needs at least one party.',
+                parties: 'Parties',
+                chosen: '{count} chosen',
+                searchParties: 'Search the parties',
+                noParty: 'No party matches that search.',
+                roles: 'Roles',
+                rolesHint: 'The roles the person holds from the first day. None is a valid answer.',
+                noRole: 'No role is available.',
+                record: 'What the record keeps',
+                reason: 'Why',
+                note: 'Note',
+                noteHint: 'The record keeps this.',
+                partyRequired: 'Choose at least one party before approving.',
+                reasonRequired: 'Choose the reason this decision is taken for.',
+                noteRequired:
+                    'Give a note before deciding. The record keeps it after the account is gone.',
+                whatWrites: 'What approving writes',
+                writeAccount: 'Account',
+                writeAccountValue: 'Becomes active. The person can sign in.',
+                summaryParties: 'Parties',
+                summaryRoles: 'Roles',
+                summaryNone: 'None',
+                approve: 'Approve',
+                approving: 'Approving…',
+                refuse: 'Refuse',
+                refusing: 'Refusing…',
+            },
         },
         roles: {
             search: 'Find a role',
@@ -506,6 +550,11 @@ export const en: SourceCatalogue = {
             raise: 'Raise the request',
             write: 'Save',
         },
+        signUp: {
+            title: 'Who this request is about',
+            lead: 'The decision is taken on their page, where the parties and the roles are chosen.',
+            open: 'Open {username}',
+        },
         request: {
             title: 'Asks for {role}',
             about: 'About',
@@ -524,6 +573,8 @@ export const en: SourceCatalogue = {
             give: 'Give {role}',
             refuse: 'Refuse',
             hold: 'Hold',
+            decidedElsewhere:
+                "Both decisions are taken on the person's page, where the account and its parties are. This queue routes the request and writes neither.",
             holdReason: 'Why it is held',
             holdReasonHint:
                 'Chosen from the lookup, so the held-over report groups by the reason. Needed to hold.',

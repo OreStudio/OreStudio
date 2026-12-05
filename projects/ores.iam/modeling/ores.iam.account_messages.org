@@ -1465,6 +1465,46 @@ from here is what the registrar subscribes with.
 :default: 0
 :END:
 
+** sign_up_account_request
+:PROPERTIES:
+:subject: iam.v1.ops.sign_up_account
+:response: sign_up_account_response
+:http_route: true
+:END:
+
+#+begin_src cpp :name comment
+/**
+ * @brief The account an approval request is about.
+ *
+ * The inbox raises a sign-up request and cannot name the account it is about:
+ * that pair is IAM's own detail row, and no join reaches it from the inbox. A
+ * decider who holds the request asks here, so the screen can offer the person
+ * whose account the request would finish.
+ */
+#+end_src
+
+*** request_id
+:PROPERTIES:
+:cpp_type: boost::uuids::uuid
+:END:
+
+** sign_up_account_response
+
+*** result
+:PROPERTIES:
+:cpp_type: ores::utility::domain::result
+:END:
+
+*** account_id
+:PROPERTIES:
+:cpp_type: boost::uuids::uuid
+:END:
+
+*** username
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
 ** decide_sign_up_request
 :PROPERTIES:
 :subject: iam.v1.ops.decide_sign_up

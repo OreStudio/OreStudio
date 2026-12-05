@@ -404,6 +404,7 @@ export function Dialog({
     children,
     footer,
     wide = false,
+    fit = false,
     loadedAt,
 }: {
     readonly title: string;
@@ -418,6 +419,14 @@ export function Dialog({
     readonly children: ReactNode;
     readonly footer?: ReactNode;
     readonly wide?: boolean;
+    /**
+     * Keeps the dialog inside the window, so its footer stays reachable.
+     *
+     * A dialog longer than the window otherwise scrolls its own title and its
+     * buttons out of sight, and the action it exists for is the thing a person
+     * has to hunt for. With this, the body scrolls and the footer does not.
+     */
+    readonly fit?: boolean;
 }): ReactNode {
     const form = name ?? title;
     useEffect(() => {
@@ -433,10 +442,14 @@ export function Dialog({
             onClick={onClose}
         >
             <div
-                className={cx('card w-full shadow-2xl', wide ? 'max-w-3xl' : 'max-w-lg')}
+                className={cx(
+                    'card w-full shadow-2xl',
+                    wide ? 'max-w-3xl' : 'max-w-lg',
+                    fit && 'flex max-h-[calc(100vh-5rem)] flex-col',
+                )}
                 onClick={(event) => event.stopPropagation()}
             >
-                <div className="flex items-center justify-between border-b border-line px-5 py-3">
+                <div className="flex shrink-0 items-center justify-between border-b border-line px-5 py-3">
                     <div className="space-y-1">
                         <h2 className="text-sm font-semibold">{title}</h2>
                         <LoadedAt at={loadedAt} />
@@ -451,9 +464,11 @@ export function Dialog({
                         ✕
                     </Button>
                 </div>
-                <div className="px-5 py-4">{children}</div>
+                <div className={cx('px-5 py-4', fit && 'min-h-0 flex-1 overflow-y-auto')}>
+                    {children}
+                </div>
                 {footer !== undefined && (
-                    <div className="flex justify-end gap-2 border-t border-line px-5 py-3">
+                    <div className="flex shrink-0 justify-end gap-2 border-t border-line px-5 py-3">
                         {footer}
                     </div>
                 )}

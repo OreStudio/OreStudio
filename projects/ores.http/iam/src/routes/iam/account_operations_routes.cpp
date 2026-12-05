@@ -197,6 +197,21 @@ account_operations_routes::handle_waiting_accounts(const http_request& req, nats
 }
 
 boost::asio::awaitable<http_response>
+account_operations_routes::handle_sign_up_account(const http_request& req, nats_client& session) {
+    using request_type = messaging::sign_up_account_request;
+    try {
+        const auto parsed = account_operations_read_body<request_type>(req.body);
+        if (!parsed) {
+            co_return http_response::api_error(
+                http_status::bad_request, "invalid-request", "Invalid request body");
+        }
+        co_return ores::http::forwarding::respond(req, session, *parsed);
+    } catch (const std::exception& e) {
+        co_return http_response::api_error(http_status::bad_request, "invalid-request", e.what());
+    }
+}
+
+boost::asio::awaitable<http_response>
 account_operations_routes::handle_decide_sign_up(const http_request& req, nats_client& session) {
     using request_type = messaging::decide_sign_up_request;
     try {
@@ -359,6 +374,22 @@ void account_operations_routes::register_routes(
     router->add_route(waiting_accounts_built);
     registry->register_route(waiting_accounts_built);
 
+    auto sign_up_account_route =
+        router->post("/api/v1/iam/ops/sign_up_account")
+            .summary("Sign up account")
+            .description("Forwards to the iam.v1.ops.sign_up_account operation.")
+            .tags({"iam"})
+            .operation_catalogue("iam", "account_operations", "sign_up_account")
+            .auth_required()
+            .body<messaging::sign_up_account_request>()
+            .response<messaging::sign_up_account_response>()
+            .handler([&session](const http_request& req) {
+                return handle_sign_up_account(req, session);
+            });
+    const auto sign_up_account_built = sign_up_account_route.build();
+    router->add_route(sign_up_account_built);
+    registry->register_route(sign_up_account_built);
+
     auto decide_sign_up_route =
         router->post("/api/v1/iam/ops/decide_sign_up")
             .summary("Decide sign up")
@@ -375,7 +406,7 @@ void account_operations_routes::register_routes(
     router->add_route(decide_sign_up_built);
     registry->register_route(decide_sign_up_built);
 
-    ORES_LOG_SEV(lg(), info) << "account_operations routes registered: " << 10 << " endpoint(s)";
+    ORES_LOG_SEV(lg(), info) << "account_operations routes registered: " << 11 << " endpoint(s)";
 }
 
 }

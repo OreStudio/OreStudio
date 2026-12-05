@@ -86,13 +86,13 @@ select set_config('app.visible_party_ids', '{00000000-0000-0000-0000-0000000f0ba
 
 -- The series the trades name, owned by the party that does not book them.
 insert into ores_marketdata_market_series_tbl (id, tenant_id, version, party_id,
-    oresmd_uri, series_subclass, provider_code, derivation_kind,
+    oresmd_uri, series_subclass, probability_measure, provider_code, derivation_kind,
     derivation_config_id, derivation_config_version, modified_by, performed_by,
     change_reason_code, change_commentary)
 values ('00000000-0000-0000-0000-0000000f3001', ores_utility_system_tenant_id_fn(),
     0, '00000000-0000-0000-0000-0000000f0bee',
     'oresmd://ir/TST?type=fixing&index=ibor&name=PGTAP&tenor=1M', 'index_fixing',
-    'pgtap-fixings', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
+    'physical', 'pgtap-fixings', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
     current_user, current_user, 'system.new_record', 'Fixing days pgTAP fixture');
 
 -- Two trades of the trade party: one states its days as a list, the other as a
@@ -235,13 +235,13 @@ select is(
 -- books the trade. One day must still be answered once, and the day the
 -- platform's series holds must stay held.
 insert into ores_marketdata_market_series_tbl (id, tenant_id, version, party_id,
-    oresmd_uri, series_subclass, provider_code, derivation_kind,
+    oresmd_uri, series_subclass, probability_measure, provider_code, derivation_kind,
     derivation_config_id, derivation_config_version, modified_by, performed_by,
     change_reason_code, change_commentary)
 values ('00000000-0000-0000-0000-0000000f3002', ores_utility_system_tenant_id_fn(),
     0, '00000000-0000-0000-0000-0000000f0bad',
     'oresmd://ir/TST?type=fixing&index=ibor&name=PGTAP&tenor=1M', 'index_fixing',
-    'pgtap-fixings', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
+    'physical', 'pgtap-fixings', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
     current_user, current_user, 'system.new_record', 'Fixing days pgTAP fixture');
 
 select is(

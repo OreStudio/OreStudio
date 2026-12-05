@@ -1,0 +1,276 @@
+:PROPERTIES:
+:ID: F94CAEC2-3140-4D10-978A-C0E116771780
+:END:
+#+title: Investigation: Why the public history cache is not being reused
+#+description: A fresh tenant still fetches 13,515 days of US Treasury history from the network, and no source reads the DQ snapshot. The four cached datasets answer unauthorized because the adapter sends no session, the snapshot's rows have no automated producer, the horizon belongs to datasets whose staging tables are empty, and the Fed is excluded by a decision the inventory contradicts.
+#+type: investigation
+#+level: s1
+#+filetags: :seed_the_public_history_from_a_dq_snapshot:sprint_31:v0:
+#+created: 2026-12-05
+#+updated: 2026-12-05
+
+A point in time record, written on 2026-12-05 by the =solid_dirac= environment
+while it proved the USD swaption path on a fresh tenant. It answers one question
+for [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ
+snapshot with a moving horizon]]: why no source reads the cache that story built.
+
+It is a snapshot, not a description of the system. Whatever it concludes that the
+code must keep doing belongs on the page that owns the subject; cite that page from
+code, recipes and models, not this one.
+
+* Context
+
+The task [[id:13F13DDF-5F60-4144-A11F-9F06BF26FCD3][Prove the USD swaption path
+on a fresh tenant]] cannot pass =compass smoke ticks --fresh=, because the derived
+interest rate feed carries 180 items, is named by 8 routes, and holds no point.
+
+Chasing that silence found the Fed's par yield history being fetched from the
+publisher in full on every environment: 97,929 fixings over 13,515 days, in 12.7
+seconds, on a database built from nothing. That is the cost this story exists to
+remove. So the question is not whether the derived source is slow. It is why the
+history is fetched at all when a snapshot of it is supposed to be installed.
+
+The answer is not one fault. Four links are missing, and each alone is enough to
+send every environment back to the publishers.
+
+* Methodology
+
+Reproduced with one command on a database built from nothing, at =dd29bf7878=:
+
+#+begin_src sh
+./compass.sh smoke ticks --fresh
+#+end_src
+
+Read, in the run's own logs under
+=build/output/linux-clang-release-ninja/publish/log/=:
+
+- =ores.marketdata.official.0.log= — the adapter's reads, its cache lookups, and
+  the horizon each read states.
+- =ores.marketdata.service.0.log= — the ingest heartbeat, per source and party.
+- =ores.synthetic.service.0.log= — the derived source's one line per run, which
+  states what it kept and why.
+
+Queried with =./compass.sh sql=: =ores_dq_datasets_tbl=, the tables matching
+=history= and =cache=, =ores_dq_market_fixings_artefact_tbl=,
+=ores_marketdata_ticks_tbl=, and =ores_marketdata_routes_tbl=.
+
+Read the code on both sides, then compared it to what the story and its tasks
+state. Every claim below names the file, and the run that showed it.
+
+* Paths taken
+
+** The derived delivery is not at fault
+
+Two derived feeds share a session, eight routes and a mechanism:
+=derived-fx-vol= holds 2,275 points and reads as ticking, and =derived-ir-vol=
+holds none. So the session, the routes and the delivery work. What differs is the
+input, which is USD term fixings.
+
+** The Fed adapter is not at fault either
+
+It reads its publisher correctly: "Read 97929 fixing(s) of 'ustreasury-par-yield',
+key CMT, from 1989-12-04 to 2026-12-05 in 12.7084s". The failure is downstream of
+the read, or rather upstream of the cache.
+
+** The cache is consulted for four sources, and every look is refused**
+
+=cache_dataset()= matches a source against =cached_sources=, a fixed array of four
+FX publishers (=source_feed.cpp=, =cached_sources=):
+
+| Dataset | Adapter |
+|---------+---------|
+| =marketdata.public_history_ecb= | =frankfurter= |
+| =marketdata.public_history_imf= | =frankfurter= |
+| =marketdata.public_history_boc= | =boc_valet_fx= |
+| =marketdata.public_history_tcmb= | =frankfurter= |
+
+In one run all 57 lookups were refused:
+
+#+begin_example
+The cache dataset 'marketdata.public_history_ecb' was refused:
+  the server refused 'dq.v1.datasets.get': unauthorized
+#+end_example
+
+** Why they are refused: the adapter carries no identity
+
+=read_horizon= issues the request like this (=official_adapter.cpp=):
+
+#+begin_src cpp
+const auto reply = nats_.request_sync(
+    subject, std::span<const std::byte>(bytes), {}, timing_.reply_timeout);
+#+end_src
+
+The third argument is the header list, and it is empty. The NATS client's own
+documentation shows what belongs there (=ores.nats/service/client.hpp=):
+
+#+begin_src cpp
+auto reply = nats.request_sync(
+    "ores.iam.v1.accounts.list", msgpack_bytes,
+    {{"Authorization", "Bearer " + jwt}});
+#+end_src
+
+=ores.dq.api/messaging/dataset_protocol.hpp= declares =requires_session = true=
+for =get_dataset_request=, and a missing token answers =error_code::unauthorized=.
+So the call cannot succeed as written, whatever the deployment does.
+
+The house path for this exists and is documented: =market_data_client= takes a
+=nats_client= "backed by a valid token provider (e.g. a service-token provider for
+service-to-service calls)" (=market_data_client.hpp=). The adapter uses a raw
+=nats::client= for this one call and bypasses it.
+
+This is the market data side's own defect, not the DQ side's. It is recorded here
+because it is half of why the cache is unused.
+
+** The install exists, and has no caller
+
+The install verb is =dq.v1.ops.publish_datasets=
+(=ores.dq.api/messaging/publish_datasets_protocol.hpp=), registered in
+=ores.dq/core/src/messaging/registrar.cpp=. It names one dataset by
+=dataset_code= and answers an =instance_id=, because the install is a workflow.
+
+The story's own task [[id:980B665E-8E1F-4F7F-B7D3-D943594DFC41][Load the snapshot
+into the tenant before the first fetch]] states the position exactly:
+
+#+begin_quote
+Every verb that installs a dataset declares =requires_session = true=, and the
+adapter holds no credentials, so it cannot call one. … The adapter's registry entry
+states it reaches nothing but the bus, so the deployment model has to give it a
+service account and a tenant before this step can be built.
+#+end_quote
+
+Its Status says "Planned: the adapter needs an identity before it can call the
+install", and its Next is "Give the adapter a service account and a tenant in the
+deployment model, then wire the tenant session."
+
+So the install was designed, registered, and left without a caller. The adapter's
+only DQ call is =get_dataset=; it has no call to the install at all.
+
+** The snapshot has no automated producer**
+
+The staging table exists: =ores_dq_market_fixings_artefact_tbl=, created by
+=projects/ores.sql/create/dq/dq_market_fixings_artefact_create.sql=. It holds 0
+rows on a database built from nothing.
+
+That is not an accident of one environment. The populate script
+=marketdata_public_history_cache_populate.sql= says so itself:
+
+#+begin_quote
+Registers the datasets that carry the public fixings history cached through
+Frankfurter … No artefact row is seeded here: the values come from the snapshot the
+transform produces, and a cache is installed on demand rather than at provisioning.
+#+end_quote
+
+The snapshot comes from =tools/transform_frankfurter_history.py=, which writes
+inserts into that table. Nothing in the build, the CI configuration, the deploy
+scripts or the provisioning runs that tool: a repository-wide search finds it
+referenced only by itself and by its own test. So the only way the cache's rows
+exist is a person running the transform and loading the output, and no environment
+procedure does that.
+
+The other half of the mechanism does exist:
+=ores_marketdata_publish_market_data_observations_from_dq_fn=
+(=projects/ores.sql/create/marketdata/marketdata_publish_from_dq_create.sql=) reads
+DQ artefact rows and writes =ores_marketdata_*= rows for a target tenant. So the
+pipe is built at both ends and the middle is empty.
+
+** The Fed is out of the cache, and the record contradicts itself**
+
+=cached_sources= holds four FX publishers. The US Treasury is not one of them, and
+=cache_dataset()= matches on the dataset code *and* the adapter code, so the Fed
+can never have a cache. That is why its read states "with no cache horizon, so a
+backfill of 13515 day(s)" and asks the publisher for 35 years.
+
+The inventory explains it, and then contradicts itself. Its narrative
+(=investigation_inventory_the_public_history.org=) says:
+
+#+begin_quote
+The Fed looked like a gap in the catalogue. The history shows a decision instead:
+the FRED aggregator was rejected on terms, and the Board's own H.10 pages are read
+by a tool that builds a pinned vintage. It stays out of this story.
+#+end_quote
+
+Its table says the opposite of "stays out":
+
+| Publisher | Session | Adapter | Items | Window | Terms | Class |
+|-----------+---------+---------+-------+--------+-------+-------|
+| US Treasury (par yield) | =ustreasury-par-yield= | =treasury_par_yield= | 13 | 3650 d | not read; usable on the owner's judgement | ships, accepted |
+
+So the row classifies the Fed as shipping while the narrative excludes it, and both
+cannot be true. The row is also stale in two ways: =treasury_par_yield= was retired in
+favour of =fred_cmt= when the par yield curve was read from the Federal Reserve, and the
+adapter now runs =ustreasury:fred_cmt:CMT:13515=; and it states 13 items where the feed
+now carries 11.
+
+** Why no check caught any of this**
+
+=cache_dataset()= returning nothing is not an error. =read_horizon= returns
+=std::nullopt= on refusal and the adapter then calls =set_horizon(std::nullopt)=,
+which makes the fetch window "today minus the backfill days". The path therefore
+degrades from a cache miss to a full backfill in silence.
+
+That is the behaviour the install task's fourth acceptance bullet forbids: "A
+refused install leaves a line that names the licence and the terms page, and the
+adapter does not fall back to reading a full window in silence." The fallback exists
+today, and it is quiet.
+
+The tests do not span the seam. =dq_move_horizon_test.sql= proves the horizon moves,
+=marketdata_public_history_licences_test.sql= proves the licences, and the
+transform has its own tests. None of them asks whether a real adapter, holding a
+real identity, can read a real dataset. The gate is green while the path is dead.
+
+* Conclusions
+
+The design is coherent on paper. It failed because it was built as two halves that
+were each verified alone, and the seam between them was never anyone's.
+
+1. *Identity.* The adapter has no service account, so it cannot call either DQ verb
+   it needs. This is the blocker the DQ story already names.
+2. *Install.* The install verb exists and is registered, but the adapter never
+   calls it. The story's task says the adapter should call it before its first
+   window; no code does.
+3. *Data.* Even with identity and install, a fresh environment has nothing to
+   install: the snapshot's rows come from a manual transform that no automated path
+   runs, and the staging table is empty by design.
+4. *Scope.* The one source the USD swaptions arc depends on is deliberately outside
+   the cache, and the inventory states both that it ships and that it does not.
+
+The most dangerous finding is not the wasted network cost. It is that the horizon
+is a claim the store cannot honour. Four datasets state =as_of_date = 2026-12-02=
+while the staging rows behind them are empty. Today that is harmless only because
+the read is refused and the code falls back to a full window. Give the adapter an
+identity today, change nothing else, and the FX sources will stop backfilling
+before 2026-12-03 and the store will be short by years, silently. Fixing the
+session alone turns a performance gap into missing data.
+
+* Recommendations
+
+- Land identity and data together, and refuse a horizon that no rows stand behind.
+  A cache that is not installed must not be able to shorten a window.
+- Make the snapshot's producer part of the build or the release, so a database
+  built from nothing can hold the cache. A cache that depends on a person running a
+  tool is not a cache for every environment.
+- Write one contract for the install on the page that owns it: who calls it, with
+  which identity, what it does when refused, and what the adapter does next. Cite
+  it from both sides so neither can drift again.
+- Decide the Fed once. Either its history ships under its terms, or the record says
+  in one place that rates history is always fetched, and stops naming a session that
+  no longer exists.
+- Add one end to end check: a fresh database with the cache installed asks the
+  publisher only for the gap. Nothing in the suite can fail today when this breaks,
+  which is why it broke.
+
+* See also
+
+- [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ
+  snapshot with a moving horizon]] — the story this reports to.
+- [[id:980B665E-8E1F-4F7F-B7D3-D943594DFC41][Load the snapshot into the tenant
+  before the first fetch]] — the install task, and its own statement of the
+  identity gap.
+- [[id:86D97BFD-1CE7-41B6-8C35-91F642CA32AA][Read the cache's horizon as the
+  fetch window's start]] — the read half.
+- =investigation_inventory_the_public_history.org= — the inventory whose table and
+  narrative disagree about the Fed.
+- [[id:13F13DDF-5F60-4144-A11F-9F06BF26FCD3][Prove the USD swaption path on a
+  fresh tenant]] — the task that found this.
+- [[id:E4736D88-03B2-4A40-B7F4-01B06B9B9FD7][Market series and observations]] —
+  where a fixing becomes a point a reader can see.

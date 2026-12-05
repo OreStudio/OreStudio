@@ -92,6 +92,13 @@ END $$;
 -- Dataset Registration
 -- =============================================================================
 
+-- The as_of_date each dataset is registered with below is a placeholder: the
+-- horizon these datasets publish is read from the rows they describe, by
+-- marketdata_public_history_horizon_populate.sql, which runs once the
+-- publishers' artefact files have written them. A cache that states a horizon
+-- no row reaches back to is the state that page exists to prevent, so the
+-- value here is never the last word.
+
 DO $$
 BEGIN
     PERFORM ores_dq_datasets_upsert_fn(ores_utility_system_tenant_id_fn(),

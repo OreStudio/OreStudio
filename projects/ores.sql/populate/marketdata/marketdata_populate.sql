@@ -56,6 +56,15 @@
 \echo '--- Public History Cache: dataset and bundle registration ---'
 \ir ./marketdata_public_history_cache_populate.sql
 
+\echo '--- Public History Cache: the publishers'' values, one file per publisher ---'
+\ir ./public_history_ecb_artefact_populate.sql
+\ir ./public_history_imf_artefact_populate.sql
+\ir ./public_history_boc_artefact_populate.sql
+\ir ./public_history_tcmb_artefact_populate.sql
+
+\echo '--- Public History Cache: the horizon each cache states, read from its rows ---'
+\ir ./marketdata_public_history_horizon_populate.sql
+
 \echo ''
 \echo '--- FOMC Segment Market Series Seed Data ---'
 \ir ./marketdata_market_series_ir_curve_populate.sql

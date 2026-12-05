@@ -15,22 +15,37 @@ This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id
 
 * Goal
 
-(Describe the user-visible outcome this story delivers.)
+A party's operations open one screen and see every day its live trades fix on,
+marked with the days no series holds, and enter the fixing those days need with
+the reason for it and an explanation. The entry carries the party's own
+authorisation, so a fixing one person typed does not settle a trade until a
+second person authorises it, and it is the party's decision rather than a change
+to what the platform observed.
 
 * Status
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | BACKLOG                              |
+| State         | STARTED                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | Not yet started.                       |
+| Now           | The first task is reviewed and its findings addressed: the days a trade fixes on are a query, and the days no series holds are marked. |
 | Waiting on    | Nothing.                               |
-| Next          | Break the story into tasks.            |
+| Next          | Merge #5442, then break out the schedule expander, the party fixing entry and its controls, and the screen. |
 | Last touched  | 2026-12-05                               |
 
 * Acceptance
 
--
+- A party's operations read the days its live trades fix on, and which of those
+  days no series holds, without naming the days themselves.
+- A schedule stated as a rule is listed as its days; until an expander exists,
+  the day it cannot be listed is reported as unexpanded and never as a trade
+  that fixes on nothing.
+- The party enters a fixing for a day it requires, with a reason code and an
+  explanation, and the entry is recorded against the party.
+- An entry a second person has not authorised does not fix the trade, and
+  override, unauthorise and undo are the same controls over the same row.
+- No screen in this story writes the platform's observation: what a publisher
+  stated stays read-only, and the party's fixing is a separate act.
 
 * Tasks
 

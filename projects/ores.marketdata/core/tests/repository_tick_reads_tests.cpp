@@ -103,9 +103,9 @@ TEST_CASE("a_snapshot_reads_the_latest_tick_of_each_coordinate_at_or_before_the_
 
     const auto owner = party_context(h, s.party_id);
     const auto spot = "oresmd://fx/" + boost::uuids::to_string(s.id) +
-                      "?type=quote&instrument=fx_spot&quote=rate&coord=SPOT";
+                      "?type=quote&instrument=fx_spot&quote=rate&maturity=SPOT";
     const auto year = "oresmd://fx/" + boost::uuids::to_string(s.id) +
-                      "?type=quote&instrument=fx_spot&quote=rate&coord=1Y";
+                      "?type=quote&instrument=fx_spot&quote=rate&maturity=1Y";
     const auto stream = stream_of(s.provider_code, s.oresmd_uri);
     tick_coords_repository numbers;
     const auto spot_number = numbers.resolve(owner, stream, spot);

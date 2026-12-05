@@ -106,7 +106,7 @@ begin
         v_key := left(v_pair, v_equals - 1);
         v_val := substr(v_pair, v_equals + 1);
         if v_key !~ '^[a-z_][a-z_0-9]*$' then
-            raise exception 'Invalid oresmd URI: %. The key % is not a field the codec writes.', p_value, v_key
+            raise exception 'Invalid oresmd URI: %. The key % is not shaped like a field the codec writes: a key is lower case letters and underscores, may carry digits after its first character, and never starts with one.', p_value, v_key
                 using errcode = '23514';
         end if;
         if v_val = '' then

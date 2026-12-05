@@ -147,8 +147,7 @@ std::string datum_uri(const std::string& maturity) {
     std::string lower = maturity;
     for (auto& c : lower)
         c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-    return "oresmd://ir/usd?type=quote&instrument=ir_swap&quote=ir_swap&metric=rate&maturity=" +
-           lower;
+    return "oresmd://ir/usd?type=quote&instrument=ir_swap&quote=rate&maturity=" + lower;
 }
 
 ores::marketdata::domain::market_observation

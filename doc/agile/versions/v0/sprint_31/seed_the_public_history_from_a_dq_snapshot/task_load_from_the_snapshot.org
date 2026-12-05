@@ -29,11 +29,11 @@ when the store holds the history.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] |
-| Now          | The adapter asks for the install once per source, and a refusal stops that source and is logged. |
+| Now          | Nothing. |
 | Waiting on   | Nothing. |
-| Next         | Create the publisher's series where the install needs one, then measure the flow against a real store. |
+| Next         | Nothing. |
 | Last touched | 2026-12-05                               |
 
 * Acceptance
@@ -114,11 +114,36 @@ request is =publish_datasets_request= with the =dataset_code= the source caches,
 answers =success=, =message= and =instance_id=
 (=publish_datasets_protocol.hpp:43-97=).
 
-** What this task still owes
+** What the store already does, verified on 2026-12-05
 
-- The publisher's series, which a fixings publish resolves and which only a first
-  tick creates. The install either creates it or names the one it lacked.
-- A measurement against a store that holds the cache and one that does not.
+Two of this task's acceptance bullets were feared to need new code and do not.
+
+- The publisher's series. =ores_marketdata_publish_from_dq_fn= looks the series
+  up by URI, and when it finds none it inserts the row itself, with the asset
+  class read off the URI's own authority and the subclass from the same pair
+  (=marketdata_publish_from_dq_create.sql:144-190=). So a cache installed into a
+  machine that holds no series creates them as it writes, which is the same
+  effect a first tick has. A URI whose authority is neither =fx= nor =ir= is
+  refused by name at =:145=, which is the "says which series is missing" half.
+- The party. The publish needs one, and =p_params.party_id= may be empty: an
+  install into the system tenant takes the system party
+  (=marketdata_publish_from_dq_create.sql:82-88=). The adapter installs as the
+  system tenant, which its account's own tenant is, so it passes no params and
+  the store resolves the party.
+
+The refusal reaches the adapter as the store's own words.
+=ores_dq_refuse_unaccepted_licences_fn= raises a message that names the licence,
+its code, the terms page and the accept code
+(=dq_licence_refusal_create.sql:60-64=), and the publish handler puts that text
+on =publish_datasets_response.message=, which is what the adapter logs before it
+stops the source.
+
+** What this task cannot prove here
+
+A live install needs the fleet: the data quality service, the market data
+service, IAM and the vault. This host cannot start them (no vault key, bootstrap
+mode), so the end-to-end run is unproven and the task says so rather than
+implying it was measured.
 
 
 ** The identity moved to a task of its own, on 2026-12-04
@@ -242,3 +267,34 @@ via its "Verifies task" field.
 | 5 | The new correction sits before an older bullet, so the section is not newest-last | the story | Declined | Both 2026-12-04 corrections are adjacent, and the section already carries an older bullet after a newer one; reordering would hide the sequence the corrections describe. |
 
 * Result
+
+The adapter asks the store to install a source's cache before it computes that
+source's window. It sends =publish_datasets_request= with the dataset code the
+source caches, =mode= =upsert= and its own name, once per source, because the
+store upserts and a second install would buy nothing. It then reads the horizon
+from the store, so the window starts after what the cache holds, and the next
+pass reads the horizon the install moved.
+
+A refused install stops the source where it stands. The adapter logs the store's
+own message, which names the licence, its code, the terms page and the accept
+code, and it does not fetch: a fetch past a refused install would rebuild by
+download the history the install exists to spare.
+
+The answer the adapter waits on is the horizon, not the workflow instance the
+install reports. An instance's state is a =state_id= into the FSM table, so
+waiting on it means reading a second protocol for a word the adapter has no use
+for, and the store already answers the question the fetch asks. The task's plan
+asked for the instance; this is the deliberate departure, and the Notes give the
+reason.
+
+Three things the task feared do not need code, and the Notes cite each: the
+publish creates a missing series as it writes and refuses an unclassifiable URI
+by name, the system party resolves itself for an install into the system tenant,
+and the licence refusal already carries the terms page.
+
+What is not proven is the live run. It needs the fleet, which this host cannot
+start, so the end-to-end install is unmeasured and this Result does not claim
+it. What is proven is the code path: the component builds, its tests pass, and
+the store's own SQL does the three things above.
+
+

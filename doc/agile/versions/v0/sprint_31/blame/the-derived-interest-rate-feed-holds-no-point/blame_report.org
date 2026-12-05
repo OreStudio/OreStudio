@@ -92,6 +92,80 @@ $ git diff --name-only origin/main...feature/batch-curve-build -- projects/ores.
 
 * Response
 
+Accepted, and the cause is narrower than the page first states. The USD term
+fixing is not unprovisioned: the read that would create it is made and thrown
+away.
+
+The source's first attempt reads the whole window it wants:
+
+```
+23:43:31 Reading 'ustreasury-par-yield', key CMT, from 1989-12-03 to 2026-12-04,
+         for 11 id(s), with no cache horizon, so a backfill ...
+23:43:32 The read of 'ustreasury-par-yield', key CMT, from 1989-12-03 to
+         2026-12-04 failed in 0.701156s: the Fed holds no series 'DGS1MO'
+```
+
+=read_body_or_absent= maps a 404 to "the publisher holds no file", and
+=fred_cmt_fetcher::fixings= turns that into a failed read of the whole window,
+because a 404 must mean the series moved rather than that a window is empty. The
+backfill therefore stores nothing, and the horizon it needed is never written.
+
+Later reads in the same run no longer ask for the history. They ask for the
+current day and succeed:
+
+```
+01:24:20 Reading 'ustreasury-par-yield', key CMT, from 2026-12-05 to 2026-12-05,
+         for 11 id(s), with no cache horizon ...
+01:24:25 Read 0 fixing(s) of 'ustreasury-par-yield', key CMT, from 2026-12-05 to
+         2026-12-05 in 4.97224s
+```
+
+Zero is correct for that window: 2026-12-05 is a Saturday, and the Fed publishes
+no constant maturity rate for it. So the source is healthy and polling, the store
+stays empty, and =derived-ir-vol= has no returns to derive from — which is what
+the check reports, and it is right to report it.
+
+The 404 is not the endpoint's verdict on the series. The identical request,
+replayed from this host three times while writing this response, answers:
+
+```
+$ curl -o /dev/null -w '%{http_code} %{size_download}\n' \
+    'https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS1MO&cosd=1989-12-03&coed=2026-12-04'
+200 104728
+200 104728
+200 104728
+```
+
+So the wide window is readable and the platform is not reading it. The defect is
+in the backfill, and it is one of two things: the transport is refused where a
+plain client is answered (a 404 for a request that should succeed, which is worth
+chasing on its own), or a single failed window abandons the whole backfill with
+no retry and no second attempt at a narrower range.
+
+** What the fix is, and what this response does not do
+
+The fix belongs in the source's backfill, not in the catalogue and not in the
+check. Chunk the window by decade and retry a failed chunk, so a refusal of one
+range costs that range and not the history; and treat a 404 that survives a
+retry as the series having stopped at the last day it answered, rather than as
+the read having failed. That is what the comment above the 404 already intends.
+
+This environment is not claiming that work here: the branch it is on is the
+measure model (PR #5443) and does not touch the official adapter. The finding is
+filed so the fix has its evidence, and the check keeps failing until it lands,
+which is the honest state — a feed the catalogue routes and promises a point for
+is a feed the platform should be able to feed.
+
+* Response notes
+
+- The report's premise, "the fixing its source reads is not provisioned", holds
+  as a description of the data and not as the cause. Nothing is missing from the
+  catalogue; the history is never fetched.
+- =ticks-smoke= reaches this in 17 minutes when it provisions the smokehouse
+  tenant and in 32 when it provisions the demo tenant. The coupling that blocks
+  that switch is recorded in
+  [[id:81B32983-07B3-45B9-A206-A497DDD3B016][the ticks smoke capture]].
+
 * See also
 
 - [[id:1A9E9944-B302-477A-A6E6-501223A6747C][Blame a break on main]] — the runbook that filed this.

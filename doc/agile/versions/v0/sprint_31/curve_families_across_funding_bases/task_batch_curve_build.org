@@ -266,3 +266,43 @@ via its "Verifies task" field.
 | 13 | The tests assert an outcome order the batch's doc did not promise | curve_batch_service_tests.cpp | fixed | the result's doc now states that outcomes are in the plan's order and why a caller depends on it |
 
 * Result
+
+The sweep builds a party's curves in one pass and writes them in one transaction,
+which is what the task set out to do. PR #5438.
+
+*What changed, against the acceptance.*
+
+- The batch reads its configs, pillars, reference data and one as-of snapshot of
+  the market once, so a 38-curve firing issues 6 reads rather than 722, and the
+  count no longer grows with the number of curves.
+- It plans with =curve_build_planner= and solves level by level, so a funding
+  curve is solved before the projections that name it, and a projection reads its
+  funding curve out of the pass rather than out of the store.
+- It writes every candidate in one transaction. A write fault rolls the whole set
+  back; a deferral writes nothing, so the curves that did build still commit.
+- A curve whose pillar series holds no quote at the as-of is deferred and named,
+  and so is one whose funding member did not build.
+
+*What it cost, and what it admitted.* The build no longer writes: it reports a
+curve ready, waiting or broken, and the apply writes it. A curve that cannot build
+raises no approval request, so the queue keeps no set that could never apply. The
+deferral a projection states now names the member that kept it out instead of
+saying the store holds nothing yet. Both changes are in the notes and are
+deliberate.
+
+*What is open, and why.*
+
+- The number of statements a firing issues is still asserted by nothing: there is
+  no seam, because the statement counters live on each statement object and are not
+  reachable from a context. This is the remaining slice.
+- =curve_batch_status= and =prepared_state=, and =curve_batch_outcome= and
+  =prepared_curve=, are one shape stated twice, with =prepared_of= translating
+  between them. Merging them is a change to the batch's answer as well as its
+  payload, and it wants the same review as the count assertion.
+- The single-curve path reads the tenant's whole market where it read each pillar's
+  own series. A volume cost, not a correctness one.
+
+*What the gate said.* 397 of 397 service cases pass, 2190 assertions, excluding the
+feed ingest loop suite whose =SIGSEGV= is recorded on main. The gate passed 14 of
+its 16 checks; the two that failed are filed as blame reports, one to another
+environment and one to this one, and neither is this task's to fix.

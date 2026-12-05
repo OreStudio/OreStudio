@@ -19,7 +19,7 @@
  */
 
 -- =============================================================================
--- The days a set of trades fix on, and whether the store holds each one
+-- The days a set of swaps fix on, and whether the store holds each one
 -- =============================================================================
 
 -- A floating leg names the item it fixes on by an oresmd address, and states a
@@ -29,8 +29,9 @@
 --
 -- The schedule's date arm states its days as rows and those are returned. The
 -- rule arm states a tenor a calendar expands, and nothing expands it yet, so a
--- schedule in that arm yields one row with no date and its kind says why: a
--- caller reads it as unexpanded rather than as a trade with no days.
+-- schedule in that arm yields one row with no date, and =has_fixing= is null
+-- rather than false: a day that was never worked out is not a day the store
+-- failed to hold, and a caller counting missing days must not count it.
 --
 -- A day is covered when the series the address names holds a fixing for it. The
 -- series is found by plain equality on the address, because an address is the
@@ -42,8 +43,19 @@
 -- trade's parties own no fixing series at all, and the addresses they name are
 -- answered by the system tenant's, so a join on the trade's tenant and party
 -- finds nothing. Row-level security decides which series the session can see;
--- the function adds no filter of its own.
-create or replace function ores_trading_fixing_days_fn(
+-- the function adds no tenant or party filter of its own.
+--
+-- Two parties of one tenant may each hold a series under the same address, so
+-- one day could be answered twice, once held and once missing. The function
+-- therefore answers once per day: the day is covered when any series the caller
+-- can see holds it, and the series it names is the installation's when there is
+-- one and the party's own otherwise, because that is where a new fixing is
+-- written.
+--
+-- This reads the swap legs. The other families that state a fixing schedule --
+-- a bond's floating leg, a cap or a floor -- hold their legs in their own
+-- tables and are not read yet.
+create or replace function ores_trading_swap_fixing_days_fn(
     p_tenant_id uuid,
     p_trade_ids uuid[],
     p_as_of     timestamptz default null
@@ -64,8 +76,13 @@ begin
            l.floating_index_code,
            sc.schedule_kind,
            d.schedule_date,
-           s.id,
-           (f.series_id is not null)
+           (array_agg(s.id
+                      order by (s.tenant_id = ores_utility_system_tenant_id_fn()) desc,
+                               s.valid_from desc,
+                               s.id))[1],
+           case when d.schedule_date is null then null
+                else bool_or(f.series_id is not null)
+           end
     from ores_trading_swap_legs_tbl l
     join ores_trading_instrument_schedules_tbl sc
       on sc.tenant_id = l.tenant_id
@@ -105,6 +122,8 @@ begin
       and (case when p_as_of is null
                 then l.valid_to = ores_utility_infinity_timestamp_fn()
                 else l.valid_from <= p_as_of and l.valid_to > p_as_of end)
+    group by l.trade_id, l.leg_number, l.floating_index_code,
+             sc.schedule_kind, d.schedule_date
     order by l.trade_id, l.leg_number, d.schedule_date;
 end;
 $$ language plpgsql stable;

@@ -36,7 +36,7 @@ function row(overrides: Partial<QueueRow> = {}): QueueRow {
         requestVersion: 1,
         stateCode: 'waiting',
         requestedBy: 'diane.kay',
-        requestedAt: '2026-10-31 09:00:00Z',
+        requestedAt: '2026-10-31T09:00:00Z',
         reason: 'A live trade awaits operational authorisation.',
         tradeId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
         reference: 'POP-1A2B-000001',
@@ -98,8 +98,8 @@ describe('the authorisation queue', () => {
 
     it('narrows to one class and the states a person chose, newest request first', () => {
         const rows = [
-            row({ requestId: 'old', requestedAt: '2026-10-31 08:00:00Z' }),
-            row({ requestId: 'new', requestedAt: '2026-10-31 11:00:00Z' }),
+            row({ requestId: 'old', requestedAt: '2026-10-31T08:00:00Z' }),
+            row({ requestId: 'new', requestedAt: '2026-10-31T11:00:00Z' }),
             row({ requestId: 'other', classCode: 'non-flow' }),
             row({ requestId: 'held', stateCode: 'held' }),
         ];

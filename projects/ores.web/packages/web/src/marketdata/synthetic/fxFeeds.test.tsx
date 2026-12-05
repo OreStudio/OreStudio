@@ -481,9 +481,9 @@ describe('the FX feed screens', () => {
             client.setQueryData(['feed-ticks', FEED_ID, 200], {
                 sourceName: 'synthetic.eurusd',
                 ticks: [
-                    { at: '2026-10-11 09:00:00Z', value: 1.08 },
-                    { at: '2026-10-11 09:01:00Z', value: 1.081 },
-                    { at: '2026-10-11 09:02:00Z', value: 1.083 },
+                    { at: '2026-10-11T09:00:00Z', value: 1.08 },
+                    { at: '2026-10-11T09:01:00Z', value: 1.081 },
+                    { at: '2026-10-11T09:02:00Z', value: 1.083 },
                 ],
             });
             client.setQueryData(['my-access'], access(['synthetic::*']));
@@ -602,13 +602,13 @@ describe('the FX feed screens', () => {
             client.setQueryData(
                 ['history', 'ores.synthetic.fx_spot_generation_config', FEED_ID],
                 [
-                    version(2, '2026-10-11 09:00:00Z', [['Ticks Per Hour', '3600']]),
-                    version(1, '2026-10-10 09:00:00Z', [['Ticks Per Hour', '60']]),
+                    version(2, '2026-10-11T09:00:00Z', [['Ticks Per Hour', '3600']]),
+                    version(1, '2026-10-10T09:00:00Z', [['Ticks Per Hour', '60']]),
                 ],
             );
             client.setQueryData(
                 ['history', 'ores.synthetic.gmm_component', 'c0'],
-                [version(1, '2026-10-10 09:05:00Z', [['Weight', '1']])],
+                [version(1, '2026-10-10T09:05:00Z', [['Weight', '1']])],
             );
             client.setQueryData(['my-access'], access(['synthetic::*']));
         });

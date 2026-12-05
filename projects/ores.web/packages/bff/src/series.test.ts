@@ -146,9 +146,9 @@ const row = (at: string, value: string) => ({
 const REPLY = {
     result: OK,
     market_observations: [
-        row('2026-10-12 10:02:00Z', '1.30'),
-        row('2026-10-12 10:01:00Z', '1.20'),
-        row('2026-10-12 10:00:00Z', '1.10'),
+        row('2026-10-12T10:02:00Z', '1.30'),
+        row('2026-10-12T10:01:00Z', '1.20'),
+        row('2026-10-12T10:00:00Z', '1.10'),
     ],
     total: 41,
 };
@@ -169,9 +169,9 @@ describe('the series observations route', () => {
         expect(response.statusCode).toBe(200);
         expect(response.json()).toEqual({
             observations: [
-                { at: '2026-10-12 10:00:00Z', value: '1.10', source: 'synthetic' },
-                { at: '2026-10-12 10:01:00Z', value: '1.20', source: 'synthetic' },
-                { at: '2026-10-12 10:02:00Z', value: '1.30', source: 'synthetic' },
+                { at: '2026-10-12T10:00:00Z', value: '1.10', source: 'synthetic' },
+                { at: '2026-10-12T10:01:00Z', value: '1.20', source: 'synthetic' },
+                { at: '2026-10-12T10:02:00Z', value: '1.30', source: 'synthetic' },
             ],
             total: 41,
         });
@@ -217,7 +217,7 @@ describe('the series observations route', () => {
 
     it('reads the window that ends at the instant it names, and nothing after it', async () => {
         const { server, sessionId, calls } = buildTestServer({ [SUBJECT]: REPLY });
-        const asOf = '2026-11-13 23:59:59Z';
+        const asOf = '2026-11-13T23:59:59Z';
         const response = await send(
             server,
             sessionId,

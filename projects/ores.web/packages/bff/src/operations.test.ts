@@ -110,7 +110,7 @@ function wireHost(overrides: Record<string, unknown> = {}): Record<string, unkno
         performed_by: 'sysadmin',
         change_reason_code: 'new',
         change_commentary: '',
-        recorded_at: '2026-10-04 14:31:02Z',
+        recorded_at: '2026-10-04T14:31:02Z',
         ...overrides,
     };
 }
@@ -129,7 +129,7 @@ function wireGridStats(overrides: Record<string, unknown> = {}): Record<string, 
         outcomes_success: 4,
         outcomes_client_error: 1,
         outcomes_no_reply: 0,
-        sampled_at: '2026-10-04 14:31:02Z',
+        sampled_at: '2026-10-04T14:31:02Z',
         node_summaries: [
             {
                 host_id: HOST,
@@ -186,7 +186,7 @@ function wireUsageTenant(id: string, code: string, name: string): Record<string,
         performed_by: 'system',
         change_reason_code: 'new',
         change_commentary: '',
-        recorded_at: '2026-10-01 09:00:00Z',
+        recorded_at: '2026-10-01T09:00:00Z',
     };
 }
 
@@ -215,7 +215,7 @@ function wireGridSeries(overrides: Record<string, unknown> = {}): Record<string,
     return {
         success: true,
         message: '',
-        start_time: '2026-10-04 13:00:00Z',
+        start_time: '2026-10-04T13:00:00Z',
         bucket_seconds: 60,
         bucket_count: 3,
         samples: [2, 0, 1],
@@ -241,7 +241,7 @@ function wireNodeSeries(overrides: Record<string, unknown> = {}): Record<string,
     return {
         success: true,
         message: '',
-        start_time: '2026-10-04 13:00:00Z',
+        start_time: '2026-10-04T13:00:00Z',
         bucket_seconds: 60,
         bucket_count: 3,
         nodes: [
@@ -597,7 +597,7 @@ describe('GET /api/operations/grid/series', () => {
         expect(response.statusCode).toBe(200);
         const body = response.json() as SeriesBody;
         expect(body.range).toBe('24h');
-        expect(body.start_time).toBe('2026-10-04 13:00:00Z');
+        expect(body.start_time).toBe('2026-10-04T13:00:00Z');
         expect(body.bucket_count).toBe(3);
         // The columns travel as the read gave them, with the gap kept in place.
         expect(body.grid['samples']).toEqual([2, 0, 1]);
@@ -1056,7 +1056,7 @@ describe('GET /api/operations/grid', () => {
         expect(response.statusCode).toBe(200);
         const body = response.json() as GridBody;
         // The counters travel as stored, with the sample time beside them.
-        expect(body.sampled_at).toBe('2026-10-04 14:31:02Z');
+        expect(body.sampled_at).toBe('2026-10-04T14:31:02Z');
         expect(body.total_hosts).toBe(2);
         // The node the host registry knows is named by its display name; the one
         // it does not keeps its row with no name, so its id is never printed as
@@ -1192,8 +1192,8 @@ describe('the age a roster row is marked with', () => {
     const NOW = Date.UTC(2026, 9, 4, 14, 32, 5);
 
     it('is the seconds since the instance reported', () => {
-        expect(secondsSinceReport('2026-10-04 14:32:00Z', NOW)).toBe(5);
-        expect(secondsSinceReport('2026-10-04 14:27:05Z', NOW)).toBe(300);
+        expect(secondsSinceReport('2026-10-04T14:32:00Z', NOW)).toBe(5);
+        expect(secondsSinceReport('2026-10-04T14:27:05Z', NOW)).toBe(300);
     });
 
     it('is nothing when the slot never reported, or its time is unreadable', () => {
@@ -1203,14 +1203,14 @@ describe('the age a roster row is marked with', () => {
     });
 
     it('is never negative when the report time is ahead of the clock', () => {
-        expect(secondsSinceReport('2026-10-04 14:32:10Z', NOW)).toBe(0);
+        expect(secondsSinceReport('2026-10-04T14:32:10Z', NOW)).toBe(0);
     });
 });
 
 /** One NATS server sample as the read answers it. */
 function wireServerSample(overrides: Record<string, unknown> = {}): Record<string, unknown> {
     return {
-        sampled_at: '2026-10-04 14:31:45Z',
+        sampled_at: '2026-10-04T14:31:45Z',
         in_msgs: 1_240_512,
         out_msgs: 3_410_882,
         in_bytes: 220_200_960,
@@ -1225,7 +1225,7 @@ function wireServerSample(overrides: Record<string, unknown> = {}): Record<strin
 /** One stream sample as the read answers it. */
 function wireStreamSample(overrides: Record<string, unknown> = {}): Record<string, unknown> {
     return {
-        sampled_at: '2026-10-04 14:31:45Z',
+        sampled_at: '2026-10-04T14:31:45Z',
         stream_name: 'ores_dev_test_workflow',
         messages: 12_004,
         bytes: 88_080_384,
@@ -1243,7 +1243,7 @@ describe('GET /api/operations/bus', () => {
         const samples = [
             wireServerSample(),
             wireServerSample({
-                sampled_at: '2026-10-04 14:01:00Z',
+                sampled_at: '2026-10-04T14:01:00Z',
                 in_msgs: 1_228_110,
                 out_msgs: 3_392_011,
                 in_bytes: 208_666_624,
@@ -1282,10 +1282,10 @@ describe('GET /api/operations/bus', () => {
         };
         // The newest sample dates the reading; the samples travel whole and
         // newest first, exactly as the read orders them.
-        expect(body.sampled_at).toBe('2026-10-04 14:31:45Z');
+        expect(body.sampled_at).toBe('2026-10-04T14:31:45Z');
         expect(body.samples.map((sample) => sample.sampled_at)).toEqual([
-            '2026-10-04 14:31:45Z',
-            '2026-10-04 14:01:00Z',
+            '2026-10-04T14:31:45Z',
+            '2026-10-04T14:01:00Z',
         ]);
         // One row per declared stream, and only one for the stream that has a
         // sample in the range.
@@ -1425,7 +1425,7 @@ describe('the stream names a bus window reads', () => {
 function wireLogEntry(overrides: Record<string, unknown> = {}): Record<string, unknown> {
     return {
         id: '11111111-1111-4111-8111-111111111111',
-        timestamp: '2026-10-04 14:31:02Z',
+        timestamp: '2026-10-04T14:31:02Z',
         source: 'server',
         source_name: 'ores.compute.service',
         session_id: null,
@@ -1434,7 +1434,7 @@ function wireLogEntry(overrides: Record<string, unknown> = {}): Record<string, u
         component: 'ores.compute.poller',
         message: 'fetch failed, retrying',
         tag: 'compute.fetch',
-        recorded_at: '2026-10-04 14:31:03Z',
+        recorded_at: '2026-10-04T14:31:03Z',
         ...overrides,
     };
 }

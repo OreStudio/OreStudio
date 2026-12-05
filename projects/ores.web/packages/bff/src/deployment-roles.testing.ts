@@ -52,7 +52,7 @@ export function myRolesAnswer(
                     codes ??
                     (mode === 'system-administration' ? ['installation::deployment:read'] : ['*']),
                 assigned_by: 'system',
-                assigned_at: '2026-10-05 09:30:00Z',
+                assigned_at: '2026-10-05T09:30:00Z',
                 change_reason_code: 'access.initial',
                 change_commentary: '',
             },

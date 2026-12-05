@@ -56,9 +56,9 @@ describe('the throughput of the bus', () => {
     it('is the difference of the counter over the seconds between two samples, oldest first', () => {
         const series = throughputSeries(
             bus([
-                sample('2026-10-10 12:02:00Z', 1_300),
-                sample('2026-10-10 12:01:00Z', 1_000),
-                sample('2026-10-10 12:00:00Z', 400),
+                sample('2026-10-10T12:02:00Z', 1_300),
+                sample('2026-10-10T12:01:00Z', 1_000),
+                sample('2026-10-10T12:00:00Z', 400),
             ]),
         );
 
@@ -68,9 +68,9 @@ describe('the throughput of the bus', () => {
     it('leaves out a pair that goes backwards, which is the server having restarted', () => {
         const series = throughputSeries(
             bus([
-                sample('2026-10-10 12:02:00Z', 120),
-                sample('2026-10-10 12:01:00Z', 5_000),
-                sample('2026-10-10 12:00:00Z', 4_000),
+                sample('2026-10-10T12:02:00Z', 120),
+                sample('2026-10-10T12:01:00Z', 5_000),
+                sample('2026-10-10T12:00:00Z', 4_000),
             ]),
         );
 
@@ -79,14 +79,14 @@ describe('the throughput of the bus', () => {
 
     it('leaves out a pair with no time between them', () => {
         const series = throughputSeries(
-            bus([sample('2026-10-10 12:00:00Z', 20), sample('2026-10-10 12:00:00Z', 10)]),
+            bus([sample('2026-10-10T12:00:00Z', 20), sample('2026-10-10T12:00:00Z', 10)]),
         );
 
         expect(series).toEqual([]);
     });
 
     it('has no rate from one sample', () => {
-        expect(throughputSeries(bus([sample('2026-10-10 12:00:00Z', 20)]))).toEqual([]);
+        expect(throughputSeries(bus([sample('2026-10-10T12:00:00Z', 20)]))).toEqual([]);
     });
 });
 

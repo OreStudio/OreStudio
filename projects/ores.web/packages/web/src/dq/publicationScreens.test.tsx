@@ -38,7 +38,7 @@ const INSTANCE = '0f5d3d2c-1f6a-4a4b-9b0e-7a2f5f0f9c11';
 
 const RUN = {
     instance_id: INSTANCE,
-    published_at: '2026-12-01 10:00:08.581Z',
+    published_at: '2026-12-01T10:00:08.581Z',
     published_by: 'tenant_admin',
     mode: 'upsert',
     dataset_count: 4,
@@ -52,7 +52,7 @@ const RUN = {
 const ROW = {
     dataset_code: 'ore.badge_definitions',
     instance_id: INSTANCE,
-    published_at: '2026-12-01 10:00:07.825Z',
+    published_at: '2026-12-01T10:00:07.825Z',
     published_by: 'tenant_admin',
     mode: 'upsert',
     target_table: 'ores_dq_badges_definitions_tbl',
@@ -108,7 +108,7 @@ describe('the publications history', () => {
             [['dq-runs', 15, 0], { success: true, error_message: '', total: 1, runs: [RUN] }],
         ]);
 
-        expect(html).toContain('2026-12-01 10:00:08.581Z');
+        expect(html).toContain('2026-12-01T10:00:08.581Z');
         expect(html).toContain('tenant_admin');
         expect(html).toContain('386');
         expect(html).toContain('Complete');

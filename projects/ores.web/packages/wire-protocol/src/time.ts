@@ -54,13 +54,12 @@ export type WireTimestamp = string & { readonly [timestampBrand]: 'WireTimestamp
  * PostgreSQL states when the microsecond is zero). Nothing outside that range
  * is a wire timestamp.
  *
- * The separator is ISO 8601's `T`. A space is also admitted, because the
- * server's reader has always accepted one and a caller that still states it
- * must not be the thing that breaks a screen. It is a tolerance with a story
- * behind it, not a second shape.
+ * The separator is ISO 8601's `T`, and only `T`: the server's wire reader
+ * requires it, and the tolerance that also admitted a space is gone. PostgreSQL
+ * renders a timestamp with a space, and the server's column reader still takes
+ * one, but that is the database's spelling and never the wire's.
  */
-const WIRE_TIMESTAMP_PATTERN =
-    /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,6}))?Z$/;
+const WIRE_TIMESTAMP_PATTERN = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,6}))?Z$/;
 
 /**
  * Validates and brands a wire timestamp.
@@ -146,6 +145,34 @@ export function fromWireTimestamp(value: WireTimestamp): Date {
     instant.setUTCFullYear(Number(year), Number(month) - 1, Number(day));
     instant.setUTCHours(Number(hour), Number(minute), Number(second), milliseconds);
     return instant;
+}
+
+declare const dateBrand: unique symbol;
+
+/** A calendar date on the wire as `YYYY-MM-DD`: no time and no zone. */
+export type WireDate = string & { readonly [dateBrand]: 'WireDate' };
+
+/**
+ * Converts a `Date` to the wire date the server states.
+ *
+ * A date is not an instant: it names the day the instant falls in. It derives
+ * from {@link toWireTimestamp}, so a date and the instant it came from can never
+ * disagree about which day the instant belongs to.
+ */
+export function toWireDate(instant: Date): WireDate {
+    return toWireTimestamp(instant).slice(0, 10) as WireDate;
+}
+
+/**
+ * A day and a time of day as an instant on the wire.
+ *
+ * A screen states a day and the server reads an instant, so this is where the
+ * two meet, and it is the only place a day becomes an instant. It writes through
+ * {@link toWireTimestamp} like every other instant, so a range a screen sends and
+ * a range the server answers are spelled the same way.
+ */
+export function wireInstantOf(date: string, timeOfDay: string): WireTimestamp {
+    return toWireTimestamp(new Date(`${date}T${timeOfDay}Z`));
 }
 
 /** Parses the wire shape and brands it, for use in a wire-protocol schema. */

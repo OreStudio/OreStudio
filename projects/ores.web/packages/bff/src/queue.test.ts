@@ -72,9 +72,9 @@ function requests(): readonly Record<string, unknown>[] {
             kind_code: 'trading.operational_authorisation',
             state_code: 'waiting',
             requested_by: 'account-one',
-            requested_at: '2026-10-31 09:00:00Z',
+            requested_at: '2026-10-31T09:00:00Z',
             reason: 'A live trade awaits operational authorisation.',
-            expires_at: '2026-11-30 09:00:00Z',
+            expires_at: '2026-11-30T09:00:00Z',
         },
         {
             id: REQUEST_TWO,
@@ -82,9 +82,9 @@ function requests(): readonly Record<string, unknown>[] {
             kind_code: 'trading.operational_authorisation',
             state_code: 'waiting',
             requested_by: 'account-one',
-            requested_at: '2026-10-31 10:00:00Z',
+            requested_at: '2026-10-31T10:00:00Z',
             reason: 'A live trade awaits operational authorisation.',
-            expires_at: '2026-11-30 10:00:00Z',
+            expires_at: '2026-11-30T10:00:00Z',
         },
         {
             id: REQUEST_ROLES,
@@ -92,9 +92,9 @@ function requests(): readonly Record<string, unknown>[] {
             kind_code: 'iam.role_grant',
             state_code: 'waiting',
             requested_by: 'account-one',
-            requested_at: '2026-10-31 11:00:00Z',
+            requested_at: '2026-10-31T11:00:00Z',
             reason: 'Please grant the trading role.',
-            expires_at: '2026-11-30 11:00:00Z',
+            expires_at: '2026-11-30T11:00:00Z',
         },
     ];
 }

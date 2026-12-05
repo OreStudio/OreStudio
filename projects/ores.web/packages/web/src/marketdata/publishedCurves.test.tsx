@@ -68,7 +68,7 @@ function point(pillar: string, value: string, kind = 'discount'): PublishedCurve
         value,
         value_kind: kind,
         oresmd_uri: `oresmd://ir/USD?type=quote&term=${pillar}`,
-        observation_datetime: '2026-10-27 12:00:00Z',
+        observation_datetime: '2026-10-27T12:00:00Z',
     };
 }
 
@@ -87,9 +87,9 @@ function set(overrides: Partial<PublishedCurveSet> = {}): PublishedCurveSet {
         },
         party: PARTY,
         party_id: '3f1e2d4c-0000-4000-8000-000000000010',
-        as_of: '2026-10-27 12:00:00Z',
+        as_of: '2026-10-27T12:00:00Z',
         published_by: 'henry.jones',
-        published_at: '2026-10-27 16:07:08Z',
+        published_at: '2026-10-27T16:07:08Z',
         state_code: 'published',
         point_count: 2,
         withdrawn_by: '',
@@ -110,7 +110,7 @@ function candidate(overrides: Partial<PublishedCurveSet> = {}): PublishedCurveSe
         published_by: '',
         published_at: null,
         state_code: 'candidate',
-        as_of: '2026-10-28 12:00:00Z',
+        as_of: '2026-10-28T12:00:00Z',
         points: [point('12M', '0.9581'), point('2Y', '0.9211')],
         ...overrides,
     });
@@ -128,11 +128,11 @@ describe('the reading of a set', () => {
     it('draws the newest published set as the record, and the newest un-ended one as the set in use', () => {
         const older = set({
             publish_id: 'a',
-            as_of: '2026-10-26 12:00:00Z',
-            published_at: '2026-10-26 16:00:00Z',
+            as_of: '2026-10-26T12:00:00Z',
+            published_at: '2026-10-26T16:00:00Z',
             state_code: 'superseded',
         });
-        const newer = set({ publish_id: 'b', published_at: '2026-10-27 16:00:00Z' });
+        const newer = set({ publish_id: 'b', published_at: '2026-10-27T16:00:00Z' });
         const sets = [older, newer];
 
         expect(newestPublished(sets)?.publish_id).toBe('b');
@@ -145,22 +145,22 @@ describe('the reading of a set', () => {
 
     it('offers the newest as-of and two earlier ones as baselines, each instant once', () => {
         const sets = [
-            set({ publish_id: 'a', as_of: '2026-10-25 12:00:00Z' }),
-            set({ publish_id: 'b', as_of: '2026-10-26 12:00:00Z' }),
-            set({ publish_id: 'c', as_of: '2026-10-27 12:00:00Z' }),
-            set({ publish_id: 'd', as_of: '2026-10-27 12:00:00Z' }),
+            set({ publish_id: 'a', as_of: '2026-10-25T12:00:00Z' }),
+            set({ publish_id: 'b', as_of: '2026-10-26T12:00:00Z' }),
+            set({ publish_id: 'c', as_of: '2026-10-27T12:00:00Z' }),
+            set({ publish_id: 'd', as_of: '2026-10-27T12:00:00Z' }),
         ];
         expect(baselineChoicesOf(sets)).toEqual([
-            '2026-10-27 12:00:00Z',
-            '2026-10-26 12:00:00Z',
-            '2026-10-25 12:00:00Z',
+            '2026-10-27T12:00:00Z',
+            '2026-10-26T12:00:00Z',
+            '2026-10-25T12:00:00Z',
         ]);
     });
 
     it('reads the instant a set last moved', () => {
-        expect(lastChangedAt(set())).toBe('2026-10-27 16:07:08Z');
-        expect(lastChangedAt(set({ withdrawn_at: '2026-10-27 17:05:00Z' }))).toBe(
-            '2026-10-27 17:05:00Z',
+        expect(lastChangedAt(set())).toBe('2026-10-27T16:07:08Z');
+        expect(lastChangedAt(set({ withdrawn_at: '2026-10-27T17:05:00Z' }))).toBe(
+            '2026-10-27T17:05:00Z',
         );
     });
 });
@@ -317,7 +317,7 @@ describe('the published curves list', () => {
         expect(html).toContain(CURVE);
         expect(html).toContain(PARTY);
         expect(html).toContain('henry.jones');
-        expect(html).toContain('2026-10-27 12:00:00Z');
+        expect(html).toContain('2026-10-27T12:00:00Z');
         expect(html).toContain('>Published<');
         // A candidate is drawn only when a person asks for it, and the filters
         // that ask are on the screen.
@@ -345,8 +345,8 @@ describe('the published curves list', () => {
 });
 
 describe('the publication run', () => {
-    const FROM = '2026-10-27 12:00:00Z';
-    const TO = '2026-10-27 12:01:00Z';
+    const FROM = '2026-10-27T12:00:00Z';
+    const TO = '2026-10-27T12:01:00Z';
 
     /** The list as the run's own window reads it: its own slice of the cache. */
     function seedRun(client: QueryClient, sets: readonly PublishedCurveSet[], total: number): void {
@@ -460,7 +460,7 @@ describe('the published curve record', () => {
     it('says a withdrawn set left use, with its reason and account', () => {
         const ended = set({
             state_code: 'withdrawn',
-            withdrawn_at: '2026-10-27 17:05:00Z',
+            withdrawn_at: '2026-10-27T17:05:00Z',
             withdrawn_by: 'm.oduya',
             withdrawn_reason_code: 'common.stale_data',
         });
@@ -542,7 +542,7 @@ describe('the published curve record', () => {
     });
 
     it('warns that an ended baseline is still compared against, and that the desk prices from no set', () => {
-        const ended = set({ state_code: 'withdrawn', withdrawn_at: '2026-10-27 17:05:00Z' });
+        const ended = set({ state_code: 'withdrawn', withdrawn_at: '2026-10-27T17:05:00Z' });
         const html = render(
             <PublishedCurvePage />,
             `/market-data/published-curves/${CURVE}?party=${PARTY}&tab=compare`,
@@ -564,7 +564,7 @@ describe('the published curve record', () => {
                         {
                             version: 2,
                             modifiedBy: 'henry.jones',
-                            recordedAt: '2026-10-27 16:07:08Z',
+                            recordedAt: '2026-10-27T16:07:08Z',
                             fields: [
                                 { name: 'Published By', value: 'henry.jones' },
                                 { name: 'Change Reason Code', value: 'system.curve_published' },
@@ -574,7 +574,7 @@ describe('the published curve record', () => {
                         {
                             version: 1,
                             modifiedBy: 'henry.jones',
-                            recordedAt: '2026-10-27 16:00:00Z',
+                            recordedAt: '2026-10-27T16:00:00Z',
                             fields: [{ name: 'Change Reason Code', value: 'system.new_record' }],
                             changes: [],
                         },
@@ -586,14 +586,14 @@ describe('the published curve record', () => {
                     kindCode: 'marketdata.curve_publish',
                     stateCode: 'approved',
                     requestedBy: 'henry.jones',
-                    requestedAt: '2026-10-27 16:00:00Z',
+                    requestedAt: '2026-10-27T16:00:00Z',
                     reason: 'The desk prices off this curve',
                     expiresAt: null,
                     roles: [],
                     decision: {
                         decisionCode: 'approve',
                         decidedBy: 'm.oduya',
-                        decidedAt: '2026-10-27 16:05:00Z',
+                        decidedAt: '2026-10-27T16:05:00Z',
                         comment: 'The fit is good.',
                     },
                     parts: [],
@@ -621,7 +621,7 @@ describe('the published curve record', () => {
                         {
                             version: 1,
                             modifiedBy: 'henry.jones',
-                            recordedAt: '2026-10-27 16:00:00Z',
+                            recordedAt: '2026-10-27T16:00:00Z',
                             fields: [{ name: 'Change Reason Code', value: 'system.new_record' }],
                             changes: [],
                         },
@@ -633,7 +633,7 @@ describe('the published curve record', () => {
                     kindCode: 'marketdata.curve_publish',
                     stateCode: 'approved',
                     requestedBy: 'henry.jones',
-                    requestedAt: '2026-10-27 16:00:00Z',
+                    requestedAt: '2026-10-27T16:00:00Z',
                     reason: 'The desk prices off this curve',
                     expiresAt: null,
                     roles: [],

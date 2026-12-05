@@ -201,7 +201,7 @@ describe('the application shell', () => {
                     description: '',
                     permissionCodes: [...permissionCodes],
                     givenBy: 'system',
-                    givenAt: '2026-10-05 09:30:00Z',
+                    givenAt: '2026-10-05T09:30:00Z',
                     reasonCode: 'access.initial',
                     commentary: '',
                 },
@@ -306,7 +306,7 @@ describe('the application shell', () => {
             changeReasonCode: 'common.non_material_update',
             changeCommentary: '',
             performedBy: 'admin',
-            recordedAt: '2026-10-05 09:30:00Z',
+            recordedAt: '2026-10-05T09:30:00Z',
         });
 
         expect(html).toContain('Super Admin');

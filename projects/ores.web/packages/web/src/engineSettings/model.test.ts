@@ -286,10 +286,10 @@ const entry = (
 
 describe('the history as steps', () => {
     const entries = [
-        entry('central', 1, '2026-10-18 09:00:00Z', null),
-        entry('execution', 1, '2026-10-18 09:01:00Z', { n_threads: 1 }),
-        entry('execution', 2, '2026-10-19 09:00:00Z', { n_threads: 4 }),
-        entry('execution', 3, '2026-10-20 09:00:00Z', { n_threads: 8 }),
+        entry('central', 1, '2026-10-18T09:00:00Z', null),
+        entry('execution', 1, '2026-10-18T09:01:00Z', { n_threads: 1 }),
+        entry('execution', 2, '2026-10-19T09:00:00Z', { n_threads: 4 }),
+        entry('execution', 3, '2026-10-20T09:00:00Z', { n_threads: 8 }),
     ];
 
     it('puts the newest first and marks the newest of each kind as current', () => {

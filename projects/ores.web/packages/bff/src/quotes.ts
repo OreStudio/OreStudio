@@ -20,6 +20,7 @@
 
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
+import { toWireTimestamp } from '@ores/wire-protocol';
 import { subjects } from '@ores/wire-protocol/generated/marketdata/protocol/operations_protocol';
 import { subjects as fitSubjects } from '@ores/wire-protocol/generated/marketdata/protocol/fx_vol_quote_fit_operation_protocol';
 import { HttpFailure } from './errors.js';
@@ -462,7 +463,7 @@ export function registerQuoteRoutes(
             fitSubjects.fit_fx_vol_quotes_request,
             {
                 pair_code: body.data.pair_code,
-                as_of: new Date().toISOString(),
+                as_of: toWireTimestamp(new Date()),
                 sources: body.data.sources,
             },
             fitReplySchema,
@@ -513,7 +514,7 @@ export function registerQuoteRoutes(
             ticks: answer.values.map((value, i) => {
                 at += answer.gaps_us[i] ?? 0;
                 return {
-                    at: new Date(Math.floor(at / 1000)).toISOString(),
+                    at: toWireTimestamp(new Date(Math.floor(at / 1000))),
                     uri: answer.coordinates[answer.coordinate_indexes[i] ?? 0] ?? '',
                     value,
                 };

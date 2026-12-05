@@ -441,7 +441,7 @@ describe('synthetic resource routes', () => {
             value: '1.15',
             inverted: false,
             fixing_date: '2026-10-27',
-            received_at: '2026-10-27 16:05:00.000000Z',
+            received_at: '2026-10-27T16:05:00.000000Z',
             window_days: 400,
             used: 261,
             hourly_spread: 0.0004,
@@ -752,7 +752,7 @@ describe('synthetic calibration', () => {
             'marketdata.v1.ops.get_published_curve_sets': {
                 success: true,
                 message: '',
-                sets: [{ as_of: '2026-01-01 00:00:00Z', state_code: 'published' }],
+                sets: [{ as_of: '2026-01-01T00:00:00Z', state_code: 'published' }],
                 published_count: 1,
             },
         });
@@ -771,7 +771,7 @@ describe('synthetic calibration', () => {
                 provider_code: 'bloomberg',
                 bootstrap_config_id: OTHER,
                 bootstrap_config_name: 'USD-SOFR',
-                published_as_of: '2026-01-01 00:00:00Z',
+                published_as_of: '2026-01-01T00:00:00Z',
                 published_state: 'published',
                 gap: 'stale_publish',
                 gap_reason: 'The latest curve was published more than 30 minutes ago.',
@@ -782,7 +782,7 @@ describe('synthetic calibration', () => {
                         role: 'FUNDING',
                         index_tenor: '',
                         discount_curve_name: '',
-                        published_as_of: '2026-01-01 00:00:00Z',
+                        published_as_of: '2026-01-01T00:00:00Z',
                         published_state: 'published',
                         gap: 'stale_publish',
                         gap_reason: 'The latest curve was published more than 30 minutes ago.',
@@ -1703,10 +1703,10 @@ describe('synthetic operations', () => {
         await send(server, sessionId, 'GET', `/api/synthetic/feeds/${ID}/ticks`);
 
         const subject = 'marketdata.v1.ops.market_tick.bloomberg.*.fx_spot.eurusd.*';
-        publish(subject, { value: '1.1', observation_time: '2026-10-11 09:00:00Z' });
-        publish(subject, { value: 'not a price', observation_time: '2026-10-11 09:00:30Z' });
-        publish(subject, { value: '1.2', observation_time: '2026-10-11 09:01:00Z' });
-        publish(subject, { value: '1.3', observation_time: '2026-10-11 09:02:00Z' });
+        publish(subject, { value: '1.1', observation_time: '2026-10-11T09:00:00Z' });
+        publish(subject, { value: 'not a price', observation_time: '2026-10-11T09:00:30Z' });
+        publish(subject, { value: '1.2', observation_time: '2026-10-11T09:01:00Z' });
+        publish(subject, { value: '1.3', observation_time: '2026-10-11T09:02:00Z' });
 
         const response = await send(
             server,
@@ -1717,8 +1717,8 @@ describe('synthetic operations', () => {
         expect(response.json()).toEqual({
             sourceName: 'live.eurusd',
             ticks: [
-                { at: '2026-10-11 09:01:00Z', value: 1.2, uri: '' },
-                { at: '2026-10-11 09:02:00Z', value: 1.3, uri: '' },
+                { at: '2026-10-11T09:01:00Z', value: 1.2, uri: '' },
+                { at: '2026-10-11T09:02:00Z', value: 1.3, uri: '' },
             ],
         });
     });
@@ -1744,11 +1744,11 @@ describe('synthetic operations', () => {
         const { server, sessionId, publish } = buildTestServer(replies);
         const subject = 'marketdata.v1.ops.market_tick.bloomberg.*.fx_spot.eurusd.*';
         await send(server, sessionId, 'GET', `/api/synthetic/feeds/${ID}/ticks`);
-        publish(subject, { value: '1.1', observation_time: '2026-10-11 09:00:00Z' });
+        publish(subject, { value: '1.1', observation_time: '2026-10-11T09:00:00Z' });
 
         replies['synthetic.v1.feed_configs.list'] = { success: true, running_feeds: [] };
         const read = await send(server, sessionId, 'GET', `/api/synthetic/feeds/${ID}/ticks`);
-        expect(read.json().ticks).toEqual([{ at: '2026-10-11 09:00:00Z', value: 1.1, uri: '' }]);
+        expect(read.json().ticks).toEqual([{ at: '2026-10-11T09:00:00Z', value: 1.1, uri: '' }]);
     });
 
     it('hears a feed that does not run on nothing, and its tab stays empty', async () => {
@@ -1762,7 +1762,7 @@ describe('synthetic operations', () => {
         await send(server, sessionId, 'GET', `/api/synthetic/feeds/${ID}/ticks`);
         publish('marketdata.v1.ops.market_tick.bloomberg.*.fx_spot.eurusd.*', {
             value: '1.1',
-            observation_time: '2026-10-11 09:00:00Z',
+            observation_time: '2026-10-11T09:00:00Z',
         });
         const response = await send(server, sessionId, 'GET', `/api/synthetic/feeds/${ID}/ticks`);
         expect(response.json().ticks).toEqual([]);
@@ -1810,12 +1810,12 @@ describe('synthetic operations', () => {
         const subject = 'marketdata.v1.ops.market_tick.bloomberg.*.ir_swap.usdsofr.*';
         publish(subject, {
             value: '0.04',
-            observation_time: '2026-10-11 09:00:00Z',
+            observation_time: '2026-10-11T09:00:00Z',
             oresmd_uri: pillar('30D'),
         });
         publish(subject, {
             value: '0.045',
-            observation_time: '2026-10-11 09:00:00Z',
+            observation_time: '2026-10-11T09:00:00Z',
             oresmd_uri: pillar('1826D'),
         });
 
@@ -1827,8 +1827,8 @@ describe('synthetic operations', () => {
         );
         expect(response.statusCode).toBe(200);
         expect(response.json().ticks).toEqual([
-            { at: '2026-10-11 09:00:00Z', value: 0.04, uri: pillar('30D') },
-            { at: '2026-10-11 09:00:00Z', value: 0.045, uri: pillar('1826D') },
+            { at: '2026-10-11T09:00:00Z', value: 0.04, uri: pillar('30D') },
+            { at: '2026-10-11T09:00:00Z', value: 0.045, uri: pillar('1826D') },
         ]);
         // The kind is named, so the feed is read through it alone: no FX read is made.
         expect(calls.map((call) => call.subject)).not.toContain(

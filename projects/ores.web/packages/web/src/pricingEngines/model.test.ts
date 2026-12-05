@@ -175,7 +175,7 @@ const document: PricingDocument = {
     variant: 'eod',
     configurationId: 'h1',
     modifiedBy: 'quant',
-    recordedAt: '2026-10-19 10:00:00.000000Z',
+    recordedAt: '2026-10-19T10:00:00.000000Z',
     changeReason: 'common.correction',
     changeCommentary: '',
     products: [
@@ -471,7 +471,7 @@ describe('the history of a document', () => {
             entityName: 'XVA Overnight',
             version: 1,
             modifiedBy: 'analytics_service',
-            recordedAt: '2026-10-25 09:00:00.000000Z',
+            recordedAt: '2026-10-25T09:00:00.000000Z',
             fields: [
                 { name: 'Name', value: 'XVA Overnight' },
                 { name: 'Change Reason Code', value: 'system.initial_load' },
@@ -485,7 +485,7 @@ describe('the history of a document', () => {
             entityName: 'Swap · Training.Seed',
             version: 2,
             modifiedBy: 'maria',
-            recordedAt: '2026-10-25 10:00:00.000000Z',
+            recordedAt: '2026-10-25T10:00:00.000000Z',
             fields: [
                 { name: 'Value', value: '43' },
                 { name: 'Change Reason Code', value: 'common.amend' },

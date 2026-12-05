@@ -84,7 +84,7 @@ const account: Account = {
     changeReasonCode: 'common.non_material_update',
     changeCommentary: '',
     performedBy: 'ada',
-    recordedAt: '2026-10-05 09:30:00Z',
+    recordedAt: '2026-10-05T09:30:00Z',
 };
 
 const contact: AccountContactInformation = {
@@ -104,7 +104,7 @@ const contact: AccountContactInformation = {
     changeReasonCode: 'common.rectification',
     changeCommentary: '',
     performedBy: 'ada',
-    recordedAt: '2026-10-05 09:30:00Z',
+    recordedAt: '2026-10-05T09:30:00Z',
 };
 
 const reasons = [
@@ -140,7 +140,7 @@ function access(permissionCodes: readonly string[]): AccountAccess {
                 description: '',
                 permissionCodes: [...permissionCodes],
                 givenBy: 'system',
-                givenAt: '2026-10-05 09:30:00Z',
+                givenAt: '2026-10-05T09:30:00Z',
                 reasonCode: 'access.initial',
                 commentary: '',
             },
@@ -221,7 +221,7 @@ describe('ProfilePage', () => {
                         entityType: 'ores.iam.account',
                         entityId: ACCOUNT_ID,
                         kind: 'raised',
-                        at: '2026-10-05 09:30:00Z',
+                        at: '2026-10-05T09:30:00Z',
                         actor: 'grace',
                         version: 1,
                         reasonCode: 'system.external_data_import',

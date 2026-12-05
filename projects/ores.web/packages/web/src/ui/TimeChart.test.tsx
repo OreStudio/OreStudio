@@ -44,17 +44,17 @@ import {
  * draws nothing, and the labels state the instants the window holds.
  */
 
-const WINDOW = { from: '2026-11-27 00:00:00.000000Z', to: '2026-11-28 00:00:00.000000Z' };
+const WINDOW = { from: '2026-11-27T00:00:00.000000Z', to: '2026-11-28T00:00:00.000000Z' };
 
 const POINTS = [
-    { at: '2026-11-27 01:00:00.000000Z', value: 1000 },
-    { at: '2026-11-27 13:00:00.000000Z', value: 2000 },
-    { at: '2026-11-28 00:00:00.000000Z', value: 3000 },
+    { at: '2026-11-27T01:00:00.000000Z', value: 1000 },
+    { at: '2026-11-27T13:00:00.000000Z', value: 2000 },
+    { at: '2026-11-28T00:00:00.000000Z', value: 3000 },
 ];
 
 describe('the window a series covers', () => {
     it('reads the instants the read stated', () => {
-        expect(instantOf('2026-11-27 00:00:00.000000Z')).toBe(Date.UTC(2026, 10, 27, 0, 0, 0));
+        expect(instantOf('2026-11-27T00:00:00.000000Z')).toBe(Date.UTC(2026, 10, 27, 0, 0, 0));
         expect(Number.isNaN(instantOf('last week'))).toBe(true);
     });
 
@@ -112,9 +112,9 @@ describe('the points a chart draws', () => {
         const from = instantOf(WINDOW.from);
         const to = instantOf(WINDOW.to);
         expect(xOf(from, { from, to })).toBeDefined();
-        expect(xOf(instantOf('2026-11-27 01:00:00.000000Z'), { from, to })).not.toBeNull();
-        expect(xOf(instantOf('2026-11-26 23:00:00.000000Z'), { from, to })).toBeNull();
-        expect(xOf(instantOf('2026-11-28 01:00:00.000000Z'), { from, to })).toBeNull();
+        expect(xOf(instantOf('2026-11-27T01:00:00.000000Z'), { from, to })).not.toBeNull();
+        expect(xOf(instantOf('2026-11-26T23:00:00.000000Z'), { from, to })).toBeNull();
+        expect(xOf(instantOf('2026-11-28T01:00:00.000000Z'), { from, to })).toBeNull();
     });
 
     it('draws no line through fewer than two points', () => {

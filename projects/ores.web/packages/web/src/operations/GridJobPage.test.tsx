@@ -69,7 +69,7 @@ const batch: BatchView = {
     party_id: PARTY_ID,
     status: 'closed',
     modified_by: 'tenant_admin',
-    recorded_at: '2026-10-13 02:27:27.000000Z' as BatchView['recorded_at'],
+    recorded_at: '2026-10-13T02:27:27.000000Z' as BatchView['recorded_at'],
 };
 
 function workunit(overrides: Partial<WorkunitView> = {}): WorkunitView {
@@ -83,7 +83,7 @@ function workunit(overrides: Partial<WorkunitView> = {}): WorkunitView {
         target_redundancy: 1,
         canonical_result_id: RESULT_ID,
         modified_by: 'tenant_admin',
-        recorded_at: '2026-10-13 02:27:28.000000Z' as WorkunitView['recorded_at'],
+        recorded_at: '2026-10-13T02:27:28.000000Z' as WorkunitView['recorded_at'],
         ...overrides,
     };
 }
@@ -98,18 +98,18 @@ function run(overrides: Partial<ResultView> = {}): ResultView {
         outcome: 1,
         output_uri: '/api/v1/storage/ores/compute/output/result.tar.gz',
         error_message: null,
-        received_at: '2026-10-13 02:27:38.000000Z' as NonNullable<ResultView['received_at']>,
+        received_at: '2026-10-13T02:27:38.000000Z' as NonNullable<ResultView['received_at']>,
         started_at: null,
         duration_ms: null,
         modified_by: 'ores_compute_service',
-        recorded_at: '2026-10-13 02:27:28.000000Z' as ResultView['recorded_at'],
+        recorded_at: '2026-10-13T02:27:28.000000Z' as ResultView['recorded_at'],
         ...overrides,
     };
 }
 
 function page<Row>(rows: readonly Row[], limit = 15) {
     return {
-        read_at: '2026-10-13 03:00:00.000000Z' as BatchView['recorded_at'],
+        read_at: '2026-10-13T03:00:00.000000Z' as BatchView['recorded_at'],
         rows: [...rows],
         total: rows.length,
         offset: 0,
@@ -133,7 +133,7 @@ function render(
                 description: '',
                 permissionCodes: [...permissions],
                 givenBy: 'system',
-                givenAt: '2026-10-05 09:30:00Z',
+                givenAt: '2026-10-05T09:30:00Z',
                 reasonCode: 'access.initial',
                 commentary: '',
             },
@@ -361,7 +361,7 @@ describe('the lineage of the job page', () => {
         price_note: '',
         batch_id: BATCH_ID,
         modified_by: 'scheduler',
-        recorded_at: '2026-10-23 22:07:58.000000Z' as ReportRunDetailView['recorded_at'],
+        recorded_at: '2026-10-23T22:07:58.000000Z' as ReportRunDetailView['recorded_at'],
     };
 
     it('draws the chain from the report to the job for a batch a report made', () => {
@@ -469,8 +469,8 @@ describe('the phases of a run', () => {
     it('splits the time from the claim to the arrival by what the engine ran', () => {
         const phases = phasesOf(
             run({
-                started_at: at('2026-10-13 02:27:30.000000Z'),
-                received_at: at('2026-10-13 02:27:40.000000Z'),
+                started_at: at('2026-10-13T02:27:30.000000Z'),
+                received_at: at('2026-10-13T02:27:40.000000Z'),
                 duration_ms: 7000,
             }),
         );
@@ -481,8 +481,8 @@ describe('the phases of a run', () => {
     it('states no split when the node did not report the engine time', () => {
         const phases = phasesOf(
             run({
-                started_at: at('2026-10-13 02:27:30.000000Z'),
-                received_at: at('2026-10-13 02:27:40.000000Z'),
+                started_at: at('2026-10-13T02:27:30.000000Z'),
+                received_at: at('2026-10-13T02:27:40.000000Z'),
                 duration_ms: null,
             }),
         );
@@ -493,8 +493,8 @@ describe('the phases of a run', () => {
     it('cuts an engine time that exceeds the whole to the whole', () => {
         const phases = phasesOf(
             run({
-                started_at: at('2026-10-13 02:27:30.000000Z'),
-                received_at: at('2026-10-13 02:27:31.000000Z'),
+                started_at: at('2026-10-13T02:27:30.000000Z'),
+                received_at: at('2026-10-13T02:27:31.000000Z'),
                 duration_ms: 5000,
             }),
         );
@@ -505,7 +505,7 @@ describe('the phases of a run', () => {
     it('has no phases for a run with no recorded claim or one still in flight', () => {
         expect(phasesOf(run({ started_at: null }))).toBeNull();
         expect(
-            phasesOf(run({ started_at: at('2026-10-13 02:27:30.000000Z'), received_at: null })),
+            phasesOf(run({ started_at: at('2026-10-13T02:27:30.000000Z'), received_at: null })),
         ).toBeNull();
     });
 
@@ -524,8 +524,8 @@ describe('the time bar of the job page', () => {
     it('names the claim, the engine time and the rest when the run has a recorded claim', () => {
         const html = render(workunit(), [
             run({
-                started_at: at('2026-10-13 02:27:30.000000Z'),
-                received_at: at('2026-10-13 02:27:40.000000Z'),
+                started_at: at('2026-10-13T02:27:30.000000Z'),
+                received_at: at('2026-10-13T02:27:40.000000Z'),
                 duration_ms: 7000,
             }),
         ]);
@@ -539,8 +539,8 @@ describe('the time bar of the job page', () => {
     it('says the engine time was not reported, and draws no split', () => {
         const html = render(workunit(), [
             run({
-                started_at: at('2026-10-13 02:27:30.000000Z'),
-                received_at: at('2026-10-13 02:27:40.000000Z'),
+                started_at: at('2026-10-13T02:27:30.000000Z'),
+                received_at: at('2026-10-13T02:27:40.000000Z'),
                 duration_ms: null,
             }),
         ]);
@@ -575,15 +575,15 @@ describe('the helpers of the job page', () => {
     });
 
     it('never counts a negative number of seconds', () => {
-        expect(secondsBetween('2026-10-13 02:27:38.000000Z', '2026-10-13 02:27:28.000000Z')).toBe(
+        expect(secondsBetween('2026-10-13T02:27:38.000000Z', '2026-10-13T02:27:28.000000Z')).toBe(
             0,
         );
     });
 
     it('counts the seconds from a write to the arrival of the output', () => {
-        expect(secondsBetween('2026-10-13 02:27:28.000000Z', '2026-10-13 02:27:38.000000Z')).toBe(
+        expect(secondsBetween('2026-10-13T02:27:28.000000Z', '2026-10-13T02:27:38.000000Z')).toBe(
             10,
         );
-        expect(secondsBetween('2026-10-13 02:27:28.000000Z', null)).toBeNull();
+        expect(secondsBetween('2026-10-13T02:27:28.000000Z', null)).toBeNull();
     });
 });

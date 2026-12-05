@@ -64,14 +64,14 @@ function wireStore(overrides: Record<string, unknown> = {}): Record<string, unkn
         },
         last_run: {
             outcome: 'applied',
-            ran_at: '2026-11-27 03:00:00.000000Z',
+            ran_at: '2026-11-27T03:00:00.000000Z',
             removed: 2,
             detail: '',
         },
         size: {
             size_bytes: 32768,
             measure_count: 27,
-            sampled_at: '2026-11-27 03:15:00.000000Z',
+            sampled_at: '2026-11-27T03:15:00.000000Z',
         },
         ...overrides,
     };
@@ -144,16 +144,16 @@ describe('readStoreSamples', () => {
             'scheduler.v1.store_samples.list': {
                 success: true,
                 message: '',
-                from_at: '2026-11-27 00:00:00.000000Z',
-                to_at: '2026-11-27 04:00:00.000000Z',
+                from_at: '2026-11-27T00:00:00.000000Z',
+                to_at: '2026-11-27T04:00:00.000000Z',
                 samples: [
                     {
-                        sampled_at: '2026-11-27 02:15:00.000000Z',
+                        sampled_at: '2026-11-27T02:15:00.000000Z',
                         size_bytes: 31000,
                         measure_count: 24,
                     },
                     {
-                        sampled_at: '2026-11-27 03:15:00.000000Z',
+                        sampled_at: '2026-11-27T03:15:00.000000Z',
                         size_bytes: 32768,
                         measure_count: 27,
                     },
@@ -165,8 +165,8 @@ describe('readStoreSamples', () => {
 
         expect(calls[0]?.body).toEqual({ store_code: 'marketdata.delivery_counts', range: '24h' });
         expect(series.samples.map((sample) => sample.size_bytes)).toEqual([31000, 32768]);
-        expect(series.fromAt).toBe('2026-11-27 00:00:00.000000Z');
-        expect(series.toAt).toBe('2026-11-27 04:00:00.000000Z');
+        expect(series.fromAt).toBe('2026-11-27T00:00:00.000000Z');
+        expect(series.toAt).toBe('2026-11-27T04:00:00.000000Z');
     });
 });
 
@@ -195,14 +195,14 @@ describe('saveStoreBound', () => {
             },
             last_run: {
                 outcome: 'applied',
-                ran_at: '2026-11-27 03:00:00.000000Z',
+                ran_at: '2026-11-27T03:00:00.000000Z',
                 removed: 2,
                 detail: '',
             },
             size: {
                 size_bytes: 32768,
                 measure_count: 27,
-                sampled_at: '2026-11-27 03:15:00.000000Z',
+                sampled_at: '2026-11-27T03:15:00.000000Z',
             },
         };
     }

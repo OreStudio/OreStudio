@@ -46,10 +46,10 @@ describe('lineChanges', () => {
             id: 'ada',
             gaps: [],
             events: [
-                version(1, '', '2026-10-01 09:00:00Z'),
-                version(2, 'm1', '2026-10-02 09:00:00Z'),
-                version(3, 'm1', '2026-10-03 09:00:00Z'),
-                version(4, 'm2', '2026-10-04 09:00:00Z'),
+                version(1, '', '2026-10-01T09:00:00Z'),
+                version(2, 'm1', '2026-10-02T09:00:00Z'),
+                version(3, 'm1', '2026-10-03T09:00:00Z'),
+                version(4, 'm2', '2026-10-04T09:00:00Z'),
             ],
         };
 
@@ -67,7 +67,7 @@ describe('lineChanges', () => {
             subject: 'person',
             id: 'ada',
             gaps: [],
-            events: [version(1, 'm1', '2026-10-01 09:00:00Z')],
+            events: [version(1, 'm1', '2026-10-01T09:00:00Z')],
         };
 
         expect(lineChanges(story, name)).toEqual([]);

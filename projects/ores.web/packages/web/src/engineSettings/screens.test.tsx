@@ -78,7 +78,7 @@ const ROWS: readonly EngineSummary[] = [
         groups: 3,
         threads: 4,
         modifiedBy: 'analyst',
-        recordedAt: '2026-10-20 09:00:00.000000Z',
+        recordedAt: '2026-10-20T09:00:00.000000Z',
     },
     {
         id: TRIAL,
@@ -93,7 +93,7 @@ const ROWS: readonly EngineSummary[] = [
         groups: 3,
         threads: null,
         modifiedBy: 'analyst',
-        recordedAt: '2026-10-18 09:00:00.000000Z',
+        recordedAt: '2026-10-18T09:00:00.000000Z',
     },
 ];
 
@@ -106,7 +106,7 @@ const part = (
     version,
     values,
     modifiedBy: 'analyst',
-    recordedAt: '2026-10-20 09:00:00.000000Z',
+    recordedAt: '2026-10-20T09:00:00.000000Z',
     changeReason: 'common.correction',
     changeCommentary: '',
 });
@@ -121,7 +121,7 @@ const DOCUMENT: EngineDocument = {
     description: 'What the Hong Kong reports share',
     configurationId: '99999999-9999-4999-8999-999999999999',
     modifiedBy: 'analyst',
-    recordedAt: '2026-10-20 09:00:00.000000Z',
+    recordedAt: '2026-10-20T09:00:00.000000Z',
     changeReason: 'common.correction',
     changeCommentary: '',
     groups: {
@@ -498,21 +498,21 @@ describe('the history of a configuration', () => {
         values,
     });
     const HISTORY = [
-        version('central', 1, '2026-10-18 09:00:00.000000Z', {
+        version('central', 1, '2026-10-18T09:00:00.000000Z', {
             name: 'HK standard',
             description: 'What the Hong Kong reports share',
         }),
-        version('execution', 1, '2026-10-18 09:01:00.000000Z', {
+        version('execution', 1, '2026-10-18T09:01:00.000000Z', {
             n_threads: 1,
             log_mask: null,
             gzip_compression_level: null,
         }),
-        version('execution', 2, '2026-10-19 09:00:00.000000Z', {
+        version('execution', 2, '2026-10-19T09:00:00.000000Z', {
             n_threads: 4,
             log_mask: null,
             gzip_compression_level: null,
         }),
-        version('central', 2, '2026-10-19 09:00:00.000000Z', {
+        version('central', 2, '2026-10-19T09:00:00.000000Z', {
             name: 'HK standard',
             description: 'What the Hong Kong reports share',
         }),

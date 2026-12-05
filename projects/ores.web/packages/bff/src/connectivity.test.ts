@@ -128,7 +128,7 @@ const REPLIES = {
             terms_credit: 'Source: ECB',
             terms_accepted_digest: 'abc',
             terms_accepted_by: 'admin',
-            terms_accepted_at: '2026-10-30 10:00:00Z',
+            terms_accepted_at: '2026-10-30T10:00:00Z',
         },
     ]),
     'marketdata.v1.suppliers.list': page('suppliers', [

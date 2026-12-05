@@ -82,7 +82,7 @@ function wireTenant(id: string, code: string): unknown {
         performed_by: 'ores.iam.service',
         change_reason_code: 'system.initial_load',
         change_commentary: '',
-        recorded_at: '2026-10-01 09:00:00Z',
+        recorded_at: '2026-10-01T09:00:00Z',
     };
 }
 
@@ -96,9 +96,9 @@ const RUNS = {
             type: 'provision_tenant_workflow',
             status: 'failed',
             step_count: 7,
-            created_at: '2026-10-01 09:00:00.000000Z',
+            created_at: '2026-10-01T09:00:00.000000Z',
             completed_at: null,
-            last_event_at: '2026-10-01 09:05:00.000000Z',
+            last_event_at: '2026-10-01T09:05:00.000000Z',
             error: 'Seeding failed.',
             target_kind: 'tenant',
             target_id: ACME_TENANT,
@@ -115,7 +115,7 @@ function step(status: string): unknown {
         description: '',
         status,
         step_index: 0,
-        created_at: '2026-10-01 09:00:00.000000Z',
+        created_at: '2026-10-01T09:00:00.000000Z',
         started_at: null,
         completed_at: null,
         error: '',

@@ -11,6 +11,7 @@
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
+import { toWireTimestamp } from '@ores/wire-protocol';
 import { subjects as identifierSubjects } from '@ores/wire-protocol/generated/trading/protocol/trade_identifier_protocol';
 import { subjects as draftReasonSubjects } from '@ores/wire-protocol/generated/trading/protocol/draft_reason_protocol';
 import { subjects as instrumentSubjects } from '@ores/wire-protocol/generated/trading/protocol/bond_instrument_protocol';
@@ -215,7 +216,7 @@ export interface TradeHeaderInput {
  */
 export function tradeHeader(input: TradeHeaderInput) {
     const tradeId = randomUUID();
-    const now = new Date().toISOString();
+    const now = toWireTimestamp(new Date());
     const asDraft = input.draftReasonCode !== undefined;
     return {
         anchor: {

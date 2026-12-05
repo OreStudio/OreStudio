@@ -174,7 +174,7 @@ function definition(
         performed_by: 'priya',
         change_reason_code: 'common.new_record',
         change_commentary: '',
-        recorded_at: '2026-10-17 08:00:00.000000Z',
+        recorded_at: '2026-10-17T08:00:00.000000Z',
     };
 }
 
@@ -241,8 +241,8 @@ function listReplies(): Record<string, Canned> {
                 {
                     id: DAILY_RUN,
                     definition_id: DAILY,
-                    started_at: '2026-10-17 08:00:00.000000Z',
-                    completed_at: '2026-10-17 08:00:12.500000Z',
+                    started_at: '2026-10-17T08:00:00.000000Z',
+                    completed_at: '2026-10-17T08:00:12.500000Z',
                 },
             ],
         },
@@ -273,7 +273,7 @@ function listReplies(): Record<string, Canned> {
         [NEXT_FIRE]: {
             result: ok,
             schedules: [
-                { definition_id: DAILY, next_fire_at: '2026-10-18 09:00:00.000000Z' },
+                { definition_id: DAILY, next_fire_at: '2026-10-18T09:00:00.000000Z' },
                 { definition_id: AUDIT_AT_HOME, next_fire_at: null },
                 { definition_id: AUDIT_ELSEWHERE, next_fire_at: null },
             ],
@@ -316,8 +316,8 @@ describe('the list of reports the parties run', () => {
             stateName: 'completed',
             latestRun: {
                 id: DAILY_RUN,
-                startedAt: '2026-10-17 08:00:00.000000Z',
-                completedAt: '2026-10-17 08:00:12.500000Z',
+                startedAt: '2026-10-17T08:00:00.000000Z',
+                completedAt: '2026-10-17T08:00:12.500000Z',
                 errors: 3,
                 warnings: 2,
                 // The same problems split by the phase that recorded them, so a
@@ -327,7 +327,7 @@ describe('the list of reports the parties run', () => {
                     { phase: 'preprocess', errors: 1, warnings: 0 },
                 ],
             },
-            nextFireAt: '2026-10-18 09:00:00.000000Z',
+            nextFireAt: '2026-10-18T09:00:00.000000Z',
         });
         expect(response.json().tally).toBeUndefined();
         expect(calls.map((call) => call.subject)).toEqual(LIST_SUBJECTS);
@@ -470,7 +470,7 @@ describe('the list of reports the parties run', () => {
         expect(body.rows[0].latestRun).toBeNull();
         // The cells the other reads filled survive the one that failed.
         expect(body.rows[0].partyCode).toBe('ACMCOR');
-        expect(body.rows[0].nextFireAt).toBe('2026-10-18 09:00:00.000000Z');
+        expect(body.rows[0].nextFireAt).toBe('2026-10-18T09:00:00.000000Z');
         expect(body.unread).toEqual([
             { cell: 'latestRun', message: `No canned reply for ${LATEST}` },
         ]);
@@ -700,7 +700,7 @@ describe('the configurations a report binds', () => {
                 performed_by: 'priya',
                 change_reason_code: 'common.new_record',
                 change_commentary: 'Seed',
-                recorded_at: '2026-10-17 08:00:00.000000Z',
+                recorded_at: '2026-10-17T08:00:00.000000Z',
             },
             {
                 id: ENGINES,
@@ -949,7 +949,7 @@ describe('one report definition', () => {
             performed_by: 'priya',
             change_reason_code: 'common.new_record',
             change_commentary: '',
-            recorded_at: '2026-10-17 08:00:00.000000Z',
+            recorded_at: '2026-10-17T08:00:00.000000Z',
         });
         // The read names the id, not the name, so two rows of one name cannot be
         // confused for each other.
@@ -1300,7 +1300,7 @@ function accessReply(codes: readonly string[]): Record<string, unknown> {
                 },
                 permission_codes: [...codes],
                 assigned_by: 'priya',
-                assigned_at: '2026-10-04 09:00:00Z',
+                assigned_at: '2026-10-04T09:00:00Z',
                 change_reason_code: 'access.new_joiner',
                 change_commentary: '',
             },

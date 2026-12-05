@@ -47,7 +47,7 @@ const service = {
     changeReasonCode: 'system.initial_load',
     changeCommentary: '',
     performedBy: 'system',
-    recordedAt: '2026-10-04 09:00:00Z',
+    recordedAt: '2026-10-04T09:00:00Z',
 };
 
 function render(signIns: unknown): string {
@@ -80,7 +80,7 @@ describe('an account of a tenant', () => {
                 lastAttemptIp: '127.0.0.1',
                 failedLogins: 0,
                 locked: false,
-                lastLogin: '2026-10-04 17:01:30Z',
+                lastLogin: '2026-10-04T17:01:30Z',
                 online: true,
                 passwordResetRequired: false,
             },
@@ -89,7 +89,7 @@ describe('an account of a tenant', () => {
                     tenantId: service.tenantId,
                     id: '77777777-0000-0000-0000-000000000002',
                     accountId: service.id,
-                    startTime: '2026-10-04 17:01:30Z',
+                    startTime: '2026-10-04T17:01:30Z',
                     endTime: null,
                     clientIp: '127.0.0.1',
                     clientIdentifier: 'ores.service.binary',
@@ -106,7 +106,7 @@ describe('an account of a tenant', () => {
 
         expect(html).toContain('ores_iam_service');
         expect(html).toContain('>Service<');
-        expect(html).toContain('2026-10-04 17:01:30Z');
+        expect(html).toContain('2026-10-04T17:01:30Z');
         expect(html).toContain('ores.service.binary');
         expect(html).toContain('Not recorded');
         expect(html).not.toContain('No session records its end yet');

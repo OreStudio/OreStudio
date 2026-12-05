@@ -149,7 +149,7 @@ const oreFile = (
     filename_regex: regex,
     description: `What ${name} holds.`,
     display_order: 1,
-    recorded_at: '2026-11-02 00:00:00.000000Z',
+    recorded_at: '2026-11-02T00:00:00.000000Z',
     ...extra,
 });
 
@@ -169,7 +169,7 @@ const ANSWERS: Readonly<Record<string, unknown>> = {
                 party_id: null,
                 external_ref: RUN,
                 status: 'closed',
-                recorded_at: '2026-10-23 07:00:01.000000Z',
+                recorded_at: '2026-10-23T07:00:01.000000Z',
             },
         ],
         total: 1,
@@ -184,7 +184,7 @@ const ANSWERS: Readonly<Record<string, unknown>> = {
                 app_version_id: RUN,
                 input_uri: INPUT,
                 canonical_result_id: RESULT,
-                recorded_at: '2026-10-23 07:00:01.000000Z',
+                recorded_at: '2026-10-23T07:00:01.000000Z',
             },
         ],
         total: 1,
@@ -257,7 +257,7 @@ const ANSWERS: Readonly<Record<string, unknown>> = {
             app_version_id: APP_VERSION,
             input_uri: INPUT,
             canonical_result_id: RESULT,
-            recorded_at: '2026-10-23 07:00:01.000000Z',
+            recorded_at: '2026-10-23T07:00:01.000000Z',
         },
     },
     'compute.v1.app_versions.get': {
@@ -267,7 +267,7 @@ const ANSWERS: Readonly<Record<string, unknown>> = {
             id: APP_VERSION,
             app_id: APP_VERSION,
             engine_version: '1.8.17.0',
-            recorded_at: '2026-10-23 07:00:01.000000Z',
+            recorded_at: '2026-10-23T07:00:01.000000Z',
         },
     },
     'ore.v1.ore_file_versions.list': {
@@ -301,8 +301,8 @@ const ANSWERS: Readonly<Record<string, unknown>> = {
             id: RESULT,
             workunit_id: WORKUNIT,
             output_uri: OUTPUT,
-            received_at: '2026-10-23 07:01:00.000000Z',
-            recorded_at: '2026-10-23 07:01:00.000000Z',
+            received_at: '2026-10-23T07:01:00.000000Z',
+            recorded_at: '2026-10-23T07:01:00.000000Z',
         },
     },
 };

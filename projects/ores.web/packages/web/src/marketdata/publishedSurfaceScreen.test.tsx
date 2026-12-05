@@ -28,7 +28,7 @@ import { TranslationProvider } from '../i18n/Provider.js';
 import { PublishedSurfacePage, gridOf } from './PublishedSurfacePage.js';
 
 const blueprint = '3f0d1c62-7b6a-4c4c-9d20-3a51b1c9f001';
-const asOf = '2026-11-09 16:00:00Z';
+const asOf = '2026-11-09T16:00:00Z';
 
 const surface: PublishedSurfaceGrid = {
     blueprint_name: 'EUR/USD FX vanilla',
@@ -39,7 +39,7 @@ const surface: PublishedSurfaceGrid = {
     publish_request_id: '01a1c2f9-0929-7792-83b2-668856c67b19',
     as_of: asOf,
     series_id: '7d0d4d64-6c17-4c2f-a1c4-3f4d0b7a1f22',
-    published_at: '2026-11-09 16:01:38Z',
+    published_at: '2026-11-09T16:01:38Z',
     published_by: 'henry.jones',
     superseded_at: null,
     state: {
@@ -105,7 +105,7 @@ describe('the published surface page', () => {
             state: {
                 ...surface.state,
                 state_code: 'withdrawn',
-                ended_at: '2026-11-09 18:00:00Z',
+                ended_at: '2026-11-09T18:00:00Z',
                 ended_by: 'a.silva',
             },
         });

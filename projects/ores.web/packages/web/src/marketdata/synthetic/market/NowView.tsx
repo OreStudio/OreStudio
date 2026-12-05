@@ -18,6 +18,7 @@
  *
  */
 
+import { wireMillis } from '@ores/wire-protocol/browser';
 import type { ReactNode } from 'react';
 import {
     REGIME_MODES,
@@ -51,7 +52,7 @@ export function heldFor(events: readonly TraceEvent[], now: number): number | un
     let last: number | undefined;
     for (const event of events) {
         if (event.kind === 'transition' || event.kind === 'pin' || event.kind === 'unpin') {
-            const at = Date.parse(event.at);
+            const at = wireMillis(event.at);
             if (Number.isFinite(at) && (last === undefined || at > last)) {
                 last = at;
             }
@@ -93,7 +94,7 @@ function PaceCard({
     // The ticks a second every law asked for, and the ticks that came: both in ticks a second,
     // so they share an axis.
     const lambda = regime.samples
-        .map((sample) => ({ at: Date.parse(sample.at), intensity: sample.intensity }))
+        .map((sample) => ({ at: wireMillis(sample.at), intensity: sample.intensity }))
         .filter((point) => Number.isFinite(point.at) && now - point.at <= seconds * 1000);
     const seen = history === undefined ? [] : ticksBySecond(history, seconds, now);
     const lambdaTop =

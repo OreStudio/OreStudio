@@ -40,6 +40,8 @@ export {
     toWireDate,
     toWireTimestamp,
     wireInstantOf,
+    wireMicros,
+    wireMillis,
     wireTimestamp,
     wireTimestampSchema,
 } from './time.js';

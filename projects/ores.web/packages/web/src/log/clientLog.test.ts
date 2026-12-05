@@ -35,7 +35,7 @@ describe('the client trail', () => {
         await log.flush();
         expect(sent).toEqual([
             {
-                at: '2026-10-10T18:00:00.000Z',
+                at: '2026-10-10T18:00:00.000000Z',
                 level: 'info',
                 logger: 'ores.web.client.form',
                 message: 'form opened',

@@ -18,6 +18,7 @@
  *
  */
 
+import { wireMillis } from '@ores/wire-protocol/browser';
 import type { HistoryResolution, MarketHistory } from '../../../api/client.js';
 
 /**
@@ -87,7 +88,7 @@ export function foldHistory(
     const active = new Array<number>(fold.columns).fill(0);
     const seen = new Array<number>(fold.columns).fill(0);
     for (const bin of history.bins) {
-        const at = Date.parse(bin.at);
+        const at = wireMillis(bin.at);
         if (!Number.isFinite(at)) {
             continue;
         }
@@ -140,7 +141,7 @@ export function ticksBySecond(
     return (
         history.bins
             .map((bin) => ({
-                at: Date.parse(bin.at),
+                at: wireMillis(bin.at),
                 ticks: bin.counts.reduce((sum, count) => sum + count, 0),
             }))
             // The second that holds now is still filling, so it is left out rather than read as a drop.

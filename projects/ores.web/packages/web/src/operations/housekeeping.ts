@@ -30,6 +30,7 @@
  * bound and is the one case the screen exists to expose.
  */
 
+import { wireMillis } from '@ores/wire-protocol/browser';
 import type { StoreBound, StoreRange, StoreSample } from '@ores/wire-protocol/browser';
 import type { TimeValue } from '../ui/TimeChart.js';
 
@@ -288,8 +289,8 @@ export function trendOf(samples: readonly StoreSample[]): StoreTrend | null {
     }
     const first = measured[0]!;
     const last = measured[measured.length - 1]!;
-    const from = Date.parse(first.sampled_at.replace(' ', 'T'));
-    const to = Date.parse(last.sampled_at.replace(' ', 'T'));
+    const from = wireMillis(first.sampled_at);
+    const to = wireMillis(last.sampled_at);
     const days = (to - from) / 86_400_000;
     const delta = last.size_bytes - first.size_bytes;
     return {

@@ -18,6 +18,7 @@
  *
  */
 
+import { toWireDate } from '@ores/wire-protocol/browser';
 import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, type PublicRatesProvider } from '../api/client.js';
@@ -29,7 +30,7 @@ import { LineChart, SERIES_COLOURS } from './LineChart.js';
 const LATEST = 15;
 
 function dateLabel(epoch: number): string {
-    return new Date(epoch).toISOString().slice(0, 10);
+    return toWireDate(new Date(epoch));
 }
 
 export function SeriesChart({

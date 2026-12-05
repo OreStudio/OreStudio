@@ -23,8 +23,8 @@ import { describe, expect, it } from 'vitest';
 import { runFeeds } from './feedRuns.js';
 import { bandWidth, halfLifeMinutes, PROFILES, processTypeOf, profileOf } from './processHelp.js';
 import { describedAs } from './mixture.js';
-import { wireTimestamp } from '@ores/wire-protocol/browser';
-import { emaOf, instantOf, statsOf, ticksCsv } from './ticks.js';
+import { wireMillis, wireTimestamp } from '@ores/wire-protocol/browser';
+import { emaOf, statsOf, ticksCsv } from './ticks.js';
 
 describe('the quant help', () => {
     it('gives the half-life in minutes at the feed rate, and none when κ does not revert', () => {
@@ -64,7 +64,7 @@ describe('the quant help', () => {
     });
 
     it('reads a wire timestamp as an instant', () => {
-        expect(instantOf(wireTimestamp('2026-10-11T09:00:00Z'))).toBe(
+        expect(wireMillis(wireTimestamp('2026-10-11T09:00:00Z'))).toBe(
             Date.UTC(2026, 9, 11, 9, 0, 0),
         );
     });

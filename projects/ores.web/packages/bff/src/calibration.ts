@@ -20,7 +20,7 @@
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { SYSTEM_TENANT_ID } from '@ores/wire-protocol';
+import { SYSTEM_TENANT_ID, wireMillis } from '@ores/wire-protocol';
 import {
     subjects as feedSubjects,
     type CalibrateRequest,
@@ -423,7 +423,7 @@ function newestPublishedOf(
     let best: IrCoverageBootstrapConfig | undefined;
     let bestAt = Number.NEGATIVE_INFINITY;
     for (const config of ordered) {
-        const at = Date.parse(publishedBySeries.get(config.output_series_id)?.as_of ?? '');
+        const at = wireMillis(publishedBySeries.get(config.output_series_id)?.as_of ?? '');
         if (!Number.isNaN(at) && at > bestAt) {
             best = config;
             bestAt = at;
@@ -470,7 +470,7 @@ function publishGapOf(
             gap_reason: `${NOT_LIVE_REASON} It is ${published.state_code}.`,
         };
     }
-    const age = now.getTime() - Date.parse(published.as_of);
+    const age = now.getTime() - wireMillis(published.as_of);
     if (!(age <= STALE_PUBLISH_MS)) {
         return { gap: 'stale_publish', gap_reason: STALE_PUBLISH_REASON };
     }

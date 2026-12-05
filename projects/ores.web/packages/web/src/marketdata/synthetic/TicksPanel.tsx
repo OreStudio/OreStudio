@@ -19,6 +19,7 @@
  *
  */
 
+import { wireMillis } from '@ores/wire-protocol/browser';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { api, type RecordRow } from '../../api/client.js';
@@ -28,7 +29,7 @@ import { Button, Notice, Select, Tag } from '../../ui/Primitives.js';
 import { LineChart, SERIES_COLOURS } from '../LineChart.js';
 import { describedAs } from './mixture.js';
 import { processTypeOf } from './processHelp.js';
-import { EMA_PERIOD, emaOf, instantOf, statsOf, ticksCsv, type Tick } from './ticks.js';
+import { EMA_PERIOD, emaOf, statsOf, ticksCsv, type Tick } from './ticks.js';
 
 /** How many of the newest ticks the plot can show. The BFF keeps 500 for each feed. */
 export const TICK_COUNTS = [50, 200, 500] as const;
@@ -131,7 +132,7 @@ export function TicksPanel({
                                 {price(stats.last.value)}
                             </Stat>
                             <Stat label={t('marketdata.ticks.at')}>
-                                {clock(instantOf(stats.last.at))}
+                                {clock(wireMillis(stats.last.at))}
                             </Stat>
                             <Stat
                                 label={t('marketdata.ticks.move', { count: String(stats.count) })}
@@ -206,7 +207,7 @@ export function TicksPanel({
                                       ]
                                     : []),
                             ]}
-                            xs={rows.map((tick) => instantOf(tick.at))}
+                            xs={rows.map((tick) => wireMillis(tick.at))}
                             format={price}
                             xFormat={clock}
                         />

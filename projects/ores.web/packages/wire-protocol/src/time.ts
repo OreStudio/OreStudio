@@ -147,6 +147,30 @@ export function fromWireTimestamp(value: WireTimestamp): Date {
     return instant;
 }
 
+/**
+ * The milliseconds since the epoch a value states, or `NaN` when it is not a
+ * wire timestamp.
+ *
+ * This is the reader for code that does arithmetic on an instant, such as an
+ * age or a chart position. It refuses every other spelling, a space included,
+ * so a screen cannot place a value the server would refuse.
+ */
+export function wireMillis(value: string): number {
+    return isWireTimestamp(value) ? fromWireTimestamp(value).getTime() : Number.NaN;
+}
+
+/**
+ * The microseconds since the epoch a wire timestamp states.
+ *
+ * A `Date` holds milliseconds, so this reads the fraction itself, for the few
+ * readers that order or compare instants at the server's own precision.
+ */
+export function wireMicros(value: WireTimestamp): number {
+    const fraction = WIRE_TIMESTAMP_PATTERN.exec(value)?.[7] ?? '';
+    const seconds = Math.floor(fromWireTimestamp(value).getTime() / 1000);
+    return seconds * 1_000_000 + Number(fraction.padEnd(6, '0'));
+}
+
 declare const dateBrand: unique symbol;
 
 /** A calendar date on the wire as `YYYY-MM-DD`: no time and no zone. */

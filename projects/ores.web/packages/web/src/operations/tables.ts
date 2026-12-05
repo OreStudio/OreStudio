@@ -29,6 +29,7 @@
  * slice so the shares still describe the whole.
  */
 
+import { wireMillis } from '@ores/wire-protocol/browser';
 import type { LargestRelation } from '@ores/wire-protocol/browser';
 import type { PieSlice } from '../ui/PieChart.js';
 import type { ChartAxis, ChartSeries, ChartTone } from '../ui/SeriesChart.js';
@@ -115,8 +116,8 @@ const DAY_SECONDS = 86_400;
  * covered, so a line's x is the day it was measured on.
  */
 export function plotAxis(from: string, to: string): ChartAxis | null {
-    const start = Date.parse(from.replace(' ', 'T'));
-    const end = Date.parse(to.replace(' ', 'T'));
+    const start = wireMillis(from);
+    const end = wireMillis(to);
     if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) {
         return null;
     }
@@ -136,12 +137,12 @@ export function plotSeries(
     axis: ChartAxis,
     top: number,
 ): readonly ChartSeries[] {
-    const start = Date.parse(axis.startTime.replace(' ', 'T'));
+    const start = wireMillis(axis.startTime);
     const head = rows.slice(0, top).filter((row) => row.points.length > 0);
     return head.map((row, index) => {
         const values: (number | null)[] = Array.from({ length: axis.count }, () => null);
         for (const point of row.points) {
-            const at = Date.parse(point.sampled_at.replace(' ', 'T'));
+            const at = wireMillis(point.sampled_at);
             const bucket = Math.floor((at - start) / (axis.bucketSeconds * 1000));
             if (bucket >= 0 && bucket < axis.count) {
                 values[bucket] = point.size_bytes;

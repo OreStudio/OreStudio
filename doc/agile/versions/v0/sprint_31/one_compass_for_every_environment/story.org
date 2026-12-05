@@ -41,7 +41,7 @@ belongs to another environment.
 
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
-| [[id:044524BA-50C5-4C15-ACA0-CAAE2FD79318][Take the newest compass release]] | STARTED | 2026-12-05 | | ORE Studio pins a compass release and installs it once per machine; the pin is two releases behind, and the newest one changes how the gate runs. |
+| [[id:044524BA-50C5-4C15-ACA0-CAAE2FD79318][Take the newest compass release]] | DONE | 2026-12-05 | 2026-12-05 | ORE Studio pins a compass release and installs it once per machine; the pin is two releases behind, and the newest one changes how the gate runs. |
 | [[id:B0E5C08A-4155-49A4-9B41-FBAAC152EC63][Serve every environment from one compass]] | BACKLOG | | | Every environment takes its own port range, so compass is expected to take a port of its own in each; one compass answers for all of them at once instead. |
 | [[id:37028220-0881-4371-A685-81EC07E579A4][Search the documents that ship with compass]] | BACKLOG | | | The documents that belong to compass rather than to ORE Studio are moving into compass, and an agent that changes codegen needs them; today they reach a checkout by hand and are not in any index. |
 

@@ -26,11 +26,11 @@ Move the pin and every machine to the newest compass release, with the gate pass
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:074CB808-FBA8-4783-8029-90EFCD1C58E0][Run one compass for every environment]] |
-| Now          | The pin names 0.0.16, the machine runs it, and the gate passes with blame dropped; the PR awaits review. |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Merge, then take the single port the story's second task asks for. |
+| Next         | Nothing. |
 | Last touched | 2026-12-05                               |
 
 * Acceptance

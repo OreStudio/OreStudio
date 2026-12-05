@@ -17,6 +17,7 @@
  * Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
  *
  */
+#include "oidc_test_keys.hpp"
 #include "ores.http.api/domain/http_response.hpp"
 #include "ores.http.api/net/http_server.hpp"
 #include "ores.logging/logger.hpp"
@@ -32,9 +33,6 @@
 #include <chrono>
 #include <latch>
 #include <memory>
-#include <openssl/bio.h>
-#include <openssl/evp.h>
-#include <openssl/pem.h>
 #include <optional>
 #include <set>
 #include <string>
@@ -54,46 +52,12 @@ constexpr std::string_view gateway_issuer{"ores.test"};
 constexpr std::string_view gateway_audience{"ores.test"};
 
 /**
- * @brief The RSA key pair the gateway verifies the test's tokens with.
+ * @brief The key pair the gateway verifies this test's tokens with.
+ *
+ * Made once: a key pair costs more than every case that reads it.
  */
-struct signing_keys final {
-    std::string private_key_pem;
-    std::string public_key_pem;
-};
-
-signing_keys make_signing_keys() {
-    signing_keys result;
-
-    auto* ctx = EVP_PKEY_CTX_new_id(EVP_PKEY_RSA, nullptr);
-    REQUIRE(ctx != nullptr);
-    REQUIRE(EVP_PKEY_keygen_init(ctx) == 1);
-    REQUIRE(EVP_PKEY_CTX_set_rsa_keygen_bits(ctx, 2048) == 1);
-
-    EVP_PKEY* key = nullptr;
-    REQUIRE(EVP_PKEY_keygen(ctx, &key) == 1);
-    EVP_PKEY_CTX_free(ctx);
-
-    if (auto* bio = BIO_new(BIO_s_mem())) {
-        PEM_write_bio_PrivateKey(bio, key, nullptr, nullptr, 0, nullptr, nullptr);
-        char* data = nullptr;
-        const auto length = BIO_get_mem_data(bio, &data);
-        result.private_key_pem = std::string(data, static_cast<std::size_t>(length));
-        BIO_free(bio);
-    }
-    if (auto* bio = BIO_new(BIO_s_mem())) {
-        PEM_write_bio_PUBKEY(bio, key);
-        char* data = nullptr;
-        const auto length = BIO_get_mem_data(bio, &data);
-        result.public_key_pem = std::string(data, static_cast<std::size_t>(length));
-        BIO_free(bio);
-    }
-
-    EVP_PKEY_free(key);
-    return result;
-}
-
-const signing_keys& keys() {
-    static const auto made = make_signing_keys();
+const ores::http::api::tests::test_key_pair& keys() {
+    static const auto made = ores::http::api::tests::make_key_pair();
     return made;
 }
 
@@ -109,15 +73,16 @@ std::string browser_token() {
     claims.session_start_time = std::chrono::system_clock::now();
 
     const auto signer = ores::security::jwt::jwt_authenticator::create_rs256_signer(
-        keys().private_key_pem, std::string(gateway_issuer), std::string(gateway_audience));
+        keys().private_pem, std::string(gateway_issuer), std::string(gateway_audience));
 
     const auto token = signer.create_token(claims);
     REQUIRE(token.has_value());
     return *token;
 }
 
+/// What one read brought back: the status line and the body.
 struct answer final {
-    unsigned status{0};
+    unsigned status;
     std::string body;
 };
 
@@ -143,13 +108,13 @@ public:
     /**
      * @brief Reads @p target as @p bearer over this connection.
      *
-     * A zero status means no answer arrived inside the budget, which is what a
-     * dropped read looks like from the client's side.
+     * Nothing back is what a dropped read looks like from the client's side: no
+     * answer arrived inside the budget.
      */
-    answer
+    std::optional<answer>
     read(const std::string& target, const std::string& bearer, std::chrono::milliseconds budget) {
         if (!open_)
-            return {};
+            return std::nullopt;
 
         beast::error_code ec;
         stream_.expires_after(budget);
@@ -159,13 +124,13 @@ public:
         request.set(http::field::authorization, "Bearer " + bearer);
         http::write(stream_, request, ec);
         if (ec)
-            return {};
+            return std::nullopt;
 
         beast::flat_buffer buffer;
         http::response<http::string_body> response;
         http::read(stream_, buffer, response, ec);
         if (ec)
-            return {};
+            return std::nullopt;
 
         return answer{response.result_int(), response.body()};
     }
@@ -189,9 +154,7 @@ public:
 
         server_->set_verifier(std::make_shared<ores::security::jwt::jwt_authenticator>(
             ores::security::jwt::jwt_authenticator::create_rs256_verifier(
-                keys().public_key_pem,
-                std::string(gateway_issuer),
-                std::string(gateway_audience))));
+                keys().public_pem, std::string(gateway_issuer), std::string(gateway_audience))));
 
         server_->get_router()->add_route(
             server_->get_router()
@@ -264,7 +227,7 @@ TEST_CASE("four_authenticated_reads_sent_together_all_reach_the_service",
     const auto token = browser_token();
     constexpr auto readers = 4;
 
-    std::vector<answer> answers(readers);
+    std::vector<std::optional<answer>> answers(readers);
     std::latch start{1};
     std::latch ready{readers};
     std::vector<std::thread> clients;
@@ -284,11 +247,18 @@ TEST_CASE("four_authenticated_reads_sent_together_all_reach_the_service",
     for (auto& client : clients)
         client.join();
 
-    for (auto i = 0; i < readers; ++i)
-        INFO("reader " << i << " was answered " << answers[i].status << ": " << answers[i].body);
+    for (auto i = 0; i < readers; ++i) {
+        if (answers[i].has_value())
+            INFO("reader " << i << " was answered " << answers[i]->status << ": "
+                           << answers[i]->body);
+        else
+            INFO("reader " << i << " was answered nothing");
+    }
 
     for (auto i = 0; i < readers; ++i)
-        REQUIRE(answers[i].status == 200);
+        REQUIRE(answers[i].has_value());
+    for (auto i = 0; i < readers; ++i)
+        REQUIRE(answers[i]->status == 200);
 
     // Four reads, four answers, and the service was asked four times: a read the
     // gateway dropped would leave fewer tickets here than readers.
@@ -296,7 +266,8 @@ TEST_CASE("four_authenticated_reads_sent_together_all_reach_the_service",
 
     std::set<std::string> tickets;
     for (const auto& read : answers)
-        tickets.insert(read.body);
+        if (read.has_value())
+            tickets.insert(read->body);
     REQUIRE(tickets.size() == readers);
 }
 
@@ -311,7 +282,7 @@ TEST_CASE("a_kept_alive_connection_serves_every_read_and_its_close_stops_nothing
     const auto token = browser_token();
     const auto budget = std::chrono::seconds(5);
 
-    std::vector<answer> answers;
+    std::vector<std::optional<answer>> answers;
     {
         channel connection(gateway.port());
         REQUIRE(connection.open());
@@ -319,17 +290,28 @@ TEST_CASE("a_kept_alive_connection_serves_every_read_and_its_close_stops_nothing
             answers.push_back(connection.read(std::string(read_gateway::read_path), token, budget));
     }
 
-    for (auto i = 0; i < 3; ++i)
-        INFO("read " << i << " was answered " << answers[i].status << ": " << answers[i].body);
-    for (const auto& read : answers)
-        REQUIRE(read.status == 200);
+    for (auto i = 0; i < 3; ++i) {
+        if (answers[i].has_value())
+            INFO("read " << i << " was answered " << answers[i]->status << ": "
+                         << answers[i]->body);
+        else
+            INFO("read " << i << " was answered nothing");
+    }
+    for (const auto& read : answers) {
+        REQUIRE(read.has_value());
+        REQUIRE(read->status == 200);
+    }
 
     // The connection the client finished with is gone; a new one is served still.
     channel replacement(gateway.port());
     REQUIRE(replacement.open());
     const auto after = replacement.read(std::string(read_gateway::read_path), token, budget);
-    INFO("the read after the close was answered " << after.status << ": " << after.body);
-    REQUIRE(after.status == 200);
+    if (after.has_value())
+        INFO("the read after the close was answered " << after->status << ": " << after->body);
+    else
+        INFO("the read after the close was answered nothing");
+    REQUIRE(after.has_value());
+    REQUIRE(after->status == 200);
 
     REQUIRE(gateway.reached() == 4);
 }

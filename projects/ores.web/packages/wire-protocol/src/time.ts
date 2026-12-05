@@ -24,9 +24,9 @@
  *
  * The server owns the definition. `to_iso8601_utc` in
  * `ores.platform/time/datetime.cpp` writes an instant as
- * `YYYY-MM-DD HH:MM:SS.ffffffZ`, and `parse_utc_timestamp` there reads
- * `YYYY-MM-DD HH:MM:SS[.ffffff]Z`: a space separator, an optional fraction of
- * one to six digits, and the UTC `Z` marker. The shape is stated once in
+ * `YYYY-MM-DDTHH:MM:SS.ffffffZ`, and `parse_utc_timestamp` there reads the same
+ * shape with an optional fraction of one to six digits and the UTC `Z` marker.
+ * The shape is stated once in
  * `doc/knowledge/architecture/time_architecture.org`.
  *
  * This module mirrors that rule field for field rather than defining a second
@@ -43,7 +43,7 @@ import { z } from 'zod';
 
 declare const timestampBrand: unique symbol;
 
-/** An instant formatted for the wire as `YYYY-MM-DD HH:MM:SS[.ffffff]Z`. */
+/** An instant formatted for the wire as `YYYY-MM-DDTHH:MM:SS[.ffffff]Z`. */
 export type WireTimestamp = string & { readonly [timestampBrand]: 'WireTimestamp' };
 
 /**
@@ -52,9 +52,15 @@ export type WireTimestamp = string & { readonly [timestampBrand]: 'WireTimestamp
  * The fraction is optional because `to_iso8601_utc` always states six digits
  * while `parse_utc_timestamp` also accepts one to five (and none, which
  * PostgreSQL states when the microsecond is zero). Nothing outside that range
- * is a wire timestamp, and the pattern is never widened to admit one.
+ * is a wire timestamp.
+ *
+ * The separator is ISO 8601's `T`. A space is also admitted, because the
+ * server's reader has always accepted one and a caller that still states it
+ * must not be the thing that breaks a screen. It is a tolerance with a story
+ * behind it, not a second shape.
  */
-const WIRE_TIMESTAMP_PATTERN = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,6}))?Z$/;
+const WIRE_TIMESTAMP_PATTERN =
+    /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,6}))?Z$/;
 
 /**
  * Validates and brands a wire timestamp.
@@ -119,7 +125,7 @@ function isValid(value: string): boolean {
  */
 export function toWireTimestamp(instant: Date): WireTimestamp {
     const iso = instant.toISOString();
-    return wireTimestamp(`${iso.slice(0, 10)} ${iso.slice(11, 23)}000Z`);
+    return wireTimestamp(`${iso.slice(0, 10)}T${iso.slice(11, 23)}000Z`);
 }
 
 /**

@@ -55,12 +55,12 @@ describe('formatDateTime', () => {
     it('logs and throws a value it cannot read rather than drawing it', () => {
         const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
         try {
-            expect(() => formatDateTime('2026-10-08T13:45:00Z', 'en')).toThrow(
-                'Not a wire timestamp: "2026-10-08T13:45:00Z"',
+            expect(() => formatDateTime('2026-10-08 13:45:00', 'en')).toThrow(
+                'Not a wire timestamp: "2026-10-08 13:45:00"',
             );
             expect(logged).toHaveBeenCalledWith(
                 'ores.web: not a wire timestamp',
-                '"2026-10-08T13:45:00Z"',
+                '"2026-10-08 13:45:00"',
                 expect.anything(),
             );
             expect(() => formatDateTime('', 'en')).toThrow('Not a wire timestamp: ""');
@@ -72,6 +72,10 @@ describe('formatDateTime', () => {
 
 describe('parseTimestamp', () => {
     it('reads the one wire shape, and no other', () => {
+        expect(parseTimestamp('2026-10-11T00:30:20Z').getTime()).toBe(
+            Date.UTC(2026, 9, 11, 0, 30, 20),
+        );
+        // The space is tolerated while a caller still states it.
         expect(parseTimestamp('2026-10-11 00:30:20Z').getTime()).toBe(
             Date.UTC(2026, 9, 11, 0, 30, 20),
         );
@@ -79,9 +83,6 @@ describe('parseTimestamp', () => {
         try {
             expect(() => parseTimestamp('2026-10-11 00:30:20+00')).toThrow(
                 'Not a wire timestamp: "2026-10-11 00:30:20+00"',
-            );
-            expect(() => parseTimestamp('2026-10-11T00:30:20Z')).toThrow(
-                'Not a wire timestamp: "2026-10-11T00:30:20Z"',
             );
             expect(() => parseTimestamp('2026-10-11')).toThrow(
                 'Not a wire timestamp: "2026-10-11"',

@@ -47,7 +47,7 @@ std::string datetime::to_iso8601_utc(const std::chrono::system_clock::time_point
         throw std::runtime_error("to_iso8601_utc: failed to convert time_t to UTC tm");
 
     std::ostringstream oss;
-    oss << std::put_time(&tm_buf, "%Y-%m-%d %H:%M:%S");
+    oss << std::put_time(&tm_buf, "%Y-%m-%dT%H:%M:%S");
     oss << '.' << std::setw(6) << std::setfill('0') << fraction.count();
     oss << 'Z';
     return oss.str();

@@ -32,26 +32,26 @@ import {
 
 describe('the wire timestamp the server writes', () => {
     it('accepts six digits of microseconds, which to_iso8601_utc always writes', () => {
-        expect(isWireTimestamp('2026-10-17 13:00:09.000000Z')).toBe(true);
-        expect(isWireTimestamp('2026-04-08 10:30:45.652076Z')).toBe(true);
+        expect(isWireTimestamp('2026-10-17T13:00:09.000000Z')).toBe(true);
+        expect(isWireTimestamp('2026-04-08T10:30:45.652076Z')).toBe(true);
     });
 
     it('accepts one digit and anything up to six, as parse_utc_timestamp reads them', () => {
-        expect(isWireTimestamp('2026-04-08 10:30:45.5Z')).toBe(true);
-        expect(isWireTimestamp('2026-04-08 10:30:45.65207Z')).toBe(true);
+        expect(isWireTimestamp('2026-04-08T10:30:45.5Z')).toBe(true);
+        expect(isWireTimestamp('2026-04-08T10:30:45.65207Z')).toBe(true);
     });
 
     it('accepts no fraction, which PostgreSQL states when the microsecond is zero', () => {
-        expect(isWireTimestamp('2026-09-18 15:50:44Z')).toBe(true);
+        expect(isWireTimestamp('2026-09-18T15:50:44Z')).toBe(true);
     });
 
     it('rejects a fraction of more than six digits or an empty one', () => {
-        expect(isWireTimestamp('2026-04-08 10:30:45.6520761Z')).toBe(false);
-        expect(isWireTimestamp('2026-04-08 10:30:45.Z')).toBe(false);
+        expect(isWireTimestamp('2026-04-08T10:30:45.6520761Z')).toBe(false);
+        expect(isWireTimestamp('2026-04-08T10:30:45.Z')).toBe(false);
     });
 
-    it('rejects the ISO spelling with a T separator', () => {
-        expect(isWireTimestamp('2026-09-18T15:50:44Z')).toBe(false);
+    it('still reads the space separator, which a caller may state', () => {
+        expect(isWireTimestamp('2026-09-18 15:50:44Z')).toBe(true);
     });
 
     it('rejects a value with no UTC marker', () => {
@@ -80,15 +80,19 @@ describe('the wire timestamp the server writes', () => {
     });
 
     it('brands only a well-formed value', () => {
+        expect(() => wireTimestamp('2026-04-08T10:30:45.652076Z')).not.toThrow();
+        // The space is tolerated while a caller still states it, not because it
+        // is the shape.
         expect(() => wireTimestamp('2026-04-08 10:30:45.652076Z')).not.toThrow();
-        expect(() => wireTimestamp('2026-04-08T10:30:45.652076Z')).toThrow(TypeError);
+        expect(() => wireTimestamp('2026-04-08T10:30:45.652076')).toThrow(TypeError);
+        expect(() => wireTimestamp('2026-02-30T10:30:45.652076Z')).toThrow(TypeError);
     });
 
     it('names the bad bytes when the schema refuses them', () => {
-        const parsed = wireTimestampSchema.safeParse('2026-04-08T10:30:45.652076Z');
+        const parsed = wireTimestampSchema.safeParse('2026-04-08 10:30:45.652076');
         expect(parsed.success).toBe(false);
         expect(parsed.error?.issues[0]?.message).toBe(
-            'Not a wire timestamp: "2026-04-08T10:30:45.652076Z"',
+            'Not a wire timestamp: "2026-04-08 10:30:45.652076"',
         );
     });
 });
@@ -101,7 +105,7 @@ describe('the wire timestamp schema', () => {
     });
 
     it('refuses a value that is not the wire shape', () => {
-        expect(wireTimestampSchema.safeParse('2026-04-08T10:30:45.652076Z').success).toBe(false);
+        expect(wireTimestampSchema.safeParse('2026-04-08T10:30:45.652076').success).toBe(false);
     });
 
     it('treats an absent instant as null, and refuses the empty string', () => {
@@ -116,7 +120,7 @@ describe('the wire timestamp schema', () => {
 describe('converting a wire timestamp and a Date', () => {
     it('writes six digits of microseconds, as the server writes them', () => {
         const instant = new Date(Date.UTC(2026, 8, 18, 15, 50, 44, 512));
-        expect(toWireTimestamp(instant)).toBe('2026-09-18 15:50:44.512000Z');
+        expect(toWireTimestamp(instant)).toBe('2026-09-18T15:50:44.512000Z');
     });
 
     it('keeps the millisecond a Date can hold when parsing back', () => {
@@ -169,7 +173,7 @@ describe('timezone independence', () => {
         'writes identical bytes with the process in UTC and in a non-UTC zone',
         () => {
             const utc = bytesIn('UTC');
-            expect(utc).toBe('2026-10-17 13:00:09.512000Z');
+            expect(utc).toBe('2026-10-17T13:00:09.512000Z');
             expect(bytesIn('Europe/London')).toBe(utc);
             expect(bytesIn('America/New_York')).toBe(utc);
         },

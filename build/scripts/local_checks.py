@@ -770,12 +770,12 @@ COMPASS_CODECS: dict[str, tuple[str, ...]] = {
 COMPASS_CHECK = Check(
     id="compass-ng",
     title="compass-ng finds nothing new since the base in the gates it ports",
-    # --no-blame: blame names the commit, pull request and environment behind each
-    # finding already on main. That is provenance, not a verdict -- ratchet decides
-    # what is new, and the exit status is the split, which is computed before blame
-    # runs -- so the gate asks for the verdict and leaves provenance to a person
-    # tracing a finding, who runs 'compass-ng check --ratchet --blame' instead.
-    argv=("compass-ng", "check", "--ratchet", "{base}", "--no-blame"),
+    # Blame runs on every gate: it names the commit, pull request and environment
+    # behind each finding already on main, which is what tells a reader whose
+    # change to look at. It is provenance and not a verdict -- the exit status is
+    # the split, computed before blame runs -- and compass 0.0.17 answers it inside
+    # this check's budget.
+    argv=("compass-ng", "check", "--ratchet", "{base}"),
     classes=CLASSES,
     fix="Fix each finding the log names, or excuse it with a compass:except comment"
         " that says why; ./compass.sh generate rewrites the generated files.",

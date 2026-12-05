@@ -26,11 +26,11 @@ Run one compass service on one port for the machine, and point every environment
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:074CB808-FBA8-4783-8029-90EFCD1C58E0][Run one compass for every environment]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Now          | The port arithmetic is worked out and recorded; nothing is configured or started. |
+| Waiting on   | The fleet to agree where the port sits: above the environment band, below it, or a reserved base. |
+| Next         | Agree the port, add it to the format as a version, then run and start the service. |
 | Last touched | 2026-12-05                               |
 
 * Acceptance
@@ -40,6 +40,34 @@ Run one compass service on one port for the machine, and point every environment
 - A search from any environment answers with the documents of the environment that asked.
 
 * Plan
+
+The port arithmetic first, because it decides whether there is a port to take at
+all. An environment's ports are offsets from =ORES_BASE_PORT=, and the format
+states seven of them, the widest being =ORES_TEST_OIDC_PORT= at 120. Slots are
+200 wide from =BASE_PORT_START = 20000=, and the machine's ten checkouts sit at
+20000 through 21800, so an environment spends 0 to 120 of its slot and leaves 79
+ports inside somebody else's slot spare. A compass port placed in that spare gap
+would be one environment's slot taken by a machine-wide service, which is how a
+second environment ends up binding it, so the port has to sit outside the whole
+band of 64 slots that 20000 plus 200-wide steps yields: 20000 to 32799.
+
+Three ways to place it, none chosen yet, and the story asks the fleet to agree:
+above the band, below it, or a reserved base claimed at provisioning so that
+provisioning skips it. Above is simplest to reason about and leaves the
+provisioner untouched; below risks a collision with a system port, and a reserved
+base keeps one number for everything but makes the environment band smaller.
+
+The rest follows the port. The environment file gains one variable for it, which
+is a format version with its own =compass-ng env version new= record, and every
+environment regenerates. Then the service: nothing yet starts a compass on this
+machine, so the task needs a decision on whether the fleet runs it as a unit like
+the other services or the person starts it, and either way two environments must
+not both start one — the second start has to notice the first and leave it alone.
+
+Not started: nothing has been configured or started. =compass-ng db status=
+answers that no database is configured, so =sync= has never run here and =serve=
+has never answered; the acceptance about a search from any environment cannot be
+exercised until it has.
 
 (Implementation strategy. Written when work starts; key decisions
 are distilled into the parent story's =* Decisions= at close, but the

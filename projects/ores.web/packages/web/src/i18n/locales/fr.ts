@@ -135,7 +135,10 @@ const fr: SourceCatalogue = {
         },
         lets: {
             everything: 'Permet de tout faire',
-            count: 'Permet {count} actions',
+            count: {
+                one: 'Permet {count} action',
+                other: 'Permet {count} actions',
+            },
         },
         mine: {
             title: 'Mes accès',
@@ -190,23 +193,44 @@ const fr: SourceCatalogue = {
             takeKept:
                 'L’attribution est close, pas supprimée : qui avait le rôle et quand reste consigné.',
             waiting: {
-                title: 'Ce compte attend une décision',
-                lead: 'Une première connexion l’a enregistré, et il ne peut pas se connecter avant que quelqu’un le termine.',
+                badge: 'En attente',
+                banner: 'La personne ne peut pas se connecter tant que vous n\u2019avez pas décidé de cette inscription.',
+                review: 'Examiner',
+                dialogTitle: 'Valider {name}',
+                evidence: 'Comment la personne s\u2019est inscrite',
                 provider: 'Fournisseur',
-                address: 'Adresse',
+                address: 'Adresse de connexion',
                 verified: 'vérifiée',
                 unverified: 'non vérifiée',
                 linked: 'Lié',
+                access: 'Ce avec quoi le compte démarre',
+                accessHint:
+                    'Une entité est le lieu de travail de la personne. Un rôle est ce qu\u2019elle peut faire. Le compte a besoin d\u2019au moins une entité.',
                 parties: 'Entités',
-                partiesHint:
-                    'Les entités où la personne travaille. Au moins une, car un compte actif sans aucune ne peut pas se connecter.',
+                chosen: '{count} choisie(s)',
                 searchParties: 'Chercher les entités',
+                noParty: 'Aucune entité ne correspond à cette recherche.',
                 roles: 'Rôles',
+                rolesHint:
+                    'Les rôles que la personne détient dès le premier jour. Aucun est une réponse valable.',
+                noRole: 'Aucun rôle n\u2019est disponible.',
+                record: 'Ce que le dossier garde',
                 reason: 'Motif',
                 note: 'Note',
-                partyRequired: 'Choisissez au moins une entité avant d’approuver.',
-                approve: 'Approuver et activer',
+                noteHint: 'Le dossier la garde.',
+                partyRequired: 'Choisissez au moins une entité avant d\u2019approuver.',
+                noteRequired:
+                    'Ajoutez une note avant de décider. Le dossier la garde après la suppression du compte.',
+                whatWrites: 'Ce qu\u2019approuver écrit',
+                writeAccount: 'Compte',
+                writeAccountValue: 'Devient actif. La personne peut se connecter.',
+                summaryParties: 'Entités',
+                summaryRoles: 'Rôles',
+                summaryNone: 'Aucun',
+                approve: 'Approuver',
+                approving: 'Approbation…',
                 refuse: 'Refuser',
+                refusing: 'Refus…',
             },
         },
         roles: {

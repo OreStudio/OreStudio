@@ -139,7 +139,10 @@ const pt: SourceCatalogue = {
         },
         lets: {
             everything: 'Permite fazer tudo',
-            count: 'Permite {count} ações',
+            count: {
+                one: 'Permite {count} ação',
+                other: 'Permite {count} ações',
+            },
         },
         mine: {
             title: 'O meu acesso',
@@ -194,23 +197,44 @@ const pt: SourceCatalogue = {
             takeKept:
                 'A atribuição é fechada, não apagada, por isso fica registado quem teve o papel e quando.',
             waiting: {
-                title: 'Esta conta aguarda uma decisão',
-                lead: 'Uma primeira entrada registou-a, e não pode entrar até alguém a terminar.',
+                badge: 'Pendente',
+                banner: 'A pessoa não pode entrar até decidir esta inscrição.',
+                review: 'Rever',
+                dialogTitle: 'Validar {name}',
+                evidence: 'Como se inscreveu',
                 provider: 'Fornecedor',
-                address: 'Endereço',
+                address: 'Endereço de entrada',
                 verified: 'verificado',
                 unverified: 'não verificado',
                 linked: 'Ligado',
+                access: 'Com o que a conta começa',
+                accessHint:
+                    'Uma entidade é onde a pessoa trabalha. Uma função é o que pode fazer. A conta precisa de pelo menos uma entidade.',
                 parties: 'Entidades',
-                partiesHint:
-                    'As entidades onde a pessoa trabalha. Pelo menos uma, porque uma conta ativa sem nenhuma não pode entrar.',
+                chosen: '{count} escolhida(s)',
                 searchParties: 'Procurar as entidades',
+                noParty: 'Nenhuma entidade corresponde a esta procura.',
                 roles: 'Funções',
+                rolesHint:
+                    'As funções que a pessoa tem desde o primeiro dia. Nenhuma é uma resposta válida.',
+                noRole: 'Não há funções disponíveis.',
+                record: 'O que o registo guarda',
                 reason: 'Motivo',
                 note: 'Nota',
+                noteHint: 'O registo guarda-a.',
                 partyRequired: 'Escolha pelo menos uma entidade antes de aprovar.',
-                approve: 'Aprovar e ativar',
+                noteRequired:
+                    'Dê uma nota antes de decidir. O registo guarda-a depois de a conta desaparecer.',
+                whatWrites: 'O que aprovar escreve',
+                writeAccount: 'Conta',
+                writeAccountValue: 'Fica ativa. A pessoa pode entrar.',
+                summaryParties: 'Entidades',
+                summaryRoles: 'Funções',
+                summaryNone: 'Nenhum',
+                approve: 'Aprovar',
+                approving: 'A aprovar…',
                 refuse: 'Recusar',
+                refusing: 'A recusar…',
             },
         },
         roles: {

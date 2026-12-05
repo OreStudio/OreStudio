@@ -79,17 +79,20 @@ std::chrono::system_clock::time_point parse_utc_format(const std::string& text,
 }
 
 /**
- * Parses a UTC timestamp carrying either separator.
+ * Parses a UTC timestamp.
  *
- * The designator is the one thing the two forms differ on: the wire form always
- * states it, and the text written for a database parameter never does, because
- * PostgreSQL reads such a parameter in the transaction's own zone and an offset
- * would be a second statement of a fact the session already holds. A caller that
- * must not accept an ambiguous local time requires it; a caller reading a
- * column cannot.
+ * The two callers differ on the designator and on the separator. The wire form
+ * always states both, and the wire reader requires both. The text written for a
+ * database parameter states neither, because PostgreSQL reads such a parameter in
+ * the transaction's own zone and an offset would be a second statement of a fact
+ * the session already holds; a value PostgreSQL returns is rendered with a space,
+ * so the column reader accepts one. A caller that must not accept an ambiguous
+ * local time requires the designator; a caller reading a column cannot.
  */
-std::chrono::system_clock::time_point
-parse_utc_timestamp(const std::string& str, const bool designator_required, const char* const who) {
+std::chrono::system_clock::time_point parse_utc_timestamp(const std::string& str,
+                                                          const bool designator_required,
+                                                          const bool iso_separator_required,
+                                                          const char* const who) {
     if (str.empty())
         throw std::invalid_argument(std::string(who) + ": empty string");
 
@@ -109,9 +112,14 @@ parse_utc_timestamp(const std::string& str, const bool designator_required, cons
     while (!clean.empty() && clean.back() == ' ')
         clean.pop_back();
 
-    // Callers may supply either the ISO 8601 'T' separator or the relaxed space.
+    // The wire states ISO 8601's 'T'. PostgreSQL renders a timestamp with a
+    // space, so the column reader still accepts one and the wire reader does not:
+    // std::get_time reads the relaxed form, so the wire's T is folded here.
     if (clean.size() > 10 && clean[10] == 'T')
         clean[10] = ' ';
+    else if (iso_separator_required)
+        throw std::invalid_argument(std::string(who) +
+                                    ": missing ISO 8601 'T' separator in: " + str);
 
     // A decimal fraction carries up to six digits of microseconds. PostgreSQL
     // states it only when it is non-zero, so the dot is optional, and a caller
@@ -137,11 +145,11 @@ parse_utc_timestamp(const std::string& str, const bool designator_required, cons
 }
 
 std::chrono::system_clock::time_point datetime::from_iso8601_utc(const std::string& str) {
-    return parse_utc_timestamp(str, true, "from_iso8601_utc");
+    return parse_utc_timestamp(str, true, true, "from_iso8601_utc");
 }
 
 std::chrono::system_clock::time_point datetime::from_db_string(const std::string& str) {
-    return parse_utc_timestamp(str, false, "from_db_string");
+    return parse_utc_timestamp(str, false, false, "from_db_string");
 }
 
 std::chrono::system_clock::time_point datetime::from_utc_format(const std::string& str,

@@ -12,7 +12,7 @@
 #+blocked_on: none
 #+blocked_since:
 #+created: 2026-12-03
-#+updated: 2026-12-04
+#+updated: 2026-12-05
 #+environment: bright_faraday
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -37,10 +37,10 @@ say.
 |--------------+-------|
 | State        | STARTED |
 | Parent story | [[id:6DA34BE7-4F67-42B6-9BCB-20D7EDA55783][Derive volatility from a history, and serve it through the lifecycle]] |
-| Now          | The closed set, the series column and the rule column are modelled and regenerated, and the ingest stamps every series it creates. |
-| Waiting on   | Nothing. The modelling org is hand-authored, and the emitter already stamps the kind and the configuration. |
+| Now          | The closed set, the series column and the rule column are modelled and regenerated; every path that creates a series states the measure, and the two derived-volatility adapters stamp =physical= from the kind they derive by. |
+| Waiting on   | Nothing for the model. The volatility risk premium λ belongs to [[id:32238DEC-8CB1-4BC0-A40F-59BBA4385245][the change-of-measure task]], and the record below defers it until that task lands. |
 | Next         | State the measure in the export, then close the task. |
-| Last touched | 2026-12-04 |
+| Last touched | 2026-12-05 |
 
 * Acceptance
 
@@ -143,8 +143,9 @@ the export that states it.
 
 ** The wire from the rule to the series, settled 2026-12-04
 
-The rule states the measure, the classifier carries it, and the one path that creates a series writes
-it, so no read looks it up:
+The rule states the measure, the classifier carries it, and every path that creates a series writes
+it, so no read looks it up. The classifier is the only path that takes the measure from the rule; the
+other two restate it, for the reason the next section gives:
 
 - =series_classification= gains =probability_measure= beside =series_subclass=, so a caller that holds
   a classification holds both codes and cannot pass one without the other.
@@ -175,9 +176,32 @@ changed rule has to be carried into them by hand.
 
 * Result
 
-Not yet closed. This branch records the decision the plan asks for first, the grain above all, so the
-regeneration that follows has an agreed design behind it. The model change that implements it
-follows in the next pull request, and this section is written when the task closes.
+Not yet closed, and two acceptance items remain: the export, and the half of
+acceptance 3 that names λ.
+
+What landed on this branch: the closed set as a refdata code table with a
+validate function; the measure on the series and on the classification rule, both
+required; the classifier carrying it from the rule to every series the C++ ingest
+creates; the three hand-written SQL creators and the seeds stating it; and a
+pgTAP suite that proves a code outside the set is refused at the write. The
+hand-written fixture sweep and the 98 test sites it exposed are in the same
+branch, because a required column finds every path that forgot it.
+
+Two things changed under review and are worth recording here rather than only in
+the commits.
+
+The two derived-volatility adapters first stamped =risk_neutral= for a series
+whose values are a projected volatility. That is a claim the data cannot support:
+nothing in the engine changes the measure, so the value is a physical forecast
+wearing an implied name, which is the silent crossing the shared method forbids
+and which this task exists to make impossible. The measure now comes from
+=vol_derivation_kind=, which states it once per identity, and it states
+=physical=. A kind may not state =risk_neutral= while nothing applies a premium.
+
+The export is the remaining acceptance item and it is not a deferral of
+convenience: an exported set that mixes a measured level with a quoted one is
+wrong in a way no reader can see, and ORE's own vocabulary does not line up with
+ours term for term. It is the next pull request.
 
 * PRs
 

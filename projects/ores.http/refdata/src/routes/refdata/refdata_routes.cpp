@@ -20,8 +20,12 @@
 #include "ores.http/routes/refdata/refdata_routes.hpp"
 #include "ores.http.api/domain/http_request.hpp"
 #include "ores.http.api/domain/http_response.hpp"
+#include "ores.http/routes/refdata/book_product_type_routes.hpp"
+#include "ores.http/routes/refdata/book_product_type_web_routes.hpp"
 #include "ores.http/routes/refdata/business_centre_routes.hpp"
 #include "ores.http/routes/refdata/business_centre_web_routes.hpp"
+#include "ores.http/routes/refdata/business_unit_product_type_routes.hpp"
+#include "ores.http/routes/refdata/business_unit_product_type_web_routes.hpp"
 #include "ores.http/routes/refdata/business_unit_routes.hpp"
 #include "ores.http/routes/refdata/business_unit_type_routes.hpp"
 #include "ores.http/routes/refdata/business_unit_type_web_routes.hpp"
@@ -78,6 +82,8 @@
 #include "ores.http/routes/refdata/party_identifier_routes.hpp"
 #include "ores.http/routes/refdata/party_identifier_web_routes.hpp"
 #include "ores.http/routes/refdata/party_page_routes.hpp"
+#include "ores.http/routes/refdata/party_product_type_routes.hpp"
+#include "ores.http/routes/refdata/party_product_type_web_routes.hpp"
 #include "ores.http/routes/refdata/party_routes.hpp"
 #include "ores.http/routes/refdata/party_web_routes.hpp"
 #include "ores.http/routes/refdata/payment_frequency_web_routes.hpp"
@@ -94,7 +100,9 @@ namespace {
 /// The catalogue of the resources the screens name, built from each unit's own entry.
 std::string resource_catalogue_body(const ores::http::domain::http_request& req) {
     const std::string entries[] = {
+        book_product_type_web_routes::catalogue_entry(req),
         business_centre_web_routes::catalogue_entry(req),
+        business_unit_product_type_web_routes::catalogue_entry(req),
         business_unit_web_routes::catalogue_entry(req),
         business_unit_type_web_routes::catalogue_entry(req),
         calendar_web_routes::catalogue_entry(req),
@@ -113,6 +121,7 @@ std::string resource_catalogue_body(const ores::http::domain::http_request& req)
         currency_pair_convention_calendar_web_routes::catalogue_entry(req),
         ir_curve_bootstrap_config_web_routes::catalogue_entry(req),
         ir_curve_bootstrap_pillar_web_routes::catalogue_entry(req),
+        party_product_type_web_routes::catalogue_entry(req),
         party_web_routes::catalogue_entry(req),
         party_contact_information_web_routes::catalogue_entry(req),
         party_counterparty_web_routes::catalogue_entry(req),
@@ -137,7 +146,9 @@ void refdata_routes::register_routes(
     std::shared_ptr<ores::http::openapi::endpoint_registry> registry,
     ores::nats::service::nats_client& session) {
 
+    book_product_type_routes::register_routes(router, registry, session);
     business_centre_routes::register_routes(router, registry, session);
+    business_unit_product_type_routes::register_routes(router, registry, session);
     business_unit_routes::register_routes(router, registry, session);
     business_unit_type_routes::register_routes(router, registry, session);
     calendar_routes::register_routes(router, registry, session);
@@ -156,6 +167,7 @@ void refdata_routes::register_routes(
     currency_pair_convention_calendar_routes::register_routes(router, registry, session);
     ir_curve_bootstrap_config_routes::register_routes(router, registry, session);
     ir_curve_bootstrap_pillar_routes::register_routes(router, registry, session);
+    party_product_type_routes::register_routes(router, registry, session);
     party_routes::register_routes(router, registry, session);
     party_contact_information_routes::register_routes(router, registry, session);
     party_counterparty_routes::register_routes(router, registry, session);
@@ -165,7 +177,9 @@ void refdata_routes::register_routes(
     party_identifier_routes::register_routes(router, registry, session);
 
     // The record routes the screens name each resource by.
+    book_product_type_web_routes::register_routes(router, registry, session);
     business_centre_web_routes::register_routes(router, registry, session);
+    business_unit_product_type_web_routes::register_routes(router, registry, session);
     business_unit_web_routes::register_routes(router, registry, session);
     business_unit_type_web_routes::register_routes(router, registry, session);
     calendar_web_routes::register_routes(router, registry, session);
@@ -184,6 +198,7 @@ void refdata_routes::register_routes(
     currency_pair_convention_calendar_web_routes::register_routes(router, registry, session);
     ir_curve_bootstrap_config_web_routes::register_routes(router, registry, session);
     ir_curve_bootstrap_pillar_web_routes::register_routes(router, registry, session);
+    party_product_type_web_routes::register_routes(router, registry, session);
     party_web_routes::register_routes(router, registry, session);
     party_contact_information_web_routes::register_routes(router, registry, session);
     party_counterparty_web_routes::register_routes(router, registry, session);

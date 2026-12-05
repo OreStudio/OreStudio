@@ -215,7 +215,7 @@ begin
 
     if not (new.product_type_code = any(v_allowed)) then
         raise exception
-            'Book % may not carry product type %: its party permits %.',
+            'Book % may not carry product type %: the set it inherits permits %.',
             new.book_id, new.product_type_code,
             coalesce(nullif(array_to_string(v_allowed, ', '), ''), 'nothing')
             using errcode = '23514';

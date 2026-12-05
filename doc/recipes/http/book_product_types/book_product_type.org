@@ -1,0 +1,244 @@
+:PROPERTIES:
+:ID: D899F282-F4EF-5C91-94B7-5546BB9147F5
+:END:
+#+generated: AUTO-GENERATED FILE - DO NOT EDIT MANUALLY. Template: http_recipe.org.mustache. To modify, update the template and regenerate.
+#+title: How do I call the book_product_types endpoints over HTTP?
+#+description: Every endpoint the book_product_types resource answers over HTTP, with the request each one exports into the gateway's recipe library.
+#+type: recipe
+#+level: cross
+#+filetags: :recipe:http:book_product_types:
+
+This file documents the book_product_types resource over HTTP, one section per endpoint. Every section exports its own Hurl file into =projects/ores.http/scripts/library/=. Running a file sends that one request, so a failure names the endpoint it came from.
+
+* Endpoints
+
+** =GET /api/v1/reference-data/book_product_types=
+:PROPERTIES:
+:ID: 4C34F4FF-2399-5708-BF50-22AB92C631FD
+:END:
+
+List book product types. It needs a session.
+
+It forwards to =refdata.v1.book_product_types.list=.
+
+The request is:
+
+#+begin_example
+GET /api/v1/reference-data/book_product_types
+#+end_example
+
+#+name: book_product_types-list
+#+begin_src hurl :tangle book_product_types-list.hurl :exports none
+GET {{base_url}}/api/v1/reference-data/book_product_types
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =GET /api/v1/reference-data/book_product_types/00000000-0000-0000-0000-000000000000/__none__=
+:PROPERTIES:
+:ID: 7E3668D3-2A24-52AC-8247-8BD3C5BE674D
+:END:
+
+Get one book product type. It needs a session.
+
+It forwards to =refdata.v1.book_product_types.get=.
+
+The request is:
+
+#+begin_example
+GET /api/v1/reference-data/book_product_types/00000000-0000-0000-0000-000000000000/__none__
+#+end_example
+
+#+name: book_product_types-get
+#+begin_src hurl :tangle book_product_types-get.hurl :exports none
+GET {{base_url}}/api/v1/reference-data/book_product_types/00000000-0000-0000-0000-000000000000/__none__
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =POST /api/v1/reference-data/book_product_types/get-many=
+:PROPERTIES:
+:ID: DB728037-67B4-5F07-A01A-ACEF9D00A0E6
+:END:
+
+Get many book product types. It needs a session.
+
+It forwards to =refdata.v1.book_product_types.get_many=.
+
+The request is:
+
+#+begin_example
+POST /api/v1/reference-data/book_product_types/get-many
+#+end_example
+
+#+name: book_product_types-get-many
+#+begin_src hurl :tangle book_product_types-get-many.hurl :exports none
+POST {{base_url}}/api/v1/reference-data/book_product_types/get-many
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =POST /api/v1/reference-data/book_product_types=
+:PROPERTIES:
+:ID: B17C9C9D-059A-5405-AE8A-CA0C9B008FA1
+:END:
+
+Create one book product type. It needs a session.
+
+It forwards to =refdata.v1.book_product_types.put=.
+
+The request is:
+
+#+begin_example
+POST /api/v1/reference-data/book_product_types
+#+end_example
+
+#+name: book_product_types-add
+#+begin_src hurl :tangle book_product_types-add.hurl :exports none
+POST {{base_url}}/api/v1/reference-data/book_product_types
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =PUT /api/v1/reference-data/book_product_types=
+:PROPERTIES:
+:ID: 04396FAB-7415-5F16-A551-729DD0E2D50C
+:END:
+
+Replace one book product type. It needs a session.
+
+It forwards to =refdata.v1.book_product_types.put=.
+
+The request is:
+
+#+begin_example
+PUT /api/v1/reference-data/book_product_types
+#+end_example
+
+#+name: book_product_types-set
+#+begin_src hurl :tangle book_product_types-set.hurl :exports none
+PUT {{base_url}}/api/v1/reference-data/book_product_types
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =POST /api/v1/reference-data/book_product_types/put-many=
+:PROPERTIES:
+:ID: 247BD33F-86C2-5F2D-9DFD-F70FFD9229B2
+:END:
+
+Write many book product types. It needs a session.
+
+It forwards to =refdata.v1.book_product_types.put_many=.
+
+The request is:
+
+#+begin_example
+POST /api/v1/reference-data/book_product_types/put-many
+#+end_example
+
+#+name: book_product_types-put-many
+#+begin_src hurl :tangle book_product_types-put-many.hurl :exports none
+POST {{base_url}}/api/v1/reference-data/book_product_types/put-many
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =DELETE /api/v1/reference-data/book_product_types/00000000-0000-0000-0000-000000000000/__none__=
+:PROPERTIES:
+:ID: 39742A34-18DE-543A-AE9C-CF80D52F8373
+:END:
+
+Delete one book product type. It needs a session.
+
+It forwards to =refdata.v1.book_product_types.delete=.
+
+The request is:
+
+#+begin_example
+DELETE /api/v1/reference-data/book_product_types/00000000-0000-0000-0000-000000000000/__none__
+#+end_example
+
+#+name: book_product_types-delete
+#+begin_src hurl :tangle book_product_types-delete.hurl :exports none
+DELETE {{base_url}}/api/v1/reference-data/book_product_types/00000000-0000-0000-0000-000000000000/__none__
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =POST /api/v1/reference-data/book_product_types/delete-many=
+:PROPERTIES:
+:ID: D9D05028-E3B8-5FDD-9FE5-CA54F2A6D4DA
+:END:
+
+Delete many book product types. It needs a session.
+
+It forwards to =refdata.v1.book_product_types.delete_many=.
+
+The request is:
+
+#+begin_example
+POST /api/v1/reference-data/book_product_types/delete-many
+#+end_example
+
+#+name: book_product_types-delete-many
+#+begin_src hurl :tangle book_product_types-delete-many.hurl :exports none
+POST {{base_url}}/api/v1/reference-data/book_product_types/delete-many
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =GET /api/v1/reference-data/book_product_types/by-book-id/00000000-0000-0000-0000-000000000000=
+:PROPERTIES:
+:ID: 19404040-A2C3-5E26-890B-E1999058A1C1
+:END:
+
+List the book product types that reference one book id. It needs a session.
+
+It forwards to =refdata.v1.book_product_types.list_by_book_id=.
+
+The request is:
+
+#+begin_example
+GET /api/v1/reference-data/book_product_types/by-book-id/00000000-0000-0000-0000-000000000000
+#+end_example
+
+#+name: book_product_types-by-book-id
+#+begin_src hurl :tangle book_product_types-by-book-id.hurl :exports none
+GET {{base_url}}/api/v1/reference-data/book_product_types/by-book-id/00000000-0000-0000-0000-000000000000
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+
+** =GET /api/v1/reference-data/book_product_types/by-product-type-code/__none__=
+:PROPERTIES:
+:ID: ABE901E6-E726-53C6-A92E-A99AC9B2886B
+:END:
+
+List the book product types that reference one product type code. It needs a session.
+
+It forwards to =refdata.v1.book_product_types.list_by_product_type_code=.
+
+The request is:
+
+#+begin_example
+GET /api/v1/reference-data/book_product_types/by-product-type-code/__none__
+#+end_example
+
+#+name: book_product_types-by-product-type-code
+#+begin_src hurl :tangle book_product_types-by-product-type-code.hurl :exports none
+GET {{base_url}}/api/v1/reference-data/book_product_types/by-product-type-code/__none__
+Accept: application/json
+Authorization: Bearer {{token}}
+HTTP 200
+#+end_src
+

@@ -153,6 +153,8 @@ independent collections woven into one answer are a view.
 | the market data subscriptions' route | regex | ^(GET\vert{}POST\vert{}DELETE) /api/marketdata/(subscriptions\vert{}routes)(/\{(provider\vert{}publisher)\})?$ | ores.http | resource | market-data | The subscriptions and routes screens at the address and in the shape the BFF answered: every subscription and route the caller's party holds, the two creates that name a provider or a feed, and the removals that name the version they read. |
 | the blotter | exact | GET /api/blotter | ores.http | composed view | trading | One page of trades with the rail that groups them, answered by ores.trading from the summaries, the structures, the members, the books, the portfolios, the counterparties and the catalogues, every row read whole before the page is cut. |
 | the book tree | exact | GET /api/books/tree | ores.http | composed view | trading | Every portfolio and every book in one answer, two collection reads woven into the tree a person navigates. |
+| the approved set of a book | regex | ^GET /api/books/(:id\vert{}\{id\})/product-approvals$ |  | resource | trading | The product types one book may carry, as the chain from its desk and its party resolves them, answered by both servers at the address and in the shape the BFF answers: null where no level restricts, which is every type, and an empty list where a level permits nothing, which is none. |
+| the product type catalogue | exact | GET /api/product-types |  | resource | trading | The codes a product set names, with the name beside each code, read from the trading catalogue so a set reads as one list. |
 | the image map | exact | GET /api/image-map | ores.http | composed view | assets | Which image every flagged record uses, answered by ores.http from four reference data lists and one image search, at the address and in the shape the BFF answered. |
 | the tenor catalogue | exact | GET /api/tenors/catalogue | ores.http | composed view | reference-data | The tenors in their own order with their conventions and schedules, answered by ores.http from three whole list reads at the address and in the shape the BFF answered. |
 | the deployment overview | exact | GET /api/overview | ores.http | composed view | tenancy | The system administrator's home answered by ores.http at the address and in the shape the BFF answered: the roster counted by status, the tenants that need the administrator, the first page and the newest setups. |
@@ -690,6 +692,8 @@ pair records the mapping and does not prove it.
 | DELETE | /api/structures/:key/legs/:tradeId | DELETE | /api/structures/{key}/legs/{tradeId} |
 | GET | /api/structures/:key/leg-candidates | GET | /api/structures/{key}/leg-candidates |
 | GET | /api/books/:id | GET | /api/books/{id} |
+| GET | /api/books/:id/product-approvals | GET | /api/books/{id}/product-approvals |
+| GET | /api/product-types | GET | /api/product-types |
 | GET | /api/books/portfolios/:id/rights | GET | /api/books/portfolios/{id}/rights |
 | PUT | /api/books/books | PUT | /api/books/books |
 | PUT | /api/books/portfolios | PUT | /api/books/portfolios |

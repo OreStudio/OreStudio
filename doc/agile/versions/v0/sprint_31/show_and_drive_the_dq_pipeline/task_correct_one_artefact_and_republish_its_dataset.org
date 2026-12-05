@@ -7,12 +7,10 @@
 #+level: s1
 #+filetags: :dq:web:publishing:sprint_31:v0:show_and_drive_the_dq_pipeline:
 #+owner: marco
-#+branch:
-#+pr:
-#+blocked_on: the identity of a staged row (88F9E5B4), and the level on the publish verb (F041B47F)
-#+blocked_since: 2026-11-29
+#+branch: feature/correct-one-artefact-and-republish-its-dataset
+#+pr: 5444
 #+created: 2026-11-25
-#+updated: 2026-11-29
+#+updated: 2026-12-05
 #+environment: swift_curie
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -34,12 +32,12 @@ this screen's shape follows it rather than assuming it.
 
 | Field        | Value                                                                                   |
 |--------------+-----------------------------------------------------------------------------------------|
-| State        | BLOCKED                                                                                 |
+| State        | DONE                                                                                 |
 | Parent story | [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] |
-| Now          | Specified on 2026-11-29, waiting on the identity a staged row would have.               |
-| Waiting on   | the row's identity (88F9E5B4), and the level on the verb (F041B47F)                     |
-| Next         | Build once the identity is decided. Nothing else is missing.                            |
-| Last touched | 2026-11-29                                                                              |
+| Now          | Delivered 2026-12-05: a staged row is opened by its =row_id= and corrected with a reason and a commentary, and its dataset is republished, with the receipt stating one row written and the rest skipped. |
+| Waiting on   | nothing                                                                                 |
+| Next         | Nothing: the task is closed.                                                            |
+| Last touched | 2026-12-05                                                                              |
 
 * Acceptance
 
@@ -92,10 +90,34 @@ where the skipped count is different and the claim stronger or weaker but the sh
 identical.
 
 The prototype also assumed the row could be found by a key, and drew a search over
-the rows a server had read. Neither exists: the page read answers a page by physical
-order and nothing searches a staged row. So the screen's first card is not a matter
-of drawing it — it is a matter of the store stating which row a person means, which
-is why this task is blocked rather than merely unscheduled.
+the rows a server had read. Neither exists: the page read answers a page in the
+order the store hands out and nothing searches a staged row. The identity task
+settled the half that mattered — a staged row is named by a surrogate =row_id=,
+which the page read now hands out with each row — so the screen opens the record the
+store gave a name to and not a row position. A search stays out of scope: the rows
+are paged, and a person who needs one narrows by opening its table.
+
+** The three states of the contents tab
+
+The tab had two: the tables a dataset stages into, and one table's rows. The row's
+record is the third, held in the address as =row= beside =table=, so a correction is
+an address a person can send and Back returns to the rows it came from.
+
+** Why the editor saves and publishes separately
+
+A publish takes a dataset and never a row, so a correction that republished its
+dataset would rewrite every row of the family to carry one. The screen keeps the
+acts apart and states both before either is taken: the save names what it reaches,
+and the publish is the dataset's own tab, whose receipt is the evidence that the
+other rows were skipped. A single button that did both would be the defect this
+task exists to prevent.
+
+** The reason a save may carry follows the change
+
+Until a field changes the screen offers the non-material reason, and once it changes
+it offers the material ones. That is the rule the record standard already states, so
+a correction cannot be recorded as a touch, nor a touch as a correction, and a save
+that carries no reason is refused before the service is asked.
 
 Whether the republish can be narrowed to the corrected rows is the prototype's other
 open question. It cannot, today: the publish functions read the whole family and
@@ -118,7 +140,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5444][#5444]] | [dq,web] Correct one staged row and republish its dataset |
 
 * Review
 
@@ -127,3 +149,59 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+One staged row is opened by the identity the store gave it, corrected with a reason
+and a commentary, and its dataset republished from the dataset's own tab, whose
+receipt states one row written and the rest skipped.
+
+** What was built
+
+- =GET= and =PUT /api/v1/dq/dataset_rows=, over the two row verbs that had no door.
+  The read refuses an identity of fewer than three facts, because a request holding
+  two of them would answer the table's first row and show a record nobody asked
+  for. The correction forwards everything else to the service, so a screen reads
+  one authority's words about a reason, a shared row or a column the store owns.
+- =readDatasetRow= and =updateDatasetRow=, which take the store's columns and its
+  row out of the two JSON strings the envelope carries.
+- The contents tab's third state: a correction on the rows the read named, the
+  record in the address as =row=, the values, the version and the provenance a page
+  read drops, and the reason following the change -- the non-material one until a
+  field changes, the material ones after.
+- The two acts stated before either is taken, and the hazard beside the fields: a
+  hand correction is reverted by the next seed unless the source file changes too.
+- The receipt's correction sentence: one row updated and the rest skipped, guarded
+  so a run that inserted or deleted a row cannot claim it.
+
+** What the tests prove
+
+- 32 route cases, 229 assertions for the component, including both identity
+  refusals decided before the bus is asked.
+- 20 client cases: the envelope's two JSON strings, the body the store reads, and a
+  refusal stated as the service's message.
+- 34 screen cases, including both acts and the hazard, the provenance, a seeded row
+  stated as one no correction has touched, the reason the vocabulary offers, and
+  the correction offered on a named row and withheld from an anonymous one.
+- 78 tests in the DQ web suites, and the workspace typechecks.
+
+** The gate
+
+18 of the 20 checks pass, including build, database, web, site-page, format,
+codegen-tests and every codegen drift check.
+
+Both failures are outside this branch, and each is attributed rather than asserted:
+
+- =ctest= fails on =ores.marketdata.core.tests= alone: dozens of its cases raise
+  =Invalid oresmd URI= from the SQL validator that main's PR #5436 wired the oresmd
+  columns to. The branch contains no marketdata source, and every dq, http and web
+  suite passes inside the same run.
+- =ticks-smoke= fails on =derived-ir-vol=, a derived feed that carries 180 items, is
+  named by 8 routes and holds no point. The branch changes no marketdata or
+  synthetic source.
+
+** What this does not do
+
+- A correction is not end-to-end: no test saves a row and then publishes, because
+  that publishes a whole family into the target tables. The two acts are tested
+  where each lives, and the receipt's shape is tested on a run that carries it.
+- The row is not searchable. The rows are paged, and a person narrows by opening
+  the table the value belongs to.

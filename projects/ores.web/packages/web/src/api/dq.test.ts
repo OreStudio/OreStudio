@@ -25,8 +25,10 @@ import {
     publishDataset,
     readBundleRoster,
     readDatasetProfile,
+    readDatasetRow,
     readDatasetRows,
     reasonOf,
+    updateDatasetRow,
 } from './dq.js';
 
 /**
@@ -345,5 +347,136 @@ describe('publishing one dataset', () => {
 
         expect(answer.success).toBe(false);
         expect(answer.message).toBe('The level of bundle world does not admit this tenant.');
+    });
+});
+
+describe('the staged row read', () => {
+    it('takes the columns and the row out of the two the envelope names', async () => {
+        vi.stubGlobal(
+            'fetch',
+            async () =>
+                new Response(
+                    JSON.stringify({
+                        success: true,
+                        error_message: '',
+                        columns: JSON.stringify([
+                            { name: 'alpha2_code', type: 'text', kind: 'text' },
+                            { name: 'name', type: 'text', kind: 'text' },
+                        ]),
+                        row: JSON.stringify({
+                            row_id: '0c5a7d3e-0000-0000-0000-000000000001',
+                            alpha2_code: 'GB',
+                            name: 'United Kingdom',
+                            version: 3,
+                            change_reason_code: 'correction',
+                        }),
+                    }),
+                    { status: 200 },
+                ),
+        );
+
+        const record = await readDatasetRow(
+            'iso.countries',
+            'ores_dq_countries_artefact_tbl',
+            '0c5a7d3e-0000-0000-0000-000000000001',
+        );
+
+        expect(record.columns.map((column) => column.name)).toStrictEqual(['alpha2_code', 'name']);
+        // The record keeps what a page read drops, which is what the editor draws
+        // to tell a seeded row from one already corrected.
+        expect(record.row.version).toBe(3);
+        expect(record.row.change_reason_code).toBe('correction');
+        expect(record.row.name).toBe('United Kingdom');
+    });
+
+    it('states the refusal the store answered rather than an empty record', async () => {
+        vi.stubGlobal(
+            'fetch',
+            async () =>
+                new Response(
+                    JSON.stringify({
+                        success: false,
+                        error_message: 'No row was read from ores_dq_countries_artefact_tbl.',
+                        columns: '',
+                        row: '',
+                    }),
+                    { status: 200 },
+                ),
+        );
+
+        await expect(
+            readDatasetRow('iso.countries', 'ores_dq_countries_artefact_tbl', 'no-such-row'),
+        ).rejects.toThrow('No row was read from ores_dq_countries_artefact_tbl.');
+    });
+});
+
+describe('the staged row correction', () => {
+    it('sends the changes as the JSON the store reads, with the reason it asks for', async () => {
+        let sent = '';
+        vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
+            sent = String(init.body);
+            return new Response(
+                JSON.stringify({
+                    success: true,
+                    error_message: '',
+                    columns: JSON.stringify([{ name: 'name', type: 'text', kind: 'text' }]),
+                    row: JSON.stringify({
+                        row_id: '0c5a7d3e-0000-0000-0000-000000000001',
+                        name: 'United Kingdom of Great Britain',
+                        version: 4,
+                        change_reason_code: 'correction',
+                    }),
+                }),
+                { status: 200 },
+            );
+        });
+
+        const record = await updateDatasetRow({
+            datasetCode: 'iso.countries',
+            tableName: 'ores_dq_countries_artefact_tbl',
+            rowId: '0c5a7d3e-0000-0000-0000-000000000001',
+            changes: { name: 'United Kingdom of Great Britain' },
+            changeReasonCode: 'correction',
+            changeCommentary: 'The official name is the longer one.',
+        });
+
+        const body = JSON.parse(sent);
+        expect(body.dataset_code).toBe('iso.countries');
+        expect(body.row_id).toBe('0c5a7d3e-0000-0000-0000-000000000001');
+        // The changes travel as a JSON string, which is the shape the store reads,
+        // so a screen that sent them as an object would be refused by the codec.
+        expect(typeof body.changes).toBe('string');
+        expect(JSON.parse(body.changes)).toStrictEqual({ name: 'United Kingdom of Great Britain' });
+        expect(body.change_reason_code).toBe('correction');
+        expect(body.change_commentary).toBe('The official name is the longer one.');
+        // The answer is the row as it now stands, not what the caller asked for.
+        expect(record.row.version).toBe(4);
+    });
+
+    it('states the refusal the service answered', async () => {
+        vi.stubGlobal(
+            'fetch',
+            async () =>
+                new Response(
+                    JSON.stringify({
+                        success: false,
+                        error_message: 'A correction states why it was made, and none was given.',
+                        columns: '',
+                        row: '',
+                    }),
+                    { status: 200 },
+                ),
+        );
+
+        await expect(
+            updateDatasetRow({
+                datasetCode: 'iso.countries',
+                tableName: 'ores_dq_countries_artefact_tbl',
+                rowId: '0c5a7d3e-0000-0000-0000-000000000001',
+                changes: { name: 'United Kingdom of Great Britain' },
+                changeReasonCode: '',
+                changeCommentary: '',
+            }),
+        ).rejects.toThrow('A correction states why it was made, and none was given.');
     });
 });

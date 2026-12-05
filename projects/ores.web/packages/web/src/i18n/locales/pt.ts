@@ -9019,6 +9019,8 @@ const pt: SourceCatalogue = {
                     'A execução mais recente que o registo detém para este conjunto de dados, e o que escreveu.',
                 unchanged:
                     'Nada mudou: as {count} linhas foram todas ignoradas, por isso o catálogo já está de acordo. Esta execução é um sucesso.',
+                correctionCarried:
+                    'A correção passou: {updated} linha atualizada e {skipped} ignorada(s), pelo que o resto do catálogo não mudou.',
             },
             contentsTitle: 'Conteúdo',
             contentsLead:
@@ -9029,6 +9031,21 @@ const pt: SourceCatalogue = {
             rowsLead: 'Todas as linhas em espera para {code} estão nesta tabela: {count} ao todo.',
             rowsNone: 'Esta tabela não tem nenhuma linha para {code}.',
             rowsShowing: 'Linhas {first}–{last} de {total}',
+            row: {
+                open: 'Corrigir esta linha',
+                allRows: 'Todas as linhas',
+                lead: 'Dois atos, mantidos separados: esta gravação altera a linha preparada, e o conjunto de dados é publicado em separado antes de as tabelas de destino mudarem.',
+                hazard: 'A próxima alimentação reescreve esta tabela a partir da fonte, pelo que uma correção manual é revertida se o ficheiro de origem não mudar também.',
+                version: 'Versão',
+                modifiedBy: 'Última alteração por',
+                recordedAt: 'Última alteração em',
+                lastReason: 'Motivo que declara',
+                never: 'Nunca',
+                save: 'Guardar a linha',
+                reach: 'Altera apenas a linha preparada.',
+                saved: 'Guardado. As tabelas de destino mantêm o valor antigo.',
+                republish: 'Publicar o conjunto de dados',
+            },
             title: 'Conjunto de dados',
             level: 'Nível {level}',
             name: 'Nome',

@@ -26,6 +26,7 @@
 #include "ores.http/routes/dq/dataset_profile_routes.hpp"
 #include "ores.http/routes/dq/dataset_publication_routes.hpp"
 #include "ores.http/routes/dq/dataset_routes.hpp"
+#include "ores.http/routes/dq/dataset_rows_routes.hpp"
 #include "ores.http/routes/dq/publication_run_routes.hpp"
 #include "ores.http/routes/dq/publish_bundle_routes.hpp"
 #include "ores.http/routes/dq/publish_datasets_routes.hpp"
@@ -48,6 +49,7 @@ void dq_routes::register_routes(std::shared_ptr<ores::http::net::router> router,
     publication_run_routes::register_routes(router, registry, session);
     dataset_contents_routes::register_routes(router, registry, session);
     dataset_profile_routes::register_routes(router, registry, session);
+    dataset_rows_routes::register_routes(router, registry, session);
 }
 
 }

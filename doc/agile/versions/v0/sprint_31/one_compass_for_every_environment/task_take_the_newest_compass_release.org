@@ -1,0 +1,117 @@
+:PROPERTIES:
+:ID: 044524BA-50C5-4C15-ACA0-CAAE2FD79318
+:END:
+#+title: Task: Take the newest compass release
+#+description: ORE Studio pins a compass release and installs it once per machine; the pin is two releases behind, and the newest one changes how the gate runs.
+#+type: task
+#+level: s1
+#+filetags: :one_compass_for_every_environment:sprint_31:v0:
+#+owner: marco
+#+branch: feature/one-compass-for-every-environment
+#+pr: 5449
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-05
+#+updated: 2026-12-05
+#+environment: eager_maxwell
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:074CB808-FBA8-4783-8029-90EFCD1C58E0][Run one compass for every environment]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Move the pin and every machine to the newest compass release, with the gate passing against it.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:074CB808-FBA8-4783-8029-90EFCD1C58E0][Run one compass for every environment]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-05                               |
+
+* Acceptance
+
+- The pin names the newest release and the commit it contains.
+- The gate passes with that release installed, inside its per-check budget.
+- Nothing the newer release reports on this tree is left unexplained.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Release run against this tree, before the pin moved | 0 new diagnostics | =compass-ng check --ratchet origin/main --no-blame= | a53ec3faa5 |
+| Gate with the release installed | 8 checks pass, of which compass-ng 31.9s | =./compass.sh check= | a53ec3faa5 |
+| The cost of blame | 10.5s without it, past 900s with it, same verdict | the same check run twice, once with =--blame= | a53ec3faa5 |
+| The pin against the installed build | nothing wrong once the pin names the commit's own time | =compass_ng_problem()= | 362c5363ad |
+| New documents parse and link | 0 diagnostics | =compass-ng check --codec org_links --no-blame= | 362c5363ad |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5449][#5449]] | [tooling,agile] Take the newest compass release |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+The pin names compass 0.0.16 and the commit it carries, =b99f8966=, and this
+machine runs that build: 0.0.13 is kept beside it so the move can be undone.
+
+The release is sound on this tree and it arrives with one rough edge. Run against
+the tree before the pin moved, 0.0.16 reports 0 new diagnostics, so the move is a
+version and not a code change. Its blame pass, which names the commit and pull
+request behind each finding already on main, costs more than the whole check: the
+same run answers in ten seconds without it and does not finish inside the check's
+budget with it, on the same verdict. The gate therefore stops asking for blame,
+and a person tracing a finding asks for it by hand. That trade is the rough edge
+and it is being reported to compass.
+
+Two things the review caught, both fixed. The pin first named the release's
+creation time rather than the commit's, which made the check that compares an
+installed build against the pin call the pinned build too old and ask for a newer
+one; it now names the commit's own time and that check answers nothing is wrong.
+The task's own commits then cited two different tasks, so every branch commit now
+cites this one.
+
+Evidence: the gate passes 8 of 8 with the release installed, its compass-ng check
+finishing in 31.9s before the rebase and 42.1s after; =compass_ng_problem()=
+answers nothing is wrong; the four new documents parse and link with 0
+diagnostics. What is not delivered: the machine install is covered by no CI, and
+nothing configured a compass database or started =serve=, so the service and the
+search remain unproven and belong to the story's other two tasks.

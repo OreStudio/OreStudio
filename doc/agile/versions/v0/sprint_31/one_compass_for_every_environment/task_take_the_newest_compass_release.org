@@ -57,7 +57,11 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Release run against this tree, before the pin moved | 0 new diagnostics | =compass-ng check --ratchet origin/main --no-blame= | a53ec3faa5 |
+| Gate with the release installed | 8 checks pass, of which compass-ng 31.9s | =./compass.sh check= | a53ec3faa5 |
+| The cost of blame | 10.5s without it, past 900s with it, same verdict | the same check run twice, once with =--blame= | a53ec3faa5 |
+| The pin against the installed build | nothing wrong once the pin names the commit's own time | =compass_ng_problem()= | 362c5363ad |
+| New documents parse and link | 0 diagnostics | =compass-ng check --codec org_links --no-blame= | 362c5363ad |
 
 * Notes
 

@@ -295,3 +295,34 @@ def test_the_log_of_another_service_is_not_read(tmp_path, monkeypatch):
     })
 
     assert parse_demand(text) == []
+
+
+def test_a_feed_waiting_on_an_absent_input_is_reported_and_not_failed():
+    """The derived feed that waits for a fixing is attributed, not fatal.
+
+    Every environment's gate was red for one absent external series. The source
+    said why, the check read the sentence, and then failed on it anyway.
+    """
+    rep = healthy()
+    rep.feeds = [feed(name="derived-ir-vol", provider="orestudio",
+                      session="derived-local", items=180, routes=8, ticks=0,
+                      note="USD: the store holds no term fixing of USD")]
+
+    reasons = evaluate(rep)
+
+    assert not any("derived-ir-vol" in reason for reason in reasons)
+    assert [row.name for row in rep.blocked_on_an_input()] == ["derived-ir-vol"]
+
+
+def test_a_feed_silent_for_a_reason_that_is_not_an_input_still_fails():
+    """An explanation the check does not recognise is not an excuse."""
+    rep = healthy()
+    rep.feeds = [feed(name="derived-ir-vol", provider="orestudio",
+                      session="derived-local", items=180, routes=8, ticks=0,
+                      note="the calibration diverged")]
+
+    reasons = evaluate(rep)
+
+    assert any("derived-ir-vol" in reason and "holds no point" in reason
+               for reason in reasons)
+    assert rep.blocked_on_an_input() == []

@@ -199,6 +199,28 @@ class feed:
 
 
 
+# The shapes a source's own words take when it keeps nothing because its input is
+# not there: a derived source that waits for the series it reads says so, and the
+# note the check reads is that sentence. This is provisional and deliberately
+# narrow. Until a feed declares the series it reads and the check asks whether
+# that series holds a point, a note is all there is to go on, so only the input
+# shapes are excused: anything else a source says is a silence nobody has
+# explained, and it fails as it always did.
+INPUT_ABSENT_SHAPES = (
+    "the store holds no",
+    "holds no term fixing of",
+    "waits for the",
+)
+
+
+def blocked_on_input(note: str) -> bool:
+    """Whether a source's note says it waits on an input the store does not hold."""
+    if not note:
+        return False
+    lowered = note.lower()
+    return any(shape in lowered for shape in INPUT_ABSENT_SHAPES)
+
+
 @dataclass
 class layer:
     """One stage of the path, what it holds, and whether it is passing the flow."""
@@ -233,9 +255,21 @@ class report:
         return counts
 
     def must_tick(self) -> list[feed]:
-        """The feeds whose kind says a party must receive their points."""
+        """The feeds whose kind says a party must receive their points.
+
+        A feed whose source states that the input it reads is not there is not one
+        of these: its silence has a cause, the cause is not the feed, and it is
+        reported as blocked rather than as a failure.
+        """
         return [row for row in self.feeds
-                if row.expectation == "must tick" and row.ticks == 0]
+                if row.expectation == "must tick" and row.ticks == 0
+                and not blocked_on_input(row.note)]
+
+    def blocked_on_an_input(self) -> list[feed]:
+        """The feeds that hold no point because the input they read is absent."""
+        return [row for row in self.feeds
+                if row.expectation == "must tick" and row.ticks == 0
+                and blocked_on_input(row.note)]
 
     def internal_routed(self) -> list[feed]:
         """The internal feeds a route names, which no party can ever receive."""
@@ -473,6 +507,13 @@ def render(rep: report) -> str:
             line = (f"  {row.name:<46} {row.provider:<12} node {state:<10} "
                     f"{row.journal_last[:19]:<19} {detail[:60]}")
             lines.append(line.rstrip())
+        lines.append("")
+
+    waiting = rep.blocked_on_an_input()
+    if waiting:
+        lines.append("WAITING ON AN INPUT — no point, and the source says why")
+        for row in waiting:
+            lines.append(f"  {row.name:<46} {row.provider:<12} {row.note[:80]}")
         lines.append("")
 
     lines.append("THE LAYERS — the path, stage by stage")

@@ -1,0 +1,137 @@
+:PROPERTIES:
+:ID: 9E1B7C44-2F6A-4C8E-B7D1-5A3F8E2C9D60
+:END:
+#+title: Rethink the environment check: own facts, declared inputs, a budget
+#+description: A plan to stop one absent external series from turning every environment's gate red, and to cut the check from half an hour to under a minute.
+#+type: plan
+#+level: cross
+#+filetags: :plan:gate:smoke:marketdata:architecture:
+#+created: 2026-12-05
+#+updated: 2026-12-05
+
+The =ticks-smoke= check fails on trunk in every environment with one reason: the
+derived interest rate feed holds no point. It should not be able to. This page
+says why it can, and what to change so that a missing input is reported against
+the surface that misses it instead of blocking everyone, and so the check takes
+seconds rather than half an hour.
+
+* What is wrong, structurally
+
+** The check computes the cause and discards it
+
+=compass_smoke.py= already knows why a feed is silent. =feed.verdict= renders
+=produced nothing: <note>= where the note comes from the service's own log, and
+for the failing feed that note is "USD: the store holds no term fixing of USD".
+=evaluate()= then ignores it: every feed whose =expectation= is =must tick= and
+whose =ticks= is zero becomes a reason, whatever the note says.
+
+So the check distinguishes "silent, and I know why" from "silent, and I do not",
+and then treats both as the same failure. That is the whole bug at the level of
+the check. Everything else is how it got expensive.
+
+** It asserts a property of the world, not a contract it owns
+
+"Every routed feed holds a point" is a universal over feeds whose inputs include
+external publishers. A universal is red whenever any member is red anywhere, so
+one absent external series makes every environment red, and each of those
+environments is told its gate failed. The check cannot tell a broken tick path
+from an upstream that did not answer, and it is asked to.
+
+** The absent input is a fact about a surface, and it is thrown away
+
+The derivation waits for the USD term fixing and says so. That is a datum about
+the =derived-ir-vol= feed and about the USD par yield series it reads: a named
+hole in the market at that surface. Today it becomes a process exit status. It
+should be a row a screen can show and a report can count, which is what
+"associate errors with a surface" means.
+
+** The setup cost is in the wrong place
+
+The check recreates the database (about 5 minutes), provisions a demonstration
+tenant through 18 workflow steps (18.5 minutes measured: =schedule_reports= alone
+170s to schedule 43 reports no tick needs), starts 26 services, then waits up to
+420s for a point that arrives on a simulated clock. Eighteen of those steps and
+the whole recreate are setup for a question worth seconds.
+
+* The architecture
+
+** Feed outcomes are values, with a reason and an owner
+
+Every feed ends in exactly one state:
+
+- =produced= — it holds a point;
+- =blocked(reason, owner)= — it cannot produce, and the reason names why. =owner=
+  is =platform= when the cause is ours and =external= when it is an input that
+  did not arrive;
+- =broken= — it should have produced and there is no reason to give.
+
+The check fails on =broken= and on =blocked(owner=platform)=. It reports
+=blocked(owner=external)= and passes. The existing =note= and =node_state= are
+most of the machinery; what is missing is the third state and the owner.
+
+** A feed declares what it reads, and the check verifies the claim
+
+A derived feed that reads another series says which. Then "blocked on an absent
+input" is not an excuse, it is a checkable claim: one query asks whether the input
+series exists and holds a point. If it does not, the feed is =blocked(external)=
+and the missing input is recorded against that series — the surface the error
+belongs to.
+
+This is also the guard against a feed lying its way to green: a feed with a
+present input and no output is =broken=, which is exactly what the check exists to
+catch.
+
+** The environment check clones, it does not provision
+
+The gate's =db= step already builds a clean database before =ctest= dirties it.
+Snapshot it there, and have the check clone the snapshot (=CREATE DATABASE ...
+TEMPLATE ...=, seconds) and load the tick snapshot the platform now supports, so
+points exist when the check starts instead of arriving on a wall clock. No
+provisioning walk, no 420s wait: assert, then stop.
+
+Budget: the whole check under one minute, or it fails naming the stage that went
+over. The tick wait, if kept at all, ends on the first tick over a subscription
+rather than on a 5-second poll.
+
+** The universal moves off the pre-push path
+
+The per-commit gate keeps the cheap invariants: the path works, the ingest
+dropped nothing silently, a point that arrived is stored and readable. The
+question "is every feed in the catalogue producing, and if not who is to blame"
+is a world-state probe: it runs nightly, or on demand, over the whole catalogue,
+and it files a blame report per surface with a named owner. It does not gate a
+push.
+
+* What this buys, and what it costs
+
+- Everyone's gate goes green for a reason that is not their change, and the
+  reason still appears — as an attributed line, not a red.
+- The check stops hiding anywhere real: an unexplained silence, a feed with an
+  input and no output, and an ingest drop all still fail.
+- The absent input becomes visible where it is useful: on the derived feed and on
+  the USD par yield series, with a date and a reason, instead of in a log line
+  nobody reads.
+- Cost: a declared-input field on the feed catalogue, an owner on the outcome, a
+  snapshot clone in the gate, and moving the world-state probe. The provisioning
+  speedup and the 404 backfill defect become ordinary work instead of
+  prerequisites, because neither blocks a push any more.
+
+* Order of work
+
+1. The verdict algebra: =blocked(reason, owner)=, so an explained silence stops
+   failing the check. This alone unblocks every environment, today.
+2. The checkable claim: derived feeds declare their input series, and the check
+   verifies it in SQL rather than waiting.
+3. The clone: snapshot after the gate's =db= step, check clones and seeds.
+4. The budget and the stage timings, so a check that grows past its budget says
+   where.
+5. Move the world-state probe off the pre-push path.
+
+* See also
+
+- [[id:81B32983-07B3-45B9-A206-A497DDD3B016][The ticks smoke provisioned the demo tenant, not the one built for it]] —
+  where the eighteen minutes go, measured.
+- [[id:C8714C54-91DF-4941-932D-303BFBB3DD0B][Speed up the ticks smoke gate]] —
+  the four candidates, of which the clone is the one still worth doing.
+- [[id:4C953C0B-66CC-478F-8017-C5C555702EB4][Blame: the derived interest rate feed holds no point]] —
+  the break this page answers.

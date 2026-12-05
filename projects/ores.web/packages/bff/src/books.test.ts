@@ -151,6 +151,60 @@ describe('book structure routes', () => {
         expect(response.json().portfolio.name).toBe('Rates');
     });
 
+    it('reads the product types a book may carry, as the chain resolves them', async () => {
+        const { server, sessionId, calls } = buildTestServer({
+            'refdata.v1.ops.get_book_product_approvals': {
+                result: ok,
+                book_product_approvals: [
+                    { book_id: PARTY, allowed_product_types: ['Swap', 'Swaption'] },
+                ],
+            },
+        });
+        const response = await send(
+            server,
+            sessionId,
+            'GET',
+            `/api/books/${PARTY}/product-approvals`,
+        );
+        expect(response.statusCode).toBe(200);
+        expect(response.json().allowed_product_types).toEqual(['Swap', 'Swaption']);
+        expect(calls.at(-1)?.subject).toBe('refdata.v1.ops.get_book_product_approvals');
+        expect(calls.at(-1)?.body).toEqual({ book_ids: [PARTY] });
+    });
+
+    it('answers no set at all for a book no level restricts', async () => {
+        const { server, sessionId } = buildTestServer({
+            'refdata.v1.ops.get_book_product_approvals': {
+                result: ok,
+                book_product_approvals: [{ book_id: PARTY, allowed_product_types: null }],
+            },
+        });
+        const response = await send(
+            server,
+            sessionId,
+            'GET',
+            `/api/books/${PARTY}/product-approvals`,
+        );
+        expect(response.statusCode).toBe(200);
+        expect(response.json().allowed_product_types).toBeNull();
+    });
+
+    it('answers not found for a book the resolution does not name', async () => {
+        const { server, sessionId } = buildTestServer({
+            'refdata.v1.ops.get_book_product_approvals': {
+                result: ok,
+                book_product_approvals: [],
+            },
+        });
+        const response = await send(
+            server,
+            sessionId,
+            'GET',
+            `/api/books/${PARTY}/product-approvals`,
+        );
+        expect(response.statusCode).toBe(404);
+    });
+
     it('answers not found for a book that is not there', async () => {
         const { server, sessionId } = buildTestServer({
             'refdata.v1.books.list': { result: ok, books: [] },

@@ -1,0 +1,176 @@
+:PROPERTIES:
+:ID: 1E074249-6CEB-4E75-9C8C-E70A73258D61
+:END:
+#+title: Blame report: the oresmd validator refuses the addresses the tick fixtures write
+#+description: Twenty-five of the marketdata core suite's 518 cases raise Invalid oresmd URI on a tree built from main. All four refusals enter with one commit, 715e09866a, which added the validator without updating the fixtures it now governs.
+#+type: blame_report
+#+level: s1
+#+filetags: :marketdata:sql:testing:blame:
+#+created: 2026-12-05
+#+updated: 2026-12-05
+#+todo: STARTED BLOCKED | DONE ABANDONED
+
+This page is a [[id:8B29A8D8-E004-4E87-B81D-ABEAF68F2B98][blame report]]: a break on trunk, attributed to the environment that
+caused it. The environment that found it fills the table and the evidence; the
+environment named in =Environment= fills =* Response= and closes the page.
+
+* Status
+
+| Field        | Value                                          |
+|--------------+------------------------------------------------|
+| State        | STARTED                                        |
+| Owner        | clever_dijkstra                                |
+| Found by     | swift_curie                                    |
+| First red    | compass check on main, 2026-12-05T00:23:06Z    |
+| Last touched | 2026-12-05                                     |
+
+* Owner
+
+| Field        | Value                                     |
+|--------------+-------------------------------------------|
+| Environment  | clever_dijkstra                           |
+| Agent        | DeepSeek Flash                            |
+| Person       | marco                                     |
+| Commit       | 715e09866a                                |
+| Pull request | #5436                                     |
+| Story        | 518BB8DF-2102-427F-B0E4-C44D432C8667      |
+| Task         | 23067244-38CA-4893-B42D-289766DB3F7B      |
+
+* What happened
+
+A commit added a store-side grammar for =oresmd= addresses and wired it into the
+insert triggers of eight columns. The fixtures that write those columns were not
+brought to the grammar, so every suite that inserts through them now fails.
+
+The break is =ores.marketdata.core.tests=: 25 of its 518 cases, and 25 of its
+45106 assertions, raise =Invalid oresmd URI= from
+=ores_marketdata_validate_oresmd_uri_fn=. The other 493 cases pass, and no other
+suite in the run fails, so the break is confined to the addresses those fixtures
+write.
+
+The four refusals, counted from the run's own log:
+
+| Rule stated in the refusal                                    | Cases |
+|---------------------------------------------------------------+-------|
+| A quote needs its instrument and its quote                     |     9 |
+| The asset class is not one the codec writes                    |    12 |
+| A fixing is an index, and needs its index family               |     3 |
+| The key =index2= is not a field the codec writes                |     1 |
+
+** The attribution, rule by rule
+
+=715e09866a= (2026-12-04, =[marketdata] Refuse an oresmd address the codec cannot
+spell=) is the commit that introduces every one of the four rules, in the function
+and in the create scripts that call it from their triggers. Its own message states
+the scope it took: eight of the store's nine oresmd columns, with the ticks
+hypertable deliberately left out because a check there would run for every tick.
+
+The two commits that follow it do not change any rule, and the diffs say so:
+
+- =4892e9127e= adds a paragraph of documentation and a one-argument overload;
+- =eb06b1f974= lifts the asset list out of the message into an array, keeping the
+  same eleven codes.
+
+Neither touches the fixtures, the codec that writes the addresses, or the tests
+that insert through them. So the break is one commit's, and the follow-ups left it
+standing.
+
+** Why the fixtures, and not the validator, are the ones that moved
+
+The fixtures predate the validator by two weeks: =tick_handler_support.hpp= and the
+suite's own URIs were last written on 2026-11-19 (=4f6bbf4827=, =Give the tick
+fixtures a subclass and URI that agree=) and 2026-11-20 (=e0c6abfefd=). They were
+written against a store that validated nothing, and the validator arrived on
+2026-12-04 without them.
+
+That is the whole of the causality: the rule is new, the addresses are old, and
+nothing in between reconciles them. It does not by itself say which side is wrong.
+The refusal for =index2= is the one that argues, because the address comes from an
+ORE sample corpus rather than from this repository's own fixtures
+(=external/ore/examples/AmericanMonteCarlo/Input/fx_baskets/marketdata.csv=), so a
+remedy that only edits the tick fixtures does not reach it.
+
+** The CI verdict disagrees with the tree, and that is unresolved
+
+The same tree that fails here was called green by the schedule: the Compass check
+on the #5436 merge reports success at 2026-12-04T23:42:01Z, while the merges from
+#5437 onward report failure. A local =compass check= on that base fails =ctest=,
+which this report reproduces outside the gate.
+
+So one of two things is true, and this report cannot yet say which: either the
+scheduled check on #5436 did not run =ctest= against a database rebuilt from that
+tree, or it ran it and its verdict is wrong. Whoever answers this should start
+there, because a check that reports green on a tree that fails is worth more than
+the failures it reports.
+
+* Evidence
+
+Reproduced in =swift_curie= on a tree whose merge base is the #5436 merge,
+=892a3094f2=, with the store rebuilt from that same tree.
+
+#+begin_src bash
+set -a && . ./.env && set +a && \
+  build/output/linux-clang-release-ninja/publish/bin/ores.marketdata.core.tests
+#+end_src
+
+#+begin_src text
+test cases:   518 |   493 passed | 25 failed
+assertions: 45106 | 45081 passed | 25 failed
+#+end_src
+
+One case per rule, verbatim from =build/output/local_checks/logs/ctest.log=:
+
+#+begin_src text
+repository_tick_reads_tests.cpp:329: failed: unexpected exception with message:
+  'Repository error: statement: ERROR:  Invalid oresmd URI: oresmd://test/a. An
+  oresmd URI reads oresmd://<asset>/<subject>?<key>=<value> and so on, with the
+  asset one of ir, fx, credit, equity, commodity, inflation, security,
+  correlation, rating, shape_profile, generic.'
+
+repository_market_observation_repository_tests.cpp:785: failed: unexpected
+  exception with message: 'Repository error: ores_q_9: ERROR:  Invalid oresmd
+  URI: oresmd://ir/usd?type=quote&quote=ir_swap&metric=rate&maturity=spot-1m. A
+  quote needs its instrument and its quote.'
+
+repository_market_series_repository_tests.cpp:588: failed: unexpected exception
+  with message: 'Repository error: ores_q_4: ERROR:  Invalid oresmd URI:
+  oresmd://generic/identity-test-...?type=fixing. A fixing is an index, and needs
+  its index family.'
+
+service_corpus_import_tests.cpp:260: failed: explicitly with 2 messages: 'file:
+  .../external/ore/examples/AmericanMonteCarlo/Input/fx_baskets/marketdata.csv'
+  and 'Repository error: ores_q_4: ERROR:  Invalid oresmd URI:
+  oresmd://correlation/FX-GENERIC-GBP-USD?type=series&instrument=correlation&
+  quote=rate&index2=FX-GENERIC-EUR-USD. The key index2 is not a field the codec
+  writes.'
+#+end_src
+
+The verdicts the schedule holds for the merges around the break:
+
+#+begin_src text
+gh run list --branch main --workflow "Compass check" --limit 6
+failure 2026-12-05T00:55:28Z Merge pull request #5440 ...
+failure 2026-12-05T00:51:14Z Merge pull request #5439 ...
+failure 2026-12-05T00:47:36Z Merge pull request #5438 ...
+failure 2026-12-05T00:23:06Z Merge pull request #5437 ...
+success 2026-12-04T23:42:01Z Merge pull request #5436 ...
+success 2026-12-04T22:51:35Z Merge pull request #5432 ...
+#+end_src
+
+* What a remedy has to decide
+
+- Whether the grammar is right and the writers are behind it. Then the fix is in
+  the codec's writer and in every fixture that spells an address by hand, and the
+  ORE sample corpus has to be mapped on import rather than edited.
+- Or whether the grammar is stricter than the codec it claims to mirror. Then the
+  fix is in the function, and =index2= is the case to argue from: a key the codec
+  cannot write is a key the codec's own corpus writes, which means either the
+  corpus is wrong or the codec is short of a field.
+- Either way the pgTAP grammar test passes today and proves only that the function
+  agrees with itself. A rule proved by a test written in the same commit is not
+  evidence that the store's writers agree with it, which is how a break this wide
+  passed its own gate.
+
+* Response
+
+<filled by clever_dijkstra>

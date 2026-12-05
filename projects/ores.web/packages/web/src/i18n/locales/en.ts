@@ -8962,6 +8962,8 @@ export const en: SourceCatalogue = {
                 receiptLead: 'The newest run the log holds for this dataset, and what it wrote.',
                 unchanged:
                     'Nothing changed: all {count} rows were skipped, so the catalogue already agrees. This run is a success.',
+                correctionCarried:
+                    'The correction carried: {updated} row updated and {skipped} skipped, so the rest of the catalogue did not move.',
             },
             contentsTitle: 'Contents',
             contentsLead:
@@ -8972,6 +8974,21 @@ export const en: SourceCatalogue = {
             rowsLead: 'Every row staged for {code} is in this table: {count} in all.',
             rowsNone: 'This table holds no row for {code}.',
             rowsShowing: 'Rows {first}–{last} of {total}',
+            row: {
+                open: 'Correct this row',
+                allRows: 'All rows',
+                lead: 'Two acts, kept apart: this save changes the staged row, and the dataset is published separately before the target tables change.',
+                hazard: 'The next seed rewrites this table from its source, so a hand correction is reverted unless the source file changes too.',
+                version: 'Version',
+                modifiedBy: 'Last changed by',
+                recordedAt: 'Last changed at',
+                lastReason: 'Reason it states',
+                never: 'Never',
+                save: 'Save the row',
+                reach: 'Changes the staged row only.',
+                saved: 'Saved. The target tables still hold the old value.',
+                republish: 'Publish the dataset',
+            },
             level: '{level} level',
             name: 'Name',
             code: 'Code',

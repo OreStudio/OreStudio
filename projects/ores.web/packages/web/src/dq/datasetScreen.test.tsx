@@ -25,6 +25,7 @@ import { describe, expect, it } from 'vitest';
 import type { AccountAccess } from '@ores/wire-protocol/browser';
 import type { BundleRosterBundle } from '@ores/wire-protocol/generated/dq/protocol/bundle_roster_protocol';
 import type { DatasetProfileResponse } from '@ores/wire-protocol/generated/dq/protocol/dataset_profile_protocol';
+import type { DatasetRowRecord } from '../api/dq.js';
 import { TranslationProvider } from '../i18n/Provider.js';
 import { SessionProvider } from '../session/SessionProvider.js';
 import { DEFAULT_PAGE_SIZE } from '../ui/Pager.js';
@@ -893,6 +894,44 @@ describe('the dataset publish tab', () => {
         expect(html).not.toContain('Failed');
     });
 
+    it('states a correction as one row written and the rest skipped', () => {
+        const html = render(
+            WORLD,
+            '/data-quality/datasets/iso.currencies?tab=publish&step=receipt',
+            'iso.currencies',
+            [
+                {
+                    dataset_code: 'iso.currencies',
+                    instance_id: INSTANCE,
+                    published_at: '2026-12-01 10:00:07.825Z',
+                    published_by: 'tenant_admin',
+                    mode: 'upsert',
+                    target_table: 'ores_refdata_currencies_tbl',
+                    records_inserted: 0,
+                    records_updated: 1,
+                    records_skipped: 159,
+                    records_deleted: 0,
+                    outcome: 'published',
+                    messages: '[]',
+                },
+            ],
+            [],
+            null,
+            profile(),
+            preview({ caller_may_publish: true }),
+        );
+
+        // The skipped count is the evidence that the correction disturbed nothing
+        // else, so the receipt states the one row it wrote and the rest it left
+        // alone, in that order.
+        expect(html).toContain(
+            'The correction carried: 1 row updated and 159 skipped, so the rest of the ' +
+                'catalogue did not move.',
+        );
+        // A run that changed one row is not the run that changed nothing.
+        expect(html).not.toContain('Nothing changed: all');
+    });
+
     it("draws the receipt's counts, outcome, messages and who ran it", () => {
         const html = render(
             WORLD,
@@ -931,5 +970,172 @@ describe('the dataset publish tab', () => {
         expect(html).toContain('Run by tenant_admin, at 2026-12-01 10:00:07.825Z.');
         expect(html).toContain(`/data-quality/publications/${INSTANCE}`);
         expect(html).not.toContain('Nothing changed');
+    });
+});
+
+/** The identity the contents read hands out with each row. */
+const ROW_ID = '5f2c8f0e-0000-0000-0000-0000000000c1';
+
+/** The same table, with one row open as a record. */
+const ROW_PATH = `/data-quality/datasets/iso.currencies?tab=contents&table=${TABLE}&row=${ROW_ID}`;
+
+/**
+ * The reason vocabulary a correction reads.
+ *
+ * The screen offers the reason the change allows: until a field changes it states
+ * the non-material one, which is why that code is here beside the correction.
+ */
+const AMEND_REASONS = [
+    {
+        code: 'common.non_material_update',
+        description: 'No material change',
+        requiresCommentary: false,
+    },
+    { code: 'common.correction', description: 'Correction', requiresCommentary: true },
+];
+
+/** One staged row, as the record read answers it. */
+function rowRecord(overrides: Record<string, unknown> = {}): DatasetRowRecord {
+    return {
+        columns: [
+            { name: 'iso_code', type: 'text', kind: 'text' },
+            { name: 'name', type: 'text', kind: 'text' },
+        ],
+        row: {
+            row_id: ROW_ID,
+            iso_code: 'GBP',
+            name: 'Pound Sterling',
+            version: 3,
+            modified_by: 'priya',
+            recorded_at: '2026-12-01T09:00:00Z',
+            change_reason_code: 'common.correction',
+            ...overrides,
+        },
+    };
+}
+
+/** The row editor, over the record and the reasons the screen reads. */
+function renderEditor(
+    record: DatasetRowRecord = rowRecord(),
+    reasons: readonly unknown[] = AMEND_REASONS,
+): string {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(['my-access'], access(['dq::datasets:write']));
+    client.setQueryData(['dq-profile', 'iso.currencies'], profile());
+    client.setQueryData(['dq-preview', 'iso.currencies'], preview());
+    client.setQueryData(['labels'], CATALOGUE);
+    client.setQueryData(['dq-roster', 'dataset', 'iso.currencies'], WORLD);
+    client.setQueryData(['dq-publications', 'iso.currencies'], []);
+    client.setQueryData(
+        ['dq-tables', 'iso.currencies'],
+        [{ table_name: TABLE, display_order: 1, columns: 'iso_code, name', staged_count: 160 }],
+    );
+    client.setQueryData(['dq-row', 'iso.currencies', TABLE, ROW_ID], record);
+    client.setQueryData(['reference-data-reasons', 'amend'], reasons);
+    return renderToStaticMarkup(
+        <QueryClientProvider client={client}>
+            <TranslationProvider>
+                <SessionProvider>
+                    <MemoryRouter initialEntries={[ROW_PATH]}>
+                        <Routes>
+                            <Route path="/data-quality/datasets/:code" element={<DatasetPage />} />
+                        </Routes>
+                    </MemoryRouter>
+                </SessionProvider>
+            </TranslationProvider>
+        </QueryClientProvider>,
+    );
+}
+
+describe('the staged row editor', () => {
+    it('states both acts and the hazard before either is taken', () => {
+        const html = renderEditor();
+
+        // The screen exists to keep the two acts apart, so both are stated and the
+        // save never implies that the target changed.
+        expect(html).toContain(
+            'Two acts, kept apart: this save changes the staged row, and the dataset is published ' +
+                'separately before the target tables change.',
+        );
+        expect(html).toContain('Changes the staged row only.');
+
+        // The hazard the identity decision names is stated before the save.
+        expect(html).toContain(
+            'The next seed rewrites this table from its source, so a hand correction is reverted ' +
+                'unless the source file changes too.',
+        );
+
+        // The row is named by the identity the store gave it, and its provenance is
+        // what a page read drops: the version and the reason it last states.
+        expect(html).toContain(ROW_ID);
+        expect(html).toContain('Last changed by');
+        expect(html).toContain('priya');
+        expect(html).toContain('common.correction');
+    });
+
+    it('draws the row a person reads before they change it', () => {
+        const html = renderEditor();
+
+        // The values are the record's own, in the columns the store states.
+        expect(html).toContain('iso_code');
+        expect(html).toContain('GBP');
+        expect(html).toContain('Pound Sterling');
+    });
+
+    it('states a seeded row as one no correction has touched', () => {
+        // A row straight from the pipeline carries no correction, so the record
+        // says so in a word rather than leaving three fields blank.
+        const html = renderEditor(
+            rowRecord({ modified_by: '', recorded_at: '', change_reason_code: '' }),
+        );
+
+        expect(html.match(/Never/g)?.length).toBe(3);
+    });
+
+    it('offers the reason the change allows, from the vocabulary the store holds', () => {
+        // Nothing has changed yet, so the reason the save may carry is the
+        // non-material one: a record that states a change it did not make would be
+        // accepted by the store and lie about itself.
+        const html = renderEditor();
+
+        expect(html).toContain('No material change');
+        // The reason and the commentary are the two facts the record standard
+        // requires of a save, so both are drawn beside the fields they change.
+        expect(html).toContain('Commentary');
+    });
+
+    it('offers the correction on a row the read named, and not on one it left anonymous', () => {
+        const named = render(
+            WORLD,
+            `/data-quality/datasets/iso.currencies?tab=contents&table=${TABLE}`,
+            'iso.currencies',
+            [],
+            [{ table_name: TABLE, display_order: 1, columns: 'iso_code, name', staged_count: 2 }],
+            {
+                columns: [
+                    { name: 'iso_code', type: 'text', kind: 'text' },
+                    { name: 'name', type: 'text', kind: 'text' },
+                ],
+                rows: [{ row_id: ROW_ID, iso_code: 'GBP', name: 'Pound Sterling' }],
+                total: 1,
+            },
+        );
+        expect(named).toContain('Correct this row');
+
+        // A row the read did not name cannot be corrected: there is no identity to
+        // address, and a correction without one would write a row position.
+        const anonymous = render(
+            WORLD,
+            `/data-quality/datasets/iso.currencies?tab=contents&table=${TABLE}`,
+            'iso.currencies',
+            [],
+            [{ table_name: TABLE, display_order: 1, columns: 'iso_code, name', staged_count: 1 }],
+            {
+                columns: [{ name: 'iso_code', type: 'text', kind: 'text' }],
+                rows: [{ iso_code: 'GBP' }],
+                total: 1,
+            },
+        );
+        expect(anonymous).not.toContain('Correct this row');
     });
 });

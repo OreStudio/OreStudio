@@ -34,6 +34,10 @@
 #include <thread>
 #include <vector>
 
+namespace ores::nats::service {
+class nats_client;
+}
+
 namespace ores::marketdata::official::app {
 
 /**
@@ -86,6 +90,10 @@ public:
      *
      * Each fetcher must live longer than the adapter, which keeps a reference to it.
      *
+     * @param session The signed-in client the adapter asks the store with, or
+     * null when the deployment placed no credential for it. @p session must
+     * outlive the adapter.
+     *
      * @throws std::invalid_argument when a source names an adapter no fetcher serves, or
      * when two fetchers serve the same adapter code.
      */
@@ -93,7 +101,8 @@ public:
                      std::vector<domain::hosted_source> sources,
                      const std::vector<domain::fetcher*>& fetchers,
                      int backfill_days,
-                     adapter_timing timing);
+                     adapter_timing timing,
+                     ores::nats::service::nats_client* session);
     ~official_adapter();
 
     official_adapter(const official_adapter&) = delete;
@@ -134,6 +143,8 @@ private:
     void loop();
 
     ores::nats::service::client& nats_;
+    /// The signed-in client the store is asked with, or null when the deployment placed none.
+    ores::nats::service::nats_client* session_;
     adapter_timing timing_;
     std::vector<std::unique_ptr<served>> served_;
     std::atomic<bool> stop_{false};

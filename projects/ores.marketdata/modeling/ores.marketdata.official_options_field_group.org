@@ -165,6 +165,16 @@ its readers, so the shape is chosen here rather than compiled in.
 
 The address of the Federal Reserve's economic data service, which serves the daily Treasury constant maturity rates.
 
+** account
+:PROPERTIES:
+:cpp_type: std::string
+:END:
+
+The IAM account the adapter signs in as, or empty to read the store without a
+session. The deployment states the account in the environment file, so a unit it
+starts leaves this empty and takes the stated name. It is a flag as well because
+a person runs the adapter by hand, and then the name is theirs to give.
+
 ** sources
 :PROPERTIES:
 :cpp_type: std::vector<domain::hosted_source>

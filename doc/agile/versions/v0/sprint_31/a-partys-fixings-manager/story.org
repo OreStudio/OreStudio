@@ -1,0 +1,45 @@
+:PROPERTIES:
+:ID: 9D590A92-6C97-4188-8FEC-0D8F4FA12A23
+:END:
+#+title: Story: Give a party a fixings manager
+#+description: A party lists the days its live trades float on, marks the ones no series holds, and states the value, the reason and the explanation for each, with the authorisation the party's own operations give.
+#+type: story
+#+level: s2
+#+filetags: :fixing:operations:sprint_31:v0:
+#+created: 2026-12-05
+#+updated: 2026-12-05
+#+environment: clever_dijkstra
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+(Describe the user-visible outcome this story delivers.)
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | BACKLOG                              |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | Not yet started.                       |
+| Waiting on    | Nothing.                               |
+| Next          | Break the story into tasks.            |
+| Last touched  | 2026-12-05                               |
+
+* Acceptance
+
+-
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:098BCAE8-0BE4-44D6-956F-DFCA231FDD92][List the days a party's trades fix on, and the ones no series holds]] | STARTED | 2026-12-05 | | A floating leg names its item by an oresmd address and states a fixing schedule; nothing joined the two, so no caller could list the days a trade requires or tell which of them no series holds. |
+
+* Decisions
+
+* Out of scope
+
+-

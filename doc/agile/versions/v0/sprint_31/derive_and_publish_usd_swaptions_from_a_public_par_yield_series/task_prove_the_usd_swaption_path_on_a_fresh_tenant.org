@@ -8,7 +8,7 @@
 #+filetags: :marketdata:verification:ir:derive_and_publish_usd_swaptions_from_a_public_par_yield_series:sprint_31:v0:
 #+owner: marco
 #+branch: feature/prove-the-usd-swaption-path-on-a-fresh-tenant
-#+pr:
+#+pr: 5448
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-03
@@ -136,7 +136,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5448][#5448]] | [agile] Report why the public history cache is not reused |
 
 * Review
 

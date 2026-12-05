@@ -296,7 +296,7 @@ feed::derived_ir_store derived_ir_vol_adapter::make_store() {
                  .oresmd_uri = uri,
                  .provider_code = provider_code_,
                  .series_subclass = "volatility",
-                 .probability_measure = "risk_neutral",
+                 .probability_measure = std::string(feed::ir_vol_derivation().probability_measure),
                  .derivation_kind = std::string(feed::ir_vol_derivation().code),
                  .derivation_config_id = feed::derived_ir_method_id(),
                  .derivation_config_version = feed::ir_vol_derivation().version},
@@ -370,8 +370,6 @@ void derived_ir_vol_adapter::persist_history() {
     const auto started = clock::now();
     const auto written = feed_.persist();
     const auto took = std::chrono::duration<double>(clock::now() - started).count();
-    for (const auto& failure : feed_.failures())
-        ORES_LOG_SEV(lg(), debug) << "The derived interest rate source left out " << failure;
 
     // One line states every run, whatever it did: what it kept, how many days it found already
     // held, what it left out, and what the read cost. A source that keeps nothing has two ordinary
@@ -381,9 +379,17 @@ void derived_ir_vol_adapter::persist_history() {
         written > 0 ? std::format("kept {} quote(s)", written) : std::string("kept nothing");
     outcome +=
         std::format(" in {:.1f}s, over {} day(s) already held", took, feed_.days_already_held());
-    if (!feed_.failures().empty())
-        outcome += std::format(
-            ", leaving out {} (the first: {})", feed_.failures().size(), feed_.failures().front());
+    // Every reason, not the first: a reader deciding whether the silence is explained has to see
+    // all of them, because one absent input beside one fault is a fault. The line states the
+    // count and then one reason per failure, so the two can be compared.
+    if (!feed_.failures().empty()) {
+        outcome += std::format(", leaving out {}: ", feed_.failures().size());
+        for (std::size_t i = 0; i < feed_.failures().size(); ++i) {
+            if (i)
+                outcome += " | ";
+            outcome += feed_.failures()[i];
+        }
+    }
     outcome += std::format(
         "; read {} series, {} point(s) in {:.1f}s", read_.series, read_.points, read_.seconds);
     ORES_LOG_SEV(lg(), info) << "The derived interest rate source '" << source_name_

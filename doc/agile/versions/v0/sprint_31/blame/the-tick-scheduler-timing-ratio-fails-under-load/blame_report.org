@@ -78,6 +78,28 @@ $ git diff --name-only origin/main...feature/batch-curve-build -- projects/ores.
 0
 ```
 
+Checked again after that branch merged, on trunk at =4dc9cff8d0=, with the case
+run eight times and passing eight times. The assertion is unchanged, still
+=tick_scheduler_tests.cpp:199=, =CHECK(large < 20.0 * small)=; the last commit to
+touch the file is =fe865ba6fb= of 16 November, which fixed a different case in it.
+
+The ratio the case measures, sampled four times at load average 34:
+
+```
+3.84077e-07 -> 1.94715e-06   5.07x
+1.22292e-06 -> 1.49374e-06   1.22x
+7.43792e-07 -> 1.87407e-06   2.52x
+3.44311e-07 -> 1.53049e-06   4.45x
+```
+
+So the ratio normally sits between 1.2 and 5 times, with the bound at 20. What is
+not stable is the pair of measurements: the cost at 1,000 series ranges from
+3.4e-07 to 1.2e-06, and the cost at 100,000 series from 1.5e-06 to 1.9e-06. At the
+red the second measurement was 8.2e-06, four to five times anything measured here,
+while the first was at the fast end of its own range. The ratio is therefore
+dominated by whichever side the machine disturbs, and the side that does a hundred
+times the work is the one that holds the processor longest and is disturbed most.
+
 * Proposed fixes
 
 - Assert the shape rather than the ratio: compare the growth against a bound that
@@ -87,6 +109,31 @@ $ git diff --name-only origin/main...feature/batch-curve-build -- projects/ores.
 - Leave it, and accept a red gate whenever the host is loaded.
 
 * Response
+
+Investigated after PR #5438 merged, on trunk at =4dc9cff8d0=. Nothing is wrong
+with the scheduler: the case passes eight times out of eight at load averages of 28
+and 34, and the ratio it measures sits between 1.2 and 5 times against a bound of
+20. It is the bound's margin that is wrong, not the code's complexity.
+
+*What the red actually was.* The measurement at 100,000 series came out at
+8.2e-06 seconds per step, four to five times the 1.5e-06 to 1.9e-06 measured here
+at the same work, while the measurement at 1,000 series was at the fast end of its
+own range. So the ratio that broke the bound was produced by the larger
+measurement being starved, not by the smaller one being slow, and the larger one is
+starved precisely because it does a hundred times the work.
+
+*Why it is ours and not a bench defect.* The case is a test that measures the
+machine while claiming to measure the algorithm. Two things would make it say what
+it means: take the least of several samples on each side, which is the standard way
+to shed a disturbed sample, and compare the growth against a bound derived from the
+noise measured in the same run rather than a constant chosen once on an idle
+machine. Either is a change to =ores.analytics=, which no branch of ours was
+touching when this was found, so it is filed here rather than fixed in passing.
+
+*What is open.* The fix above is proposed and not applied: the case still carries
+the constant 20 and can still go red on a loaded host. This page stays =STARTED=
+until that changes, so the next session does not read a closed blame and assume the
+gate is trustworthy on a busy machine.
 
 * See also
 

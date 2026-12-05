@@ -42,7 +42,7 @@
  */
 
 begin;
-select plan(19);
+select plan(20);
 
 -- 1 to 8. Every column whose table validates it names the validator in its trigger.
 select ok(
@@ -172,16 +172,27 @@ select is(
        from pg_trigger t
       where pg_get_functiondef(t.tgfoid) like '%ores_marketdata_validate_oresmd_uri_fn(%'
         and not (
-            (pg_get_functiondef(t.tgfoid) like '%ores_marketdata_validate_oresmd_uri_fn(NEW.tenant_id, NEW.oresmd_uri)%'
+            (pg_get_functiondef(t.tgfoid) ~ 'ores_marketdata_validate_oresmd_uri_fn\(NEW\.tenant_id, NEW\.[a-z_]+\)'
              and exists (select 1 from pg_proc f
                           where f.proname = 'ores_marketdata_validate_oresmd_uri_fn'
                             and f.pronargs = 2))
-         or (pg_get_functiondef(t.tgfoid) like '%ores_marketdata_validate_oresmd_uri_fn(NEW.oresmd_uri)%'
+         or (pg_get_functiondef(t.tgfoid) ~ 'ores_marketdata_validate_oresmd_uri_fn\(NEW\.[a-z_]+\)'
              and exists (select 1 from pg_proc f
                           where f.proname = 'ores_marketdata_validate_oresmd_uri_fn'
                             and f.pronargs = 1)))),
     0,
     'every rendered call names a signature that exists, so no table refuses every write');
+
+-- 20. A call can resolve and still hand the validator the wrong column, which
+-- no per-column case catches when it reads the trigger rather than inserting.
+select is(
+    (select count(*)::int
+       from pg_trigger t
+      where pg_get_functiondef(t.tgfoid) like '%ores_marketdata_validate_oresmd_uri_fn(%'
+        and not (pg_get_functiondef(t.tgfoid) ~
+                 'ores_marketdata_validate_oresmd_uri_fn\(NEW\.(tenant_id, NEW\.)?(oresmd_uri|spot_oresmd_uri|fixing_uri|datum_uri)\)')),
+    0,
+    'every trigger hands the grammar a column that holds an address');
 
 select * from finish();
 rollback;

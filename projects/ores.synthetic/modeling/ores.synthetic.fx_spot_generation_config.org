@@ -618,6 +618,7 @@ For gjr_garch: the days of fixings the fit reads.
 | column           | validation_function                       |
 |------------------+-------------------------------------------|
 | asset_class_code | ores_refdata_validate_asset_class_code_fn |
+| oresmd_uri       | ores_marketdata_validate_oresmd_uri_fn   |
 
 * Validation function
 :PROPERTIES:

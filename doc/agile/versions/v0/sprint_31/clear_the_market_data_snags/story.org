@@ -24,12 +24,12 @@ why the system's behaviour is right.
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | STARTED                              |
+| State         | DONE                                 |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | Ten of eleven tasks are done. A party states a day the platform never stated, from the item's own page, with the value, the reason and an explanation; the day reads beside the published days under a source of its own, and a feed leaves it alone until it is released. One task is left. |
+| Now           | Nothing. |
 | Waiting on    | Nothing.                               |
-| Next          | The 61 oresmd URI columns, each wired to the validator and tested. |
-| Last touched  | 2026-12-03                               |
+| Next          | Nothing. |
+| Last touched  | 2026-12-04                               |
 
 * Acceptance
 
@@ -52,7 +52,7 @@ why the system's behaviour is right.
 | [[id:CE8813E1-74B7-4D38-88C1-1113AFCC78C3][Give every WM/R cut code its fixing item]] | DONE | 2026-11-30 | 2026-11-30 | The reference data holds seven cut codes but only three name a fixing item, so the catalogue states four cuts that no item, no instrument and no fixing reaches. |
 | [[id:FD65F6D8-AE9A-437A-B93C-2B43CEBC3A30][Store the BOC fixing at its published precision]] | DONE | 2026-12-01 | 2026-12-02 | The CAD/IDR fixing from BOC holds 27 distinct values across 2,470 days because the rate is stated as CAD per IDR with six decimals and inverted to IDR per CAD, then rounded to whole units. |
 | [[id:C822BF43-8561-44B1-A877-61F39644C19C][Let a party state the fixing the platform did not]] | DONE | 2026-12-03 | 2026-12-03 | A derived term index publishes nothing while its currency's overnight curve feed is stopped, and a party has no screen to state the fixing the platform never stated, with the explanation the record needs. |
-| [[id:23067244-38CA-4893-B42D-289766DB3F7B][Wire the sixty-one oresmd columns to the URI validator]] | STARTED | 2026-12-04 | | 61 columns across five components hold an oresmd URI and none but the trading reference curve validates it. Each gets the validator in its model and a test of its own. |
+| [[id:23067244-38CA-4893-B42D-289766DB3F7B][Wire the sixty-one oresmd columns to the URI validator]] | DONE | 2026-12-04 | 2026-12-04 | 61 columns across five components hold an oresmd URI and none but the trading reference curve validates it. Each gets the validator in its model and a test of its own. |
 | [[id:8E6DAA0F-EF32-47B2-8883-791825D655E6][Announce a feed that has stopped sending, to the platform and to the tenants]] | DONE | 2026-12-02 | 2026-12-03 | A feed that stops sending is visible on a board nobody is watching, and a tenant whose market data has stopped arriving has nothing to read and no way to know what to raise with the platform. One cause vocabulary, announced to the two audiences who can act on it. |
 
 * Decisions
@@ -95,6 +95,19 @@ why the system's behaviour is right.
   because a fetch failed. Liveness is the adapter's heartbeat and productivity is what the ingest reads; the
   run this task proved could not tell a stopped feed from a publisher with nothing to say, so the ingest now
   reports a silent source once per transition.
+- **One grammar validator serves every column that holds an oresmd URI.** The check is the codec's grammar
+  and not a lookup, so an address is well formed when the writer could have produced it, whatever the store
+  holds. One function states it and 36 tables call it from their insert trigger. The per-field requirements a
+  family adds — a swap's tenor, a surface's expiry — stay where a row is read, because repeating them in the
+  store would put a second copy of that schema in SQL.
+- **A dataset's address is checked where the row becomes live, not where the dataset is staged.** The
+  artefact table holds a published dataset as it arrives, and a staged row may name a party or a series the
+  target does not hold yet, so the staging layer checks a column's shape and never its referent. The refusal
+  is the target's own: the flat publisher copies every live column, so a malformed address is refused by the
+  live table's trigger at publish.
+- **The observations hypertable carries no grammar check, and pays none.** A row arrives at tick-level volume
+  and the address is composed in process by the codec's own writer, so a row cannot carry an address the
+  writer did not produce. That is the one column of the 62 that states why it has no check.
 
 * Out of scope
 
@@ -105,3 +118,25 @@ why the system's behaviour is right.
   behaviour of the derived surfaces, and belong to bright_faraday's story.
 - The vault provisioner that writes no consumer after a recreate, which the
   story that keeps the secrets owns.
+
+* Result
+
+Eleven snags, each closed with the fix and, for every one of them but the last,
+a test that holds it. The last is the oresmd sweep, and what it leaves behind is
+one grammar rather than eleven copies of it: 36 tables refuse an address no
+codec can spell from their insert trigger, the observations hypertable states why
+it carries none, and the 25 DQ artefact columns state why a dataset's address is
+checked where the row is published rather than where it is staged.
+
+** What the sweep does not prove
+
+The task's second acceptance bullet asks for a refused write per column. Two of
+the 36 columns have one. The rest read their table's insert trigger and assert it
+calls the grammar with an address column, which is reading rather than
+exercising: reading is what let a coordinate call ship with the wrong argument
+count, and only the ticks smoke run caught it. The store-wide cases now assert
+that every rendered call resolves and hands the grammar an address column, so
+both failure modes have a guard, but a malformed value being refused is proven
+for two columns and asserted for the other 34. [[id:E61FC2A8-53D8-4E3A-8274-04E792A44FCE][A
+model's Validations row can name a check that never runs]] carries the proposal
+that would close it from the generator rather than from 36 cases.

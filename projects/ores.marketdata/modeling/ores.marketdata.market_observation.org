@@ -106,10 +106,10 @@ writes it from the datum this URI names, so a row cannot hold two identities
 that disagree.
 
 This is the one oresmd column of the store that names no grammar check. The
-table is the ticks hypertable, a row arrives for every tick of every feed, and
-the check would run on that path for an address the ingest composes in process
-through the codec's own writer; a row here cannot carry an address the writer
-did not produce. The other eight market data columns are checked, and
+table is a hypertable whose rows arrive at tick-level volume, and the check
+would run on that path for an address the ingest composes in process through the
+codec's own writer; a row here cannot carry an address the writer did not
+produce. The other eight market data columns are checked, and
 =marketdata_oresmd_uri_grammar_test.sql= proves both halves.
 
 ** value

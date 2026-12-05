@@ -209,7 +209,7 @@ describe('GET /api/sessions', () => {
     it('refuses a session whose end time is not the wire shape, rather than accepting it', async () => {
         const { server, sessionId } = buildTestServer({
             'iam.v1.sessions.list': {
-                sessions: [{ ...wireSession, end_time: '2026-10-05T10:00:00Z' }],
+                sessions: [{ ...wireSession, end_time: '2026-10-05 10:00:00' }],
                 total: 1,
             },
         });

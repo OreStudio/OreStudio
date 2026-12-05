@@ -78,8 +78,13 @@ public:
      *
      * Output format: "YYYY-MM-DDTHH:MM:SS.ffffff", the wire writer's output
      * without its designator. Use this for a text parameter of a hand-written
-     * statement; PostgreSQL reads the T, and the session's UTC time zone makes
-     * it read the value as UTC.
+     * statement; PostgreSQL reads the T.
+     *
+     * Precondition: the session's TimeZone is UTC, because PostgreSQL reads a
+     * value with no designator in that zone. Every transaction sets it
+     * (ores.database's pq/transaction.cpp), and the listener sets it on its
+     * own connection; a connection that sets neither reads this value in the
+     * server's default zone.
      *
      * @param tp Time point to format (treated as UTC per C++20 definition).
      * @return UTC timestamp string without timezone designator.

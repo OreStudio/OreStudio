@@ -29,8 +29,8 @@ A person reads and changes both sets on the running web, in English, French and 
 | State        | STARTED                              |
 | Parent story | [[id:F77263EF-6F2D-4129-BA60-CA6C2F2D6153][Manage the product approval matrix]] |
 | Now          | Both screens are live and the harness passes ten of ten checks against the running environment. |
-| Waiting on   | The owner's sign off sheet, which the ten checks now feed. |
-| Next         | Record the sign off sheet, then run the gate. |
+| Waiting on   | A save that carries a timestamp: it stops on "Not a wire timestamp", which the timestamp work owns. The eleven harness checks pass; the refusal path is the one act no check has driven. |
+| Next         | Drive the refusal once the timestamp check stops refusing the row, then record the sign off sheet and run the gate. |
 | Last touched | 2026-12-05                               |
 
 * Acceptance
@@ -187,7 +187,21 @@ book that states no set drawing its parent's set as carried.
 The capture that recorded the gap is corrected: it said the aggregator was
 generated, and it is not, which is why regenerating changed nothing.
 
-Still to do: record the sign off sheet, and run the gate.
+** 2026-12-05 -- a save stops on the wire timestamp, which this task does not own
+
+Pressing Save on a screen that carries a timestamp stops the page on
+/Not a wire timestamp: "2026-12-05T16:42:07.630Z"/. The record is sent back as
+it was read, and the check that validates its timestamps refuses the ISO form
+the reply carries.
+
+The timestamp work owns this, and this task waits for it rather than reaching
+around it. What it costs here: the eleven harness checks read, and they pass,
+but none of them drives a /Save/, so the acceptance's refusal path -- a book
+widened past its party, refused in the person's words -- is the one act still
+unproven. A read-only review of the screens is unaffected.
+
+Still to do: drive the refusal once the check stops refusing the row, then
+record the sign off sheet and run the gate.
 
 * Test Scenarios
 

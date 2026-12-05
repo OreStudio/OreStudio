@@ -1,0 +1,224 @@
+:PROPERTIES:
+:ID: 01823F78-5D7D-564F-825F-2CCEEE6A7277
+:END:
+#+generated: AUTO-GENERATED FILE - DO NOT EDIT MANUALLY. Template: shell_recipe.org.mustache. To modify, update the template and regenerate.
+#+title: How do I run the probability_measure_codes commands from the shell?
+#+description: Every command the probability_measure_codes submenu answers, with the script each one exports into the shell's script library.
+#+type: recipe
+#+level: cross
+#+filetags: :recipe:shell:probability_measure_codes:
+
+This file documents the probability_measure_codes resource at the shell, one section per command. Every command is a subcommand of =probability_measure_codes=, and every section exports its own script into =projects/ores.shell/scripts/library/=. Loading a script runs that one command, so a failure names the command it came from.
+
+* Commands
+
+** =list=
+:PROPERTIES:
+:ID: 6CD99347-B00A-51C3-B056-C8F491472ED5
+:END:
+
+Reads one page of the collection. Nothing addresses it but the caller's tenant, so it is the read that shows what exists.
+
+
+The command is shaped like this:
+
+#+begin_example
+probability_measure_codes list [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =refdata.v1.probability_measure_codes.list=.
+
+#+name: probability_measure_codes-list
+#+begin_src ores-shell :tangle probability_measure_codes-list.ores :exports none
+probability_measure_codes list --limit 1
+#+end_src
+
+** =get=
+:PROPERTIES:
+:ID: 33336BB0-E09C-5AAA-BFAB-2C9DE4AE840A
+:END:
+
+Reads the one row its key addresses. A key states every identifying column, so a partial key is refused rather than answered with an arbitrary row.
+
+
+The command is shaped like this:
+
+#+begin_example
+probability_measure_codes get <code>
+#+end_example
+
+It is addressed at =refdata.v1.probability_measure_codes.get=.
+
+#+name: probability_measure_codes-get
+#+begin_src ores-shell :tangle probability_measure_codes-get.ores :exports none
+probability_measure_codes get __none__
+#+end_src
+
+** =get-many=
+:PROPERTIES:
+:ID: 278C60D5-2BC6-516C-BE95-CBD36AEA2770
+:END:
+
+Reads several rows in one request, one key group per row.
+
+
+The command is shaped like this:
+
+#+begin_example
+probability_measure_codes get-many <code>
+#+end_example
+
+It is addressed at =refdata.v1.probability_measure_codes.get_many=.
+
+#+name: probability_measure_codes-get-many
+#+begin_src ores-shell :tangle probability_measure_codes-get-many.ores :exports none
+probability_measure_codes get-many __none__
+#+end_src
+
+** =add=
+:PROPERTIES:
+:ID: F2087217-2C09-513C-B011-CB952C7E8449
+:END:
+
+Writes a row. The change states that the row must not exist, so a create that collides with an existing row is refused rather than replacing it. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved.
+
+
+The command is shaped like this:
+
+#+begin_example
+probability_measure_codes add <code> <name> <description> <display_order> <reason> <commentary>
+#+end_example
+
+It is addressed at =refdata.v1.probability_measure_codes.put=.
+
+#+name: probability_measure_codes-add
+#+begin_src ores-shell :tangle probability_measure_codes-add.ores :exports none
+probability_measure_codes add __none__ __none__ __none__ 0 system.new_record generated_script
+#+end_src
+
+** =set=
+:PROPERTIES:
+:ID: 2A06F7F1-5229-5789-9713-75AC90BCE808
+:END:
+
+Writes a row. The change states no precondition, so it replaces whatever row the key already addresses. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved. Passing --version makes the write conditional on the version the caller last read.
+
+
+The command is shaped like this:
+
+#+begin_example
+probability_measure_codes set <code> <name> <description> <display_order> <reason> <commentary> [--version <n>]
+#+end_example
+
+It is addressed at =refdata.v1.probability_measure_codes.put=.
+
+#+name: probability_measure_codes-set
+#+begin_src ores-shell :tangle probability_measure_codes-set.ores :exports none
+probability_measure_codes set __none__ __none__ __none__ 0 system.new_record generated_script
+#+end_src
+
+** =put-many=
+:PROPERTIES:
+:ID: E0C85911-89B8-52DC-BB86-8050C958951B
+:END:
+
+Writes several rows in one request. The count states how many field groups follow. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved.
+
+
+The command is shaped like this:
+
+#+begin_example
+probability_measure_codes put-many --count <n> <code> <name> <description> <display_order> <reason> <commentary>
+#+end_example
+
+It is addressed at =refdata.v1.probability_measure_codes.put_many=.
+
+#+name: probability_measure_codes-put-many
+#+begin_src ores-shell :tangle probability_measure_codes-put-many.ores :exports none
+probability_measure_codes put-many --count 1 __none__ __none__ __none__ 0 system.new_record generated_script
+#+end_src
+
+** =delete=
+:PROPERTIES:
+:ID: BFA1987D-5FC9-5FC9-B04B-4F11347DBA7D
+:END:
+
+Removes a row. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved. Passing --version makes the write conditional on the version the caller last read.
+
+
+The command is shaped like this:
+
+#+begin_example
+probability_measure_codes delete <code> <reason> <commentary> [--version <n>]
+#+end_example
+
+It is addressed at =refdata.v1.probability_measure_codes.delete=.
+
+#+name: probability_measure_codes-delete
+#+begin_src ores-shell :tangle probability_measure_codes-delete.ores :exports none
+probability_measure_codes delete __none__ system.new_record generated_script
+#+end_src
+
+** =delete-many=
+:PROPERTIES:
+:ID: 277953ED-17B7-5D0A-B1B4-97FD67A33490
+:END:
+
+Removes several rows in one request. The change carries a reason and a commentary, which the server records on it so the row's history says why it moved.
+
+
+The command is shaped like this:
+
+#+begin_example
+probability_measure_codes delete-many <code> <reason> <commentary>
+#+end_example
+
+It is addressed at =refdata.v1.probability_measure_codes.delete_many=.
+
+#+name: probability_measure_codes-delete-many
+#+begin_src ores-shell :tangle probability_measure_codes-delete-many.ores :exports none
+probability_measure_codes delete-many __none__ system.new_record generated_script
+#+end_src
+
+** =versions=
+:PROPERTIES:
+:ID: 07B432B5-BE58-527E-8B5E-D7F271337295
+:END:
+
+Reads the row's recorded history, newest first.
+
+
+The command is shaped like this:
+
+#+begin_example
+probability_measure_codes versions <code> [--offset <n>] [--limit <n>] [--order <field>] [--desc]
+#+end_example
+
+It is addressed at =refdata.v1.probability_measure_codes_versions.list=.
+
+#+name: probability_measure_codes-versions
+#+begin_src ores-shell :tangle probability_measure_codes-versions.ores :exports none
+probability_measure_codes versions __none__ --limit 1
+#+end_src
+
+** =version=
+:PROPERTIES:
+:ID: C7D64312-FE92-5435-AC6A-6F6FD788AB0E
+:END:
+
+Reads one recorded version of the row.
+
+
+The command is shaped like this:
+
+#+begin_example
+probability_measure_codes version <code> --version <n>
+#+end_example
+
+It is addressed at =refdata.v1.probability_measure_codes_versions.get=.
+
+#+name: probability_measure_codes-version
+#+begin_src ores-shell :tangle probability_measure_codes-version.ores :exports none
+probability_measure_codes version __none__ --version 1
+#+end_src
+

@@ -217,6 +217,7 @@ TEST_CASE("a_live_source_replaces_the_runs_computed_fixing_on_the_one_series",
         stated.provider_code = "cme";
         stated.oresmd_uri = uri;
         stated.series_subclass = "index_fixing";
+        stated.probability_measure = "physical";
         stated.derivation_kind = "IR_TERM_FIXING";
         stated.derivation_config_id = boost::uuids::random_generator{}();
         stated.derivation_config_version = 1;

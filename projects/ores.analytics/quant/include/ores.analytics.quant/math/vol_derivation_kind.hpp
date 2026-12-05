@@ -33,8 +33,9 @@ namespace ores::analytics::quant::math {
  * @brief What a class declares about its derivation, in one row.
  *
  * A derivation is one pattern with a different methodology behind each class. The measurement is
- * the engine's; what the class states is three things -- the transform, the coordinates and the
- * smile model -- plus the identity a stored value carries so it can say how it was made.
+ * the engine's; what the class states is four things -- the transform, the coordinates, the smile
+ * model and the measure -- plus the identity a stored value carries so it can say how it was
+ * made.
  *
  * This file is that declaration and nothing else. It holds no arithmetic, no store and no feed, so
  * the emitter, the batch runner and the page can read a kind without depending on the class's
@@ -61,6 +62,15 @@ struct vol_derivation_kind final {
     std::span<const std::string_view> coordinates;
     /// The smile model the class fits across strikes, or the delta labels it reads instead.
     std::string_view smile_model;
+    /// The probability measure the kind's values are in, as a =probability_measure_code=.
+    ///
+    /// The measure belongs to the identity and not to the supplier, so the kind states it and the
+    /// adapters stamp what the kind states. Every kind here measures a level over a window and
+    /// projects it, which is a physical forecast: =physical= until the change of measure lands as
+    /// a step of its own, and =risk_neutral= from the release that applies one. A kind may not
+    /// state =risk_neutral= while nothing applies a premium, because a series stamped that way
+    /// with no premium is a claim the platform cannot keep.
+    std::string_view probability_measure;
 };
 
 /// The FX kind: a pair's spot log returns, to a smile in delta.

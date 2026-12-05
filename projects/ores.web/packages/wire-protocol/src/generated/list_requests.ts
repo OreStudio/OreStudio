@@ -1802,7 +1802,13 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
     },
     'marketdata.v1.market_series.list': {
         asOf: true,
-        filter: ['provider_code', 'id_one_of', 'provider_code_one_of'],
+        filter: [
+            'provider_code',
+            'probability_measure',
+            'id_one_of',
+            'provider_code_one_of',
+            'probability_measure_one_of',
+        ],
         rows: ['market_series'],
     },
     'marketdata.v1.market_series_asset_classes.list': {
@@ -4369,6 +4375,16 @@ export const LIST_REQUESTS: Readonly<Record<string, ListRequestShape>> = {
         rows: ['portfolios'],
     },
     'refdata.v1.portfolios_versions.list': {
+        asOf: false,
+        filter: ['version', 'from_version', 'to_version'],
+        rows: ['versions'],
+    },
+    'refdata.v1.probability_measure_codes.list': {
+        asOf: true,
+        filter: ['code_one_of'],
+        rows: ['probability_measures'],
+    },
+    'refdata.v1.probability_measure_codes_versions.list': {
         asOf: false,
         filter: ['version', 'from_version', 'to_version'],
         rows: ['versions'],

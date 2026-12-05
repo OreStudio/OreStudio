@@ -4,12 +4,12 @@
 \set ON_ERROR_STOP on
 
 insert into ores_marketdata_market_series_tbl (
-    id, tenant_id, version, party_id, series_subclass, oresmd_uri,
+    id, tenant_id, version, party_id, series_subclass, probability_measure, oresmd_uri,
     provider_code, derivation_kind, derivation_config_id, derivation_config_version,
     modified_by, performed_by, change_reason_code, change_commentary
 )
 select
-    'c2b2b2b2-0000-4000-8000-000000000060', t.id, 0, p.id, 'yield',
+    'c2b2b2b2-0000-4000-8000-000000000060', t.id, 0, p.id, 'yield', 'physical',
     'oresmd://ir/USD?type=series&instrument=discount&quote=rate&curve_id=USD-SOFR-SYNTH2',
     'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
     'ores_eager_maxwell_ddl_user', 'ores_eager_maxwell_ddl_user', 'system.initial_load',

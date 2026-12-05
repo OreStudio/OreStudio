@@ -131,6 +131,7 @@ private:
         s.party_id = party_id;
         s.oresmd_uri = ladder_uri();
         s.series_subclass = "yield";
+        s.probability_measure = "physical";
         s.provider_code = provider;
         s.derivation_kind = "OBSERVED";
         s.derivation_config_id = boost::uuids::nil_uuid();
@@ -385,6 +386,7 @@ private:
         s.oresmd_uri = "oresmd://ir/AUD?type=series&instrument=discount&quote=rate"
                        "&curve_id=AUD-DISCOUNT-TEST";
         s.series_subclass = "yield";
+        s.probability_measure = "physical";
         s.provider_code = "ore";
         s.derivation_kind = "OBSERVED";
         s.derivation_config_id = boost::uuids::nil_uuid();

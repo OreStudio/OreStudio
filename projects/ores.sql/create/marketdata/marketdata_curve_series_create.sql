@@ -78,12 +78,13 @@ begin
 
         insert into ores_marketdata_market_series_tbl (
             id, tenant_id, version, party_id, oresmd_uri, series_subclass,
+            probability_measure,
             provider_code, derivation_kind, derivation_config_id,
             derivation_config_version, modified_by, performed_by,
             change_reason_code, change_commentary
         )
         values (
-            v_id, p_tenant_id, 0, p_party_id, v_uri, 'yield',
+            v_id, p_tenant_id, 0, p_party_id, v_uri, 'yield', 'physical',
             'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
             coalesce(ores_iam_current_service_fn(), current_user), current_user,
             'system.external_data_import',

@@ -61,7 +61,7 @@
 
 -- compass:except(single_writer/second_writer) expires=2027-05-18 approver=marco reason=the populate script writes the system tenant's row and the publish writes a tenant's own: the seeds write the system tenant's bootstrapped series, and the market data publish writes a series for the tenant that asked for it
 insert into ores_marketdata_market_series_tbl (
-    id, tenant_id, version, party_id, series_subclass, oresmd_uri,
+    id, tenant_id, version, party_id, series_subclass, probability_measure, oresmd_uri,
     provider_code, derivation_kind, derivation_config_id, derivation_config_version,
     modified_by, performed_by, change_reason_code, change_commentary
 )
@@ -71,7 +71,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/USD?type=series&instrument=discount&quote=rate&curve_id=USD-SOFR-FOMC&role=FUNDING&basis=OIS',
+        'yield', 'physical', 'oresmd://ir/USD?type=series&instrument=discount&quote=rate&curve_id=USD-SOFR-FOMC&role=FUNDING&basis=OIS',
         'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'Bootstrapped USD SOFR curve: republish output, stamped IR_CURVE_BOOTSTRAP on first republish'
@@ -81,7 +81,7 @@ values
         ores_utility_system_tenant_id_fn(),
         0,
         ores_iam_account_parties_system_party_id_fn(ores_utility_system_tenant_id_fn()),
-        'yield', 'oresmd://ir/USD?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=1D',
+        'yield', 'physical', 'oresmd://ir/USD?type=series&instrument=ir_swap&quote=rate&fwd_start=0D&tenor=1D',
         'bloomberg', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
         current_user, current_user, 'system.initial_load',
         'Spot-starting USD SOFR swap quotes: the ladder the demo blueprint pillars name'

@@ -48,11 +48,11 @@ select set_config('app.current_party_id', (select party_id from t_ctx)::text, tr
 select set_config('app.visible_party_ids', '{' || (select party_id from t_ctx)::text || '}', true);
 
 insert into ores_marketdata_market_series_tbl (
-    id, tenant_id, version, party_id, oresmd_uri, series_subclass, provider_code,
+    id, tenant_id, version, party_id, oresmd_uri, series_subclass, probability_measure, provider_code,
     derivation_kind, derivation_config_id, derivation_config_version,
     modified_by, performed_by, change_reason_code, change_commentary)
 select '00000000-0000-0000-0000-0000000e3001', ores_utility_system_tenant_id_fn(), 0,
-    party_id, answered, 'index_fixing', 'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
+    party_id, answered, 'index_fixing', 'physical', 'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
     current_user, current_user, 'system.new_record', 'Requirement coverage pgTAP fixture'
 from t_ctx;
 
@@ -96,12 +96,12 @@ select is(
     'another party''s series does not answer the requirement');
 
 insert into ores_marketdata_market_series_tbl (
-    id, tenant_id, version, party_id, oresmd_uri, series_subclass, provider_code,
+    id, tenant_id, version, party_id, oresmd_uri, series_subclass, probability_measure, provider_code,
     derivation_kind, derivation_config_id, derivation_config_version,
     modified_by, performed_by, change_reason_code, change_commentary)
 select '00000000-0000-0000-0000-0000000e3002', ores_utility_system_tenant_id_fn(), 0,
     party_id, 'oresmd://fx/GBP?type=series&instrument=fx_spot&quote=rate&ccy=PGT',
-    'spot', 'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
+    'spot', 'physical', 'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
     current_user, current_user, 'system.new_record', 'Requirement coverage pgTAP fixture'
 from t_ctx;
 

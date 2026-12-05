@@ -88,7 +88,7 @@ public:
 
     /**
      * @brief add <instrument> <quote> <key_kind> <asset_class_source> <asset_class_code>
-     * <series_subclass_code> <description> <reason> <commentary>
+     * <series_subclass_code> <probability_measure_code> <description> <reason> <commentary>
      */
     static void process_add(std::ostream& out,
                             ores::nats::service::nats_client& session,
@@ -96,7 +96,8 @@ public:
 
     /**
      * @brief set <instrument> <quote> <key_kind> <asset_class_source> <asset_class_code>
-     * <series_subclass_code> <description> <reason> <commentary> [--version <n>]
+     * <series_subclass_code> <probability_measure_code> <description> <reason> <commentary>
+     * [--version <n>]
      */
     static void process_set(std::ostream& out,
                             ores::nats::service::nats_client& session,
@@ -104,7 +105,8 @@ public:
 
     /**
      * @brief put-many --count <n> <instrument> <quote> <key_kind> <asset_class_source>
-     * <asset_class_code> <series_subclass_code> <description> <reason> <commentary>
+     * <asset_class_code> <series_subclass_code> <probability_measure_code> <description> <reason>
+     * <commentary>
      */
     static void process_put_many(std::ostream& out,
                                  ores::nats::service::nats_client& session,

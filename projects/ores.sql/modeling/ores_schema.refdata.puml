@@ -32,7 +32,7 @@ skinparam ranksep 20
 
 note as GroupNote
 Group: refdata
-Tables: 225
+Tables: 226
 Index and the other groups: ores_schema.puml
 Table naming: <component>_<entity>_tbl
 end note
@@ -6909,6 +6909,50 @@ package "refdata" #FFF3E0 {
     Represents organizational, risk, or reporting groupings.
     Never holds trades directly. Supports hierarchical structure
     via self-referencing parent_portfolio_id.
+    end note
+
+    entity ores_refdata_probability_measure_codes_tbl <<temporal>> #C6F0D8 {
+        * tenant_id : uuid <<PK, FK>>
+        * code : text <<PK>>
+        --
+        * version : integer
+        * name : text
+        * description : text
+        * display_order : integer
+        * modified_by : text
+        * performed_by : text
+        * acting_agent : text
+        * change_reason_code : text <<FK>>
+        * change_commentary : text
+        * valid_from : timestamptz
+        * valid_to : timestamptz
+    }
+
+    note right of ores_refdata_probability_measure_codes_tbl
+    AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+    Template: sql_schema_domain_entity_create.mustache
+    To modify, update the template and regenerate.
+    Probability Measure Code Table
+    The closed set of probability measures a market series can be stated in.
+    market_series.probability_measure carries one of these codes, so a series says
+    whether its values are a physical observation or a risk-neutral price. Without
+    it a measured level and a quoted one are the same row, and a query that joins
+    them is wrong in a way no reader can see.
+    The set is small and closed on purpose. A measure is not a free-text label: a
+    typo would be a third measure the store cannot tell from the two it knows, so
+    the column is validated against this table rather than parsed.
+    The table is deliberately not called measure_code. Refdata already gives that
+    word to the FpML valuation scheme in
+    [[id:CBA84260-6B5B-45E7-B442-17FEEB40D282][ores.refdata.asset_measure]], which
+    classifies a value as a valuation, a sensitivity or a risk measure; the
+    probability measure is a different question, and the two must not be confused by
+    a reader or a query.
+    This table is the single source of truth for the set. Code carries no parallel
+    enumeration, because the list is runtime-managed and no compiled list can be
+    exhaustive over it. market_series FK-validates against this table. Managed by
+    the system tenant, like other shared code tables. See
+    [[id:A3F7C2E1-84B9-4D56-9E2A-1F6D05B38C47][Probability measures: P (real-world)
+    and Q (risk-neutral)]] for what the two members mean.
     end note
 
     entity ores_refdata_producer_kinds_tbl <<temporal>> #C6F0D8 {

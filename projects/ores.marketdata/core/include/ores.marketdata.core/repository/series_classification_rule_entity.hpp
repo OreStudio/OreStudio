@@ -46,6 +46,7 @@ using db_timestamp = ores::database::repository::db_timestamp;
  * whose type the layer has no codec for keeps its text, and the mapper converts
  * it.
  */
+// compass:except(wide_types/over_ceiling) expires=2027-05-18 approver=marco reason=the rule names the identity instrument and quote and kind and assigns the asset class and the subclass and the measure in the same row beside the description that says why it reads that way and the audit tail
 struct series_classification_rule_entity {
     constexpr static const char* schema = "public";
     constexpr static const char* tablename = "ores_marketdata_series_classification_rules_tbl";
@@ -58,6 +59,7 @@ struct series_classification_rule_entity {
     std::string asset_class_source;
     std::optional<std::string> asset_class_code;
     std::string series_subclass_code;
+    std::string probability_measure_code;
     std::string description;
     std::string modified_by;
     std::string performed_by;
@@ -80,6 +82,7 @@ struct series_classification_rule_entity {
                query_builder::bind("asset_class_source", &e::asset_class_source) |
                query_builder::bind("asset_class_code", &e::asset_class_code) |
                query_builder::bind("series_subclass_code", &e::series_subclass_code) |
+               query_builder::bind("probability_measure_code", &e::probability_measure_code) |
                query_builder::bind("description", &e::description) |
                query_builder::bind("modified_by", &e::modified_by) |
                query_builder::bind("performed_by", &e::performed_by) |

@@ -208,6 +208,7 @@ set(files
     "person_role_commands_tests.cpp"
     "portfolio_commands_tests.cpp"
     "portfolio_right_commands_tests.cpp"
+    "probability_measure_code_commands_tests.cpp"
     "producer_kind_commands_tests.cpp"
     "product_family_code_commands_tests.cpp"
     "purpose_type_commands_tests.cpp"

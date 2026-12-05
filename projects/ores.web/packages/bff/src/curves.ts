@@ -281,6 +281,8 @@ export function registerCurveRoutes(
                         id_one_of: stated ? body.ids : null,
                         provider_code: null,
                         provider_code_one_of: null,
+                        probability_measure: null,
+                        probability_measure_one_of: null,
                     },
                     as_of: null,
                 },

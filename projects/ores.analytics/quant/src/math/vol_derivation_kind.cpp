@@ -37,7 +37,8 @@ constexpr vol_derivation_kind fx_kind{.code = "FX_VOL_DERIVATION",
                                       .asset_class = "fx",
                                       .transform = volatility_transform::log_return,
                                       .coordinates = fx_coordinates,
-                                      .smile_model = "gram_charlier_delta"};
+                                      .smile_model = "gram_charlier_delta",
+                                      .probability_measure = "physical"};
 
 constexpr vol_derivation_kind ir_kind{.code = "IR_VOL_DERIVATION",
                                       .version = 4,
@@ -45,7 +46,8 @@ constexpr vol_derivation_kind ir_kind{.code = "IR_VOL_DERIVATION",
                                       .asset_class = "interest_rates",
                                       .transform = volatility_transform::difference,
                                       .coordinates = ir_coordinates,
-                                      .smile_model = "gram_charlier_normal_skew"};
+                                      .smile_model = "gram_charlier_normal_skew",
+                                      .probability_measure = "physical"};
 
 constexpr std::array<vol_derivation_kind, 2> kinds{fx_kind, ir_kind};
 

@@ -58,6 +58,7 @@ struct series_classification_rule_write {
     std::string asset_class_source;
     std::optional<std::string> asset_class_code;
     std::string series_subclass_code;
+    std::string probability_measure_code;
     std::string description;
 
     friend bool operator==(const series_classification_rule_write&,
@@ -404,6 +405,8 @@ inline constexpr std::string_view deleted =
                               &series_classification_rule_write::asset_class_code},
         utility::codec::field{"series_subclass_code",
                               &series_classification_rule_write::series_subclass_code},
+        utility::codec::field{"probability_measure_code",
+                              &series_classification_rule_write::probability_measure_code},
         utility::codec::field{"description", &series_classification_rule_write::description},
     };
 }

@@ -62,6 +62,7 @@ declare
     v_series_id uuid;
     v_asset_class text;
     v_series_subclass text;
+    v_probability_measure text;
     v_exists boolean;
 begin
     perform ores_utility_allow_version_replace_fn();
@@ -134,10 +135,12 @@ begin
         -- FpML Bond/Commodity/.../ForeignExchange/... taxonomy.
         v_asset_class := null;
         v_series_subclass := null;
-        select c.asset_class, c.series_subclass
-        into v_asset_class, v_series_subclass
-        from (values ('fx', 'fx', 'spot'), ('ir', 'interest_rates', 'yield'))
-             as c(authority, asset_class, series_subclass)
+        v_probability_measure := null;
+        select c.asset_class, c.series_subclass, c.probability_measure
+        into v_asset_class, v_series_subclass, v_probability_measure
+        from (values ('fx', 'fx', 'spot', 'physical'),
+                     ('ir', 'interest_rates', 'yield', 'physical'))
+             as c(authority, asset_class, series_subclass, probability_measure)
         where c.authority = split_part(replace(r.oresmd_uri, 'oresmd://', ''), '/', 1);
 
         if v_asset_class is null then
@@ -170,12 +173,12 @@ begin
             -- written from its datum URI rather than stored.
             insert into ores_marketdata_market_series_tbl (
                 tenant_id, id, version, party_id,
-                oresmd_uri, series_subclass,
+                oresmd_uri, series_subclass, probability_measure,
                 provider_code, derivation_kind, derivation_config_id, derivation_config_version,
                 modified_by, performed_by, change_reason_code, change_commentary
             ) values (
                 p_target_tenant_id, v_series_id, 0, v_target_party_id,
-                r.oresmd_uri, v_series_subclass,
+                r.oresmd_uri, v_series_subclass, v_probability_measure,
                 'ore', 'OBSERVED', ores_utility_nil_uuid_fn(), 0,
                 coalesce(ores_iam_current_service_fn(), current_user), current_user,
                 'system.external_data_import', 'Published from DQ dataset: ' || v_dataset_name

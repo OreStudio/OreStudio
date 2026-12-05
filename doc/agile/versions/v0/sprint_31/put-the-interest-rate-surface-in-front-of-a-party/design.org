@@ -1,0 +1,251 @@
+:PROPERTIES:
+:ID: 9E1B7C44-2F6A-4C8E-B7D1-5A3F8E2C9D60
+:END:
+#+title: Design: The environment check owns its facts
+#+description: Why one absent series reds every gate, and the target that stops it: stated outcomes, declared inputs, a clone.
+#+type: design
+#+level: s2
+#+filetags: :design:gate:smoke:marketdata:architecture:put-the-interest-rate-surface-in-front-of-a-party:sprint_31:v0:
+#+created: 2026-12-05
+#+updated: 2026-12-05
+#+todo: DRAFT STARTED | LANDED SUPERSEDED ABANDONED
+
+#+begin_note
+*This document describes a transition, not the current state.* It argues from
+the check as it is today to the one we intend, and it expires when the work
+lands. It is carried by the story whose feed surfaced the problem, because the
+gate itself has no story: the break that produced this argument is
+=derived-ir-vol= holding no point in every environment.
+
+When the work lands this document goes =LANDED=. Do not read it as a description
+of how the check works today, and do not link to it from durable documentation.
+#+end_note
+
+=ticks-smoke= fails on trunk in every environment with one reason: the derived
+interest rate feed holds no point. It should not be able to. This page says why
+it can, and what the target state is so that a missing input is reported against
+the surface that misses it instead of blocking everyone, and so the check takes
+seconds rather than half an hour.
+
+* The current state, and why it is wrong
+
+** The check computes the cause and discards it
+
+=compass_smoke.py= knows why a feed is silent. =feed.verdict= renders
+=produced nothing: <note>= where the note comes from the service's own log, and
+for the failing feed that note is "USD: the store holds no term fixing of USD".
+Until this branch it then ignored the note: every feed whose =expectation= is
+=must tick= and whose =ticks= is zero became a reason, whatever the note said.
+
+The branch now reads every reason a source states and excuses the feed only when
+all of them are inputs the store does not hold. That is the right direction and
+not yet the target state: it still matches a *sentence*, so a feed pointed at the
+wrong provider states the same sentence and is excused with it. The target
+replaces the sentence with a claim the check can verify.
+
+** It asserts a property of the world, not a contract it owns
+
+"Every routed feed holds a point" is a universal over feeds whose inputs include
+external publishers. A universal is red whenever any member is red anywhere, so
+one absent external series makes every environment red, and each of those
+environments is told its gate failed. The check cannot tell a broken tick path
+from an upstream that did not answer, and it is asked to.
+
+** The absent input is a fact about a surface, and it is thrown away
+
+The derivation waits for the USD term fixing and says so. That is a datum about
+the =derived-ir-vol= feed and about the USD par yield series it reads: a named
+hole in the market at that surface. Today it becomes a log sentence and a process
+exit status. It should be a row a screen can show and a report can count, which
+is what "associate errors with a surface" means.
+
+** The setup cost is in the wrong place
+
+The check recreates the database (about 5 minutes), provisions a demonstration
+tenant through workflow steps (18.5 minutes measured: =schedule_reports= alone
+170s to schedule 43 reports no tick needs), starts the services, then waits up to
+420s for a point that arrives on a simulated clock. Almost all of that is setup
+for a question worth seconds.
+
+* The target state
+
+** Feed outcomes are values, with a reason and an owner
+
+Every feed ends in exactly one state:
+
+- =produced= — it holds a point;
+- =blocked(reason, owner)= — it cannot produce, and the reason names why. =owner=
+  is =platform= when the cause is ours and =external= when it is an input that
+  did not arrive;
+- =broken= — it should have produced and there is no reason to give.
+
+The check fails on =broken= and on =blocked(owner=platform)=. It reports
+=blocked(owner=external)= and passes. The existing =note= and =node_state= are
+most of the machinery; what is missing is the third state and the owner.
+
+** A feed declares what it reads, and the check verifies the claim
+
+A derived feed that reads another series says which. Then "blocked on an absent
+input" is not an excuse, it is a checkable claim: one query asks whether the input
+series exists and holds a point. If it does not, the feed is =blocked(external)=
+and the missing input is recorded against that series — the surface the error
+belongs to.
+
+This is also the guard against a feed lying its way to green: a feed with a
+present input and no output is =broken=, which is exactly what the check exists to
+catch. It is what the sentence match cannot do, and the reason it is the first
+step rather than a refinement.
+
+** The environment check clones, it does not provision
+
+The gate's =db= step already builds a clean database before =ctest= dirties it.
+Snapshot it there, and have the check clone the snapshot (=CREATE DATABASE ...
+TEMPLATE ...=, seconds) and load the tick snapshot the platform now supports, so
+points exist when the check starts instead of arriving on a wall clock. No
+provisioning walk, no 420s wait: assert, then stop.
+
+Budget: the whole check under one minute, or it fails naming the stage that went
+over. The tick wait, if kept at all, ends on the first tick over a subscription
+rather than on a 5-second poll.
+
+** The universal moves off the pre-push path
+
+The per-commit gate keeps the cheap invariants: the path works, the ingest
+dropped nothing silently, a point that arrived is stored and readable. The
+question "is every feed in the catalogue producing, and if not who is to blame"
+is a world-state probe: it runs nightly, or on demand, over the whole catalogue,
+and it files a blame report per surface with a named owner. It does not gate a
+push.
+
+* What this buys, and what it costs
+
+- Everyone's gate goes green for a reason that is not their change, and the
+  reason still appears — as an attributed line, not a red.
+- The check stops hiding anywhere real: an unexplained silence, a feed with an
+  input and no output, and an ingest drop all still fail.
+- The absent input becomes visible where it is useful: on the derived feed and on
+  the USD par yield series, with a date and a reason, instead of in a log line
+  nobody reads.
+- Cost: a declared-input field on the feed catalogue, an owner on the outcome, a
+  snapshot clone in the gate, and moving the world-state probe. The provisioning
+  speedup and the backfill defect become ordinary work instead of prerequisites,
+  because neither blocks a push any more.
+
+* The propagation this platform already has, and does not use
+
+The requirement is that one absent input -- USD constant maturity par yields,
+say -- breaks everything that depends on it with a visible "missing fixing",
+so the cause is read once and chased once. Most of that machinery is here:
+
+- =ores.marketdata.core/domain/market_gap.hpp= states the vocabulary:
+  =answered=, =no_series= ("nothing holds it: no series of the party's, and no
+  fixing of the system tenant's"), =no_point= and =stale=. That is exactly the
+  cause a missing fixing should carry.
+- Every market requirement is answered per address with a =gap_cause=, persisted
+  as =report_address_market_readiness=.
+- A trade's gaps are recorded per address, and =market_readiness= aggregates them
+  into breaks counted in addresses, trades and books per =(cause, remedy)=, which
+  is the "one error, many dependents" view a person debugs from.
+
+What is missing is not the vocabulary but the feed into it. A derived source that
+cannot compute states "the store holds no term fixing of USD" and produces
+nothing; no requirement is ever answered, so no address is marked, so nothing
+breaks visibly and nothing aggregates. The chain stops one step short of the
+surfaces that depend on it.
+
+So the propagation is a read-side change, not a new concept: the requirements
+that need the missing series must be answered =no_series= or =no_point= with that
+series named, and the term structure, the volatility surface and the trades that
+price off them inherit the cause through the aggregate they already compute.
+Then "missing fixing: USD par yields -> N addresses, M trades, K books" is one
+line a person acts on, and it exists whether or not any check ran.
+
+The check's job then reduces to reading that aggregate: a break whose cause is an
+absent system input is a data gap to report, not an environment fault to fail.
+
+* Where the propagation must go, and what blocks it
+
+Walking it to the code changes the picture twice.
+
+The gap vocabulary is right and the aggregate is right, but =gap_cause= is
+computed by a read, not recorded by a producer: =ores_marketdata_requirement_
+coverage_fn= answers an address from the series and its latest point, and
+=requirement_coverage_repository= turns that into =no_series=, =no_point= or
+=stale=. =market_gap= is persisted only inside reporting, per trade per run. So
+there is no market-wide "this surface cannot be built, and here is why" record:
+readiness exists as a report-scoped computation.
+
+The dependency the propagation needs is in the data, but only half of it. Every
+derived interest rate quote is a vendor instrument keyed =USD/10Y/10Y/+1= with
+=id_scheme = derived_ir_vol=, so the currency names what the quote needs. What
+currency means for the input is not in the data: =feed::derived_ir_term_sources=
+maps a currency to the term fixing series it reads, and that mapping is code in
+=ores.synthetic/api=. A read in marketdata cannot call it, and should not: the
+layer boundary is real.
+
+So the blocking design point, and the work it implies:
+
+- the mapping from a derived source to the series it reads must be *data*
+  before a read can propagate a cause. The natural home is the derivation
+  config the series already points at (='derivation_kind'= +
+  ='derivation_config_id'=), which is exactly the row that says how the series
+  was made; it can name the input series codes it consumes.
+- with that, =ores_marketdata_requirement_coverage_fn= gains one step: for an
+  address whose series holds no point, read the series' derivation config, and
+  if a named input holds no point, answer =no_series= with the *input* named.
+  One join, no new table, and the term structure, the surface and the trades
+  inherit it through the aggregate they already compute.
+- the derived source keeps its current duty: it says what it could not read.
+  What changes is that the statement becomes a row somebody else can join,
+  rather than a log line and a silent series.
+
+* Correction: the derivation has no row to put the input on
+
+The route above assumed the derivation config was a row that could name its
+inputs. It is not. A derived series stores =derivation_kind= and a
+=derivation_config_id=, and for =IR_VOL_DERIVATION= that id is
+=2869a43f-2202-5b12-9e30-cfd8d5df3500= -- a literal in the kind's own table,
+=ores.analytics.quant/src/math/vol_derivation_kind.cpp=, which
+=derived_ir_vol.hpp= exposes as =derived_ir_method_id()=. It is a constant, not a
+key into a table. There is no =synthetic ... derivation config= table at all:
+the config tables are the generation configs for curves, FX spot, market data
+and trades. The same holds for =FX_VOL_DERIVATION=, whose id is a constant too.
+
+So the config route costs one more step than stated: the derivation must *become*
+a row before it can name the series it reads. That is a modelling task in its own
+right -- a derivation config entity with its method, its version and the input
+series codes it consumes -- and it is the honest prerequisite for the join.
+
+Two consequences worth deciding together:
+
+- every derived series' =derivation_config_id= becomes a real key, which is a
+  change to data already written and to the two adapters that mint it;
+- or a narrower first step: one new table, =synthetic derived source inputs=,
+  keyed by the derivation method id the constants already name, holding the input
+  series codes. It gives the read something to join without re-keying existing
+  series, and the constants become the seed of it.
+
+The narrow table is the smaller honest move and it does not foreclose the fuller
+one. Whichever is chosen, the propagation itself is unchanged: coverage answers
+=no_series= naming the input.
+
+* Route
+
+1. The verdict algebra: =blocked(reason, owner)=, so an explained silence stops
+   failing the check. A narrow form of this landed first, matching the sentences
+   the sources state, because it unblocked every environment the same day.
+2. The checkable claim: derived feeds declare their input series, and the check
+   verifies it in SQL rather than waiting. This retires the sentence match.
+3. The clone: snapshot after the gate's =db= step, check clones and seeds.
+4. The budget and the stage timings, so a check that grows past its budget says
+   where.
+5. Move the world-state probe off the pre-push path.
+
+* See also
+
+- [[id:81B32983-07B3-45B9-A206-A497DDD3B016][The ticks smoke provisioned the demo tenant, not the one built for it]] —
+  where the eighteen minutes go, measured.
+- [[id:C8714C54-91DF-4941-932D-303BFBB3DD0B][Speed up the ticks smoke gate]] —
+  the four candidates, of which the clone is the one still worth doing.
+- [[id:4C953C0B-66CC-478F-8017-C5C555702EB4][Blame: the derived interest rate feed holds no point]] —
+  the break this page answers.

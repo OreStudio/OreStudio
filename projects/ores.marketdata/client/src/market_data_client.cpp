@@ -144,6 +144,7 @@ market_data_client::save_series(const std::vector<domain::market_series>& series
         req.change.write.party_id = s.party_id;
         req.change.write.oresmd_uri = s.oresmd_uri;
         req.change.write.series_subclass = s.series_subclass;
+        req.change.write.probability_measure = s.probability_measure;
         req.change.write.derivation_kind = s.derivation_kind;
         req.change.write.derivation_config_id = s.derivation_config_id;
         req.change.write.derivation_config_version = s.derivation_config_version;

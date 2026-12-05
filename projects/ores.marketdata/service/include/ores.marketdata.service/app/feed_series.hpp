@@ -70,7 +70,7 @@ ORES_MARKETDATA_SERVICE_EXPORT domain::market_series
 make_feed_series(const consumer& owner,
                  const boost::uuids::uuid& id,
                  const std::string& series_uri,
-                 const std::string& series_subclass,
+                 const core::series_classification& classification,
                  const std::string& service_account);
 
 /**

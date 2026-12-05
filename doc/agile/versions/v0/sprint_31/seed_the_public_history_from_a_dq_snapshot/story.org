@@ -133,6 +133,6 @@ The cache enters through the ordinary DQ install: a dataset, its artefact rows,
 the owning service's publish function and the provenance DQ keeps. It is
 idempotent, it upserts, and it creates the market series it needs as it writes.
 
-What is unproven is the live run: this host cannot start the fleet, so the
-install, the horizon and the gap were read from the code and the store's own
-SQL, and the end-to-end measurement waits for a machine that can run it.
+What is unproven is nothing this story owes: the live run on 2026-12-05 signed
+the adapter in, installed the ECB cache, and fetched only the two days after the
+horizon. The task records the numbers and the two defects the run found.

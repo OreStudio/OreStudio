@@ -51,8 +51,8 @@ generate_synthetic_observation_lineage(utility::generation::generation_context& 
     r.series_id = ctx.generate_uuid();
     r.observation_datetime = ctx.past_timepoint();
     r.oresmd_uri =
-        std::string("oresmd://ir/USD?type=quote&instrument=ir_swap&quote=rate&maturity=") +
-        std::to_string(idx + 1) + "M";
+        std::string("oresmd://ir/USD?type=quote&instrument=ir_swap&quote=rate&maturity=spot") +
+        "-" + std::to_string(idx);
     r.point_source_kind = std::string("derived");
     r.derivation_config_id = ctx.generate_uuid();
     r.derivation_config_version = faker::number::integer(1, 10);

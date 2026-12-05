@@ -49,8 +49,8 @@ generate_synthetic_market_observation(utility::generation::generation_context& c
     r.series_id = ctx.generate_uuid();
     r.observation_datetime = ctx.past_timepoint();
     r.oresmd_uri =
-        std::string("oresmd://ir/USD?type=quote&instrument=ir_swap&quote=rate&maturity=") +
-        std::to_string(idx + 1) + "M";
+        std::string("oresmd://ir/USD?type=quote&instrument=ir_swap&quote=rate&maturity=spot") +
+        "-" + std::to_string(idx);
     r.value = std::to_string(faker::number::decimal<double>(0.0, 100.0));
     r.feed_id = ctx.generate_uuid();
     return r;

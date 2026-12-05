@@ -51,46 +51,13 @@ inline bool is_date_form(std::string_view text) {
 }
 
 /**
- * @brief Whether @p text is a UTC instant written the way a list request states it.
- *
- * A date, 'T' or a space, a time, an optional fraction of one to six digits, and
- * Z, +00 or +00:00. Whether the date and the time exist is the parser's question,
- * which parse_as_of() puts next.
- */
-inline bool is_utc_instant_form(std::string_view text) {
-    if (text.size() < 20 || !is_date_form(text.substr(0, 10)))
-        return false;
-    if (text[10] != 'T' && text[10] != ' ')
-        return false;
-    if (!(are_digits(text, 11, 2) && text[13] == ':' && are_digits(text, 14, 2) &&
-          text[16] == ':' && are_digits(text, 17, 2)))
-        return false;
-    std::size_t at = 19;
-    if (text[at] == '.') {
-        ++at;
-        std::size_t fraction = 0;
-        while (at < text.size() && text[at] >= '0' && text[at] <= '9') {
-            ++at;
-            ++fraction;
-        }
-        if (fraction == 0 || fraction > 6)
-            return false;
-    }
-    const auto suffix = text.substr(at);
-    return suffix == "Z" || suffix == "+00" || suffix == "+00:00";
-}
-
-/**
  * @brief The instant a list request states, if it is one the database reads.
  *
- * The form is a UTC timestamp: a date, 'T' or a space, a time with an optional
- * fraction of up to six digits, and Z, +00 or +00:00. The text is returned as
- * the caller wrote it, so a fraction of a second is kept; the parse only proves
- * the date and time exist.
+ * The form is the wire shape, which from_iso8601_utc reads. The text is
+ * returned as the caller wrote it, so a fraction of a second is kept; the parse
+ * only proves the date and time exist.
  */
 inline std::optional<std::string> parse_as_of(const std::string& text) {
-    if (!is_utc_instant_form(text))
-        return std::nullopt;
     try {
         static_cast<void>(ores::platform::time::datetime::from_iso8601_utc(text));
     } catch (const std::invalid_argument&) {

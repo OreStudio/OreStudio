@@ -80,10 +80,10 @@ std::vector<messaging::store_bound> store_bounds_repository::read_bounds() {
         " cadence_hours::text, policy_code,"
         " coalesce(policy_enabled, false)::text, coalesce(policy_version, 0)::text,"
         " policy_description, mechanism, coalesce(bounded_now, false)::text, last_outcome,"
-        " to_char(last_run at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS.US') || 'Z',"
+        " to_char(last_run at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"'),"
         " coalesce(last_removed, 0)::text, last_detail,"
         " coalesce(size_bytes, 0)::text, coalesce(measure_count, 0)::text,"
-        " to_char(sampled_at at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS.US') || 'Z'"
+        " to_char(sampled_at at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"')"
         " from ores_scheduler_store_bounds_vw"
         " order by display_name, code";
 
@@ -113,7 +113,7 @@ store_sample_series store_bounds_repository::read_samples(const std::string& sto
     const auto from = to - std::chrono::hours(range_hours(range));
 
     const std::string sql =
-        "select to_char(sampled_at at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS.US') || 'Z',"
+        "select to_char(sampled_at at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"'),"
         " size_bytes::text, measure_count::text"
         " from ores_scheduler_retained_store_samples_tbl"
         " where store_code = $1"
@@ -222,7 +222,7 @@ largest_relation_page store_bounds_repository::read_largest_relations(std::uint3
 
         const std::string series_sql =
             "select relation_name,"
-            " to_char(sampled_at at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS.US') || 'Z',"
+            " to_char(sampled_at at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"'),"
             " size_bytes::text"
             " from ores_scheduler_relation_sizes_tbl"
             " where sampled_at >= $1::timestamptz"
@@ -256,7 +256,7 @@ capacity_sample_series store_bounds_repository::read_capacity(const std::string&
     const auto from = to - std::chrono::hours(range_hours(range));
 
     const std::string sql =
-        "select to_char(sampled_at at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS.US') || 'Z',"
+        "select to_char(sampled_at at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"'),"
         " database_name, host_name, measured_path, database_bytes::text,"
         " coalesce(disk_free_bytes::text, ''), coalesce(disk_total_bytes::text, ''), note"
         " from ores_scheduler_capacity_samples_tbl"

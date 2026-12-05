@@ -205,7 +205,7 @@ job_instance_repository::last_run_at(const context& ctx,
         return std::nullopt;
 
     try {
-        return ores::platform::time::datetime::from_iso8601_utc(*rows[0][0]);
+        return ores::platform::time::datetime::from_db_string(*rows[0][0]);
     } catch (...) {
         return std::nullopt;
     }

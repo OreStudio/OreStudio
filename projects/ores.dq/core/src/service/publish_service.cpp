@@ -558,7 +558,7 @@ publish_service::list_dataset_publications(const std::string& dataset_code,
     const auto by_run = instance_id != "";
     const auto sql = by_run ? "SELECT dataset_code, instance_id::text, "
                               "to_char(published_at at time zone 'UTC', "
-                              "'YYYY-MM-DD HH24:MI:SS.MS\"Z\"'), "
+                              "'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"'), "
                               "published_by, mode, target_table, records_inserted, "
                               "records_updated, records_skipped, records_deleted, outcome, "
                               "messages::text "
@@ -567,7 +567,7 @@ publish_service::list_dataset_publications(const std::string& dataset_code,
                               "ORDER BY dataset_code" :
                               "SELECT dataset_code, coalesce(instance_id::text, ''), "
                               "to_char(published_at at time zone 'UTC', "
-                              "'YYYY-MM-DD HH24:MI:SS.MS\"Z\"'), "
+                              "'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"'), "
                               "published_by, mode, target_table, records_inserted, "
                               "records_updated, records_skipped, records_deleted, outcome, "
                               "messages::text "
@@ -617,7 +617,7 @@ publish_service::list_publication_runs(int limit, int offset, const std::string&
     const auto one_run = !instance_id.empty();
     const auto sql = std::format(
         "SELECT instance_id::text, "
-        "to_char(max(published_at) at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS.MS\"Z\"'), "
+        "to_char(max(published_at) at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"'), "
         "max(published_by), max(mode), count(*), "
         "coalesce(sum(records_inserted), 0), coalesce(sum(records_updated), 0), "
         "coalesce(sum(records_skipped), 0), coalesce(sum(records_deleted), 0), "
@@ -851,10 +851,10 @@ publish_service::read_dataset_profile(const std::string& dataset_code) {
         "d.origin_code, d.nature_code, d.treatment_code, "
         "d.source_system_id, d.license_info, d.coding_scheme_code, "
         "up.code, d.lineage_depth, "
-        "to_char(d.as_of_date at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS.MS\"Z\"'), "
-        "to_char(d.ingestion_timestamp at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS.MS\"Z\"'), "
+        "to_char(d.as_of_date at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"'), "
+        "to_char(d.ingestion_timestamp at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"'), "
         "d.version, d.modified_by, "
-        "to_char(d.valid_from at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS.MS\"Z\"'), "
+        "to_char(d.valid_from at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"'), "
         "d.change_reason_code, d.change_commentary, "
         "m.id, m.name, m.version, m.description, m.logic_reference, m.implementation_details "
         "FROM ores_dq_datasets_tbl d "

@@ -45,7 +45,7 @@ const std::string inbox_page_refused = "A page names an offset and a limit of 1 
 const std::string an_inbox_body =
     R"({"items":[{"id":"66666666-6666-6666-6666-666666666666","version":1,)"
     R"("kindCode":"iam.role_grant","stateCode":"waiting","autoApprovalCode":"",)"
-    R"("requestedBy":"alice","requestedAt":"2026-11-18 09:00:00.000000Z","reason":"needs it",)"
+    R"("requestedBy":"alice","requestedAt":"2026-11-18T09:00:00.000000Z","reason":"needs it",)"
     R"("expiresAt":null,"roles":[],"decision":null,"parts":[],"subjects":[]}],)"
     R"("total":1,"answered":[]})";
 
@@ -141,7 +141,7 @@ TEST_CASE("the_subject_a_cut_request_authorises_is_written_as_the_screen_reads_i
     subject.label = "EOD 2026-11-18";
     subject.kind_code = "eod";
     subject.kind_name = "End of day";
-    subject.timepoint = "2026-11-18 17:00:00.000000Z";
+    subject.timepoint = "2026-11-18T17:00:00.000000Z";
     subject.scope_code = "book";
     subject.state = "waiting";
     subject.deal_count = 42;

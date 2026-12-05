@@ -28,11 +28,11 @@ fixings manager needs: the days to fill, and the report of what is missing.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:9D590A92-6C97-4188-8FEC-0D8F4FA12A23][Give a party a fixings manager]] |
-| Now          | The join exists as ores_trading_swap_fixing_days_fn, tested through the date arm, through the rule arm, and against a second series under the same address. Reviewed against the checklist; eight findings, all addressed. |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Merge #5442, then the schedule expander, which would turn a rule-arm schedule into the days a manager lists. |
+| Next         | Nothing. |
 | Last touched | 2026-12-05                               |
 
 * Acceptance

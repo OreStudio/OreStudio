@@ -1,0 +1,162 @@
+:PROPERTIES:
+:ID: A25DAEA5-020A-41BC-903D-17C603CB9860
+:END:
+#+title: Blame: the reporting readiness suites write an address the grammar refuses
+#+description: Two reporting models gained the oresmd grammar trigger and their suites were not brought to it, so ores.reporting.core.tests has been red since 2026-12-04 without a report naming it.
+#+type: blame_report
+#+level: s1
+#+filetags: :blame:agile:reporting:sql:testing:
+#+created: 2026-12-05
+#+updated: 2026-12-05
+#+todo: STARTED BLOCKED | DONE ABANDONED
+
+This page is a [[id:8B29A8D8-E004-4E87-B81D-ABEAF68F2B98][blame report]]: a break on trunk, attributed to the environment that
+caused it. The environment that found it fills the table and the evidence; the
+environment named in =Environment= fills =* Response= and closes the page.
+
+Here the finding environment and the owning environment are the same, so both
+halves are filled by it. The page exists because the break shipped and no record
+attributed it, not because it was handed to another environment.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                                   |
+| Owner        | clever_dijkstra                        |
+| Found by     | clever_dijkstra                        |
+| First red    | compass check on main, 2026-12-05T00:23:06Z |
+| Last touched | 2026-12-05                             |
+
+* Owner
+
+| Field        | Value |
+|--------------+-------|
+| Environment  | clever_dijkstra |
+| Agent        | DeepSeek Flash |
+| Person       | marco |
+| Commit       | f1d5fbd154 |
+| Pull request | #5437 |
+| Story        | 518BB8DF-2102-427F-B0E4-C44D432C8667 |
+| Task         | 23067244-38CA-4893-B42D-289766DB3F7B |
+
+* What happened
+
+Two models, =ores.reporting.report_address_market_readiness= and
+=ores.reporting.report_trade_market_gap=, gained the insert trigger that hands
+their =oresmd_uri= column to =ores_marketdata_validate_oresmd_uri_fn=. Both
+tables hold the address of the item a report says it could not read, and neither
+had carried a validation at all, so the wiring was right on its own terms.
+
+The commit changed four files: the two models and their two generated create
+scripts. It changed no test. The suites that write both tables had stated a bare
+index name since 2026-11-28 (=f5d624133d=): =EUR-ESTR-6M= and =USD-SOFR-3M=,
+which the grammar refuses because neither is an address. From the moment the
+trigger existed, every case that recorded a readiness row failed.
+
+The failure was invisible for fourteen hours because the gate was already red.
+The same sweep's earlier pull request had turned =ctest= red with 25
+marketdata cases, and the one blame report filed for that gate enumerated
+marketdata cases only. A second red suite inside an already-failing gate reads as
+the same failure. It only stood alone once those cases were fixed, which is what
+happened on this branch: the marketdata fixtures were brought to the grammar,
+they went green, and =ores.reporting.core.tests= was left as the only thing
+still failing.
+
+The commit that added the trigger states its own verification: "The db gate
+rebuilds the database from the seed with both triggers in place." That sentence
+is the break in miniature. A validation trigger cannot fail the =db= gate: the
+schema builds, the trigger is created, and nothing inserts. Only a writer trips
+it, and the writers are the C++ suites, which that gate does not run.
+
+* Evidence
+
+The failure at the gate of 2026-12-05T00:23:06Z named the suite, not the cause:
+
+#+begin_src text
+96 - ores.reporting.core.tests (Failed)                ores.reporting.core
+test cases:  306 |  303 passed | 3 failed
+assertions: 1794 | 1791 passed | 3 failed
+#+end_src
+
+Three cases, each recording a readiness row and each refused:
+
+#+begin_src text
+service_market_readiness_recorder_tests.cpp:81: failed: refusal.empty() for: false
+service_book_readiness_read_tests.cpp:96: failed: recorder.record(...).empty() for: false
+service_market_readiness_recorder_tests.cpp:155: failed: recorder.record(subject, readiness).empty() for: false
+#+end_src
+
+The recorder returns the store's message rather than printing it, so the run said
+only that a refusal happened. Repeating one case alone against the rebuilt store
+reproduced it, and the addressing is what the column refuses.
+
+The fixtures predate the wiring, so the wiring is the change that broke them:
+
+#+begin_src text
+$ git show f1d5fbd154 --stat --format="%h %s"
+f1d5fbd154 [reporting] Validate the address a report could not read
+ .../modeling/ores.reporting.report_address_market_readiness.org    | 7 +++++++
+ .../modeling/ores.reporting.report_trade_market_gap.org            | 7 +++++++
+ .../reporting_report_address_market_readinesses_create.sql         | 3 +++
+ .../create/reporting/reporting_report_trade_market_gaps_create.sql | 3 +++
+ 4 files changed, 20 insertions(+)
+
+$ git log -1 --format="%ad %h %s" --date=short \
+    projects/ores.reporting/core/tests/service_market_readiness_recorder_tests.cpp
+2026-11-28 f5d624133d [reporting] Format the read and name its test helpers for unity
+#+end_src
+
+* What a remedy has to decide
+
+The break is one of a class, and the class is what to fix. A validation added to a
+column is a change to every writer of that column, and the store cannot tell a
+caller who the writers are. Two questions follow, and they are different:
+
+- *Does the gate that accepts a trigger prove it refuses anything?* The =db= gate
+  proved the trigger was created and nothing more. It cannot prove more without a
+  writer, and every writer the store has is a C++ suite or a populate script.
+- *Does a red gate stay readable?* While =ctest= is red for a known cause, a new
+  red is indistinguishable from it, and the blame report that explained the known
+  cause enumerated only its own cases. That is what hid this one.
+
+* Proposed fixes
+
+1. *Name the writers in the commit that adds a validation* (process, no code). A
+   commit that wires a validator into a column states which suites write that
+   column and that they pass, in the same way this task's commits state their
+   gate. The question "who inserts into this table" is answerable with one search
+   of the repository, and it was the question that was not asked.
+2. *Clear a red gate before it is used as evidence again* (process, no code).
+   Fourteen hours of red, with the cases enumerated by hand for one suite, let a
+   second suite fail inside the same signal. Either the whole list is enumerated
+   when the gate goes red, or the red is fixed before more work reads the gate as
+   already-explained.
+3. *Let the store's own grammar suite state the writers it cannot see* (code).
+   =marketdata_oresmd_uri_grammar_test.sql= already asserts, column by column,
+   that every table whose column is validated names the validator in its trigger.
+   The companion assertion it cannot make in SQL is that a row can be written
+   through that column; today that assertion lives only in the C++ suites, which
+   is correct, and the reason it did not fire is that nobody ran them.
+
+* Response
+
+Both halves are the same environment's, so this section records what it found and
+what it changed.
+
+The suites now state the address the index answers: =oresmd://ir/EUR?type=fixing&index=estr&tenor=6M=
+and =oresmd://ir/USD?type=fixing&index=sofr&tenor=3M=, in the two suites that
+reach the store. The third, =market_readiness_tests=, keeps the bare names
+because it decides readiness and writes no row, so the store's grammar is not its
+subject. =ores.reporting.core.tests= is 306 cases and 1,827 assertions, all
+passing, fixed in =7bd4bddc40= on 2026-12-05T14:02:44Z and merged in #5442.
+
+Nothing is left failing. What is left open is the disposition rather than the
+fix: option 1 is the one that would have caught this at the commit, and it is
+cheap enough to be a review rule rather than a task.
+
+* See also
+
+- [[id:1E074249-6CEB-4E75-9C8C-E70A73258D61][Blame report: the oresmd validator refuses the addresses the tick fixtures write]]
+  — the same gate, the same sweep, and the report that enumerated only the
+  marketdata cases.

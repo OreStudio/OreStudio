@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :one_compass_for_every_environment:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/one-compass-for-every-environment
 #+pr: 5449
 #+blocked_on:
 #+blocked_since:
@@ -26,11 +26,11 @@ Move the pin and every machine to the newest compass release, with the gate pass
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:074CB808-FBA8-4783-8029-90EFCD1C58E0][Run one compass for every environment]] |
-| Now          | Not yet started.                       |
+| Now          | The pin names 0.0.16, the machine runs it, and the gate passes with blame dropped; the PR awaits review. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Merge, then take the single port the story's second task asks for. |
 | Last touched | 2026-12-05                               |
 
 * Acceptance

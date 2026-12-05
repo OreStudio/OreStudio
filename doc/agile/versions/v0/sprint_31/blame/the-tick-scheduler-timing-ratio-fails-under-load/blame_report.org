@@ -22,7 +22,7 @@ naming the finder would send the next session to fix a component it does not own
 
 | Field        | Value |
 |--------------+-------|
-| State        | STARTED |
+| State        | DONE |
 | Owner        | `prime_origin` |
 | Found by     | `jolly_knuth` |
 | Commit       | `30106b84fef` (the bound) and `749ecc99d9a` (the harness), PR #3926 |
@@ -255,9 +255,12 @@ because sampling in turn moves both sides together.
    the waits, so their bounds judge the computed backoff and not elapsed time. No
    red has been seen in any of them, and this page should not grow a second
    subject.
-5. *The page closes when the fix merges.* The PR is not raised, because this
-   session was asked to investigate and not to raise one. The finding
-   environment can ask for it, and the page goes =DONE= at the merge.
+5. *The page closes now that the fix has merged.* It is on main as
+   =d962bd433f=, the merge of PR #5447. The review of that pull request left two
+   findings open on the evidence and not on the code: the Measurements table
+   names a commit the measured binary was not built from, and there is no A/B
+   under identical conditions. Both are recorded on the task, and neither
+   changes the verdict that the scheduler is sound.
 
 * See also
 

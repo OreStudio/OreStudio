@@ -12,7 +12,7 @@
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-04
-#+updated: 2026-12-04
+#+updated: 2026-12-05
 #+environment: brave_hopper
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -121,16 +121,26 @@ rather than by opening people until one turns out to be unfinished.
 *What is not delivered.* Two of the six acceptance bullets are not met, and both
 are blocked on a read rather than on the screen.
 
-- The inbox does not route an approval here. Answering an `iam.account_signup`
-  request in the inbox still closes the request and leaves the account waiting,
-  because nothing joins a request to the account it is about: the detail row
-  holds that pair and no read exposes it, which the sibling task's Notes say in
-  the same words. Until a read answers request to account, the inbox cannot name
-  the page to send a decider to.
+- ~~The inbox does not route an approval here.~~ *Delivered since.* The
+  `sign_up_account` read answers the account a request is about, and the
+  request's own panel links to the page that decides it, so the inbox routes
+  rather than composing a decision of its own. What it still cannot do is close
+  the request as part of the decision; the decision closes nothing, and the
+  request is answered where it was raised.
 - The roster cannot be filtered to the waiting. The accounts list takes offset,
   limit, search, sort and direction, and no state, so a filtered roster needs
   that read to grow the filter rather than a second list drawn from elsewhere.
 
+*The surface is superseded.* The panel above the tabs became a dialog, and the
+dialog is itself superseded: the decision has several parts, each of which needs
+room for evidence, so
+[[id:AC96836F-6BCD-4549-AF53-97A2E0B0CA14][Authorisation of an externally
+identified person]] states it as a page of its own with search across the
+tenant's catalogue and a role that links to what it grants. What this task
+proves is the write and the rule; the page that carries them is the next task's.
+
 *Verified.* Typecheck of the web workspace passes. The rule carries four cases
 and they pass, the three catalogues agree key for key, and the roster and
-directory suites pass.
+directory suites pass. The web suite passes whole (2944 tests), and a decision
+taken from the page activates the account and writes the parties and the roles
+in one act.

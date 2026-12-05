@@ -64,6 +64,26 @@ TEST_CASE("the_fed_is_the_default_address_of_the_constant_maturity_rates", "[con
     CHECK(by_default->fred_url == "https://fred.stlouisfed.org");
 }
 
+TEST_CASE("the_account_is_empty_until_the_deployment_or_a_person_states_one", "[config][options]") {
+    ores::marketdata::official::config::parser parser;
+    std::ostringstream info;
+    std::ostringstream error;
+
+    // A unit takes the name its environment file states, so the flag states
+    // nothing of its own.
+    const auto by_default = parser.parse({"ores.marketdata.official"}, info, error);
+    REQUIRE(by_default.has_value());
+    CHECK(by_default->account.empty());
+
+    // A person running the adapter by hand gives the name here.
+    const auto stated = parser.parse(
+        {"ores.marketdata.official", "--account", "ores_local_marketdata_official_user"},
+        info,
+        error);
+    REQUIRE(stated.has_value());
+    CHECK(stated->account == "ores_local_marketdata_official_user");
+}
+
 TEST_CASE("the_treasury_format_is_a_setting_with_the_export_by_default", "[config][options]") {
     ores::marketdata::official::config::parser parser;
     std::ostringstream info;

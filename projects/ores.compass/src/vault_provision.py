@@ -224,6 +224,37 @@ def build_document(services, keys_dir: Path, placed_dir: Path, announce,
                 # for.
                 continue
 
+        # A unit that holds no database still signs in to IAM, and states the
+        # name its password lives under. Nothing is derived from a role here,
+        # because there is no role: the account stands on its own.
+        password_secret = service.get("password_secret", "")
+        if not holds_database and password_secret:
+            account_var = service.get("account_var", "")
+            if not account_var:
+                # The name the account signs in with is the one the deployment
+                # states, and without that name there is no account to set a
+                # credential on.
+                announce(f"  secret  {password_secret}: the unit states no account_var, so "
+                         f"no account owns it and no credential is set")
+            else:
+                password = invent_password()
+                env_name = f"ORES_DB_{account_var.removesuffix('_user').upper()}_USER"
+                roles.append({
+                    "name": account,
+                    "psql_var": "",
+                    "user": f"{{{env_name}}}",
+                    "username": f"{{{env_name}}}",
+                    "value": password,
+                    # No database role to rotate: only the hash IAM compares.
+                    "holds_role": False,
+                })
+                secrets.append({
+                    "name": password_secret,
+                    "owner": account,
+                    "value": password,
+                    "labels": {"kind": "service_password", "environment": environment},
+                })
+
         # The adapter that reads a public publisher holds no database and still
         # needs a key pair: the publisher's key is sealed to the account the
         # unit acts for.
@@ -346,7 +377,8 @@ def apply_roles(env: dict, roles: list[dict]) -> None:
         if not user:
             continue
         value = role["value"].replace("'", "''")
-        statements.append(f"ALTER ROLE \"{user}\" WITH PASSWORD '{value}';")
+        if role.get("holds_role", True):
+            statements.append(f"ALTER ROLE \"{user}\" WITH PASSWORD '{value}';")
         if user in accounts:
             statements.append(
                 f"select ores_iam_service_account_credential_set_fn('{user}', '{value}');")
@@ -523,7 +555,7 @@ def run(argv, project_root: Path, env_file: Path | None = None) -> int:
         user = env.get(role["user"].strip("{}"), "")
         if role["psql_var"] in SELF_PROVISIONING:
             write_password_credential(keys_dir, role["psql_var"], role["value"])
-        if user in verifiers:
+        if user in verifiers and role["psql_var"]:
             path = keys_dir / f"{role['psql_var']}.{VERIFIER_SUFFIX}"
             path.write_text(verifiers[user], encoding="utf-8")
             path.chmod(0o600)

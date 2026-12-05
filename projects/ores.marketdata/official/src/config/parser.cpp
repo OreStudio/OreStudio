@@ -54,6 +54,7 @@ const std::string mas_url_arg("mas-url");
 const std::string treasury_url_arg("treasury-url");
 const std::string treasury_format_arg("treasury-format");
 const std::string fred_url_arg("fred-url");
+const std::string account_arg("account");
 const std::string source_arg("source");
 const std::string backfill_days_arg("backfill-days");
 const std::string poll_minutes_arg("poll-minutes");
@@ -131,6 +132,10 @@ options_description make_options_description() {
         value<std::string>()->default_value("https://fred.stlouisfed.org"),
         "Address of the Federal Reserve's economic data service, which serves the daily Treasury "
         "constant maturity rates")(
+        account_arg.c_str(),
+        value<std::string>()->default_value(""),
+        "The IAM account to sign in as. Empty takes ORES_DB_MARKETDATA_OFFICIAL_USER, the name "
+        "the deployment states, and an empty one there reads the store without a session")(
         source_arg.c_str(),
         value<std::vector<std::string>>()->composing(),
         "A source to host, as <source name>:<provider code>:<adapter code>:<key>[:<backfill "
@@ -210,6 +215,7 @@ std::optional<options> parse_arguments(const std::vector<std::string>& arguments
     r.treasury_url = vm[treasury_url_arg].as<std::string>();
     r.treasury_format = vm[treasury_format_arg].as<std::string>();
     r.fred_url = vm[fred_url_arg].as<std::string>();
+    r.account = vm[account_arg].as<std::string>();
     r.backfill_days = vm[backfill_days_arg].as<std::uint32_t>();
     if (r.backfill_days < 1 || r.backfill_days > 3650)
         BOOST_THROW_EXCEPTION(parser_exception("--backfill-days is from 1 to 3650."));

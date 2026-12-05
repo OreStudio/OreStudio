@@ -1,0 +1,168 @@
+:PROPERTIES:
+:ID: 42CE0B3C-7FFD-47B7-ABC0-2F59B5EE2744
+:END:
+#+title: Task: Give the official adapter an account of its own
+#+description: The official rates adapter fetches from the public internet and must ask DQ to install a cache, so it needs a session of its own: a service account, a password the vault holds, and a role narrow enough that a compromised fetch reaches no more than the DQ datasets it installs.
+#+type: task
+#+level: s1
+#+filetags: :seed_the_public_history_from_a_dq_snapshot:sprint_31:v0:
+#+owner: marco
+#+branch: feature/give-the-official-adapter-its-own-account
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-04
+#+updated: 2026-12-04
+#+environment: merry_newton
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The deployment gives the official rates adapter an account of its own, with a role that reaches the DQ datasets it installs and nothing else, and the adapter signs in with it before it asks the store anything. No unit hands the fetcher the market data service credential, because a process that parses public responses should not hold the key to a database.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | STARTED                              |
+| Parent story | [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] |
+| Now          | The account, its role and its credential are in the tree; the adapter signs in and reads the horizon through the session. |
+| Waiting on   | Nothing. |
+| Next         | Run the gates: recreate the database, then build, test and format. |
+| Last touched | 2026-12-04                               |
+
+* Acceptance
+
+- The registry states the adapter account, its password secret and the account it acts for, and the model states why the account holds no database role.
+- A deployment that runs compass vault provision stores the account password as a secret its account owns, and sets the credential hash IAM compares, so the adapter can sign in.
+- The systemd unit the deployment writes states the consumer and the password secret, so the adapter resolves its own password the way every other unit does.
+- The adapter reads the cache horizon through a session of its own, and a checkout that holds no key pair says so rather than failing silently.
+
+* Plan
+
+1. The account lives in the hand-written populate script. compass-ng's
+   registry view offers =service_registry= and =service_registry_db_services=
+   and nothing else, and the accounts script is generated from the second, so
+   an entry with no =psql_var= cannot be emitted into it.
+   =iam_infrastructure_accounts_populate.sql= is the file for accounts the
+   registry codegen does not manage, and =compute_wrapper_user= is its
+   precedent, including the part that matters here: it holds no database
+   password either.
+2. The account reaches two permissions and no more. The install checks
+   =dq::datasets:write= (=publish_handler.hpp:101=) and the horizon read checks
+   =dq::datasets:read= (=dataset_handler.hpp:85=). A new role,
+   =MarketdataOfficial=, holds those two.
+3. The adapter acts for the new account rather than for =marketdata_service=,
+   so the publisher keys it reads are sealed to the account that reads them.
+   Acting for the market data service would give a process that parses public
+   responses a credential that opens the market data database.
+4. The credential is a secret the account owns. =compass vault provision=
+   invents a password only where a unit holds a database. A unit that states
+   =:password_secret:= and holds none gets its password stored under that name
+   and the hash IAM compares set, with no database role. The unit reads it with
+   =ORES_VAULT_PASSWORD_SECRET=, which systemd writes from the same field.
+5. The adapter signs in and reads the horizon through the session. The install
+   call, and the answer it waits on, stay with the load task: this task ends
+   when the adapter can ask the store anything at all.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+** What the tree states, surveyed on 2026-12-04
+
+- The accounts script is generated from the registry, and the registry view
+  names two sets and no more: =service_registry= and
+  =service_registry_db_services=, which are the strings compass-ng carries. The
+  accounts template loops over the second, and that set is the entries with a
+  =psql_var=. So an entry without one cannot be emitted there, however its
+  drawer is written.
+- =iam_infrastructure_accounts_populate.sql= is hand-written, and its header
+  says what it is for: accounts "NOT managed by the service registry codegen".
+  =compute_wrapper_user= is its db-less precedent, and it too is created without
+  a password (=iam_infrastructure_accounts_populate.sql:49-62=).
+- The adapter needs two permissions and no more: =has_permission(ctx,
+  "dq::datasets:write")= at =publish_handler.hpp:101=, and =has_permission(ctx,
+  "dq::datasets:read")= at =dataset_handler.hpp:85=. Both are seeded already
+  (=iam_permissions_populate.sql:1121-1122=), and only =DataPublisher= held
+  them.
+- The tenant is not a setting. The publish handler reads the dataset's level and
+  publishes a platform or world dataset as the system tenant alone
+  (=publish_handler.hpp:153-172=). A service account lives in the system
+  tenant, so its own token is the whole session an install needs.
+- The unit's password is already reachable: =placed_credential_from_environment=
+  reads =ORES_VAULT_CONSUMER= and =ORES_VAULT_PASSWORD_SECRET=
+  (=service_password.hpp:44-45=) and =resolve_placed_password= returns the
+  plaintext. The vault answers only what the account owns, which is why the
+  account had to become the adapter's own.
+- The unit file carries the whole environment file
+  (=systemd_generate.py:323=), so the account name reaches the process without a
+  new unit setting.
+
+** The account is the adapter's own
+
+Two shapes were open. The first was to act for =marketdata_service=, the account
+the entry named before this task. That would hand a process that parses public
+responses the credential that opens the market data pool, and the entry's
+=email= had also sealed the publisher keys it reads to that account. Both moved
+to =marketdata_official@system.ores=: a key is now sealed to the account that
+reads it, and the adapter holds no database credential at all.
+
+For an existing deployment that change is a provisioning step. =compass vault
+provision= must run again, because the keys and the secret are stored against
+the account, and the account is new.
+
+** What provisioning does for a unit that holds no database
+
+=compass vault provision= invents a password for a unit that states a
+=:password_secret:= and holds no database. It stores the password under that
+name, owned by the unit's account, and sets the hash IAM compares. It writes no
+=ALTER ROLE=, because there is no role to write. The unit reads the same value
+from =ORES_VAULT_PASSWORD_SECRET=, which the generator takes from the same
+field.
+
+** The avatar follows
+
+The account carries no picture code. The avatars are generated from
+=external/avatars=, that folder holds none for this unit, and a code with no
+image is a blank the screen cannot fill. The account shows its default avatar
+until the assets work carries one.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

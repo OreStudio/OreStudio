@@ -31,9 +31,9 @@ when the store holds the history.
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] |
-| Now          | Planned: the adapter needs an identity before it can call the install. |
-| Waiting on   | Nothing. |
-| Next         | Give the adapter a service account and a tenant in the deployment model, then wire the tenant session. |
+| Now          | Waiting on the account the adapter signs in with. |
+| Waiting on   | [[id:42CE0B3C-7FFD-47B7-ABC0-2F59B5EE2744][Give the official adapter an account of its own]] |
+| Next         | Call the install for the system tenant, wait on its instance, and report a refusal. |
 | Last touched | 2026-12-04                               |
 
 * Acceptance
@@ -93,6 +93,20 @@ task and name that file in the Command column.
 | The local gate on this branch, after the review corrections | 5 of 5 passed, classes =docs= | =./compass.sh check= | a89fa42272 |
 
 * Notes
+
+** The identity moved to a task of its own, on 2026-12-04
+
+The first plan step asked the deployment model for a service account, and the
+survey that followed showed it is a model change with its own proof: a registry
+field, a role, an account, a password the vault stores, and the systemd unit
+that states the secret. That work is
+[[id:42CE0B3C-7FFD-47B7-ABC0-2F59B5EE2744][Give the official adapter an account of its own]],
+and it answers two of this task's open questions. The account is a new one,
+=marketdata_official@system.ores=, so no unit hands a process that parses public
+responses the market data service credential. The tenant is not a setting at
+all: the publish handler reads the level of the dataset, an install of a
+platform or world dataset belongs to the system tenant, and the account's own
+tenant is that one, so a service token is the whole session the install needs.
 
 ** What the tree states, measured at 85937c7547 on 2026-12-04
 

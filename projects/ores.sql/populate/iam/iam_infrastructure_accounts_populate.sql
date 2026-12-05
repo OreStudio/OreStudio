@@ -27,6 +27,7 @@
  * Covered accounts:
  *   - compute_wrapper_user  (Compute Wrapper worker — ComputeWrapperService role)
  *   - http_user             (HTTP REST API server  — HttpService role)
+ *   - marketdata_official_user (Official rates adapter — MarketdataOfficial role)
  *
  * NOTE: http_user is created with a password by the generated
  * iam_service_accounts_populate.sql. Only its role assignment lives here.
@@ -39,8 +40,9 @@
  *                                         ComputeWrapperService already exist)
  */
 
-SET "ores.compute_wrapper_user" = :'compute_wrapper_user';
-SET "ores.http_user"            = :'http_user';
+SET "ores.compute_wrapper_user"     = :'compute_wrapper_user';
+SET "ores.http_user"                = :'http_user';
+SET "ores.marketdata_official_user" = :'marketdata_official_user';
 
 DO $$
 BEGIN
@@ -60,6 +62,22 @@ BEGIN
 
     PERFORM ores_iam_account_role_assign_fn(
         ores_utility_system_tenant_id_fn(), current_setting('ores.http_user'), 'HttpService');
+
+    -- marketdata_official_user: the official rates adapter. No DB password and
+    -- no DB role either: it holds no database. Its credential is the secret
+    -- compass vault provision stores, and its role reaches the two DQ dataset
+    -- verbs it calls. It carries no picture code, because the assets dataset
+    -- holds no avatar for it yet, and a code with no image is a blank the screen
+    -- cannot fill.
+    PERFORM ores_iam_service_accounts_upsert_fn(
+        current_setting('ores.marketdata_official_user'),
+        'marketdata_official@system.ores',
+        'System service account for the official rates adapter',
+        p_full_name => 'Official Rates Adapter'
+    );
+
+    PERFORM ores_iam_account_role_assign_fn(
+        ores_utility_system_tenant_id_fn(), current_setting('ores.marketdata_official_user'), 'MarketdataOfficial');
 END $$;
 
 
@@ -69,6 +87,7 @@ from ores_iam_account_roles_tbl ar
 join ores_iam_accounts_tbl a on a.id = ar.account_id
 where a.email in (
     'compute_wrapper@system.ores',
-    'http@system.ores'
+    'http@system.ores',
+    'marketdata_official@system.ores'
 )
   and ar.valid_to = ores_utility_infinity_timestamp_fn();

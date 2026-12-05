@@ -85,6 +85,8 @@ holds no snapshot fetches the backfill window.
 - =ores.nats= for the bus.
 - =ores.dq.api= for the dataset message types, which answer the horizon a source's cache
   holds.
+- =ores.vault.client= for the key pair a publisher seals its key to, and =ores.iam.client=
+  for the session the store's verbs demand.
 
 * See also
 
@@ -109,6 +111,9 @@ target_link_libraries(${lib_target_name}
         # A publisher's key is sealed to the account this unit acts for, and the
         # exchange that opens it is the client's, not this component's.
         ores.vault.client.lib
+        # The store's verbs demand a session, and the adapter signs in on the
+        # account its deployment states.
+        ores.iam.client.lib
         Boost::json
         Boost::program_options)
 

@@ -84,7 +84,8 @@ plan itself stays — it is the historical record of what we did.)
 | pgTAP cases the join carries after the review | 8, two of them guards for the rules the review added | =run_tests.sh test/trading_fixing_days_test.sql= | 851caca9f3 |
 | Whether those guards bite | the rule reverted one at a time: =has_fixing= false fails case 6 alone, and grouping by series fails case 8 alone | the same suite against a function altered for the probe | 851caca9f3 |
 | The whole SQL suite | 136 files, 1,288 tests, all passing, on a database rebuilt from this branch | the pgtap gate | 851caca9f3 |
-| The C++ suites the review touched | marketdata core 518 cases, all passing; reporting core 306 cases and 1,827 assertions, all passing | the ctest gate, then the reporting suite alone after its fixture fix | 86a200ddc0 |
+| The C++ suites the review touched | marketdata core 518 cases and 45,576 assertions; marketdata service 414 cases and 3,767 assertions; reporting core 306 cases and 1,827 assertions, all passing | the three suites run one after another, apart from the ratchet | dd4dbd82c9 |
+| The ratchet after the model fix | 0 findings that fail it; the two that remain are warnings, and a commit this pull request carries names the snag story the work answers | =compass-ng check --ratchet= | dd4dbd82c9 |
 
 * Notes
 
@@ -118,6 +119,7 @@ via its "Verifies task" field.
 | 7 | =coord= is not a key the codec writes, and =quote=ir_swap= stated an instrument as its own quote. | three marketdata test files | Fixed | Real keys only; =quote=rate=. |
 | 8 | The PR body said five cases and 1,284 tests where the branch has six and 1,286, and said the join reads the series the party owns, which the design deliberately does not. | PR #5442 | Fixed | Body states the platform's series and the counts measured on the rebuilt database. |
 | 9 | The gate found two reporting suites failing, and they fail on the base rather than on this branch: =reporting_report_address_market_readinesses_tbl= and =reporting_report_trade_market_gaps_tbl= validate their address, and both suites still passed bare index names such as =EUR-ESTR-6M=. Same defect the branch already fixes, in the two tables the wiring reached last. | =service_market_readiness_recorder_tests.cpp=, =service_book_readiness_read_tests.cpp= | Fixed | Both suites state real addresses, and the reporting suite is 1,827 assertions in 306 cases, all passing. =market_readiness_tests.cpp= keeps bare names because it decides readiness without reaching the store. |
+| 10 | Finding 1 was repaired in the wrong file. Both generators are generated from their org models, so the edit was drift the moment it was made: the next =compass generate= would have put the bare name back, and the ratchet named the two files as edited after compass wrote them. | =market_observation.org=, =observation_lineage.org= | Fixed | The address is stated in each model's generator block and the files are regenerated, so the value survives a generate. The counter the profile appends to a text natural key ends the maturity, which keeps each row's address its own. |
 
 * Result
 

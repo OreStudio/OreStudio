@@ -20,10 +20,12 @@ One writer per platform states every instant, and no module restates the shape.
 The C++ side owns the writer `ores::platform::time::datetime::to_iso8601_utc`, and
 the browser side owns the writer `toWireTimestamp` in
 `projects/ores.web/packages/wire-protocol/src/time.ts`. Everything else that
-writes an instant calls one of them. Today several modules keep a private copy,
-and the copies disagree: the SSE change frames, the synthetic feed and the inbox
-authorisation queue each format their own, so the fleet states more than one
-spelling of one fact.
+writes an instant calls one of them. Today several modules keep a copy of their own. Two format
+the instant themselves — the SSE change frames and the synthetic feed, both with
+`{:%FT%T}` at millisecond precision — and several more wrap the platform writer in
+a local name rather than calling it. On the other side, two client modules
+manufacture the space the shape used to carry: the BFF's quotes read and the
+curve blueprint's default instant.
 
 The shape itself is settled and recorded in
 [[id:4AAD3581-CFA7-4B44-A2DD-0236784E939F][Time and Timestamps: Architecture and Conventions]]: ISO 8601 with a
@@ -67,7 +69,8 @@ The shape itself is settled and recorded in
 
 - The wire shape is ISO 8601 with a `T`. The space was a convention inherited
   from the database's text form, and it was never argued for; three modules had
-  already abandoned it. A shape that half the fleet ignores is not a shape.
+  already abandoned it, and two client modules still manufactured it. A shape that
+  half the fleet ignores is not a shape.
 - The server's reader keeps accepting a space until the sweep is done, because a
   reader that refuses what a caller sends is how a screen breaks. The tolerance
   is a transition, and it is named as one in the code and on the page.
@@ -76,5 +79,8 @@ The shape itself is settled and recorded in
 
 - Display. A screen shows an instant in the reader's own zone through
   `formatDateTime`, and this story does not change how it reads.
-- The database's text form. PostgreSQL states its own spelling, and the
-  conversion layer is what absorbs it.
+- PostgreSQL's own text form, as a column states it. `to_db_string` derives from
+  the wire writer, so a parameter now carries the `T` as well, which PostgreSQL
+  reads; the values PostgreSQL returns are another spelling and the conversion
+  layer absorbs them. Making the two agree is part of the sweep, not this story's
+  premise.

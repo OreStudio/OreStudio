@@ -11,15 +11,15 @@
 
 * Summary
 
-An account is a tenant's record of one actor: a person the tenant onboards, or
-a service it runs. The record is the meeting point of three acts that are easy to
-conflate — establishing who the actor is, deciding what the actor may do, and
-letting the actor work — and only the first of them creates the account. The
-claim argued here is that an account holding nothing is a state of the lifecycle
-and not a failure of registration, because the identity that establishes the
-account is not the authority that grants it. The states are therefore defined by
-the decision that stands about the account, and every transition between them is
-a recorded decision by a person rather than an inference from the identity.
+An account holding nothing is a state of the lifecycle and not a failure of
+registration, because the identity that establishes an account is not the
+authority that grants it. The record is a tenant's record of one actor — a person
+the tenant onboards, or a service it runs — and it is the meeting point of three
+acts that are easy to conflate: establishing who the actor is, deciding what the
+actor may do, and letting the actor work. Only the first of them creates the
+account. The states are therefore defined by the decision that stands about the
+account, and every transition between them is a recorded decision by a person
+rather than an inference from the identity.
 
 * Detail
 
@@ -32,7 +32,10 @@ in and the roles the actor holds, and it is granted by a person who is
 accountable for the answer. *Use* is the session a client holds, which is what
 lets the first two become work.
 
-The three are separated because their authorities are different. A provider is
+The three are separated because their authorities are different, and the
+separation is the least-privilege argument of Saltzer and Schroeder (1975)
+applied to identity: authority is granted deliberately, never inherited from the
+evidence that a party is who it says. A provider is
 authoritative about the identity it asserts and has no standing on what that
 identity may do at ORE; a tenant is authoritative about its own parties and roles
 and has no standing on who a person is. An account that fused the two would have
@@ -55,6 +58,9 @@ the tenant was asked and what it answered outlives the account it was about.
 
 An approval must name at least one party, and the server refuses one that names
 none, because an account that works in no party is one the sign-in cannot place.
+What the acceptance of this design asks for and the server does not yet give is a
+single transaction: the parties, the roles and the status are written one after
+another, so a failure between them can leave an account authorised in part.
 It may name no role. A tenant that places a person before it knows what they will
 do names the party and nothing else: the account is admitted, holds no permission,
 and sees only what an account holding no role may see. What separates that state
@@ -152,23 +158,24 @@ Source: [[proj:doc/knowledge/security/account_lifecycle_states.puml][=account_li
   external sign-in]] — completes: the act that creates the account, and the
   policy that decides its tenant.
 - [[id:359CFBD3-E8FD-47CF-96CD-D11D0AF09685][The identity link as the
-  provider's issuer and subject]] — why the identity that establishes an account
-  is a pair of values rather than an address.
+  provider's issuer and subject]] — answers: why the identity that establishes an
+  account is a pair of values rather than an address.
 - [[id:84706C3E-D48D-4A4B-967A-4AADB3CF44B2][Registration and Onboarding
-  Defaults]] — the policy whose answers an authorised account receives.
-- [[id:3CAA394F-E84C-3434-331B-6E664F7E84D2][Role-Based Access Control]] — what
-  a role grants, and therefore what the authorised state adds.
+  Defaults]] — completes: the policy whose answers an authorised account
+  receives.
+- [[id:3CAA394F-E84C-3434-331B-6E664F7E84D2][Role-Based Access Control]] —
+  exemplifies: what a role grants, and therefore what the authorised state adds.
 - [[id:37D5E28C-A83F-4EDC-891B-4F6F23B2BB42][Session modes and capabilities]] —
-  what a session delivers to the client, and the mechanism by which an account
-  that holds nothing reaches a screen that says so.
-- [[id:0FE6BDD9-EB24-4B07-8B0C-D816AAF1BEBF][Approval requests]] — the record
-  that asks for the decision between the states.
-- [[id:F06175E8-CA73-4A21-BEC5-898D0A388E17][Approval request expiry]] — the
-  deadline that returns an unanswered account to where it was.
+  completes: what a session delivers to the client, and the mechanism by which an
+  account that holds nothing reaches a screen that says so.
+- [[id:0FE6BDD9-EB24-4B07-8B0C-D816AAF1BEBF][Approval requests]] —
+  exemplifies: the record that asks for the decision between the states.
+- [[id:F06175E8-CA73-4A21-BEC5-898D0A388E17][Approval request expiry]] —
+  completes: the deadline that returns an unanswered account to where it was.
 - [[id:5A5D6490-AF64-4AAF-8B3D-48EF3EDAF3D2][Tenant ownership and the
-  information flow]] — why the decision is the tenant's.
+  information flow]] — answers: why the decision is the tenant's.
 - [[id:8AEB87D6-0CE2-1434-E71B-60BEAE20ADF0][Identity and Access Management]] —
-  the component that holds the account, the link and the grant.
+  exemplifies: the component that holds the account, the link and the grant.
 
 * Sources
 

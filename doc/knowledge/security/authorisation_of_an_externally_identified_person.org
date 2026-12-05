@@ -32,7 +32,9 @@ verification ([[id:8408B333-FE16-4D3C-AB31-DCB3400C1D07][The registration of a
 first external sign-in]]). It proves nothing about the tenant. A provider that
 reports an organisational role, an administrative flag or a verified address is
 reporting facts about its own directory, and none of them is a party at ORE or a
-role at ORE.
+role at ORE: an assertion of identity is not an authorisation, which is the
+distinction NIST SP 800-63C (Grassi, Richer and Squire, 2017) draws and this page
+applies.
 
 The address is deliberately excluded from the account decision. Attaching a
 provider identity to an account because their addresses match is the takeover
@@ -101,8 +103,11 @@ and a person who knows the eleventh day is not the first may wait instead.
 ** The decision
 
 The decision belongs to whoever holds the tenant's permission to take it, and it
-writes three things in one act: the parties the person works in, the roles they
-hold, and the status that makes the account authorised. A refusal deletes the
+writes the parties the person works in, the roles they hold, and the status that
+makes the account authorised. Those writes are one decision on the record, and
+the server does not yet make them one transaction, which
+[[id:1ADCA2F5-A1FB-4B36-93BC-AD08E2B41EF1][Account lifecycle]] states as the gap
+between this design and the code. A refusal deletes the
 account and its link, since a link to a deleted account signs nobody in, and it
 leaves the request standing as the record of what was asked and answered.
 
@@ -210,28 +215,30 @@ doc/knowledge/security/authorisation_of_an_externally_identified_person_sequence
   external sign-in]] — completes: what the first sign-in writes, and the policy
   that decides the tenant.
 - [[id:359CFBD3-E8FD-47CF-96CD-D11D0AF09685][The identity link as the
-  provider's issuer and subject]] — why an address never chooses an account.
+  provider's issuer and subject]] — answers: why an address never chooses an
+  account.
 - [[id:84706C3E-D48D-4A4B-967A-4AADB3CF44B2][Registration and Onboarding
-  Defaults]] — the policy that answers whether a first sign-in is authorised at
-  once.
-- [[id:504863AB-C45A-47E8-BB77-AADCB620A305][The entry journeys]] — the
-  interaction the sign-in screen belongs to, and the code each refusal carries.
+  Defaults]] — answers: whether a first sign-in is authorised at once.
+- [[id:504863AB-C45A-47E8-BB77-AADCB620A305][The entry journeys]] —
+  exemplifies: the interaction the sign-in screen belongs to, and the code each
+  refusal carries.
 - [[id:37D5E28C-A83F-4EDC-891B-4F6F23B2BB42][Session modes and capabilities]] —
-  what a session delivers, and how a session that holds nothing reaches a screen.
-- [[id:804C7048-DBBF-4B39-8737-BFB4949884C4][Authorised reads]] — the rule that
-  makes an unauthorised account's refusals the default answer rather than a
-  special case.
-- [[id:3CAA394F-E84C-3434-331B-6E664F7E84D2][Role-Based Access Control]] — what
-  the roles a decision names actually grant.
-- [[id:0FE6BDD9-EB24-4B07-8B0C-D816AAF1BEBF][Approval requests]] — the record
-  that carries the ask.
-- [[id:F06175E8-CA73-4A21-BEC5-898D0A388E17][Approval request expiry]] — the
-  deadline the person is told about, and the sweep that closes it.
+  completes: what a session delivers, and how a session that holds nothing reaches
+  a screen.
+- [[id:804C7048-DBBF-4B39-8737-BFB4949884C4][Authorised reads]] — answers: the
+  rule that makes an unauthorised account's refusals the default answer rather
+  than a special case.
+- [[id:3CAA394F-E84C-3434-331B-6E664F7E84D2][Role-Based Access Control]] —
+  exemplifies: what the roles a decision names actually grant.
+- [[id:0FE6BDD9-EB24-4B07-8B0C-D816AAF1BEBF][Approval requests]] — exemplifies:
+  the record that carries the ask.
+- [[id:F06175E8-CA73-4A21-BEC5-898D0A388E17][Approval request expiry]] —
+  completes: the deadline the person is told about, and the sweep that closes it.
 - [[id:DC393929-BB21-4D0A-A334-EA93E1045DCF][ORE as a relying party to an
-  external identity provider]] — the flow that establishes the issuer and the
-  subject before any account exists.
+  external identity provider]] — answers: the flow that establishes the issuer and
+  the subject before any account exists.
 - [[id:8AEB87D6-0CE2-1434-E71B-60BEAE20ADF0][Identity and Access Management]] —
-  the component that performs registration and the decision.
+  exemplifies: the component that performs registration and the decision.
 
 * Sources
 

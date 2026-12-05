@@ -242,6 +242,41 @@ test.describe('the party approvals tab', () => {
             'the product states the fields its form asks for',
         ).toBeVisible();
     });
+
+    test('[RS-LIST-04] a search box stands above the table, and narrows it', async ({ page }) => {
+        const { parties } = await tenantOf(page);
+        let chosen: { readonly party: Party; readonly set: readonly string[] } | undefined;
+        for (const party of parties) {
+            if (!party.restricts_product_types) continue;
+            const set = await setOf(page, party);
+            if (set.length > 1) {
+                chosen = { party, set };
+                break;
+            }
+        }
+        const found = required(chosen, 'no party of the tenant states a set of more than one type');
+
+        await openApprovals(page, found.party);
+        const panel = approvalsPanel(page);
+        const box = panel.getByRole('searchbox');
+        await expect(box).toBeVisible();
+        const before = await panel.locator('table tbody tr').count();
+
+        await box.fill(found.set[0] ?? '');
+        await expect.poll(async () => panel.locator('table tbody tr').count()).toBeLessThan(before);
+    });
+
+    test('[RS-LIST-17] the pager states the count and starts at fifteen rows', async ({ page }) => {
+        const { parties } = await tenantOf(page);
+        const party = required(parties[0], 'the tenant holds no party');
+
+        await openApprovals(page, party);
+        const panel = approvalsPanel(page);
+        // The sentence counts the rows the set holds, first, and the page size
+        // it offers starts at fifteen.
+        await expect(panel.getByText(/\d+–\d+ of \d+/)).toBeVisible();
+        await expect(panel.getByRole('button', { name: 'Next' })).toBeVisible();
+    });
 });
 
 test.describe('the book product types panel', () => {

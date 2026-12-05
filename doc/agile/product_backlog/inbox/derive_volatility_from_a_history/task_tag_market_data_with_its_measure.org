@@ -8,7 +8,7 @@
 #+filetags: :marketdata:modelling:volatility:risk_premium:derive_volatility_from_a_history:inbox:product_backlog:
 #+owner: marco
 #+branch: feature/put-the-probability-measure-on-a-series
-#+pr: 5430
+#+pr: 5443
 #+blocked_on: none
 #+blocked_since:
 #+created: 2026-12-03
@@ -183,4 +183,5 @@ follows in the next pull request, and this section is written when the task clos
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5443][#5443]] | [marketdata,refdata] State a series' probability measure in the model |
 | [[https://github.com/OreStudio/OreStudio/pull/5430][#5430]] | [agile] Decide that a series states its measure |

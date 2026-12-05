@@ -2,15 +2,15 @@
 :ID: 51142B17-6F3F-4610-A810-BEBFF0142A3E
 :END:
 #+title: Task: Serve concurrent reads through the gateway
-#+description: Four DQ reads sent together are dropped by the gateway as end of stream, so the screen serialises them to work at all; the gateway's HTTP session layer must serve them concurrently.
+#+description: The gateway answers the reads a screen sends together, and names a client's close as the end it is rather than a fault. The screen's serialising workaround had already left the client, so the work is a test that keeps the concurrency true and the record of what the probe found.
 #+type: task
 #+level: s1
 #+filetags: :http:dq:sprint_31:v0:show_and_drive_the_dq_pipeline:
 #+owner: marco
 #+branch: feature/serve-concurrent-reads-through-the-gateway
 #+pr: 5451
-#+blocked_on:
-#+blocked_since:
+#+blocked_on: review
+#+blocked_since: 2026-12-05 16:09
 #+created: 2026-11-26
 #+updated: 2026-12-05
 #+environment: swift_curie
@@ -29,9 +29,9 @@ a screen may ask for what it needs at once instead of one request at a time.
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] |
-| Now          | The gateway names a client's close as the end it is, and two cases prove that reads sent together all reach the service. |
-| Waiting on   | Nothing.                               |
-| Next         | Raise the pull request.                |
+| Now          | The gateway names a client's close as the end it is, two cases prove that reads sent together all reach the service, and PR #5451 is up for review. |
+| Waiting on   | Review of PR #5451.                    |
+| Next         | Answer the review, then close the task and merge. |
 | Last touched | 2026-12-05                             |
 
 * Acceptance
@@ -40,8 +40,11 @@ a screen may ask for what it needs at once instead of one request at a time.
   session, are all answered and all reach the service.
 - The gateway log stops reporting =end of stream= for a client that sends its next
   request on a kept-alive connection.
-- The workaround the screen carried is gone: =api/dq.ts= no longer serialises the
-  reads it makes, and no longer says that the gateway drops them.
+- The coverage screen reads its collections in parallel again, and the comment in
+  =api/dq.ts= that says why it does not is deleted. Met before this task started:
+  the four collection reads and their comment left the client in =9cb9381f8d=,
+  when the roster became the screen's one read, so this branch touches no client
+  code.
 
 * Plan
 
@@ -70,8 +73,9 @@ failure, so every closed connection is logged as a fault that never happened.
 
 The session now treats =end_of_stream= as the normal end it is, in the same place
 the other three codes are named. Measured over the gateway's own log: 91 such
-warnings before, and none after, across 1592 lines of traffic from probes of the
-same shape.
+warnings in one working session before the change, and none in either run after
+it: across 1592 lines of traffic in the first, and across 1581 in the second,
+which was taken on the rebuilt database.
 
 Two cases keep the first point true, in
 =projects/ores.http/api/tests/http_server_concurrent_reads_tests.cpp=. The first
@@ -108,8 +112,8 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| The two new cases | 2 cases, 21 assertions, all pass | =ores.http.api.tests "four_authenticated_reads_sent_together_all_reach_the_service,a_kept_alive_connection_serves_every_read_and_its_close_stops_nothing"= | b88efb7fe4 |
-| The component's suite after the change | 281 cases, 7169 assertions, all pass | =ores.http.api.tests= | b88efb7fe4 |
+| The two new cases | 2 cases, 25 assertions, all pass | =ores.http.api.tests "four_authenticated_reads_sent_together_all_reach_the_service,a_kept_alive_connection_serves_every_read_and_its_close_stops_nothing"= | 9c4bc1f625 |
+| The component's suite after the change | 281 cases, 7173 assertions, all pass | =ores.http.api.tests= | 9c4bc1f625 |
 | Paths the DQ client calls | 13 of 13 served by =ores.http= (12 under =/api/v1/dq=, and workflow progress) | =grep "api/v1" api/dq.ts= against =http_route_inventory.org= | b88efb7fe4 |
 | Those paths on the rebuilt database | 13 of 13 answer =401= unauthenticated; none answers =404= | =curl= of each path against =:20201= | b88efb7fe4 |
 | Four authenticated reads, issued together | 4 of 4 answered =200=, 8607 bytes each | four =curl -b= of =/api/v1/dq/bundle_roster= in the background | b88efb7fe4 |
@@ -124,8 +128,8 @@ Found while building the coverage screen. Four reads were sent together and the
 browser reported "Cannot reach the server" for two the DQ service never logged; the
 service answered the other two. Unauthenticated concurrency and keep-alive reuse
 both pass, so the fault needs an authenticated read to show itself, and the
-gateway's log is full of "Session error ... end of stream" for that client across
-the whole session, before this work as well as after it.
+gateway's log carried "Session error ... end of stream" for that client across
+the whole session. That is the line this task names and removes.
 
 The reads were serialised in =readCoverage()= as a mitigation, with the reason in
 the code. Both the serialising and the reason were committed on 2026-11-26 and
@@ -160,7 +164,9 @@ via its "Verifies task" field.
 The gateway no longer calls a client's close a fault, and the concurrency this
 task was written about is held by two cases instead of by a probe: four
 authenticated reads sent together are all answered, and the service behind the
-route sees every one of them.
+route sees every one of them. The dropped read the task recorded did not
+reproduce on this tree: probes of four and of thirty-six authenticated reads were
+every one answered, before any code changed.
 
 ** What was built
 
@@ -174,8 +180,8 @@ route sees every one of them.
 
 ** What the tests prove
 
-- The component's suite is 281 cases and 7169 assertions, all passing, of which
-  the two new cases are 21 assertions.
+- The component's suite is 281 cases and 7173 assertions, all passing, of which
+  the two new cases are 25 assertions.
 - Every read reaches the route: the count the handler increments equals the number
   of readers, and the four bodies name four distinct reads, so no answer is a
   replay of another.

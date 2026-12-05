@@ -31,10 +31,10 @@ when the store holds the history.
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] |
-| Now          | Waiting on the account the adapter signs in with. |
-| Waiting on   | [[id:42CE0B3C-7FFD-47B7-ABC0-2F59B5EE2744][Give the official adapter an account of its own]] |
-| Next         | Call the install for the system tenant, wait on its instance, and report a refusal. |
-| Last touched | 2026-12-04                               |
+| Now          | The adapter asks for the install once per source, and a refusal stops that source and is logged. |
+| Waiting on   | Nothing. |
+| Next         | Create the publisher's series where the install needs one, then measure the flow against a real store. |
+| Last touched | 2026-12-05                               |
 
 * Acceptance
 
@@ -93,6 +93,31 @@ task and name that file in the Command column.
 | The local gate on this branch, after the review corrections | 5 of 5 passed, classes =docs= | =./compass.sh check= | a89fa42272 |
 
 * Notes
+
+** The answer the adapter waits on is the horizon, not the instance, 2026-12-05
+
+The plan said the adapter waits on the workflow instance the install answers. It
+does not, and this is why. An instance's state is a =state_id= that names a row
+of =ores_workflow_fsm_states_tbl= (=workflow_instance.hpp:89-91=), so waiting on
+it means reading a second protocol to learn a word the adapter has no use for.
+The store already answers the question the fetch asks: the horizon of the cache
+dataset. So the adapter dispatches the install, reads the horizon, and starts
+its window there, and the next pass reads the horizon the install moved.
+
+That keeps one source of truth and one read. It also settles what a refusal
+means: the source stops before it fetches, because a fetch past a refused
+install would rebuild by download the history the install exists to spare. The
+request is =publish_datasets_request= with the =dataset_code= the source caches,
+=mode= =upsert=, and =published_by= the adapter's own name, and the store
+answers =success=, =message= and =instance_id=
+(=publish_datasets_protocol.hpp:43-97=).
+
+** What this task still owes
+
+- The publisher's series, which a fixings publish resolves and which only a first
+  tick creates. The install either creates it or names the one it lacked.
+- A measurement against a store that holds the cache and one that does not.
+
 
 ** The identity moved to a task of its own, on 2026-12-04
 

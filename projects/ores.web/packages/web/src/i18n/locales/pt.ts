@@ -170,6 +170,28 @@ const pt: SourceCatalogue = {
             roles: 'Papéis',
             noRole: 'Sem papel',
         },
+        signOff: {
+            title: 'Validar uma inscrição',
+            heading: 'Validar {name}',
+            noLongerWaits: 'Esta conta já não aguarda uma decisão.',
+            person: 'Quem é a pessoa',
+            personHint: 'O que o fornecedor provou ao nomeá-la, e quando.',
+            stepPerson: 'A pessoa',
+            stepAccess: 'O acesso',
+            stepRecord: 'O registo',
+            stepReview: 'A revisão',
+            access: 'Com o que a conta começa',
+            record: 'O que o registo guarda',
+            recordHint: 'O motivo e a nota sobrevivem à conta de que falam.',
+            review: 'O que aprovar escreve',
+            reviewHint: 'Releia a sua própria resposta antes de a enviar.',
+            noPartiesHere:
+                'Este locatário não tem entidade onde colocar uma pessoa, pelo que não pode decidir esta conta aqui.',
+            searchRoles: 'Procurar as funções',
+            roleGrants: 'o que concede',
+            back: 'Voltar',
+            next: 'Continuar',
+        },
         person: {
             tabs: {
                 details: 'Detalhes',
@@ -198,7 +220,7 @@ const pt: SourceCatalogue = {
                 'A atribuição é fechada, não apagada, por isso fica registado quem teve o papel e quando.',
             waiting: {
                 badge: 'Pendente',
-                banner: 'A pessoa não pode entrar até decidir esta inscrição.',
+                banner: '{name} não pode entrar até decidir esta inscrição.',
                 review: 'Rever',
                 dialogTitle: 'Validar {name}',
                 evidence: 'Como se inscreveu',

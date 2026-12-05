@@ -170,6 +170,28 @@ export const en: SourceCatalogue = {
             roles: 'Roles',
             noRole: 'No role',
         },
+        signOff: {
+            title: 'Sign off a sign-up',
+            heading: 'Sign off {name}',
+            noLongerWaits: 'This account is not waiting for a decision.',
+            person: 'Who the person is',
+            personHint: 'What the provider proved when it named them, and when.',
+            stepPerson: 'The person',
+            stepAccess: 'The access',
+            stepRecord: 'The record',
+            stepReview: 'The review',
+            access: 'What the account starts with',
+            record: 'What the record keeps',
+            recordHint: 'The reason and the note outlive the account they are about.',
+            review: 'What approving writes',
+            reviewHint: 'Read your own answer before sending it.',
+            noPartiesHere:
+                'This tenant has no party to place a person in, so it cannot decide this account here.',
+            searchRoles: 'Search the roles',
+            roleGrants: 'what it grants',
+            back: 'Back',
+            next: 'Continue',
+        },
         person: {
             tabs: {
                 details: 'Details',
@@ -198,7 +220,7 @@ export const en: SourceCatalogue = {
                 'The grant is closed, not deleted, so who held the role and when stays on record.',
             waiting: {
                 badge: 'Pending',
-                banner: 'The person cannot sign in until you decide this sign-up.',
+                banner: '{name} cannot sign in until you decide this sign-up.',
                 review: 'Review',
                 dialogTitle: 'Sign off {name}',
                 evidence: 'How they registered',

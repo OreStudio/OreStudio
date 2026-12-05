@@ -166,6 +166,28 @@ const fr: SourceCatalogue = {
             roles: 'Rôles',
             noRole: 'Aucun rôle',
         },
+        signOff: {
+            title: 'Valider une inscription',
+            heading: 'Valider {name}',
+            noLongerWaits: 'Ce compte n’attend plus de décision.',
+            person: 'Qui est la personne',
+            personHint: 'Ce que le fournisseur a prouvé en la nommant, et quand.',
+            stepPerson: 'La personne',
+            stepAccess: 'L’accès',
+            stepRecord: 'Le dossier',
+            stepReview: 'La relecture',
+            access: 'Ce avec quoi le compte démarre',
+            record: 'Ce que le dossier garde',
+            recordHint: 'Le motif et la note survivent au compte dont ils parlent.',
+            review: 'Ce qu’approuver écrit',
+            reviewHint: 'Relisez votre propre réponse avant de l’envoyer.',
+            noPartiesHere:
+                'Ce locataire n’a aucune entité où placer une personne, donc il ne peut pas décider ce compte ici.',
+            searchRoles: 'Chercher les rôles',
+            roleGrants: 'ce qu’il accorde',
+            back: 'Retour',
+            next: 'Continuer',
+        },
         person: {
             tabs: {
                 details: 'Détails',
@@ -194,7 +216,7 @@ const fr: SourceCatalogue = {
                 'L’attribution est close, pas supprimée : qui avait le rôle et quand reste consigné.',
             waiting: {
                 badge: 'En attente',
-                banner: 'La personne ne peut pas se connecter tant que vous n\u2019avez pas décidé de cette inscription.',
+                banner: '{name} ne peut pas se connecter tant que vous n’avez pas décidé de cette inscription.',
                 review: 'Examiner',
                 dialogTitle: 'Valider {name}',
                 evidence: 'Comment la personne s\u2019est inscrite',

@@ -252,6 +252,11 @@ export function personPath(username: string): string {
     return `${PATHS.people}/${encodeURIComponent(username)}`;
 }
 
+/** The page a waiting sign-up is decided on, which belongs to the person. */
+export function signOffPath(username: string): string {
+    return `${personPath(username)}/sign-off`;
+}
+
 /** The address of one role's page. */
 export function rolePath(roleId: string): string {
     return `${PATHS.roles}/${encodeURIComponent(roleId)}`;

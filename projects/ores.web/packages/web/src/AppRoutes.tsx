@@ -103,6 +103,7 @@ import { NEEDS } from './access/screens.js';
 import { StaffOfMyParties } from './membership/StaffOfMyParties.js';
 import { PersonPage } from './access/PersonPage.js';
 import { RolePage } from './access/RolePage.js';
+import { SignOffPage } from './access/SignOffPage.js';
 import { RolesPage } from './access/RolesPage.js';
 import { RequestPage } from './inbox/RequestPage.js';
 import { RequestStoryPage } from './inbox/RequestStoryPage.js';
@@ -1596,6 +1597,10 @@ export function AppRoutes({
                     ),
                     'workspace',
                 )}
+            />
+            <Route
+                path={`${PATHS.people}/:username/sign-off`}
+                element={signedIn(gate.version, session, shell, () => <SignOffPage />, 'workspace')}
             />
             <Route
                 path="/refdata"

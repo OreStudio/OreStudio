@@ -1,0 +1,55 @@
+:PROPERTIES:
+:ID: 51BC1CB8-8A2B-4161-8A4F-769973828F93
+:END:
+#+title: compass capture writes a scaffold that misses the contract
+#+description: The capture scaffold truncates its title and slug, floods the description, and leaves every section as placeholder text.
+#+type: capture
+#+level: cross
+#+filetags: :capture:compass:tooling:
+#+created: 2026-12-05
+#+updated: 2026-12-05
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+=compass capture --note= produced, for this very page, a scaffold with three
+defects against the
+[[id:4C1CF390-5CF1-4896-8F15-36FFB23641B6][capture contract]]:
+
+- the title was cut mid-word and finished with an ellipsis:
+  ="compass capture --note writes a scaffold that does not meet …"=;
+- the slug was cut the same way, and became the filename:
+  =compass_capture_note_writes_a_scaffold_that_does.org=;
+- the whole note went into =#+description=, which is the one line search and
+  every index read, and the sections below it were left as the placeholder
+  ="* What= / =(One paragraph: the idea.)"= and
+  ="* Why= / =(Motivation, problem being solved, related context.)"=.
+
+A capture written this way has to be repaired by hand before it is usable, and
+its index entry carries the truncated title until someone does.
+
+* Why
+
+A scaffold exists so the author writes the idea and not the frontmatter. One that
+must be rewritten defeats that, and it hides the cost: a review of two captures on
+another branch reported the truncated title, the flooded description and the
+unfilled sections as defects of the captures themselves. The artefact was blamed
+for what the generator did, which is the failure mode a scaffold is supposed to
+prevent.
+
+The contract states the slug is snake_case and becomes the filename, the title is
+free text with no truncation, and the sections are the idea under one heading.
+The generator knows the type and the id it just minted, so nothing here is
+unknowable at the moment it writes the file.
+
+* References
+
+- =projects/ores.compass/src/compass.py=, the capture verb and its scaffold.
+- =doc/meta/document_type_capture.org=, the contract the scaffold misses.
+
+* See also
+
+- [[id:04CEA607-14D3-4B52-962A-87016D64BF87][Generating a new code table skips
+  the manifests that run it]] — the same shape of defect, one layer down: a
+  generator that writes a file it does not finish wiring.

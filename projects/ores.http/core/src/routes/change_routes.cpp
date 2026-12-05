@@ -20,6 +20,7 @@
 #include "ores.http.core/routes/change_routes.hpp"
 #include "ores.http.api/net/record_routes.hpp"
 #include "ores.http.core/stream/change_pump.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include <regex>
 #include <yyjson.h>
 
@@ -198,8 +199,10 @@ change_routes::handle_changes(const domain::http_request& req, bool watched) {
                                      .sees_all_parties = sees_all_parties,
                                      .watching =
                                          watched ? watches_.open(session_of(req)) : nullptr};
-    const auto connected = "event: connected\ndata: {\"at\":\"" +
-                           stream::instant_text(std::chrono::system_clock::now()) + "\"}\n\n";
+    const auto connected =
+        "event: connected\ndata: {\"at\":\"" +
+        ores::platform::time::datetime::to_iso8601_utc(std::chrono::system_clock::now()) +
+        "\"}\n\n";
     resp.body_awaitable = std::make_shared<stream::change_stream_source>(
         hub_->subscribe(scope, resumed), keep_alive_, connected);
     co_return resp;

@@ -19,8 +19,8 @@
  */
 #include "ores.http.core/stream/change_pump.hpp"
 #include "ores.logging/logger.hpp"
+#include "ores.platform/time/datetime.hpp"
 #include <chrono>
-#include <format>
 
 namespace ores::http::stream {
 
@@ -47,10 +47,6 @@ std::string json_string(std::string_view value) {
 
 }
 
-std::string instant_text(std::chrono::system_clock::time_point at) {
-    return std::format("{:%FT%T}Z", std::chrono::floor<std::chrono::milliseconds>(at));
-}
-
 std::string frame_text(const coalesced_frame& frame, std::string_view at) {
     auto text = std::string("event: entity-changed\n");
     text += "data: {\"component\":" + json_string(frame.component);
@@ -64,7 +60,8 @@ std::string frame_text(const coalesced_frame& frame, std::string_view at) {
 
 std::size_t change_pump::pump() {
     std::size_t published = 0;
-    const auto at = instant_text(std::chrono::system_clock::now());
+    const auto at =
+        ores::platform::time::datetime::to_iso8601_utc(std::chrono::system_clock::now());
     for (const auto& frame : coalescer_.drain()) {
         hub_.publish(
             frame.tenant, frame.party, frame.component + '.' + frame.entity, frame_text(frame, at));

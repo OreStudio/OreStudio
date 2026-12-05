@@ -30,11 +30,6 @@ namespace ores::scheduler::repository {
 
 namespace {
 
-/** The instant the read ran, in the shape the wire states a timestamp. */
-std::string now_on_the_wire() {
-    return ores::platform::time::datetime::to_iso8601_utc(std::chrono::system_clock::now());
-}
-
 auto& lg() {
     static auto instance =
         ores::logging::make_logger("ores.scheduler.repository.store_bounds_repository");
@@ -187,7 +182,7 @@ largest_relation_page store_bounds_repository::read_largest_relations(std::uint3
         ctx_, sql, {std::to_string(limit)}, lg(), "Reading the largest relations");
 
     largest_relation_page page;
-    page.read_at = now_on_the_wire();
+    page.read_at = ores::platform::time::datetime::to_iso8601_utc(std::chrono::system_clock::now());
     page.from_at = ores::platform::time::datetime::to_iso8601_utc(from);
     page.to_at = ores::platform::time::datetime::to_iso8601_utc(to);
     page.rows.reserve(rows.size());

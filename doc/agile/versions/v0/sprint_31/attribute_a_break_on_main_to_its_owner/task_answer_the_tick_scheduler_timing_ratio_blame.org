@@ -8,7 +8,7 @@
 #+filetags: :attribute_a_break_on_main_to_its_owner:sprint_31:v0:
 #+owner: marco
 #+branch: fix/the-tick-scheduler-timing-ratio
-#+pr:
+#+pr: 5447
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-05
@@ -141,7 +141,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5447][#5447]] | [analytics] Judge the tick scheduler case by the least of five samples |
 
 * Review
 

@@ -10,7 +10,7 @@
 #+branch: feature/correct-one-artefact-and-republish-its-dataset
 #+pr: 5444
 #+created: 2026-11-25
-#+updated: 2026-12-04
+#+updated: 2026-12-05
 #+environment: swift_curie
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -32,12 +32,12 @@ this screen's shape follows it rather than assuming it.
 
 | Field        | Value                                                                                   |
 |--------------+-----------------------------------------------------------------------------------------|
-| State        | STARTED                                                                                 |
+| State        | DONE                                                                                 |
 | Parent story | [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] |
-| Now          | Started 2026-12-04. Both blockers are done: a staged row is named by its surrogate =row_id=, and the publish verb carries no level. |
+| Now          | Delivered 2026-12-05: a staged row is opened by its =row_id= and corrected with a reason and a commentary, and its dataset is republished, with the receipt stating one row written and the rest skipped. |
 | Waiting on   | nothing                                                                                 |
-| Next         | The screen: the row read and saved by =row_id= with its reason and commentary, then the dataset republished, with the skipped count as the evidence. |
-| Last touched | 2026-12-04                                                                              |
+| Next         | Nothing: the task is closed.                                                            |
+| Last touched | 2026-12-05                                                                              |
 
 * Acceptance
 

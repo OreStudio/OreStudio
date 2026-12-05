@@ -20,6 +20,7 @@
  */
 
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 import { products, type ProductField } from '../api/products.js';
@@ -30,7 +31,7 @@ import { useAreaParts } from '../shell/AreaTrail.js';
 import { PATHS } from '../shell/paths.js';
 import { usePaging } from '../ui/Pager.js';
 import { Pager } from '../ui/Pager.js';
-import { Fact, Notice, Tag } from '../ui/Primitives.js';
+import { Fact, Input, Notice, Tag } from '../ui/Primitives.js';
 
 /** What a field asks for, in the words that teach it: its description, else its help. */
 function meaningOf(field: ProductField): string {
@@ -51,7 +52,14 @@ export function ProductPage(): ReactNode {
         enabled: code !== '',
     });
     const trail = useAreaParts('trading', t('trading.product.title'));
-    const paged = usePaging(open.data?.fields ?? []);
+    const [query, setQuery] = useState('');
+    const paged = usePaging(
+        open.data?.fields ?? [],
+        15,
+        query,
+        (field) =>
+            `${field.label} ${field.name} ${field.typeName} ${meaningOf(field)} ${field.defaultText}`,
+    );
 
     if (open.isPending) {
         return (
@@ -106,9 +114,22 @@ export function ProductPage(): ReactNode {
                     <header className="border-b border-line px-4 py-2">
                         <h3 className="text-sm font-medium">{t('trading.product.fields')}</h3>
                     </header>
+                    <div className="px-4 py-3">
+                        <Input
+                            type="search"
+                            value={query}
+                            onChange={(event) => setQuery(event.target.value)}
+                            placeholder={t('refdata.records.search')}
+                            aria-label={t('trading.product.fields')}
+                        />
+                    </div>
                     {fields.length === 0 ? (
                         <p className="px-4 py-3 text-sm text-ink-muted">
                             {t('trading.product.noFields')}
+                        </p>
+                    ) : paged.total === 0 ? (
+                        <p className="px-4 py-3 text-sm text-ink-muted">
+                            {t('refdata.records.noMatch')}
                         </p>
                     ) : (
                         <div className="overflow-x-auto">
@@ -161,7 +182,7 @@ export function ProductPage(): ReactNode {
                             </table>
                         </div>
                     )}
-                    {fields.length > 0 && (
+                    {paged.total > 0 && (
                         <Pager
                             offset={paged.offset}
                             shown={paged.shown}

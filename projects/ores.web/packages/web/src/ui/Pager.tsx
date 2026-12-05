@@ -36,14 +36,16 @@ export const LOAD_ALL_LIMIT = 1000;
 /**
  * The rows of one page of a list already held whole, and where the person is.
  *
- * A table whose rows are all in hand pages here rather than at the server, so
- * it draws the same widget and the same sentence as a list that pages there.
- * The page is cut on the size asked for, and a move to a page past the end
- * lands on the last page that has rows.
+ * A table whose rows are all in hand filters here rather than at the server and
+ * pages what the filter leaves, so it draws the same widget and the same
+ * sentence as a list that does both there. A move to a page past the end lands
+ * on the last page that has rows.
  */
 export function usePaging<Row>(
     rows: readonly Row[],
     pageSize: number = DEFAULT_PAGE_SIZE,
+    query = '',
+    words?: (row: Row) => string,
 ): {
     readonly page: readonly Row[];
     readonly offset: number;
@@ -52,11 +54,16 @@ export function usePaging<Row>(
     readonly move: (offset: number) => void;
 } {
     const [offset, setOffset] = useState(0);
-    const total = rows.length;
+    const wanted = query.trim().toLowerCase();
+    const matching =
+        wanted === '' || words === undefined
+            ? rows
+            : rows.filter((row) => words(row).toLowerCase().includes(wanted));
+    const total = matching.length;
     const last = Math.max(0, Math.floor(Math.max(0, total - 1) / pageSize) * pageSize);
     const first = Math.min(offset, last);
     return {
-        page: rows.slice(first, first + pageSize),
+        page: matching.slice(first, first + pageSize),
         offset: first,
         shown: Math.min(pageSize, Math.max(0, total - first)),
         total,

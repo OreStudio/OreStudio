@@ -5042,6 +5042,7 @@ const fr: SourceCatalogue = {
             modifiedFor: '{modified} pour {performed}',
             delete: 'Supprimer',
             deleteTitle: 'Supprimer {code} ?',
+            showing: '{first}–{last} sur {total}',
             removeLink: 'Retirer',
             productSet: {
                 productType: 'Type de produit',

@@ -4983,6 +4983,7 @@ export const en: SourceCatalogue = {
             modifiedFor: '{modified} for {performed}',
             delete: 'Delete',
             deleteTitle: 'Delete {code}?',
+            showing: '{first}–{last} of {total}',
             removeLink: 'Remove',
             productSet: {
                 productType: 'Product type',

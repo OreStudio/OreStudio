@@ -24,7 +24,7 @@ import type { RecordRow } from '../api/client.js';
 import { useTranslation } from '../i18n/Provider.js';
 import { AccessMark } from '../ui/AccessMark.js';
 import { Pager, usePaging } from '../ui/Pager.js';
-import { Button, Field, Notice, Select, Tag } from '../ui/Primitives.js';
+import { Button, Field, Input, Notice, Select, Tag } from '../ui/Primitives.js';
 import { Link } from 'react-router';
 import { RecordPicker, type Choice } from './RecordPicker.js';
 import { NEW_RECORD_REASON, show, type WriteIntent } from './records.js';
@@ -226,51 +226,68 @@ function SetRows({
     readonly staged: ReturnType<typeof useStagedSet>;
 }): ReactNode {
     const { t } = useTranslation();
-    const paged = usePaging(codes);
+    const [query, setQuery] = useState('');
+    const paged = usePaging(codes, 15, query, (code) => `${code} ${nameOf(code)}`);
     return (
-        <div className="overflow-x-auto rounded-md border border-line">
-            <table className="w-full text-left text-sm">
-                <thead>
-                    <tr className="border-b border-line text-xs text-ink-muted">
-                        <th className="px-4 py-2 font-medium">
-                            {t('refdata.records.productSet.productType')}
-                        </th>
-                        <th className="px-4 py-2 font-medium">
-                            {t('refdata.records.productSet.name')}
-                        </th>
-                        <th className="px-4 py-2" />
-                    </tr>
-                </thead>
-                <tbody>
-                    {paged.page.map((code) => (
-                        <tr key={code} className="border-b border-line-subtle last:border-b-0">
-                            <td className="px-4 py-2 font-mono text-xs text-ink-muted">{code}</td>
-                            <td className="px-4 py-2">
-                                {pathOf === undefined ? (
-                                    nameOf(code)
-                                ) : (
-                                    <Link to={pathOf(code)} className="hover:underline">
-                                        {nameOf(code)}
-                                    </Link>
-                                )}
-                            </td>
-                            <td className="px-4 py-1.5 text-right whitespace-nowrap">
-                                {staged.editing && (
-                                    <Button
-                                        size="sm"
-                                        variant="ghost"
-                                        icon="remove"
-                                        onClick={() => staged.toggle(code)}
-                                    >
-                                        {t('refdata.records.productSet.remove')}
-                                    </Button>
-                                )}
-                            </td>
+        <div className="rounded-md border border-line">
+            <div className="border-b border-line p-2">
+                <Input
+                    type="search"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder={t('refdata.records.search')}
+                    aria-label={t('refdata.records.productSet.productType')}
+                />
+            </div>
+            <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                    <thead>
+                        <tr className="border-b border-line text-xs text-ink-muted">
+                            <th className="px-4 py-2 font-medium">
+                                {t('refdata.records.productSet.productType')}
+                            </th>
+                            <th className="px-4 py-2 font-medium">
+                                {t('refdata.records.productSet.name')}
+                            </th>
+                            <th className="px-4 py-2" />
                         </tr>
-                    ))}
-                </tbody>
-            </table>
-            {codes.length > 0 && (
+                    </thead>
+                    <tbody>
+                        {paged.page.map((code) => (
+                            <tr key={code} className="border-b border-line-subtle last:border-b-0">
+                                <td className="px-4 py-2 font-mono text-xs text-ink-muted">
+                                    {code}
+                                </td>
+                                <td className="px-4 py-2">
+                                    {pathOf === undefined ? (
+                                        nameOf(code)
+                                    ) : (
+                                        <Link to={pathOf(code)} className="hover:underline">
+                                            {nameOf(code)}
+                                        </Link>
+                                    )}
+                                </td>
+                                <td className="px-4 py-1.5 text-right whitespace-nowrap">
+                                    {staged.editing && (
+                                        <Button
+                                            size="sm"
+                                            variant="ghost"
+                                            icon="remove"
+                                            onClick={() => staged.toggle(code)}
+                                        >
+                                            {t('refdata.records.productSet.remove')}
+                                        </Button>
+                                    )}
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+            {paged.total === 0 && (
+                <p className="px-4 py-2 text-sm text-ink-muted">{t('refdata.records.noMatch')}</p>
+            )}
+            {paged.total > 0 && (
                 <Pager
                     offset={paged.offset}
                     shown={paged.shown}
@@ -524,7 +541,8 @@ export function ProductSubsetPanel({
         catalogue.find((entry) => entry.code === code)?.name ?? code;
     const permittedCodes =
         permitted === null ? catalogue.map((entry) => entry.code) : [...permitted];
-    const paged = usePaging(permittedCodes);
+    const [query, setQuery] = useState('');
+    const paged = usePaging(permittedCodes, 15, query, (code) => `${code} ${nameOf(code)}`);
     const carried = staged.editing ? staged.draft : setOf(rows, childField);
     const choices = choicesOf(
         catalogue.filter((entry) => permittedCodes.includes(entry.code)),
@@ -532,68 +550,87 @@ export function ProductSubsetPanel({
     );
 
     const table = (
-        <div className="overflow-x-auto rounded-md border border-line">
-            <table className="w-full text-left text-sm">
-                <thead>
-                    <tr className="border-b border-line text-xs text-ink-muted">
-                        <th className="px-4 py-2 font-medium">
-                            {t('refdata.records.productSet.productType')}
-                        </th>
-                        <th className="px-4 py-2 font-medium">
-                            {t('refdata.records.productSet.name')}
-                        </th>
-                        <th className="px-4 py-2 font-medium">{headers.permitted}</th>
-                        <th className="px-4 py-2 font-medium">{headers.carried}</th>
-                        <th className="px-4 py-2" />
-                    </tr>
-                </thead>
-                <tbody>
-                    {paged.page.map((code) => {
-                        const holds = carried.has(code);
-                        return (
-                            <tr key={code} className="border-b border-line-subtle last:border-b-0">
-                                <td className="px-4 py-2 font-mono text-xs text-ink-muted">
-                                    {code}
-                                </td>
-                                <td className="px-4 py-2">
-                                    {pathOf === undefined ? (
-                                        nameOf(code)
-                                    ) : (
-                                        <Link to={pathOf(code)} className="hover:underline">
-                                            {nameOf(code)}
-                                        </Link>
-                                    )}
-                                </td>
-                                <td className="px-4 py-2 text-xs text-ink-muted">
-                                    {t('refdata.records.productSet.yes')}
-                                </td>
-                                <td className="px-4 py-2">
-                                    {holds ? (
-                                        <Tag tone="up">{t('refdata.records.productSet.yes')}</Tag>
-                                    ) : (
-                                        <span className="text-ink-faint">—</span>
-                                    )}
-                                </td>
-                                <td className="px-4 py-1.5 text-right whitespace-nowrap">
-                                    {staged.editing && (
-                                        <Button
-                                            size="sm"
-                                            variant="ghost"
-                                            icon={holds ? 'remove' : 'add'}
-                                            onClick={() => staged.toggle(code)}
-                                        >
-                                            {holds
-                                                ? t('refdata.records.productSet.remove')
-                                                : t('refdata.records.productSet.add')}
-                                        </Button>
-                                    )}
-                                </td>
-                            </tr>
-                        );
-                    })}
-                </tbody>
-            </table>
-            {permittedCodes.length > 0 && (
+        <div className="rounded-md border border-line">
+            <div className="border-b border-line p-2">
+                <Input
+                    type="search"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder={t('refdata.records.search')}
+                    aria-label={t('refdata.records.productSet.productType')}
+                />
+            </div>
+            <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                    <thead>
+                        <tr className="border-b border-line text-xs text-ink-muted">
+                            <th className="px-4 py-2 font-medium">
+                                {t('refdata.records.productSet.productType')}
+                            </th>
+                            <th className="px-4 py-2 font-medium">
+                                {t('refdata.records.productSet.name')}
+                            </th>
+                            <th className="px-4 py-2 font-medium">{headers.permitted}</th>
+                            <th className="px-4 py-2 font-medium">{headers.carried}</th>
+                            <th className="px-4 py-2" />
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {paged.page.map((code) => {
+                            const holds = carried.has(code);
+                            return (
+                                <tr
+                                    key={code}
+                                    className="border-b border-line-subtle last:border-b-0"
+                                >
+                                    <td className="px-4 py-2 font-mono text-xs text-ink-muted">
+                                        {code}
+                                    </td>
+                                    <td className="px-4 py-2">
+                                        {pathOf === undefined ? (
+                                            nameOf(code)
+                                        ) : (
+                                            <Link to={pathOf(code)} className="hover:underline">
+                                                {nameOf(code)}
+                                            </Link>
+                                        )}
+                                    </td>
+                                    <td className="px-4 py-2 text-xs text-ink-muted">
+                                        {t('refdata.records.productSet.yes')}
+                                    </td>
+                                    <td className="px-4 py-2">
+                                        {holds ? (
+                                            <Tag tone="up">
+                                                {t('refdata.records.productSet.yes')}
+                                            </Tag>
+                                        ) : (
+                                            <span className="text-ink-faint">—</span>
+                                        )}
+                                    </td>
+                                    <td className="px-4 py-1.5 text-right whitespace-nowrap">
+                                        {staged.editing && (
+                                            <Button
+                                                size="sm"
+                                                variant="ghost"
+                                                icon={holds ? 'remove' : 'add'}
+                                                onClick={() => staged.toggle(code)}
+                                            >
+                                                {holds
+                                                    ? t('refdata.records.productSet.remove')
+                                                    : t('refdata.records.productSet.add')}
+                                            </Button>
+                                        )}
+                                    </td>
+                                </tr>
+                            );
+                        })}
+                    </tbody>
+                </table>
+            </div>
+            {paged.total === 0 && (
+                <p className="px-4 py-2 text-sm text-ink-muted">{t('refdata.records.noMatch')}</p>
+            )}
+            {paged.total > 0 && (
                 <Pager
                     offset={paged.offset}
                     shown={paged.shown}

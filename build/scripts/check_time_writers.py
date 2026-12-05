@@ -13,6 +13,12 @@ hand-padded year-month-day. It also searches the SQL, in both the scripts and
 the statements C++ holds, for a to_char that renders an instant with a space
 instead of the T. ORE's basic form, YYYYMMDD, is a different shape
 that ORE's own quote keys require, so it is not searched.
+
+The check reads std::format specifications and the hand-padded form only. A
+strftime or put_time format string is not searched: outside the time module
+the only ones are a log line's layout and a reader's format, and neither states
+a wire value. A to_char that states the T is not checked for its six fraction
+digits. Test suites are excluded, so a test may state a shape of its own.
 """
 import re
 import subprocess

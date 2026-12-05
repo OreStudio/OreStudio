@@ -28,9 +28,9 @@ A person reads and changes both sets on the running web, in English, French and 
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:F77263EF-6F2D-4129-BA60-CA6C2F2D6153][Manage the product approval matrix]] |
-| Now          | Both screens are live. The harness runs: seven of its ten checks pass and three are refused by a server gap, not by a screen. |
-| Waiting on   | The refdata service does not register the request handlers of the three approval junctions, so every read of a set answers 502. Capture: [[id:0F80E055-8BA3-4D6F-8B25-F6A83823A46D][Register the approval junctions' request handlers]]. |
-| Next         | Register the handlers, then run the harness and the sign off sheet. |
+| Now          | Both screens are live and the harness passes ten of ten checks against the running environment. |
+| Waiting on   | The owner's sign off sheet, which the ten checks now feed. |
+| Next         | Record the sign off sheet, then run the gate. |
 | Last touched | 2026-12-05                               |
 
 * Acceptance
@@ -173,8 +173,21 @@ were not given, and no surface was published. The trades were still generated
 from the sets that could be read, and the books' approval matrices refused the
 product types the screens are about, so the data a person needs is there.
 
-Still to do: register the handlers, re-run the harness, and record the sign off
-sheet.
+** 2026-12-05 -- three lines closed the gap, and the harness passed ten of ten
+
+The aggregator =projects/ores.refdata/core/src/messaging/registrar.cpp= is
+written by hand, not generated, so the missing calls were three includes and
+three =append(register_*_handlers(...))= lines. The refdata service subscribes
+to the twelve subjects, and the harness then passed every check: the tab and its
+address, the party's two states, the set read by code with its name, /Change/ as
+a select of two labels, /Save/ and /Discard/ at the foot with Discard writing
+nothing, the book's panel under its facts without a history of its own, and a
+book that states no set drawing its parent's set as carried.
+
+The capture that recorded the gap is corrected: it said the aggregator was
+generated, and it is not, which is why regenerating changed nothing.
+
+Still to do: record the sign off sheet, and run the gate.
 
 * Test Scenarios
 

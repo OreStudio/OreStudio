@@ -7,13 +7,13 @@
 #+level: s1
 #+filetags: :manage-the-product-approval-matrix:sprint_31:v0:
 #+owner: marco
-#+branch: feature/manage-the-product-approval-matrix
+#+branch: feature/approval-matrix-prototype
 #+pr:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-25
 #+updated: 2026-11-25
-#+environment:
+#+environment: jolly_knuth
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:F77263EF-6F2D-4129-BA60-CA6C2F2D6153][Manage the product approval matrix]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,7 +26,7 @@ A person reads and changes both sets on the running web, in English, French and 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:F77263EF-6F2D-4129-BA60-CA6C2F2D6153][Manage the product approval matrix]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
@@ -42,9 +42,44 @@ A person reads and changes both sets on the running web, in English, French and 
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Read before writing any of it, because it decides the size of the work:
+
+1. *The chain and the resolution are the server's already.*
+   =projects/ores.sql/create/refdata/refdata_product_approvals_create.sql=
+   holds the whole chain: =ores_refdata_party_allowed_product_types_fn=, the
+   desk's, =ores_refdata_book_parent_allowed_product_types_fn= -- the set a
+   book inherits from its desk where it names one, else its party -- and
+   =ores_refdata_book_allowed_product_types_fn=. The service already answers
+   the resolved set over the wire as =refdata.v1.ops.get_book_product_approvals=,
+   which the synthetic planner reads. So no rule is written twice: the screens
+   read the answer, and the database refuses a bad write on its own.
+
+2. *The sets reach the screens through the record registry, not per-entity
+   code.* A related set is a row in =REFDATA_RECORDS=
+   (=packages/wire-protocol/src/records.ts=) plus a write schema in the BFF's
+   =WRITES=, both hand-written and both guarded by a test. The three junctions
+   are registered there, so the BFF serves their reads and writes over the
+   generic =/api/refdata/:resource[/by/:parent]= routes.
+
+3. *The book's ceiling is its own read.* =/api/books/:id/product-approvals=
+   answers the resolved set and keeps the resolution's distinction: null means
+   no level restricts and the book may carry every type, an empty list means it
+   may carry none. The panel must not fold the two together.
+
+4. *The set panel is a new shared part, and the prototype settled it.* The
+   journey requires the flag and the set to be written by one /Save/ (steps 3
+   and 5), which the links panel (=LinkPanel=) cannot do: it writes a link as
+   soon as it is added. So the tab and the panel need a panel that stages its
+   changes and writes them together, which the prototype drew and the owner
+   accepted at the sign-off on 2026-11-25.
+
+5. *The book's words name the level that constrains it.* The prototype's
+   refusal says "its party permits", which the desk level makes false for a
+   book that names a desk. The panel names the set the book inherits -- its
+   desk's where it has one, else its party's -- and the level it came from.
+
+The order is the plumbing first, then the panel, then the two screens, then the
+strings, then the checks: each step is verifiable on its own.
 
 * Measurements
 
@@ -58,9 +93,24 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Wiring the three sets had before this task | 0 files each, on ores.http, the BFF and the web | =for pat in party_product_types business_unit_product_types book_product_types; do grep -rl "$pat" projects/ores.http projects/ores.web/packages/bff/src projects/ores.web/packages/web/src; done= | =909a582700= |
+| Junctions the record registry states | 10, up from 7 | =cd projects/ores.web/packages/wire-protocol && npx vitest run src/records.test.ts= | =830cb6714d= |
+| Suites green after the registry and the route | wire-protocol 234, BFF 1371, books 11 | =npm test --workspace @ores/wire-protocol=, =--workspace @ores/bff=, =npx vitest run src/books.test.ts= | =fdafd11757= |
 
 * Notes
+
+Landed so far, each with its own commit:
+
+1. The three sets are in the record registry, with their write schemas in the
+   BFF, so the screens can read and write them (=830cb6714d=).
+2. =/api/books/:id/product-approvals= answers the set a book may carry, and
+   keeps null apart from the empty list (=fdafd11757=).
+
+Still to do: the staged set panel, the party's /Market approvals/ tab, the
+book's panel under its facts, the strings in English, French and Portuguese,
+the harness check for each rule the build relies on, and the two surfaces the
+acceptance names -- the BFF route and the ores.http route -- with the route
+inventory showing no gap for the approvals resource.
 
 * Test Scenarios
 

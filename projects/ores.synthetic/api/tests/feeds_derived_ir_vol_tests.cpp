@@ -394,10 +394,7 @@ TEST_CASE("the_source_keeps_a_currency_surface_once_and_a_second_run_writes_noth
                      std::vector<derived_ir_history>{{.term = "2Y", .levels = held[0]},
                                                      {.term = "5Y", .levels = held[1]}});
              },
-         .model =
-             [](const std::string&) {
-                 return hull_white_at_005();
-             }},
+         .model = [](const std::string&) { return hull_white_at_005(); }},
         {},
         store.as_store());
     feed.set_universe({"USD/3M/2Y/ATM", "USD/3M/5Y/ATM", "GBP/3M/2Y/ATM"});
@@ -435,10 +432,7 @@ TEST_CASE("a_day_a_failed_write_left_part_done_is_finished_by_the_next_run",
                          {.term = "2Y", .levels = ir_wandering_rate(400, 7)},
                          {.term = "5Y", .levels = ir_wandering_rate(400, 8)}});
              },
-         .model =
-             [](const std::string&) {
-                 return hull_white_at_005();
-             }},
+         .model = [](const std::string&) { return hull_white_at_005(); }},
         {},
         store.as_store());
     feed.set_universe({"USD/3M/2Y/ATM", "USD/3M/5Y/ATM"});
@@ -472,10 +466,7 @@ TEST_CASE("a_source_with_no_store_or_no_universe_keeps_nothing_and_says_why",
                  return std::expected<std::vector<derived_ir_history>, std::string>(
                      std::vector<derived_ir_history>{});
              },
-         .model =
-             [](const std::string&) {
-                 return hull_white_at_005();
-             }});
+         .model = [](const std::string&) { return hull_white_at_005(); }});
     feed.set_universe({"USD/3M/2Y/ATM", "USD/3M/5Y/ATM"});
     CHECK(feed.persist() == 0);
     REQUIRE(feed.failures().size() == 1);
@@ -689,10 +680,7 @@ TEST_CASE("the_source_announces_the_catalogue_ids_it_writes_and_answers_demand_f
                  return std::expected<std::vector<derived_ir_history>, std::string>(
                      std::vector<derived_ir_history>{});
              },
-         .model =
-             [](const std::string&) {
-                 return hull_white_at_005();
-             }});
+         .model = [](const std::string&) { return hull_white_at_005(); }});
     // An id outside the source's notation is not one it serves, so it never enters the universe.
     feed.set_universe({"USD/1Y/5Y/ATM", "GBP/10Y/30Y/-2", "EURUSD/1Y/25RR"});
 
@@ -729,10 +717,7 @@ TEST_CASE("a_refresh_sends_each_demanded_cell_once_a_day",
                          {.term = "2Y", .levels = ir_wandering_rate(400, 7)},
                          {.term = "5Y", .levels = ir_wandering_rate(400, 8)}});
              },
-         .model =
-             [](const std::string&) {
-                 return hull_white_at_005();
-             }});
+         .model = [](const std::string&) { return hull_white_at_005(); }});
     feed.set_universe({"USD/3M/2Y/ATM", "USD/3M/2Y/+1", "USD/3M/5Y/ATM"});
 
     // A currency's surface is derived once, however many of its cells a party demands, and each
@@ -793,10 +778,7 @@ TEST_CASE("a_currency_the_store_holds_no_history_for_is_refused_by_name",
                      std::vector<derived_ir_history>{
                          {.term = "2Y", .levels = ir_wandering_rate(400, 7)}});
              },
-         .model =
-             [](const std::string&) {
-                 return hull_white_at_005();
-             }});
+         .model = [](const std::string&) { return hull_white_at_005(); }});
     feed.set_universe({"USD/3M/2Y/ATM", "GBP/3M/2Y/ATM"});
 
     // Only GBP is demanded, and the store holds no history for it, so the pass states that and
@@ -835,10 +817,7 @@ TEST_CASE("a_cell_goes_out_once_for_each_day_the_histories_reach",
                  return std::expected<std::vector<derived_ir_history>, std::string>(
                      std::vector<derived_ir_history>{{.term = "2Y", .levels = two_year}});
              },
-         .model =
-             [](const std::string&) {
-                 return hull_white_at_005();
-             }});
+         .model = [](const std::string&) { return hull_white_at_005(); }});
     feed.set_universe({"USD/3M/2Y/ATM"});
     feed.demand({.ids = {{.id_scheme = "derived_ir_vol",
                           .external_id = "USD/3M/2Y/ATM",

@@ -34,6 +34,7 @@ set(files
     "http_request_tests.cpp"
     "http_response_tests.cpp"
     "http_server_blocking_tests.cpp"
+    "http_server_concurrent_reads_tests.cpp"
     "http_server_options_tests.cpp"
     "http_streamed_body_tests.cpp"
     "main.cpp"

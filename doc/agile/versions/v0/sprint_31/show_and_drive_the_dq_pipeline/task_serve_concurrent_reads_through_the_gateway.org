@@ -2,17 +2,17 @@
 :ID: 51142B17-6F3F-4610-A810-BEBFF0142A3E
 :END:
 #+title: Task: Serve concurrent reads through the gateway
-#+description: Four DQ reads sent together are dropped by the gateway as end of stream, so the screen serialises them to work at all; the gateway's HTTP session layer must serve them concurrently.
+#+description: The gateway answers the reads a screen sends together, and names a client's close as the end it is rather than a fault. The screen's serialising workaround had already left the client, so the work is a test that keeps the concurrency true and the record of what the probe found.
 #+type: task
 #+level: s1
 #+filetags: :http:dq:sprint_31:v0:show_and_drive_the_dq_pipeline:
 #+owner: marco
-#+branch:
-#+pr:
-#+blocked_on:
+#+branch: feature/serve-concurrent-reads-through-the-gateway
+#+pr: 5451
+#+blocked_on: none
 #+blocked_since:
 #+created: 2026-11-26
-#+updated: 2026-11-26
+#+updated: 2026-12-05
 #+environment: swift_curie
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -27,12 +27,12 @@ a screen may ask for what it needs at once instead of one request at a time.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] |
-| Now          | Not yet started.                       |
+| Now          | The gateway names a client's close as the end it is, two cases hold the concurrency, and PR #5451 carries the record. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-26                               |
+| Next         | Nothing.                               |
+| Last touched | 2026-12-05                             |
 
 * Acceptance
 
@@ -41,9 +41,60 @@ a screen may ask for what it needs at once instead of one request at a time.
 - The gateway log stops reporting =end of stream= for a client that sends its next
   request on a kept-alive connection.
 - The coverage screen reads its collections in parallel again, and the comment in
-  =api/dq.ts= that says why it does not is deleted.
+  =api/dq.ts= that says why it does not is deleted. Met before this task started:
+  the four collection reads and their comment left the client in =9cb9381f8d=,
+  when the roster became the screen's one read, so this branch touches no client
+  code.
 
 * Plan
+
+The task was written from one observation in a browser. The first step is
+therefore to observe it again from a client that can be repeated, and the three
+findings below came from that: the dropped request does not reproduce, and what
+does reproduce is a log line that calls a normal close a fault.
+
+** What the probe showed
+
+Four authenticated reads sent together, then thirty-six, were all answered, and
+the DQ service logged every one. Six reads of the same service over a kept-alive
+connection were answered too. So the first acceptance point holds on this tree
+already, and the second does not: the gateway reported =Session error ... end of
+stream= for every connection a client closed, as a warning.
+
+** Why the line is a warning, and why that is wrong
+
+=beast::http::error::end_of_stream= is what the parser reports when the read of
+the next request on a kept-alive connection finds no bytes, which is a client
+closing a connection it finished with. The session treats =asio::error::eof=,
+=not_connected= and =operation_aborted= as a normal end, and that code as a
+failure, so every closed connection is logged as a fault that never happened.
+
+** What was built
+
+The session now treats =end_of_stream= as the normal end it is, in the same place
+the other three codes are named. Measured over the gateway's own log: 91 such
+warnings in one working session before the change, and none in either run after
+it: across 1592 lines of traffic in the first, and across 1581 in the second,
+which was taken on the rebuilt database.
+
+Two cases keep the first point true, in
+=projects/ores.http/api/tests/http_server_concurrent_reads_tests.cpp=. The first
+boots the server with two workers, verifies a token the test signs with a key
+pair it makes, and sends four authenticated reads at once from four connections
+released together by a latch. The route counts what reaches it, so a read the
+gateway dropped leaves a smaller count than there were readers. The second reads
+three times over one kept-alive connection, closes it, and reads once more on a
+fresh connection.
+
+** The workaround was already gone
+
+The last point named a serialising comment in =readCoverage()=. That function, and
+the comment above its four awaited reads, left the client on 2026-11-26 in
+=9cb9381f8d=, when the bundle roster became the coverage screen's one read: the
+screen makes one operation's read twice, not four collection reads. So there was
+nothing left to serialise and nothing left to delete, and the point stands as the
+state the client must not regress to. The client was read to confirm it, and every
+path it calls was checked against the gateway's route inventory.
 
 (Implementation strategy. Written when work starts; key decisions
 are distilled into the parent story's =* Decisions= at close, but the
@@ -61,7 +112,15 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| The two new cases | 2 cases, 25 assertions, all pass | =ores.http.api.tests "four_authenticated_reads_sent_together_all_reach_the_service,a_kept_alive_connection_serves_every_read_and_its_close_stops_nothing"= | 67b97077fe |
+| The component's suite after the change | 281 cases, 7173 assertions, all pass | =ores.http.api.tests= | 67b97077fe |
+| Paths the DQ client calls | 13 of 13 served by =ores.http= (12 under =/api/v1/dq=, and workflow progress) | =grep "api/v1" api/dq.ts= against =http_route_inventory.org= | bcc5697f64 |
+| Those paths on the rebuilt database | 13 of 13 answer =401= unauthenticated; none answers =404= | =curl= of each path against =:20201= | bcc5697f64 |
+| Four authenticated reads, issued together | 4 of 4 answered =200=, 8607 bytes each | four =curl -b= of =/api/v1/dq/bundle_roster= in the background | bcc5697f64 |
+| =end of stream= warnings after the change | 0 in 1581 log lines | =grep -c "end of stream" publish/log/ores.http.server.0.log= | bcc5697f64 |
+| The codegen gate, run alone | 0 new diagnostics, 245 excused by exceptions, 277 present at the merge base | =compass-ng check --ratchet 909a58270036 --no-blame= | bb968a8877 |
+| The fleet after the unit fix | 26 units active, 0 failed | =compass services start= | bb968a8877 |
+| The ported route shapes | 311 pairs; 109 compared, 202 skipped, 21 excused, 3 mismatched | =compass check --only answer-shapes= | bb968a8877 |
 
 * Notes
 
@@ -69,11 +128,13 @@ Found while building the coverage screen. Four reads were sent together and the
 browser reported "Cannot reach the server" for two the DQ service never logged; the
 service answered the other two. Unauthenticated concurrency and keep-alive reuse
 both pass, so the fault needs an authenticated read to show itself, and the
-gateway's log is full of "Session error ... end of stream" for that client across
-the whole session, before this work as well as after it.
+gateway's log carried "Session error ... end of stream" for that client across
+the whole session. That is the line this task names and removes.
 
-The reads are serialised in =readCoverage()= as a mitigation, with the reason in
-the code, and that serialisation is what the last acceptance point removes.
+The reads were serialised in =readCoverage()= as a mitigation, with the reason in
+the code. Both the serialising and the reason were committed on 2026-11-26 and
+removed the same day, when the roster became the coverage screen's one read, so
+the client carries neither today.
 
 * Test Scenarios
 
@@ -90,7 +151,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5451][#5451]] | [http] Answer the reads a screen sends together, and call a client's close the end it is |
 
 * Review
 
@@ -99,3 +160,115 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The gateway no longer calls a client's close a fault, and the concurrency this
+task was written about is held by two cases instead of by a probe: four
+authenticated reads sent together are all answered, and the service behind the
+route sees every one of them. The dropped read the task recorded did not
+reproduce on this tree: probes of four and of thirty-six authenticated reads were
+every one answered, before any code changed.
+
+** What was built
+
+- =beast::http::error::end_of_stream= named beside =asio::error::eof=,
+  =not_connected= and =operation_aborted= in the session's tolerated set, so a
+  client that finishes with a kept-alive connection and closes it stops being
+  logged as a fault.
+- Two cases in =http_server_concurrent_reads_tests.cpp=: four authenticated reads
+  released together by a latch and counted by the route, and a kept-alive
+  connection read three times, closed, and then replaced.
+
+** What the tests prove
+
+- The component's suite is 281 cases and 7173 assertions, all passing, of which
+  the two new cases are 25 assertions.
+- Every read reaches the route: the count the handler increments equals the number
+  of readers, and the four bodies name four distinct reads, so no answer is a
+  replay of another.
+- A connection a client has finished with does not stop the next one being served.
+
+** The endpoint check
+
+The BFF is being decommissioned, so everything the client asks for must be
+answered by =ores.http=. The DQ screens import one client module, and its thirteen
+paths -- the twelve under =/api/v1/dq= and the run's progress -- are each in the
+gateway's route inventory, and each answers =401= rather than =404= on the rebuilt
+database. The gateway and the web are both on port 20201, so a screen served by
+the gateway asks the gateway at the empty prefix and never reaches the BFF.
+
+** The gate
+
+Nineteen checks ran on the branch. Nine passed: =site-page=,
+=no-committed-credentials=, =audience=, =boost-deps=, =codegen-tests=, =build=,
+=db=, =step-consumers= and =subject-coverage=.
+
+Two failed on this branch's own work, and both are fixed:
+
+- =format= named one line of the fix itself: the tolerated set was left wrapped
+  where clang-format joins it. Re-formatted, folded into the fix's commit, and the
+  check now passes.
+- =unity-collisions= named two constants of the new test, =issuer= and
+  =audience=, which the OIDC test already declares. A unity build merges the
+  files of a target into one translation unit, so an anonymous namespace does not
+  keep two names apart. Renamed to =gateway_issuer= and =gateway_audience=, and
+  the check passes.
+
+Five of the ten failures are one report read five ways: =compass-ng=, =lint=,
+=cmake-sources=, =component-drift= and =drift-sweep= all print the same log
+because each is a gate inside =compass-ng=. The gate killed it at its 900-second
+cap. Run alone it finishes: 26 minutes with blame, and 13 seconds with
+=--no-blame=. It then named exactly one new diagnostic, the backlog index my new
+capture made stale, which =compass generate= rewrote; the next run answers 0 new
+diagnostics, 245 excused by exceptions and 277 excused as present at the merge
+base. The blame pass is what costs the 26 minutes, and the cap is why the gate
+reports five failures rather than none.
+
+The remaining three failures are outside this branch, and each is named rather
+than asserted:
+
+- =ctest= fails two suites. =ores.marketdata.core= fails on the oresmd validator
+  main's PR #5436 wired in, the break the blame report on this arc already
+  records. =ores.reporting.core= fails three cases, each asserting that the market
+  readiness recorder accepted a write; the recorder answers a refusal string the
+  test does not print. The branch's C++ is a session error classification and a
+  test, and it reaches neither suite.
+- =ticks-smoke= failed at its first stage, before any assertion: =compass services
+  start= could not start =ores.marketdata.official=, which exited saying the
+  platform states no =ORES_VAULT_PASSWORD_SECRET=. The unit generator copied
+  =psql_var=, =email= and =vault_consumer= into the row it renders but not
+  =password_secret=, which the renderer reads and the service registry states, so
+  a regenerated unit could never carry the secret. The one-line fix is on this
+  branch under its own capture; =compass services start= now brings all 26 units
+  up. The smoke was not run again: it recreates the database, which would undo the
+  tenant these checks sign in as, and the derived-feed red it last recorded is
+  known.
+- =answer-shapes= compares 311 route and member pairs and names three where the
+  gateway answers =null= and the BFF's corpus stated a string:
+  =businessUnits[].parent_business_unit_id= on =GET /api/books/pick-lists=,
+  =portfolios[].parent_portfolio_id= on =GET /api/books/tree= and
+  =nodes[].imageId= on =GET /api/reporting-tree=. No commit between the merge base
+  and upstream's head touches =projects/ores.http=, and the tenant the check signs
+  in as was provisioned from =acme_minimal= minutes before it ran, so neither the
+  branch nor a settled dataset accounts for them.
+
+** The environment
+
+The database was rebuilt at schema fingerprint =c8268c7f=, which is the checkout's
+own, and the deployment's secrets were provisioned with =compass vault provision=.
+A rebuilt database holds the fleet's service accounts and no person, so the gate's
+sign-in checks had nothing to sign in as until an administrator was created and
+the =acme_corporation= tenant provisioned from =acme_minimal=, which is what the
+=answer-shapes= check and the DQ screens both read.
+
+The rebuild also exposed a unit the fleet could not start, described under the
+gate above, which this branch fixes in one line and records as its own capture.
+
+** What this does not do
+
+- The test asserts delivery, not overlap. Two workers serve four reads, and a
+  handler that waited for all four would deadlock whenever the pool is smaller
+  than the readers, so what it asserts is that no read is dropped -- which is the
+  loss a person saw.
+- The log line has no test of its own. Capturing it means standing a sink up for
+  the process's logger, and the measurement over the gateway's log is the record
+  instead.

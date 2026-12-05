@@ -32,7 +32,7 @@
 
 begin;
 
-select plan(10);
+select plan(12);
 
 select set_config('app.current_tenant_id', ores_utility_system_tenant_id_fn()::text, true);
 
@@ -57,8 +57,10 @@ select 'oresmd://fx/TST?type=fixing&index=fx&source=ECB&ccy=USD'::text as uri;
 delete from ores_dq_market_fixings_artefact_tbl
 where dataset_id = (select id from t_dataset);
 
--- The series the cache names. The publish never creates one: the cache is
--- installed into a catalogue the feed has already built.
+-- The series the cache names. A URI the party does not hold yet is created by
+-- the publish, because a cache arrives on a machine whose catalogue may not
+-- carry it, and asserting otherwise here would pin the refusal that kept the
+-- cache off such a machine.
 insert into ores_marketdata_market_series_tbl (
     id, tenant_id, version, party_id, oresmd_uri, series_subclass, probability_measure, provider_code,
     derivation_kind, derivation_config_id, derivation_config_version,
@@ -147,12 +149,27 @@ select d.id, ores_utility_system_tenant_id_fn(),
     'oresmd://fx/TST?type=fixing&index=fx&source=ECB&ccy=ZZZ', date '2026-01-02', 1.30, 'ECB'
 from t_dataset d;
 
-select throws_ok(
+select lives_ok(
     format($$select * from ores_marketdata_publish_market_fixings_from_dq_fn(%L::uuid, ores_utility_system_tenant_id_fn(), 'upsert', '{}'::jsonb)$$,
         (select id from t_dataset)),
-    'P0001',
-    null,
-    'a row whose URI names no series of the party is refused');
+    'a row whose URI names no series of the party publishes, because the install brings the series it publishes into');
+
+select is(
+    (select count(*)
+     from ores_marketdata_market_series_tbl
+     where oresmd_uri = 'oresmd://fx/TST?type=fixing&index=fx&source=ECB&ccy=ZZZ'
+       and party_id = (select id from t_party)
+       and valid_to = ores_utility_infinity_timestamp_fn()),
+    1::bigint,
+    'the series the dataset names is created for the party');
+
+select is(
+    (select change_reason_code
+     from ores_marketdata_market_series_tbl
+     where oresmd_uri = 'oresmd://fx/TST?type=fixing&index=fx&source=ECB&ccy=ZZZ'
+       and valid_to = ores_utility_infinity_timestamp_fn()),
+    'system.external_data_import'::text,
+    'the series says the copy installed it');
 
 select * from finish();
 

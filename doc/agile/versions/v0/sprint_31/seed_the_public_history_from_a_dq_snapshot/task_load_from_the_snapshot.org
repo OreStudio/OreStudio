@@ -254,6 +254,70 @@ is created by the first tick that lands in it. The publisher's series must exist
 before the cache is installed, so the install either creates it or refuses with
 a message that names it.
 
+** The install contract, in one place, 2026-12-05
+
+The investigation into why the cache is not reused asked for one statement of
+this seam, because both halves were verified alone and the seam was nobody's.
+This is that statement. The adapter side cites it from
+=official_adapter::install_cache=, and the store side from
+=ores_marketdata_publish_market_data_observations_from_dq_fn=.
+
+- *Who calls it.* =official_adapter=, once per source, in =serve=, before the
+  source's first window. One install is enough because the store upserts, and a
+  source that holds no cache dataset calls nothing.
+- *With which identity.* The account =marketdata_official@system.ores=, whose key
+  pair the vault seals to that account. The DQ service takes the tenant from the
+  session's claims, so the install lands in the tenant the account belongs to and
+  in that tenant's system party. The adapter holds no tenant of its own.
+- *What it sends.* =dq.v1.ops.publish_datasets=, naming the dataset by code, with
+  mode =upsert= and =published_by = ores.marketdata.official=. The DQ service
+  answers with the instance it dispatched; the copy of the rows runs in the
+  workflow's per-dataset step, not in the answer.
+- *What a refusal does.* The answer names the licence, and the adapter writes a
+  line with it and with the terms page, counts a failed read, and waits on the
+  exponential backoff. It does *not* fall back to reading a full window: a fetch
+  past a refusal would rebuild by download the history the install exists to
+  spare. Terms can be accepted later, and the next attempt finds them accepted.
+- *What the adapter reads next.* =dq.v1.datasets.get= for the dataset, whose
+  =as_of_date= is the horizon. The window starts the day after it, so the publisher
+  is asked only for the days the cache does not hold. A horizon ahead of today is
+  refused rather than read as a window with no days in it.
+- *Who makes the horizon true.* The horizon is derived from the rows it describes,
+  not stated beside them: =marketdata_public_history_horizon_populate.sql= sets
+  =as_of_date= to the last fixing date the dataset holds and raises when the cache
+  holds no row. A horizon with nothing behind it therefore cannot be loaded, which
+  is the state that shortened a window in silence before this task.
+- *What the copy records.* Each market series the copy creates carries
+  =change_reason_code = system.external_data_import= and a commentary naming the
+  dataset, stamped with the account that performed it, so the store shows where
+  the row came from without reading a log.
+
+** What the copy needed before it could install, 2026-12-05
+
+The first run on a rebuilt database accepted all four installs and then stored
+nothing. The step that copies a dataset failed with "Series not found for the
+party" on every attempt, because the fixings publish demanded market series that
+the tenant did not hold: a fresh machine carries no FX series, and the cache is
+meant to arrive before the first fetch, so nothing had created them. The gap this
+task calls "the gap the cache does not close on its own" was the thing in the way.
+
+Three changes closed it.
+
+- The fixings publish creates the series the dataset names, as the observations
+  publish already did. It records on each one the dataset it came from and the
+  account that asked for the copy, so the store says where the values came from
+  without a reader opening a log.
+- The series it creates names the publisher, which is the licence the dataset
+  states, and not the store. The ingest loop resolves a series by its URI, its
+  provider and its party, so a series that named the store left the loop nothing
+  to find and it created a second one beside it, with the history in one series
+  and each new day in the other.
+- The copy writes its rows in one statement. A row at a time over 264 295 fixings
+  ran past the 120-second lease a workflow step runs under, so the step was
+  claimed again and the copy restarted, and no attempt ever committed; the run
+  repeated for as long as the service was up. Set based, the same copy finished
+  in 69 seconds.
+
 * Test Scenarios
 
 Manual QA scenarios (scaffolded via =compass add test_scenario=)

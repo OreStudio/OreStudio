@@ -145,6 +145,120 @@ red on a loaded host, which is why this page stays =STARTED=.
 
 * Response
 
+Filled by =prime_origin= on 2026-12-05, the environment both commits belong to.
+The attribution holds, the break reproduces at ordinary fleet load, and the case
+is fixed.
+
+** The attribution holds
+
+Both commits carry =Environment: prime_origin= beside the story and the task. A
+quick reading of =%(trailers)= shows only =Co-Authored-By=, because that line
+sits alone below a blank line and the parser reads the last paragraph as the
+trailer block. Reading the whole message shows all four. The page was right and
+the short reading was mine.
+
+** The break is not a one-off at load 73
+
+The pre-fix case, run eight times on this host at load average 58.00 60.11
+54.77:
+
+```
+seconds per step: 4.61853e-07 at 1,000 series, 1.62336e-06 at 100,000
+seconds per step: 1.20099e-06 at 1,000 series, 1.41913e-06 at 100,000
+seconds per step: 6.71368e-07 at 1,000 series, 4.72248e-06 at 100,000
+seconds per step: 3.82086e-07 at 1,000 series, 8.21979e-06 at 100,000
+seconds per step: 1.39633e-06 at 1,000 series, 1.26861e-05 at 100,000
+seconds per step: 2.43194e-06 at 1,000 series, 1.14444e-05 at 100,000
+seconds per step: 1.24930e-06 at 1,000 series, 3.94897e-06 at 100,000
+seconds per step: 2.85487e-06 at 1,000 series, 8.51701e-06 at 100,000
+```
+
+| Sample | Ratio | Verdict |
+|--------+-------+---------|
+| 1 | 3.51 | pass |
+| 2 | 1.18 | pass |
+| 3 | 7.03 | pass |
+| 4 | 21.50 | *broke the bound of 20* |
+| 5 | 9.08 | pass |
+| 6 | 4.71 | pass |
+| 7 | 3.16 | pass |
+| 8 | 2.98 | pass |
+
+One sample in eight broke the bound. So the case is not one that fails only at
+load 73: it lands wrong on a host at load 58, and it happens to land right on the
+sample the gate takes.
+
+** The mechanism is the one the page names
+
+The signal the case is after is small. In O(log n) the comparisons grow by
+=log(100000) / log(1000) = 1.67= times. The machine moves each side by far more
+than that:
+
+| Side | Range across the eight samples | Spread |
+|------+--------------------------------+--------|
+| 1,000 series | 3.82e-07 to 2.85e-06 | 7.5 times |
+| 100,000 series | 1.42e-06 to 1.27e-05 | 8.9 times |
+
+A single run shows the same thing from the outside: 0.95 s of wall clock against
+0.14 s of user time and 0.05 s of system time. The process spends most of its
+life off the processor, so a sample measures how the machine treated the process
+at least as much as it measures the scheduler.
+
+** What I changed
+
+Each side now takes the least of five samples, sampled in turn so that both sides
+meet the same machine. A starved sample can only be slower than the work it
+measures, so the least is the estimate the machine contaminates least. The bound
+stays at twenty and the case stays in the suite: it asserts the property the
+scheduler was built for, and it is the only check that the heap's cost does not
+grow with the series count.
+
+The change is in =projects/ores.analytics/quant/tests/tick_scheduler_tests.cpp=,
+on =fix/the-tick-scheduler-timing-ratio= as =a5a22bff1b=.
+
+** The proof
+
+| When | Samples | Load average | Ratio | Broke 20 |
+|------+---------+--------------+-------+----------|
+| Before the change | 8 | 58 | 1.18 to 21.50 | yes, one sample |
+| After the change | 10 | 24 to 38 | 2.96 to 5.83 | no |
+| After, on one core beside a busy loop | 3 | n/a | 2.85, 4.33, 5.01 | no |
+
+The third row is the mechanism forced hardest without loading the whole host: the
+case and a busy loop share one core, so the measurement is starved throughout.
+The case held. One of the ten samples in the second row is worth naming: both
+sides were starved about four times over, and the ratio still held at 2.96,
+because sampling in turn moves both sides together.
+
+** What is still open
+
+1. *There is no A/B under identical conditions.* The pre-fix binary was
+   overwritten by the rebuild, so the pre-fix numbers above come from fleet load
+   and not from the single-core starvation the post-fix numbers come from. The
+   comparison is between the same host on the same day, not between two runs of
+   the same experiment.
+2. *No whole-host synthetic load was raised.* This host runs ten other
+   worktrees and their builds, and loading it on purpose would have caused the
+   break this page is about, in their gates.
+3. *The other two options were not taken.* Deriving the bound from the measured
+   spread would widen the bound whenever the machine is bad, which weakens the
+   assertion exactly when it is least trustworthy. Hiding the case as a benchmark
+   would lose the check, which is the option the page already calls the most
+   expensive.
+4. *Other timing cases in the gate are a different shape, and are not filed.*
+   The real-time ones in =ores.database= bound an absolute duration: a pool that
+   retries must take at least three seconds and less than ten, a pool with one
+   attempt must give up inside one second, and a burst must drain inside ten.
+   None divides one measurement by another, so none inherits this case's
+   fragility, but the one-second bound is tight for a loaded host. The cases in
+   =ores.service= that read like timing cases are not: a scripted client records
+   the waits, so their bounds judge the computed backoff and not elapsed time. No
+   red has been seen in any of them, and this page should not grow a second
+   subject.
+5. *The page closes when the fix merges.* The PR is not raised, because this
+   session was asked to investigate and not to raise one. The finding
+   environment can ask for it, and the page goes =DONE= at the merge.
+
 * See also
 
 - [[id:1A9E9944-B302-477A-A6E6-501223A6747C][Blame a break on main]] — the runbook that filed this.

@@ -44,6 +44,7 @@ that made it.
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
 | [[id:5766CDB7-F44E-401F-92DA-9FD0D7DE3276][Add a skill that reports a break and its owner]] | DONE | 2026-11-25 | 2026-11-25 | A skill and its recipe: the commands that attribute a break, and the report shape that names the owner, the commits, the mechanism and the disposition. |
+| [[id:FFAFC51F-CC2B-481A-88EE-98E81088BF93][Answer the blame on the tick scheduler timing ratio]] | DONE | | 2026-12-05 | Answer the blame report that names this environment for the timing case in ores.analytics.quant.tests. Prove the attribution, reproduce the break, and replace the single-sample ratio with the least of several samples so the case judges the scheduler and not the host's load. |
 
 * Decisions
 

@@ -1,0 +1,161 @@
+:PROPERTIES:
+:ID: FFAFC51F-CC2B-481A-88EE-98E81088BF93
+:END:
+#+title: Task: Answer the blame on the tick scheduler timing ratio
+#+description: Answer the blame report that names this environment for the timing case in ores.analytics.quant.tests. Prove the attribution, reproduce the break, and replace the single-sample ratio with the least of several samples so the case judges the scheduler and not the host's load.
+#+type: task
+#+level: s1
+#+filetags: :attribute_a_break_on_main_to_its_owner:sprint_31:v0:
+#+owner: marco
+#+branch: fix/the-tick-scheduler-timing-ratio
+#+pr: 5447
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-05
+#+updated: 2026-12-05
+#+environment: prime_origin
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:2DAFF099-4C46-470A-ACA7-D81FCBBFA757][Attribute a break on main to its owner]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+The blame report [[id:B01B19D3-35A3-4318-9CEB-5CB55724B052][Blame: the tick scheduler timing ratio fails under load]] names this environment as the owner of the case that went red on another environment's gate. This task answers it.
+
+The answer has three parts. First, check the attribution instead of trusting it. Second, reproduce the break, so the answer rests on a measurement and not on a guess. Third, fix the case so that it judges the scheduler and not the host's load, because a case whose verdict the machine decides does not test the algorithm.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | DONE                              |
+| Parent story | [[id:2DAFF099-4C46-470A-ACA7-D81FCBBFA757][Attribute a break on main to its owner]] |
+| Now          | Nothing. |
+| Waiting on   | Nothing. |
+| Next         | Nothing. |
+| Last touched | 2026-12-05                               |
+
+* Acceptance
+
+- The attribution is checked against the commits themselves, and not against the page.
+- The break is reproduced on this host, with the load at the moment of the run.
+- The mechanism is named with numbers: the size of the signal the case is after, and the size of the noise the machine adds to it.
+- The fix takes the option the page proposed that keeps the assertion in the gate.
+- The case passes many times on a loaded host, and passes when the measurement is starved on purpose.
+- The whole suite the file belongs to passes.
+- The =* Response= of the blame page states what was found, what changed, and what is still open.
+- The heavy legs of the local gate are left to the pipeline, and the pull request says so.
+
+* Plan
+
+1. Read the two blamed commits and check their trailers, rather than reading the
+   page's claim about them.
+2. Run the case on the pre-fix binary, several times, and record the ratio each
+   time together with the load average.
+3. Compare the size of the signal against the size of the noise. If the noise is
+   the larger, the case cannot judge the algorithm with one sample.
+4. Take the least of several samples on each side, sampled in turn so that both
+   sides meet the same machine. Keep the bound and keep the case in the gate.
+5. Prove it on the fleet's load, and again with the case confined to one core
+   beside a busy loop, so the measurement is starved throughout.
+6. Write the findings into the blame page's =* Response=, name what was not
+   done, and raise the pull request.
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+| Pre-fix ratio, worst of eight samples | 21.50 times, which breaks the bound of 20 | =ores.analytics.quant.tests "a tick costs O(log n) in the number of series" --success=, eight times, at load average 58.00 60.11 54.77 | =75b5f2e0b8= |
+| Pre-fix ratio, best and worst of the same eight | 1.18 and 21.50 times | the same command | =75b5f2e0b8= |
+| Signal the case is after | 1.67 times, the ratio of log 100000 to log 1000 | arithmetic on the case's two sizes | =75b5f2e0b8= |
+| Noise on one side | the 1,000-series side moved 7.5 times, the 100,000-series side 8.9 times, across the eight samples | the same command | =75b5f2e0b8= |
+| Processor share of one run | 0.95 s of wall clock against 0.19 s of processor time | =time ores.analytics.quant.tests "a tick costs O(log n) ..."= | =75b5f2e0b8= |
+| Post-fix ratio, ten samples | 2.96 to 5.83 times | the same command, ten times, at load average 24 to 38 | =5b01af33be= |
+| Post-fix ratio, one core starved | 2.85, 4.33 and 5.01 times | =taskset -c 7= on the case and on a busy loop, both confined to the same core | =5b01af33be= |
+| The suite the file belongs to | 2,276,326 assertions in 814 cases, all passed | =ores.analytics.quant.tests= | =5b01af33be= |
+| The local gate | 11 of 12 checks passed. =ctest= was red on =ores.reporting.core= and =ores.marketdata.core=, and green everywhere else | =compass check=, whose own log records that the change compiles only into =ores.analytics.quant.tests= | =6f72fc1678= |
+
+* Notes
+
+** Why the assertion stays in the gate
+
+The page offered three options. Deriving the bound from the measured spread
+would widen the bound whenever the machine is bad, which weakens the assertion
+exactly when it is least trustworthy. Hiding the case as a benchmark would lose
+the only check that the heap's cost does not grow with the series count. The
+first option costs a few extra runs of a loop the case already runs, and keeps
+the claim.
+
+** What the case now measures
+
+The least of five samples on each side, sampled in turn. A starved sample can
+only be slower than the work it measures, so the least is the estimate the
+machine contaminates least, and sampling in turn moves both sides together. One
+of the ten post-fix samples is worth naming: both sides were starved about four
+times over, and the ratio still held at 2.96.
+
+** What was not done
+
+- No A/B under identical conditions. The pre-fix binary was overwritten by the
+  rebuild, so the pre-fix numbers come from fleet load and the post-fix numbers
+  come from both fleet load and targeted starvation.
+- No synthetic whole-host load. This host runs ten other worktrees and their
+  builds, and loading it on purpose would have caused the break this task is
+  answering, in their gates.
+
+** The two reds the gate found, and why they are not this branch's
+
+The local gate ran the suites and two of them were red:
+
+- =ores.reporting.core=: three readiness recorder cases return a refusal where
+  they expect none, at =service_market_readiness_recorder_tests.cpp:81= and
+  =:155=, and at =service_book_readiness_read_tests.cpp:96=.
+- =ores.marketdata.core=: many cases fail with "Invalid oresmd URI", because
+  the database's URI validator now refuses the addresses the tests write.
+
+Neither component is reachable from a change to =tick_scheduler_tests.cpp=, and
+the gate's own log records that the change compiles only into
+=ores.analytics.quant.tests=. Both reds sit on main, and each wants its own
+blame rather than a fix in this branch.
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5447][#5447]] | [analytics] Judge the tick scheduler case by the least of five samples |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result
+
+The attribution holds: both blamed commits carry =Environment: prime_origin=.
+The break reproduces at ordinary fleet load, at one sample in eight and not only
+at load 73. The case now takes the least of five samples on each side, with the
+bound unchanged and the assertion still in the gate, and it held at 2.96 to 5.83
+times on the fleet's load and at 2.85 to 5.01 times with one core starved.
+
+The blame page carries the same answer in its =* Response=, and it closes when
+this branch merges.

@@ -52,8 +52,9 @@ inline std::string_view series_snapshot_reader_logger_name =
 }
 
 /// A refusal the caller reads, rather than an outcome it must infer.
-messaging::get_curve_snapshot_response series_snapshot_reader_refuse(std::string why) {
-    messaging::get_curve_snapshot_response response;
+ores::marketdata::messaging::get_curve_snapshot_response
+series_snapshot_reader_refuse(std::string why) {
+    ores::marketdata::messaging::get_curve_snapshot_response response;
     response.success = false;
     response.message = std::move(why);
     return response;
@@ -106,15 +107,15 @@ read_provenance(const ores::database::context& ctx,
 
 }
 
-messaging::get_curve_snapshot_response
+ores::marketdata::messaging::get_curve_snapshot_response
 series_snapshot_reader::read(const ores::database::context& ctx,
-                             const messaging::get_curve_snapshot_request& request,
+                             const ores::marketdata::messaging::get_curve_snapshot_request& request,
                              std::chrono::system_clock::time_point as_of) {
     using ores::marketdata::datum::name_of;
 
     // Set before the series is resolved, so an empty snapshot still carries the
     // instant it is relative to rather than leaving it at the epoch.
-    messaging::get_curve_snapshot_response response;
+    ores::marketdata::messaging::get_curve_snapshot_response response;
     response.as_of = as_of;
 
     repository::market_series_identity_reader resolver;

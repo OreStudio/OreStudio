@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :marketdata:storage:series:observations:
 #+created: 2026-10-06
-#+updated: 2026-10-26
+#+updated: 2026-12-04
 
 * Summary
 
@@ -43,6 +43,15 @@ ORE import, a hand-keyed point and a derived point. The list of observations ret
 observations and never a tick. A client that wants ticks calls the history read. See
 [[id:E1A582A6-9E12-4074-877E-91ACD7E64301][Range reads of tick history]].
 
+An as-of read is not a list. It answers with the latest point of each datum at or
+before an instant, and the instant ranks the two stores: a tick newer than an
+observation answers, and the observation wins only where both carry the same instant,
+because it carries the source and its own id. A hand-keyed point then stands over
+both, for as long as it is current. A party whose series holds no observation of its
+own therefore still answers with the ticks of its stream, which is how a surface
+calibrates from a feed that never wrote it one. See
+[[id:CD503A10-B85D-405C-8456-1E5A6B64CB7D][A party's quote series holds no point for its surface to calibrate from]].
+
 ** The shared tick store
 
 A tick is an observation about a source, not a row of a party. The store holds one row for
@@ -51,9 +60,11 @@ series URI, and a party's series names the same stream. The row carries the stre
 source, the time, the coordinate and the value, and no tenant or party. So the store does
 not grow with the number of parties, and two parties of one provider read the same row.
 
-The history read is therefore the only door to the ticks. It resolves the party's series,
-checks that the party holds a subscription to the provider with display or non-display, and
-refuses a party with none or with the derived right alone. See
+The history read is therefore the door to a range of the ticks, and the as-of read
+the door to their latest point. Both resolve the party's series and check the right
+the read needs. The history read takes the display or non-display right, so a party
+holding the derived right alone is refused. The as-of read takes the derived right
+beside those, because a fit is a use of the value and not a redisplay of it. See
 [[id:D71F9446-C62E-48A6-A87B-136EF598A59E][One shared tick or one copy for each party]].
 The coordinate dictionary is shared for the same reason: every party of a stream must agree
 on which number means which datum.

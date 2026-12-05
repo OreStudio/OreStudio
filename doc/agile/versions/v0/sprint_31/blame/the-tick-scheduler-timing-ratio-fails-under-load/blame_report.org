@@ -2,7 +2,7 @@
 :ID: B01B19D3-35A3-4318-9CEB-5CB55724B052
 :END:
 #+title: Blame: the tick scheduler timing ratio fails under load
-#+description: Blame: ores.analytics.quant.tests allows a 20x ratio between two timing measurements, and a host at load average 73 measures 25x.
+#+description: Blame: ores.analytics.quant.tests allows a 20x ratio between two timing measurements, and a host at load average 73 measures 25x, so the gate goes red for the machine's state.
 #+type: blame_report
 #+level: s1
 #+filetags: :blame:agile:
@@ -19,17 +19,42 @@ environment named in =Environment= fills =* Response= and closes the page.
 | Field        | Value |
 |--------------+-------|
 | State        | STARTED |
-| Owner        | `jolly_knuth` |
+| Owner        | `prime_origin` |
 | Found by     | `jolly_knuth` |
-| Commit       | none: the assertion predates this branch, which changes no file under =projects/ores.analytics= |
+| Commit       | `30106b84fef` (the bound) and `749ecc99d9a` (the harness), PR #3926 |
 | First red    | The gate run of 2026-12-04 23:32, at load average 73 |
 | Last touched | 2026-12-05 |
 
 * Owner
 
-This environment filed it against itself, as the skill asks: a run that finds only
-another environment's breaks is suspicious. The case is a race rather than a
-break, so =* Response= says what that means for the fix.
+The assertion is `git blame`'s to attribute and not this page's to guess:
+
+```
+$ git blame -L 193,199 -- projects/ores.analytics/quant/tests/tick_scheduler_tests.cpp
+30106b84fef (Marco Craveiro 2026-10-27 193)     // A hundred times the series would cost a hundred times as much in O(n). In O(log n) the
+30106b84fef (Marco Craveiro 2026-10-27 194)     // comparisons grow by two thirds, and cache misses on a heap that no longer fits in cache
+30106b84fef (Marco Craveiro 2026-10-27 195)     // add a few times more, so the bound sits well between the two.
+749ecc99d9a (Marco Craveiro 2026-10-27 196)     const double small = cost_per_step(1000);
+749ecc99d9a (Marco Craveiro 2026-10-27 197)     const double large = cost_per_step(100000);
+749ecc99d9a (Marco Craveiro 2026-10-27 198)     INFO("seconds per step: " << small << " at 1,000 series, " << large << " at 100,000");
+30106b84fef (Marco Craveiro 2026-10-27 199)     CHECK(large < 20.0 * small);
+```
+
+Two commits own the case and they are the same environment's, which is why the
+attribution is not a reading of the diff: =749ecc99d9a= writes the harness that
+measures the two costs, and =30106b84fef= writes the comment and the bound that
+judges them. Both carry story =AC70CC11-7819-419A-A317-E543DE837160=, task
+=5AEEAC8B-5435-46FD-B9C4-250F634682D3= and =Environment: prime_origin=.
+=30106b84fef= is =[analytics] Take the first review of the scheduler= of 27
+October, merged as PR #3926.
+
+The branch that found the break changes no file under =projects/ores.analytics=,
+so the file is not its to fix.
+
+This page was filed against `jolly_knuth` when it was first written, on the reading
+that the finder should own what it found. That reading was wrong: a fragile bound
+belongs to the environment that wrote it, and a report that names the finder as the
+owner tells the next session to fix a test in a component it does not own.
 
 * What happened
 
@@ -37,13 +62,17 @@ The gate's =ctest= check ran every suite and one assertion failed in
 =ores.analytics.quant.tests=. The case pins the tick scheduler's complexity by
 comparing the cost per step at 1,000 series against the cost at 100,000, and
 allows the larger to be 20 times the smaller. On a host at load average 73 the
-measurements came out 25 times apart, so the suite went red for the machine's
-state and not for the code.
+measurements came out 25 times apart, so the suite went red.
 
-Run alone minutes later, the same case passed three times out of three at load
-average 28. Under the runbook's precondition that a red which goes green alone is
-a race, this is a race and not a break; it is filed here because the fix is this
-environment's and because a flaky gate hides every other red behind it.
+The scheduler is not at fault, and this is the part that makes the finding real
+rather than a nuisance: the case passes eight times out of eight when run alone,
+at load averages of 28 and 34, and the ratio it measures normally sits between 1.2
+and 5 times. What the red shows is that the ratio is dominated by whichever
+measurement the machine disturbs, and that the measurement at 100,000 series is
+disturbed most, because it does a hundred times the work and holds the processor
+longest. A case whose verdict is decided by the machine does not test the
+algorithm, and a gate that goes red for the machine's state hides the reds that
+are the code's.
 
 * Evidence
 
@@ -55,20 +84,35 @@ large < 20.0 * small for: 0.00000823933185 < 0.000006555295 with 1 message:
 'seconds per step: 3.27765e-07 at 1,000 series, 8.23933e-06 at 100,000'
 ```
 
-The same case alone, three times:
+The same case run alone eight times, passing every time:
 
 ```
 $ ores.analytics.quant.tests "a tick costs O(log n) in the number of series"
-All tests passed (1 assertion in 1 test case)
-All tests passed (1 assertion in 1 test case)
-All tests passed (1 assertion in 1 test case)
+All tests passed (1 assertion in 1 test case)    x 8, at load 28 and 34
 ```
+
+The ratio the case measures, sampled four times at load average 34, with the
+bound at 20:
+
+```
+3.84077e-07 -> 1.94715e-06   5.07x
+1.22292e-06 -> 1.49374e-06   1.22x
+7.43792e-07 -> 1.87407e-06   2.52x
+3.44311e-07 -> 1.53049e-06   4.45x
+```
+
+At the red, the measurement at 100,000 series was 8.24e-06, four to five times
+anything measured above at the same work, while the measurement at 1,000 series
+was at the fast end of its own range (3.28e-07 against 3.44e-07 to 1.22e-06). The
+ratio that broke the bound was therefore produced by the larger measurement being
+starved, not by the smaller one being slow.
 
 The machine at each moment:
 
 ```
 load at the red    : 73.18 58.24 44.80
 load at the re-run : 28.08 33.07 42.16
+load at the samples: 34.38
 ```
 
 The branch that found it changes nothing in the component:
@@ -78,62 +122,20 @@ $ git diff --name-only origin/main...feature/batch-curve-build -- projects/ores.
 0
 ```
 
-Checked again after that branch merged, on trunk at =4dc9cff8d0=, with the case
-run eight times and passing eight times. The assertion is unchanged, still
-=tick_scheduler_tests.cpp:199=, =CHECK(large < 20.0 * small)=; the last commit to
-touch the file is =fe865ba6fb= of 16 November, which fixed a different case in it.
-
-The ratio the case measures, sampled four times at load average 34:
-
-```
-3.84077e-07 -> 1.94715e-06   5.07x
-1.22292e-06 -> 1.49374e-06   1.22x
-7.43792e-07 -> 1.87407e-06   2.52x
-3.44311e-07 -> 1.53049e-06   4.45x
-```
-
-So the ratio normally sits between 1.2 and 5 times, with the bound at 20. What is
-not stable is the pair of measurements: the cost at 1,000 series ranges from
-3.4e-07 to 1.2e-06, and the cost at 100,000 series from 1.5e-06 to 1.9e-06. At the
-red the second measurement was 8.2e-06, four to five times anything measured here,
-while the first was at the fast end of its own range. The ratio is therefore
-dominated by whichever side the machine disturbs, and the side that does a hundred
-times the work is the one that holds the processor longest and is disturbed most.
-
 * Proposed fixes
 
-- Assert the shape rather than the ratio: compare the growth against a bound that
-  widens with the noise measured in the same run, so a loaded host cannot fail it.
+- Take the least of several samples on each side. A disturbed sample can only be
+  slower than the work it measures, so the least of them is the least contaminated
+  estimate, and it costs the case a few extra runs of a loop it already runs.
+- Derive the bound from the noise measured in the same run, rather than from a
+  constant chosen once on an idle machine: measure one side twice and let the
+  spread say what the machine can be trusted to resolve.
 - Mark the case as a benchmark and keep it out of the suite the gate runs, so the
-  gate reports the code and the benchmark reports the machine.
-- Leave it, and accept a red gate whenever the host is loaded.
+  gate reports the code and a benchmark reports the machine. This is the option
+  that loses the most: the case does answer a real question about the scheduler,
+  and it answers it well on a quiet host.
 
 * Response
-
-Investigated after PR #5438 merged, on trunk at =4dc9cff8d0=. Nothing is wrong
-with the scheduler: the case passes eight times out of eight at load averages of 28
-and 34, and the ratio it measures sits between 1.2 and 5 times against a bound of
-20. It is the bound's margin that is wrong, not the code's complexity.
-
-*What the red actually was.* The measurement at 100,000 series came out at
-8.2e-06 seconds per step, four to five times the 1.5e-06 to 1.9e-06 measured here
-at the same work, while the measurement at 1,000 series was at the fast end of its
-own range. So the ratio that broke the bound was produced by the larger
-measurement being starved, not by the smaller one being slow, and the larger one is
-starved precisely because it does a hundred times the work.
-
-*Why it is ours and not a bench defect.* The case is a test that measures the
-machine while claiming to measure the algorithm. Two things would make it say what
-it means: take the least of several samples on each side, which is the standard way
-to shed a disturbed sample, and compare the growth against a bound derived from the
-noise measured in the same run rather than a constant chosen once on an idle
-machine. Either is a change to =ores.analytics=, which no branch of ours was
-touching when this was found, so it is filed here rather than fixed in passing.
-
-*What is open.* The fix above is proposed and not applied: the case still carries
-the constant 20 and can still go red on a loaded host. This page stays =STARTED=
-until that changes, so the next session does not read a closed blame and assume the
-gate is trustworthy on a busy machine.
 
 * See also
 

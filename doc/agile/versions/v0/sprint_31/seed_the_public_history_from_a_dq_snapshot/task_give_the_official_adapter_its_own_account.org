@@ -81,15 +81,20 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| The component and its tests after the models were regenerated | build succeeded; 1 suite, 3.9 s | =./compass.sh build ores.marketdata.official.tests= and =./compass.sh test run -- -R ores.marketdata.official= | 21def819ea |
-| The database rebuilt from the changed populate | 4 m 28 s; schema fingerprint =c96ea9ade176a4d8= | =./compass.sh db recreate -y -k= | 21def819ea |
-| The account, its role and the roster row, read back from that database | one account, two permissions, the roster names it | =compass sql=, three queries recorded in the Result | 21def819ea |
-| The SQL suite | 133 files, 1 273 tests; 107.7 s | =./compass.sh check --only pgtap= | 21def819ea |
-| The whole suite | 115 of 116 suites; =ores.marketdata.service.tests= failed one =published_at= equality and passed alone in 103.7 s | =./compass.sh check --only ctest= | 21def819ea |
-| The codec sweep for the build files, unity and drift | 0 diagnostics, 12 143 documents | =compass-ng check --codec component_files --codec unity_collisions --codec codegen= | 21def819ea |
-| The environment and service-integrity codecs | 0 diagnostics | =compass-ng check --codec env_format --codec service_integrity= | 21def819ea |
-| The project's python tests | passed, 10.7 s | =./compass.sh check --only compass-tests= | 21def819ea |
-| The formatter and the documentation lint | passed | =./compass.sh check --only format= and =./compass.sh lint= | 21def819ea |
+| The component and its tests after the models were regenerated | build succeeded; 1 suite, 3.9 s | =./compass.sh build ores.marketdata.official.tests= and =./compass.sh test run -- -R ores.marketdata.official= | d486163c51 |
+| The database rebuilt from the changed populate | 4 m 28 s; schema fingerprint =c96ea9ade176a4d8= | =./compass.sh db recreate -y -k= | d486163c51 |
+| The account, its role and the roster row, read back from that database | one account, two permissions, the roster names it | =compass sql=, three queries recorded in the Result | d486163c51 |
+| The SQL suite | 133 files, 1 273 tests; 107.7 s | =./compass.sh check --only pgtap= | d486163c51 |
+| The whole suite | 115 of 116 suites; =ores.marketdata.service.tests= failed one =published_at= equality and passed alone in 103.7 s | =./compass.sh check --only ctest= | d486163c51 |
+| The codec sweep for the build files, unity and drift | 0 diagnostics, 12 143 documents | =compass-ng check --codec component_files --codec unity_collisions --codec codegen= | d486163c51 |
+| The environment and service-integrity codecs | 0 diagnostics | =compass-ng check --codec env_format --codec service_integrity= | d486163c51 |
+| The project's python tests | passed, 10.7 s | =./compass.sh check --only compass-tests= | d486163c51 |
+| The formatter and the documentation lint | passed | =./compass.sh check --only format= and =./compass.sh lint= | d486163c51 |
+| The component and its tests, after the review corrections | build succeeded; 1 suite, 2.2 s | =./compass.sh build ores.marketdata.official.tests= and =./compass.sh test run -- -R ores.marketdata.official= | a55f70d0af |
+| The database rebuilt after the corrections | 3 m 11 s; schema fingerprint =c8268c7fe908a1a2= | =./compass.sh db recreate -y -k= | a55f70d0af |
+| The account, its role and its permissions, read back from that database | one account, role =MarketdataOfficial=, two permissions | =compass sql= | a55f70d0af |
+| The codec sweep after the corrections | 0 diagnostics, 12 148 documents | =compass-ng check --codec service_integrity --codec env_format --codec backlog_indexes --codec org_links --codec lint --codec component_files --codec unity_collisions --codec codegen= | a55f70d0af |
+| The formatter and the project's python tests after the corrections | passed | =./compass.sh check --only format= and =./compass.sh check --only compass-tests= | a55f70d0af |
 
 * Notes
 

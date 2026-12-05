@@ -62,6 +62,9 @@ task and name that file in the Command column.
 | The cost of blame | 10.5s without it, past 900s with it, same verdict | the same check run twice, once with =--blame= | a53ec3faa5 |
 | The pin against the installed build | nothing wrong once the pin names the commit's own time | =compass_ng_problem()= | 362c5363ad |
 | New documents parse and link | 0 diagnostics | =compass-ng check --codec org_links --no-blame= | 362c5363ad |
+| 0.0.17 against this tree | 0 new diagnostics | =compass-ng check --ratchet <merge base> --no-blame= | 52c2ae1a11 |
+| The cost of blame on 0.0.17 | 21s without it, 92s with it, same verdict | the same check run twice, once without =--no-blame= | 52c2ae1a11 |
+| Gate with 0.0.17 and blame on | 8 checks pass, of which compass-ng 93.2s | =./compass.sh check= | 028ed6470e |
 
 * Notes
 
@@ -115,3 +118,11 @@ answers nothing is wrong; the four new documents parse and link with 0
 diagnostics. What is not delivered: the machine install is covered by no CI, and
 nothing configured a compass database or started =serve=, so the service and the
 search remain unproven and belong to the story's other two tasks.
+
+A follow-up moved the pin to compass 0.0.17 and its commit, =b8d88e88=, and gave
+the gate its blame back. 0.0.17 reports 0 new diagnostics on this tree, so the
+move is again a version and not a code change. Its blame pass now finishes well
+inside the check's 900s budget: the check takes 21s without blame and 92s with it,
+on the same verdict. The rough edge reported against 0.0.16 is therefore gone, and
+the gate names the commit and pull request behind each finding on every run. The
+gate passes 8 of 8 with 0.0.17 installed, its compass-ng check in 93.2s.

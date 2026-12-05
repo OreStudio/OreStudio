@@ -318,6 +318,31 @@ Three changes closed it.
   repeated for as long as the service was up. Set based, the same copy finished
   in 69 seconds.
 
+** The live run, verified on 2026-12-05
+
+A database rebuilt from nothing, provisioned, bootstrapped and accepted now
+installs all four caches from DQ and reads only the gap. Measured between 14:33
+and 14:47.
+
+- Each dataset holds 264 295 rows for the snapshot's own keys, from 1999-01-04 to
+  2026-12-04. The four together are 1 057 180 rows that no environment downloads.
+- The horizon each dataset states is 2026-12-04, the last date its own rows reach,
+  and the horizon check compares the two rather than trusting either.
+- The adapter log states, in this order, "The store accepted the install of the
+  cache dataset '...'", "The cache dataset '...' states 2026-12-04 as of, so '...'
+  reads only the days after it", and "Reading '...', key ..., from 2026-12-05 to
+  2026-12-05, for 44 id(s), after the cache horizon 2026-12-04".
+- The four workflow instances that copy the datasets completed with no error, and
+  each records created_by = ores_merry_newton_marketdata_official_user.
+- The copy's series carry change_reason_code = system.external_data_import and a
+  commentary naming the dataset. modified_by reads the marketdata service, because
+  the step's session carries no actor claim; the requesting account is on the
+  workflow instance, one join away.
+- Two datasets hold one point more than the snapshot, dated before the horizon: the
+  publishers answer with their latest set rather than the window asked for, so a
+  gap read can fill a point the snapshot omitted. That is the store holding more
+  than the snapshot, not less.
+
 * Test Scenarios
 
 Manual QA scenarios (scaffolded via =compass add test_scenario=)

@@ -267,6 +267,10 @@ via its "Verifies task" field.
 | 11 | A deferred curve still raises a request the firing never reuses | publish_due_curves_handler.hpp | noted | pre-existing; a deferral is the market's answer for now and the request records why the set was asked for |
 | 12 | The =#+updated= and =#+blocked_on= frontmatter did not match the Status rows | task | fixed | =2026-12-05= and =none= |
 | 13 | The tests assert an outcome order the batch's doc did not promise | curve_batch_service_tests.cpp | fixed | the result's doc now states that outcomes are in the plan's order and why a caller depends on it |
+| 14 | The task's Result still said the two reds were filed "one to another environment and one to this one", which the blame repoint made false | task | fixed | both are now named with the environment that owns them |
+| 15 | The blame page's blurb pointed at an `Environment` field the table calls `Owner`, and it narrated its own earlier attribution | blame report | fixed | the blurb names `Owner`, and the guidance is stated as a rule rather than as the page's history |
+| 16 | The blame page's numbers carried no sampling command and no commit, so by this page's own rule they were not measurements | blame report | fixed | the sampling command, the tree and the load command are shown beside the figures |
+| 17 | `compass pr create` overwrites `#+pr:` with the bookkeeping PR that merges none of the task's work | task | noted | #5438 is the PR that merged the work; the field is rewritten on every raise, so it is recorded here rather than corrected twice |
 
 * Result
 
@@ -307,5 +311,7 @@ deliberate.
 
 *What the gate said.* 397 of 397 service cases pass, 2190 assertions, excluding the
 feed ingest loop suite whose =SIGSEGV= is recorded on main. The gate passed 14 of
-its 16 checks; the two that failed are filed as blame reports, one to another
-environment and one to this one, and neither is this task's to fix.
+its 16 checks; the two that failed are each filed as a blame report to the
+environment that owns them, `bright_faraday` for the derived interest rate feed and
+`prime_origin` for the tick scheduler's timing bound, and neither is this task's to
+fix.

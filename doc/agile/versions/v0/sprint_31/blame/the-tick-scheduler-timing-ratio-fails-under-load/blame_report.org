@@ -2,7 +2,7 @@
 :ID: B01B19D3-35A3-4318-9CEB-5CB55724B052
 :END:
 #+title: Blame: the tick scheduler timing ratio fails under load
-#+description: Blame: ores.analytics.quant.tests allows a 20x ratio between two timing measurements, and a host at load average 73 measures 25x, so the gate goes red for the machine's state.
+#+description: Blame: a 20x timing bound decides on the machine's state, so the gate goes red at load average 73.
 #+type: blame_report
 #+level: s1
 #+filetags: :blame:agile:
@@ -12,7 +12,11 @@
 
 This page is a [[id:8B29A8D8-E004-4E87-B81D-ABEAF68F2B98][blame report]]: a break on trunk, attributed to the environment that
 caused it. The environment that found it fills the table and the evidence; the
-environment named in =Environment= fills =* Response= and closes the page.
+environment named in =Owner= fills =* Response= and closes the page.
+
+A report names the environment that caused a break, not the one that found it: a
+test written by one environment and reddened by another belongs to the author, and
+naming the finder would send the next session to fix a component it does not own.
 
 * Status
 
@@ -40,21 +44,29 @@ $ git blame -L 193,199 -- projects/ores.analytics/quant/tests/tick_scheduler_tes
 30106b84fef (Marco Craveiro 2026-10-27 199)     CHECK(large < 20.0 * small);
 ```
 
-Two commits own the case and they are the same environment's, which is why the
-attribution is not a reading of the diff: =749ecc99d9a= writes the harness that
-measures the two costs, and =30106b84fef= writes the comment and the bound that
-judges them. Both carry story =AC70CC11-7819-419A-A317-E543DE837160=, task
-=5AEEAC8B-5435-46FD-B9C4-250F634682D3= and =Environment: prime_origin=.
-=30106b84fef= is =[analytics] Take the first review of the scheduler= of 27
-October, merged as PR #3926.
+Two commits own the case and both are the same environment's: =749ecc99d9a=
+writes the harness that measures the two costs, and =30106b84fef= writes the
+comment and the bound that judges them. The trailers, which =git blame= does not
+print:
 
-The branch that found the break changes no file under =projects/ores.analytics=,
-so the file is not its to fix.
+```
+$ git show -s --format='%h %s%n%b' 30106b84fef
+30106b84fef [analytics] Take the first review of the scheduler
+Story-ID: AC70CC11-7819-419A-A317-E543DE837160
+Task-ID: 5AEEAC8B-5435-46FD-B9C4-250F634682D3
+Environment: prime_origin
+```
 
-This page was filed against `jolly_knuth` when it was first written, on the reading
-that the finder should own what it found. That reading was wrong: a fragile bound
-belongs to the environment that wrote it, and a report that names the finder as the
-owner tells the next session to fix a test in a component it does not own.
+=749ecc99d9a= carries the same three trailers. =30106b84fef= is of 27 October and
+reached trunk as PR #3926.
+
+The branch that found the break changes no file in the component, so the file is
+not its to fix:
+
+```
+$ git diff --name-only origin/main...feature/batch-curve-build -- projects/ores.analytics | wc -l
+0
+```
 
 * What happened
 
@@ -64,15 +76,10 @@ comparing the cost per step at 1,000 series against the cost at 100,000, and
 allows the larger to be 20 times the smaller. On a host at load average 73 the
 measurements came out 25 times apart, so the suite went red.
 
-The scheduler is not at fault, and this is the part that makes the finding real
-rather than a nuisance: the case passes eight times out of eight when run alone,
-at load averages of 28 and 34, and the ratio it measures normally sits between 1.2
-and 5 times. What the red shows is that the ratio is dominated by whichever
-measurement the machine disturbs, and that the measurement at 100,000 series is
-disturbed most, because it does a hundred times the work and holds the processor
-longest. A case whose verdict is decided by the machine does not test the
-algorithm, and a gate that goes red for the machine's state hides the reds that
-are the code's.
+The scheduler is not at fault: run alone the case passes eight times out of eight,
+and the ratio it measures sits far below the bound. What the red shows is that the
+bound decides on the machine's state rather than on the algorithm's shape, and a
+gate that goes red for the machine hides the reds that are the code's.
 
 * Evidence
 
@@ -84,17 +91,21 @@ large < 20.0 * small for: 0.00000823933185 < 0.000006555295 with 1 message:
 'seconds per step: 3.27765e-07 at 1,000 series, 8.23933e-06 at 100,000'
 ```
 
-The same case run alone eight times, passing every time:
+The same case run alone eight times, on trunk at =4dc9cff8d0=, passing every time
+(the output is one line per run, elided):
 
 ```
 $ ores.analytics.quant.tests "a tick costs O(log n) in the number of series"
-All tests passed (1 assertion in 1 test case)    x 8, at load 28 and 34
+All tests passed (1 assertion in 1 test case)
+    ... x 8, at load averages of 28 and 34
 ```
 
-The ratio the case measures, sampled four times at load average 34, with the
+The ratio the case measures, sampled four times on trunk at =4dc9cff8d0=, with the
 bound at 20:
 
 ```
+$ ores.analytics.quant.tests "a tick costs O(log n) in the number of series" -s
+    | grep -o "seconds per step: .*"
 3.84077e-07 -> 1.94715e-06   5.07x
 1.22292e-06 -> 1.49374e-06   1.22x
 7.43792e-07 -> 1.87407e-06   2.52x
@@ -103,23 +114,17 @@ bound at 20:
 
 At the red, the measurement at 100,000 series was 8.24e-06, four to five times
 anything measured above at the same work, while the measurement at 1,000 series
-was at the fast end of its own range (3.28e-07 against 3.44e-07 to 1.22e-06). The
-ratio that broke the bound was therefore produced by the larger measurement being
-starved, not by the smaller one being slow.
+was 3.28e-07, below the fastest sample taken here. The ratio that broke the bound
+was therefore produced by the larger measurement being starved, not by the smaller
+one being slow.
 
 The machine at each moment:
 
 ```
+$ cat /proc/loadavg
 load at the red    : 73.18 58.24 44.80
 load at the re-run : 28.08 33.07 42.16
-load at the samples: 34.38
-```
-
-The branch that found it changes nothing in the component:
-
-```
-$ git diff --name-only origin/main...feature/batch-curve-build -- projects/ores.analytics | wc -l
-0
+load at the samples: 34.38 48.70 49.01
 ```
 
 * Proposed fixes
@@ -134,6 +139,9 @@ $ git diff --name-only origin/main...feature/batch-curve-build -- projects/ores.
   gate reports the code and a benchmark reports the machine. This is the option
   that loses the most: the case does answer a real question about the scheduler,
   and it answers it well on a quiet host.
+
+Until one of them is taken, the case still carries the constant 20 and can still go
+red on a loaded host, which is why this page stays =STARTED=.
 
 * Response
 

@@ -28,11 +28,11 @@ The answer has three parts. First, check the attribution instead of trusting it.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:2DAFF099-4C46-470A-ACA7-D81FCBBFA757][Attribute a break on main to its owner]] |
-| Now          | The attribution is checked, the break is reproduced, the case is fixed and the proof is written. |
-| Waiting on   | The pull request, and the review after it. |
-| Next         | Raise the pull request and answer the review. |
+| Now          | Nothing. |
+| Waiting on   | Nothing. |
+| Next         | Nothing. |
 | Last touched | 2026-12-05                               |
 
 * Acceptance
@@ -81,6 +81,7 @@ task and name that file in the Command column.
 | Post-fix ratio, ten samples | 2.96 to 5.83 times | the same command, ten times, at load average 24 to 38 | =5b01af33be= |
 | Post-fix ratio, one core starved | 2.85, 4.33 and 5.01 times | =taskset -c 7= on the case and on a busy loop, both confined to the same core | =5b01af33be= |
 | The suite the file belongs to | 2,276,326 assertions in 814 cases, all passed | =ores.analytics.quant.tests= | =5b01af33be= |
+| The local gate | 11 of 12 checks passed. =ctest= was red on =ores.reporting.core= and =ores.marketdata.core=, and green everywhere else | =compass check=, whose own log records that the change compiles only into =ores.analytics.quant.tests= | =6f72fc1678= |
 
 * Notes
 
@@ -109,6 +110,21 @@ times over, and the ratio still held at 2.96.
 - No synthetic whole-host load. This host runs ten other worktrees and their
   builds, and loading it on purpose would have caused the break this task is
   answering, in their gates.
+
+** The two reds the gate found, and why they are not this branch's
+
+The local gate ran the suites and two of them were red:
+
+- =ores.reporting.core=: three readiness recorder cases return a refusal where
+  they expect none, at =service_market_readiness_recorder_tests.cpp:81= and
+  =:155=, and at =service_book_readiness_read_tests.cpp:96=.
+- =ores.marketdata.core=: many cases fail with "Invalid oresmd URI", because
+  the database's URI validator now refuses the addresses the tests write.
+
+Neither component is reachable from a change to =tick_scheduler_tests.cpp=, and
+the gate's own log records that the change compiles only into
+=ores.analytics.quant.tests=. Both reds sit on main, and each wants its own
+blame rather than a fix in this branch.
 
 * Test Scenarios
 

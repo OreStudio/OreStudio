@@ -23,6 +23,7 @@ import { useState, type ReactNode } from 'react';
 import type { RecordRow } from '../api/client.js';
 import { useTranslation } from '../i18n/Provider.js';
 import { AccessMark } from '../ui/AccessMark.js';
+import { Pager, usePaging } from '../ui/Pager.js';
 import { Button, Field, Notice, Select, Tag } from '../ui/Primitives.js';
 import { Link } from 'react-router';
 import { RecordPicker, type Choice } from './RecordPicker.js';
@@ -225,6 +226,7 @@ function SetRows({
     readonly staged: ReturnType<typeof useStagedSet>;
 }): ReactNode {
     const { t } = useTranslation();
+    const paged = usePaging(codes);
     return (
         <div className="overflow-x-auto rounded-md border border-line">
             <table className="w-full text-left text-sm">
@@ -240,7 +242,7 @@ function SetRows({
                     </tr>
                 </thead>
                 <tbody>
-                    {codes.map((code) => (
+                    {paged.page.map((code) => (
                         <tr key={code} className="border-b border-line-subtle last:border-b-0">
                             <td className="px-4 py-2 font-mono text-xs text-ink-muted">{code}</td>
                             <td className="px-4 py-2">
@@ -268,6 +270,20 @@ function SetRows({
                     ))}
                 </tbody>
             </table>
+            {codes.length > 0 && (
+                <Pager
+                    offset={paged.offset}
+                    shown={paged.shown}
+                    total={paged.total}
+                    pageSize={15}
+                    showing={t('refdata.records.productSet.showing', {
+                        first: String(paged.offset + 1),
+                        last: String(paged.offset + paged.shown),
+                        total: String(paged.total),
+                    })}
+                    onMove={paged.move}
+                />
+            )}
         </div>
     );
 }
@@ -508,6 +524,7 @@ export function ProductSubsetPanel({
         catalogue.find((entry) => entry.code === code)?.name ?? code;
     const permittedCodes =
         permitted === null ? catalogue.map((entry) => entry.code) : [...permitted];
+    const paged = usePaging(permittedCodes);
     const carried = staged.editing ? staged.draft : setOf(rows, childField);
     const choices = choicesOf(
         catalogue.filter((entry) => permittedCodes.includes(entry.code)),
@@ -531,7 +548,7 @@ export function ProductSubsetPanel({
                     </tr>
                 </thead>
                 <tbody>
-                    {permittedCodes.map((code) => {
+                    {paged.page.map((code) => {
                         const holds = carried.has(code);
                         return (
                             <tr key={code} className="border-b border-line-subtle last:border-b-0">
@@ -576,6 +593,20 @@ export function ProductSubsetPanel({
                     })}
                 </tbody>
             </table>
+            {permittedCodes.length > 0 && (
+                <Pager
+                    offset={paged.offset}
+                    shown={paged.shown}
+                    total={paged.total}
+                    pageSize={15}
+                    showing={t('refdata.records.productSet.showing', {
+                        first: String(paged.offset + 1),
+                        last: String(paged.offset + paged.shown),
+                        total: String(paged.total),
+                    })}
+                    onMove={paged.move}
+                />
+            )}
         </div>
     );
 

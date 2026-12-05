@@ -4410,6 +4410,7 @@ const fr: SourceCatalogue = {
             element: 'Élément ORE',
             fields: 'Ce que son formulaire demande',
             noFields: "Le catalogue n'indique aucun champ pour ce produit.",
+            showing: '{first}–{last} sur {total}',
             field: 'Champ',
             type: 'Type',
             default: 'Défaut',
@@ -5027,7 +5028,6 @@ const fr: SourceCatalogue = {
             chooseAll: 'Choisir toutes les lignes',
             clearSearch: 'Effacer la recherche',
             retry: 'Réessayer',
-            showing: '{first}–{last} sur {total}',
             refreshing: '{first}–{last} sur {total}, actualisation…',
             required: 'Ce champ est obligatoire.',
             invalidValue: "Cette valeur n'est pas valide.",
@@ -5056,6 +5056,7 @@ const fr: SourceCatalogue = {
                 choose: 'Choisir un type de produit',
                 state: "L'ensemble qu'il déclare",
                 cannotSave: "L'ensemble n'a pas été enregistré.",
+                showing: '{first}–{last} sur {total}',
             },
             tabs: {
                 details: 'Détails',

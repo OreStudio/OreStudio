@@ -4396,6 +4396,7 @@ const pt: SourceCatalogue = {
             element: 'Elemento ORE',
             fields: 'O que o seu formulário pede',
             noFields: 'O catálogo não indica qualquer campo para este produto.',
+            showing: '{first}–{last} de {total}',
             field: 'Campo',
             type: 'Tipo',
             default: 'Predefinição',
@@ -4994,7 +4995,6 @@ const pt: SourceCatalogue = {
             chooseAll: 'Escolher todas as linhas',
             clearSearch: 'Limpar a pesquisa',
             retry: 'Tentar de novo',
-            showing: '{first}–{last} de {total}',
             refreshing: '{first}–{last} de {total}, a atualizar…',
             required: 'Este campo é obrigatório.',
             invalidValue: 'Este valor não é válido.',
@@ -5023,6 +5023,7 @@ const pt: SourceCatalogue = {
                 choose: 'Escolher um tipo de produto',
                 state: 'O conjunto que declara',
                 cannotSave: 'O conjunto não foi guardado.',
+                showing: '{first}–{last} de {total}',
             },
             tabs: {
                 details: 'Detalhes',

@@ -28,6 +28,8 @@ import { Crumbs } from '../refdata/shared.js';
 import { ScreenFrame } from '../shell/ScreenFrame.js';
 import { useAreaParts } from '../shell/AreaTrail.js';
 import { PATHS } from '../shell/paths.js';
+import { usePaging } from '../ui/Pager.js';
+import { Pager } from '../ui/Pager.js';
 import { Fact, Notice, Tag } from '../ui/Primitives.js';
 
 /** What a field asks for, in the words that teach it: its description, else its help. */
@@ -49,6 +51,7 @@ export function ProductPage(): ReactNode {
         enabled: code !== '',
     });
     const trail = useAreaParts('trading', t('trading.product.title'));
+    const paged = usePaging(open.data?.fields ?? []);
 
     if (open.isPending) {
         return (
@@ -127,7 +130,7 @@ export function ProductPage(): ReactNode {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {fields.map((field) => (
+                                    {paged.page.map((field) => (
                                         <tr
                                             key={`${field.typeName}/${field.name}`}
                                             className="border-b border-line-subtle last:border-b-0 align-top"
@@ -157,6 +160,20 @@ export function ProductPage(): ReactNode {
                                 </tbody>
                             </table>
                         </div>
+                    )}
+                    {fields.length > 0 && (
+                        <Pager
+                            offset={paged.offset}
+                            shown={paged.shown}
+                            total={paged.total}
+                            pageSize={15}
+                            showing={t('trading.product.showing', {
+                                first: String(paged.offset + 1),
+                                last: String(paged.offset + paged.shown),
+                                total: String(paged.total),
+                            })}
+                            onMove={paged.move}
+                        />
                     )}
                 </section>
 

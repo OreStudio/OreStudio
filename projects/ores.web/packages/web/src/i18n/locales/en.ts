@@ -4369,6 +4369,7 @@ export const en: SourceCatalogue = {
             element: 'ORE element',
             fields: 'What its form asks for',
             noFields: 'The catalogue states no fields for this product.',
+            showing: '{first}–{last} of {total}',
             field: 'Field',
             type: 'Type',
             default: 'Default',
@@ -4968,7 +4969,6 @@ export const en: SourceCatalogue = {
             chooseAll: 'Choose every row',
             clearSearch: 'Clear the search',
             retry: 'Retry',
-            showing: '{first}–{last} of {total}',
             refreshing: '{first}–{last} of {total}, refreshing…',
             required: 'This is required.',
             invalidValue: 'This is not a valid value.',
@@ -4997,6 +4997,7 @@ export const en: SourceCatalogue = {
                 choose: 'Choose a product type',
                 state: 'The set it states',
                 cannotSave: 'The set was not saved.',
+                showing: '{first}–{last} of {total}',
             },
             tabs: {
                 details: 'Details',

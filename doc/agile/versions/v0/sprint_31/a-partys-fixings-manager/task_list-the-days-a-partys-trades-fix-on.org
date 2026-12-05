@@ -8,7 +8,7 @@
 #+filetags: :fixing:operations:a_partys_fixings_manager:sprint_31:v0:
 #+owner: marco
 #+branch:
-#+pr:
+#+pr: 5442
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-05
@@ -77,7 +77,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5442][#5442]] | [trading] List the days a trade fixes on, and the ones no series holds |
 
 * Review
 

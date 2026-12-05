@@ -97,10 +97,29 @@ task and name that file in the Command column.
 | The ticks the store holds for the derived feed | 0 | the same, =f.name = 'derived-ir-vol'= | dd29bf7878 |
 | The ticks the store holds for the derived FX feed, through the same mechanism and routes | 2,275 | the same, =f.name = 'derived-fx-vol'= | dd29bf7878 |
 | The routes that name the feed the derivation reads | 0 in the provisioned tenant, 1 in the whole store, against 11 item(s) | =compass smoke ticks --fresh= for the tenant, then =select f.name, count(r.id) ... group by 1= | dd29bf7878 |
+| The sources whose history the DQ cache holds | 4: ecb, imf, boc and tcmb, all FX; the Fed is not one of them | =cached_sources= in =source_feed.cpp=, matched against the dataset and the adapter code | dd29bf7878 |
+| The cache reads the adapter was refused in one run | 57, every one =unauthorized= | =grep "cache dataset.*refused"= in =ores.marketdata.official.0.log= | dd29bf7878 |
 | What the derived source says on a fresh database | the store holds no term fixing of USD; 0 series, 0 point(s) | =grep "derived-ir-vol"= in =publish/log/ores.synthetic.service.0.log= | dd29bf7878 |
 | What it said on the database built earlier the same day | read 11 series and 97,929 point(s), kept nothing over 1 day(s) already held | the same | dd29bf7878 |
 
 * Notes
+
+The Fed's history comes from the publisher, not from the DQ cache, and that is by
+design. =cache_dataset()= matches a source against =cached_sources=, which holds four
+FX publishers, so =ustreasury-par-yield= has no cache and its read states "with no
+cache horizon, so a backfill of 13515 day(s)". A source the cache does hold would state
+the horizon and ask only for the gap.
+
+The cache is dead for those four as well: =read_horizon= sends =dq.v1.datasets.get=
+through =request_sync= with an empty session, and the operation requires one, so the
+handler refuses every call as =unauthorized=, 57 times in one run, though all four
+datasets are installed in the store. So no history in a smoke run is read from DQ data.
+
+That matters here for two reasons. It makes the smoke depend on the network and on a
+33 second FRED read for the whole of a fresh tenant's USD history, which is why the
+derived source has nothing to derive from when it first runs. And it means the intended
+shape, history from a DQ snapshot with a horizon and the publisher asked only for the
+gap, is not the shape the code takes.
 
 * Test Scenarios
 

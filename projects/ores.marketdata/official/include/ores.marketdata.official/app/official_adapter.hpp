@@ -27,10 +27,13 @@
 #include "ores.nats/service/subscription.hpp"
 #include <atomic>
 #include <chrono>
+#include <cstddef>
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <span>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <vector>
 
@@ -130,10 +133,32 @@ private:
         std::chrono::steady_clock::time_point next_refresh{};
         /// How many reads of the publisher failed one after another, which sets the backoff.
         std::size_t failed_reads = 0;
+        /// Whether the store accepted this source's cache install, which it does once.
+        bool cache_installed = false;
+        /// The horizon last written to the log, so a change is stated once rather than on
+        /// every poll: a horizon that never moves would otherwise fill the log with the same
+        /// line.
+        std::optional<domain::cache_horizon> stated_horizon;
+        /// Whether a horizon has been written to the log at all, which a source whose store
+        /// states none needs: it has no value to compare against.
+        bool horizon_stated = false;
     };
 
     void on_demand(served& s, const ores::nats::message& msg);
     bool announce(served& s);
+    /// Sends @p body to @p subject, with the session when the deployment placed one and with the
+    /// bare connection otherwise.
+    [[nodiscard]] ores::nats::message ask(std::string_view subject,
+                                          std::span<const std::byte> body);
+    /// Asks the store to install the cache @p dataset, and says whether it accepted. A refusal
+    /// names what the store says it lacks, and the source does not fetch past it.
+    ///
+    /// The seam this crosses is stated once, on the install task, so the two halves cannot drift
+    /// apart as they did: who calls it, with which identity, what a refusal leaves behind, and
+    /// what the adapter reads next.
+    /// See [[id:980B665E-8E1F-4F7F-B7D3-D943594DFC41][Load the snapshot into the tenant before
+    /// the first fetch]], section *The install contract, in one place*.
+    bool install_cache(const std::string& dataset);
     /// The horizon of @p dataset, or nothing when the store holds no such dataset, refuses the
     /// read, or does not answer. Nothing leaves the source on its backfill window.
     std::optional<domain::cache_horizon> read_horizon(const std::string& dataset);

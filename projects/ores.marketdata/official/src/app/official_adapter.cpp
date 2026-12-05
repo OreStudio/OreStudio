@@ -19,6 +19,7 @@
  */
 #include "ores.marketdata.official/app/official_adapter.hpp"
 #include "ores.dq.api/messaging/dataset_protocol.hpp"
+#include "ores.dq.api/messaging/publish_datasets_protocol.hpp"
 #include "ores.marketdata.api/domain/adapter_subjects.hpp"
 #include "ores.nats/domain/wire_codec.hpp"
 #include "ores.nats/service/nats_client.hpp"
@@ -159,6 +160,15 @@ bool official_adapter::announce(served& s) {
     }
 }
 
+ores::nats::message official_adapter::ask(std::string_view subject,
+                                          std::span<const std::byte> body) {
+    // A signed-in client sends the request with the session it holds; a
+    // deployment that placed no key pair asks the store with the bare connection.
+    if (session_)
+        return session_->authenticated_request(subject, body, timing_.reply_timeout);
+    return nats_.request_sync(subject, body, {}, timing_.reply_timeout);
+}
+
 std::optional<domain::cache_horizon> official_adapter::read_horizon(const std::string& dataset) {
     using ores::dq::messaging::get_dataset_request;
     using ores::dq::messaging::get_dataset_response;
@@ -169,15 +179,7 @@ std::optional<domain::cache_horizon> official_adapter::read_horizon(const std::s
     try {
         const auto codec = ores::nats::default_wire_codec();
         const auto bytes = codec.encode(request);
-        // A signed-in client sends the request with the session it holds; a
-        // checkout holds none, and asks the store with the bare connection.
-        const auto ask = [&]() {
-            const auto body = std::span<const std::byte>(bytes);
-            if (session_)
-                return session_->authenticated_request(subject, body, timing_.reply_timeout);
-            return nats_.request_sync(subject, body, {}, timing_.reply_timeout);
-        };
-        const auto reply = ask();
+        const auto reply = ask(subject, std::span<const std::byte>(bytes));
         ores::nats::service::throw_if_refused(reply, subject);
         const auto response = codec.decode<get_dataset_response>(reply.data);
         if (!response) {
@@ -204,6 +206,47 @@ std::optional<domain::cache_horizon> official_adapter::read_horizon(const std::s
     } catch (const std::exception& e) {
         ORES_LOG_SEV(lg(), debug) << "No cache horizon for '" << dataset << "': " << e.what();
         return std::nullopt;
+    }
+}
+
+bool official_adapter::install_cache(const std::string& dataset) {
+    using ores::dq::messaging::publish_datasets_request;
+    using ores::dq::messaging::publish_datasets_response;
+
+    publish_datasets_request request;
+    request.dataset_code = dataset;
+    request.mode = "upsert";
+    request.published_by = "ores.marketdata.official";
+    const auto subject = std::string(publish_datasets_request::nats_subject);
+    try {
+        const auto codec = ores::nats::default_wire_codec();
+        const auto bytes = codec.encode(request);
+        const auto reply = ask(subject, std::span<const std::byte>(bytes));
+        ores::nats::service::throw_if_refused(reply, subject);
+        const auto response = codec.decode<publish_datasets_response>(reply.data);
+        if (!response || !response->success) {
+            // A refusal names what the store lacks, a licence whose terms nobody
+            // accepted among them, and the source does not fetch past it.
+            ORES_LOG_SEV(lg(), warn)
+                << "The store refused the install of the cache dataset '" << dataset
+                << "': " << (response ? response->message : "the answer does not decode");
+            return false;
+        }
+        // The install is what spares this machine the publisher's whole history, so the line
+        // names the dataset it installs and the count the store dispatched: a line that said
+        // only that the store had answered could not tell an install from a no-op.
+        ORES_LOG_SEV(lg(), info) << "The store accepted the install of the cache dataset '"
+                                 << dataset << "', dispatching " << response->datasets_dispatched
+                                 << " dataset(s), as " << response->instance_id;
+        return true;
+    } catch (const ores::nats::service::request_refused_error& e) {
+        ORES_LOG_SEV(lg(), warn) << "The store refused the install of the cache dataset '"
+                                 << dataset << "': " << e.what();
+        return false;
+    } catch (const std::exception& e) {
+        ORES_LOG_SEV(lg(), warn) << "The install of the cache dataset '" << dataset
+                                 << "' got no answer: " << e.what();
+        return false;
     }
 }
 
@@ -263,10 +306,46 @@ bool official_adapter::serve(served& s, clock::time_point now, bool may_refresh)
     const auto today = std::chrono::year_month_day{
         std::chrono::floor<std::chrono::days>(std::chrono::system_clock::now())};
     // The horizon comes from the dataset that caches this source, where the cache holds one.
-    if (const auto dataset = s.feed->cache_dataset())
-        s.feed->set_horizon(read_horizon(*dataset));
-    else
-        s.feed->set_horizon(std::nullopt);
+    // A machine that holds no history receives the cache before it fetches, and a refused
+    // install stops the source here: a fetch past it would rebuild by download the history the
+    // install exists to spare. One install is enough, because the store upserts.
+    std::optional<domain::cache_horizon> horizon;
+    if (const auto dataset = s.feed->cache_dataset()) {
+        if (!s.cache_installed) {
+            if (!install_cache(*dataset)) {
+                // A refusal is tried again on the backoff a failed read gets: terms
+                // can be accepted later, and asking every few seconds would read as
+                // abuse of a store that has already said why.
+                ++s.failed_reads;
+                const ores::platform::concurrency::exponential_backoff backoff{
+                    timing_.retry_interval, timing_.failure_backoff_ceiling};
+                s.next_refresh = now + backoff.after(s.failed_reads);
+                return false;
+            }
+            s.cache_installed = true;
+        }
+        horizon = read_horizon(*dataset);
+    }
+    s.feed->set_horizon(horizon);
+    // The horizon is what decides how much of the publisher this read asks for, so a change of
+    // it is stated once, with the day the window starts: a reader of the log can tell a gap
+    // fetch from a backfill without reconstructing the arithmetic. A horizon the store stops
+    // stating is stated as gone, so a source that falls back to a backfill says so.
+    const auto horizon_changed = !s.horizon_stated ||
+                                 s.stated_horizon.has_value() != horizon.has_value() ||
+                                 (horizon && (s.stated_horizon->dataset != horizon->dataset ||
+                                              s.stated_horizon->as_of != horizon->as_of));
+    if (horizon_changed) {
+        if (horizon)
+            ORES_LOG_SEV(lg(), info)
+                << "The cache dataset '" << horizon->dataset << "' states " << horizon->as_of
+                << " as of, so '" << name << "' reads only the days after it";
+        else
+            ORES_LOG_SEV(lg(), warn) << "'" << name << "' has no cache horizon, so it reads its "
+                                     << "whole backfill window from the publisher";
+        s.stated_horizon = horizon;
+        s.horizon_stated = true;
+    }
     // A publish that fails, such as on a lost connection, ends this refresh only: what was
     // not sent is sent again on the next.
     std::expected<std::size_t, std::string> sent = 0;

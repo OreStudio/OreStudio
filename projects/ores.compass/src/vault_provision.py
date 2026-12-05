@@ -481,6 +481,79 @@ def restart_pooler(env: dict) -> None:
               "resolve at start", file=sys.stderr)
 
 
+def report_missing_acceptances(env: dict) -> None:
+    """Names the publishers whose terms nobody has accepted.
+
+    An install is refused for a dataset that carries a licence nobody accepted,
+    and each refusal names one licence, so a deployment that recorded no
+    acceptance learns about them one publisher at a time, at the moment a cache
+    is wanted. Naming them together, at provisioning, turns a run of refusals
+    into one instruction.
+
+    The acceptance is a person's act. This reports what is missing and the
+    statement that records it; it accepts nothing itself, and it says so.
+    """
+    host = env.get("ORES_DB_HOST", "localhost")
+    database = env.get("ORES_TEST_DB_DATABASE", "")
+    child = os.environ.copy()
+    child.update(env)
+    if not database:
+        return
+
+    query = ("select code || E'\\t' || terms_url "
+             "from ores_marketdata_providers_tbl "
+             "where tenant_id = ores_utility_system_tenant_id_fn() "
+             "and valid_to = ores_utility_infinity_timestamp_fn() "
+             "and terms_url <> '' and terms_accepted_digest = '' "
+             "order by code")
+    done = subprocess.run(
+        ["psql", "-h", host, "-U", "postgres", "-d", database,
+         "-v", "ON_ERROR_STOP=1", "-t", "-A", "-c", query],
+        text=True, capture_output=True, env=child)
+    if done.returncode != 0:
+        print(f"  accepts the publishers could not be read: {done.stderr.strip()}",
+              file=sys.stderr)
+        return
+
+    missing = [line for line in done.stdout.splitlines() if line.strip()]
+    if not missing:
+        print("  accepts every publisher whose terms are stated has accepted them")
+        return
+
+    print(f"  accepts {len(missing)} publisher(s) hold terms nobody has accepted:",
+          file=sys.stderr)
+    for line in missing:
+        code, _, url = line.partition("\t")
+        print(f"          {code:<20} {url}", file=sys.stderr)
+    print(
+        "          An install of a cache dataset carrying one of these licences is\n"
+        "          refused until its terms are accepted, and the refusal names the\n"
+        "          licence and its page.\n"
+        "          A person reads the page first. The acceptance is then recorded\n"
+        "          through the operation that owns it, one command per publisher:\n"
+        "\n"
+        "            provider_terms_operations accept-provider-terms <publisher>\n"
+        "\n"
+        "          Run them in the shell, signed in as the account that read the\n"
+        "          terms:\n"
+        "\n"
+        "            compass shell -u <account> -l <a script holding those lines>\n"
+        "\n"
+        "          Accept the terms this way, not with an update of your own: the\n"
+        "          digest is computed over the terms page, the credit the terms\n"
+        "          require and whether they allow the values to be stored, and a\n"
+        "          digest written by hand over a part of that matches nothing, so\n"
+        "          the install goes on refusing while the record says accepted.\n"
+        "          The operation needs an account holding\n"
+        "          marketdata::providers:accept_terms, which the administrator\n"
+        "          roles hold and no service role does. A database that has not\n"
+        "          been bootstrapped has no such account yet: bootstrap it first\n"
+        "          (compass shell --no-login -l build/bootstrap_admin.ores).\n"
+        "          An agent accepts a publisher only where a person states that\n"
+        "          its terms were read, and records that person, never itself.",
+        file=sys.stderr)
+
+
 def run(argv, project_root: Path, env_file: Path | None = None) -> int:
     import argparse
 
@@ -604,4 +677,8 @@ def run(argv, project_root: Path, env_file: Path | None = None) -> int:
         return run_vault.returncode
 
     restart_pooler(env)
+    # Last, because it is the one step a run cannot do for the deployment: the
+    # acceptances are a person's act, and a fleet that holds none refuses every
+    # cache install with a message that names one licence at a time.
+    report_missing_acceptances(env)
     return 0

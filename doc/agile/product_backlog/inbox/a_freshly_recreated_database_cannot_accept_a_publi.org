@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: 8EE34A7E-7FAC-4496-9E81-29CA1288A1F7
+:END:
+#+title: A freshly recreated database cannot accept a publisher's ter…
+#+description: A freshly recreated database cannot accept a publisher's terms, because the only roles holding marketdata::providers:accept_terms are SuperAdmin and TenantAdmin, through their wildcard, and a database that has not been bootstrapped has no account in either. Provisioning reports the publishers whose terms nobody accepted, and the report now names the operation and the administrator precondition, but the operator must run the bootstrap and then sign in as that administrator before the report's commands work. On 2026-12-05 the recreated database held a system tenant and provisioned service accounts and nothing else: system.bootstrap_mode was true, the account table held no person, and the accept operation was unreachable until 'compass shell --no-login -l build/bootstrap_admin.ores' created super_admin. The install of every public-history cache depends on that acceptance, so a deployment whose owner has read the terms still has three manual steps between provisioning and a working cache. Decide whether the bootstrap belongs in provisioning, whether a person's acceptance should be recordable without an administrator, or whether the acceptance for the public publishers should be a seeded decision that records the person who made it.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-12-05
+#+updated: 2026-12-05
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

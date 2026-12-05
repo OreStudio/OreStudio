@@ -73,6 +73,12 @@ inline auto& publish_handler_lg() {
  * derived from an entity model; the handler stays hand-written beside the
  * =publish_bundle= and =publish_datasets= operation models that declare its
  * messages.
+ *
+ * The seam the official adapter crosses when it installs a public-history cache
+ * is stated once, on the task that owns it: who calls the verb, with which
+ * identity, what a refusal leaves behind, and what the adapter reads next.
+ * See [[id:980B665E-8E1F-4F7F-B7D3-D943594DFC41][Load the snapshot into the
+ * tenant before the first fetch]], section *The install contract, in one place*.
  */
 class publish_handler {
 public:

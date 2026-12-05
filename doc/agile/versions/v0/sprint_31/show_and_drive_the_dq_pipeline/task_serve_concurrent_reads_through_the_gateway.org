@@ -112,15 +112,15 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-| The two new cases | 2 cases, 25 assertions, all pass | =ores.http.api.tests "four_authenticated_reads_sent_together_all_reach_the_service,a_kept_alive_connection_serves_every_read_and_its_close_stops_nothing"= | 9c4bc1f625 |
-| The component's suite after the change | 281 cases, 7173 assertions, all pass | =ores.http.api.tests= | 9c4bc1f625 |
-| Paths the DQ client calls | 13 of 13 served by =ores.http= (12 under =/api/v1/dq=, and workflow progress) | =grep "api/v1" api/dq.ts= against =http_route_inventory.org= | b88efb7fe4 |
-| Those paths on the rebuilt database | 13 of 13 answer =401= unauthenticated; none answers =404= | =curl= of each path against =:20201= | b88efb7fe4 |
-| Four authenticated reads, issued together | 4 of 4 answered =200=, 8607 bytes each | four =curl -b= of =/api/v1/dq/bundle_roster= in the background | b88efb7fe4 |
-| =end of stream= warnings after the change | 0 in 1581 log lines | =grep -c "end of stream" publish/log/ores.http.server.0.log= | b88efb7fe4 |
-| The codegen gate, run alone | 0 new diagnostics, 245 excused by exceptions, 277 present at the merge base | =compass-ng check --ratchet 909a58270036 --no-blame= | 84d312cb79 |
-| The fleet after the unit fix | 26 units active, 0 failed | =compass services start= | 84d312cb79 |
-| The ported route shapes | 311 pairs; 109 compared, 202 skipped, 21 excused, 3 mismatched | =compass check --only answer-shapes= | 84d312cb79 |
+| The two new cases | 2 cases, 25 assertions, all pass | =ores.http.api.tests "four_authenticated_reads_sent_together_all_reach_the_service,a_kept_alive_connection_serves_every_read_and_its_close_stops_nothing"= | 67b97077fe |
+| The component's suite after the change | 281 cases, 7173 assertions, all pass | =ores.http.api.tests= | 67b97077fe |
+| Paths the DQ client calls | 13 of 13 served by =ores.http= (12 under =/api/v1/dq=, and workflow progress) | =grep "api/v1" api/dq.ts= against =http_route_inventory.org= | bcc5697f64 |
+| Those paths on the rebuilt database | 13 of 13 answer =401= unauthenticated; none answers =404= | =curl= of each path against =:20201= | bcc5697f64 |
+| Four authenticated reads, issued together | 4 of 4 answered =200=, 8607 bytes each | four =curl -b= of =/api/v1/dq/bundle_roster= in the background | bcc5697f64 |
+| =end of stream= warnings after the change | 0 in 1581 log lines | =grep -c "end of stream" publish/log/ores.http.server.0.log= | bcc5697f64 |
+| The codegen gate, run alone | 0 new diagnostics, 245 excused by exceptions, 277 present at the merge base | =compass-ng check --ratchet 909a58270036 --no-blame= | bb968a8877 |
+| The fleet after the unit fix | 26 units active, 0 failed | =compass services start= | bb968a8877 |
+| The ported route shapes | 311 pairs; 109 compared, 202 skipped, 21 excused, 3 mismatched | =compass check --only answer-shapes= | bb968a8877 |
 
 * Notes
 

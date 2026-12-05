@@ -89,3 +89,29 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The pin names compass 0.0.16 and the commit it carries, =b99f8966=, and this
+machine runs that build: 0.0.13 is kept beside it so the move can be undone.
+
+The release is sound on this tree and it arrives with one rough edge. Run against
+the tree before the pin moved, 0.0.16 reports 0 new diagnostics, so the move is a
+version and not a code change. Its blame pass, which names the commit and pull
+request behind each finding already on main, costs more than the whole check: the
+same run answers in ten seconds without it and does not finish inside the check's
+budget with it, on the same verdict. The gate therefore stops asking for blame,
+and a person tracing a finding asks for it by hand. That trade is the rough edge
+and it is being reported to compass.
+
+Two things the review caught, both fixed. The pin first named the release's
+creation time rather than the commit's, which made the check that compares an
+installed build against the pin call the pinned build too old and ask for a newer
+one; it now names the commit's own time and that check answers nothing is wrong.
+The task's own commits then cited two different tasks, so every branch commit now
+cites this one.
+
+Evidence: the gate passes 8 of 8 with the release installed, its compass-ng check
+finishing in 31.9s before the rebase and 42.1s after; =compass_ng_problem()=
+answers nothing is wrong; the four new documents parse and link with 0
+diagnostics. What is not delivered: the machine install is covered by no CI, and
+nothing configured a compass database or started =serve=, so the service and the
+search remain unproven and belong to the story's other two tasks.

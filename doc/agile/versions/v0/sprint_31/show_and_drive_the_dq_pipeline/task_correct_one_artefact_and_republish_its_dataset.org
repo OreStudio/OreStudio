@@ -149,3 +149,59 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+One staged row is opened by the identity the store gave it, corrected with a reason
+and a commentary, and its dataset republished from the dataset's own tab, whose
+receipt states one row written and the rest skipped.
+
+** What was built
+
+- =GET= and =PUT /api/v1/dq/dataset_rows=, over the two row verbs that had no door.
+  The read refuses an identity of fewer than three facts, because a request holding
+  two of them would answer the table's first row and show a record nobody asked
+  for. The correction forwards everything else to the service, so a screen reads
+  one authority's words about a reason, a shared row or a column the store owns.
+- =readDatasetRow= and =updateDatasetRow=, which take the store's columns and its
+  row out of the two JSON strings the envelope carries.
+- The contents tab's third state: a correction on the rows the read named, the
+  record in the address as =row=, the values, the version and the provenance a page
+  read drops, and the reason following the change -- the non-material one until a
+  field changes, the material ones after.
+- The two acts stated before either is taken, and the hazard beside the fields: a
+  hand correction is reverted by the next seed unless the source file changes too.
+- The receipt's correction sentence: one row updated and the rest skipped, guarded
+  so a run that inserted or deleted a row cannot claim it.
+
+** What the tests prove
+
+- 32 route cases, 229 assertions for the component, including both identity
+  refusals decided before the bus is asked.
+- 20 client cases: the envelope's two JSON strings, the body the store reads, and a
+  refusal stated as the service's message.
+- 34 screen cases, including both acts and the hazard, the provenance, a seeded row
+  stated as one no correction has touched, the reason the vocabulary offers, and
+  the correction offered on a named row and withheld from an anonymous one.
+- 78 tests in the DQ web suites, and the workspace typechecks.
+
+** The gate
+
+18 of the 20 checks pass, including build, database, web, site-page, format,
+codegen-tests and every codegen drift check.
+
+Both failures are outside this branch, and each is attributed rather than asserted:
+
+- =ctest= fails on =ores.marketdata.core.tests= alone: dozens of its cases raise
+  =Invalid oresmd URI= from the SQL validator that main's PR #5436 wired the oresmd
+  columns to. The branch contains no marketdata source, and every dq, http and web
+  suite passes inside the same run.
+- =ticks-smoke= fails on =derived-ir-vol=, a derived feed that carries 180 items, is
+  named by 8 routes and holds no point. The branch changes no marketdata or
+  synthetic source.
+
+** What this does not do
+
+- A correction is not end-to-end: no test saves a row and then publishes, because
+  that publishes a whole family into the target tables. The two acts are tested
+  where each lives, and the receipt's shape is tested on a run that carries it.
+- The row is not searchable. The rows are paged, and a person narrows by opening
+  the table the value belongs to.

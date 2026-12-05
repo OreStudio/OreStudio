@@ -148,6 +148,46 @@ line a person acts on, and it exists whether or not any check ran.
 The check's job then reduces to reading that aggregate: a break whose cause is an
 absent system input is a data gap to report, not an environment fault to fail.
 
+* Where the propagation actually has to go, and what blocks it
+
+Walking it to the code changes the picture twice.
+
+The gap vocabulary is right and the aggregate is right, but =gap_cause= is
+computed by a read, not recorded by a producer: =ores_marketdata_requirement_
+coverage_fn= answers an address from the series and its latest point, and
+=requirement_coverage_repository= turns that into =no_series=, =no_point= or
+=stale=. =market_gap= is persisted only inside reporting, per trade per run. So
+there is no market-wide "this surface cannot be built, and here is why" record:
+readiness exists as a report-scoped computation.
+
+The dependency the propagation needs is in the data, but only half of it. Every
+derived interest rate quote is a vendor instrument keyed =USD/10Y/10Y/+1= with
+=id_scheme = derived_ir_vol=, so the currency names what the quote needs. What
+currency means for the input is not in the data: =feed::derived_ir_term_sources=
+maps a currency to the term fixing series it reads, and that mapping is code in
+=ores.synthetic/api=. A read in marketdata cannot call it, and should not: the
+layer boundary is real.
+
+So the blocking design point, and the work it implies:
+
+- the mapping from a derived source to the series it reads must be *data*
+  before a read can propagate a cause. The natural home is the derivation
+  config the series already points at (='derivation_kind'= +
+  ='derivation_config_id'=), which is exactly the row that says how the series
+  was made; it can name the input series codes it consumes.
+- with that, =ores_marketdata_requirement_coverage_fn= gains one step: for an
+  address whose series holds no point, read the series' derivation config, and
+  if a named input holds no point, answer =no_series= with the *input* named.
+  One join, no new table, and the term structure, the surface and the trades
+  inherit it through the aggregate they already compute.
+- the derived source keeps its current duty: it says what it could not read.
+  What changes is that the statement becomes a row somebody else can join,
+  rather than a log line and a silent series.
+
+Until that mapping is data, the honest state is what the branch has now: the
+check reports the silence and its stated reason instead of failing the
+environment, and the propagation waits for the config to name its inputs.
+
 * Order of work
 
 1. The verdict algebra: =blocked(reason, owner)=, so an explained silence stops

@@ -407,8 +407,8 @@ def latest_demand(lines: list[demand]) -> list[demand]:
 def source_reasons(text: str) -> dict[str, list[str]]:
     """Every reason each derived source stated for keeping nothing, by its name.
 
-    The count and the reasons are compared: a line whose count does not match the
-    reasons it lists is not understood, and returns fewer reasons than it claims,
+    The count and the reasons are compared: a line whose count does not match
+    the reasons it lists is not understood, so it yields no reasons at all,
     which makes the silence unexplained rather than excused.
     """
     found: dict[str, list[str]] = {}
@@ -685,25 +685,36 @@ def _feed_rows(root: Path, tenant: str) -> list[feed]:
 
 
 
+# The services whose logs hold what a feed said about its own silence. The
+# ingest, the store and the vendor adapters state it in the marketdata service;
+# a derived source states it in the synthetic service, because that is the
+# process that runs it. Reading only the first is why a derived feed that had
+# explained itself still looked unexplained.
+SILENCE_SERVICES = ("ores.marketdata.service", "ores.synthetic.service")
+
+
 def _log_files(root: Path, env: dict) -> list[Path]:
-    """The marketdata log of each replica, named as the launcher names them."""
+    """The log of each replica of each service that states a feed's silence."""
     preset = env.get("ORES_PRESET", "")
     log_dir = root / "build" / "output" / preset / "publish" / "log"
-    return sorted(log_dir.glob("ores.marketdata.service.*.log"))
+    found: list[Path] = []
+    for service in SILENCE_SERVICES:
+        found.extend(sorted(log_dir.glob(f"{service}.*.log")))
+    return found
 
 
-def _service_unit(env: dict) -> str:
-    """The systemd unit of the marketdata service in this checkout.
+def _service_units(env: dict) -> list[str]:
+    """The systemd units that state a feed's silence in this checkout.
 
     Each worktree names its units after its label, so the journal of this
     environment is the only one the check may read.
     """
     label = env.get("ORES_CHECKOUT_LABEL", "")
-    return f"ores.marketdata.service-{label}.service"
+    return [f"{service}-{label}.service" for service in SILENCE_SERVICES]
 
 
 def _service_text(root: Path, env: dict, start_epoch: float) -> str:
-    """The marketdata log since @p start_epoch, from its file or from the journal.
+    """What each service that states a feed's silence wrote since @p start_epoch.
 
     Services write a file only when the launcher asks them to; under systemd
     they write to the journal. The check reads whichever holds the run it
@@ -713,11 +724,12 @@ def _service_text(root: Path, env: dict, start_epoch: float) -> str:
     since = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(start_epoch))
     # A run that measures a tenant another run built reads the whole log, so
     # the read is bounded by lines rather than by a start it does not have.
-    result = _run(["journalctl", "--user", "-u", _service_unit(env),
-                   "--since", since, "-n", "4000", "--no-pager", "-o", "cat"], root,
-                  timeout=120, quiet=True)
-    if result.returncode == 0:
-        parts.append(result.stdout)
+    for unit in _service_units(env):
+        result = _run(["journalctl", "--user", "-u", unit,
+                       "--since", since, "-n", "4000", "--no-pager", "-o", "cat"], root,
+                      timeout=120, quiet=True)
+        if result.returncode == 0:
+            parts.append(result.stdout)
     return "\n".join(parts)
 
 

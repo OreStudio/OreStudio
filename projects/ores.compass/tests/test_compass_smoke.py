@@ -323,6 +323,26 @@ def test_the_log_of_another_service_is_not_read(tmp_path, monkeypatch):
     assert parse_demand(text) == []
 
 
+def test_the_log_of_the_derived_sources_is_read(tmp_path, monkeypatch):
+    """A derived source states its silence in the synthetic service.
+
+    The ingest states it in the marketdata service and a derived source runs in
+    the synthetic one. Reading only the marketdata log is why a derived feed that
+    had explained itself still looked unexplained, and why the gate stayed red
+    for a reason it had already been told.
+    """
+    text = service_text_from(tmp_path, monkeypatch, {
+        "ores.synthetic.service.0.log":
+            "2026-12-05 14:21:12 [info] The derived interest rate source "
+            "'derived-ir-vol': kept nothing in 0.0s, over 0 day(s) already held, "
+            "leaving out 1: USD: the store holds no term fixing of USD; "
+            "read 0 series, 0 point(s) in 0.0s\n",
+    })
+
+    assert compass_smoke.source_reasons(text) == {
+        "derived-ir-vol": ["USD: the store holds no term fixing of USD"]}
+
+
 def waiting_note():
     return "USD: the store holds no term fixing of USD"
 

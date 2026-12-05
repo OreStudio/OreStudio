@@ -166,6 +166,9 @@ def fetch_service_definitions(services):
             "psql_var": svc.get("psql_var", ""),
             "email": svc.get("email", ""),
             "vault_consumer": svc.get("vault_consumer", ""),
+            # A unit that holds no database states the secret holding its own
+            # password, because there is no role to spell one from.
+            "password_secret": svc.get("password_secret", ""),
         })
     return defs
 

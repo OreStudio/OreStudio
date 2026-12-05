@@ -4400,6 +4400,24 @@ const fr: SourceCatalogue = {
     },
 
     trading: {
+        product: {
+            title: 'Produit',
+            notFound: 'Le catalogue ne contient pas ce produit, ou il ne peut pas être décrit.',
+            back: 'Retour à la négociation',
+            code: 'Code',
+            name: 'Nom',
+            construction: 'Construction',
+            element: 'Élément ORE',
+            fields: 'Ce que son formulaire demande',
+            noFields: "Le catalogue n'indique aucun champ pour ce produit.",
+            field: 'Champ',
+            type: 'Type',
+            default: 'Défaut',
+            means: 'Ce que cela signifie',
+            required: 'obligatoire',
+            inputs: 'Entrées du script',
+            forms: 'Formulaires',
+        },
         area: {
             title: 'Trading',
             lead: 'Les transactions qu’un desk lit et écrit, et les livres où elles se trouvent.',

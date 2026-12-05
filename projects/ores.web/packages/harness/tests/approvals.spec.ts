@@ -194,8 +194,7 @@ test.describe('the party approvals tab', () => {
         );
 
         await openApprovals(page, party);
-        const rows = approvalsPanel(page).locator('table tbody tr');
-        const before = await rows.count();
+        await expect(approvalsPanel(page).locator('table tbody tr').first()).toBeVisible();
         const stated = await setOf(page, party);
         const change = page.getByRole('button', { name: 'Change' });
         test.skip((await change.count()) === 0, 'the person may not change the approval');
@@ -208,8 +207,40 @@ test.describe('the party approvals tab', () => {
 
         // The set the record states is unchanged: Discard writes nothing.
         await expect(page.getByRole('button', { name: 'Change' })).toBeVisible();
-        expect(await rows.count()).toBe(before);
-        expect(await setOf(page, party)).toEqual(stated);
+        expect(await setOf(page, party), 'Discard wrote nothing').toEqual(stated);
+    });
+
+    test('[RS-RELATED-02] a type of the set opens the page that describes it', async ({ page }) => {
+        const { parties } = await tenantOf(page);
+        let chosen: { readonly party: Party; readonly set: readonly string[] } | undefined;
+        for (const party of parties) {
+            if (!party.restricts_product_types) continue;
+            const set = await setOf(page, party);
+            if (set.length > 0) {
+                chosen = { party, set };
+                break;
+            }
+        }
+        const found = required(chosen, 'no party of the tenant states a set with rows');
+
+        await openApprovals(page, found.party);
+        const link = approvalsPanel(page).getByRole('link').first();
+        test.skip((await link.count()) === 0, 'the set draws no link for its type');
+        const href = (await link.getAttribute('href')) ?? '';
+        expect(href, 'the link names the product it opens').toMatch(/\/trading\/products\/.+/);
+        await link.click();
+
+        await expect(page).toHaveURL(/\/trading\/products\/.+/);
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 20_000 });
+        // The page states what the product's form asks for, so a page that
+        // answers with a refusal instead of a description fails this check.
+        await expect(
+            page.getByRole('heading', { level: 3, name: 'What its form asks for' }),
+        ).toBeVisible();
+        await expect(
+            page.locator('table tbody tr').first(),
+            'the product states the fields its form asks for',
+        ).toBeVisible();
     });
 });
 

@@ -4359,6 +4359,24 @@ export const en: SourceCatalogue = {
     },
 
     trading: {
+        product: {
+            title: 'Product',
+            notFound: 'The catalogue holds no such product, or it cannot be described.',
+            back: 'Back to trading',
+            code: 'Code',
+            name: 'Name',
+            construction: 'Construction',
+            element: 'ORE element',
+            fields: 'What its form asks for',
+            noFields: 'The catalogue states no fields for this product.',
+            field: 'Field',
+            type: 'Type',
+            default: 'Default',
+            means: 'What it means',
+            required: 'required',
+            inputs: 'Script inputs',
+            forms: 'Forms',
+        },
         area: {
             title: 'Trading',
             lead: 'The trades a desk reads and writes, and the books they sit in.',

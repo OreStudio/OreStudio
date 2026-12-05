@@ -4386,6 +4386,24 @@ const pt: SourceCatalogue = {
     },
 
     trading: {
+        product: {
+            title: 'Produto',
+            notFound: 'O catálogo não contém este produto, ou não pode ser descrito.',
+            back: 'Voltar à negociação',
+            code: 'Código',
+            name: 'Nome',
+            construction: 'Construção',
+            element: 'Elemento ORE',
+            fields: 'O que o seu formulário pede',
+            noFields: 'O catálogo não indica qualquer campo para este produto.',
+            field: 'Campo',
+            type: 'Tipo',
+            default: 'Predefinição',
+            means: 'O que significa',
+            required: 'obrigatório',
+            inputs: 'Entradas do script',
+            forms: 'Formulários',
+        },
         area: {
             title: 'Trading',
             lead: 'As transações que uma mesa lê e escreve, e os livros onde se encontram.',

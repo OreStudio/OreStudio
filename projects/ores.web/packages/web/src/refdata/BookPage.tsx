@@ -27,6 +27,7 @@ import { useHolds } from '../access/holds.js';
 import { PERMISSION } from '../access/permissions.js';
 import { books } from '../api/books.js';
 import { productApprovals } from '../api/productApprovals.js';
+import { productPath } from '../api/products.js';
 import { useTranslation } from '../i18n/Provider.js';
 import { Crumbs } from './shared.js';
 import { ScreenFrame } from '../shell/ScreenFrame.js';
@@ -110,6 +111,7 @@ function BookProductTypes({ book }: { readonly book: Book }): ReactNode {
                 all: t('refdata.books.productTypes.follows', { level: level.name }),
                 set: t('refdata.books.productTypes.narrows', { level: level.name }),
             }}
+            pathOf={productPath}
             empty={t('refdata.books.productTypes.empty')}
             hint={t('refdata.books.productTypes.hint', { level: level.name })}
             onSave={async (change) => {

@@ -30,6 +30,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { RecordRow } from '../api/client.js';
 import { api } from '../api/client.js';
 import { productApprovals } from '../api/productApprovals.js';
+import { productPath } from '../api/products.js';
 import { useHolds } from '../access/holds.js';
 import { actorPathFor } from '../access/PeoplePage.js';
 import { useActorPictures, usePeopleDirectory } from '../access/PersonRef.js';
@@ -710,6 +711,7 @@ function ApprovalsTab({
                 all: t('refdata.parties.approvals.all'),
                 set: t('refdata.parties.approvals.set'),
             }}
+            pathOf={productPath}
             empty={t('refdata.parties.approvals.empty')}
             hint={t('refdata.parties.approvals.hint')}
             onSave={async (change) => {

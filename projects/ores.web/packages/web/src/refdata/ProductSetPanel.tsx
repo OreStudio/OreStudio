@@ -24,6 +24,7 @@ import type { RecordRow } from '../api/client.js';
 import { useTranslation } from '../i18n/Provider.js';
 import { AccessMark } from '../ui/AccessMark.js';
 import { Button, Field, Notice, Select, Tag } from '../ui/Primitives.js';
+import { Link } from 'react-router';
 import { RecordPicker, type Choice } from './RecordPicker.js';
 import { NEW_RECORD_REASON, show, type WriteIntent } from './records.js';
 import type { RecordStore } from './store.js';
@@ -214,10 +215,13 @@ function choicesOf(
 function SetRows({
     codes,
     nameOf,
+    pathOf,
     staged,
 }: {
     readonly codes: readonly string[];
     readonly nameOf: (code: string) => string;
+    /** Where a type's own page is, when the catalogue has one to open. */
+    readonly pathOf?: ((code: string) => string) | undefined;
     readonly staged: ReturnType<typeof useStagedSet>;
 }): ReactNode {
     const { t } = useTranslation();
@@ -239,7 +243,15 @@ function SetRows({
                     {codes.map((code) => (
                         <tr key={code} className="border-b border-line-subtle last:border-b-0">
                             <td className="px-4 py-2 font-mono text-xs text-ink-muted">{code}</td>
-                            <td className="px-4 py-2">{nameOf(code)}</td>
+                            <td className="px-4 py-2">
+                                {pathOf === undefined ? (
+                                    nameOf(code)
+                                ) : (
+                                    <Link to={pathOf(code)} className="hover:underline">
+                                        {nameOf(code)}
+                                    </Link>
+                                )}
+                            </td>
                             <td className="px-4 py-1.5 text-right whitespace-nowrap">
                                 {staged.editing && (
                                     <Button
@@ -379,6 +391,7 @@ export function ProductSetPanel({
     words,
     empty,
     hint,
+    pathOf,
     onSave,
 }: {
     readonly title: string;
@@ -394,6 +407,8 @@ export function ProductSetPanel({
     readonly empty: string;
     /** What the panel says of the set below it, in the state it is in. */
     readonly hint: string;
+    /** Where a type's own page is, when the catalogue has one to open. */
+    readonly pathOf?: ((code: string) => string) | undefined;
     readonly onSave: (change: ProductSetChange) => Promise<void>;
 }): ReactNode {
     const staged = useStagedSet(rows, childField, restricts, onSave);
@@ -414,7 +429,12 @@ export function ProductSetPanel({
                             (drafted.length === 0 ? (
                                 <p className="text-sm text-ink-muted">{empty}</p>
                             ) : (
-                                <SetRows codes={drafted} nameOf={nameOf} staged={staged} />
+                                <SetRows
+                                    codes={drafted}
+                                    nameOf={nameOf}
+                                    pathOf={pathOf}
+                                    staged={staged}
+                                />
                             ))}
                     </SetEditor>
                 ) : (
@@ -424,7 +444,12 @@ export function ProductSetPanel({
                             (held.length === 0 ? (
                                 <p className="text-sm text-ink-muted">{empty}</p>
                             ) : (
-                                <SetRows codes={held} nameOf={nameOf} staged={staged} />
+                                <SetRows
+                                    codes={held}
+                                    nameOf={nameOf}
+                                    pathOf={pathOf}
+                                    staged={staged}
+                                />
                             ))}
                         <p className="text-xs text-ink-muted">{hint}</p>
                     </>
@@ -456,6 +481,7 @@ export function ProductSubsetPanel({
     words,
     empty,
     hint,
+    pathOf,
     onSave,
 }: {
     readonly title: string;
@@ -468,6 +494,8 @@ export function ProductSubsetPanel({
     readonly permitted: readonly string[] | null;
     /** The two columns the level's own set is drawn against. */
     readonly headers: { readonly permitted: string; readonly carried: string };
+    /** Where a type's own page is, when the catalogue has one to open. */
+    readonly pathOf?: ((code: string) => string) | undefined;
     readonly mayWrite: boolean;
     readonly words: { readonly all: string; readonly set: string };
     readonly empty: string;
@@ -510,7 +538,15 @@ export function ProductSubsetPanel({
                                 <td className="px-4 py-2 font-mono text-xs text-ink-muted">
                                     {code}
                                 </td>
-                                <td className="px-4 py-2">{nameOf(code)}</td>
+                                <td className="px-4 py-2">
+                                    {pathOf === undefined ? (
+                                        nameOf(code)
+                                    ) : (
+                                        <Link to={pathOf(code)} className="hover:underline">
+                                            {nameOf(code)}
+                                        </Link>
+                                    )}
+                                </td>
                                 <td className="px-4 py-2 text-xs text-ink-muted">
                                     {t('refdata.records.productSet.yes')}
                                 </td>

@@ -8,7 +8,7 @@
 #+filetags: :one_compass_for_every_environment:sprint_31:v0:
 #+owner: marco
 #+branch:
-#+pr:
+#+pr: 5449
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-05
@@ -76,7 +76,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5449][#5449]] | [tooling,agile] Take the newest compass release |
 
 * Review
 

@@ -418,8 +418,16 @@ asio::awaitable<void> http_session::run() {
             }
         }
     } catch (const boost::system::system_error& e) {
+        /*
+         * A client that closes a kept-alive connection leaves the read of its next
+         * request with no bytes to read, which the parser reports as end of stream.
+         * That is a session ending and not a failure: the requests it made were
+         * answered, and the connection outlived them by design. Logged as a
+         * warning it reads as a fault that never happened, once per connection a
+         * browser opens and closes.
+         */
         if (e.code() != beast::errc::not_connected && e.code() != asio::error::eof &&
-            e.code() != asio::error::operation_aborted) {
+            e.code() != asio::error::operation_aborted && e.code() != http::error::end_of_stream) {
             ORES_LOG_SEV(lg(), warn) << "Session error for " << remote_address_ << ": " << e.what();
         } else {
             ORES_LOG_SEV(lg(), debug)

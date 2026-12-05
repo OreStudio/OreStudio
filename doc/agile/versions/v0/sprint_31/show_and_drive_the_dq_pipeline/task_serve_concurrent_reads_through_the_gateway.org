@@ -7,12 +7,12 @@
 #+level: s1
 #+filetags: :http:dq:sprint_31:v0:show_and_drive_the_dq_pipeline:
 #+owner: marco
-#+branch:
+#+branch: feature/serve-concurrent-reads-through-the-gateway
 #+pr:
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-26
-#+updated: 2026-11-26
+#+updated: 2026-12-05
 #+environment: swift_curie
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
@@ -27,7 +27,7 @@ a screen may ask for what it needs at once instead of one request at a time.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
@@ -44,6 +44,41 @@ a screen may ask for what it needs at once instead of one request at a time.
   =api/dq.ts= that says why it does not is deleted.
 
 * Plan
+
+The task was written from one observation in a browser. The first step is
+therefore to observe it again from a client that can be repeated, and the three
+findings below came from that: the dropped request does not reproduce, and what
+does reproduce is a log line that calls a normal close a fault.
+
+** What the probe showed
+
+Four authenticated reads sent together, then thirty-six, were all answered, and
+the DQ service logged every one. Six reads of the same service over a kept-alive
+connection were answered too. So the first acceptance point holds on this tree
+already, and the second does not: the gateway reported =Session error ... end of
+stream= for every connection a client closed, as a warning.
+
+** Why the line is a warning, and why that is wrong
+
+=beast::http::error::end_of_stream= is what the parser reports when the read of
+the next request on a kept-alive connection finds no bytes, which is a client
+closing a connection it finished with. The session treats =asio::error::eof=,
+=not_connected= and =operation_aborted= as a normal end, and that code as a
+failure, so every closed connection is logged as a fault that never happened.
+
+** What was built
+
+The session now treats =end_of_stream= as the normal end it is, in the same place
+the other three codes are named. Measured over the gateway's own log: 91 such
+warnings before, and none after, across 1592 lines of traffic from probes of the
+same shape.
+
+** What is still owed
+
+A test that keeps the first acceptance point true -- several authenticated reads
+issued together all reach the service -- and the removal of the serialisation in
+=api/dq.ts= that the last point names. The serialisation is safe to remove only
+once that test exists, which is the order this task should finish in.
 
 (Implementation strategy. Written when work starts; key decisions
 are distilled into the parent story's =* Decisions= at close, but the

@@ -61,6 +61,7 @@ set(files
     "app_usage_planner_tests.cpp"
     "config_options_tests.cpp"
     "config_parser_tests.cpp"
+    "curve_batch_service_tests.cpp"
     "curve_pillar_reader_tests.cpp"
     "curve_republish_resolver_fomc_tests.cpp"
     "curve_republish_resolver_tests.cpp"

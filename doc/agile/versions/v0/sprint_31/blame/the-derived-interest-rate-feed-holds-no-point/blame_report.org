@@ -1,0 +1,98 @@
+:PROPERTIES:
+:ID: 4C953C0B-66CC-478F-8017-C5C555702EB4
+:END:
+#+title: Blame: the derived interest rate feed holds no point
+#+description: Blame: ticks-smoke requires the derived interest rate feed to tick, and the USD term fixing its source reads is not provisioned, so it holds none.
+#+type: blame_report
+#+level: s1
+#+filetags: :blame:agile:
+#+created: 2026-12-05
+#+updated: 2026-12-05
+#+todo: STARTED BLOCKED | DONE ABANDONED
+
+This page is a [[id:8B29A8D8-E004-4E87-B81D-ABEAF68F2B98][blame report]]: a break on trunk, attributed to the environment that
+caused it. The environment that found it fills the table and the evidence; the
+environment named in =Environment= fills =* Response= and closes the page.
+
+* Status
+
+| Field        | Value |
+|--------------+-------|
+| State        | STARTED |
+| Owner        | `bright_faraday` |
+| Found by     | `jolly_knuth` |
+| Commit       | `a7d9b23dd5`, PR #5392 |
+| First red    | The gate run of 2026-12-04 23:32, on a database recreated by that run |
+| Last touched | 2026-12-05 |
+
+* Owner
+
+Story =E10DB085-9187-45CF-9F6E-2F0769CB2D25= (Put the interest rate surface in
+front of a party), task =BC5069D0-90D0-4241-A3CC-EE6E038AA879=. The commit's own
+=Environment= trailer names this environment, so the attribution is the author's
+and not a reading of the diff.
+
+* What happened
+
+=ticks-smoke= provisions a tenant on a freshly recreated database and asks whether
+every feed is doing what its kind states. The interest rate volatility feed
+=derived-ir-vol= is catalogued with 180 items and eight routes and holds no point,
+and the check fails on exactly that.
+
+The check is right about the fact and the source already says why: the derivation
+keeps nothing because the store holds no USD term fixing, which is the input it
+reads. So the feed, its route and its vendor ids are provisioned, and the fixing
+the source needs in order to produce anything is not.
+
+This branch does not touch the feed, the derivation, the catalogue or the check,
+so the red is not its own.
+
+* Evidence
+
+The failing check, verbatim from the gate's =ticks-smoke= log:
+
+```
+WHAT IS NOT WORKING, in the order to look
+  1. the derived feed 'derived-ir-vol' carries 180 item(s), is named by 8 route(s), and holds no point.
+
+$ ./compass.sh services stop --keep-infra
+❌ ticks smoke failed: 1 reason(s); the report above names each one and its layer
+```
+
+Why the source keeps nothing, in its own words, as the check's suite pins it:
+
+```
+projects/ores.compass/tests/test_compass_smoke.py:244
+        "derived-ir-vol": "USD: the store holds no term fixing of USD"}
+```
+
+The requirement the check enforces, from the same suite:
+
+```
+projects/ores.compass/tests/test_compass_smoke.py:124
+def test_a_feed_that_must_tick_and_holds_no_point_fails():
+```
+
+The branch that found it changes nothing in those trees:
+
+```
+$ git diff --name-only origin/main...feature/batch-curve-build -- projects/ores.synthetic projects/ores.compass projects/ores.sql | wc -l
+0
+```
+
+* Proposed fixes
+
+- Provision the USD term fixing the source reads, so the feed produces a point and
+  the check passes on its own terms.
+- If the feed is not meant to tick until a fixing exists, state that in the
+  catalogue so the check does not demand a point of a feed whose input is
+  legitimately absent.
+- Seed the fixing in the demonstration dataset the smoke provisions, if the
+  demonstration is meant to show a producing derived feed.
+
+* Response
+
+* See also
+
+- [[id:1A9E9944-B302-477A-A6E6-501223A6747C][Blame a break on main]] — the runbook that filed this.
+- [[id:4A37D224-EB5F-41FD-8483-826B4D01A297][compass-code-investigate-trunk-break]] — the report shape.

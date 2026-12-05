@@ -206,7 +206,13 @@ TEST_CASE("a_projection_whose_funding_curve_cannot_build_is_deferred_not_failed"
     });
     REQUIRE(projection != resp.curves.end());
     CHECK(projection->status == "deferred");
-    CHECK(projection->message.contains("published nothing yet"));
+    // The deferral names the member that kept the projection out, so a reader of
+    // the firing knows which curve to look at and not only that one is missing.
+    CHECK(projection->message.contains("which this firing did not build"));
+
+    // A curve that waits writes nothing, so it cannot cost the firing the curves
+    // that did build: the set this one published stands.
+    CHECK(f.output_point_count() > 0);
 
     const auto broken = std::ranges::find_if(resp.curves, [&](const auto& one) {
         return one.bootstrap_config_id == boost::uuids::to_string(broken_id);

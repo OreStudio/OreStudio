@@ -1,0 +1,94 @@
+:PROPERTIES:
+:ID: B01B19D3-35A3-4318-9CEB-5CB55724B052
+:END:
+#+title: Blame: the tick scheduler timing ratio fails under load
+#+description: Blame: ores.analytics.quant.tests allows a 20x ratio between two timing measurements, and a host at load average 73 measures 25x.
+#+type: blame_report
+#+level: s1
+#+filetags: :blame:agile:
+#+created: 2026-12-05
+#+updated: 2026-12-05
+#+todo: STARTED BLOCKED | DONE ABANDONED
+
+This page is a [[id:8B29A8D8-E004-4E87-B81D-ABEAF68F2B98][blame report]]: a break on trunk, attributed to the environment that
+caused it. The environment that found it fills the table and the evidence; the
+environment named in =Environment= fills =* Response= and closes the page.
+
+* Status
+
+| Field        | Value |
+|--------------+-------|
+| State        | STARTED |
+| Owner        | `jolly_knuth` |
+| Found by     | `jolly_knuth` |
+| Commit       | none: the assertion predates this branch, which changes no file under =projects/ores.analytics= |
+| First red    | The gate run of 2026-12-04 23:32, at load average 73 |
+| Last touched | 2026-12-05 |
+
+* Owner
+
+This environment filed it against itself, as the skill asks: a run that finds only
+another environment's breaks is suspicious. The case is a race rather than a
+break, so =* Response= says what that means for the fix.
+
+* What happened
+
+The gate's =ctest= check ran every suite and one assertion failed in
+=ores.analytics.quant.tests=. The case pins the tick scheduler's complexity by
+comparing the cost per step at 1,000 series against the cost at 100,000, and
+allows the larger to be 20 times the smaller. On a host at load average 73 the
+measurements came out 25 times apart, so the suite went red for the machine's
+state and not for the code.
+
+Run alone minutes later, the same case passed three times out of three at load
+average 28. Under the runbook's precondition that a red which goes green alone is
+a race, this is a race and not a break; it is filed here because the fix is this
+environment's and because a flaky gate hides every other red behind it.
+
+* Evidence
+
+The failure, verbatim from the gate's =ctest= log:
+
+```
+projects/ores.analytics/quant/tests/tick_scheduler_tests.cpp:199: failed:
+large < 20.0 * small for: 0.00000823933185 < 0.000006555295 with 1 message:
+'seconds per step: 3.27765e-07 at 1,000 series, 8.23933e-06 at 100,000'
+```
+
+The same case alone, three times:
+
+```
+$ ores.analytics.quant.tests "a tick costs O(log n) in the number of series"
+All tests passed (1 assertion in 1 test case)
+All tests passed (1 assertion in 1 test case)
+All tests passed (1 assertion in 1 test case)
+```
+
+The machine at each moment:
+
+```
+load at the red    : 73.18 58.24 44.80
+load at the re-run : 28.08 33.07 42.16
+```
+
+The branch that found it changes nothing in the component:
+
+```
+$ git diff --name-only origin/main...feature/batch-curve-build -- projects/ores.analytics | wc -l
+0
+```
+
+* Proposed fixes
+
+- Assert the shape rather than the ratio: compare the growth against a bound that
+  widens with the noise measured in the same run, so a loaded host cannot fail it.
+- Mark the case as a benchmark and keep it out of the suite the gate runs, so the
+  gate reports the code and the benchmark reports the machine.
+- Leave it, and accept a red gate whenever the host is loaded.
+
+* Response
+
+* See also
+
+- [[id:1A9E9944-B302-477A-A6E6-501223A6747C][Blame a break on main]] — the runbook that filed this.
+- [[id:4A37D224-EB5F-41FD-8483-826B4D01A297][compass-code-investigate-trunk-break]] — the report shape.

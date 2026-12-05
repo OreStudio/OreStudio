@@ -32,6 +32,7 @@ import { subjects as portfolioRightSubjects } from '@ores/wire-protocol/generate
 import { subjects as portfolioSubjects } from '@ores/wire-protocol/generated/refdata/protocol/portfolio_protocol';
 import { subjects as approvalSubjects } from '@ores/wire-protocol/generated/refdata/protocol/product_approval_operations_protocol';
 import { subjects as purposeSubjects } from '@ores/wire-protocol/generated/refdata/protocol/purpose_type_protocol';
+import { subjects as productTypeSubjects } from '@ores/wire-protocol/generated/trading/protocol/product_type_protocol';
 import { subjects as regulatoryTypeSubjects } from '@ores/wire-protocol/generated/refdata/protocol/regulatory_book_type_protocol';
 import { notFound } from './errors.js';
 import { invalidRequest } from './errors.js';
@@ -200,6 +201,29 @@ export function registerBookRoutes(
             throw notFound('The book names no approval.');
         }
         return { allowed_product_types: found.allowed_product_types };
+    });
+
+    /**
+     * The product type catalogue, as the panels that state a set name it.
+     *
+     * A set names a code and the screen shows the name beside it, so the two
+     * read as one list. The catalogue belongs to the trading component, so the
+     * refdata service never reads it; the page does.
+     */
+    server.get('/api/product-types', async (request) => {
+        const session = requireSession(request);
+        const rows = await readAll(
+            session,
+            productTypeSubjects.list_product_types_request,
+            'types',
+            { filter: null },
+        );
+        return {
+            rows: rows.map((row) => ({
+                code: String(row['code'] ?? ''),
+                name: String(row['name'] ?? ''),
+            })),
+        };
     });
 
     server.get('/api/books/pick-lists', async (request) => {

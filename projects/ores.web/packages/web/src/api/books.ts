@@ -154,23 +154,6 @@ export const books = {
             .parse(await request('/api/books/tree', { method: 'GET' }));
     },
 
-    /**
-     * The product types one book may carry, as the chain from its party through
-     * its desk resolves them. Null means no level restricts, so the book may
-     * carry every type the catalogue states; an empty list means it may carry
-     * none. The two are different facts and the screen says which.
-     */
-    async allowedProductTypes(id: string): Promise<readonly string[] | null> {
-        const answer = z
-            .object({ allowed_product_types: z.array(z.string()).nullable() })
-            .parse(
-                await request(`/api/books/${encodeURIComponent(id)}/product-approvals`, {
-                    method: 'GET',
-                }),
-            );
-        return answer.allowed_product_types;
-    },
-
     /** Every list a picker draws from. */
     async pickLists(): Promise<BookPickLists> {
         return z

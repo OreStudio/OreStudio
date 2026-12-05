@@ -40,6 +40,8 @@ const WORDS = {
     [PERMISSION.partiesRead]: 'permissionWords.partiesRead',
     [PERMISSION.partiesWrite]: 'permissionWords.partiesWrite',
     [PERMISSION.counterpartiesWrite]: 'permissionWords.counterpartiesWrite',
+    [PERMISSION.booksRead]: 'permissionWords.booksRead',
+    [PERMISSION.booksWrite]: 'permissionWords.booksWrite',
     [PERMISSION.contactsRead]: 'permissionWords.contactsRead',
     [PERMISSION.contactsWrite]: 'permissionWords.contactsWrite',
     [PERMISSION.organisationRead]: 'permissionWords.organisationRead',

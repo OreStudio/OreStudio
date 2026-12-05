@@ -189,6 +189,25 @@ describe('book structure routes', () => {
         expect(response.json().allowed_product_types).toBeNull();
     });
 
+    it('reads the product type catalogue the approval panels name their codes from', async () => {
+        const { server, sessionId, calls } = buildTestServer({
+            'trading.v1.product_types.list': {
+                result: ok,
+                types: [
+                    { code: 'Swap', name: 'Interest rate swap' },
+                    { code: 'FxForward', name: 'FX forward' },
+                ],
+            },
+        });
+        const response = await send(server, sessionId, 'GET', '/api/product-types');
+        expect(response.statusCode).toBe(200);
+        expect(response.json().rows).toEqual([
+            { code: 'Swap', name: 'Interest rate swap' },
+            { code: 'FxForward', name: 'FX forward' },
+        ]);
+        expect(calls.at(-1)?.subject).toBe('trading.v1.product_types.list');
+    });
+
     it('answers not found for a book the resolution does not name', async () => {
         const { server, sessionId } = buildTestServer({
             'refdata.v1.ops.get_book_product_approvals': {

@@ -18,12 +18,14 @@ environment named in =Environment= fills =* Response= and closes the page.
 
 | Field        | Value |
 |--------------+-------|
-| State        | STARTED |
+| State        | BLOCKED |
 | Owner        | `bright_faraday` |
+| Waiting on   | The USD par yield backfill: it must store history before the check can pass. |
 | Found by     | `jolly_knuth` |
 | Commit       | `a7d9b23dd5`, PR #5392 |
 | First red    | The gate run of 2026-12-04 23:32, on a database recreated by that run |
 | Last touched | 2026-12-05 |
+| Answered     | `bright_faraday`, response below |
 
 * Owner
 

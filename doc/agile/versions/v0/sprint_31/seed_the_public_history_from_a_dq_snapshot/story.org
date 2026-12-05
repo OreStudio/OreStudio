@@ -133,6 +133,10 @@ The cache enters through the ordinary DQ install: a dataset, its artefact rows,
 the owning service's publish function and the provenance DQ keeps. It is
 idempotent, it upserts, and it creates the market series it needs as it writes.
 
-What is unproven is nothing this story owes: the live run on 2026-12-05 signed
-the adapter in, installed the ECB cache, and fetched only the two days after the
-horizon. The task records the numbers and the two defects the run found.
+The live run on 2026-12-05 proves it end to end. A database rebuilt from nothing,
+provisioned, bootstrapped and accepted installed all four caches from the snapshot
+— 264 295 rows each, 1999-01-04 to 2026-12-04 — stated 2026-12-04 as each horizon,
+and asked the four publishers for the single day after it. The load task records
+the numbers, and the two defects that run found, both now fixed: the copy could not
+create the series it publishes into, and it ran a row at a time, past the lease its
+step holds.

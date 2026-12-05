@@ -159,9 +159,12 @@ TEST_CASE("a_pumped_frame_stamps_the_instant_as_the_platform_writer_states_it", 
     // states fewer than six digits, and the round trip below is not the identity.
     const auto pending = stream->try_pop();
     REQUIRE(pending);
-    const auto opening = pending->find("\"at\":\"");
+    const std::string key = "\"at\":\"";
+    const auto opening = pending->find(key);
     REQUIRE(opening != std::string::npos);
-    const auto stamp = pending->substr(opening + 6, 27);
+    const auto closing = pending->find('"', opening + key.size());
+    REQUIRE(closing != std::string::npos);
+    const auto stamp = pending->substr(opening + key.size(), closing - opening - key.size());
     REQUIRE(ores::platform::time::datetime::to_iso8601_utc(
                 ores::platform::time::datetime::from_iso8601_utc(stamp)) == stamp);
 }

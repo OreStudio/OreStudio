@@ -224,9 +224,7 @@ function Person({
                 }
             />
             {/* Above the tabs: the wait is the record's state, not a tab's content. */}
-            {account.accountStatus === 'pending' && (
-                <WaitingSignUp account={account} name={name} />
-            )}
+            {account.accountStatus === 'pending' && <WaitingSignUp account={account} name={name} />}
             {bar}
             {tab === 'details' && (
                 <IdentityTab username={account.username} me={self} fallbackEmail={account.email} />
@@ -473,16 +471,20 @@ function Person({
  * that decides, because the decision has four parts and each needs room: a
  * dialog over a page that is already organised into tabs competes with them.
  */
-function WaitingSignUp({ account, name }: { readonly account: Account; readonly name: string }): ReactNode {
+function WaitingSignUp({
+    account,
+    name,
+}: {
+    readonly account: Account;
+    readonly name: string;
+}): ReactNode {
     const { t } = useTranslation();
     return (
         <div className="card flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 text-sm">
             <span className="rounded-full border border-warn/50 bg-warn/10 px-2 py-0.5 text-xs font-medium text-ink">
                 {t('access.person.waiting.badge')}
             </span>
-            <span className="text-ink-muted">
-                {t('access.person.waiting.banner', { name })}
-            </span>
+            <span className="text-ink-muted">{t('access.person.waiting.banner', { name })}</span>
             <Link
                 to={signOffPath(account.username)}
                 className="ml-auto text-sm font-medium text-accent-bright hover:underline"

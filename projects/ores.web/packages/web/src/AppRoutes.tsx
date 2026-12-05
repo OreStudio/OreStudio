@@ -1600,7 +1600,15 @@ export function AppRoutes({
             />
             <Route
                 path={`${PATHS.people}/:username/sign-off`}
-                element={signedIn(gate.version, session, shell, () => <SignOffPage />, 'workspace')}
+                element={signedIn(
+                    gate.version,
+                    session,
+                    shell,
+                    () => (
+                        <SignOffPage />
+                    ),
+                    'workspace',
+                )}
             />
             <Route
                 path="/refdata"

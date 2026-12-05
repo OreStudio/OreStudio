@@ -325,7 +325,9 @@ function Decision({
                                 {t('access.person.waiting.roles')}
                             </span>
                             <span className="text-xs text-ink-muted">
-                                {t('access.person.waiting.chosen', { count: String(roleIds.length) })}
+                                {t('access.person.waiting.chosen', {
+                                    count: String(roleIds.length),
+                                })}
                             </span>
                         </div>
                         <p className="text-xs text-ink-muted">
@@ -428,7 +430,9 @@ function Decision({
                             <Input value={note} onChange={(event) => setNote(event.target.value)} />
                         </Field>
                     </div>
-                    {reasons.isError && <p className="text-xs text-down">{reasons.error.message}</p>}
+                    {reasons.isError && (
+                        <p className="text-xs text-down">{reasons.error.message}</p>
+                    )}
                 </section>
             )}
 
@@ -441,7 +445,9 @@ function Decision({
                         </p>
                     </div>
                     <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[10rem_1fr]">
-                        <dt className="text-ink-faint">{t('access.person.waiting.writeAccount')}</dt>
+                        <dt className="text-ink-faint">
+                            {t('access.person.waiting.writeAccount')}
+                        </dt>
                         <dd>{t('access.person.waiting.writeAccountValue')}</dd>
                         <dt className="text-ink-faint">
                             {t('access.person.waiting.summaryParties')}
@@ -451,7 +457,9 @@ function Decision({
                                 ? t('access.person.waiting.summaryNone')
                                 : chosenParties.join(', ')}
                         </dd>
-                        <dt className="text-ink-faint">{t('access.person.waiting.summaryRoles')}</dt>
+                        <dt className="text-ink-faint">
+                            {t('access.person.waiting.summaryRoles')}
+                        </dt>
                         <dd>
                             {chosenRoles.length === 0
                                 ? t('access.person.waiting.summaryNone')
@@ -464,9 +472,7 @@ function Decision({
                         </dd>
                         <dt className="text-ink-faint">{t('access.person.waiting.note')}</dt>
                         <dd>
-                            {note.trim() === ''
-                                ? t('access.person.waiting.summaryNone')
-                                : note}
+                            {note.trim() === '' ? t('access.person.waiting.summaryNone') : note}
                         </dd>
                     </dl>
                 </section>

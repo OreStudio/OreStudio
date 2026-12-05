@@ -770,7 +770,13 @@ COMPASS_CODECS: dict[str, tuple[str, ...]] = {
 COMPASS_CHECK = Check(
     id="compass-ng",
     title="compass-ng finds nothing new since the base in the gates it ports",
-    argv=("compass-ng", "check", "--ratchet", "{base}"),
+    # --no-blame: blame names the commit, pull request and environment behind each
+    # finding already on main. It is provenance, not a verdict -- ratchet decides
+    # what is new -- and in compass 0.0.16 it costs more than the whole check: the
+    # same run takes 10 s without it and does not finish inside this check's 900 s
+    # budget with it, on a tree whose verdict is identical either way. Ask for it
+    # by hand with 'compass-ng check --ratchet --blame' when tracing a finding.
+    argv=("compass-ng", "check", "--ratchet", "{base}", "--no-blame"),
     classes=CLASSES,
     fix="Fix each finding the log names, or excuse it with a compass:except comment"
         " that says why; ./compass.sh generate rewrites the generated files.",

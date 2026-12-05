@@ -339,6 +339,14 @@ CATALOGUE: tuple[Check, ...] = (
             " call at the one that exists.",
     ),
     Check(
+        id="time-writers",
+        title="No C++ outside the platform time module formats a date, a time or an instant",
+        argv=("python3", "build/scripts/check_time_writers.py"),
+        classes=("cpp",),
+        fix="Call ores::platform::time::datetime::to_iso8601_utc, to_iso8601_date"
+            " or to_iso8601_time instead of a format string.",
+    ),
+    Check(
         id="audience",
         title="Every page's audience declaration is well formed",
         argv=("python3", "build/scripts/check_audience.py"),

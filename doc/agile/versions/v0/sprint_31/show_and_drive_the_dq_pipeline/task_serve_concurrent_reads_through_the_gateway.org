@@ -8,7 +8,7 @@
 #+filetags: :http:dq:sprint_31:v0:show_and_drive_the_dq_pipeline:
 #+owner: marco
 #+branch: feature/serve-concurrent-reads-through-the-gateway
-#+pr:
+#+pr: 5451
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-26
@@ -147,7 +147,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5451][#5451]] | [http] Answer the reads a screen sends together, and call a client's close the end it is |
 
 * Review
 

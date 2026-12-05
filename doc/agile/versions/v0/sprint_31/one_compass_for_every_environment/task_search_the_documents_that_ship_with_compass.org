@@ -1,0 +1,87 @@
+:PROPERTIES:
+:ID: 37028220-0881-4371-A685-81EC07E579A4
+:END:
+#+title: Task: Search the documents that ship with compass
+#+description: The documents that belong to compass rather than to ORE Studio are moving into compass, and an agent that changes codegen needs them; today they reach a checkout by hand and are not in any index.
+#+type: task
+#+level: s1
+#+filetags: :one_compass_for_every_environment:sprint_31:v0:
+#+owner: marco
+#+branch:
+#+pr:
+#+blocked_on:
+#+blocked_since:
+#+created: 2026-12-05
+#+updated: 2026-12-05
+#+environment: eager_maxwell
+#+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
+
+This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:074CB808-FBA8-4783-8029-90EFCD1C58E0][Run one compass for every environment]] story. It captures the goal, current status, acceptance, and any notes or results.
+
+* Goal
+
+Have the documents compass owns travel with its install, and answer a search from any environment.
+
+* Status
+
+| Field        | Value                                  |
+|--------------+----------------------------------------|
+| State        | BACKLOG                              |
+| Parent story | [[id:074CB808-FBA8-4783-8029-90EFCD1C58E0][Run one compass for every environment]] |
+| Now          | Not yet started.                       |
+| Waiting on   | Nothing.                               |
+| Next         | Begin implementation.                  |
+| Last touched | 2026-12-05                               |
+
+* Acceptance
+
+- The install carries the documents compass owns, and a search for one of them answers from the install.
+- A checkout keeps its own documents, and one search answers from both without the checkout naming a path on disk.
+- Nothing in the arrangement reads another environment's working tree.
+
+* Plan
+
+(Implementation strategy. Written when work starts; key decisions
+are distilled into the parent story's =* Decisions= at close, but the
+plan itself stays — it is the historical record of what we did.)
+
+* Measurements
+
+Every number this task claims about a tree, with the command that produced it
+and the commit it was measured at. A number without both is not a measurement,
+because a clean-up record describes a tree and trunk moves under a branch: a
+consumer count, a gate's component count and a suite's size all change with no
+code changing, and the reader of a bare number cannot tell which tree it came
+from. Where the raw output matters, put it in an =evidence/= file beside the
+task and name that file in the Command column.
+
+| What | Value | Command | Commit |
+|------+-------+---------+--------|
+|      |       |         |        |
+
+* Notes
+
+* Test Scenarios
+
+Manual QA scenarios (scaffolded via =compass add test_scenario=)
+that verify this task. Link
+new ones here as they're created; the scenario doc itself links back
+via its "Verifies task" field.
+
+| Scenario | State | Notes |
+|----------+-------+-------|
+|          |       |       |
+
+* PRs
+
+| PR | Title |
+|----+-------|
+|    |       |
+
+* Review
+
+| # | Comment summary | File | Decision | Notes |
+|---+-----------------+------+----------+-------|
+|   |                 |      |          |       |
+
+* Result

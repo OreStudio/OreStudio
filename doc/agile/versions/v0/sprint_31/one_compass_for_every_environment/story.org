@@ -1,0 +1,93 @@
+:PROPERTIES:
+:ID: 074CB808-FBA8-4783-8029-90EFCD1C58E0
+:END:
+#+title: Story: Run one compass for every environment
+#+description: compass now serves its documents to every environment at once, so one install and one port replace the per-environment port ranges, and the documents that belong to compass travel with the install rather than with a checkout.
+#+type: story
+#+level: s2
+#+filetags: :compass:tooling:environment:sprint_31:v0:
+#+created: 2026-12-05
+#+updated: 2026-12-05
+#+environment: eager_maxwell
+#+todo: BACKLOG STARTED | DONE ABANDONED
+
+This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
+
+* Goal
+
+One compass, installed once, answering every environment on one port: a person
+or an agent asks the same question and reads its own environment's documents
+together with the ones compass itself owns, without naming a checkout that
+belongs to another environment.
+
+* Status
+
+| Field         | Value                                  |
+|---------------+----------------------------------------|
+| State         | BACKLOG                              |
+| Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
+| Now           | The analysis is written under Decisions; the newest release is installed on this machine and its gate is green. |
+| Waiting on    | Compass to index more than one document root, which no version offers today. |
+| Next          | Take the newest release through a PR, then agree the port with the fleet. |
+| Last touched  | 2026-12-05                               |
+
+* Acceptance
+
+- One port serves compass for the machine, stated once, outside the range an environment offsets from.
+- A search from an environment answers with that environment's documents and with the documents compass owns, and reads no other environment's working tree.
+- An environment that has not started compass still reads the same answers.
+
+* Tasks
+
+| Task | State | Start | End | Description |
+|------+-------+-------+-----+-------------|
+| [[id:044524BA-50C5-4C15-ACA0-CAAE2FD79318][Take the newest compass release]] | BACKLOG | | | ORE Studio pins a compass release and installs it once per machine; the pin is two releases behind, and the newest one changes how the gate runs. |
+| [[id:B0E5C08A-4155-49A4-9B41-FBAAC152EC63][Serve every environment from one compass]] | BACKLOG | | | Every environment takes its own port range, so compass is expected to take a port of its own in each; one compass answers for all of them at once instead. |
+| [[id:37028220-0881-4371-A685-81EC07E579A4][Search the documents that ship with compass]] | BACKLOG | | | The documents that belong to compass rather than to ORE Studio are moving into compass, and an agent that changes codegen needs them; today they reach a checkout by hand and are not in any index. |
+
+* Decisions
+
+- *One compass, one port* (2026-12-05, product owner). Every environment offsets
+  from =ORES_BASE_PORT=, so a tool that each environment runs takes a port in
+  each and two environments never share one. Compass stopped being that kind of
+  tool when it gained =serve=: it answers read routes over HTTP from a database
+  it keeps, and the database already holds every environment it has synced, so
+  one compass on one port answers for all of them. The port is therefore stated
+  once for the machine and sits outside the offset range, and an environment
+  reads it rather than deriving it.
+
+- *The documents compass owns travel with the install* (2026-12-05). An agent
+  that changes codegen needs the facet documents that say how a codec is built,
+  and those describe compass rather than ORE Studio, so they belong to compass
+  and are moving there. Pointing at a compass checkout is refused: another
+  environment works in that tree, so its documents move under the reader, and a
+  search would answer differently minute to minute.
+
+- *One root per run is what stands in the way* (2026-12-05, measured on compass
+  0.0.16). =sync= loads "this worktree's documents", =-C= names one checkout,
+  and =--meta= names one directory of contract pages, so a run reads exactly one
+  root. The shipped install carries 73 org documents under
+  =share/compass/masd/templates/= -- facet documents with =:ID:=, =#+title:= and
+  =#+model_types:=, not templates -- and a search cannot reach them: they sit
+  under the install, which is not a checkout, and there is no second root to
+  add. Pointing =-C= at the install in place of the checkout would lose ORE
+  Studio's own documents instead. This is the fix to ask compass for, and it is
+  asked for in [[id:37028220-0881-4371-A685-81EC07E579A4][Search the documents that ship with compass]].
+
+- *Nothing is arranged through another environment's tree* (2026-12-05). Both
+  readings of the migration that avoid a second root -- a checkout pointed at,
+  or documents copied by hand -- fail the same test: the first reads another
+  environment's working tree, and the second answers from a copy that nothing
+  keeps current. The install is the only place both environments read alike.
+
+- *A corpus is not yet in play at all* (2026-12-05, measured). No database is
+  configured on this machine -- =compass-ng db status= answers "no database is
+  configured" -- so =sync= has never run here and =serve= has never answered.
+  The contract pages are still duplicated: both ORE Studio's =doc/meta= and
+  compass's =doc/meta= carry the same document types, so the migration has not
+  started moving bytes yet. Both belong to the tasks below, and neither is a
+  reason to hold the port decision.
+
+* Out of scope
+
+-

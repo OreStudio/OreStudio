@@ -8,7 +8,7 @@
 #+filetags: :normalise_every_timestamp_through_one_writer:sprint_31:v0:
 #+owner: marco
 #+branch: feature/state-every-instant-through-one-writer
-#+pr:
+#+pr: 5455
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-05
@@ -141,7 +141,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5455][#5455]] | [time] State every date, time and instant through one writer on each side |
 
 * Review
 

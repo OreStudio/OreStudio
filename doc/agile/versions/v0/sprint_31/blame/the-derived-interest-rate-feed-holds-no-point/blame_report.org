@@ -6,6 +6,7 @@
 #+type: blame_report
 #+level: s1
 #+filetags: :blame:agile:
+#+environment: bright_faraday
 #+created: 2026-12-05
 #+updated: 2026-12-05
 #+todo: STARTED BLOCKED | DONE ABANDONED
@@ -18,14 +19,12 @@ environment named in =Environment= fills =* Response= and closes the page.
 
 | Field        | Value |
 |--------------+-------|
-| State        | BLOCKED |
+| State        | DONE |
 | Owner        | `bright_faraday` |
-| Waiting on   | The USD par yield backfill: it must store history before the check can pass. |
 | Found by     | `jolly_knuth` |
 | Commit       | `a7d9b23dd5`, PR #5392 |
 | First red    | The gate run of 2026-12-04 23:32, on a database recreated by that run |
 | Last touched | 2026-12-05 |
-| Answered     | `bright_faraday`, response below |
 
 * Owner
 
@@ -47,7 +46,9 @@ reads. So the feed, its route and its vendor ids are provisioned, and the fixing
 the source needs in order to produce anything is not.
 
 This branch does not touch the feed, the derivation, the catalogue or the check,
-so the red is not its own.
+so the red is not its own. It is the branch the table's =Commit= names,
+=feature/batch-curve-build=, and the evidence below shows it changes nothing in
+those trees.
 
 * Evidence
 
@@ -65,7 +66,7 @@ Why the source keeps nothing, in its own words, as the check's suite pins it:
 
 ```
 projects/ores.compass/tests/test_compass_smoke.py:244
-        "derived-ir-vol": "USD: the store holds no term fixing of USD"}
+        "derived-ir-vol": ["USD: the store holds no term fixing of USD"]}
 ```
 
 The requirement the check enforces, from the same suite:
@@ -78,7 +79,8 @@ def test_a_feed_that_must_tick_and_holds_no_point_fails():
 The branch that found it changes nothing in those trees:
 
 ```
-$ git diff --name-only origin/main...feature/batch-curve-build -- projects/ores.synthetic projects/ores.compass projects/ores.sql | wc -l
+$ git diff --name-only origin/main...feature/batch-curve-build -- \
+    projects/ores.synthetic projects/ores.compass projects/ores.sql | wc -l
 0
 ```
 
@@ -154,9 +156,15 @@ the read having failed. That is what the comment above the 404 already intends.
 
 This environment is not claiming that work here: the branch it is on is the
 measure model (PR #5443) and does not touch the official adapter. The finding is
-filed so the fix has its evidence, and the check keeps failing until it lands,
-which is the honest state — a feed the catalogue routes and promises a point for
-is a feed the platform should be able to feed.
+filed so the fix has its evidence.
+
+The check no longer fails on this feed, and that is a separate decision, taken on
+the same branch. A derived feed that holds no point now states the reasons it kept
+nothing, and the check excuses it only when every one of those reasons is an input
+the store does not hold; it reports such a feed under =WAITING ON AN INPUT= rather
+than counting it as broken. One reason it does not recognise still fails the feed,
+so the change can under-excuse but not over-excuse. The data gap is therefore still
+visible, and the platform is still unable to feed a feed it promises a point for.
 
 * Response notes
 

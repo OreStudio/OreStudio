@@ -8,7 +8,7 @@
 #+filetags: :agile:story:time:technical_debt:sprint_31:v0:
 #+created: 2026-12-05
 #+updated: 2026-12-05
-#+environment: brave_hopper
+#+environment: festive_dijkstra
 #+todo: BACKLOG STARTED | DONE ABANDONED
 
 This page documents a [[id:699A8D45-B67E-4D3E-9206-24FA17C51ADA][story]] in [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]]. It captures the goal, current status, acceptance criteria, and the tasks that compose it.
@@ -35,7 +35,7 @@ The shape itself is settled and recorded in
 
 | Field         | Value                                  |
 |---------------+----------------------------------------|
-| State         | BACKLOG                              |
+| State         | STARTED                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
 | Now           | Not yet started. The writer states ISO; the copies remain. |
 | Waiting on    | Nothing.                               |
@@ -61,9 +61,9 @@ The shape itself is settled and recorded in
 
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
-| Sweep the C++ formatters | BACKLOG | | | Find every private date-time formatter, replace it with the platform writer, and delete it. |
-| Sweep the browser formatters | BACKLOG | | | The same for `ores.web`, including the BFF's own reads. |
-| Retire the space tolerance | BACKLOG | | | Once no caller states a space, narrow both readers, and state it on the time page. |
+| [[id:71CE4D64-F9BE-4966-9E5A-CC0986DD6CFE][Sweep the C++ formatters]] | STARTED | 2026-12-05 | | Find every private wire formatter and every local alias, replace it with the platform writer, and delete it. |
+| [[id:ECF9D123-93CD-4919-AE3D-5973D3DCAAEB][Sweep the browser formatters]] | BACKLOG | | | The same for `ores.web`, including the BFF's own reads, the hand-built space spellings, and the date writer. |
+| [[id:FF72EF79-D61F-4F1E-85C2-8E0049397F2D][Retire the space tolerance]] | BACKLOG | | | Once no caller states a space, narrow both readers, and state it on the time page. |
 
 * Decisions
 

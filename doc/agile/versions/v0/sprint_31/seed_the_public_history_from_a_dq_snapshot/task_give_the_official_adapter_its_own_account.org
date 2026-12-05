@@ -26,12 +26,12 @@ The deployment gives the official rates adapter an account of its own, with a ro
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:2C9B21A6-217C-474B-B334-7188E6FA6641][Seed the public history from a DQ snapshot with a moving horizon]] |
-| Now          | The account, its role and its credential are in the tree; the adapter signs in and reads the horizon through the session. |
+| Now          | Nothing. |
 | Waiting on   | Nothing. |
-| Next         | Run the gates: recreate the database, then build, test and format. |
-| Last touched | 2026-12-04                               |
+| Next         | Nothing. |
+| Last touched | 2026-12-05                               |
 
 * Acceptance
 
@@ -79,7 +79,15 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| The component and its tests after the models were regenerated | build succeeded; 1 suite, 3.9 s | =./compass.sh build ores.marketdata.official.tests= and =./compass.sh test run -- -R ores.marketdata.official= | 21def819ea |
+| The database rebuilt from the changed populate | 4 m 28 s; schema fingerprint =c96ea9ade176a4d8= | =./compass.sh db recreate -y -k= | 21def819ea |
+| The account, its role and the roster row, read back from that database | one account, two permissions, the roster names it | =compass sql=, three queries recorded in the Result | 21def819ea |
+| The SQL suite | 133 files, 1 273 tests; 107.7 s | =./compass.sh check --only pgtap= | 21def819ea |
+| The whole suite | 115 of 116 suites; =ores.marketdata.service.tests= failed one =published_at= equality and passed alone in 103.7 s | =./compass.sh check --only ctest= | 21def819ea |
+| The codec sweep for the build files, unity and drift | 0 diagnostics, 12 143 documents | =compass-ng check --codec component_files --codec unity_collisions --codec codegen= | 21def819ea |
+| The environment and service-integrity codecs | 0 diagnostics | =compass-ng check --codec env_format --codec service_integrity= | 21def819ea |
+| The project's python tests | passed, 10.7 s | =./compass.sh check --only compass-tests= | 21def819ea |
+| The formatter and the documentation lint | passed | =./compass.sh check --only format= and =./compass.sh lint= | 21def819ea |
 
 * Notes
 
@@ -166,3 +174,37 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The official rates adapter has an account of its own. The deployment states it
+in =ORES_DB_MARKETDATA_OFFICIAL_USER=, the infrastructure populate creates
+=marketdata_official@system.ores= from it, and the role =MarketdataOfficial=
+holds =dq::datasets:read= and =dq::datasets:write=. =compass vault provision=
+gives that account a password, stores it as =services/marketdata_official_password=
+owned by the account, and sets the hash IAM compares; the unit generator states
+the same secret to the unit. The adapter signs in when the platform placed its
+key pair, and sends the horizon read with that session.
+
+The rebuilt database answers for it. The account row reads
+=ores_merry_newton_marketdata_official_user | marketdata_official@system.ores | service=,
+the role's permissions read exactly =dq::datasets:read= and =dq::datasets:write=,
+the assignment reads =ores_merry_newton_marketdata_official_user |
+MarketdataOfficial=, and the roster row for =ores.marketdata.official= now names
+=ores_merry_newton_marketdata_official_user=.
+
+Three things are deliberately outside this task. The adapter does not yet ask
+for the cache's install: that call, and the answer it waits on, are the load
+task's. The account carries no avatar, because =external/avatars= holds no
+image for it. And an existing deployment must run =compass vault provision=
+again, because the publisher keys the adapter reads moved from
+=marketdata_service= to the new account.
+
+Of the checks, four cannot pass on this host and did not run: =ticks-smoke=,
+=step-consumers=, =subject-coverage= and =answer-shapes= need a fleet the
+sandbox can start, which it cannot (no vault key, bootstrap mode). Every check
+that runs without the fleet passed, and the one suite that failed,
+=ores.marketdata.service.tests=, failed a =published_at= equality at
+=messaging_publish_due_curves_tests.cpp:153= and passed alone on the next run.
+
+The version command re-padded the environment format's tables, because the new
+section name is wider than any it held. Eight lines of that file are content;
+the other lines carry the same cells at new column widths.

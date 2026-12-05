@@ -8,8 +8,8 @@
 #+filetags: :curve_families_across_funding_bases:sprint_31:v0:
 #+owner: marco
 #+branch: feature/batch-curve-build
-#+pr: 5438
-#+blocked_on: review
+#+pr: 5439
+#+blocked_on: none
 #+blocked_since:
 #+created: 2026-12-01
 #+updated: 2026-12-05
@@ -29,9 +29,9 @@ One read, one in-memory solve in the plan's order, and one write for all of a pa
 | State        | STARTED                              |
 | Parent story | [[id:53780124-E599-430D-B5AF-72FADE925E7C][Build and publish a currency's curve families]] |
 | Now          | The sweep builds its set in one pass and writes every candidate in one transaction. |
-| Waiting on   | The review of PR #5438.                |
-| Next         | Address the review of #5438, then count the statements a firing issues. |
-| Last touched | 2026-12-04                               |
+| Waiting on   | Nothing: #5438 is merged.              |
+| Next         | Count the statements a firing issues, so the fixed-read shape cannot regress. |
+| Last touched | 2026-12-05                               |
 
 * Acceptance
 
@@ -245,6 +245,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5439][#5439]] | [doc] Record that the batch curve build merged |
 | [[https://github.com/OreStudio/OreStudio/pull/5438][#5438]] | [marketdata] Build every due curve in one pass |
 
 * Review

@@ -86,3 +86,24 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The decision is a page at the person's own address, `.../<username>/sign-off`,
+reached from the waiting line above their record. Its parts are steps: the person
+with the evidence the provider left, the access, the record, and the review that
+restates what approving writes. A step can be revisited, so a decider who chose
+the roles returns to the parties without losing either. Both catalogues are
+searched, and every role carries a link to the page that states what it grants,
+opened beside the decision so the answers stay.
+
+*What running it taught.* The first version died on the page's own reads. A tenant
+with no party to place a person in refuses `/api/parties`, and the refusal took
+the whole screen through the error banner. Every read on the page now states its
+own failure where it is used, and the platform tenant — where a person who
+registered at the deployment address waits — says it has no party to place them
+in, which is the truth about that tenant rather than a failure of the screen.
+
+*Not delivered.* The waiting person is still refused a session, so the four facts
+their screen should state have no source, and the roster still cannot be filtered
+to the accounts that wait. Both are named in
+[[id:AC96836F-6BCD-4549-AF53-97A2E0B0CA14][Authorisation of an externally
+identified person]].

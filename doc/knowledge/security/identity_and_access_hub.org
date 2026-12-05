@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :knowledge:security:structure_note:identity:access:
 #+created: 2026-09-10
-#+updated: 2026-12-01
+#+updated: 2026-12-05
 
 * Summary
 
@@ -43,6 +43,16 @@ authorization server for clients of its own API. Read it beside the sections bel
 because it answers the same questions with somebody else's store of identity.
 
 ** How an identity comes into being
+
+[[id:1ADCA2F5-A1FB-4B36-93BC-AD08E2B41EF1][Account lifecycle]] — the states an
+account passes through, and why the identity that establishes it is not the
+authority that authorises it. Read it first: the pages below fill in the
+transitions it names.
+
+[[id:AC96836F-6BCD-4549-AF53-97A2E0B0CA14][Authorisation of an externally
+identified person]] — the first entry into that lifecycle: the account a first
+sign-in creates, the session it holds while it holds nothing, what the person is
+told while they wait, and the decision that finishes it.
 
 [[id:84706C3E-D48D-4A4B-967A-4AADB3CF44B2][Registration and Onboarding
 Defaults]] — the three questions a registration answers, the tenant a new

@@ -7,7 +7,7 @@
 #+level: cross
 #+filetags: :knowledge:security:identity:registration:federation:
 #+created: 2026-11-28
-#+updated: 2026-11-28
+#+updated: 2026-12-05
 
 * Summary
 
@@ -105,3 +105,8 @@ conversation start from the right end
 - [[id:6DAE22AE-31F6-4EC5-810B-66AF27AB66DE][The authentication method of a session]] — what is recorded once the registration has finished.
 - [[id:84706C3E-D48D-4A4B-967A-4AADB3CF44B2][Registration and Onboarding
   Defaults]] — the policy itself.
+- [[id:1ADCA2F5-A1FB-4B36-93BC-AD08E2B41EF1][Account lifecycle]] — what the
+  account this page creates is, before and after an authorisation.
+- [[id:AC96836F-6BCD-4549-AF53-97A2E0B0CA14][Authorisation of an externally
+  identified person]] — completes: the case where the deployment does not
+  authorise the first sign-in, and what the person is told while it waits.

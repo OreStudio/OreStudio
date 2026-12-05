@@ -1,0 +1,186 @@
+:PROPERTIES:
+:ID: 1ADCA2F5-A1FB-4B36-93BC-AD08E2B41EF1
+:END:
+#+title: Account lifecycle
+#+description: The states an account passes through, and why authorisation is a separate act from the identity that establishes it.
+#+type: knowledge
+#+level: cross
+#+filetags: :knowledge:security:identity:lifecycle:
+#+created: 2026-12-05
+#+updated: 2026-12-05
+
+* Summary
+
+An account is a tenant's record of one actor: a person the tenant onboards, or
+a service it runs. The record is the meeting point of three acts that are easy to
+conflate — establishing who the actor is, deciding what the actor may do, and
+letting the actor work — and only the first of them creates the account. The
+claim argued here is that an account holding nothing is a state of the lifecycle
+and not a failure of registration, because the identity that establishes the
+account is not the authority that grants it. The states are therefore defined by
+the decision that stands about the account, and every transition between them is
+a recorded decision by a person rather than an inference from the identity.
+
+* Detail
+
+** Three acts, one record
+
+*Identity* answers who the actor is. It is established by a provider that
+asserts an issuer and a subject, or by a credential ORE keeps for a service.
+*Authorisation* answers what the actor may do: it is the party the actor works
+in and the roles the actor holds, and it is granted by a person who is
+accountable for the answer. *Use* is the session a client holds, which is what
+lets the first two become work.
+
+The three are separated because their authorities are different. A provider is
+authoritative about the identity it asserts and has no standing on what that
+identity may do at ORE; a tenant is authoritative about its own parties and roles
+and has no standing on who a person is. An account that fused the two would have
+to choose which authority to believe when they disagree, and there is no
+principled answer.
+
+** The states, defined by the decision that stands
+
+| State | What stands | How it got there |
+|-------+-------------+------------------|
+| Awaiting authorisation | an identity, and no decision | identity was established, and no person has decided yet |
+| Authorised | a decision admitting the actor: a party, and the roles it holds | a person at the tenant approved |
+| Deleted | no account, and a request that records the refusal | a person at the tenant refused |
+
+The store names the first two =pending= and =active=. The third has no name in
+the store because it has no row: a refusal removes the account and its identity
+link together, since a link to a deleted account signs nobody in. The request
+that asked for the decision is not removed with it, because the record of what
+the tenant was asked and what it answered outlives the account it was about.
+
+An approval must name at least one party, and the server refuses one that names
+none, because an account that works in no party is one the sign-in cannot place.
+It may name no role. A tenant that places a person before it knows what they will
+do names the party and nothing else: the account is admitted, holds no permission,
+and sees only what an account holding no role may see. What separates that state
+from the queue is that somebody decided it, and the decision is on the record.
+
+** An account that holds nothing
+
+The state is not a defect and does not need an exception in the authorisation
+model. Every read and write consults a permission, an account with no role holds
+none, and the refusal is therefore already the default answer. What the state
+needs is the opposite: a read that answers *about the actor themselves* and
+requires no permission, because a person who is nobody yet must still be able to
+learn that they are waiting, since when, and until when. That read is the
+session's account of itself, and it is the whole of what such an account may see
+([[id:804C7048-DBBF-4B39-8737-BFB4949884C4][Authorised reads]]).
+
+The consequence is that the person is *authenticated and unauthorised*, which is
+a state the shell can render honestly, rather than *anonymous*, which forces the
+client to guess. A screen that must describe a person's own situation without
+knowing who is asking can only state generalities.
+
+** What moves each transition
+
+Every transition is a person's decision, recorded with its reason and its author,
+because the record is what answers, later, why an account holds what it holds.
+
+- *Awaiting to authorised* is an approval. It writes the party associations, the
+  role grants and the status in one act, so an approved account is never briefly
+  authorised in part.
+- *Awaiting to deleted* is a refusal. It removes the account and its link, and
+  it is the only transition that erases the account's own record; the request
+  that asked about it stands, as the record of the question.
+- *Awaiting to awaiting* is the passage of time. The request that asks for a
+  decision carries a deadline taken from its kind
+  ([[id:F06175E8-CA73-4A21-BEC5-898D0A388E17][Approval request expiry]]); when
+  nobody answers, the request closes as expired and the account stays where it
+  was. The person may ask again, which is a new request rather than a reopened
+  one.
+
+** Why the decision belongs to the tenant
+
+A tenant owns its parties and its roles, so a tenant's person is the only one who
+can say where an actor works and what it may do
+([[id:5A5D6490-AF64-4AAF-8B3D-48EF3EDAF3D2][Tenant ownership and the
+information flow]]). The platform tenant owns the register of identities and the
+shared data, and it owns no part of an ordinary person's authorisation. The
+decision is therefore taken where the account is, by whoever holds the tenant's
+permission to decide it, and the platform administers the mechanism rather than
+the answer.
+
+** Identity without authorisation as the general case
+
+The state is defined over the identity link — an issuer and a subject — and not
+over a provider. A tenant that enables any provider, or a credential it keeps
+itself, produces accounts that begin in the same place, and the path from that
+place to an authorised account is the same path
+([[id:AC96836F-6BCD-4549-AF53-97A2E0B0CA14][Authorisation of an externally
+identified person]]). A design that named one provider in the lifecycle would
+have to be repeated for every other.
+
+** The limits
+
+The store holds two statuses, and this page describes the transitions between
+them rather than proposing a wider set. Suspension — an authorised account
+temporarily barred — and closure — an authorised account withdrawn — are not
+modelled, and neither is the retention of the history a deletion leaves behind.
+A service account passes through the same states, but it enters the first one at
+provisioning rather than at a sign-in, because a service has no provider to
+assert it.
+
+* Interaction
+
+The diagram draws the whole life of an account: an identity establishes it, and
+from there only a person's decision moves it. The two ways in are the deployment
+that decides a first sign-in at once and the deployment that leaves the decision
+to somebody; the third arrow is time, which closes the request and leaves the
+account as it was.
+
+#+caption: Account lifecycle: an identity establishes the account in the awaiting state or, where the deployment authorises at once, directly in the authorised state; a person at the tenant then approves it, refuses it, or lets the request lapse, and only the refusal erases the record.
+#+attr_html: :width 100%
+[[proj:doc/knowledge/security/account_lifecycle_states.png]]
+
+Source: [[proj:doc/knowledge/security/account_lifecycle_states.puml][=account_lifecycle_states.puml=]]. Regenerate with
+=plantuml -tpng doc/knowledge/security/account_lifecycle_states.puml=.
+
+* See also
+
+- [[id:AF46793A-FF6C-4066-A059-279CE9936420][Identity and Access]] — the
+  structure note that orders this cluster, and where this page sits under what an
+  identity is.
+- [[id:AC96836F-6BCD-4549-AF53-97A2E0B0CA14][Authorisation of an externally
+  identified person]] — completes: the first entry into this lifecycle, and what
+  the person and the decider each see while the account holds nothing.
+- [[id:8408B333-FE16-4D3C-AB31-DCB3400C1D07][The registration of a first
+  external sign-in]] — completes: the act that creates the account, and the
+  policy that decides its tenant.
+- [[id:359CFBD3-E8FD-47CF-96CD-D11D0AF09685][The identity link as the
+  provider's issuer and subject]] — why the identity that establishes an account
+  is a pair of values rather than an address.
+- [[id:84706C3E-D48D-4A4B-967A-4AADB3CF44B2][Registration and Onboarding
+  Defaults]] — the policy whose answers an authorised account receives.
+- [[id:3CAA394F-E84C-3434-331B-6E664F7E84D2][Role-Based Access Control]] — what
+  a role grants, and therefore what the authorised state adds.
+- [[id:37D5E28C-A83F-4EDC-891B-4F6F23B2BB42][Session modes and capabilities]] —
+  what a session delivers to the client, and the mechanism by which an account
+  that holds nothing reaches a screen that says so.
+- [[id:0FE6BDD9-EB24-4B07-8B0C-D816AAF1BEBF][Approval requests]] — the record
+  that asks for the decision between the states.
+- [[id:F06175E8-CA73-4A21-BEC5-898D0A388E17][Approval request expiry]] — the
+  deadline that returns an unanswered account to where it was.
+- [[id:5A5D6490-AF64-4AAF-8B3D-48EF3EDAF3D2][Tenant ownership and the
+  information flow]] — why the decision is the tenant's.
+- [[id:8AEB87D6-0CE2-1434-E71B-60BEAE20ADF0][Identity and Access Management]] —
+  the component that holds the account, the link and the grant.
+
+* Sources
+
+- Saltzer, J. H. and Schroeder, M. D. (1975). "The Protection of Information in
+  Computer Systems". /Proceedings of the IEEE/, 63(9), 1278–1308. The principle
+  of least privilege, and the argument that authority is granted deliberately
+  rather than inherited from identity.
+- OpenID Foundation (2014). [[https://openid.net/specs/openid-connect-core-1_0.html][OpenID
+  Connect Core 1.0]]. The authentication event and the claims it yields, which
+  establish an identity and assert nothing about what it may do.
+- Grassi, P. A., Richer, J. and Squire, M. B. (2017).
+  [[https://doi.org/10.6028/NIST.SP.800-63C][NIST Special Publication 800-63C:
+  Federation and Assertions]]. The separation of an identity assertion from the
+  authorisation a relying party grants, which is the distinction this page
+  applies to the account.

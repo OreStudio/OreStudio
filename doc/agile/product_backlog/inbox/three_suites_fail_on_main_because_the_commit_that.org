@@ -1,0 +1,28 @@
+:PROPERTIES:
+:ID: FC0A8DD8-F33A-4B3F-B8BE-F64D1D4938B4
+:END:
+#+title: Three suites fail on main because the commit that changed ho…
+#+description: Three suites fail on main because the commit that changed how a timestamp is written did not change the tests that read one. Commit 7367d76c0d, 'State the wire instant with the ISO 8601 separator', writes an instant as %Y-%m-%dT%H:%M:%S in projects/ores.platform/src/time/datetime.cpp, while the constant beside it, ores::platform::time::k_timestamp_format, still states %Y-%m-%d %H:%M:%S. Three suites assert the space: ores.marketdata.service.tests in app_publication_refusals_tests.cpp expects 'calibration of EUR-SURFACE as of 2026-11-30 00:53:20.000000Z' and reads the T form; ores.marketdata.api.tests in domain_market_observation_tests.cpp expects '2024-03-20 00:00:00.000000Z'; and ores.utility.tests in faker_datetime_tests.cpp matches a shape that the writer no longer produces. A local check of the branch that ships the public history snapshot fails these three suites for this reason and for no other, and the branch touches no file under ores.platform. Either the writer keeps the separator the readers and the constant state, or the three suites and the constant move with it; the state to avoid is a red gate that every branch inherits.
+#+type: capture
+#+level: cross
+#+filetags: :capture:
+#+created: 2026-12-05
+#+updated: 2026-12-05
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+(One paragraph: the idea.)
+
+* Why
+
+(Motivation, problem being solved, related context.)
+
+* References
+
+-
+
+* See also
+
+-

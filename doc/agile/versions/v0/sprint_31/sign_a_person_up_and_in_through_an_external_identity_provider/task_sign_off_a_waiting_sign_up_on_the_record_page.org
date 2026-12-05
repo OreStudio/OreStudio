@@ -8,7 +8,7 @@
 #+filetags: :sign_a_person_up_and_in_through_an_external_identity_provider:sprint_31:v0:
 #+owner: marco
 #+branch: feature/sign-off-a-waiting-sign-up-on-the-record-page
-#+pr:
+#+pr: 5450
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-12-04
@@ -91,7 +91,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5450][#5450]] | [iam,web,time] Sign off a waiting sign-up, and state the instant in ISO 8601 |
 
 * Review
 

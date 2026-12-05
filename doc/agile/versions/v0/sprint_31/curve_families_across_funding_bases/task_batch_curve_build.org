@@ -8,7 +8,7 @@
 #+filetags: :curve_families_across_funding_bases:sprint_31:v0:
 #+owner: marco
 #+branch: feature/batch-curve-build
-#+pr: 5439
+#+pr: 5440
 #+blocked_on: none
 #+blocked_since:
 #+created: 2026-12-01
@@ -245,6 +245,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5440][#5440]] | [agile] Answer the tick scheduler blame |
 | [[https://github.com/OreStudio/OreStudio/pull/5439][#5439]] | [doc] Record that the batch curve build merged |
 | [[https://github.com/OreStudio/OreStudio/pull/5438][#5438]] | [marketdata] Build every due curve in one pass |
 

@@ -188,6 +188,35 @@ Until that mapping is data, the honest state is what the branch has now: the
 check reports the silence and its stated reason instead of failing the
 environment, and the propagation waits for the config to name its inputs.
 
+* Correction: the derivation has no row to put the input on
+
+The recommendation above assumed the derivation config was a row that could name
+its inputs. It is not. A derived series stores =derivation_kind= and a
+=derivation_config_id=, and for =IR_VOL_DERIVATION= that id is
+=2869a43f-2202-5b12-9e30-cfd8d5df3500= -- a constant in
+=ores.synthetic/api/include/ores.synthetic.api/feeds/derived_ir_vol.hpp=, not a
+key into a table. There is no =synthetic ... derivation config= table at all:
+the config tables are the generation configs for curves, FX spot, market data
+and trades. The same holds for =FX_VOL_DERIVATION=, whose id is a constant too.
+
+So the config route costs one more step than stated: the derivation must *become*
+a row before it can name the series it reads. That is a modelling task in its own
+right -- a derivation config entity with its method, its version and the input
+series codes it consumes -- and it is the honest prerequisite for the join.
+
+Two consequences worth deciding together:
+
+- every derived series' =derivation_config_id= becomes a real key, which is a
+  change to data already written and to the two adapters that mint it;
+- or a narrower first step: one new table, =synthetic derived source inputs=,
+  keyed by the derivation method id the constants already name, holding the input
+  series codes. It gives the read something to join without re-keying existing
+  series, and the constants become the seed of it.
+
+The narrow table is the smaller honest move and it does not foreclose the fuller
+one. Whichever is chosen, the propagation itself is unchanged: coverage answers
+=no_series= naming the input.
+
 * Order of work
 
 1. The verdict algebra: =blocked(reason, owner)=, so an explained silence stops

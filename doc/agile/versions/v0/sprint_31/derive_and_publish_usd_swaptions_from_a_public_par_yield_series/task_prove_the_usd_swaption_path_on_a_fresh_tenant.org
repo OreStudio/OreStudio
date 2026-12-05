@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :marketdata:verification:ir:derive_and_publish_usd_swaptions_from_a_public_par_yield_series:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/prove-the-usd-swaption-path-on-a-fresh-tenant
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -26,7 +26,7 @@ The arc before this story closed its interest rate half on a store seeded by han
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                              |
 | Parent story | [[id:07CB07DE-B418-4D62-8F93-D0F00BE8B94A][Derive and publish USD swaptions from a public par yield series]] |
 | Now          | Not yet started.                       |
 | Waiting on   | Nothing.                               |
@@ -41,9 +41,43 @@ The arc before this story closed its interest rate half on a store seeded by han
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+The check to satisfy is =compass smoke ticks --fresh=, which provisions a tenant on a
+database built from nothing and then asks whether every feed that must tick holds a
+point. The derived interest rate feed is the one that does not, so the work is to find
+where the path stops and take it to the end.
+
+Two symptoms are measured, and they are different.
+
+On a database built from nothing (2026-12-05, services started 01:58), the Fed's par
+yield backfill reads 97,929 fixings in 12.7s, and by 02:05 the ingest reports 213,316
+fixings stored with 457,549 pending, while the ticks table holds nothing for either the
+Fed feed or the derived feed. The derived source states that the store holds no term
+fixing of USD and reads 0 series, so it has nothing to derive from.
+
+On the database built earlier the same day (00:03), the same source read 11 series and
+97,929 points, and still kept nothing, this time because it judged the day already held:
+=points_held >= quotes.size()=.
+
+So the path stops at two places that must be told apart before either is changed: what
+the ingest writes for a backfilled fixing, and what the derived source counts as already
+held. The first is a question of which store a fixing lands in and when it becomes
+visible as a series point; the second is a question of whether "the day is held" is
+asked of the right party and the right series.
+
+The smoke's own report sharpens where to look. Two derived feeds sit in the same
+session, behind the same eight routes, built by the same mechanism: =derived-fx-vol=
+holds 2,275 points and reads as ticking, and =derived-ir-vol= holds none and reads as
+never ticked. So nothing is wrong with the derived delivery, the session or the routes;
+what differs is the input. =derived-ir-vol= reads USD term fixings, and the feed that
+would supply them, =ustreasury-par-yield=, is named by no route in the provisioned
+tenant, one route in the whole store, and carries 11 item(s). The Fed adapter still
+fetches them, which is why the ingest reports fixings stored while the series point
+count stays at nothing.
+
+That makes the first thing to prove narrow: whether a fresh tenant routes the Fed's par
+yield feed to the party the derivation reads for, and if it does not, what states that
+route. Only once the par yield series hold points does the second symptom, "the day is
+already held", become the thing to fix.
 
 * Measurements
 
@@ -57,7 +91,14 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| The Fed's backfill read | 97,929 fixings, 1989-12-04 to 2026-12-05, in 12.7s | =grep "Read .*fixing(s) of 'ustreasury-par-yield'"= in =publish/log/ores.marketdata.official.0.log= | dd29bf7878 |
+| The fixings the ingest had stored, and still owed | 213,316 stored, 457,549 pending, 1,987 stale | =grep "INGEST STATUS: queue"= in =publish/log/ores.marketdata.service.0.log= | dd29bf7878 |
+| The ticks the store holds for the Fed feed | 0 | =select count(*) from ores_marketdata_ticks_tbl t join ores_marketdata_feeds_tbl f on f.id = t.feed_id where f.name like 'ustreasury%'= | dd29bf7878 |
+| The ticks the store holds for the derived feed | 0 | the same, =f.name = 'derived-ir-vol'= | dd29bf7878 |
+| The ticks the store holds for the derived FX feed, through the same mechanism and routes | 2,275 | the same, =f.name = 'derived-fx-vol'= | dd29bf7878 |
+| The routes that name the feed the derivation reads | 0 in the provisioned tenant, 1 in the whole store, against 11 item(s) | =compass smoke ticks --fresh= for the tenant, then =select f.name, count(r.id) ... group by 1= | dd29bf7878 |
+| What the derived source says on a fresh database | the store holds no term fixing of USD; 0 series, 0 point(s) | =grep "derived-ir-vol"= in =publish/log/ores.synthetic.service.0.log= | dd29bf7878 |
+| What it said on the database built earlier the same day | read 11 series and 97,929 point(s), kept nothing over 1 day(s) already held | the same | dd29bf7878 |
 
 * Notes
 

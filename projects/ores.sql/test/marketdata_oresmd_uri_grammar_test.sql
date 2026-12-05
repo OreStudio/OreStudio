@@ -42,7 +42,7 @@
  */
 
 begin;
-select plan(20);
+select plan(21);
 
 -- 1 to 8. Every column whose table validates it names the validator in its trigger.
 select ok(
@@ -193,6 +193,15 @@ select is(
                  'ores_marketdata_validate_oresmd_uri_fn\(NEW\.(tenant_id, NEW\.)?(oresmd_uri|spot_oresmd_uri|fixing_uri|datum_uri)\)')),
     0,
     'every trigger hands the grammar a column that holds an address');
+
+-- 21. The schema names four query keys that end in a digit -- index1, index2,
+-- imm1 and imm2 -- so a key rule that refused a digit refused addresses the
+-- writer produces. The codec's own sample corpus carries index2.
+select is(
+    ores_marketdata_validate_oresmd_uri_fn(ores_utility_system_tenant_id_fn(),
+        'oresmd://correlation/FX-GENERIC-GBP-USD?type=series&instrument=correlation&quote=rate&index2=FX-GENERIC-EUR-USD'),
+    'oresmd://correlation/FX-GENERIC-GBP-USD?type=series&instrument=correlation&quote=rate&index2=FX-GENERIC-EUR-USD',
+    'a key the codec writes with a digit in it is accepted');
 
 select * from finish();
 rollback;

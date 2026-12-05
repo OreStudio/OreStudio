@@ -56,7 +56,7 @@ ores::marketdata::domain::market_series make_identity_test_series(database_helpe
     s.tenant_id = h.tenant_id();
     s.party_id = party;
     s.oresmd_uri = std::string("oresmd://generic/identity-test-") + boost::uuids::to_string(s.id) +
-                   "?type=fixing";
+                   "?type=fixing&index=ibor";
     s.series_subclass = "yield";
     s.provider_code = "ore";
     s.derivation_kind = "OBSERVED";

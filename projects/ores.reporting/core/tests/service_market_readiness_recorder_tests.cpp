@@ -67,8 +67,8 @@ TEST_CASE("a_run_records_its_readiness_at_the_three_grains_and_the_trade_gaps",
 
     const auto readiness = decide_market_readiness(
         {a_trade_in_book("trade-1", "book-a"), a_trade_in_book("trade-2", "book-b")},
-        {a_trade_needing("trade-1", {"EUR-ESTR-6M"}), a_trade_needing("trade-2", {"USD-SOFR-3M"})},
-        {an_answer_for("EUR-ESTR-6M"), an_absent_series_for("USD-SOFR-3M")});
+        {a_trade_needing("trade-1", {"oresmd://ir/EUR?type=fixing&index=estr&tenor=6M"}), a_trade_needing("trade-2", {"oresmd://ir/USD?type=fixing&index=sofr&tenor=3M"})},
+        {an_answer_for("oresmd://ir/EUR?type=fixing&index=estr&tenor=6M"), an_absent_series_for("oresmd://ir/USD?type=fixing&index=sofr&tenor=3M")});
     REQUIRE(readiness.complete == 1);
 
     const auto instance_id = boost::uuids::random_generator()();
@@ -126,8 +126,8 @@ TEST_CASE("a_run_records_its_readiness_at_the_three_grains_and_the_trade_gaps",
                 return row.gap_cause;
         return std::string("not asked about");
     };
-    CHECK(cause_of("EUR-ESTR-6M").empty());
-    CHECK(cause_of("USD-SOFR-3M") == "no_series");
+    CHECK(cause_of("oresmd://ir/EUR?type=fixing&index=estr&tenor=6M").empty());
+    CHECK(cause_of("oresmd://ir/USD?type=fixing&index=sofr&tenor=3M") == "no_series");
 
     const ores::reporting::messaging::report_trade_market_gaps_filter gap_filter{
         .report_instance_id = instance_id};
@@ -135,7 +135,7 @@ TEST_CASE("a_run_records_its_readiness_at_the_three_grains_and_the_trade_gaps",
     const auto gap_rows = gaps.read_latest(ctx, 0, 10, {}, gap_filter);
     REQUIRE(gap_rows.size() == 1);
     CHECK(gap_rows.at(0).trade_id == "trade-2");
-    CHECK(gap_rows.at(0).oresmd_uri == "USD-SOFR-3M");
+    CHECK(gap_rows.at(0).oresmd_uri == "oresmd://ir/USD?type=fixing&index=sofr&tenor=3M");
 }
 
 TEST_CASE("a_run_retried_keeps_one_readiness_record_and_not_two", "[market_readiness][recorder]") {
@@ -144,8 +144,8 @@ TEST_CASE("a_run_retried_keeps_one_readiness_record_and_not_two", "[market_readi
     const auto ctx = ores::reporting::tests::write_party_and_scope_context(h, gen);
 
     const auto readiness = decide_market_readiness({a_trade_in_book("trade-1", "book-a")},
-                                                   {a_trade_needing("trade-1", {"EUR-ESTR-6M"})},
-                                                   {an_answer_for("EUR-ESTR-6M")});
+                                                   {a_trade_needing("trade-1", {"oresmd://ir/EUR?type=fixing&index=estr&tenor=6M"})},
+                                                   {an_answer_for("oresmd://ir/EUR?type=fixing&index=estr&tenor=6M")});
     const auto instance_id = boost::uuids::random_generator()();
     const readiness_subject subject{.party_id = *ctx.party_id(),
                                     .report_instance_id = instance_id,

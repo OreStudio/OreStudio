@@ -44,6 +44,22 @@ fixings manager needs: the days to fill, and the report of what is missing.
 - The join matches the series the party owns, on the address as stored, so a
   day is never marked held from another party's series.
 
+
+** What provisioning the tenant proved
+
+The join was measured against fixtures alone until a tenant was provisioned with
+its trades and fixings, and the data contradicted two assumptions the fixtures
+could not test:
+
+- The series is not the trade's own. Acme's trades belong to ACCOUK, ACCOUS and
+  ACCOHK, which own no fixing series; the market the trades name is the
+  platform's, so the join finds the series by its address and lets row-level
+  security decide what a session sees. A same-party join matched nothing.
+- The corpus states no fixing schedule. Every floating leg states the general
+  =schedule= role in the rule arm; no leg states =fixing_schedule= in any form,
+  so the days a manager would list do not exist in the data even before the
+  expander is written. That is a gap in the population, not in the join.
+
 * Plan
 
 (Implementation strategy. Written when work starts; key decisions
@@ -59,6 +75,12 @@ plan itself stays — it is the historical record of what we did.)
 | Convention rows that carry a fixing address | 412: 106 IBOR, 54 overnight, 243 swap index, 9 zero inflation, with no id repeated across the four | =union all= over the four families | 3a54210c5c |
 | pgTAP cases the join adds | 5: three days listed, two held, the third named, the rule arm's row, and its kind | =run_tests.sh test/trading_fixing_days_test.sql= | 3a54210c5c |
 | Seeded trades the join can be exercised against | none, which is why the test books its own | the measurement above | 3a54210c5c |
+| After provisioning Acme Corporation | 5,179 trades, 831 legs, 1,007 schedules, 99 schedule dates and 655,617 fixings | =count(*)= on the five tables | 19df2ed787 |
+| Schedule roles the corpus states | =schedule= 840 (rules), =exercise_dates= 99 (dates), =observation_schedule= 68 (rules); no =fixing_schedule= at all | =group by= on the schedule table | 19df2ed787 |
+| Fixing series per tenant | Acme's own tenant: 0 fixing series and 1,405 curve series; the system tenant: 254 fixing and 260 curve | =count(*) filter= on the address kind | 19df2ed787 |
+| Where the fixings live | all 655,617 in the system tenant | =group by tenant_id= | 19df2ed787 |
+| Legs whose address finds a series across tenants | 462, all from the system tenant | the join without the tenant and party filters | 19df2ed787 |
+| Days the function reports for 100 real Acme trades | 0, because the corpus states no fixing schedule | =ores_trading_fixing_days_fn= | 19df2ed787 |
 
 * Notes
 

@@ -102,7 +102,7 @@ public:
                      const std::vector<domain::fetcher*>& fetchers,
                      int backfill_days,
                      adapter_timing timing,
-                     ores::nats::service::nats_client* session = nullptr);
+                     ores::nats::service::nats_client* session);
     ~official_adapter();
 
     official_adapter(const official_adapter&) = delete;
@@ -136,9 +136,8 @@ private:
     bool announce(served& s);
     /// The horizon of @p dataset, or nothing when the store holds no such dataset, refuses the
     /// read, or does not answer. Nothing leaves the source on its backfill window.
-    std::optional<domain::cache_horizon>
-    read_horizon(const std::string& dataset); /// Serves one source, and reads its publisher only
-                                              /// when @p may_refresh; says whether it
+    std::optional<domain::cache_horizon> read_horizon(const std::string& dataset);
+    /// Serves one source, and reads its publisher only when @p may_refresh; says whether it
     /// read it.
     bool serve(served& s, std::chrono::steady_clock::time_point now, bool may_refresh);
     void loop();

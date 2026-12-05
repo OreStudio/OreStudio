@@ -106,8 +106,9 @@ vault_from_placed_key(const ores::nats::config::nats_options& nats) {
  * The account the deployment states for this unit.
  *
  * The environment file carries the account the adapter signs in as, and the
- * unit's EnvironmentFile hands the whole file to the process. A checkout states
- * none, and then the adapter reads the store without a session.
+ * unit's EnvironmentFile hands the whole file to the process. A hand-stated
+ * environment may name none, and then the adapter reads the store without a
+ * session.
  */
 std::string deployment_account() {
     const auto* name = std::getenv("ORES_DB_MARKETDATA_OFFICIAL_USER");
@@ -157,20 +158,30 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
     nats.connect();
 
     // The store's two verbs demand a session, and the deployment places this
-    // unit's password as a secret its own account owns. A checkout places no key
-    // pair: the adapter then reads the store without a session, says so once,
-    // and every source fetches its backfill window.
+    // unit's password as a secret its own account owns. Without a placed key pair
+    // there is no session to build: the adapter says so once and every source
+    // fetches its backfill window.
     const auto account = cfg.account.empty() ? deployment_account() : cfg.account;
     std::optional<ores::nats::service::nats_client> session;
     constexpr std::string_view no_session =
         "so the cache horizon is read without a session and every source fetches its backfill "
         "window.";
     if (account.empty()) {
-        ORES_LOG_SEV(lg(), warn) << "No account is stated, " << no_session;
+        ORES_LOG_SEV(lg(), warn) << "The environment states no account, " << no_session;
     } else if (const auto placed = ores::vault::client::placed_credential_from_environment()) {
         if (const auto password = ores::vault::client::resolve_placed_password(cfg.nats, *placed)) {
-            session.emplace(
-                nats, ores::iam::client::make_service_token_provider(nats, account, *password));
+            try {
+                session.emplace(
+                    nats, ores::iam::client::make_service_token_provider(nats, account, *password));
+            } catch (const std::exception& e) {
+                // A deployment that placed a key pair expects this unit to ask
+                // the store, so a refused sign-in names what it tried and stops
+                // rather than reading without a session.
+                ORES_LOG_SEV(lg(), error)
+                    << "Signing in as " << account << ", proving itself to be " << placed->consumer
+                    << " with the password in " << placed->secret << ", was refused: " << e.what();
+                throw;
+            }
             ORES_LOG_SEV(lg(), info)
                 << "Signs in as " << account << ", proving itself to be " << placed->consumer;
         } else {

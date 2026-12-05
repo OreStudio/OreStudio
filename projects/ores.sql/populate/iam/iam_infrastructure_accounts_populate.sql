@@ -63,12 +63,11 @@ BEGIN
     PERFORM ores_iam_account_role_assign_fn(
         ores_utility_system_tenant_id_fn(), current_setting('ores.http_user'), 'HttpService');
 
-    -- marketdata_official_user: the official rates adapter. No DB password and
-    -- no DB role either: it holds no database. Its credential is the secret
-    -- compass vault provision stores, and its role reaches the two DQ dataset
-    -- verbs it calls. It carries no picture code, because the assets dataset
-    -- holds no avatar for it yet, and a code with no image is a blank the screen
-    -- cannot fill.
+    -- marketdata_official_user: the official rates adapter. It holds no
+    -- database, so it has no role and no database password: its credential is
+    -- the secret compass vault provision stores, and its role reaches the two DQ
+    -- dataset verbs it calls. It carries no picture code, because the assets
+    -- dataset holds no avatar for it yet.
     PERFORM ores_iam_service_accounts_upsert_fn(
         current_setting('ores.marketdata_official_user'),
         'marketdata_official@system.ores',

@@ -20,7 +20,9 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-The deployment gives the official rates adapter an account of its own, with a role that reaches the DQ datasets it installs and nothing else, and the adapter signs in with it before it asks the store anything. No unit hands the fetcher the market data service credential, because a process that parses public responses should not hold the key to a database.
+The deployment gives the official rates adapter an account of its own, with a role that reaches the DQ datasets it installs and nothing else, and the adapter signs in with it before it asks the store anything. The credential it holds is its own: the account has no database role, and its password opens no pool.
+
+The unit still receives its environment file whole, as every unit of the fleet does, and that file carries the deployment's database passwords. This task does not close that gap and does not claim to. It keeps the market data service's credential out of the adapter's account, and leaves the environment file to the work that owns it.
 
 * Status
 
@@ -171,7 +173,23 @@ via its "Verifies task" field.
 
 | # | Comment summary | File | Decision | Notes |
 |---+-----------------+------+----------+-------|
-|   |                 |      |          |       |
+| 1 | =serve='s doc comment was spliced onto =read_horizon= as end-of-line comments, leaving =serve= undocumented | the adapter header | Applied | Restored above =serve=, where it was. |
+| 2 | The provisioning module still said a unit that holds no database gets no password and no role, which this change makes false | =vault_provision.py= | Applied | Restated, and the paragraph about the role list now says an entry with no =psql_var= sets only the credential. |
+| 3 | The send path re-implements the encode, refuse and decode that =request_helpers.hpp= owns | =official_adapter.cpp= | Declined | The unauthenticated overload takes no timeout and uses the default, and the adapter needs its reply timeout. Routing one branch through the helper would leave the refusal and the decode in two places. |
+| 4 | The account's environment name is spelled in three files | =application.cpp=, =parser.cpp=, =vault_provision.py= | Declined | A parser default read from the environment makes a parse depend on the ambient environment, and this component's tests load the environment file, so the flag's default would change with the checkout. |
+| 5 | A comment said a checkout states no account, and the environment table writes one into every file | =application.cpp= | Applied | Reworded: a hand-stated environment may name none. |
+| 6 | The environment name was derived by removing a suffix and adding it back | =vault_provision.py= | Applied | It is now =ORES_DB_<account_var>= in upper case, which is what the three existing values spell. |
+| 7 | A =holds_role= flag turned the role list into a credential list | =vault_provision.py= | Applied | Flag dropped: an empty =psql_var= states the same fact, and both readers use it. |
+| 8 | The verifier guard added the =psql_var= condition to a test that already implied it | =vault_provision.py= | Applied | Removed. An account with no database role has no =pg_shadow= row. |
+| 9 | The defaulted session parameter existed only to spare three test call sites | the adapter header, its tests | Applied | The parameter is required, and each test states =nullptr=. |
+| 10 | The SQL comment narrated a screen argument in six lines | the infrastructure populate | Applied | Four lines, with the avatar reason as one clause. |
+| 11 | The model prose ran one sentence to 40 words, and did not say where the role is seeded | =service_registry.org= | Applied | Split into short sentences; it now names the two seed files and why the generated one cannot carry the account. |
+| 12 | The credential is set only for an account the database already holds, so provisioning alone is not the remediation | this task's Result | Applied | The Result says apply the populate, then provision, and =apply_roles= prints the account it could not set a credential for. |
+| 13 | The Goal claimed no unit hands the fetcher a database credential, and every unit receives the environment file whole | this task's Goal | Applied | The Goal states what this task delivers and records the gap; [[id:ABC01B60-8ACB-4184-AC9D-490E7F65C02B][The unit environment carries every password]] owns the environment file. |
+| 14 | The =--account= flag was not asked for | =parser.cpp=, =options.hpp= | Declined | Every option of this component is a flag, and it is how a person runs the adapter without editing the environment file. It is also the only part of this change a unit test reaches. |
+| 15 | The roster row was not asked for | the generated telemetry populate | Declined | It is the only consumer of the =account_var= the registry now states; leaving it null would show no account for a service that has one. |
+| 16 | The capture and its index are unrelated to this task | the backlog inbox | Declined | The capture records a defect the gate work exposed, and this repository files such a defect in the change that found it. |
+| 17 | A refused sign-in threw from the token provider without a line naming what it tried | =application.cpp= | Applied | The build is wrapped, and the error names the account, the consumer and the secret before it rethrows. |
 
 * Result
 
@@ -194,9 +212,12 @@ MarketdataOfficial=, and the roster row for =ores.marketdata.official= now names
 Three things are deliberately outside this task. The adapter does not yet ask
 for the cache's install: that call, and the answer it waits on, are the load
 task's. The account carries no avatar, because =external/avatars= holds no
-image for it. And an existing deployment must run =compass vault provision=
-again, because the publisher keys the adapter reads moved from
-=marketdata_service= to the new account.
+image for it. And an existing deployment takes two steps, in this order: apply
+the new populate, which this checkout does by rebuilding the database with
+=compass db recreate=, and then run =compass vault provision= again, which
+moves the publisher keys to the new account. Provisioning alone is not enough,
+because the credential is set only for an account the database already holds,
+and that account arrives with the populate.
 
 Of the checks, four cannot pass on this host and did not run: =ticks-smoke=,
 =step-consumers=, =subject-coverage= and =answer-shapes= need a fleet the

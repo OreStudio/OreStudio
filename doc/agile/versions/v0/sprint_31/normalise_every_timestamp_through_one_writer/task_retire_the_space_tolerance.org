@@ -13,7 +13,7 @@
 #+blocked_since:
 #+created: 2026-12-05
 #+updated: 2026-12-05
-#+environment:
+#+environment: festive_dijkstra
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:0F62322B-D2F6-417A-8BBD-167270547563][State every instant through one writer on each side]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,11 +26,11 @@ Both readers accept the one shape, and the tolerance that admits a space is remo
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:0F62322B-D2F6-417A-8BBD-167270547563][State every instant through one writer on each side]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-05                               |
 
 * Acceptance
@@ -102,3 +102,13 @@ from the live server carries the new bytes.
 
 The page stated that the reader also accepted a space. It now states what the
 readers do, so the definition and the code agree.
+
+The first narrowing missed the callers that fed column text to the wire reader.
+A full test run against a recreated database found them: the mapper helper's
+=timestamp_to_timepoint=, the scheduler's job instance repository and mapper,
+the telemetry mapper, the published set reader and the approval lifecycle. Each
+now calls =from_db_string=. =valid_at.hpp= held a private copy of the grammar
+that still admitted the space; it is deleted, and =parse_as_of= calls the wire
+reader. The SQL renderings that stated an instant with a space now state the
+=T= and six digits, and the =time-writers= check refuses the space form in SQL.
+Twelve test suites carried space-separated literals; they now state the =T=.

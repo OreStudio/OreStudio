@@ -13,7 +13,7 @@
 #+blocked_since:
 #+created: 2026-12-05
 #+updated: 2026-12-05
-#+environment:
+#+environment: festive_dijkstra
 #+todo: DISCOVERED BACKLOG STARTED BLOCKED | DONE ABANDONED
 
 This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [[id:0F62322B-D2F6-417A-8BBD-167270547563][State every instant through one writer on each side]] story. It captures the goal, current status, acceptance, and any notes or results.
@@ -26,11 +26,11 @@ Every date and every time of day the C++ side states goes through one writer in 
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | DONE                              |
 | Parent story | [[id:0F62322B-D2F6-417A-8BBD-167270547563][State every instant through one writer on each side]] |
-| Now          | Not yet started.                       |
+| Now          | Nothing. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Nothing. |
 | Last touched | 2026-12-05                               |
 
 * Acceptance
@@ -41,9 +41,23 @@ Every date and every time of day the C++ side states goes through one writer in 
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Sweep in two scripted passes, then gate. The first pass replaces each
+format string with the platform writer at its site; where the argument is a
+=sys_days= it states the conversion to =year_month_day=, which is a copy for an
+argument that already is one. The second pass deletes the local names that
+wrapped a date shape and points their callers at the writer, by the same rule
+the instant sweep used: a local name is where a copy drifts.
+
+The time of day needed no new writer: =to_iso8601_time= had landed on trunk
+since the survey, so =canonical_form= calls it.
+
+The digest bytes are the one thing that must not move. The platform writer
+states the same bytes as the hand-padded form for every four-digit year, so the
+stored digests hold; a new suite pins them.
+
+Then a local check, =time-writers=, searches every C++ source outside the
+platform time module for the format strings, so a new copy fails the gate
+rather than a review.
 
 * Measurements
 
@@ -57,7 +71,9 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Private date and time spellings in C++, outside the platform time module and the suites | 35 | =git grep -c -E= with the pattern of =build/scripts/check_time_writers.py= on =origin/main= | origin/main at the rebase |
+| The same after the sweep | 0 | =python3 build/scripts/check_time_writers.py= | this branch |
+| Local date names deleted | 7 | =iso= (exported, nine publishers), =iso= in the bond builders, =iso_date= twice, =date_text= three times, =today_text= | this branch |
 
 * Notes
 
@@ -134,3 +150,24 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+Every date the C++ side writes now goes through =datetime::to_iso8601_date=,
+and the time of day in the digest canonicaliser goes through
+=datetime::to_iso8601_time=. The survey named twenty-three sites; the gate,
+run on the rebased tree, found thirty-five, because trunk had moved and the
+survey's pattern missed the hand-padded ={:04}-{:02}-{:02}= form and three
+sites in the feed configuration handler, two of which seed a name-based UUID.
+Those two keep their bytes, because the writer states the same bytes.
+
+Seven local names are gone, including =published_text::iso=, which every
+official publisher called to state a query date. =market_clock::today_text= had
+no caller outside its own test and is deleted with its two checks.
+
+One date writer is left on purpose: =pillar_quote.cpp= writes ORE's basic form,
+=YYYYMMDD=, which ORE's quote key requires. It is a different shape, and the
+gate does not search for it.
+
+The C++ side also reads dates privately — the ORE index codec, the datum
+validator, the fixing read repository and the cut read service each split the
+text themselves. That is the reader half of this task's subject and is outside
+the story's acceptance; it is filed as a capture.

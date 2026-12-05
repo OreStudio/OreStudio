@@ -1,0 +1,44 @@
+:PROPERTIES:
+:ID: 537143F6-5DC8-436E-9E26-44A61D1FFD93
+:END:
+#+title: Refusal of an unaccepted licence without shared tenant state
+#+description: The dq test 'an install of a dataset whose licences are not accepted is refused' assumes the system tenant has not accepted ECB's terms, but ACME provisioning accepts every public-history provider's terms, so the test fails on any provisioned environment.
+#+type: capture
+#+level: cross
+#+filetags: 
+#+created: 2026-12-05
+#+updated: 2026-12-05
+
+This page is a [[id:671F18E4-E09C-4B3B-BD24-D33DF8AE38A6][capture]] in the *inbox* bucket of the product backlog — a pre-sprint idea, not yet pulled into a sprint as a story.
+
+* What
+
+The test "an install of a dataset whose licences are not accepted is refused" in
+=projects/ores.dq/core/tests/dataset_code_publish_tests.cpp= proves the refusal
+without depending on state that other actors write. Today it publishes
+=marketdata.public_history_ecb= into the system tenant and expects
+=ores_dq_refuse_unaccepted_licences_fn= to refuse it, which holds only while the
+system tenant's =ecb= provider has an empty =terms_accepted_digest=.
+
+* Why
+
+The Acme Corporation provisioner accepts the terms of every public-history
+provider (=provision_commands.cpp=), so after the documented environment setup
+all four marketdata-licensed datasets (boc, ecb, imf, tcmb) are accepted and the
+test fails with no refusal message. The failure was observed on 2026-12-05 in
+festive_dijkstra after a database recreate and ACME provisioning; it does not
+depend on any branch change. With the ecb digest blanked, the whole dq suite passes; with it restored, only this case fails.
+
+The test cannot withdraw the terms itself, because the dq test target does not
+link =ores.marketdata.core=, which owns =terms::withdraw_terms=. Options: a
+licence fixture owned by the test, a dataset seeded with a licence no provisioner
+accepts, or a test-side SQL step that withdraws and restores the digest.
+
+* References
+
+- =projects/ores.dq/core/tests/dataset_code_publish_tests.cpp=
+- =ores_dq_refuse_unaccepted_licences_fn=
+
+* See also
+
+-

@@ -41,9 +41,13 @@ Both readers accept the one shape, and the tolerance that admits a space is remo
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Narrow the wire reader on each side and keep the database reader as it is. The
+server distinguishes the two by caller already, so the change is a flag rather
+than a new function. The client has one reader, so its pattern narrows outright.
+
+The page moves in the same commit as the readers, which is the story's own rule:
+a tolerance is named before it is admitted and removed before the reader
+narrows.
 
 * Measurements
 
@@ -57,7 +61,9 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Readers admitting a space at base | 2 | `grep -rn '\[ T\]' projects/ores.web/packages/wire-protocol/src/time.ts; grep -n "clean\[10\]" projects/ores.platform/src/time/datetime.cpp` | 168b9a4c0c |
+| Callers still stating a space at base | 6 | see the browser sweep task | 168b9a4c0c |
+| Readers admitting a space after the change | 1, the column reader | same commands | 3ebb13f73d |
 
 * Notes
 
@@ -85,3 +91,14 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The wire reader on each side now requires the `T`. On the server the column
+reader still takes a space, because PostgreSQL renders a timestamp that way in
+the text a column returns; the difference between the two readers is now a
+parameter rather than something a reader of the call site had to infer.
+
+The client's two tolerance cases are now refusal cases, and the fixture captured
+from the live server carries the new bytes.
+
+The page stated that the reader also accepted a space. It now states what the
+readers do, so the definition and the code agree.

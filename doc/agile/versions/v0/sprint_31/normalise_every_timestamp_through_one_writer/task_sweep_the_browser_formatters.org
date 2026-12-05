@@ -42,9 +42,16 @@ Every instant and every date the browser writes goes through the wire-protocol w
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Fix the two producers separately, because they fail differently. The
+`toISOString` calls state an instant in the wrong precision and are invisible —
+they look like the writer. The hand-built spellings state the wrong separator
+and look obviously wrong. Then give the two things the sweep needs a home in the
+wire protocol: a date writer, and the one place a day and a time of day become
+an instant.
+
+The test sweep follows the build, not the other way round. Recapturing the
+server's bytes moves roughly 800 fixtures, so they are corrected in bulk and
+then verified by the suites rather than edited one at a time.
 
 * Measurements
 
@@ -58,7 +65,11 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| `toISOString` calls reaching the wire | 6 | `grep -rn 'toISOString' projects/ores.web/packages/*/src --include=*.ts --include=*.tsx \| grep -v '\.test\.'` | 168b9a4c0c |
+| Hand-built wire spellings with a space | 6 | `grep -rn '[0-9-]\{10\} [0-9]\{2\}:[0-9]\{2\}:[0-9]\{2\}' projects/ores.web/packages --include=*.ts --include=*.tsx` | 168b9a4c0c |
+| Duplicated date and instant helpers in `ores.web` | 2 + 2 | `grep -rn 'function todayIso\|function asOfInstant' projects/ores.web/packages` | 168b9a4c0c |
+| Wire literals moved to the one shape | 834 across 148 files | script over `projects/ores.web/packages/**/*.{ts,tsx,json}` | f58d162e6e |
+| Web suites after the change | 4660 passing | `cd projects/ores.web && npm test` | f58d162e6e |
 
 * Notes
 
@@ -86,3 +97,22 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+All six wire writes call `toWireTimestamp`. The two that mattered most were the
+BFF's: a fit's `as_of` and a tick history's `at` stated three digits where the
+server states six, so a request and its reply could not be compared byte for
+byte.
+
+The six hand-built spellings are gone, including the two `asOfInstant` copies
+and `startOfDay`/`endOfDay`. `NO_INSTANT` and the request-change fixture are now
+the epoch stated by the writer, so the sentinel cannot drift from the shape.
+
+`ores.web` has one date writer and one day-to-instant writer, both in
+`wire-protocol`: `toWireDate` derives the day from the instant, and
+`wireInstantOf` is the only place a day and a time of day become an instant. The
+duplicated `todayIso` and `asOfInstant` are deleted and their callers name the
+one home.
+
+Two test doubles outside the suites keep readable fixtures
+(`deployment-roles.testing.ts`, `testSupport.tsx`). They stand in for the server,
+so they state the server's bytes, and they moved with the shape.

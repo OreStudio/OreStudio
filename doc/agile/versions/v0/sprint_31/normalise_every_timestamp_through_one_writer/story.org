@@ -37,9 +37,9 @@ The shape itself is settled and recorded in
 |---------------+----------------------------------------|
 | State         | STARTED                              |
 | Parent sprint | [[id:C863DD3D-740F-4234-B5AB-BD9F3950E09D][Sprint 31]] |
-| Now           | Not yet started. The writer states ISO; the copies remain. |
-| Waiting on    | Nothing.                               |
-| Next          | Break the story into tasks.            |
+| Now           | The three tasks are implemented on one branch. Every writer names its one home, the duplicate helpers are gone, and both wire readers refuse a space. |
+| Waiting on    | The local check gate.                  |
+| Next          | Run `compass check`, close the three implemented tasks, then work the fourth: a date and a time of day still have private formatters. |
 | Last touched  | 2026-12-05                               |
 
 * Acceptance
@@ -61,11 +61,32 @@ The shape itself is settled and recorded in
 
 | Task | State | Start | End | Description |
 |------+-------+-------+-----+-------------|
-| [[id:71CE4D64-F9BE-4966-9E5A-CC0986DD6CFE][Sweep the C++ formatters]] | STARTED | 2026-12-05 | | Find every private wire formatter and every local alias, replace it with the platform writer, and delete it. |
-| [[id:ECF9D123-93CD-4919-AE3D-5973D3DCAAEB][Sweep the browser formatters]] | BACKLOG | | | The same for `ores.web`, including the BFF's own reads, the hand-built space spellings, and the date writer. |
-| [[id:FF72EF79-D61F-4F1E-85C2-8E0049397F2D][Retire the space tolerance]] | BACKLOG | | | Once no caller states a space, narrow both readers, and state it on the time page. |
+| [[id:71CE4D64-F9BE-4966-9E5A-CC0986DD6CFE][Sweep the C++ formatters]] | BACKLOG | 2026-12-05 | | Find every private wire formatter and every local alias, replace it with the platform writer, and delete it. |
+| [[id:ECF9D123-93CD-4919-AE3D-5973D3DCAAEB][Sweep the browser formatters]] | BACKLOG | 2026-12-05 | | The same for `ores.web`, including the BFF's own reads, the hand-built space spellings, and the date writer. |
+| [[id:FF72EF79-D61F-4F1E-85C2-8E0049397F2D][Retire the space tolerance]] | BACKLOG | 2026-12-05 | | Once no caller states a space, narrow both readers, and state it on the time page. |
+| [[id:4D87926B-025D-4D6A-8B88-A7CA83848E35][State a date and a time of day through one writer]] | BACKLOG | | | Sweep the twenty-three private ISO date renderings and the one hand-formatted time of day onto the platform writers. |
 
 * Decisions
+
+- An optional instant is not a reason for a second name. The sweep deleted
+  `instant_of`, `as_of_to_string` and the rest rather than promote one of them,
+  because a local alias is where `as_of_to_string` drifted to seconds. Each site
+  states the empty case itself, the ternary the history field mappers already
+  use. A shared optional-aware writer was rejected: it would have been a second
+  name for the same shape, which is the defect the story names.
+- The date derives from the instant. `toWireDate` slices the writer's output
+  rather than formatting a `Date` afresh, so a day and the instant it came from
+  cannot disagree about which day a value falls in.
+- A day and a time of day become an instant in exactly one place,
+  `wireInstantOf`. That is the composition the six hand-built spellings were each
+  doing privately.
+- The server keeps two readers, and says so. The wire reader requires the `T`;
+  the column reader accepts the space PostgreSQL renders. The difference is a
+  parameter, so a reader of the call site no longer has to infer which spelling
+  it is allowed.
+- Diagnostic prose is not a wire writer. `cut_resolution_plan.cpp` trims an
+  instant to the second inside a refusal message a person reads. It invents no
+  format string, so the sweep left it, and this decision records why.
 
 - The wire shape is ISO 8601 with a `T`. The space was a convention inherited
   from the database's text form, and it was never argued for; three modules had

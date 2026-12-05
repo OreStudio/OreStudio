@@ -41,9 +41,17 @@ Every instant the C++ side writes goes through ores::platform::time::datetime::t
 
 * Plan
 
-(Implementation strategy. Written when work starts; key decisions
-are distilled into the parent story's =* Decisions= at close, but the
-plan itself stays — it is the historical record of what we did.)
+Sweep by defect class, not by component. First the three translation units that
+format an instant themselves, because they are the ones that disagree about
+precision and no alias can hide that. Then the aliases, which are safe in
+themselves but are the shape a copy drifts into. Then one test per affected
+suite that pins the writer's bytes.
+
+The optional-instant case is the one judgement call. Deleting `instant_of` means
+a ternary at each call site: it reads the same way the history field mappers
+already write an optional column, and it keeps the writer as the only name in
+play. The alternative, a shared helper, was rejected because the story's premise
+is that a second name is where the drift starts.
 
 * Measurements
 
@@ -57,7 +65,10 @@ task and name that file in the Command column.
 
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
-|      |       |         |        |
+| Translation units formatting a wire instant themselves | 3 | `grep -rn '%FT%T' projects/ --include=*.cpp --include=*.hpp --exclude-dir=tests \| grep -v ores.platform/` | 168b9a4c0c |
+| Distinct local names wrapping the writer | 12 | `grep -rn 'instant_text\|now_on_the_wire\|fmt_tp\|instant_of\|as_of_to_string' projects/ --include=*.cpp --include=*.hpp` | 168b9a4c0c |
+| Wire instants formatted outside the platform module after the sweep | 0 | same first command | 0186090515 |
+| Call sites rewritten to name the writer | 17 | `git show --stat 0186090515` | 0186090515 |
 
 * Notes
 
@@ -85,3 +96,23 @@ via its "Verifies task" field.
 |   |                 |      |          |       |
 
 * Result
+
+The three self-formatting units now call the writer. They disagreed three ways
+before: the change frame and the feed tick wrote three digits of milliseconds,
+the CRM notice wrote none, and the platform writer writes six.
+
+Every local name is gone. `instant_text` had four definitions, `now_on_the_wire`
+two, and `instant_of` three; `as_of_to_string` had already drifted to seconds,
+which is the failure mode the story names. Two route helpers reached the writer
+through `text_form<time_point>::to_text`, one hop further than a name — those
+call the writer directly now.
+
+Two cases keep a conditional, because an absent instant states nothing rather
+than an instant: the cut row's three instants and the CRM rate's `as_of`. Both
+write the empty string and both now do it as a ternary at the site, the idiom
+the history field mappers already use.
+
+One formatter is deliberately left: `cut_resolution_plan.cpp` trims the writer's
+output to the second for a refusal message a person reads. It invents no format
+string and states no wire value, so it is prose, not a second spelling. Recorded
+here so the next reader does not re-open it as an oversight.

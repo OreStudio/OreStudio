@@ -35,8 +35,14 @@
 -- A day is covered when the series the address names holds a fixing for it. The
 -- series is found by plain equality on the address, because an address is the
 -- identity of the series that answers it, and the fixing by the series and the
--- day. Row-level security limits the rows to the parties the session may see,
--- so the function does not filter by party of its own.
+-- day.
+--
+-- The series is not required to be the trade's own. A party's trade names a
+-- market fixing, and the market is the platform's: on a provisioned tenant the
+-- trade's parties own no fixing series at all, and the addresses they name are
+-- answered by the system tenant's, so a join on the trade's tenant and party
+-- finds nothing. Row-level security decides which series the session can see;
+-- the function adds no filter of its own.
 create or replace function ores_trading_fixing_days_fn(
     p_tenant_id uuid,
     p_trade_ids uuid[],
@@ -81,9 +87,7 @@ begin
                then d.valid_to = ores_utility_infinity_timestamp_fn()
                else d.valid_from <= p_as_of and d.valid_to > p_as_of end)
     left join ores_marketdata_market_series_tbl s
-      on s.tenant_id = l.tenant_id
-     and s.party_id = l.party_id
-     and s.oresmd_uri = l.floating_index_code
+      on s.oresmd_uri = l.floating_index_code
      and (case when p_as_of is null
                then s.valid_to = ores_utility_infinity_timestamp_fn()
                else s.valid_from <= p_as_of and s.valid_to > p_as_of end)

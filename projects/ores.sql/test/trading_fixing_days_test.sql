@@ -36,7 +36,7 @@
 
 begin;
 
-select plan(5);
+select plan(6);
 
 select set_config('app.current_tenant_id', ores_utility_system_tenant_id_fn()::text, true);
 
@@ -109,24 +109,25 @@ insert into ores_trading_instrument_schedule_dates_tbl (trade_id, owner_role,
 values
     ('00000000-0000-0000-0000-0000000f1001', 'swap', 1, 'fixing_schedule', 1, 1,
      ores_utility_system_tenant_id_fn(), 0,
-     '00000000-0000-0000-0000-0000000f2001', date '2026-01-05',
+     '00000000-0000-0000-0000-0000000f2001', date '2031-01-05',
      current_user, current_user, 'system.new_record', 'Fixing days pgTAP fixture'),
     ('00000000-0000-0000-0000-0000000f1001', 'swap', 1, 'fixing_schedule', 1, 2,
      ores_utility_system_tenant_id_fn(), 0,
-     '00000000-0000-0000-0000-0000000f2001', date '2026-02-05',
+     '00000000-0000-0000-0000-0000000f2001', date '2031-02-05',
      current_user, current_user, 'system.new_record', 'Fixing days pgTAP fixture'),
     ('00000000-0000-0000-0000-0000000f1001', 'swap', 1, 'fixing_schedule', 1, 3,
      ores_utility_system_tenant_id_fn(), 0,
-     '00000000-0000-0000-0000-0000000f2001', date '2026-03-05',
+     '00000000-0000-0000-0000-0000000f2001', date '2031-03-05',
      current_user, current_user, 'system.new_record', 'Fixing days pgTAP fixture');
 
 -- Two of the three days are held, the third is the hole a party must fill.
 insert into ores_marketdata_market_fixings_tbl (id, tenant_id, party_id,
     series_id, fixing_date, value, source)
-select gen_random_uuid(), ores_utility_system_tenant_id_fn(), party_id,
+select gen_random_uuid(), ores_utility_system_tenant_id_fn(),
+    (select party_id from ores_marketdata_market_series_tbl where id = t_ctx.series_id),
     series_id, d, 0.0425, 'ecb'
 from t_ctx,
-     (values (date '2026-01-05'), (date '2026-02-05')) as v(d);
+     (values (date '2031-01-05'), (date '2031-02-05')) as v(d);
 
 select is(
     (select count(*)::int
@@ -148,7 +149,7 @@ select is(
        from ores_trading_fixing_days_fn(ores_utility_system_tenant_id_fn(),
             array['00000000-0000-0000-0000-0000000f1001']::uuid[])
       where not has_fixing),
-    date '2026-03-05',
+    date '2031-03-05',
     'the day no series holds is named, which is the hole to fill');
 
 select is(
@@ -165,6 +166,69 @@ select is(
       where fixing_date is null),
     'rules',
     'the row says the schedule is unexpanded, so a caller is not misled');
+
+-- A party of its own, so the leg's party differs from the party that owns the
+-- fixing series. The platform publishes the market, so a party's trade names a
+-- series it does not own, and the join must not ask for one.
+insert into ores_refdata_parties_tbl (id, tenant_id, version, full_name,
+    short_code, party_category, party_type, parent_party_id,
+    business_center_code, status, modified_by, performed_by,
+    change_reason_code, change_commentary)
+select '00000000-0000-0000-0000-0000000f0bad'::uuid, ores_utility_system_tenant_id_fn(),
+    0, 'Fixing days tenant party', 'PGTAP-FIX', 'Operational', 'Bank', null,
+    'WRLD', 'Active', current_user, current_user, 'system.test',
+    'Fixing days pgTAP fixture';
+
+insert into ores_trading_trades_tbl (id, tenant_id, party_id, trade_type,
+    counterparty_scope, booking_nature, entry_channel, origin, external_version,
+    modified_by, performed_by, change_reason_code, change_commentary)
+values ('00000000-0000-0000-0000-0000000f1003', ores_utility_system_tenant_id_fn(),
+    '00000000-0000-0000-0000-0000000f0bad'::uuid, 'Swap', 'intra_entity',
+    'actual', 'manual', 'api', 0, current_user, current_user,
+    'system.new_record', 'Fixing days pgTAP fixture');
+
+insert into ores_trading_trade_activities_tbl (id, tenant_id, party_id,
+    activity_type_code, actor, occurred_at, comment, modified_by, performed_by,
+    change_reason_code, change_commentary)
+values ('00000000-0000-0000-0000-0000000f2003', ores_utility_system_tenant_id_fn(),
+    '00000000-0000-0000-0000-0000000f0bad'::uuid, 'new_booking', current_user,
+    now(), 'booked by test', current_user, current_user, 'system.new_record',
+    'Fixing days pgTAP fixture');
+
+insert into ores_trading_swap_legs_tbl (trade_id, tenant_id, version, party_id,
+    trade_activity_id, leg_number, leg_type_code, currency, floating_index_code,
+    modified_by, performed_by, change_reason_code, change_commentary)
+values ('00000000-0000-0000-0000-0000000f1003', ores_utility_system_tenant_id_fn(),
+    0, '00000000-0000-0000-0000-0000000f0bad'::uuid,
+    '00000000-0000-0000-0000-0000000f2003', 1, 'Floating', 'USD',
+    'oresmd://ir/USD?type=fixing&index=ibor&name=SOFR&tenor=1M',
+    current_user, current_user, 'system.new_record', 'Fixing days pgTAP fixture');
+
+insert into ores_trading_instrument_schedules_tbl (trade_id, owner_role,
+    owner_number, schedule_role, sequence_number, tenant_id, version,
+    trade_activity_id, schedule_kind, modified_by, performed_by,
+    change_reason_code, change_commentary)
+values ('00000000-0000-0000-0000-0000000f1003', 'swap', 1, 'fixing_schedule', 1,
+    ores_utility_system_tenant_id_fn(), 0,
+    '00000000-0000-0000-0000-0000000f2003', 'dates', current_user, current_user,
+    'system.new_record', 'Fixing days pgTAP fixture');
+
+insert into ores_trading_instrument_schedule_dates_tbl (trade_id, owner_role,
+    owner_number, schedule_role, schedule_sequence_number, sequence_number,
+    tenant_id, version, trade_activity_id, schedule_date, modified_by,
+    performed_by, change_reason_code, change_commentary)
+values ('00000000-0000-0000-0000-0000000f1003', 'swap', 1, 'fixing_schedule', 1, 1,
+    ores_utility_system_tenant_id_fn(), 0,
+    '00000000-0000-0000-0000-0000000f2003', date '2031-01-05',
+    current_user, current_user, 'system.new_record', 'Fixing days pgTAP fixture');
+
+select is(
+    (select count(*)::int
+       from ores_trading_fixing_days_fn(ores_utility_system_tenant_id_fn(),
+            array['00000000-0000-0000-0000-0000000f1003']::uuid[])
+      where series_id is not null),
+    1,
+    'a party finds the series the platform owns, which is not its own');
 
 select * from finish();
 rollback;

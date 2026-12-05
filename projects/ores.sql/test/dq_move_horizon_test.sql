@@ -22,9 +22,10 @@
  * Moving a cache's horizon records a new version of the dataset, answers the
  * band to fetch, and does nothing on a second run for the same release.
  *
- * The cache seed states a fixed horizon of 2026-12-02, so the move below asks
- * for the day after it: that day is today or earlier on any machine whose clock
- * is at or past the seed, which is what the release procedure assumes.
+ * The cache seed states the horizon its rows reach, so the move below asks for
+ * the day after it: that day is today or earlier on any machine whose clock is
+ * at or past the last day the snapshot holds, which is what the release
+ * procedure assumes.
  *
  * Run with: pg_prove -d <database> test/dq_move_horizon_test.sql
  */
@@ -42,14 +43,19 @@ where code = 'marketdata.public_history_ecb'
   and valid_to = ores_utility_infinity_timestamp_fn();
 
 -- A row the move must leave alone: it is older than the horizon the move
--- starts from, so nothing in the band covers it.
+-- starts from, so nothing in the band covers it. It names a currency the
+-- snapshot does not hold, because the snapshot holds every currency the
+-- publisher quotes on every day it quoted them, and a fixture that shared one
+-- of its rows would be asserting against the snapshot rather than against the
+-- move.
 insert into ores_dq_market_fixings_artefact_tbl (
     dataset_id, tenant_id, oresmd_uri, fixing_date, value, source)
 select d.id, ores_utility_system_tenant_id_fn(),
-    'oresmd://fx/EUR?type=fixing&index=fx&source=ECB&ccy=GBP', b.horizon - 1, 0.5, 'ECB'
+    'oresmd://fx/EUR?type=fixing&index=fx&source=ECB&ccy=ZZZ', b.horizon - 1, 0.5, 'ECB'
 from ores_dq_datasets_tbl d, t_before b
 where d.code = 'marketdata.public_history_ecb'
-  and d.valid_to = ores_utility_infinity_timestamp_fn();
+  and d.valid_to = ores_utility_infinity_timestamp_fn()
+on conflict do nothing;
 
 -- The first move is taken once: a second call would find the horizon already
 -- moved and answer that it moved nothing, which test six asserts rather than a
@@ -105,7 +111,8 @@ select is(
      join ores_dq_datasets_tbl d on d.id = a.dataset_id
      where d.code = 'marketdata.public_history_ecb'
        and d.valid_to = ores_utility_infinity_timestamp_fn()
-       and a.fixing_date < (select horizon from t_before)),
+       and a.oresmd_uri = 'oresmd://fx/EUR?type=fixing&index=fx&source=ECB&ccy=ZZZ'
+       and a.fixing_date = (select horizon from t_before) - 1),
     0.5::numeric,
     'a row before the old horizon keeps the value it held');
 

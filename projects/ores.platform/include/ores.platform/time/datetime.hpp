@@ -61,10 +61,10 @@ public:
     /**
      * @brief Parses the project's wire shape to a time point.
      *
-     * It also tolerates the ISO 8601 'T' separator and the '+00' and '+00:00'
-     * designators PostgreSQL states. Throws std::invalid_argument if the
-     * designator is absent or the offset is non-zero — callers must not pass
-     * ambiguous local-time strings.
+     * It requires the ISO 8601 'T' separator, so a space is refused, and it
+     * also reads the '+00' and '+00:00' designators PostgreSQL states. Throws
+     * std::invalid_argument if either is absent or the offset is non-zero —
+     * callers must not pass ambiguous local-time strings.
      *
      * @param str String to parse. Must include a UTC designator.
      * @return Parsed time point.

@@ -91,6 +91,8 @@ task and name that file in the Command column.
 | What | Value | Command | Commit |
 |------+-------+---------+--------|
 | The local gate on this branch, after the review corrections | 5 of 5 passed, classes =docs= | =./compass.sh check= | a89fa42272 |
+| The component and its tests, after the install call | build succeeded; 1 suite, 2.7 s | =./compass.sh build ores.marketdata.official.tests= and =./compass.sh test run -- -R ores.marketdata.official= | eeb42519b6 |
+| The formatter on the install call | passed, class =cpp= | =./compass.sh check --only format= | eeb42519b6 |
 
 * Notes
 

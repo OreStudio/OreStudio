@@ -2,7 +2,7 @@
 # the installed one was committed before this one. Raise it when ORE Studio
 # starts to depend on a newer compass-ng.
 commit: b99f8966e5f326caaf3df3b13e648edbd82e505e
-committed: 2026-12-05T04:02:31Z
+committed: 2026-12-05T04:01:48Z
 # The compass release the Compass check workflow installs. It must contain the
 # commit above. Raise it with the commit when a check needs a newer release.
 release: v0.0.16

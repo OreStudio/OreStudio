@@ -93,6 +93,8 @@ task and name that file in the Command column.
 | The local gate on this branch, after the review corrections | 5 of 5 passed, classes =docs= | =./compass.sh check= | a89fa42272 |
 | The component and its tests, after the install call | build succeeded; 1 suite, 2.7 s | =./compass.sh build ores.marketdata.official.tests= and =./compass.sh test run -- -R ores.marketdata.official= | eeb42519b6 |
 | The formatter on the install call | passed, class =cpp= | =./compass.sh check --only format= | eeb42519b6 |
+| The live install into the rebuilt database, with the ECB terms accepted | 241 570 fixings, 345 series; oldest 1996-12-02, newest 2026-12-04 | =compass sql= over =ores_marketdata_market_fixings_tbl= and =ores_marketdata_market_series_tbl= | 02:52 on 2026-12-05 |
+| The gap the adapter fetched after a horizon of 2026-12-02 | two days, 2026-12-03 and 2026-12-04 | the newest fixing above, against =ores_dq_datasets_tbl.as_of_date= | 02:52 on 2026-12-05 |
 
 * Notes
 
@@ -138,12 +140,25 @@ its code, the terms page and the accept code
 on =publish_datasets_response.message=, which is what the adapter logs before it
 stops the source.
 
-** What this task cannot prove here
+** What the live run found, 2026-12-05
 
-A live install needs the fleet: the data quality service, the market data
-service, IAM and the vault. This host cannot start them (no vault key, bootstrap
-mode), so the end-to-end run is unproven and the task says so rather than
-implying it was measured.
+The run is the first proof of this arc, and it caught two defects that no
+reading would have.
+
+- The unit never received =ORES_VAULT_PASSWORD_SECRET=. The registry stated the
+  secret and the generator read it, but =fetch_service_definitions= copies each
+  field the renderer uses into its own row and did not copy that one, so the
+  renderer always saw an empty secret. The adapter therefore refused to start:
+  "The platform states no ORES_VAULT_PASSWORD_SECRET".
+- A refused install was retried every few seconds. The refusal returned early,
+  before the failed-read path that increments =failed_reads=, so the backoff the
+  feed uses for a failing publisher never applied. A licence that is not accepted
+  now paces its retries like any other failure.
+
+The run also confirmed the three readings: the account signed in, the store
+accepted the ECB install and answered an instance, the publish created the
+series as it wrote, and the refusal carried the licence, its code, the terms
+page and the accept code.
 
 
 ** The identity moved to a task of its own, on 2026-12-04
@@ -292,9 +307,20 @@ publish creates a missing series as it writes and refuses an unclassifiable URI
 by name, the system party resolves itself for an install into the system tenant,
 and the licence refusal already carries the terms page.
 
-What is not proven is the live run. It needs the fleet, which this host cannot
-start, so the end-to-end install is unmeasured and this Result does not claim
-it. What is proven is the code path: the component builds, its tests pass, and
-the store's own SQL does the three things above.
+What the live run proved, on 2026-12-05 against the rebuilt database: the
+adapter signed in as =ores_merry_newton_marketdata_official_user=, the store
+accepted the ECB install and answered instance
+=714e8d8f-3475-4d9b-857e-e6d90d5b7b16=, the store then held 241 570 fixings
+across 345 series running from 1996-12-02, and the fetch that followed a horizon
+of 2026-12-02 added only 2026-12-03 and 2026-12-04. The three licences nobody
+has accepted were refused by name, with their terms pages and accept codes, and
+their sources did not fetch.
+
+The run also found two defects, now fixed: the unit never received
+=ORES_VAULT_PASSWORD_SECRET=, because the generator copies the registry fields
+it renders into its own row and did not copy that one, and a refused install was
+retried every few seconds instead of on the feed's backoff. The ECB terms were
+accepted in this development database to let the install through, recorded as
+=merry_newton operator=; every other publisher is still refused.
 
 

@@ -28,10 +28,10 @@ A person reads and changes both sets on the running web, in English, French and 
 |--------------+----------------------------------------|
 | State        | STARTED                              |
 | Parent story | [[id:F77263EF-6F2D-4129-BA60-CA6C2F2D6153][Manage the product approval matrix]] |
-| Now          | Not yet started.                       |
-| Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
-| Last touched | 2026-11-25                               |
+| Now          | Both screens are live and both servers answer the sets. The harness has a check for each rule the build relies on, and its run waits on the database. |
+| Waiting on   | The environment: the restored database's schema is not this checkout's, so the harness cannot run until it is recreated. |
+| Next         | Recreate the database, run the harness and the sign off sheet, then the gate. |
+| Last touched | 2026-12-05                               |
 
 * Acceptance
 
@@ -96,6 +96,10 @@ task and name that file in the Command column.
 | Wiring the three sets had before this task | 0 files each, on ores.http, the BFF and the web | =for pat in party_product_types business_unit_product_types book_product_types; do grep -rl "$pat" projects/ores.http projects/ores.web/packages/bff/src projects/ores.web/packages/web/src; done= | =909a582700= |
 | Junctions the record registry states | 10, up from 7 | =cd projects/ores.web/packages/wire-protocol && npx vitest run src/records.test.ts= | =830cb6714d= |
 | Suites green after the registry and the route | wire-protocol 234, BFF 1371, books 11 | =npm test --workspace @ores/wire-protocol=, =--workspace @ores/bff=, =npx vitest run src/books.test.ts= | =fdafd11757= |
+| Web suite after the screens and the strings | 2970 passed, 236 files | =cd projects/ores.web/packages/web && npm test= | =52a099c90c= |
+| Checks on the approval screens | 7, each titled with its rule | =grep -c "test('\[RS-" projects/ores.web/packages/harness/tests/approvals.spec.ts= | =e4a5d1ddd8= |
+| Record addresses the generator writes per junction | 6: list, key, by-parent, put, delete, and the published collection | =./compass.sh generate --scope projects/ores.refdata/modeling/ores.refdata.party_product_type_junction.org= | this commit |
+| The refdata library after the generated units | builds clean: 339 targets, 5:01 | =./compass.sh build ores.http.refdata.lib= | this commit |
 
 * Notes
 
@@ -106,11 +110,46 @@ Landed so far, each with its own commit:
 2. =/api/books/:id/product-approvals= answers the set a book may carry, and
    keeps null apart from the empty list (=fdafd11757=).
 
-Still to do: the staged set panel, the party's /Market approvals/ tab, the
-book's panel under its facts, the strings in English, French and Portuguese,
-the harness check for each rule the build relies on, and the two surfaces the
-acceptance names -- the BFF route and the ores.http route -- with the route
-inventory showing no gap for the approvals resource.
+3. The staged set panel, the party's /Market approvals/ tab and the book's
+   panel under its facts are live, with their words in English, French and
+   Portuguese (=52a099c90c=).
+4. The harness places the three junctions, and checks the two screens by rule
+   without writing (=e4a5d1ddd8=).
+5. Both surfaces answer the sets: the three junction models state
+   =ores.cpp.http-route.enabled=, so the generator writes each record address
+   and the published collection, and the inventory pairs them with the BFF's
+   generic routes (=23= to =26= per family).
+
+** 2026-12-05 -- the wire names the set's list =approvals=, not =book_product_approvals=
+
+The route that reads a book's set was written against a guessed field name.
+The model's message is =book_product_approval= and its list member is
+=approvals=; both the generated C++ and the generated TypeScript say so, and
+only the route said otherwise. Its test passed because the canned reply stated
+the same wrong name, which is the failure a test makes when it asserts the
+implementation rather than the wire. The route now reads =approvals=, and the
+test states the reply as the service states it.
+
+** 2026-12-05 -- one Save writes the rows first and the flag last
+
+The two writes are separate calls and the server holds no transaction across
+them, so the order is the whole guarantee. A save that states a set adds its
+rows before the flag names the set, so a refusal at the flag leaves rows no
+level reads. A save that drops rows has them refused while the old set still
+stands, so a refusal changes nothing. The order lives once, in =writeProductSet=.
+
+** 2026-12-05 -- a level that withdraws its set is refused while a child holds one
+
+The database refuses to drop a party's row for a type a desk or a book still
+carries, and it does not consult the party's own flag first. So a party cannot
+stop stating a set while a book of it states one, even though permitting every
+type can never leave a book too wide: the person must widen the book first. The
+trigger's comment says what it does, and this build does not change it. It is
+worth a capture, because the words a person reads in that case name a book and
+not the widening they asked for.
+
+Still to do: the harness run and its sign off sheet, which wait on the
+database, and the gate.
 
 * Test Scenarios
 

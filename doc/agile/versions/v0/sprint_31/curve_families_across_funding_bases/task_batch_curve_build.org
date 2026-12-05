@@ -8,7 +8,7 @@
 #+filetags: :curve_families_across_funding_bases:sprint_31:v0:
 #+owner: marco
 #+branch: feature/batch-curve-build
-#+pr:
+#+pr: 5438
 #+blocked_on: none
 #+blocked_since:
 #+created: 2026-12-01
@@ -245,7 +245,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
-|    |       |
+| [[https://github.com/OreStudio/OreStudio/pull/5438][#5438]] | [marketdata] Build every due curve in one pass |
 
 * Review
 

@@ -22,6 +22,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { toWireTimestamp } from '@ores/wire-protocol/browser';
 import type { HistoryVersion } from '@ores/wire-protocol/browser';
 import { api, type PublishedCurveSet, type RecordRow } from '../api/client.js';
 import { PersonCell } from '../access/PersonRef.js';
@@ -1478,5 +1479,5 @@ function CheckTab({
 
 /** The instant a test reads when the person names none: now, as the wire writes it. */
 function wireNow(): string {
-    return `${new Date().toISOString().slice(0, 19).replace('T', ' ')}Z`;
+    return toWireTimestamp(new Date());
 }

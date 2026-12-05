@@ -97,8 +97,10 @@ async function post<T extends z.ZodType>(
 export function decisionRefusal(decision: {
     readonly approve: boolean;
     readonly partyIds: readonly string[];
+    readonly reasonCode: string;
     readonly note: string;
-}): 'no_party' | 'no_note' | undefined {
+}): 'no_reason' | 'no_note' | 'no_party' | undefined {
+    if (decision.reasonCode.trim() === '') return 'no_reason';
     if (decision.note.trim() === '') return 'no_note';
     if (decision.approve && decision.partyIds.length === 0) return 'no_party';
     return undefined;

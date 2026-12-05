@@ -595,15 +595,18 @@ function SignOffDialog({
     const chosenRoles = offeredRoles
         .filter((role) => roleIds.includes(role.id))
         .map((role) => roleLabel(t, role.name));
-    const refusal = decisionRefusal({ approve: true, partyIds, note });
+    const refusal = decisionRefusal({ approve: true, partyIds, reasonCode: reason, note });
     const mayApprove = refusal === undefined;
-    const mayRefuse = decisionRefusal({ approve: false, partyIds, note }) === undefined;
+    const mayRefuse =
+        decisionRefusal({ approve: false, partyIds, reasonCode: reason, note }) === undefined;
     const missing =
-        note.trim() === ''
-            ? t('access.person.waiting.noteRequired')
-            : refusal === 'no_party'
-              ? t('access.person.waiting.partyRequired')
-              : undefined;
+        refusal === 'no_reason'
+            ? t('access.person.waiting.reasonRequired')
+            : refusal === 'no_note'
+              ? t('access.person.waiting.noteRequired')
+              : refusal === 'no_party'
+                ? t('access.person.waiting.partyRequired')
+                : undefined;
     const link = evidence.data;
     /*
      * A tenant with a handful of parties needs no search over them. The box

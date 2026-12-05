@@ -23,28 +23,57 @@ import { describe, expect, it } from 'vitest';
 import { decisionRefusal } from './signUps.js';
 
 const PARTY = '8808dcc0-1fa8-4b1d-9851-924084188017';
+const REASON = 'access.new_joiner';
 
 describe('what the screen will not send', () => {
     it('says so when an approval names no party', () => {
-        expect(decisionRefusal({ approve: true, partyIds: [], note: 'Reviewed.' })).toBe(
-            'no_party',
-        );
+        expect(
+            decisionRefusal({ approve: true, partyIds: [], reasonCode: REASON, note: 'Reviewed.' }),
+        ).toBe('no_party');
     });
 
     it('sends an approval that names a party and a reason', () => {
         expect(
-            decisionRefusal({ approve: true, partyIds: [PARTY], note: 'Reviewed.' }),
+            decisionRefusal({
+                approve: true,
+                partyIds: [PARTY],
+                reasonCode: REASON,
+                note: 'Reviewed.',
+            }),
         ).toBeUndefined();
     });
 
+    it('says so when either answer names no reason', () => {
+        expect(
+            decisionRefusal({
+                approve: true,
+                partyIds: [PARTY],
+                reasonCode: '',
+                note: 'Reviewed.',
+            }),
+        ).toBe('no_reason');
+        expect(
+            decisionRefusal({ approve: false, partyIds: [], reasonCode: ' ', note: 'Reviewed.' }),
+        ).toBe('no_reason');
+    });
+
     it('says so when either answer carries no note', () => {
-        expect(decisionRefusal({ approve: false, partyIds: [], note: '   ' })).toBe('no_note');
-        expect(decisionRefusal({ approve: true, partyIds: [PARTY], note: '' })).toBe('no_note');
+        expect(
+            decisionRefusal({ approve: false, partyIds: [], reasonCode: REASON, note: '   ' }),
+        ).toBe('no_note');
+        expect(
+            decisionRefusal({ approve: true, partyIds: [PARTY], reasonCode: REASON, note: '' }),
+        ).toBe('no_note');
     });
 
     it('sends a refusal that names no party, because a refusal assigns nothing', () => {
         expect(
-            decisionRefusal({ approve: false, partyIds: [], note: 'Not our domain.' }),
+            decisionRefusal({
+                approve: false,
+                partyIds: [],
+                reasonCode: REASON,
+                note: 'Not our domain.',
+            }),
         ).toBeUndefined();
     });
 });

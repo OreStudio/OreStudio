@@ -219,6 +219,7 @@ const fr: SourceCatalogue = {
                 note: 'Note',
                 noteHint: 'Le dossier la garde.',
                 partyRequired: 'Choisissez au moins une entité avant d\u2019approuver.',
+                reasonRequired: 'Choisissez le motif de cette décision.',
                 noteRequired:
                     'Ajoutez une note avant de décider. Le dossier la garde après la suppression du compte.',
                 whatWrites: 'Ce qu\u2019approuver écrit',
@@ -574,8 +575,8 @@ const fr: SourceCatalogue = {
             give: 'Accorder {role}',
             refuse: 'Refuser',
             hold: 'Mettre en attente',
-            approveElsewhere:
-                'L’approbation se prend sur la page de la personne, où les entités se choisissent. Un refus se répond ici.',
+            decidedElsewhere:
+                "Les deux décisions se prennent sur la page de la personne, où se trouvent le compte et ses entités. Cette file achemine la demande et n'écrit ni l'une ni l'autre.",
             holdReason: 'Motif de la mise en attente',
             holdReasonHint:
                 'Choisi dans la liste de référence, afin que le rapport des demandes en attente soit groupé par motif. Requis pour mettre en attente.',

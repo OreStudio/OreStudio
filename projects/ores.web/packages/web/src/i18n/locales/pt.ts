@@ -223,6 +223,7 @@ const pt: SourceCatalogue = {
                 note: 'Nota',
                 noteHint: 'O registo guarda-a.',
                 partyRequired: 'Escolha pelo menos uma entidade antes de aprovar.',
+                reasonRequired: 'Escolha o motivo desta decisão.',
                 noteRequired:
                     'Dê uma nota antes de decidir. O registo guarda-a depois de a conta desaparecer.',
                 whatWrites: 'O que aprovar escreve',
@@ -574,8 +575,8 @@ const pt: SourceCatalogue = {
             give: 'Conceder {role}',
             refuse: 'Recusar',
             hold: 'Suspender',
-            approveElsewhere:
-                'A aprovação é tomada na página da pessoa, onde as entidades se escolhem. Uma recusa responde-se aqui.',
+            decidedElsewhere:
+                'As duas decisões são tomadas na página da pessoa, onde estão a conta e as suas entidades. Esta fila encaminha o pedido e não escreve nenhuma delas.',
             holdReason: 'Motivo da suspensão',
             holdReasonHint:
                 'Escolhido na lista de referência, para que o relatório de pedidos suspensos seja agrupado por motivo. Necessário para suspender.',

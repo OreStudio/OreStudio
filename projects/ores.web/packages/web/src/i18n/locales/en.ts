@@ -222,6 +222,7 @@ export const en: SourceCatalogue = {
                 note: 'Note',
                 noteHint: 'The record keeps this.',
                 partyRequired: 'Choose at least one party before approving.',
+                reasonRequired: 'Choose the reason this decision is taken for.',
                 noteRequired:
                     'Give a note before deciding. The record keeps it after the account is gone.',
                 whatWrites: 'What approving writes',
@@ -572,8 +573,8 @@ export const en: SourceCatalogue = {
             give: 'Give {role}',
             refuse: 'Refuse',
             hold: 'Hold',
-            approveElsewhere:
-                "The approval is taken on the person's page, where the parties are chosen. A refusal is answered here.",
+            decidedElsewhere:
+                "Both decisions are taken on the person's page, where the account and its parties are. This queue routes the request and writes neither.",
             holdReason: 'Why it is held',
             holdReasonHint:
                 'Chosen from the lookup, so the held-over report groups by the reason. Needed to hold.',

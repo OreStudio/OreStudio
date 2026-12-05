@@ -78,13 +78,14 @@ export interface KindDescriptor {
     /** What this kind shows that no other does, drawn below the reason. */
     readonly Extras?: (props: { readonly request: InboxRequestView }) => ReactNode;
     /**
-     * Whether the approval is written on another page, which the inbox routes to.
+     * Whether the decision is written on another page, which the inbox routes to.
      *
-     * A refusal assigns nothing and is answered here. An approval that supplies
-     * parties and roles is written where those live, so answering it here would
-     * close the request and leave the account waiting.
+     * An approval supplies parties and roles, and a refusal deletes the account
+     * and its link: both are written where the account lives. Answering either
+     * here would close the request and leave the account undecidable, because a
+     * decision refuses an account whose request is no longer open.
      */
-    readonly approveElsewhere?: boolean;
+    readonly decidedElsewhere?: boolean;
 }
 
 /** A field's name through the kind's own words, or the name when it has none. */
@@ -145,7 +146,7 @@ const SIGN_UP: KindDescriptor = {
     fieldLabel: fieldLabelUnder('iam.account_signup'),
     drawsDelta: false,
     Extras: AccountSignUpExtras,
-    approveElsewhere: true,
+    decidedElsewhere: true,
 };
 
 /**

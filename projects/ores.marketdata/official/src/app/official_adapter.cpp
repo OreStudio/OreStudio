@@ -232,8 +232,12 @@ bool official_adapter::install_cache(const std::string& dataset) {
                 << "': " << (response ? response->message : "the answer does not decode");
             return false;
         }
+        // The install is what spares this machine the publisher's whole history, so the line
+        // names the dataset it installs and the count the store dispatched: a line that said
+        // only that the store had answered could not tell an install from a no-op.
         ORES_LOG_SEV(lg(), info) << "The store accepted the install of the cache dataset '"
-                                 << dataset << "' as " << response->instance_id;
+                                 << dataset << "', dispatching " << response->datasets_dispatched
+                                 << " dataset(s), as " << response->instance_id;
         return true;
     } catch (const ores::nats::service::request_refused_error& e) {
         ORES_LOG_SEV(lg(), warn) << "The store refused the install of the cache dataset '"
@@ -305,6 +309,7 @@ bool official_adapter::serve(served& s, clock::time_point now, bool may_refresh)
     // A machine that holds no history receives the cache before it fetches, and a refused
     // install stops the source here: a fetch past it would rebuild by download the history the
     // install exists to spare. One install is enough, because the store upserts.
+    std::optional<domain::cache_horizon> horizon;
     if (const auto dataset = s.feed->cache_dataset()) {
         if (!s.cache_installed) {
             if (!install_cache(*dataset)) {
@@ -319,9 +324,27 @@ bool official_adapter::serve(served& s, clock::time_point now, bool may_refresh)
             }
             s.cache_installed = true;
         }
-        s.feed->set_horizon(read_horizon(*dataset));
-    } else {
-        s.feed->set_horizon(std::nullopt);
+        horizon = read_horizon(*dataset);
+    }
+    s.feed->set_horizon(horizon);
+    // The horizon is what decides how much of the publisher this read asks for, so a change of
+    // it is stated once, with the day the window starts: a reader of the log can tell a gap
+    // fetch from a backfill without reconstructing the arithmetic. A horizon the store stops
+    // stating is stated as gone, so a source that falls back to a backfill says so.
+    const auto horizon_changed = !s.horizon_stated ||
+                                 s.stated_horizon.has_value() != horizon.has_value() ||
+                                 (horizon && (s.stated_horizon->dataset != horizon->dataset ||
+                                              s.stated_horizon->as_of != horizon->as_of));
+    if (horizon_changed) {
+        if (horizon)
+            ORES_LOG_SEV(lg(), info)
+                << "The cache dataset '" << horizon->dataset << "' states " << horizon->as_of
+                << " as of, so '" << name << "' reads only the days after it";
+        else
+            ORES_LOG_SEV(lg(), warn) << "'" << name << "' has no cache horizon, so it reads its "
+                                     << "whole backfill window from the publisher";
+        s.stated_horizon = horizon;
+        s.horizon_stated = true;
     }
     // A publish that fails, such as on a lost connection, ends this refresh only: what was
     // not sent is sent again on the next.

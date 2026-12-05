@@ -8,7 +8,7 @@
 #+filetags: :clear_the_market_data_snags:sprint_31:v0:
 #+owner: marco
 #+branch: feature/wire-the-sixty-one-oresmd-columns-to-the-uri-validator
-#+pr: 5436
+#+pr: 5437
 #+blocked_on:
 #+blocked_since:
 #+created: 2026-11-30
@@ -209,6 +209,7 @@ via its "Verifies task" field.
 
 | PR | Title |
 |----+-------|
+| [[https://github.com/OreStudio/OreStudio/pull/5437][#5437]] | [synthetic] Validate the last five oresmd columns, and close the story |
 | [[https://github.com/OreStudio/OreStudio/pull/5436][#5436]] | [marketdata] Refuse an oresmd address the codec cannot spell |
 
 * Review

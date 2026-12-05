@@ -9,8 +9,8 @@
 #+owner: marco
 #+branch: feature/serve-concurrent-reads-through-the-gateway
 #+pr: 5451
-#+blocked_on: review
-#+blocked_since: 2026-12-05 16:09
+#+blocked_on: none
+#+blocked_since:
 #+created: 2026-11-26
 #+updated: 2026-12-05
 #+environment: swift_curie
@@ -27,11 +27,11 @@ a screen may ask for what it needs at once instead of one request at a time.
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | STARTED                              |
+| State        | DONE                              |
 | Parent story | [[id:FFA463D7-11E0-4232-92B0-B1899CD1614F][Show and drive the DQ pipeline in ores.web]] |
-| Now          | The gateway names a client's close as the end it is, two cases prove that reads sent together all reach the service, and PR #5451 is up for review. |
-| Waiting on   | Review of PR #5451.                    |
-| Next         | Answer the review, then close the task and merge. |
+| Now          | The gateway names a client's close as the end it is, two cases hold the concurrency, and PR #5451 carries the record. |
+| Waiting on   | Nothing.                               |
+| Next         | Nothing.                               |
 | Last touched | 2026-12-05                             |
 
 * Acceptance

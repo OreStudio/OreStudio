@@ -115,6 +115,11 @@ struct reply {
     std::chrono::milliseconds delay{0};
     /// Answers with the request's method, content type and body instead of @c body.
     bool echo = false;
+    /// Answers with the request's Connection field instead of @c body.
+    bool echo_connection = false;
+    /// Leaves the connection open after the answer, as a server that keeps connections alive
+    /// does, and sends no TLS goodbye.
+    bool keep_open = false;
 };
 
 /// One connection to the local server: reads a request, waits, then answers it.
@@ -156,11 +161,18 @@ private:
                                              std::string(request_[bhttp::field::content_type]) +
                                              " " + request_.body() :
                                          reply_.body;
+        if (reply_.echo_connection)
+            response_.body() = std::string(request_[bhttp::field::connection]);
         response_.prepare_payload();
         bhttp::async_write(
             stream_,
             response_,
             [self = this->shared_from_this()](boost::system::error_code, std::size_t) {
+                if (self->reply_.keep_open) {
+                    self->timer_.expires_after(std::chrono::hours(1));
+                    self->timer_.async_wait([self](boost::system::error_code) {});
+                    return;
+                }
                 boost::system::error_code ignored;
                 boost::beast::get_lowest_layer(self->stream_).close(ignored);
             });
@@ -323,6 +335,30 @@ TEST_CASE("a_get_over_https_to_a_trusted_certificate_for_its_host_succeeds", "[n
 
     REQUIRE(out.has_value());
     CHECK(out->body == "secure");
+}
+
+TEST_CASE("a_server_that_keeps_the_connection_open_does_not_hold_the_answer",
+          "[net][transport]") {
+    const auto cert = make_certificate("localhost");
+    local_server server({.body = "secure", .keep_open = true}, cert);
+    beast_transport sut({.trusted_authorities = written(cert.cert_pem)});
+
+    const auto started = std::chrono::steady_clock::now();
+    const auto out = sut.get(server.url("https", "localhost"), {.timeout = 20s});
+
+    REQUIRE(out.has_value());
+    CHECK(out->body == "secure");
+    CHECK(std::chrono::steady_clock::now() - started < 5s);
+}
+
+TEST_CASE("a_request_asks_the_server_to_close_the_connection", "[net][transport]") {
+    local_server server({.echo_connection = true});
+    beast_transport sut;
+
+    const auto out = sut.get(server.url("http", "127.0.0.1"));
+
+    REQUIRE(out.has_value());
+    CHECK(out->body == "close");
 }
 
 TEST_CASE("a_certificate_that_no_trusted_authority_signed_is_refused", "[net][transport]") {

@@ -337,8 +337,7 @@ TEST_CASE("a_get_over_https_to_a_trusted_certificate_for_its_host_succeeds", "[n
     CHECK(out->body == "secure");
 }
 
-TEST_CASE("a_server_that_keeps_the_connection_open_does_not_hold_the_answer",
-          "[net][transport]") {
+TEST_CASE("a_server_that_keeps_the_connection_open_does_not_hold_the_answer", "[net][transport]") {
     const auto cert = make_certificate("localhost");
     local_server server({.body = "secure", .keep_open = true}, cert);
     beast_transport sut({.trusted_authorities = written(cert.cert_pem)});

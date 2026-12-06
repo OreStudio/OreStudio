@@ -241,15 +241,16 @@ TEST_CASE("a_fixing_its_publisher_states_days_late_is_still_sent", "[domain][sou
     CHECK(fetcher.asked.back().first == dec(4));
 }
 
-TEST_CASE("a_fixing_already_sent_is_not_sent_by_a_later_read_of_its_day",
-          "[domain][source_feed]") {
+TEST_CASE("a_fixing_already_sent_is_not_sent_by_a_later_read_of_its_day", "[domain][source_feed]") {
     recording_fetcher fetcher;
     source_feed feed(ecb_source(), fetcher, 10);
     demand_aud(feed, dec(3));
     feed.set_horizon(std::nullopt);
     fetcher.published = {{dec(4), "AUD", "1.5"}};
     std::size_t sent = 0;
-    const auto count = [&](const auto&) { ++sent; };
+    const auto count = [&](const auto&) {
+        ++sent;
+    };
 
     REQUIRE(feed.refresh(dec(5), count).has_value());
     REQUIRE(feed.refresh(dec(5), count).has_value());

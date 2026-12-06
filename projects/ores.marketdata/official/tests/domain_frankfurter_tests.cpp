@@ -220,9 +220,8 @@ TEST_CASE("a_demanded_currency_with_no_rates_reads_only_the_open_days_next_time"
           "[domain][source_feed]") {
     stored_transport transport;
     const std::string base = "https://x";
-    const std::string others =
-        R"([{"date":"2026-10-20","base":"EUR","quote":"USD","rate":1.1612},)"
-        R"({"date":"2026-10-21","base":"EUR","quote":"USD","rate":1.1598}])";
+    const std::string others = R"([{"date":"2026-10-20","base":"EUR","quote":"USD","rate":1.1612},)"
+                               R"({"date":"2026-10-21","base":"EUR","quote":"USD","rate":1.1598}])";
     transport.bodies[base + "/v2/providers"] = providers;
     transport.bodies[base + "/v2/providers/ecb/rates?from=2026-10-19&to=2026-10-21&base=EUR"] =
         others;

@@ -1,0 +1,172 @@
+:PROPERTIES:
+:ID: 68224BD4-27E2-47E1-9A6B-5E1CB1660DDE
+:END:
+#+title: Caching of public fixing history by replay
+#+description: Publishers' answers kept as sent and replayed through the official adapter, so the ingest is the one writer of a fixing.
+#+type: knowledge
+#+level: cross
+#+filetags: :marketdata:adapter:fixing:dq:cache:
+#+created: 2026-12-06
+#+updated: 2026-12-06
+
+* Summary
+
+The public fixing history cache keeps each publisher's answers exactly as its API
+sent them, and the official adapter replays those answers through the parser and
+the ingest that a live read uses, so that one path writes every fixing whatever its
+age. The cache spares each environment the years of history every other environment
+has already fetched. Because it holds answers rather than fixings, nothing outside
+the ingest decides which series a fixing joins, which direction a rate is stated in
+or how it is rounded, and a date holds the same value whether the cache or the
+publisher delivered it. The adapter starts each window where the store's fixings of
+an item stop, reads the days up to the cache's horizon from the cache and the later
+days from the publisher. The publisher's answer is the system of record and the
+stored fixing is data derived from it, in the sense of Kleppmann (2017).
+
+* Detail
+
+** The problem the cache solves
+
+Every environment acquires the same public history for itself. A source carries a
+backfill window, and a new database, a new machine and a test rig each ask the
+publishers for that window again, although the values have not changed since the
+first environment asked. The cached publishers, the European Central Bank, the
+International Monetary Fund, the Bank of Canada and the Central Bank of the Republic
+of Türkiye, published 675 363 fixings through Frankfurter between their first dates
+and 2026-12-04, counted from the download of 2026-12-05 after the pivot quoted
+against itself is set aside. That count is the cost every new environment would
+otherwise repeat.
+
+** Two kinds of data and one writer
+
+Kleppmann (2017, Part III) separates a /system of record/, which holds the
+authoritative version of the data, from /derived data/, which is the result of
+transforming it and can be rebuilt by running the transformation again. For a
+public fixing, the system of record is the publisher's answer, and the store's
+fixing is derived from it: the ingest decides which series the fixing joins, turns
+the rate to the direction its item states and rounds it by the conventions of the
+reference data, as [[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Acquisition of daily fixings from public publishers]] sets out.
+
+A cache of derived values therefore needs a second implementation of every rule
+of that derivation, and a cache of answers needs none. The two differ in where a
+fault can hide. A cache that holds fixings writes into the store beside the ingest,
+so the store has two writers, and each rule the ingest applies must be applied again
+by the copy: the series and its provider, the direction of a pair and its rounding.
+A rule that one writer has and the other lacks makes a series whose history and
+whose new days disagree, and nothing in either writer can see the disagreement. A
+cache that holds answers adds no writer. It adds a second /source/ of the same
+answers, and the answers pass through the one derivation the system already has.
+
+The cache therefore holds the publisher's answer and nothing derived from it, in
+the sense in which Kleppmann (2017, ch. 11) treats a retained log as the means to
+rebuild derived state by replaying old messages. The component figure below draws
+the two sources and the one writer.
+
+#+caption: The components of the public history cache: an offline download packs the publishers' answers into DQ, and the official adapter reads them up to the horizon and the publisher after it, so the ingest stays the one writer of a fixing.
+[[proj:doc/knowledge/architecture/public_history_cache_components.png]]
+
+Source: [[./public_history_cache_components.puml][=public_history_cache_components.puml=]]. Regenerate with
+=plantuml -tpng doc/knowledge/architecture/public_history_cache_components.puml=.
+
+** What the cache holds
+
+A cache dataset belongs to one publisher, so a licence that blocks one publisher
+blocks one dataset, and a tenant reads only the publishers it demands. Each row of
+the dataset is one answer: the request that produced it, the period it covers, the
+body as the publisher sent it, the time it was fetched and the body's sha256. No
+row holds a parsed, rebased, inverted or rounded value.
+
+A cache dataset names no target table and no target subject. Every other DQ dataset
+is published into the service that owns its rows, and
+[[id:F19A6B98-1CAD-4206-913B-A4EAAED2DEAF][From an entity model to a published row]] describes that route; a cache is
+read instead, by the adapter that would otherwise have asked the publisher. The
+read is where the licence is checked: a read of a dataset whose publisher's terms
+have not been accepted is refused, and the refusal names the licence and its terms
+page.
+
+The cache's /horizon/ is the last date its answers cover. It is derived from the
+rows when the dataset is loaded, never stated beside them, so a horizon cannot
+describe answers the dataset does not hold.
+
+** The window and the boundary
+
+Two dates govern a source, and they answer different questions. The store's last
+fixing of each demanded item says where the window starts, because the store is the
+only party that knows what it holds. The horizon says which source serves a day:
+a day on or before it is read from the cache, a later day from the publisher. The
+sequence figure below draws one source's start.
+
+#+caption: One source's start: the adapter asks the store where its fixings stop, replays the cache's answers up to the horizon through the fetcher's parser, and asks the publisher only for the days after it.
+[[proj:doc/knowledge/architecture/public_history_replay_sequence.png]]
+
+Source: [[./public_history_replay_sequence.puml][=public_history_replay_sequence.puml=]]. Regenerate with
+=plantuml -tpng doc/knowledge/architecture/public_history_replay_sequence.puml=.
+
+Three cases follow from the rule.
+
+- A store that holds nothing starts the window at the cache's first day, replays
+  the whole cache, and asks the publisher for the days after the horizon.
+- A store that holds the history up to a date before the horizon replays only the
+  answers after that date, which is the case of an interrupted replay.
+- A store that holds days after the horizon, which is every restart of a running
+  environment, replays nothing and asks the publisher for the days after its last
+  fixing.
+
+The horizon is therefore a boundary between two sources and never a claim about
+the store. A design in which the horizon started the window would trust the
+dataset's statement of what it covers as a statement of what the store holds, and
+would start the window after years that an incomplete copy never wrote.
+
+** One parser for both sources
+
+A fetcher states, for one answer body, the fixings that body holds, and the live
+read and the replay both call that statement. A change to a publisher's format is
+therefore made once, and the replay of an answer fetched years ago runs the parser
+of today: a parser that improves improves the cache with it. The Bank of Canada
+shows why the cached answers must be those of the route the live feed reads. Its
+exchange rates are read from its Valet API rather than through Frankfurter, because
+an inversion of Frankfurter's five significant figures loses digits the store
+keeps; a cache of Frankfurter's answers would put one precision in a series's
+history and another in its new days.
+
+** The cost of a replay
+
+A replay is a stream of ordinary ticks, so a store that holds nothing pays the
+ingest's cost for the whole cache once. The ingest skips a fixing whose series
+already holds that value on that date, so a replay that is interrupted resumes
+without a duplicate, and one that overlaps a live fetch adds nothing. How long a
+first replay takes, and whether the ingest's batch path needs work for it, has not
+been measured; the first live run of the design is that measurement.
+
+** Refreshing the cache
+
+The cache is refreshed by a person, on a release, with
+[[id:A2241844-DA93-4D63-954D-4A5AC9BF906F][How do I refresh the public history snapshot?]].
+A download tool asks each publisher the request its live feed asks, keeps one
+directory per provider with the bodies, a manifest of each request and a report of
+the range, the days and the gaps of each currency, and the snapshot is packed from
+those bodies without parsing them. Moving the horizon forward adds the answers
+between the old horizon and the new one.
+
+** Limits
+
+- A publisher's correction of a day before the horizon is not seen, because no
+  source asks the publisher for that day again. Refreshing the cache with every year
+  fetched again picks it up.
+- Only publishers with a download join the cache. A source with no cache dataset has
+  no horizon and reads its backfill window from the publisher, as before.
+- The answers are kept to spare the publishers' APIs while the system is built.
+  They are not published onward.
+
+* See also
+
+- [[id:F4BBEF34-D84C-4AE6-A3AA-DC47C3EE06EE][Acquisition of daily fixings from public publishers]] — completes: the adapter, the fetchers and the ingest this cache replays through.
+- [[id:6F3F1A80-5B4C-4F33-ADF0-F42CDE8FF8C2][The tick ingest pipeline]] — depends on: the one writer of a fixing.
+- [[id:F19A6B98-1CAD-4206-913B-A4EAAED2DEAF][From an entity model to a published row]] — contrasts: the route by which DQ publishes every other dataset.
+- [[id:A2241844-DA93-4D63-954D-4A5AC9BF906F][How do I refresh the public history snapshot?]] — applies: the refresh procedure.
+- [[id:2E3F9D9B-7A19-4448-B90C-C50D1757FB23][Market data production]] — the structure note that orders this cluster.
+- [[id:784D9D97-721A-42EC-BA91-A85764979CD0][Fixings]] — the structure note of the fixing subject.
+
+* Sources
+
+- Kleppmann, M. (2017). /Designing Data-Intensive Applications: The Big Ideas Behind Reliable, Scalable, and Maintainable Systems/. Sebastopol, CA: O'Reilly Media. Part III, "Derived Data", introduction ("Systems of Record and Derived Data"), and chapter 11, "Stream Processing" ("Replaying old messages").

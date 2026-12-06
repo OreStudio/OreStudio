@@ -19,6 +19,7 @@ environments. New recipes go in this folder; edit this inventory to add a link.
 - [[id:B3685CBB-277D-4A17-972B-1055D91C504C][How do I open the web as an Acme user?]]
 - [[id:D8BD9068-113A-4324-894C-06D74D34813E][How do I run the browser harness against the environment?]]
 - [[id:BB919630-E0C1-42A6-965D-109EBE52227A][How do I sign off a screen?]]
+- [[id:A2241844-DA93-4D63-954D-4A5AC9BF906F][How do I refresh the public history snapshot?]]
 
 * Testing
 

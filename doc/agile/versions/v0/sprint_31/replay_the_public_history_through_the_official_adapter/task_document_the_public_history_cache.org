@@ -7,7 +7,7 @@
 #+level: s1
 #+filetags: :replay_the_public_history_through_the_official_adapter:sprint_31:v0:
 #+owner: marco
-#+branch:
+#+branch: feature/load-the-snapshot-before-the-first-fetch
 #+pr:
 #+blocked_on:
 #+blocked_since:
@@ -20,22 +20,24 @@ This page documents a [[id:31C868B9-306E-4282-BA8C-07E647021B34][task]] in the [
 
 * Goal
 
-(Describe what user-visible-or-internal change this task produces.)
+A reader finds the public history cache described before any code changes: what the cache holds, why the ingest is the one writer of a fixing, how a source chooses its window and the source of each day, and how the cache is refreshed.
 
 * Status
 
 | Field        | Value                                  |
 |--------------+----------------------------------------|
-| State        | BACKLOG                              |
+| State        | STARTED                                |
 | Parent story | [[id:9DF37CEC-3427-4E34-BB07-A08FBB18D591][Replay the public history through the official adapter]] |
-| Now          | Not yet started.                       |
+| Now          | The page, both diagrams, the hub links and the recipe are written; the academic review is applied. |
 | Waiting on   | Nothing.                               |
-| Next         | Begin implementation.                  |
+| Next         | Commit, then start the raw answer artefact. |
 | Last touched | 2026-12-06                               |
 
 * Acceptance
 
--
+- [[id:68224BD4-27E2-47E1-9A6B-5E1CB1660DDE][Caching of public fixing history by replay]] states the claim, the two sources, the one writer, the window rule and the limits, and cites its source.
+- A component diagram and a sequence diagram are rendered to PNG and embedded with captions.
+- The acquisition page, both hubs and the refresh recipe link the page and agree with it.
 
 * Plan
 

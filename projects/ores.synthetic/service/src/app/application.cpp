@@ -116,7 +116,9 @@ public:
         if (retrying_.exchange(true))
             return;
         boost::asio::co_spawn(
-            executor_, [self = shared_from_this()] { return self->retry(); }, boost::asio::detached);
+            executor_,
+            [self = shared_from_this()] { return self->retry(); },
+            boost::asio::detached);
     }
 
     /** Called before the runner goes, so a pending retry finds nothing to ask. */
@@ -1003,9 +1005,15 @@ boost::asio::awaitable<void> application::run(boost::asio::io_context& io_ctx,
     // Every runner of the service claims its feeds here, so one set answers what runs now and
     // one stop reaches a feed whichever run holds it. It outlives the fleet that owns the runners.
     generator_fleet generators;
-    detail::adapter_fleet fleet(
-        nats, svc_nats, db_ctx, generators, registry, adapter_build, faults, journal,
-        io_ctx.get_executor());
+    detail::adapter_fleet fleet(nats,
+                                svc_nats,
+                                db_ctx,
+                                generators,
+                                registry,
+                                adapter_build,
+                                faults,
+                                journal,
+                                io_ctx.get_executor());
 
     // Bound before the await, so no lambda of the call lives in this frame; see run().
     auto service_run = ores::service::service::run(

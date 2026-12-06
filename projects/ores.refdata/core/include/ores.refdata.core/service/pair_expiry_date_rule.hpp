@@ -78,8 +78,9 @@ struct pair_expiry_date_refusal final {
  * @param ctx The database the convention and its calendars are read from.
  * @param pair_code The pair, as =EUR/USD=.
  */
-[[nodiscard]] ORES_REFDATA_CORE_EXPORT std::expected<pair_expiry_date_rule, pair_expiry_date_refusal>
-read_pair_expiry_date_rule(const ores::database::context& ctx, const std::string& pair_code);
+[[nodiscard]] ORES_REFDATA_CORE_EXPORT
+    std::expected<pair_expiry_date_rule, pair_expiry_date_refusal>
+    read_pair_expiry_date_rule(const ores::database::context& ctx, const std::string& pair_code);
 
 }
 

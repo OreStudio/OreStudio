@@ -326,6 +326,13 @@ party publication no longer floods the listener with a notice per row.
   ([[id:9026E024-4E21-486A-9908-8715110E61CB][Investigation: The set-based write design record]]).
   An edit can afford that; a caller that writes one row at a time in a loop should
   send the rows as one set instead.
+- *Insert and replace are one write.* The repository distinguishes an insert,
+  which fails on a key that already has a current row, from a replace, which
+  closes that row. The write function has one meaning, storing the set as the
+  current rows of its keys, so an insert of an entity that names a write
+  function replaces where the row triggers would have refused. No caller of
+  fixings relies on the refusal; an entity whose callers do cannot take the
+  write function until the function states the distinction.
 - *Version claims of trades.* The claims are defined, but a trade carries two
   versions and a reason for every version
   ([[id:8BC3A226-6DD8-49C8-959A-F1AAC97A3F97][Trade Versioning]]). How the function
@@ -335,9 +342,11 @@ party publication no longer floods the listener with a notice per row.
   rows its dataset wrote or every row of the tenant or party. The write function
   takes the scope as a parameter; which publications use which scope stays with
   each publication.
-- *Hypertable chunks.* The set-based close on the fixing hypertable read all 452
-  chunks in 1.7 seconds for 44,000 keys. Restricting it to the chunks of the set's
-  date range is expected to help and is not measured.
+- *Hypertable chunks.* The statements over the fixing hypertable are bounded by
+  the set's least and greatest dates, so a set reaches only the chunks of its
+  range. A set that spans the whole history still plans every chunk, as the
+  44,000-row measurement did
+  ([[id:9026E024-4E21-486A-9908-8715110E61CB][Investigation: The set-based write design record]]).
 - *Composite entities.* A trade writes rows in several tables, each through its
   own write function; the order of the calls in one transaction follows the
   references. A population of a million trades touches each parent once per set,

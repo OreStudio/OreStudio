@@ -18,8 +18,8 @@
  *
  */
 #include "ores.marketdata.official/app/official_adapter.hpp"
+#include "ores.dq.api/messaging/cached_answer_protocol.hpp"
 #include "ores.dq.api/messaging/dataset_protocol.hpp"
-#include "ores.dq.api/messaging/publish_datasets_protocol.hpp"
 #include "ores.marketdata.api/domain/adapter_subjects.hpp"
 #include "ores.nats/domain/wire_codec.hpp"
 #include "ores.nats/service/nats_client.hpp"
@@ -209,44 +209,37 @@ std::optional<domain::cache_horizon> official_adapter::read_horizon(const std::s
     }
 }
 
-bool official_adapter::install_cache(const std::string& dataset) {
-    using ores::dq::messaging::publish_datasets_request;
-    using ores::dq::messaging::publish_datasets_response;
+std::expected<std::optional<domain::cached_answer>, std::string>
+official_adapter::read_cached_answer(const std::string& dataset,
+                                     std::chrono::year_month_day from,
+                                     std::chrono::year_month_day to) {
+    using ores::dq::messaging::cached_answer_request;
+    using ores::dq::messaging::cached_answer_response;
 
-    publish_datasets_request request;
+    cached_answer_request request;
     request.dataset_code = dataset;
-    request.mode = "upsert";
-    request.published_by = "ores.marketdata.official";
-    const auto subject = std::string(publish_datasets_request::nats_subject);
+    request.from = from;
+    request.to = to;
+    const auto subject = std::string(cached_answer_request::nats_subject);
     try {
         const auto codec = ores::nats::default_wire_codec();
         const auto bytes = codec.encode(request);
         const auto reply = ask(subject, std::span<const std::byte>(bytes));
         ores::nats::service::throw_if_refused(reply, subject);
-        const auto response = codec.decode<publish_datasets_response>(reply.data);
-        if (!response || !response->success) {
-            // A refusal names what the store lacks, a licence whose terms nobody
-            // accepted among them, and the source does not fetch past it.
-            ORES_LOG_SEV(lg(), warn)
-                << "The store refused the install of the cache dataset '" << dataset
-                << "': " << (response ? response->message : "the answer does not decode");
-            return false;
-        }
-        // The install is what spares this machine the publisher's whole history, so the line
-        // names the dataset it installs and the count the store dispatched: a line that said
-        // only that the store had answered could not tell an install from a no-op.
-        ORES_LOG_SEV(lg(), info) << "The store accepted the install of the cache dataset '"
-                                 << dataset << "', dispatching " << response->datasets_dispatched
-                                 << " dataset(s), as " << response->instance_id;
-        return true;
-    } catch (const ores::nats::service::request_refused_error& e) {
-        ORES_LOG_SEV(lg(), warn) << "The store refused the install of the cache dataset '"
-                                 << dataset << "': " << e.what();
-        return false;
+        const auto response = codec.decode<cached_answer_response>(reply.data);
+        if (!response)
+            return std::unexpected("The store's answer to a read of the cache dataset '" + dataset +
+                                   "' does not decode");
+        if (!response->success)
+            return std::unexpected("The store refused a read of the cache dataset '" + dataset +
+                                   "': " + response->message);
+        if (!response->found)
+            return std::nullopt;
+        return domain::cached_answer{
+            std::move(response->body), response->first_date, response->last_date};
     } catch (const std::exception& e) {
-        ORES_LOG_SEV(lg(), warn) << "The install of the cache dataset '" << dataset
-                                 << "' got no answer: " << e.what();
-        return false;
+        return std::unexpected("A read of the cache dataset '" + dataset +
+                               "' got no answer: " + e.what());
     }
 }
 
@@ -305,26 +298,17 @@ bool official_adapter::serve(served& s, clock::time_point now, bool may_refresh)
 
     const auto today = std::chrono::year_month_day{
         std::chrono::floor<std::chrono::days>(std::chrono::system_clock::now())};
-    // The horizon comes from the dataset that caches this source, where the cache holds one.
-    // A machine that holds no history receives the cache before it fetches, and a refused
-    // install stops the source here: a fetch past it would rebuild by download the history the
-    // install exists to spare. One install is enough, because the store upserts.
+    // The horizon divides the cache from the publisher: a day on or before it is replayed from
+    // the cache's answers, a later one is read from the publisher. Where the store's fixings
+    // stop comes with the demand, so the horizon says nothing about what the store holds.
     std::optional<domain::cache_horizon> horizon;
+    domain::source_feed::cache_read_fn read_cache;
     if (const auto dataset = s.feed->cache_dataset()) {
-        if (!s.cache_installed) {
-            if (!install_cache(*dataset)) {
-                // A refusal is tried again on the backoff a failed read gets: terms
-                // can be accepted later, and asking every few seconds would read as
-                // abuse of a store that has already said why.
-                ++s.failed_reads;
-                const ores::platform::concurrency::exponential_backoff backoff{
-                    timing_.retry_interval, timing_.failure_backoff_ceiling};
-                s.next_refresh = now + backoff.after(s.failed_reads);
-                return false;
-            }
-            s.cache_installed = true;
-        }
         horizon = read_horizon(*dataset);
+        read_cache = [this, dataset = *dataset](std::chrono::year_month_day from,
+                                                std::chrono::year_month_day to) {
+            return read_cached_answer(dataset, from, to);
+        };
     }
     s.feed->set_horizon(horizon);
     // The horizon is what decides how much of the publisher this read asks for, so a change of
@@ -338,8 +322,8 @@ bool official_adapter::serve(served& s, clock::time_point now, bool may_refresh)
     if (horizon_changed) {
         if (horizon)
             ORES_LOG_SEV(lg(), info)
-                << "The cache dataset '" << horizon->dataset << "' states " << horizon->as_of
-                << " as of, so '" << name << "' reads only the days after it";
+                << "The cache dataset '" << horizon->dataset << "' serves '" << name << "' up to "
+                << horizon->as_of << ", and the publisher the days after it";
         else
             ORES_LOG_SEV(lg(), warn) << "'" << name << "' has no cache horizon, so it reads its "
                                      << "whole backfill window from the publisher";
@@ -350,10 +334,13 @@ bool official_adapter::serve(served& s, clock::time_point now, bool may_refresh)
     // not sent is sent again on the next.
     std::expected<std::size_t, std::string> sent = 0;
     try {
-        sent = s.feed->refresh(today, [&](const messaging::adapter_tick& tick) {
-            nats_.publish(subjects::adapter_ingress_subject(name, tick.external_id),
-                          ores::nats::default_wire_codec().encode(tick));
-        });
+        sent = s.feed->refresh(
+            today,
+            [&](const messaging::adapter_tick& tick) {
+                nats_.publish(subjects::adapter_ingress_subject(name, tick.external_id),
+                              ores::nats::default_wire_codec().encode(tick));
+            },
+            read_cache);
     } catch (const std::exception& e) {
         sent = std::unexpected(std::string(e.what()));
     }

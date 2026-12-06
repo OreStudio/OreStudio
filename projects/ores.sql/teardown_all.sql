@@ -138,6 +138,21 @@ where (datname like 'ores_%' or datname like 'oresdb_%')
 \echo ''
 \echo '--- Step 3: Dropping ores users and roles ---'
 
+-- A privilege on a configuration parameter is held by the cluster, so the DDL
+-- user cannot be dropped while it holds one.
+do $$
+declare
+    v_param text;
+begin
+    for v_param in
+        select p.parname
+        from pg_parameter_acl p, aclexplode(p.paracl) a
+        where a.grantee = (select oid from pg_roles where rolname = 'ores_ddl_user')
+    loop
+        execute format('revoke all on parameter %s from ores_ddl_user', v_param);
+    end loop;
+end $$;
+
 -- Drop service users first (they depend on roles)
 drop role if exists ores_ddl_user;
 drop role if exists ores_cli_user;

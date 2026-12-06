@@ -57,6 +57,7 @@ declare
     v_users   text[];
     v_role    text;
     v_group   text;
+    v_param   text;
 begin
     v_owner   := 'ores_' || v_label || '_owner';
     v_rw      := 'ores_' || v_label || '_rw';
@@ -119,6 +120,16 @@ begin
                 ) then
                     execute format('revoke %I from %I', v_group, v_role);
                 end if;
+            end loop;
+            -- A privilege on a configuration parameter is held by the cluster,
+            -- not the database, so dropping the database leaves it, and the
+            -- role cannot be dropped while it holds one.
+            for v_param in
+                select p.parname
+                from pg_parameter_acl p, aclexplode(p.paracl) a
+                where a.grantee = (select oid from pg_roles where rolname = v_role)
+            loop
+                execute format('revoke all on parameter %s from %I', v_param, v_role);
             end loop;
             execute format('drop role %I', v_role);
             raise notice 'Dropped role: %', v_role;
